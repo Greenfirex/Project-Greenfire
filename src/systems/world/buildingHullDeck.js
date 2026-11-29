@@ -150,10 +150,11 @@ export default {
       const half = this.hullInnerHalf(hull, s, floor(s)) + hull.ribs.depth;
       const top = floor(s) - cfg.thickness;
       if (s <= to) {
-        this.hullBox(plan, hull, cfg, a, top, -half, half, [cfg.beam, cfg.beam]);
+        this.hullBox(plan, hull, cfg, a, top, ...this.hullBeamSpan(plan, hull, s, floor(s), half), [cfg.beam, cfg.beam]);
         continue;
       }
       for (const side of SIDES) {
+        if (this.hullBreached(hull, side, s, this.hullKAt(hull, s, floor(s)), 1)) continue;
         if (rng() < stub.chance) this.hullBox(plan, hull, cfg, a, top, side * half, side * (half - between(rng, stub.length)), [cfg.beam, cfg.beam]);
       }
     }
@@ -165,7 +166,8 @@ export default {
     const topTread = this.hullFlight(plan, hull, stairs, { edge: to, toward: 1, c: stairs.c, base: () => hold, rise: floor(to) - hold, landing: cfg.bulkhead.thickness + cfg.landing });
     this.hullBulkhead(plan, hull, stairs, topTread);
     const carriage = hull.cannons.carriage;
-    for (const gun of cfg.cannons) {
+    for (const placed of cfg.cannons) {
+      const gun = { ...placed, at: hull.gunports.at[placed.port] };
       const h = floor(gun.at);
       const outer = this.hullInnerHalf(hull, gun.at, h + cfg.gunAbove);
       this.hullDeckCannon(plan, hull, gun, h, outer, cfg.barrel);

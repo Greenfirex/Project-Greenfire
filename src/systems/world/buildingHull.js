@@ -4,6 +4,7 @@
 // Patří k BuildingSystem (sdílí jeho this).
 import { pushSweep } from '../../utils/buildingGeometry.js';
 import { smoothstep } from '../../utils/noise.js';
+import { createRng, seedFor } from '../../utils/rng.js';
 
 const HALF_PI = Math.PI / 2;
 const SIDES = [-1, 1];
@@ -12,7 +13,7 @@ const SHEER_LOW = 0.45;
 const BOW_FULLNESS = 0.55;
 const FOREFOOT_TOP = 0.85;
 const PLANK_END = 0.985;
-const PLANK_EDGE = 0.04;
+const JAG_STEP = 2.4;
 const SPRUNG_REACH = 1.2;
 const RIB_FROM = 0.02;
 const RIB_TO = 0.95;
@@ -40,37 +41,60 @@ export default {
     const stern = { from: 0, to: cut.at - cut.gap, main: false };
     main.frame = this.hullMainFrame(plan, hull);
     stern.frame = this.hullSternFrame(plan, hull, stern);
-    for (const piece of [main, stern]) {
+    const base = Math.floor(plan.rng() * 4294967296);
+    for (const [index, piece] of [main, stern].entries()) {
+      const part = (label, side = 0) => {
+        plan.rng = createRng(seedFor(base, label, index, side));
+      };
       plan.hullFrame = piece.frame;
       this.useLayer(plan, 'lower');
+      part('keel');
       this.hullKeel(plan, hull, piece);
+      part('transom');
       if (piece.from === 0) this.hullTransom(plan, hull, strakes);
+      part('hold');
       this.hullHold(plan, hull, piece);
       plan.hullHoles = this.hullHoles(hull, piece);
       for (const side of SIDES) {
         plan.hullSide = piece.main ? { side: side > 0 ? 'hullPlus' : 'hullMinus', alongX: true, at: 0, outward: side } : null;
+        part('planks', side);
         this.hullPlanking(plan, hull, piece, side, strakes);
-        this.hullRibs(plan, hull, piece, side);
+        part('ribs', side);
+        this.hullRibs(plan, hull, piece, side, strakes);
+        part('ceiling', side);
+        this.hullCeiling(plan, hull, piece, side, strakes);
         this.hullSidePart(plan, hull, 2);
+        part('wale', side);
         this.hullWale(plan, hull, piece, side);
+        part('rail', side);
         this.hullRail(plan, hull, piece, side);
+        part('gunports', side);
         this.hullGunports(plan, hull, piece, side);
       }
       plan.hullSide = null;
       this.useLayer(plan, piece.main ? 'roof' : 'lower');
+      part('deck');
       this.hullDeck(plan, hull, piece);
+      part('castles');
       this.hullCastles(plan, hull, piece);
+      part('dress');
       if (piece.main) this.hullTopside(plan, hull);
       else this.hullSternDress(plan, hull);
       this.useLayer(plan, 'lower');
       if (piece.main) {
+        part('gunDeck');
         this.hullGunDeck(plan, hull, piece);
+        part('holdNet');
         this.hullHoldNet(plan, hull);
+        part('shot');
         this.hullShotStore(plan, hull, piece);
       }
+      part('walls');
       this.hullWalls(plan, hull, piece);
+      part('rocks');
       this.hullRocks(plan, hull, piece);
     }
+    plan.rng = createRng(seedFor(base, 'beach', 0, 0));
     plan.hullFrame = main.frame;
     const clear = hull.clear;
     plan.keepClear.push({ x0: this.hullA(hull, 1) - clear.ahead, x1: this.hullA(hull, 0) + hull.stern.drift + clear.behind, z0: -hull.beam - clear.side, z1: hull.beam + clear.side });
@@ -271,8 +295,8 @@ export default {
     const { rng } = plan;
     const cfg = hull.planks;
     const shortest = (cfg.pieceMin * 0.3) / hull.length;
-    for (const strake of strakes) {
-      const ragged = 1 + (rng() - 0.5) * 2 * hull.breach.ragged;
+    for (const [index, strake] of strakes.entries()) {
+      const ragged = this.hullJag(hull, index);
       const [from, to] = this.hullSpan(plan, piece);
       const end = to;
       let s = from;
@@ -291,6 +315,26 @@ export default {
     }
   },
 
+  hullCeiling(plan, hull, piece, side, strakes) {
+    const { rng } = plan;
+    const cfg = hull.ceiling;
+    const pieces = hull.planks;
+    const out = -(pieces.thickness + hull.ribs.depth);
+    for (const [index, strake] of strakes.entries()) {
+      if (strake.hi > 1 + 1e-6) continue;
+      const ragged = this.hullJag(hull, index) * cfg.torn;
+      const [from, to] = this.hullSpan(plan, piece);
+      let s = from + (rng() * pieces.pieceMin) / hull.length;
+      while (s < to - 1e-6) {
+        const start = s;
+        s = Math.min(to, s + between(rng, [pieces.pieceMin, pieces.pieceMax]) / hull.length);
+        if (rng() < cfg.missing) continue;
+        this.hullSidePart(plan, hull, strake.lo + 1e-6);
+        this.hullPlankRun(plan, hull, side, strake, start, s, ragged, { out, thickness: cfg.thickness, tint: cfg.tint, spring: -1 });
+      }
+    }
+  },
+
   hullPlankRun(plan, hull, side, strake, from, to, ragged, options = {}) {
     const { rng } = plan;
     const cfg = hull.planks;
@@ -299,14 +343,13 @@ export default {
     let sprung = null;
     if (options.splinterAt != null && rng() < cut.splinter) sprung = { end: options.splinterAt, out: cut.splinterOut * (0.4 + rng() * 0.6) };
     else if (rng() < cfg.sprung) sprung = { end: rng() < 0.5 ? from : to, out: cfg.sprungOut * (0.5 + rng() * 0.5) };
-    const edge = (strake.hi - strake.lo) * PLANK_EDGE;
-    const [lo, hi] = [strake.lo + edge, strake.hi - edge];
+    const { lo, hi } = strake;
     const thickness = options.thickness || cfg.thickness;
     const lift = options.out || 0;
     const paint = this.hullPaint(plan, options.tint || cfg.tint, cfg.shadeSpread);
     const uv = this.hullUv(plan, cfg);
     const ring = (s) => {
-      const out = lift + (sprung ? sprung.out * Math.max(0, 1 - (Math.abs(s - sprung.end) * hull.length) / SPRUNG_REACH) ** 2 : 0);
+      const out = lift + (sprung ? (options.spring || 1) * sprung.out * Math.max(0, 1 - (Math.abs(s - sprung.end) * hull.length) / SPRUNG_REACH) ** 2 : 0);
       const points = [[lo, -out], [hi, -out], [hi, thickness - out], [lo, thickness - out]]
         .map(([k, inward]) => this.hullSurface(plan, hull, side, s, k, inward));
       return { points, along: s * hull.length };
@@ -343,26 +386,28 @@ export default {
   hullWale(plan, hull, piece, side) {
     const wale = hull.wale;
     const [from, to] = this.hullSpan(plan, piece);
-    const ragged = 1 + (plan.rng() - 0.5) * 2 * hull.breach.ragged;
-    this.hullPlankRun(plan, hull, side, { lo: wale.k[0], hi: wale.k[1] }, from, to, ragged, { out: wale.out, thickness: wale.thickness, tint: wale.tint });
+    this.hullPlankRun(plan, hull, side, { lo: wale.k[0], hi: wale.k[1] }, from, to, 1, { out: wale.out, thickness: wale.thickness, tint: wale.tint });
   },
 
-  hullRibs(plan, hull, piece, side) {
+  hullJag(hull, index) {
+    return 1 + hull.breach.ragged * Math.sin(index * JAG_STEP);
+  },
+
+  hullRibs(plan, hull, piece, side, strakes) {
     const { rng } = plan;
     const cfg = hull.ribs;
-    const breach = hull.breach;
+    const reach = cfg.width / 2 / hull.length;
     const count = Math.floor(((RIB_TO - RIB_FROM) * hull.length) / cfg.spacing);
     for (let i = 0; i <= count; i++) {
       const s = RIB_FROM + (i * cfg.spacing) / hull.length;
       if (s < piece.from || s > piece.to) continue;
-      const off = Math.abs(s - breach.at);
-      if (side === breach.side && off < breach.length && (off < breach.passage || rng() > breach.ribsKept)) {
-        this.hullRib(plan, hull, side, s, 0, breach.low + rng() * 0.15);
-        this.hullRib(plan, hull, side, s, breach.high - rng() * 0.08, 2);
-        continue;
-      }
       const top = rng() < cfg.broken ? between(rng, cfg.brokenAt) : 2;
-      this.hullRib(plan, hull, side, s, 0, top);
+      const torn = strakes.filter((strake, index) => this.hullBreached(hull, side, s, (strake.lo + strake.hi) / 2, this.hullJag(hull, index)));
+      const gaps = (plan.hullHoles || []).filter((hole) => hole.side === side && hole.s0 - reach < s && hole.s1 + reach > s).map((hole) => [hole.k0, hole.k1]);
+      if (torn.length) gaps.push([torn[0].lo, torn[torn.length - 1].hi]);
+      let spans = [[0, top]];
+      for (const [g0, g1] of gaps) spans = spans.flatMap(([lo, hi]) => (g1 <= lo || g0 >= hi ? [[lo, hi]] : [[lo, g0], [g1, hi]].filter(([p, q]) => q - p > 0.02)));
+      for (const [lo, hi] of spans) this.hullRib(plan, hull, side, s, lo, hi);
     }
   },
 
@@ -431,9 +476,8 @@ export default {
     const windows = this.hullSternWindows(hull);
     for (const strake of strakes) {
       if (rng() < (strake.high ? cfg.missingHigh : cfg.transomMissing)) continue;
-      const edge = (strake.hi - strake.lo) * PLANK_EDGE;
-      const [wLo, hLo] = this.hullSection(hull, 0, strake.lo + edge);
-      const [wHi, hHi] = this.hullSection(hull, 0, strake.hi - edge);
+      const [wLo, hLo] = this.hullSection(hull, 0, strake.lo);
+      const [wHi, hHi] = this.hullSection(hull, 0, strake.hi);
       const ring = (cLo, cHi) => ({
         points: [[a, hLo, cLo], [a, hHi, cHi], [a - cfg.thickness, hHi, cHi], [a - cfg.thickness, hLo, cLo]]
           .map(([pa, ph, pc]) => plan.hullFrame(pa, ph, pc)),
@@ -477,9 +521,16 @@ export default {
     }
     for (let a = this.hullA(hull, piece.from) - cfg.beamSpacing / 2; a > this.hullA(hull, piece.to); a -= cfg.beamSpacing) {
       const half = this.hullInnerHalf(hull, this.hullS(hull, a), h) + hull.ribs.depth;
-      if (half > 0.2) this.hullBox(plan, hull, cfg, a, h - cfg.thickness, -half, half, [cfg.beam, cfg.beam]);
+      if (half > 0.2) this.hullBox(plan, hull, cfg, a, h - cfg.thickness, ...this.hullBeamSpan(plan, hull, this.hullS(hull, a), h, half), [cfg.beam, cfg.beam]);
     }
     if (piece.main) this.hullWalk(plan, hull, piece.from, piece.to, () => h);
+  },
+
+  hullBeamSpan(plan, hull, s, h, half) {
+    const breach = hull.breach;
+    if (!this.hullBreached(hull, breach.side, s, this.hullKAt(hull, s, h), 1)) return [-half, half];
+    const end = breach.side * (half - breach.beamCut);
+    return breach.side > 0 ? [-half, end] : [end, half];
   },
 
   hullBoard(plan, hull, cfg, from, to, at) {

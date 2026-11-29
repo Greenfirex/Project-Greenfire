@@ -1,4 +1,4 @@
-// Část staveb: ozdoby lodního vraku — střílny s víky v bocích, okna zádě s rámy, náklad za sítí v přídi
+// Část staveb: ozdoby lodního vraku — střílny s víky v bocích, okna zádě s rámy a příčkami, balkon na zádi se zábradlím a stříškou, náklad za sítí v přídi
 // podpalubí, sklad dělových koulí pod dělovou palubou (část vysypaná zlomem do moře), lucerna a kormidlo
 // na zadní nástavbě (kajuta pod ní je v buildingHullCabin.js) a trosky na pláži (spadlý stěžeň, zkřížená ráhna s plachtou a lany, rozházená prkna,
 // děla v písku). Patří k BuildingSystem (sdílí jeho this), tvar trupu je v buildingHull.js.
@@ -71,10 +71,27 @@ export default {
       this.hullBox(plan, hull, wood, a + 0.05, h1 + win.frame, c - w - win.frame, c + w + win.frame, [win.depth, win.frame]);
       this.hullBox(plan, hull, wood, a + 0.05, h0, c - w - win.frame, c + w + win.frame, [win.depth, win.frame]);
       for (const edge of [c - w - win.frame / 2, c + w + win.frame / 2]) this.hullBox(plan, hull, wood, a + 0.05, h1, edge - win.frame / 2, edge + win.frame / 2, [win.depth, h1 - h0]);
+      this.hullBox(plan, hull, wood, a + 0.03, h1, c - win.bar / 2, c + win.bar / 2, [win.depth, h1 - h0]);
+      for (const rung of win.rungs) {
+        const h = h0 + (h1 - h0) * rung;
+        this.hullBox(plan, hull, wood, a + 0.03, h + win.bar / 2, c - w, c + w, [win.depth, win.bar]);
+      }
     }
     this.hullBox(plan, hull, wood, a + 0.06, h0 - win.frame, -half * 0.95, half * 0.95, [win.depth * 2, win.ledge]);
     for (const side of [-1, 1]) {
-      for (const s of cfg.quarter.at) this.hullOpening(plan, hull, side, s, cfg.quarter.height.map((h) => deck + h), cfg.quarter.width, { ...win, out: win.depth, depth: win.depth });
+      for (const s of cfg.quarter.at) {
+        const [q0, q1] = cfg.quarter.height.map((h) => deck + h);
+        const look = { ...win, out: win.depth, depth: win.depth };
+        const { k1, ds } = this.hullOpening(plan, hull, side, s, [q0, q1], cfg.quarter.width, look);
+        const k0 = this.hullKAt(hull, s, q0);
+        const bar = win.bar / 2 / hull.length;
+        this.hullPanel(plan, hull, side, [s - bar, s + bar], [k0, k1], look.out, look.depth, plan.planks, this.hullPaint(plan, win.tint, 0.2));
+        for (const rung of win.rungs) {
+          const k = this.hullKAt(hull, s, q0 + (q1 - q0) * rung);
+          const kb = this.hullKAt(hull, s, q0 + (q1 - q0) * rung + win.bar) - k;
+          this.hullPanel(plan, hull, side, [s - ds, s + ds], [k, k + kb], look.out, look.depth, plan.planks, this.hullPaint(plan, win.tint, 0.2));
+        }
+      }
     }
     const top = deck + (castle ? castle.rise : 0) + hull.bulwark + hull.rail.height;
     const lamp = cfg.lantern;
@@ -86,7 +103,68 @@ export default {
     this.hullBox(plan, hull, iron, a - 0.1, y + lamp.size + 0.05, -lamp.size * 0.55, lamp.size * 0.55, [lamp.size, 0.06], plan.painted);
     this.hullBox(plan, hull, iron, a - 0.1, y + 0.02, -lamp.size * 0.5, lamp.size * 0.5, [lamp.size * 0.9, 0.04], plan.painted);
     if (castle) this.hullWheel(plan, hull, castle);
+    this.hullGallery(plan, hull);
     this.hullCabin(plan, hull);
+  },
+
+  hullGallery(plan, hull) {
+    const cfg = hull.sternDress.gallery;
+    const wood = { tint: cfg.tint, shadeSpread: 0.25 };
+    const trim = { tint: hull.sternDress.windows.tint, shadeSpread: 0.15 };
+    const a0 = this.hullA(hull, 0);
+    const front = a0 + cfg.depth;
+    const floor = this.hullDeckHeight(hull, 0);
+    const w = this.hullBeam(hull, 0) * cfg.reach;
+    const boards = Math.round(cfg.depth / cfg.board);
+    for (let i = 0; i < boards; i++) {
+      if (cfg.boardsMissing.includes(i)) continue;
+      const a = a0 + (cfg.depth * (i + 0.5)) / boards;
+      this.hullBox(plan, hull, wood, a, floor, -w, w, [cfg.depth / boards - cfg.gap, cfg.floor]);
+    }
+    this.hullBox(plan, hull, trim, front - cfg.beam / 2, floor, -w - cfg.beam / 2, w + cfg.beam / 2, [cfg.beam, cfg.fascia]);
+    for (const c of cfg.brackets) {
+      this.hullStrut(plan, hull, trim, [a0, floor - cfg.bracketDrop], [front - cfg.beam, floor - cfg.floor], c * w, cfg.beam);
+    }
+    const railTop = floor + cfg.rail;
+    const inset = front - cfg.beam / 2;
+    const broken = ([c0, c1]) => cfg.railGap[0] < c1 && cfg.railGap[1] > c0;
+    const spans = [[-w, cfg.railGap[0]], [cfg.railGap[1], w]];
+    for (const [c0, c1] of spans) {
+      this.hullBox(plan, hull, trim, inset, railTop, c0, c1, [cfg.beam, cfg.railSize]);
+      this.hullBox(plan, hull, trim, inset, floor + cfg.railSize * 2, c0, c1, [cfg.beam, cfg.railSize]);
+    }
+    const count = Math.round((2 * w) / cfg.balusterStep);
+    for (let i = 1; i < count; i++) {
+      const c = -w + (2 * w * i) / count;
+      if (cfg.balustersMissing.includes(i) || broken([c, c])) continue;
+      this.hullPost(plan, hull, wood, inset, c, floor + cfg.railSize, railTop - cfg.railSize, cfg.baluster);
+    }
+    const roofLow = floor + cfg.roof.lift;
+    for (const side of [-1, 1]) {
+      const c = side * w;
+      this.hullBox(plan, hull, trim, a0 + cfg.depth / 2, railTop, c - cfg.railSize / 2, c + cfg.railSize / 2, [cfg.depth, cfg.railSize]);
+      for (let a = a0 + cfg.balusterStep; a < front - cfg.balusterStep / 2; a += cfg.balusterStep) this.hullPost(plan, hull, wood, a, c, floor, railTop, cfg.baluster);
+    }
+    for (const c of cfg.posts) this.hullPost(plan, hull, trim, inset, c * w, floor, roofLow, cfg.post);
+    const roof = cfg.roof;
+    const roofBoards = Math.round((cfg.depth + roof.over) / cfg.board);
+    for (let i = 0; i < roofBoards; i++) {
+      if (roof.boardsMissing.includes(i)) continue;
+      const along = ((cfg.depth + roof.over) * (i + 0.5)) / roofBoards;
+      this.hullBox(plan, hull, wood, a0 + along, roofLow + roof.thick - along * roof.slope, -w - roof.over, w + roof.over, [(cfg.depth + roof.over) / roofBoards - cfg.gap, roof.thick]);
+    }
+    this.hullBox(plan, hull, trim, front + roof.over - cfg.beam / 2, roofLow - (cfg.depth + roof.over) * roof.slope + roof.thick, -w - roof.over, w + roof.over, [cfg.beam, cfg.fascia]);
+  },
+
+  hullStrut(plan, hull, cfg, [pa, ph], [qa, qh], c, size) {
+    const length = Math.hypot(qa - pa, qh - ph) || 1;
+    const [na, nh] = [-(qh - ph) / length * (size / 2), (qa - pa) / length * (size / 2)];
+    const half = size / 2;
+    const ring = ([a, h], along) => ({
+      points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => plan.hullFrame(a + na * u, h + nh * u, c + half * v)),
+      along,
+    });
+    pushSweep(plan.planks, [ring([pa, ph], 0), ring([qa, qh], length)], this.hullPaint(plan, cfg.tint, cfg.shadeSpread), this.hullUv(plan, hull.planks));
   },
 
   hullWheel(plan, hull, castle) {
