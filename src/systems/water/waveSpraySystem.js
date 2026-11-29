@@ -1,4 +1,4 @@
-// Rozstřik vln o skalní stěny — kapky vyšlehnou tam, kde je u břehu pořád hloubka.
+// Rozstřik vln o skalní stěny a o vraky — kapky vyšlehnou tam, kde je u břehu pořád hloubka.
 // Místa se hledají jednou po postavení vody; emitor vysype kapky, až k němu dorazí hřeben.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
@@ -15,6 +15,7 @@ const CREST_TRIGGER = 0.06;
 const BURST = 26;
 const CAPACITY = 160;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const ROCK_SPRAY_DEPTH = 0.6;
 
 export default class WaveSpraySystem {
 
@@ -58,6 +59,11 @@ export default class WaveSpraySystem {
         if (buckets.has(key)) continue;
         buckets.set(key, { x: siteX, z: siteZ, dirX: -dx, dirZ: -dz });
       }
+    }
+    for (const edge of water.rockEdges || []) {
+      if (water.heightAt(edge.x, edge.z) > level - ROCK_SPRAY_DEPTH) continue;
+      const key = `${Math.round(edge.x / SITE_SPACING)},${Math.round(edge.z / SITE_SPACING)}`;
+      if (!buckets.has(key)) buckets.set(key, edge);
     }
     const all = [...buckets.values()];
     const stride = Math.max(1, Math.ceil(all.length / SITE_LIMIT));

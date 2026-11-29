@@ -332,6 +332,38 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   Rozsvícení se ukládá (`stations`).
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
+- **Lodní vrak** (`world/buildingHull.js`, `hull` v katalogu): trup se počítá z průřezu, který se mění
+  po délce lodi (prkna, žebra i paluba z jednoho tvaru). Hlavní kus leží kýlem na zemi v místě,
+  kde se příď začíná zvedat (`sink`), a k moři se sklání pevným `pitch`; nad srázem do moře
+  může viset, protože ten konec je pod hladinou. Chodí se po podlaze podpalubí a po dělové palubě
+  nad jeho zadní polovinou (schůdky mezi nimi jsou také obdélníky); obojí je poskládané z malých
+  obdélníků, protože je nakloněné. Dělová paluba patří k vrstvě přízemí, ne k patru: patro se
+  zevnitř skrývá, takže by z podpalubí zmizela i se schůdky. Její obdélníky mají `storey: 'upper'`
+  jen kvůli dekoracím (`deck: 'lower'` zůstanou dole, `'upper'` jdou nahoru); vrstvu „patro“ skrývá
+  `partsToHide` jen u staveb se skutečným patrem (`upperTop`), jinak by zmizela truhla na dělové palubě.
+  Prostor pod dělovou palubou uzavírá přepážka až k palubě se dveřmi nad schůdky. Zarážky napříč
+  lodí (`hullCrossBlock`) se počítají ve výšce, kde se chodí (`level`): loď je nakloněná na bok,
+  takže stěna u stropu leží jinde než u podlahy a zarážka spočítaná nahoře zasahovala do dveří.
+  Dveře musí být širší než tělo postavy (poloměr + okraj ≈ 0,38 m na stranu). Hlavní kus má
+  zarážky i na obou koncích (špička přídě, zlom), jinak se dalo vejít dovnitř. Obdélníky podlahy
+  nesou sklon (`plane`), takže dekorace na palubě stojí přesně na podlaze a nakloní se s ní. Stěny trupu jsou schody z úseček podél boku, které
+  v díře v boku chybí. Zvenku drží vnější řada; uvnitř hlavního kusu jsou navíc řady u podlahy podpalubí
+  a dělové paluby (podle šířky trupu těsně nad podlahou), protože se trup u dna zaobluje dovnitř
+  a postava zastavená vnější řadou měla nohy v prknech. Horní část boků (nad `insideCut`) jsou samostatné části, takže zevnitř zmizí ten bok,
+  který stojí mezi kamerou a postavou; spodek zůstane, aby byla vidět díra, kudy se vchází.
+  Loď je ze dvou kusů se stejným tvarem průřezu, každý má vlastní usazení (náklon, otočení,
+  posun): hlavní kus a odlomenou záď. Jen hlavní kus má podlahu k chůzi a obrys pro „uvnitř“;
+  záď má jen stěny. Paluba, dělová paluba a stěžně jsou v `buildingHullDeck.js`, okna, střílny
+  a trosky na pláži v `buildingHullTrim.js`, rozbitý nábytek kajuty v `buildingHullCabin.js`.
+  Prkna boků jdou až ke špičce přídě (`STEM_MARKS` zhušťují body tam, kde se příď rychle zužuje). Vrak je v mapě natočený šikmo (`rotation` 1,468). Půdorys v buňkách
+  bere otočení zaokrouhlené, proto roh `cx`/`cz` odpovídá otočení 1.
+- **Vlny o vrak:** voda se staví dřív než stavby. Stavba proto po postavení předá vodě půdorys
+  trupu na hladině (`waterRocks` → `setRocks`) a voda ho bere jako skálu: vlny se k němu stáčejí,
+  tříští se o něj s pěnou a z okrajů v hluboké vodě stříká rozstřik. Body se drží i při přestavbě
+  vody. Skála nesmí zmizet jako „malý ostrůvek“ (mapa hloubek má u velké mapy skoro metrová
+  políčka), proto se do pevniny přidává až po jejich úklidu. Vnitřek kusu, po kterém se chodí, je
+  navíc „suchý“ (modrá složka mapy hloubek 0), jinak by vlny prosvítaly podlahou podpalubí.
+  Suchá je i kajuta pod zadní nástavbou: je pod hladinou a nábytek by propadlinou nebyl vidět.
 - Zbývá (v TODO): stavění po dílech v editoru, nábytek ze srubu převést na dekorace,
   stěny vrhající stín a blokující dohled.
 

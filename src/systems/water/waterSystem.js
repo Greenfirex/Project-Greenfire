@@ -21,6 +21,8 @@ import { HEIGHT_STEP, MIN_HEIGHT } from '../../data/maps/layoutStore.js';
 
 const DRY_LAND_RISE = 0.05;
 const FOAM_COLOR = new Color3(0.82, 0.92, 0.94);
+const ROCK_RISE = 2;
+const ROCK_REACH = 0.45;
 
 const WATER_STEPS = { high: 0.5, medium: 1, low: 2 };
 const SHORE_EDGE = 0.02;
@@ -151,6 +153,9 @@ function rippleShape() {
 export default class WaterSystem {
 
   constructor(scene) {
+    this.depthArgs = null;
+    this.rocks = [];
+    this.rockEdges = [];
     this.s = scene;
     this.mesh = null;
     this.sideMesh = null;
@@ -256,6 +261,7 @@ export default class WaterSystem {
       this.depthMap.dispose();
       this.depthMap = null;
     }
+    this.depthArgs = null;
     this.waveDistData = null;
     this.cliffData = null;
   }
@@ -410,17 +416,26 @@ export default class WaterSystem {
     };
   }
 
-  depthMapFor(level, heightAt, x0, x1, z0, z1) {
+  depthMapFor(level, groundAt, x0, x1, z0, z1) {
+    this.depthArgs = [level, groundAt, x0, x1, z0, z1];
+    const rock = this.rockCells(this.rocks);
+    const dry = this.rockCells(this.rocks.filter((point) => point[2]));
+    const heightAt = (x, z) => {
+      const ground = groundAt(x, z);
+      return rock.has(this.rockKey(x, z)) ? Math.max(ground, level + ROCK_RISE) : ground;
+    };
     const spanX = Math.max(1e-6, x1 - x0);
     const spanZ = Math.max(1e-6, z1 - z0);
     const width = Math.max(2, Math.min(DEPTH_MAX, Math.ceil(spanX / DEPTH_STEP) + 1));
     const height = Math.max(2, Math.min(DEPTH_MAX, Math.ceil(spanZ / DEPTH_STEP) + 1));
     const raw = new Float32Array(width * height);
+    const solid = new Uint8Array(width * height);
     for (let j = 0; j < height; j += 1) {
       const z = z0 + (j / (height - 1)) * spanZ;
       for (let i = 0; i < width; i += 1) {
         const x = x0 + (i / (width - 1)) * spanX;
         raw[j * width + i] = level - heightAt(x, z);
+        if (rock.has(this.rockKey(x, z))) solid[j * width + i] = 1;
       }
     }
     const smooth = new Float32Array(raw.length);
@@ -456,29 +471,85 @@ export default class WaterSystem {
     }
     for (let index = 0; index < smooth.length; index += 1) {
       const normalized = Math.min(1, Math.max(0, 0.5 + smooth[index] / (2 * DEPTH_RANGE)));
+      const x = x0 + ((index % width) / (width - 1)) * spanX;
+      const z = z0 + (Math.floor(index / width) / (height - 1)) * spanZ;
       data[index * 4] = Math.round(normalized * 255);
       data[index * 4 + 1] = Math.round(Math.min(1, Math.max(0, cliff[index])) * 255);
-      data[index * 4 + 2] = 255;
+      data[index * 4 + 2] = dry.has(this.rockKey(x, z)) ? 0 : 255;
       data[index * 4 + 3] = 255;
     }
     this.cliffData = cliff;
     this.cliffWidth = width;
     this.cliffHeight = height;
-    if (this.depthMap) this.depthMap.dispose();
-    this.depthMap = new RawTexture(data, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
-    this.depthMap.wrapU = Texture.CLAMP_ADDRESSMODE;
-    this.depthMap.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const size = this.depthMap && this.depthMap.getSize();
+    if (size && size.width === width && size.height === height) this.depthMap.update(data);
+    else {
+      if (this.depthMap) this.depthMap.dispose();
+      this.depthMap = new RawTexture(data, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
+      this.depthMap.wrapU = Texture.CLAMP_ADDRESSMODE;
+      this.depthMap.wrapV = Texture.CLAMP_ADDRESSMODE;
+    }
     this.depthOrigin.set(x0, z0);
     this.depthScale.set(1 / spanX, 1 / spanZ);
-    this.waveFieldFor(smooth, width, height, spanX, spanZ);
+    this.waveFieldFor(smooth, width, height, spanX, spanZ, solid);
     return this.depthMap;
   }
 
-  waveFieldFor(depths, width, height, spanX, spanZ) {
+  rockKey(x, z) {
+    return `${Math.round(x / DEPTH_STEP)},${Math.round(z / DEPTH_STEP)}`;
+  }
+
+  rockCells(points) {
+    const rock = new Set();
+    const reach = Math.ceil(ROCK_REACH / DEPTH_STEP);
+    for (const [x, z] of points) {
+      const ci = Math.round(x / DEPTH_STEP);
+      const cj = Math.round(z / DEPTH_STEP);
+      for (let dj = -reach; dj <= reach; dj += 1) {
+        for (let di = -reach; di <= reach; di += 1) {
+          if (Math.hypot((ci + di) * DEPTH_STEP - x, (cj + dj) * DEPTH_STEP - z) <= ROCK_REACH) rock.add(`${ci + di},${cj + dj}`);
+        }
+      }
+    }
+    return rock;
+  }
+
+  setRocks(points, edges) {
+    this.rocks = points || [];
+    this.rockEdges = edges || [];
+    if (!this.depthArgs || !this.mesh) return;
+    this.depthMapFor(...this.depthArgs);
+    const positions = this.mesh.getVerticesData('position');
+    const count = positions.length / 3;
+    const dists = new Float32Array(count);
+    const dirs = new Float32Array(count * 2);
+    const cliffs = new Float32Array(count);
+    const dir = { x: 0, z: -1 };
+    for (let index = 0; index < count; index += 1) {
+      const x = positions[index * 3];
+      const z = positions[index * 3 + 2];
+      dists[index] = this.waveDistAt(x, z);
+      this.waveDirAt(x, z, dir);
+      dirs[index * 2] = dir.x;
+      dirs[index * 2 + 1] = dir.z;
+      cliffs[index] = this.cliffAt(x, z);
+    }
+    this.mesh.setVerticesData('waveDist', dists, false, 1);
+    this.mesh.setVerticesData('waveDir', dirs, false, 2);
+    this.mesh.setVerticesData('waveCliff', cliffs, false, 1);
+    if (!this.sideMesh) return;
+    const sides = this.sideMesh.getVerticesData('position');
+    const sideDists = new Float32Array(sides.length / 3);
+    for (let index = 0; index < sideDists.length; index += 1) sideDists[index] = this.waveDistAt(sides[index * 3], sides[index * 3 + 2]);
+    this.sideMesh.setVerticesData('waveDist', sideDists, false, 1);
+  }
+
+  waveFieldFor(depths, width, height, spanX, spanZ, solid) {
     const size = width * height;
     const land = new Uint8Array(size);
     for (let index = 0; index < size; index += 1) land[index] = depths[index] <= SHORE_EDGE ? 1 : 0;
     this.dropTinyIslands(land, width, height);
+    for (let index = 0; index < size; index += 1) land[index] |= solid[index];
     const texel = ((spanX / (width - 1)) + (spanZ / (height - 1))) * 0.5;
     const texels = distanceField(land, width, height);
     const distance = new Float32Array(size);

@@ -1,5 +1,5 @@
 // Kreslené obrázky pirátských věcí na stavbách: vybledlá roztrhaná vlajka s lebkou a zkříženými
-// hnáty, stará rybářská síť s plováky a mapa pokladu s ostrovem a křížkem. Kreslí se jednou v kódu, s průhlednými dírami.
+// hnáty, stará rybářská síť s plováky, cárovitá lodní plachta a mapa pokladu s ostrovem a křížkem. Kreslí se jednou v kódu, s průhlednými dírami.
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { createRng } from './rng.js';
 
@@ -112,6 +112,66 @@ export function fishingNetTexture(scene, name, colors) {
     ctx.ellipse(x, 6, 9, 6, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  texture.hasAlpha = true;
+  texture.update();
+  return texture;
+}
+
+export function tornSailTexture(scene, name, colors) {
+  const size = 256;
+  const texture = new DynamicTexture(name, size, scene, true);
+  const ctx = texture.getContext();
+  const rng = createRng(5309);
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.fillStyle = colors.cloth;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(size, 0);
+  for (let y = 0; y <= size; y += 16) ctx.lineTo(size - rng() * 14, y);
+  for (let x = size; x >= 0; x -= 10) ctx.lineTo(x, size * (0.62 + rng() * 0.38));
+  for (let y = size; y >= 0; y -= 16) ctx.lineTo(rng() * 10, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = colors.seam;
+  ctx.lineWidth = 2;
+  for (let x = size / 6; x < size; x += size / 6) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + (rng() - 0.5) * 6, size);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.lineTo(size, 3);
+  ctx.stroke();
+
+  ctx.fillStyle = colors.stain;
+  for (let i = 0; i < 14; i++) {
+    ctx.globalAlpha = 0.1 + rng() * 0.15;
+    ctx.beginPath();
+    ctx.ellipse(rng() * size, rng() * size, 8 + rng() * 30, 6 + rng() * 40, rng() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 6; i++) {
+    const x = rng() * size;
+    const y = size * (0.15 + rng() * 0.7);
+    const reach = 10 + rng() * 34;
+    ctx.beginPath();
+    for (let k = 0; k < 9; k++) {
+      const angle = (k / 9) * Math.PI * 2;
+      const r = reach * (0.35 + rng() * 0.65);
+      ctx.lineTo(x + Math.cos(angle) * r * 0.6, y + Math.sin(angle) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
   texture.hasAlpha = true;
   texture.update();
   return texture;

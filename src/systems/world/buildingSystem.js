@@ -1,4 +1,4 @@
-// Stavby ve světě — z mapy a katalogu staveb postaví kamennou základnu nebo podlahu na kůlech, stěny z klád s otvory,
+// Stavby ve světě — z mapy a katalogu staveb postaví kamennou základnu, lodní vrak nebo podlahu na kůlech, stěny z klád s otvory,
 // patro s místností a pavlačí, střechu, terasu se schody a pirátské věci, a místa, kde stavbu
 // porůstá tráva a liány. Stavba se skládá v neotočené poloze kolem svého středu
 // a celá se pak otočí podle mapy. Zná výšku podlah, po kterých se chodí, a stěny se zábradlím,
@@ -28,6 +28,10 @@ import buildingDoorsParts from './buildingDoors.js';
 import buildingFurnitureParts from './buildingFurniture.js';
 import buildingPirateParts from './buildingPirate.js';
 import buildingBaseParts from './buildingBase.js';
+import buildingHullParts from './buildingHull.js';
+import buildingHullDeckParts from './buildingHullDeck.js';
+import buildingHullTrimParts from './buildingHullTrim.js';
+import buildingHullCabinParts from './buildingHullCabin.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -46,6 +50,8 @@ export default class BuildingSystem {
     this.roots = [];
     this.anchors = [];
     this.grass = [];
+    this.rocks = [];
+    this.rockEdges = [];
     this.decks = [];
     this.doors = [];
     this.openDoors = new Set();
@@ -55,6 +61,7 @@ export default class BuildingSystem {
     this.materials = new Map();
     this.floorKeys = new Map();
     this.groundHeightAt = null;
+    this.seaLevel = null;
     this.onMesh = null;
   }
 
@@ -64,6 +71,8 @@ export default class BuildingSystem {
     this.meshes = [];
     this.anchors = [];
     this.grass = [];
+    this.rocks = [];
+    this.rockEdges = [];
     this.decks = [];
     this.doors = [];
     this.hovered = null;
@@ -72,6 +81,7 @@ export default class BuildingSystem {
 
   build(layout) {
     this.clear();
+    this.seaLevel = layout ? layout.waterLevel : null;
     for (const entry of (layout && layout.buildings) || []) this.buildOne(entry);
   }
 
@@ -111,10 +121,12 @@ export default class BuildingSystem {
       const upperFrom = Number.isFinite(deck.upperTop) ? deck.upperTop - ROOM_FEET_BELOW_UPPER : Infinity;
       for (const rect of deck.rects) {
         if (p.x < rect.x0 || p.x > rect.x1 || p.z < rect.z0 || p.z > rect.z1) continue;
-        const level = rect.y >= upperFrom ? 'upper' : 'lower';
+        const level = rect.storey || (rect.y >= upperFrom ? 'upper' : 'lower');
         if (storey === 'lower' && level === 'upper') continue;
-        const y = deck.top + rect.y;
-        if (!best || y > best.y) best = { y, storey: level, deck };
+        const [sx, sz] = rect.plane || [0, 0];
+        const y = deck.top + rect.y + sx * (p.x - (rect.x0 + rect.x1) / 2) + sz * (p.z - (rect.z0 + rect.z1) / 2);
+        const up = rect.plane ? Vector3.TransformNormal(new Vector3(-sx, 1, -sz), deck.world).normalize() : null;
+        if (!best || y > best.y) best = { y, storey: level, deck, up };
       }
     }
     return best;
@@ -126,7 +138,7 @@ export default class BuildingSystem {
     for (const deck of this.decks) {
       const upperFrom = Number.isFinite(deck.upperTop) ? deck.upperTop - ROOM_FEET_BELOW_UPPER : Infinity;
       for (const rect of deck.rects) {
-        const level = rect.y >= upperFrom ? 'upper' : 'lower';
+        const level = rect.storey || (rect.y >= upperFrom ? 'upper' : 'lower');
         if (storey === 'lower' && level === 'upper') continue;
         if (deck.parts[level] && deck.parts[level].shown < 0.5) continue;
         const y = deck.top + rect.y;
@@ -192,7 +204,7 @@ export default class BuildingSystem {
   partsToHide(deck, position, eye, storey = null) {
     const hide = new Set();
     const inside = storey || this.storeyInside(deck, position);
-    if (inside === 'lower') hide.add('upper');
+    if (inside === 'lower' && Number.isFinite(deck.upperTop)) hide.add('upper');
     if (inside) hide.add('roof');
     if (!inside || !eye) return hide;
     const view = Vector3.TransformCoordinates(eye, deck.inverse);
@@ -284,6 +296,25 @@ export default class BuildingSystem {
 
   grassSpots() {
     return this.grass;
+  }
+
+  waterRocks() {
+    return this.rocks;
+  }
+
+  waterRockEdges() {
+    return this.rockEdges;
+  }
+
+  addRock(plan, x, z, dry) {
+    const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), plan.world);
+    this.rocks.push([point.x, point.z, dry]);
+  }
+
+  addRockEdge(plan, x, z, outX, outZ) {
+    const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), plan.world);
+    const out = Vector3.TransformNormal(new Vector3(outX, 0, outZ), plan.world).normalize();
+    this.rockEdges.push({ x: point.x, z: point.z, dirX: out.x, dirZ: out.z });
   }
 
   addGrassSpot(plan, x, y, z, species, size) {
@@ -378,14 +409,14 @@ export default class BuildingSystem {
   buildOne(entry) {
     const def = getBuilding(entry && entry.key);
     const size = buildingSize(entry);
-    if (!def || !size || !(def.base || (def.floor && def.walls))) return;
+    if (!def || !size || !(def.base || def.hull || (def.floor && def.walls))) return;
     const half = CELL_SIZE / 2;
     const x0 = entry.cx * CELL_SIZE - half;
     const z0 = entry.cz * CELL_SIZE - half;
     const worldWidth = size.width * CELL_SIZE;
     const worldDepth = size.depth * CELL_SIZE;
     const ground = this.groundSpan(x0, x0 + worldWidth, z0, z0 + worldDepth);
-    const top = ground.high + (def.base ? def.base.height : def.floor.lift);
+    const top = ground.high + (def.base || def.hull || def.floor).lift;
     const name = `building_${entry.key}_${entry.cx}_${entry.cz}`;
 
     const root = new TransformNode(name, this.s);
@@ -403,6 +434,7 @@ export default class BuildingSystem {
       root,
       world,
       top,
+      seaLevel: this.seaLevel,
       width: def.width * CELL_SIZE,
       depth: def.depth * CELL_SIZE,
       rng: createRng(seed),
@@ -427,6 +459,7 @@ export default class BuildingSystem {
 
     this.useLayer(plan, 'lower');
     if (def.base) this.buildBase(plan, def.base);
+    if (def.hull) this.buildHull(plan, def.hull);
     if (def.floor) this.buildFloor(plan, def.floor);
     if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
@@ -441,8 +474,10 @@ export default class BuildingSystem {
     if (def.furniture) this.buildFurniture(plan, def.furniture);
     if (def.growth) this.overgrow(plan, def.growth);
 
-    const plankMat = def.floor ? this.texturedMaterial(`buildingPlankMat_${entry.key}`, def.floor.texture, null) : null;
-    const logMat = def.walls ? this.texturedMaterial(`buildingLogMat_${entry.key}`, def.walls.texture, def.walls.normal) : null;
+    const planks = def.floor || (def.hull && def.hull.planks);
+    const logs = def.walls || (def.hull && def.hull.logs);
+    const plankMat = planks ? this.texturedMaterial(`buildingPlankMat_${entry.key}`, planks.texture, null) : null;
+    const logMat = logs ? this.texturedMaterial(`buildingLogMat_${entry.key}`, logs.texture, logs.normal) : null;
     const endMat = def.walls ? this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, def.walls.ends), false) : null;
     const stoneMat = def.base ? this.texturedMaterial(`buildingStoneMat_${entry.key}`, def.base.texture, def.base.normal) : null;
     const paintMat = this.paintMaterial(`buildingPaintMat_${entry.key}`);
@@ -471,7 +506,7 @@ export default class BuildingSystem {
       room: plan.upperRoom || null,
     };
     this.decks.push(deck);
-    this.markFloorCells(deck, (def.base || def.floor).stepKey);
+    this.markFloorCells(deck, (def.base || def.hull || def.floor).stepKey);
   }
 
   markFloorCells(deck, stepKey) {
@@ -517,4 +552,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts);
+Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts);

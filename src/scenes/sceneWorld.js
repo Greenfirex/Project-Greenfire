@@ -413,6 +413,8 @@ export default {
 
   buildBuildings() {
     this.buildingSystem.build(this.mapFile || {});
+    this.waterSystem.setRocks(this.buildingSystem.waterRocks(), this.buildingSystem.waterRockEdges());
+    this.waveSpray.build(this.waterSystem);
     this.cliffVineSystem.hideGroups(this.buildingSystem.hiddenGroups());
     this.fireLights.refreshCasters();
     this.refreshVines();

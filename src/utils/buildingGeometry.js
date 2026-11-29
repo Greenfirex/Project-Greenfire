@@ -1,5 +1,5 @@
 // Tvary pro stavby a nábytek skládané z mnoha kusů do jednoho tělesa: křivá kláda (i sud z prken), její čelo,
-// prkno, natočený kvádr, válec, obruč, plachta a mechový polštář.
+// prkno, natočený kvádr, trám ohnutý po křivce, válec, obruč, plachta a mechový polštář.
 // Každý kus dostane barvu po bodech (stáří, mech), celek se pak vytvoří jako jeden model.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -171,6 +171,43 @@ export function pushBox(buffer, box, paint, tile) {
       pushVertex(buffer, point[0], point[1], point[2], uv[0], uv[1], color);
     }
     buffer.indices.push(first, first + 2, first + 1, first, first + 3, first + 2);
+  }
+}
+
+const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const middle = (points) => [0, 1, 2].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length);
+
+function pushQuad(buffer, corners, center, paint, uvs) {
+  const normal = cross(sub(corners[2], corners[0]), sub(corners[3], corners[1]));
+  const outward = dot(normal, sub(middle(corners), center)) >= 0;
+  const length = Math.hypot(...normal) || 1;
+  const up = (outward ? normal[1] : -normal[1]) / length;
+  const first = buffer.positions.length / 3;
+  corners.forEach((point, i) => pushVertex(buffer, point[0], point[1], point[2], uvs[i][0], uvs[i][1], paint(point[0], point[1], point[2], up)));
+  if (outward) buffer.indices.push(first, first + 2, first + 1, first, first + 3, first + 2);
+  else buffer.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+}
+
+export function pushSweep(buffer, rings, paint, uvAt, caps = true) {
+  if (rings.length < 2) return;
+  const centers = rings.map((ring) => middle(ring.points));
+  for (let r = 0; r < rings.length - 1; r++) {
+    const center = middle([centers[r], centers[r + 1]]);
+    const [near, far] = [rings[r], rings[r + 1]];
+    for (let f = 0; f < 4; f++) {
+      const g = (f + 1) % 4;
+      pushQuad(buffer, [near.points[f], near.points[g], far.points[g], far.points[f]], center, paint,
+        [uvAt(f, 0, near.along), uvAt(f, 1, near.along), uvAt(f, 1, far.along), uvAt(f, 0, far.along)]);
+    }
+  }
+  if (!caps) return;
+  for (const [index, inward] of [[0, 1], [rings.length - 1, rings.length - 2]]) {
+    const ring = rings[index];
+    const behind = middle([centers[index], centers[inward]]);
+    const flat = ring.points.map((_, i) => uvAt(4, i === 1 || i === 2 ? 1 : 0, ring.along + (i >= 2 ? 0.05 : 0)));
+    pushQuad(buffer, ring.points, behind, paint, flat);
   }
 }
 

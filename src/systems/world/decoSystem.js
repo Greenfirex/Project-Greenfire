@@ -471,10 +471,19 @@ export default class DecoSystem {
       this.leanFlat(anchor, def, spotX, spotY, spotZ);
     }
     else if (!def.flower) anchor.rotation.y = yaw;
+    if (entry.deck && this.deckAt) this.leanOnDeck(anchor, entry, spotX, spotZ, yaw);
     if (def.flower) this.flowerAnchors.push(anchor);
     bucket.push(anchor);
     this.anchors.push(anchor);
     return anchor;
+  }
+
+  leanOnDeck(anchor, entry, x, z, yaw) {
+    const found = this.deckAt(x, z, entry.deck);
+    if (!found || !found.up) return;
+    const tilt = Quaternion.Identity();
+    Quaternion.FromUnitVectorsToRef(Vector3.Up(), found.up, tilt);
+    anchor.rotationQuaternion = tilt.multiply(Quaternion.RotationAxis(Vector3.Up(), yaw));
   }
 
   leanFlat(anchor, def, x, y, z) {
