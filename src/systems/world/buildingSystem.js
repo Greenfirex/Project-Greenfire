@@ -1,4 +1,4 @@
-// Stavby ve světě — z mapy a katalogu staveb postaví podlahu na kůlech, stěny z klád s otvory,
+// Stavby ve světě — z mapy a katalogu staveb postaví kamennou základnu nebo podlahu na kůlech, stěny z klád s otvory,
 // patro s místností a pavlačí, střechu, terasu se schody a pirátské věci, a místa, kde stavbu
 // porůstá tráva a liány. Stavba se skládá v neotočené poloze kolem svého středu
 // a celá se pak otočí podle mapy. Zná výšku podlah, po kterých se chodí, a stěny se zábradlím,
@@ -27,6 +27,7 @@ import buildingGrowthParts from './buildingGrowth.js';
 import buildingDoorsParts from './buildingDoors.js';
 import buildingFurnitureParts from './buildingFurniture.js';
 import buildingPirateParts from './buildingPirate.js';
+import buildingBaseParts from './buildingBase.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -236,7 +237,7 @@ export default class BuildingSystem {
   }
 
   usePart(plan, key) {
-    if (!plan.buffers[key]) plan.buffers[key] = { logs: createBuffer(), ends: createBuffer(), planks: createBuffer(), painted: createBuffer() };
+    if (!plan.buffers[key]) plan.buffers[key] = { logs: createBuffer(), ends: createBuffer(), planks: createBuffer(), painted: createBuffer(), stones: createBuffer() };
     Object.assign(plan, plan.buffers[key]);
     plan.part = key;
   }
@@ -290,7 +291,7 @@ export default class BuildingSystem {
     this.grass.push({ x: point.x, y: point.y, z: point.z, species, size });
   }
 
-  woodMaterial(name, texturePath, normalPath) {
+  texturedMaterial(name, texturePath, normalPath) {
     if (this.materials.has(name)) return this.materials.get(name);
     const material = new StandardMaterial(name, this.s);
     const color = new Texture(texturePath, this.s);
@@ -377,14 +378,14 @@ export default class BuildingSystem {
   buildOne(entry) {
     const def = getBuilding(entry && entry.key);
     const size = buildingSize(entry);
-    if (!def || !size || !def.floor || !def.walls) return;
+    if (!def || !size || !(def.base || (def.floor && def.walls))) return;
     const half = CELL_SIZE / 2;
     const x0 = entry.cx * CELL_SIZE - half;
     const z0 = entry.cz * CELL_SIZE - half;
     const worldWidth = size.width * CELL_SIZE;
     const worldDepth = size.depth * CELL_SIZE;
     const ground = this.groundSpan(x0, x0 + worldWidth, z0, z0 + worldDepth);
-    const top = ground.high + def.floor.lift;
+    const top = ground.high + (def.base ? def.base.height : def.floor.lift);
     const name = `building_${entry.key}_${entry.cx}_${entry.cz}`;
 
     const root = new TransformNode(name, this.s);
@@ -425,8 +426,9 @@ export default class BuildingSystem {
     };
 
     this.useLayer(plan, 'lower');
-    this.buildFloor(plan, def.floor);
-    this.buildWalls(plan, def.walls);
+    if (def.base) this.buildBase(plan, def.base);
+    if (def.floor) this.buildFloor(plan, def.floor);
+    if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
     this.useLayer(plan, 'lower');
     if (def.porch) this.buildPorch(plan, def.porch, def.floor);
@@ -439,15 +441,17 @@ export default class BuildingSystem {
     if (def.furniture) this.buildFurniture(plan, def.furniture);
     if (def.growth) this.overgrow(plan, def.growth);
 
-    const plankMat = this.woodMaterial(`buildingPlankMat_${entry.key}`, def.floor.texture, null);
-    const logMat = this.woodMaterial(`buildingLogMat_${entry.key}`, def.walls.texture, def.walls.normal);
-    const endMat = this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, def.walls.ends), false);
+    const plankMat = def.floor ? this.texturedMaterial(`buildingPlankMat_${entry.key}`, def.floor.texture, null) : null;
+    const logMat = def.walls ? this.texturedMaterial(`buildingLogMat_${entry.key}`, def.walls.texture, def.walls.normal) : null;
+    const endMat = def.walls ? this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, def.walls.ends), false) : null;
+    const stoneMat = def.base ? this.texturedMaterial(`buildingStoneMat_${entry.key}`, def.base.texture, def.base.normal) : null;
     const paintMat = this.paintMaterial(`buildingPaintMat_${entry.key}`);
     for (const [key, buffers] of Object.entries(plan.buffers)) {
       const suffix = key.replace('|', '_');
       this.addMesh(plan, `planks_${suffix}`, buffers.planks, plankMat, key, true);
       this.addMesh(plan, `logs_${suffix}`, buffers.logs, logMat, key);
       this.addMesh(plan, `logEnds_${suffix}`, buffers.ends, endMat, key);
+      this.addMesh(plan, `stones_${suffix}`, buffers.stones, stoneMat, key);
       this.addMesh(plan, `painted_${suffix}`, buffers.painted, paintMat, key);
     }
     for (const sheet of plan.sheets) this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
@@ -462,12 +466,12 @@ export default class BuildingSystem {
       blocks: plan.blocks,
       clear: plan.keepClear,
       parts: plan.parts,
-      outline: plan.outline,
+      outline: plan.outline || [],
       upperTop: plan.upperTop,
       room: plan.upperRoom || null,
     };
     this.decks.push(deck);
-    this.markFloorCells(deck, def.floor.stepKey);
+    this.markFloorCells(deck, (def.base || def.floor).stepKey);
   }
 
   markFloorCells(deck, stepKey) {
@@ -513,4 +517,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts);
+Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts);

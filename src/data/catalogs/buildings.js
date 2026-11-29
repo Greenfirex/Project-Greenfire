@@ -1,6 +1,6 @@
-// Stavby skládané z dílů na mřížce — rozměr v buňkách, prkenná podlaha a stěny z klád s otvory.
+// Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
-import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, LOG_TEXTURE, LOG_NORMAL } from './assetPaths.js';
+import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, LOG_TEXTURE, LOG_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
 import { LOG_END_COLORS } from './furniture.js';
 
 export const BUILDINGS = {
@@ -271,6 +271,67 @@ export const BUILDINGS = {
         { at: -1.0, width: 1.7, height: 1.45, top: 2.15, sag: 0.3, bulge: 0.08 },
         { on: 'upper', wall: 1, at: 0.55, width: 1.4, height: 1.2, top: 1.95, sag: 0.25, bulge: 0.07 },
       ],
+    },
+  },
+  lighthouse: {
+    displayName: 'Opuštěný maják',
+    width: 4,
+    depth: 4,
+    age: {
+      moss: [0.4, 0.47, 0.27],
+      mossAmount: 0.6,
+      mossHeight: 0.5,
+      grime: 0.45,
+      noiseScale: 1.1,
+      bleach: [1, 1, 1],
+      bleachAmount: 0,
+      bleachScale: 1,
+      streak: 0.35,
+      streakScale: 3,
+    },
+    base: {
+      texture: CLIFF_TEXTURE,
+      normal: CLIFF_NORMAL,
+      tile: 1.6,
+      radius: 3.4,
+      height: 0.75,
+      sink: 0.3,
+      depth: 0.55,
+      course: 0.3,
+      courseSpread: 0.25,
+      block: 0.9,
+      blockSpread: 0.12,
+      gap: 0.025,
+      jut: 0.04,
+      tilt: 0.04,
+      tint: [0.92, 0.9, 0.84],
+      shadeSpread: 0.22,
+      weather: 1,
+      core: [0.5, 0.48, 0.44],
+      stepKey: 'stone',
+      paving: {
+        center: 0.5,
+        ring: 0.65,
+        slab: 0.85,
+        thickness: 0.12,
+        gap: 0.03,
+        missing: 0.06,
+        cracked: 0.12,
+        sink: 0.05,
+        moss: 0.25,
+        tint: [0.84, 0.82, 0.76],
+      },
+      steps: { width: 1.5, piece: 0.75, rise: 0.22, run: 0.38, tuck: 0.3, overlap: 0.05, cracked: 0.2, sink: 0.04 },
+      ruin: {
+        spread: 1.1,
+        elsewhere: 0.12,
+        missing: [0.75, 0.45, 0.15],
+        fallen: { chance: 0.7, out: [0.3, 1.8], size: [0.7, 1], sink: 0.25, tilt: 0.6, moss: 0.3 },
+      },
+    },
+    growth: {
+      holes: { chance: 0.8, species: ['broadleaf', 'coastal', 'fern'], size: [0.9, 1.4] },
+      ring: { step: 0.45, out: [-0.1, 0.8], chance: 0.75, species: ['broadleaf', 'fern', 'coastal', 'cushion'], size: [0.8, 1.4], fallenChance: 0.5 },
     },
   },
 };

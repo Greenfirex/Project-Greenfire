@@ -15,7 +15,9 @@ export default {
 
   overgrow(plan, growth) {
     const { rng } = plan;
+    if (growth.ring) this.ringGrowth(plan, growth.ring);
     const edge = growth.edge;
+    if (!edge) return;
     const halfW = plan.width / 2;
     const halfD = plan.depth / 2;
     const far = halfD + (plan.porchDepth || 0);
