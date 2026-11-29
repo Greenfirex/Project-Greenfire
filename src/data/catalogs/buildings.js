@@ -432,7 +432,6 @@ export const BUILDINGS = {
         tint: [0.5, 0.44, 0.38],
         shadeSpread: 0.25,
         gunAbove: 0.4,
-        stubs: { to: 0.86, chance: 0.6, length: [0.25, 0.9] },
         bulkhead: {
           board: 0.22,
           thickness: 0.06,
@@ -466,7 +465,29 @@ export const BUILDINGS = {
         baluster: { step: 0.32, width: 0.07, height: 0.45, missing: 0.15, railMissing: 0.15 },
         stairs: { width: 0.62, step: 0.3, run: 0.25, overlap: 0.03, tread: 0.05, stringer: [0.06, 0.22], lip: 0.04, rail: 0.8, post: 0.06, railMissing: 0.3, tint: [0.54, 0.47, 0.4], shadeSpread: 0.25 },
       },
-      breach: { side: -1, at: 0.68, length: 0.075, low: 0.15, high: 0.93, passage: 0.07, ragged: 0.25, beamCut: 0.7 },
+      dents: [
+        { side: -1, at: 0.68, k: 0.42, length: 0.15, height: 0.75, depth: 0.28 },
+        { side: 1, at: 0.86, k: 0.45, length: 0.06, height: 0.35, depth: 0.14 },
+        { side: -1, at: 0.12, k: 0.4, length: 0.05, height: 0.3, depth: 0.12 },
+      ],
+      fouling: {
+        line: 0.45,
+        salt: 0.09,
+        tint: [0.3, 0.31, 0.25],
+        mix: 0.55,
+        moss: 0.35,
+        saltTint: [0.82, 0.8, 0.74],
+        saltMix: 0.4,
+        barnacles: { density: 1.6, cluster: 5, spread: 0.12, radius: [0.015, 0.035], height: 0.8, taper: 0.55, sides: 6, tint: [0.56, 0.54, 0.48], shadeSpread: 0.3 },
+      },
+      splinters: { count: 2, chance: 0.65, length: [0.05, 0.28] },
+      sand: {
+        surface: 'floor_sand',
+        drift: { step: 0.35, to: 0.9, taper: 4, rows: 6, inside: -0.25, width: 0.5, height: 0.32, sharp: 1.4, bury: 0.04, swell: 0.3, wave: 0.9, dry: 0.15, fade: 0.4, breachReach: 2.2, breachBoost: 0.4 },
+        path: 1.3,
+        inside: { reach: 2.6, cols: 14, rows: 5, depth: 0.45, lip: 0.3, height: 0.4, slope: 1.2, bury: 0.04 },
+      },
+      breach: { side: -1, at: 0.68, length: 0.09, low: -0.15, high: 0.93, passage: 0.046, ragged: 0.25, beamCut: 0.7 },
       gunports: {
         at: [0.35, 0.43, 0.51],
         size: 0.48,

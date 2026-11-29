@@ -22,6 +22,8 @@ const STEM_STEPS = 4;
 const FLOOR_MARGIN = 0.05;
 const WALL_STEP = 0.6;
 const WALL_KS = [0.6, 0.8, 1];
+const WAIST_HEIGHT = 0.9;
+const WAIST_K_STEP = 0.05;
 const WALL_BOTTOM = -50;
 const BLOCK_HALF = 0.08;
 const KNEE = 0.3;
@@ -89,6 +91,8 @@ export default {
         part('shot');
         this.hullShotStore(plan, hull, piece);
       }
+      part('sand');
+      this.hullSand(plan, hull, piece);
       part('walls');
       this.hullWalls(plan, hull, piece);
       part('rocks');
@@ -225,7 +229,8 @@ export default {
   hullSurface(plan, hull, side, s, k, inward, along = 0) {
     const [w, h] = this.hullSection(hull, s, k);
     const [nw, nh] = this.hullNormal(hull, s, k);
-    return plan.hullFrame(this.hullA(hull, s) + along, h - nh * inward, side * Math.max(0, w - nw * inward));
+    const deep = inward + this.hullDent(hull, side, s, k);
+    return plan.hullFrame(this.hullA(hull, s) + along, h - nh * deep, side * Math.max(0, w - nw * deep));
   },
 
   hullInnerHalf(hull, s, h) {
@@ -346,7 +351,9 @@ export default {
     const { lo, hi } = strake;
     const thickness = options.thickness || cfg.thickness;
     const lift = options.out || 0;
-    const paint = this.hullPaint(plan, options.tint || cfg.tint, cfg.shadeSpread);
+    const outer = lift >= 0;
+    const [tint, growth] = outer ? this.hullFoul(hull, options.tint || cfg.tint, (lo + hi) / 2) : [options.tint || cfg.tint, 0];
+    const paint = this.hullPaint(plan, tint, cfg.shadeSpread, growth);
     const uv = this.hullUv(plan, cfg);
     const ring = (s) => {
       const out = lift + (sprung ? (options.spring || 1) * sprung.out * Math.max(0, 1 - (Math.abs(s - sprung.end) * hull.length) / SPRUNG_REACH) ** 2 : 0);
@@ -355,20 +362,32 @@ export default {
       return { points, along: s * hull.length };
     };
     let run = [];
+    const kept = [];
     const flush = () => {
-      if (run.length > 1) pushSweep(plan.planks, run, paint, uv);
+      if (run.length > 1) {
+        pushSweep(plan.planks, run, paint, uv);
+        kept.push([run[0].along / hull.length, run[run.length - 1].along / hull.length]);
+      }
       run = [];
     };
+    const splinter = (s, dir) => this.hullSplinterAt(plan, hull, ring(s).points, ring(s + dir * 0.01).points, paint, uv);
+    let torn = false;
     const holes = (plan.hullHoles || []).filter((hole) => hole.side === side && hole.s1 > from && hole.s0 < to && this.hullCovers(lo, hi, hole));
     const add = (s0, s1) => {
-      if (!run.length) run.push(ring(s0));
+      if (!run.length) {
+        run.push(ring(s0));
+        if (torn) splinter(s0, -1);
+      }
+      torn = false;
       run.push(ring(s1));
     };
     const marks = [...Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps), ...STEM_MARKS.filter((s) => s > from && s < to)].sort((p, q) => p - q);
     for (let i = 0; i < marks.length - 1; i++) {
       const [s0, s1] = [marks[i], marks[i + 1]];
       if (this.hullBreached(hull, side, (s0 + s1) / 2, (lo + hi) / 2, ragged)) {
+        if (run.length) splinter(s0, 1);
         flush();
+        torn = true;
         continue;
       }
       let cursor = s0;
@@ -381,6 +400,9 @@ export default {
       if (cursor < s1) add(cursor, s1);
     }
     flush();
+    const end = options.splinterAt;
+    if (end != null && !this.hullBreached(hull, side, end, (lo + hi) / 2, ragged)) splinter(end, end === from ? -1 : 1);
+    if (outer && !sprung && (lo + hi) / 2 < hull.fouling.line) this.hullBarnacles(plan, hull, side, lo, hi, kept);
   },
 
   hullWale(plan, hull, piece, side) {
@@ -404,14 +426,18 @@ export default {
       const top = rng() < cfg.broken ? between(rng, cfg.brokenAt) : 2;
       const torn = strakes.filter((strake, index) => this.hullBreached(hull, side, s, (strake.lo + strake.hi) / 2, this.hullJag(hull, index)));
       const gaps = (plan.hullHoles || []).filter((hole) => hole.side === side && hole.s0 - reach < s && hole.s1 + reach > s).map((hole) => [hole.k0, hole.k1]);
-      if (torn.length) gaps.push([torn[0].lo, torn[torn.length - 1].hi]);
+      const tear = torn.length ? [torn[0].lo, torn[torn.length - 1].hi] : null;
+      if (tear) gaps.push(tear);
       let spans = [[0, top]];
       for (const [g0, g1] of gaps) spans = spans.flatMap(([lo, hi]) => (g1 <= lo || g0 >= hi ? [[lo, hi]] : [[lo, g0], [g1, hi]].filter(([p, q]) => q - p > 0.02)));
-      for (const [lo, hi] of spans) this.hullRib(plan, hull, side, s, lo, hi);
+      for (const [lo, hi] of spans) {
+        const rough = [Boolean(tear) && lo === tear[1], (hi === top && top < 2) || (Boolean(tear) && hi === tear[0])];
+        this.hullRib(plan, hull, side, s, lo, hi, rough);
+      }
     }
   },
 
-  hullRib(plan, hull, side, s, from, top) {
+  hullRib(plan, hull, side, s, from, top, [roughFrom, roughTop] = [false, false]) {
     const cfg = hull.ribs;
     const inset = hull.planks.thickness;
     const half = cfg.width / 2;
@@ -429,6 +455,8 @@ export default {
         rings.push({ points: [at(-half, inset), at(half, inset), at(half, inset + cfg.depth), at(-half, inset + cfg.depth)], along: k * hull.depth });
       }
       pushSweep(plan.planks, rings, paint, uv);
+      if (roughFrom && lo === from) this.hullSplinterAt(plan, hull, rings[0].points, rings[1].points.map((p, i) => p.map((v, axis) => 2 * rings[0].points[i][axis] - v)), paint, uv);
+      if (roughTop && hi === top) this.hullSplinterAt(plan, hull, rings[rings.length - 1].points, rings[rings.length - 2].points.map((p, i) => p.map((v, axis) => 2 * rings[rings.length - 1].points[i][axis] - v)), paint, uv);
     }
   },
 
@@ -521,16 +549,9 @@ export default {
     }
     for (let a = this.hullA(hull, piece.from) - cfg.beamSpacing / 2; a > this.hullA(hull, piece.to); a -= cfg.beamSpacing) {
       const half = this.hullInnerHalf(hull, this.hullS(hull, a), h) + hull.ribs.depth;
-      if (half > 0.2) this.hullBox(plan, hull, cfg, a, h - cfg.thickness, ...this.hullBeamSpan(plan, hull, this.hullS(hull, a), h, half), [cfg.beam, cfg.beam]);
+      if (half > 0.2) this.hullCrossBeam(plan, hull, cfg, a, h - cfg.thickness, h, half);
     }
     if (piece.main) this.hullWalk(plan, hull, piece.from, piece.to, () => h);
-  },
-
-  hullBeamSpan(plan, hull, s, h, half) {
-    const breach = hull.breach;
-    if (!this.hullBreached(hull, breach.side, s, this.hullKAt(hull, s, h), 1)) return [-half, half];
-    const end = breach.side * (half - breach.beamCut);
-    return breach.side > 0 ? [-half, end] : [end, half];
   },
 
   hullBoard(plan, hull, cfg, from, to, at) {
@@ -617,9 +638,12 @@ export default {
     plan.walk.push(rect);
   },
 
-  hullCrossBlock(plan, hull, s, [c0, c1], [h0, h1], { half = BLOCK_HALF, level = null } = {}) {
+  hullCrossBlock(plan, hull, s, [from, till], [h0, h1], { half = BLOCK_HALF, level = null } = {}) {
     const a = this.hullA(hull, s);
     const mid = level ?? (h0 === null ? h1 : (h0 + h1) / 2);
+    const reach = this.hullInnerHalf(hull, s, mid + FLOOR_MARGIN) + hull.ribs.depth + FLOOR_MARGIN + half;
+    const [c0, c1] = [Math.max(from, -reach), Math.min(till, reach)];
+    if (c1 <= c0) return;
     const zs = [c0, c1].map((c) => plan.hullFrame(a, mid, c)[2]);
     plan.blocks.push({
       alongX: false,
@@ -647,25 +671,52 @@ export default {
       }
     }
     if (piece.main) plan.outline = [...lines[1], ...lines[-1].slice().reverse()].map((p) => [p.x, p.z]);
+    const sea = Number.isFinite(plan.seaLevel) ? plan.seaLevel - plan.top : -Infinity;
+    const body = Object.fromEntries(SIDES.map((side) => [side, lines[side].map(({ s }) => {
+      const [axisX, , axisZ] = plan.hullFrame(this.hullA(hull, s), this.hullDeckHeight(hull, s) / 2, 0);
+      let best = null;
+      let far = -1;
+      for (let k = 0; k <= 2 + 1e-6; k += WAIST_K_STEP) {
+        const [x, y, z] = this.hullSurface(plan, hull, side, s, k, hull.planks.thickness);
+        const ground = plan.groundAt(x, z);
+        if (y < ground || y > Math.max(ground, sea) + WAIST_HEIGHT) continue;
+        const reach = Math.hypot(x - axisX, z - axisZ);
+        if (reach > far) [far, best] = [reach, { s, x, z }];
+      }
+      return best;
+    })]));
     const block = (alongX, at, from, till, bottom = WALL_BOTTOM, high = top) => {
       if (Math.abs(till - from) < 1e-3) return;
       plan.blocks.push({ alongX, at, from: Math.min(from, till), to: Math.max(from, till), bottom, top: high, half: BLOCK_HALF });
     };
     const breach = hull.breach;
+    const gap = [breach.at - breach.passage, breach.at + breach.passage];
+    const toward = (p, q, s) => {
+      const t = (s - p.s) / (q.s - p.s);
+      const mix = (u, v) => (u === undefined ? undefined : u + (v - u) * t);
+      return { s, x: mix(p.x, q.x), z: mix(p.z, q.z), bottom: mix(p.bottom, q.bottom), top: mix(p.top, q.top) };
+    };
+    const wall = (p, q) => {
+      const bottom = Math.min(p.bottom ?? WALL_BOTTOM, q.bottom ?? WALL_BOTTOM);
+      const high = Math.max(p.top ?? top, q.top ?? top);
+      block(true, p.z, p.x, q.x, bottom, high);
+      block(false, q.x, p.z, q.z, bottom, high);
+    };
     const run = (line, till) => {
       for (const side of SIDES) {
         for (let i = 0; i < line[side].length - 1; i++) {
           const [p, q] = [line[side][i], line[side][i + 1]];
-          const middle = (p.s + q.s) / 2;
-          if (middle > till || (side === breach.side && Math.abs(middle - breach.at) < breach.passage)) continue;
-          const bottom = Math.min(p.bottom ?? WALL_BOTTOM, q.bottom ?? WALL_BOTTOM);
-          const high = Math.max(p.top ?? top, q.top ?? top);
-          block(true, p.z, p.x, q.x, bottom, high);
-          block(false, q.x, p.z, q.z, bottom, high);
+          if (!p || !q || (p.s + q.s) / 2 > till) continue;
+          if (side !== breach.side || q.s <= gap[0] || p.s >= gap[1]) {
+            wall(p, q);
+            continue;
+          }
+          if (p.s < gap[0]) wall(p, toward(p, q, gap[0]));
+          if (q.s > gap[1]) wall(toward(p, q, gap[1]), q);
         }
       }
     };
-    run(lines, to);
+    run(body, to);
     if (piece.main) {
       const inner = (heightAt, below, above) => Object.fromEntries(SIDES.map((side) => [side, lines[side].map(({ s }) => {
         const a = this.hullA(hull, s);
@@ -677,6 +728,9 @@ export default {
       run(inner(() => hull.hold.height, null, HOLD_REACH), to);
       run(inner((s) => this.hullGunFloor(hull, s), EDGE_BELOW, hull.gunDeck.below), hull.gunDeck.to);
     }
-    for (const end of [0, steps]) block(false, lines[1][end].x, lines[-1][end].z, lines[1][end].z);
+    for (const end of [0, steps]) {
+      const [near, far] = body[1][end] && body[-1][end] ? [body[-1][end], body[1][end]] : [lines[-1][end], lines[1][end]];
+      block(false, far.x, near.z, far.z);
+    }
   },
 };

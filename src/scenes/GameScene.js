@@ -190,6 +190,7 @@ export default class GameScene {
     this.decoSystem.deckAt = (x, z, storey) => this.buildingSystem.deckAt(x, z, storey);
     this.buildingSystem = new BuildingSystem(scene);
     this.buildingSystem.groundHeightAt = (x, z) => this.terrainSystem.heightAt(x, z, 0);
+    this.buildingSystem.groundMaterial = (key) => this.terrainSystem.groundMaterial(key);
     this.buildingSystem.onMesh = (mesh) => this.addShadowCaster(mesh);
     this.buildingSystem.doorShutLead = DOOR_SHUT_LEAD;
     this.buildingSystem.onDoorShut = () => this.audioSystem.play('doorClose');

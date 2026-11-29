@@ -32,6 +32,7 @@ import buildingHullParts from './buildingHull.js';
 import buildingHullDeckParts from './buildingHullDeck.js';
 import buildingHullTrimParts from './buildingHullTrim.js';
 import buildingHullCabinParts from './buildingHullCabin.js';
+import buildingHullWearParts from './buildingHullWear.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -61,6 +62,7 @@ export default class BuildingSystem {
     this.materials = new Map();
     this.floorKeys = new Map();
     this.groundHeightAt = null;
+    this.groundMaterial = null;
     this.seaLevel = null;
     this.onMesh = null;
   }
@@ -552,4 +554,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts);
+Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts);

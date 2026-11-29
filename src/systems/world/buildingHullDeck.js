@@ -1,6 +1,6 @@
 // Část staveb: paluba lodního vraku — prkna s menší propadlinou, zábradlí, nástavby na zádi a přídi
 // se sloupkovým zábradlím a schůdky, dělová paluba v zadní polovině podpalubí s děly u střílen a rozbitými
-// schůdky z podpalubí ke dveřím v přepážce, v přední polovině jen pahýly jejích trámů, stěžně až ke dnu s košem, lanovím a provazovými žebříky, ráhno s roztrhanou plachtou,
+// schůdky z podpalubí ke dveřím v přepážce, stěžně až ke dnu s košem, lanovím a provazovými žebříky, ráhno s roztrhanou plachtou,
 // čelen s lany a soškou, rumpál, mřížový poklop a děla na lafetách. Patří k BuildingSystem (sdílí jeho this),
 // tvar trupu je v buildingHull.js.
 import { createBuffer, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
@@ -72,7 +72,11 @@ export default {
         continue;
       }
       const far = -hull.breach.side * half;
-      if (rng() < cfg.hole.beamsKept) this.hullBox(plan, hull, cfg, a, top, far, -far * between(rng, [-0.2, 0.4]), [cfg.beam, cfg.beam]);
+      if (rng() < cfg.hole.beamsKept) {
+        const end = -far * between(rng, [-0.2, 0.4]);
+        this.hullBox(plan, hull, cfg, a, top, far, end, [cfg.beam, cfg.beam]);
+        this.hullBeamEnd(plan, hull, cfg, a, top, end, -Math.sign(far), [cfg.beam, cfg.beam]);
+      }
     }
     this.hullPlanked(plan, hull, piece, cfg, (s) => this.hullDeckHeight(hull, s), [piece.from, piece.to], cfg.hole);
   },
@@ -144,23 +148,14 @@ export default {
         this.hullBoard(plan, hull, cfg, start, s, (q) => [floor(q), c]);
       }
     }
-    const stub = cfg.stubs;
-    for (let a = this.hullA(hull, from) - cfg.beamSpacing / 2; a > this.hullA(hull, stub.to); a -= cfg.beamSpacing) {
+    for (let a = this.hullA(hull, from) - cfg.beamSpacing / 2; a > this.hullA(hull, to); a -= cfg.beamSpacing) {
       const s = this.hullS(hull, a);
       const half = this.hullInnerHalf(hull, s, floor(s)) + hull.ribs.depth;
-      const top = floor(s) - cfg.thickness;
-      if (s <= to) {
-        this.hullBox(plan, hull, cfg, a, top, ...this.hullBeamSpan(plan, hull, s, floor(s), half), [cfg.beam, cfg.beam]);
-        continue;
-      }
-      for (const side of SIDES) {
-        if (this.hullBreached(hull, side, s, this.hullKAt(hull, s, floor(s)), 1)) continue;
-        if (rng() < stub.chance) this.hullBox(plan, hull, cfg, a, top, side * half, side * (half - between(rng, stub.length)), [cfg.beam, cfg.beam]);
-      }
+      this.hullCrossBeam(plan, hull, cfg, a, floor(s) - cfg.thickness, floor(s), half);
     }
     const walkFrom = from + cfg.broken;
     this.hullWalk(plan, hull, walkFrom, to, floor, 'upper');
-    this.hullCrossBlock(plan, hull, walkFrom, [-hull.beam, hull.beam], [floor(walkFrom) - EDGE_BELOW, this.hullDeckHeight(hull, walkFrom)]);
+    this.hullCrossBlock(plan, hull, walkFrom, [-hull.beam, hull.beam], [floor(walkFrom) - EDGE_BELOW, this.hullDeckHeight(hull, walkFrom)], { level: floor(walkFrom) });
     const stairs = { ...hull.castle.stairs, ...cfg.stairs };
     const hold = hull.hold.height;
     const topTread = this.hullFlight(plan, hull, stairs, { edge: to, toward: 1, c: stairs.c, base: () => hold, rise: floor(to) - hold, landing: cfg.bulkhead.thickness + cfg.landing });

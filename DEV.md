@@ -357,6 +357,15 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a trosky na pláži v `buildingHullTrim.js`, rozbitý nábytek kajuty v `buildingHullCabin.js`.
   Prkna boků jdou až ke špičce přídě (`STEM_MARKS` zhušťují body tam, kde se příď rychle zužuje). Vrak je v mapě natočený šikmo (`rotation` 1,468). Půdorys v buňkách
   bere otočení zaokrouhlené, proto roh `cx`/`cz` odpovídá otočení 1.
+  Každá část vraku (prkna boku, žebra, paluba…) losuje z vlastní řady čísel (`part()` v `buildHull`),
+  takže přidaná věc nepřehází zbytek lodi. Díra v boku je bez náhody: zubatost řad prken je pevná
+  (`hullJag`) a žebra z ní počítají, kde skončit. Opotřebení (promáčknutí, porost, třísky, písek)
+  je v `buildingHullWear.js`. Závěje kolem lodi jsou zvednutý terén v mapě (chodí se po nich).
+  Nakreslený písek je jen plocha, po které se nechodí, proto leží jen tam, kam postava nedojde:
+  úzký val přilepený k trupu a hromádky u vnitřní stěny vedle díry. Průchod dírou je bez něj,
+  postava tam chodí po terénu níž než podlaha podpalubí a vyšší písek by jí zakryl nohy.
+  Kreslí se materiálem pláže (`groundMaterial` přes scénu) se stejným tónem vrcholů
+  a souřadnicemi textury ve světě, jinak se od pláže lišil barvou.
 - **Vlny o vrak:** voda se staví dřív než stavby. Stavba proto po postavení předá vodě půdorys
   trupu na hladině (`waterRocks` → `setRocks`) a voda ho bere jako skálu: vlny se k němu stáčejí,
   tříští se o něj s pěnou a z okrajů v hluboké vodě stříká rozstřik. Body se drží i při přestavbě
