@@ -1,19 +1,12 @@
 // Část staveb: stopy stáří a nárazu na lodním vraku — promáčknutý trup kolem díry, porost a lastury pod starou čárou ponoru,
-// solný pruh nad ní, roztříštěné konce zlomených prken, žeber a trámů a písek navátý k trupu zvenku i dírou dovnitř.
+// solný pruh nad ní, roztříštěné konce zlomených prken, žeber a trámů.
 // Patří k BuildingSystem (sdílí jeho this), tvar trupu je v buildingHull.js.
-import { createBuffer, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
-import { smoothstep } from '../../utils/noise.js';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { getDecoration } from '../../data/catalogs/decorations.js';
-import { SURFACE_VERTEX_TINT } from '../terrain/terrainSettings.js';
+import { pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
 import { between } from './buildingHull.js';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
-const SIDES = [-1, 1];
 const PROBE = 0.02;
 const TIP = 0.12;
-const CONTACT_STEP = 0.02;
-const CONTACT_TOP = 1.2;
 
 const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
 const unit = (v) => {
@@ -100,101 +93,5 @@ export default {
     const end = breach.side * (half - breach.beamCut);
     this.hullBox(plan, hull, cfg, a, top, Math.min(-breach.side * half, end), Math.max(-breach.side * half, end), [cfg.beam, cfg.beam]);
     this.hullBeamEnd(plan, hull, cfg, a, top, end, breach.side, [cfg.beam, cfg.beam]);
-  },
-
-  hullSandSheet(plan, hull, cols, rows, pointAt) {
-    const { tile } = getDecoration(hull.sand.surface).surface;
-    const buffer = createBuffer();
-    pushSheet(buffer, cols, rows, pointAt, () => SURFACE_VERTEX_TINT);
-    const [i0, i1, i2] = buffer.indices.slice(0, 3).map((i) => buffer.positions.slice(i * 3, i * 3 + 3));
-    const e1 = [0, 1, 2].map((i) => i0[i] - i1[i]);
-    const e2 = [0, 1, 2].map((i) => i2[i] - i1[i]);
-    if (e1[2] * e2[0] - e1[0] * e2[2] < 0) {
-      for (let i = 0; i < buffer.indices.length; i += 3) [buffer.indices[i + 1], buffer.indices[i + 2]] = [buffer.indices[i + 2], buffer.indices[i + 1]];
-    }
-    for (let i = 0; i < buffer.positions.length / 3; i++) {
-      const world = Vector3.TransformCoordinates(Vector3.FromArray(buffer.positions, i * 3), plan.world);
-      buffer.uvs[i * 2] = world.x / tile;
-      buffer.uvs[i * 2 + 1] = world.z / tile;
-    }
-    plan.sheets.push({ suffix: `sand${plan.sheets.length}`, buffer, material: this.groundMaterial(hull.sand.surface), part: plan.layer });
-  },
-
-  hullContact(plan, hull, side, s) {
-    for (let k = 0; k <= CONTACT_TOP; k += CONTACT_STEP) {
-      const point = this.hullSurface(plan, hull, side, s, k, 0);
-      if (point[1] > plan.groundAt(point[0], point[2])) {
-        if (k === 0) return null;
-        const [, h] = this.hullSection(hull, s, k);
-        const axis = plan.hullFrame(this.hullA(hull, s), h, 0);
-        return { point, out: unit([point[0] - axis[0], 0, point[2] - axis[2]]) };
-      }
-    }
-    return null;
-  },
-
-  hullSand(plan, hull, piece) {
-    const cfg = hull.sand;
-    const level = Number.isFinite(plan.seaLevel) ? plan.seaLevel - plan.top : -Infinity;
-    const drift = cfg.drift;
-    const steps = Math.ceil(((piece.to - piece.from) * hull.length) / drift.step);
-    for (const side of SIDES) {
-      let strip = [];
-      const flushStrip = () => {
-        if (strip.length > 1) {
-          const columns = strip.map((column, index) => {
-            const edge = Math.min(index, strip.length - 1 - index) / drift.taper;
-            return { ...column, height: column.height * smoothstep(0, 1, edge) };
-          });
-          this.hullSandSheet(plan, hull, columns.length - 1, drift.rows, (u, v) => {
-            const column = columns[Math.round(u * (columns.length - 1))];
-            const d = drift.inside + (drift.width - drift.inside) * v;
-            const x = column.point[0] + column.out[0] * d;
-            const z = column.point[2] + column.out[2] * d;
-            const fall = Math.max(0, 1 - Math.max(0, d) / drift.width);
-            return [x, plan.groundAt(x, z) + column.height * fall ** drift.sharp - drift.bury * (1 - fall), z];
-          });
-        }
-        strip = [];
-      };
-      for (let i = 0; i <= steps; i++) {
-        const s = piece.from + ((piece.to - piece.from) * i) / steps;
-        const contact = s <= drift.to ? this.hullContact(plan, hull, side, s) : null;
-        const ground = contact ? plan.groundAt(contact.point[0], contact.point[2]) : -Infinity;
-        if (!contact || ground < level + drift.dry) {
-          flushStrip();
-          continue;
-        }
-        const breach = hull.breach;
-        if (side === breach.side && Math.abs(s - breach.at) < breach.passage * cfg.path) {
-          flushStrip();
-          continue;
-        }
-        const swell = 1 + drift.swell * Math.sin(s * hull.length * drift.wave + side * 1.7);
-        const push = side === breach.side ? Math.max(0, 1 - ((s - breach.at) / (breach.length * drift.breachReach)) ** 2) : 0;
-        const dry = smoothstep(level + drift.dry, level + drift.dry + drift.fade, ground);
-        strip.push({ ...contact, height: drift.height * swell * dry * (1 + push * drift.breachBoost) });
-      }
-      flushStrip();
-    }
-    if (piece.main) this.hullSandInside(plan, hull);
-  },
-
-  hullSandInside(plan, hull) {
-    const cfg = hull.sand.inside;
-    const breach = hull.breach;
-    const floor = hull.hold.height;
-    const gap = breach.passage * hull.sand.path;
-    const reach = breach.length * cfg.reach;
-    for (const [from, to] of [[breach.at - reach, breach.at - gap], [breach.at + gap, breach.at + reach]]) {
-      this.hullSandSheet(plan, hull, cfg.cols, cfg.rows, (u, v) => {
-        const s = from + (to - from) * u;
-        const along = Math.sin(Math.PI * u);
-        const wall = this.hullInnerHalf(hull, s, floor + cfg.bury) + hull.ribs.depth + hull.planks.thickness + cfg.lip * along;
-        const c = breach.side * (wall - cfg.depth * v);
-        const heap = along * (1 - v) ** cfg.slope;
-        return plan.hullFrame(this.hullA(hull, s), floor + cfg.height * heap - cfg.bury * (1 - heap), c);
-      });
-    }
   },
 };

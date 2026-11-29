@@ -125,10 +125,6 @@ export default class TerrainSystem {
     return this.field ? this.field.heightAt(x, z, level) : 0;
   }
 
-  groundMaterial(key) {
-    return this.materialFor(key, getMap(this.mapKey));
-  }
-
   heightAtCell(cx, cz, level = 0) {
     return this.field ? this.field.heightAtCell(cx, cz, level) : 0;
   }

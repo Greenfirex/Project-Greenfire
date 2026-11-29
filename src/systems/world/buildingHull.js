@@ -91,8 +91,6 @@ export default {
         part('shot');
         this.hullShotStore(plan, hull, piece);
       }
-      part('sand');
-      this.hullSand(plan, hull, piece);
       part('walls');
       this.hullWalls(plan, hull, piece);
       part('rocks');

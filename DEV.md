@@ -332,6 +332,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   Rozsvícení se ukládá (`stations`).
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
+- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zatím návrh z kvádrů,
+  později se mají nahradit modely. Stojí na dvou terasách srovnaných v mapě (7,5 m a 6 m). Zdi stojí na terénu
+  a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
+  terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
+  (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
 - **Lodní vrak** (`world/buildingHull.js`, `hull` v katalogu): trup se počítá z průřezu, který se mění
   po délce lodi (prkna, žebra i paluba z jednoho tvaru). Hlavní kus leží kýlem na zemi v místě,
   kde se příď začíná zvedat (`sink`), a k moři se sklání pevným `pitch`; nad srázem do moře
@@ -359,13 +364,13 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   bere otočení zaokrouhlené, proto roh `cx`/`cz` odpovídá otočení 1.
   Každá část vraku (prkna boku, žebra, paluba…) losuje z vlastní řady čísel (`part()` v `buildHull`),
   takže přidaná věc nepřehází zbytek lodi. Díra v boku je bez náhody: zubatost řad prken je pevná
-  (`hullJag`) a žebra z ní počítají, kde skončit. Opotřebení (promáčknutí, porost, třísky, písek)
-  je v `buildingHullWear.js`. Závěje kolem lodi jsou zvednutý terén v mapě (chodí se po nich).
-  Nakreslený písek je jen plocha, po které se nechodí, proto leží jen tam, kam postava nedojde:
-  úzký val přilepený k trupu a hromádky u vnitřní stěny vedle díry. Průchod dírou je bez něj,
-  postava tam chodí po terénu níž než podlaha podpalubí a vyšší písek by jí zakryl nohy.
-  Kreslí se materiálem pláže (`groundMaterial` přes scénu) se stejným tónem vrcholů
-  a souřadnicemi textury ve světě, jinak se od pláže lišil barvou.
+  (`hullJag`) a žebra z ní počítají, kde skončit. Opotřebení (promáčknutí, porost, třísky)
+  je v `buildingHullWear.js`. Závěje kolem lodi jsou zvednutý terén v mapě. Písek kreslený jako
+  plocha u trupu se neosvědčil: postava chodí po terénu, ne po něm, takže v něm mizely nohy
+  a jeho okraje trčely jako placky.
+  Vnější plot trupu se řídí šířkou trupu jen do výšky pasu (`WAIST_HEIGHT`), protože bok se nahoře
+  rozšiřuje a skrývá se, když je postava „uvnitř“. Příčné zarážky uvnitř (`hullCrossBlock`) se ořezávají
+  na vnitřek trupu ve výšce chůze, jinak trčely ven na písek.
 - **Vlny o vrak:** voda se staví dřív než stavby. Stavba proto po postavení předá vodě půdorys
   trupu na hladině (`waterRocks` → `setRocks`) a voda ho bere jako skálu: vlny se k němu stáčejí,
   tříští se o něj s pěnou a z okrajů v hluboké vodě stříká rozstřik. Body se drží i při přestavbě
