@@ -1,6 +1,7 @@
 // Obrazovka načítání — jeden souvislý pruh od 0 do 100 %, který se jen plní dopředu.
-// Za pruhem běží pozadí z hlavního menu (video ostrova s logem), pod ním vtipné popisky aktuální fáze.
+// Za pruhem běží pozadí z hlavního menu (video ostrova s logem), pod ním vtipné popisky aktuální fáze a střídající se rady.
 import { releaseFrame } from '../utils/assetLoader.js';
+import { LOADING_TIPS, LOADING_TIP_INTERVAL_MS } from '../data/catalogs/loadingTips.js';
 import MenuBackdrop from './menuBackdrop.js';
 
 const MIN_VISIBLE_MS = 600;
@@ -43,6 +44,9 @@ export default class LoadingScreen {
     this.hideTimer = 0;
     this.onHiddenCallback = null;
     this.backdrop = null;
+    this.tipEl = null;
+    this.tipIndex = 0;
+    this.tipTimer = 0;
   }
 
   useBackdrop(backdrop) {
@@ -62,12 +66,17 @@ export default class LoadingScreen {
         </div>
         <div class="loading-detail"></div>
       </div>
+      <div class="loading-tip"></div>
     `;
     document.getElementById('hud-layer').appendChild(root);
     this.root = root;
     this.barEl = root.querySelector('.loading-bar__fill');
     this.labelEl = root.querySelector('.loading-label');
     this.detailEl = root.querySelector('.loading-detail');
+    this.tipEl = root.querySelector('.loading-tip');
+    this.tipIndex = Math.floor(Math.random() * LOADING_TIPS.length);
+    this.showTip();
+    this.tipTimer = setInterval(() => this.nextTip(), LOADING_TIP_INTERVAL_MS);
     if (!this.backdrop) this.backdrop = new MenuBackdrop();
     root.prepend(this.backdrop.mount());
     this.startedAt = performance.now();
@@ -310,11 +319,27 @@ export default class LoadingScreen {
       this.hideTimer = setTimeout(() => {
         if (!this.root) return;
         this.dropBackdrop();
+        this.stopTips();
         this.root.remove();
         this.root = null;
         this.onHidden();
       }, FADE_MS);
     }, wait);
+  }
+
+  showTip() {
+    this.tipEl.textContent = `Rada: ${LOADING_TIPS[this.tipIndex]}`;
+  }
+
+  nextTip() {
+    if (!this.root) return;
+    this.tipIndex = (this.tipIndex + 1) % LOADING_TIPS.length;
+    this.showTip();
+  }
+
+  stopTips() {
+    clearInterval(this.tipTimer);
+    this.tipTimer = 0;
   }
 
   onHidden() {
@@ -328,6 +353,7 @@ export default class LoadingScreen {
 
   dispose() {
     clearTimeout(this.hideTimer);
+    this.stopTips();
     this.dropBackdrop();
     if (this.root) this.root.remove();
     this.root = null;

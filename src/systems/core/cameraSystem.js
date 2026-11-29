@@ -123,6 +123,7 @@ export default class CameraSystem {
   }
 
   onResize() {
+    if (!this.camera) return;
     this.applyOrtho();
   }
 

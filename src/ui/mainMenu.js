@@ -1,5 +1,12 @@
-// Hlavní menu na začátku hry — Pokračovat, Nová hra, Načíst hru a Možnosti nad pohyblivým pozadím.
+// Hlavní menu na začátku hry — Pokračovat, Nová hra, Načíst hru a Možnosti nad pohyblivým pozadím, v rohu verze hry.
 // Jen zobrazuje a hlásí volbu; co se po ní stane, rozhoduje scéna přes callbacky.
+const NO_SAVE_NOTE = 'Zatím žádná uložená hra';
+
+function versionText() {
+  const built = new Date(__BUILD_DATE__);
+  return `verze ${__GAME_VERSION__} · ${built.getDate()}. ${built.getMonth() + 1}. ${built.getFullYear()}`;
+}
+
 export default class MainMenu {
 
   constructor() {
@@ -18,12 +25,13 @@ export default class MainMenu {
     root.className = 'main-menu';
     root.innerHTML = `
       <nav class="main-menu__nav">
-        <button type="button" class="main-menu__btn" data-action="continue">Pokračovat</button>
-        <div class="main-menu__note"></div>
+        <button type="button" class="main-menu__btn" data-action="continue" disabled>Pokračovat</button>
+        <div class="main-menu__note">${NO_SAVE_NOTE}</div>
         <button type="button" class="main-menu__btn" data-action="new">Nová hra</button>
         <button type="button" class="main-menu__btn" data-action="load">Načíst hru…</button>
         <button type="button" class="main-menu__btn" data-action="options">Možnosti</button>
       </nav>
+      <div class="main-menu__version">${versionText()}</div>
     `;
     root.prepend(backdrop.mount());
     this.continueBtn = root.querySelector('[data-action="continue"]');
@@ -38,9 +46,8 @@ export default class MainMenu {
 
   setContinue(note) {
     if (!this.root) return;
-    this.continueBtn.hidden = !note;
-    this.continueNote.hidden = !note;
-    this.continueNote.textContent = note || '';
+    this.continueBtn.disabled = !note;
+    this.continueNote.textContent = note || NO_SAVE_NOTE;
     const first = note ? this.continueBtn : this.root.querySelector('[data-action="new"]');
     first.focus();
   }

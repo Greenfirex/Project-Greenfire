@@ -1,4 +1,4 @@
-// Pozadí hlavního menu a načítání — smyčka videa ostrova a nad ní logo se září a odleskem.
+// Pozadí hlavního menu a načítání — smyčka videa ostrova a nad ní logo s pulzující zelenou září.
 // Než se video rozjede (nebo když ho prohlížeč nepřehraje), je vidět jeho první snímek jako obrázek.
 const VIDEO_URL = 'assets/ui/menu-loop.mp4';
 const POSTER_URL = 'assets/ui/menu-poster.jpg';
@@ -20,13 +20,15 @@ export default class MenuBackdrop {
       <video class="menu-backdrop__video" muted loop playsinline autoplay preload="auto"></video>
       <div class="menu-backdrop__shade"></div>
       <div class="menu-backdrop__logo">
+        <div class="menu-backdrop__glow menu-backdrop__glow--wide"><div></div></div>
+        <div class="menu-backdrop__glow menu-backdrop__glow--core"><div></div></div>
         <img src="${LOGO_URL}" alt="Project Greenfire" draggable="false">
-        <div class="menu-backdrop__shine"></div>
       </div>
     `;
-    const shine = root.querySelector('.menu-backdrop__shine');
-    shine.style.maskImage = `url('${LOGO_URL}')`;
-    shine.style.webkitMaskImage = `url('${LOGO_URL}')`;
+    for (const shape of root.querySelectorAll('.menu-backdrop__glow > div')) {
+      shape.style.maskImage = `url('${LOGO_URL}')`;
+      shape.style.webkitMaskImage = `url('${LOGO_URL}')`;
+    }
     const video = root.querySelector('.menu-backdrop__video');
     video.muted = true;
     video.poster = POSTER_URL;
