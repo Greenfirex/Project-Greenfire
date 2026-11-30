@@ -30,6 +30,8 @@ import PickupSparkleSystem from '../systems/world/pickupSparkleSystem.js';
 import EquipmentSystem from '../systems/player/equipmentSystem.js';
 import DayNightSystem from '../systems/atmosphere/dayNightSystem.js';
 import LightingSystem from '../systems/atmosphere/lightingSystem.js';
+import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
+import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
 import FireLightSystem from '../systems/atmosphere/fireLightSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
 import NavigationSystem, { WADE_DEPTH } from '../systems/core/navigationSystem.js';
@@ -114,6 +116,7 @@ import sceneSurvivalParts from './sceneSurvival.js';
 import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
 import sceneMapParts from './sceneMap.js';
+import sceneCanopyParts from './sceneCanopy.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -216,6 +219,8 @@ export default class GameScene {
     };
     this.pickupSparkles = new PickupSparkleSystem(scene);
     this.dayNightSystem = new DayNightSystem(scene);
+    this.sunShafts = new SunShaftSystem(scene);
+    this.groundMist = new GroundMistSystem(scene);
     this.lighting = new LightingSystem(scene);
     this.fireLights = new FireLightSystem(scene);
     this.simSystem = new SimSystem(scene);
@@ -497,6 +502,7 @@ export default class GameScene {
         this.dayNightSystem.update(dt * this.simSystem.speed);
       }
       this.refreshAmbient(dt);
+      this.updateCanopyShade(dt);
       this.decoHighlight.update(dt);
       this.decoSystem.updateWind(this.floraSystem.clock);
       if (this.isLoading) {
@@ -1429,6 +1435,8 @@ export default class GameScene {
     const eye = this.camera ? this.camera.globalPosition : null;
     if (this.editor.active) this.revealSystem.setPeek(dt, view ? null : this.editorPeekPoint(), eye, EDITOR_PEEK_RADIUS);
     else this.revealSystem.setPeek(dt, peeking ? root.position : null, eye);
+    this.revealSystem.setCanopy(dt, peeking ? root.position : null);
+    this.revealSystem.setCanopyAll(dt, this.editor.active && this.editor.crownsHidden);
     this.revealSystem.update(dt, under, root ? root.position : null, this.camera, view);
     this.terrainSystem.showCaveRing(this.revealSystem.isOpen());
   }
@@ -2315,4 +2323,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts);

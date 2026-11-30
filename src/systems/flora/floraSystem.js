@@ -188,6 +188,7 @@ export default class FloraSystem {
     this.clock = 0;
     this.lastTime = performance.now();
     this.dayness = 1;
+    this.canopyShade = 0;
     this.sunDirection = new Vector3(0.35, 1, 0.25).normalize();
   }
 
@@ -241,6 +242,10 @@ export default class FloraSystem {
     const v = Math.max(0, Math.min(1, Number(value) || 0));
     if (v === this.dayness) return;
     this.dayness = v;
+  }
+
+  setCanopyShade(value) {
+    this.canopyShade = Math.max(0, Math.min(1, Number(value) || 0));
   }
 
   setSunDirection(direction) {
@@ -728,6 +733,7 @@ export default class FloraSystem {
           if (!material) continue;
           tickGrass(material, this.clock);
           material.setFloat('dayness', this.dayness);
+          material.setFloat('canopyShade', this.canopyShade);
           material.setVector3('lightDir', this.sunDirection);
         }
       }

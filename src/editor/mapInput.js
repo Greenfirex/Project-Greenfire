@@ -92,6 +92,11 @@ export default {
       evt.preventDefault();
       return;
     }
+    if (evt.key === 'k' || evt.key === 'K') {
+      this.setCrownsHidden(!this.crownsHidden);
+      evt.preventDefault();
+      return;
+    }
     if (evt.key === 'z' || evt.key === 'Z') {
       this.undo();
       evt.preventDefault();

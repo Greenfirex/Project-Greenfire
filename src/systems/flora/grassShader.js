@@ -64,6 +64,7 @@ uniform sampler2D diffuseSampler;
 uniform vec3 baseTint;
 uniform vec3 lightDir;
 uniform float dayness;
+uniform float canopyShade;
 uniform float uvFlip;
 uniform float uvScale;
 uniform float patchPick;
@@ -106,6 +107,7 @@ void main(void) {
   vec3 n = normalize(vNormal);
   float wrap = clamp(dot(n, lightDir) * 0.5 + 0.5, 0.0, 1.0);
   color *= 0.62 + wrap * 0.62 * dayness;
+  color *= 1.0 - canopyShade;
   color += albedo * fireLightAt(vWorld, n, 0.0);
 
   ${revealBlock('color', 'vRoot', { above: '1.0', hide: '1.0', keep: '0.0', inside: '0.0', restore: '1.0' })}
@@ -126,7 +128,7 @@ export function createGrassMaterial(scene, options) {
   registerShaders();
   const material = new ShaderMaterial(options.name || 'wildGrassMat', scene, { vertex: 'grass', fragment: 'grass' }, {
     attributes: ['position', 'normal', 'uv', 'world0', 'world1', 'world2', 'world3'],
-    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'sway','baseTint', 'lightDir', 'dayness', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
+    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'sway','baseTint', 'lightDir', 'dayness', 'canopyShade', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
     samplers: ['diffuseSampler', REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, ...FIRE_SAMPLERS],
   });
   const tint = options.tint || [1, 1, 1];
@@ -138,6 +140,7 @@ export function createGrassMaterial(scene, options) {
   material.setColor3('baseTint', new Color3(tint[0], tint[1], tint[2]));
   material.setVector3('lightDir', options.lightDir);
   material.setFloat('dayness', 1);
+  material.setFloat('canopyShade', 0);
   material.setFloat('uvFlip', options.texture && options.texture.invertY ? 1 : 0);
   material.setFloat('uvScale', uvScale);
   material.setFloat('patchPick', options.patchPick ? 1 : 0);

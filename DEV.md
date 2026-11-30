@@ -165,6 +165,19 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
 - **Průhled ke kameře** (`revealPeekAt`, čísla v `PEEK`): trubka od kamery k postavě rozptýleně
   vyřízne, co je před ní. Stejný výpočet v JS používá myš (`seesThrough`). Pod řezem se kreslí
   kamenné dno (`revealSystem.updateCap`), protože terén je jen slupka.
+- **Průhled korun** (`revealCanopyAt`, čísla v `CANOPY`): jen materiály s `markCanopy` (stromy
+  z `treeFactory` i z modelů). Bod listí se po paprsku od kamery promítne do výšky postavy a měří se
+  jeho vzdálenost od ní, takže mizí jen to, co na obrazovce zakrývá okolí; listí nad hlavou za postavou
+  zůstane. Stín koruny zůstává, stínová mapa se kreslí bez rentgenu. V editoru je vypnutý;
+  místo něj tam klávesa K schová koruny všech stromů (`revealCanopyAll`).
+- **Šero pod korunami** (`sceneCanopy.js`): míra šera = podíl půdy s `canopyShade` (katalog dekorací)
+  kolem postavy. Ztlumí oblohu a slunce v `dayNightSystem.applyShade`; tráva má vlastní program
+  bez světel scény, proto dostává šero zvlášť (`canopyShade` v `grassShader.js`). Paprsky slunce
+  (`sunShaftSystem.js`) svítí přes `emissiveColor`: při `disableLighting` se barva materiálu nekreslí.
+  Paprsek je jeden pruh natáčený kolem své osy ke kameře: zkřížené pruhy byly z boku placka
+  a kužel byl při pohledu podél osy dutý. Při pohledu podél paprsku pruh zhasne.
+  Opar (`groundMistSystem.js`) jsou vodorovné plošky nasvícené světly scény; na svahu se nesází,
+  protože by se zařízly do kopce.
 - **Prstenec skály při řezu** (`ringWall`/`ringCap` v `runVolume.js`): jen při otevřeném řezu,
   nevrhá stín a neblokuje dohled.
 

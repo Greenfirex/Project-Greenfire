@@ -1,5 +1,6 @@
 // Střídání dne a noci — posouvá slunce po obloze, ladí intenzity a barvu nebe.
 // Jediné místo, které hýbe světly scény; bere si konfiguraci z mapy.
+// Pod hustými korunami ztlumí a zazelená světlo oblohy a opar (míru šera dodá scéna).
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { getMap } from '../../data/catalogs/maps.js';
@@ -8,6 +9,14 @@ const DAYLIGHT_CURVE = 0.6;
 
 function lerpRgb(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function tintTowards(color, base, tint, amount) {
+  if (!tint) {
+    color.copyFrom(base);
+    return;
+  }
+  color.set(base.r * (1 + (tint[0] - 1) * amount), base.g * (1 + (tint[1] - 1) * amount), base.b * (1 + (tint[2] - 1) * amount));
 }
 
 export default class DayNightSystem {
@@ -22,6 +31,35 @@ export default class DayNightSystem {
     this.dayColor = null;
     this.sunDiffuse = null;
     this.fogColor = null;
+    this.shade = 0;
+    this.shadeLook = null;
+    this.skyColors = null;
+  }
+
+  setShade(amount, look) {
+    this.shade = Math.max(0, Math.min(1, amount));
+    this.shadeLook = look;
+    this.applyLighting();
+  }
+
+  applyShade() {
+    const look = this.shadeLook;
+    const amount = look ? this.shade : 0;
+    if (this.skyLight) {
+      this.skyColors = this.skyColors || { diffuse: this.skyLight.diffuse.clone(), ground: this.skyLight.groundColor.clone() };
+      this.skyLight.intensity *= 1 - amount * (look ? look.sky : 0);
+      tintTowards(this.skyLight.diffuse, this.skyColors.diffuse, look && look.skyTint, amount);
+      tintTowards(this.skyLight.groundColor, this.skyColors.ground, look && look.groundTint, amount);
+    }
+    this.sunLight.intensity *= 1 - amount * (look ? look.sun : 0);
+    if (this.fogColor && look) {
+      const mix = amount * look.fogMix;
+      this.fogColor.set(
+        this.fogColor.r + (look.fogTint[0] - this.fogColor.r) * mix,
+        this.fogColor.g + (look.fogTint[1] - this.fogColor.g) * mix,
+        this.fogColor.b + (look.fogTint[2] - this.fogColor.b) * mix,
+      );
+    }
   }
 
   create(map) {
@@ -108,6 +146,7 @@ export default class DayNightSystem {
       this.fogColor.set(sky[0] * scale, sky[1] * scale, sky[2] * scale);
       this.s.fogColor = this.fogColor;
     }
+    this.applyShade();
   }
 
   dayness(time) {

@@ -30,6 +30,11 @@ export const BUILDING_VIEWS = [
   { storey: 'upper', label: 'Patro', note: 'Bez střechy, stěny patra ke kameře seříznuté' },
 ];
 
+export const CROWN_VIEWS = [
+  { hidden: false, label: 'Vidět', note: 'Koruny stromů vidět, jak je vidí hráč' },
+  { hidden: true, label: 'Schované', note: 'Koruny všech stromů schované, zůstanou spodky kmenů' },
+];
+
 export const FREE_ERASE_REACH = 1;
 
 export const NO_BRUSH_HINT = 'Vyber štětec v paletě — teprve pak jde do mapy kreslit';

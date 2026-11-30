@@ -2,10 +2,12 @@
 // Terén nad podlahou patra zmizí stejně ve hře i v editoru, venku zůstane jen osvětlené okolí vchodu; modely mizí, pokud nepatří hráči nebo tvorům v jeho patře.
 // Slunce a obloha se v jeskyni tlumí od vchodu dovnitř — u terénu jeskyně vždy, u modelů, když jsou v podzemí.
 // Průhled ke kameře vyřezává terén, rámy vchodů a modely kromě tvorů; dno řezu je vidět jen skrz díru.
+// Materiály označené jako koruna stromu (`markCanopy`) se kolem postavy rozpustí.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import { Material } from '@babylonjs/core/Materials/material';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock, sightRiseByHeight, sightPointOf } from '../../utils/revealGlsl.js';
 
-const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', surface: 'REVEAL_SURFACE', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY' };
+const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', surface: 'REVEAL_SURFACE', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY', canopy: 'REVEAL_CANOPY' };
 const REVEAL_CODE_STANDARD = revealBlock('color', 'vPositionW', REVEAL_RULES, 'normalW');
 const REVEAL_CODE_PBR = revealBlock('finalColor', 'vPositionW', REVEAL_RULES);
 const KEEP_UNIFORM = 'revealKeep';
@@ -14,6 +16,7 @@ const UNDER_UNIFORM = 'revealUnder';
 const CAMERA_SIDE = 'revealCaveAhead(vPositionW, vEyePosition.xyz)';
 const BASE_VARYING = 'vRevealBase';
 const NEAR_WALL = `revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`;
+const CANOPY_CUT = `revealCanopyAt(vPositionW, ${BASE_VARYING})`;
 const RISE_BY_HEIGHT = sightRiseByHeight('vPositionW');
 const POINT_BY_HEIGHT = sightPointOf('vPositionW');
 const DAYLIGHT_THROUGH_DOOR = `
@@ -26,7 +29,7 @@ if (REVEAL_INSIDE > 0.5 || revealUnder > 0.5) {
 `;
 const DAYLIGHT_POINT = '!#define CUSTOM_LIGHT(((\\d+)))_COLOR';
 const DAYLIGHT_GATE = '#if defined(DIRLIGHT$1) || defined(HEMILIGHT$2)\ndiffuse$3.rgb *= revealDaylightOpen;\n#endif\n';
-const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0' };
+const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
 const KIND_DEFINES = {
   cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0' },
@@ -40,6 +43,16 @@ const KIND_DEFINES = {
   overlay: { above: '1.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
   model: { above: '1.0', hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },
 };
+
+export function markCanopy(material) {
+  if (!material || isCanopy(material)) return;
+  material.metadata = { ...(material.metadata || {}), canopy: true };
+  material.markAsDirty(Material.AllDirtyFlag);
+}
+
+function isCanopy(material) {
+  return Boolean(material.metadata && material.metadata.canopy);
+}
 
 export default class RevealPlugin extends MaterialPluginBase {
 
@@ -73,6 +86,7 @@ export default class RevealPlugin extends MaterialPluginBase {
     defines.REVEAL_CAMERA_CUT = kind.cameraCut || '0.0';
     defines.REVEAL_PEEK = kind.peek || '0.0';
     defines.REVEAL_PEEK_ONLY = kind.peekOnly || '0.0';
+    defines.REVEAL_CANOPY = this.kind === 'model' && isCanopy(this._material) ? CANOPY_CUT : '0.0';
     defines.REVEAL_SET = this._material.pluginManager._plugins.map((plugin) => plugin.name).join('_');
   }
 
@@ -98,6 +112,8 @@ export default class RevealPlugin extends MaterialPluginBase {
     effect.setColor3('revealSightFog', sightFog);
     effect.setVector4('revealPeek', peek);
     effect.setVector4('revealPeekEye', peekEye);
+    effect.setVector4('revealCanopy', this.state.canopy);
+    effect.setFloat('revealCanopyAll', this.state.canopyAll);
     effect.setFloat(KEEP_UNIFORM, kept.has(subMesh.getMesh()) ? 1 : 0);
     effect.setFloat(CREATURE_UNIFORM, this.state.creatures.has(subMesh.getMesh()) ? 1 : 0);
     effect.setFloat(UNDER_UNIFORM, this.state.underground.has(subMesh.getMesh()) ? 1 : 0);

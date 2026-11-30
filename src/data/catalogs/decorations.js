@@ -1277,6 +1277,7 @@ export const DECORATION_TYPES = {
     radius: 0,
     blocks: false,
     kind: 'floor',
+    canopyShade: 1,
     surface: {
       label: 'Džungle',
       mapColor: [52, 96, 48],

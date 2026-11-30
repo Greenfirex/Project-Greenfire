@@ -6,10 +6,12 @@
 // Model na vyšší zemi zešedne jen tam, kam postavě brání ve výhledu skála (koruna palmy nad hranou útesu je vidět).
 // Povrch, na který postava z jeskyně nevidí, je úplně černý; jeskyně sama zůstane tušená.
 // Průhled: co stojí mezi kamerou a postavou, blízko spojnice a výš než její nohy, se vyřízne.
+// Koruny stromů, které na obrazovce zakrývají okolí postavy, se rozpustí; spodek kmene zůstane.
+// V editoru jde schovat koruny všech stromů naráz.
 import { CELL_SIZE } from './gridMath.js';
 import { smoothstep } from './noise.js';
 
-export const REVEAL_UNIFORM_NAMES = ['revealCenter', 'revealParams', 'revealMapMin', 'revealSightEye', 'revealSightDepth', 'revealSightFog', 'revealPeek', 'revealPeekEye'];
+export const REVEAL_UNIFORM_NAMES = ['revealCenter', 'revealParams', 'revealMapMin', 'revealSightEye', 'revealSightDepth', 'revealSightFog', 'revealPeek', 'revealPeekEye', 'revealCanopy', 'revealCanopyAll'];
 export const REVEAL_SAMPLER = 'revealMap';
 export const REVEAL_SIGHT_SAMPLER = 'revealSightMap';
 export const REVEAL_CUT_ABOVE_FLOOR = 3;
@@ -38,6 +40,8 @@ const SIGHT_GREY = '0.6';
 const SIGHT_FOG_MAX = '0.6';
 export const PEEK = { chest: 1.0, frontGap: 0.6, frontSoft: 0.8, feetFrom: 0.3, feetTo: 0.7, edge: 0.55, behind: 0.9 };
 const PEEK_GLSL = Object.fromEntries(Object.entries(PEEK).map(([name, value]) => [name, value.toFixed(2)]));
+const CANOPY = { radius: 11.0, edge: 0.55, fromBase: 2.2, overFeet: -1.5, soft: 1.0, aim: 1.0 };
+const CANOPY_GLSL = Object.fromEntries(Object.entries(CANOPY).map(([name, value]) => [name, value.toFixed(2)]));
 
 export function peekAmount(x, y, z, peek, eye) {
   if (peek.w <= 0.001) return 0;
@@ -74,6 +78,22 @@ float revealPeekAt(vec3 point) {
   float near = 1.0 - smoothstep(radius * ${PEEK_GLSL.edge}, radius, length(offset - dir * along));
   float above = smoothstep(revealPeek.y + ${PEEK_GLSL.feetFrom}, revealPeek.y + ${PEEK_GLSL.feetTo}, point.y);
   return revealPeek.w * front * near * above;
+}
+
+uniform vec4 revealCanopy;
+uniform float revealCanopyAll;
+
+float revealCanopyAt(vec3 point, vec3 base) {
+  float lifted = smoothstep(${CANOPY_GLSL.fromBase}, ${CANOPY_GLSL.fromBase} + ${CANOPY_GLSL.soft}, point.y - base.y);
+  float everywhere = revealCanopyAll * lifted;
+  if (revealCanopy.w <= 0.001) return everywhere;
+  float high = lifted * smoothstep(revealCanopy.y + ${CANOPY_GLSL.overFeet}, revealCanopy.y + ${CANOPY_GLSL.overFeet} + ${CANOPY_GLSL.soft}, point.y);
+  if (high <= 0.001) return everywhere;
+  float lift = revealCanopy.y + ${CANOPY_GLSL.aim};
+  vec3 eye = revealPeekEye.xyz;
+  vec3 seen = eye.y > point.y + 0.01 ? mix(point, eye, (lift - point.y) / (eye.y - point.y)) : point;
+  float near = 1.0 - smoothstep(${CANOPY_GLSL.radius} * ${CANOPY_GLSL.edge}, ${CANOPY_GLSL.radius}, length(seen.xz - revealCanopy.xz));
+  return max(everywhere, revealCanopy.w * high * near);
 }
 
 float revealPeekBehind(vec3 point) {
@@ -165,11 +185,11 @@ float revealDoorGlow(vec4 own, float inner) {
 `;
 
 export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0)') {
-  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), surface = '1.0', cameraCut = '0.0', peek = '1.0', peekOnly = '0.0' } = rules;
+  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), surface = '1.0', cameraCut = '0.0', peek = '1.0', peekOnly = '0.0', canopy = '0.0' } = rules;
   return `
 {
   if (${peekOnly} > 0.5 && revealPeekBehind(${position}) < 0.5) discard;
-  if (${peek} * revealPeekAt(${position}) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  if (max(${peek} * revealPeekAt(${position}), ${canopy}) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
   float revealAmount = revealParams.x;
   if (revealAmount > 0.001 || ${inside} > 0.5) {
     vec3 revealDelta = ${position} - revealCenter;

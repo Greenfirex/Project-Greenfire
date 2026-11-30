@@ -1,7 +1,7 @@
 // Rentgen kamery v podzemí — plynule schová všechno nad výškou řezu a svět mimo jeskyni ztmaví.
 // Sám si připojí všechny materiály; pod jeskyní kreslí černé pozadí, aby nebylo vidět do prázdna.
 // Na povrchu drží průhled — co stojí mezi kamerou a postavou, se plynule vyřízne; kde je pod dírou skála,
-// kreslí na úrovni řezu tmavé kamenné dno, aby útes nevypadal dutý.
+// kreslí na úrovni řezu tmavé kamenné dno, aby útes nevypadal dutý. Kolem postavy se plynule rozpustí koruny stromů.
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -22,6 +22,7 @@ import { newMaterialsOf } from '../../utils/newMaterials.js';
 const FADE_SECONDS = 0.4;
 const PEEK_RADIUS = 2.2;
 const PEEK_FADE_SECONDS = 0.3;
+const CANOPY_FADE_SECONDS = 0.4;
 const CAP_RADIUS = 5;
 const CAP_STEP = 0.2;
 const CAP_REBUILD = 0.25;
@@ -33,7 +34,7 @@ const BACKDROP_RADIUS = 400;
 const BACKDROP_BELOW_FLOOR = 0.15;
 const PLUGIN_CLASSES = new Set(['StandardMaterial', 'PBRMaterial', 'PBRMetallicRoughnessMaterial', 'PBRSpecularGlossinessMaterial']);
 
-const OVERLAY_MATERIALS = /^(hologramMat_|brushMasterMat|hoverCellMat|creatureRadiusMat|zonesMaterial_|creatureMark|swingTrailMaterial)/;
+const OVERLAY_MATERIALS = /^(hologramMat_|brushMasterMat|hoverCellMat|creatureRadiusMat|zonesMaterial_|creatureMark|swingTrailMaterial|sunShaftMat|groundMistMat)/;
 
 function materialKind(name) {
   if (name === 'revealBackdropMat') return 'backdrop';
@@ -68,6 +69,8 @@ export default class RevealSystem {
       sightFog: new Color3(0, 0, 0),
       peek: new Vector4(0, 0, 0, 0),
       peekEye: new Vector4(0, 0, 0, PEEK_RADIUS),
+      canopy: new Vector4(0, 0, 0, 0),
+      canopyAll: 0,
     };
     this.paramsVector = new Vector4(0, 0, 0, 0);
     this.progress = 0;
@@ -194,6 +197,19 @@ export default class RevealSystem {
       peek.w = strength;
     }
     this.updateCap(peek.w > 0.001 ? peek : null);
+  }
+
+  setCanopy(dt, feet) {
+    const { canopy } = this.state;
+    const step = Math.max(0, dt) / CANOPY_FADE_SECONDS;
+    canopy.w = feet ? Math.min(1, canopy.w + step) : Math.max(0, canopy.w - step);
+    if (feet) canopy.set(feet.x, feet.y, feet.z, canopy.w);
+  }
+
+  setCanopyAll(dt, hidden) {
+    const step = Math.max(0, dt) / CANOPY_FADE_SECONDS;
+    const now = this.state.canopyAll;
+    this.state.canopyAll = hidden ? Math.min(1, now + step) : Math.max(0, now - step);
   }
 
   updateCap(feet) {
@@ -331,8 +347,10 @@ export default class RevealSystem {
   }
 
   pushShaderUniforms() {
-    const { center, amount, cut, sightFade, floor, map, mapMin, sightMap, sightEye, sightDepth, sightFog, peek, peekEye } = this.state;
+    const { center, amount, cut, sightFade, floor, map, mapMin, sightMap, sightEye, sightDepth, sightFog, peek, peekEye, canopy } = this.state;
     for (const material of this.shaders) {
+      material.setVector4('revealCanopy', canopy);
+      material.setFloat('revealCanopyAll', this.state.canopyAll);
       material.setTexture(REVEAL_SIGHT_SAMPLER, sightMap);
       material.setVector4('revealSightEye', sightEye);
       material.setVector4('revealSightDepth', sightDepth);

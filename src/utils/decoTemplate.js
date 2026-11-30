@@ -20,6 +20,7 @@ import FloraColorPlugin from '../systems/materials/floraColorPlugin.js';
 import { modelColorsFor } from '../data/catalogs/floraColor.js';
 import ModelRimPlugin from '../systems/materials/modelRimPlugin.js';
 import BarkColorPlugin from '../systems/materials/barkColorPlugin.js';
+import { markCanopy } from '../systems/materials/revealPlugin.js';
 
 const treeModels = new WeakMap();
 const fittedModels = new WeakSet();
@@ -179,6 +180,7 @@ export function treeModelTemplate(scene, key) {
       const material = mesh.material;
       if (material) {
         addFloraColor(material, colors);
+        markCanopy(material);
         if (!windMaterials.has(material)) {
           windMaterials.add(material);
           new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH });

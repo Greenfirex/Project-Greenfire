@@ -41,6 +41,7 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
 - **Shift+1–7** přepíná záložky Terén, Voda, Povrch, Jeskyně, Rostliny, Předměty a Tvorové.
 - **N** posune denní dobu.
 - **B** přepíná pohled do staveb (Celé, Přízemí, Patro), stejně jako řádka **Stavby** v panelu.
+- **K** schová nebo ukáže koruny všech stromů (řádka **Koruny** v panelu); zůstanou spodky kmenů.
 - **Klik na dekoraci bez vybraného štětce** vybere štětec, kterým se ta dekorace pokládá,
   i s jejím druhem (u palem i tvarem). Když je na buňce víc věcí, bere tu nejbližší k myši.
 - **Štětce dekorací pokládají volně pod myší** (zaškrtnutím **Do buněk** se vrátí vyplňování buněk tažením,

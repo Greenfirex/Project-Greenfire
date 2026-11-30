@@ -47,6 +47,12 @@ export default class MapEditor {
     this.floorMarksReport = null;
     this.floorEdgeCounts = null;
     this.buildingView = null;
+    this.crownsHidden = false;
+  }
+
+  setCrownsHidden(hidden) {
+    this.crownsHidden = Boolean(hidden);
+    this.hud.setCrownsHidden(this.crownsHidden);
   }
 
   setBuildingView(storey) {
@@ -167,6 +173,7 @@ export default class MapEditor {
     this.brushPanel.onUndo = () => this.undo();
     this.hud.onFloor = (level) => this.selectFloor(level);
     this.hud.onBuildingView = (storey) => this.setBuildingView(storey);
+    this.hud.onCrowns = (hidden) => this.setCrownsHidden(hidden);
 
     this.areaPanel.onTool = (tool) => {
       this.mode.setAreaTool(tool);
