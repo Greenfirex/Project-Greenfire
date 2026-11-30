@@ -1,6 +1,7 @@
 // Zvuky hry — načte je jednou při startu a přehrává náhodné varianty bez vrstvení přes sebe.
 // Zvlášť k tomu drží zvuk lesa (den, noc, jeskyně), vodu podle vzdálenosti a občasné hlasy zvířat v pozadí.
 // Venkovní zvuky jdou přes společný filtr, který je v úkrytu (stavba) ztiší a ztlumí jako přes zeď.
+// V džungli les vystřídají dvě smyčky džungle najednou; jejich poměr se pomalu přelévá, aby opakování nebylo slyšet.
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 
 const CLIPS = {
@@ -82,6 +83,11 @@ const CLIPS = {
   nightBird: ['ambient/life/nightbird_1.ogg', 'ambient/life/nightbird_2.ogg'],
   treeFrog: ['ambient/life/treefrog_night_1.ogg', 'ambient/life/treefrog_night_2.ogg'],
   surfRocks: ['ambient/life/surf_rocks_1.ogg', 'ambient/life/surf_rocks_2.ogg'],
+  jungleBird: ['ambient/life/jungle_bird_1.ogg', 'ambient/life/jungle_bird_2.ogg'],
+  parrot: ['ambient/life/parrot_1.ogg', 'ambient/life/parrot_2.ogg', 'ambient/life/parrot_3.ogg'],
+  branchCrack: ['ambient/life/branch_crack_1.ogg', 'ambient/life/branch_crack_2.ogg'],
+  jungleNightBird: ['ambient/life/jungle_nightbird_1.ogg', 'ambient/life/jungle_nightbird_2.ogg'],
+  undergrowth: ['ambient/life/undergrowth_1.ogg', 'ambient/life/undergrowth_2.ogg'],
   doorOpen: ['building/door_open_1.ogg', 'building/door_open_2.ogg'],
   doorClose: ['building/door_close_1.ogg', 'building/door_close_2.ogg', 'building/door_close_3.ogg'],
   plankCreak: ['building/plank_creak_1.ogg', 'building/plank_creak_2.ogg', 'building/plank_creak_3.ogg'],
@@ -167,6 +173,11 @@ const VOICES = {
   nightBird: { volume: 0.12, voices: 2, pitch: 0.06 },
   treeFrog: { volume: 0.12, voices: 2, pitch: 0.08 },
   surfRocks: { volume: 0.22, voices: 2, pitch: 0.05 },
+  jungleBird: { volume: 0.14, voices: 2, pitch: 0.08 },
+  parrot: { volume: 0.1, voices: 3, pitch: 0.06 },
+  branchCrack: { volume: 0.16, voices: 2, pitch: 0.08 },
+  jungleNightBird: { volume: 0.12, voices: 2, pitch: 0.05 },
+  undergrowth: { volume: 0.25, voices: 2, pitch: 0.08 },
   doorOpen: { volume: 0.45, voices: 2, pitch: 0.05 },
   doorClose: { volume: 0.45, voices: 2, pitch: 0.05 },
   plankCreak: { volume: 0.1, voices: 3, pitch: 0.1, chance: 0.16 },
@@ -176,11 +187,16 @@ const VOICES = {
 const DEFAULT_HEARING = 22;
 const SILENT_GAIN = 0.02;
 
-const AMBIENT_LAYERS =['forest_day', 'forest_night', 'cave'];
+const AMBIENT_LAYERS = ['forest_day', 'forest_night', 'cave', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b'];
 const AMBIENT_FOLDER = 'ambient/';
 const AMBIENT_FADE_SECONDS = 2;
 const AMBIENT_LEVEL = 0.25;
-const OUTDOOR_LAYERS = new Set(['forest_day', 'forest_night']);
+const OUTDOOR_LAYERS = new Set(['forest_day', 'forest_night', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b']);
+const LAYER_START_SHIFT = { jungle_day_b: 0.5, jungle_night_b: 0.5 };
+const JUNGLE_LAYERS = ['jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b'];
+const LAYER_BOOST = Object.fromEntries(JUNGLE_LAYERS.map((key) => [key, 1.3]));
+const LAYER_WATER_DUCK = Object.fromEntries(JUNGLE_LAYERS.map((key) => [key, 0.25]));
+const TWIN_DRIFT_SECONDS = [47, 83];
 const OPEN_CUTOFF = 20000;
 const SHELTER_CUTOFF = 1600;
 const SHELTER_LEVEL = 0.75;
@@ -215,6 +231,11 @@ const LIFE_CALLS = [
   { key: 'treeFrog', when: 'night', every: [10, 25] },
   { key: 'surfRocks', when: ['day', 'night'], every: [8, 20], sea: 0.2 },
   { key: 'timberCreak', when: 'shelter', every: [12, 30] },
+  { key: 'jungleBird', when: 'day', every: [8, 20], jungle: 0.4 },
+  { key: 'parrot', when: 'day', every: [20, 50], jungle: 0.4 },
+  { key: 'branchCrack', when: ['day', 'night'], every: [30, 80], jungle: 0.4 },
+  { key: 'jungleNightBird', when: 'night', every: [20, 50], jungle: 0.4 },
+  { key: 'undergrowth', when: ['day', 'night'], every: [40, 100], jungle: 0.6 },
 ];
 const LIFE_PAN = 0.7;
 
@@ -235,8 +256,10 @@ export default class AudioSystem {
     this.ambient = null;
     this.ambientVolume = 0;
     this.ambientBoost = AMBIENT_LEVEL;
-    this.ambientMix = { forest_day: 1, forest_night: 0, cave: 0 };
-    this.ambientTarget = { forest_day: 1, forest_night: 0, cave: 0 };
+    this.ambientMix = Object.fromEntries(AMBIENT_LAYERS.map((key) => [key, key === 'forest_day' ? 1 : 0]));
+    this.ambientTarget = { ...this.ambientMix };
+    this.jungle = 0;
+    this.twinClock = Math.random() * 1000;
     this.dayT = 1;
     this.indoor = 0;
     this.sheltered = 0;
@@ -350,7 +373,7 @@ export default class AudioSystem {
     source.buffer = buffer;
     source.loop = true;
     source.connect(layer.gain);
-    source.start();
+    source.start(0, buffer.duration * (LAYER_START_SHIFT[key] || 0));
     layer.source = source;
     layer.buffer = buffer;
     this.applyLayerGains();
@@ -603,22 +626,42 @@ export default class AudioSystem {
     this.outdoor.gain.setTargetAtTime(level, this.ctx.currentTime, SHELTER_SMOOTHING);
   }
 
+  setJungle(amount) {
+    this.jungle = Math.max(0, Math.min(1, Number(amount) || 0));
+  }
+
   ambientTargets() {
     const t = this.dayT;
     const out = 1 - this.indoor;
-    return { forest_day: t * out, forest_night: (1 - t) * out, cave: this.indoor };
+    const jungle = this.jungle;
+    const [slow, slower] = TWIN_DRIFT_SECONDS;
+    const sway = 0.5 + 0.3 * Math.sin((this.twinClock / slow) * Math.PI * 2) + 0.2 * Math.sin((this.twinClock / slower) * Math.PI * 2);
+    const angle = Math.max(0, Math.min(1, sway)) * Math.PI / 2;
+    const first = Math.cos(angle);
+    const second = Math.sin(angle);
+    const day = t * out;
+    const night = (1 - t) * out;
+    return {
+      forest_day: day * (1 - jungle),
+      forest_night: night * (1 - jungle),
+      cave: this.indoor,
+      jungle_day_a: day * jungle * first,
+      jungle_day_b: day * jungle * second,
+      jungle_night_a: night * jungle * first,
+      jungle_night_b: night * jungle * second,
+    };
   }
 
   applyLayerGains() {
     if (!this.ambient || !this.ctx) return;
-    const nearWater = this.waterMix();
-    const duck = 1 - FOREST_DUCK * Math.sqrt(nearWater);
-    const level = this.ambientVolume * this.ambientBoost * duck;
+    const nearWater = Math.sqrt(this.waterMix());
+    const level = this.ambientVolume * this.ambientBoost;
     const smoothing = nearWater > 0 ? WATER_FADE_SECONDS : AMBIENT_FADE_SECONDS;
     for (const key of AMBIENT_LAYERS) {
       const layer = this.ambient[key];
       if (!layer) continue;
-      layer.gain.gain.setTargetAtTime(this.ambientMix[key] * level, this.ctx.currentTime, smoothing / 3);
+      const duck = 1 - (LAYER_WATER_DUCK[key] ?? FOREST_DUCK) * nearWater;
+      layer.gain.gain.setTargetAtTime(this.ambientMix[key] * level * duck * (LAYER_BOOST[key] || 1), this.ctx.currentTime, smoothing / 3);
     }
   }
 
@@ -626,6 +669,8 @@ export default class AudioSystem {
     this.updateMusic(dt);
     this.updateLife(dt);
     if (!this.ambient) return;
+    this.twinClock += dt;
+    this.ambientTarget = this.ambientTargets();
     const step = Math.min(1, dt / AMBIENT_FADE_SECONDS);
     let changed = false;
     for (const key of AMBIENT_LAYERS) {
@@ -657,9 +702,10 @@ export default class AudioSystem {
       this.lifeTimers[index] = between(call.every);
       const inside = call.when === 'shelter';
       if (inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
-      if (call.freshWater && this.waterMix(['river', 'lake']) < call.freshWater) return;
-      if (call.sea && this.waterMix(['sea']) < call.sea) return;
-      this.play(call.key, { gain: this.ambientVolume, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: !inside && call.when !== 'cave' });
+      const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;
+      if (water < (call.freshWater || call.sea || 0)) return;
+      if (call.jungle && this.jungle < call.jungle) return;
+      this.play(call.key, { gain: this.ambientVolume * water * water, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: !inside && call.when !== 'cave' });
     });
   }
 

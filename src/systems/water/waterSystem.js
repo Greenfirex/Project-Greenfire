@@ -14,6 +14,7 @@ import { CELL_SIZE } from '../../utils/gridMath.js';
 import { swellAt, shoalWithCliff, waveAmpFor, WAVE_REACH, WAVE_TIME_WRAP, CLIFF_RISE_MIN, SEA_DIRECTION, WATER_MAX_DEPTH, SEA_DISTANCE_REACH } from '../../utils/waterWaves.js';
 import { createWaterMaterial, createWaterSideMaterial, tickWater } from './waterShader.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, LAKE_SHORE_CELLS, CLIFF_DEPTH_JUMP } from './waterSettings.js';
+import { reachDistance } from '../../utils/heightReach.js';
 import waterBodiesParts, { extendIntoCliffs } from './waterBodies.js';
 import waterFallsParts from './waterFalls.js';
 import { signedNoise } from '../../utils/noise.js';
@@ -319,22 +320,22 @@ export default class WaterSystem {
     return this.surfaceY + WAVE_REACH > ground;
   }
 
-  waterDistancesAt(x, z) {
+  waterDistancesAt(x, z, y = null) {
     return {
-      sea: this.shoreDistanceAt(x, z),
-      river: this.bodyDistanceAt('river', x, z),
-      lake: this.bodyDistanceAt('lake', x, z),
-      waterfall: this.fallDistanceAt(x, z),
+      sea: this.shoreDistanceAt(x, z, y),
+      river: this.bodyDistanceAt('river', x, z, y),
+      lake: this.bodyDistanceAt('lake', x, z, y),
+      waterfall: this.fallDistanceAt(x, z, y),
     };
   }
 
-  shoreDistanceAt(x, z) {
+  shoreDistanceAt(x, z, y = null) {
     if (!this.shoreCells.length || !Number.isFinite(this.level)) return Infinity;
     let best = Infinity;
     for (const [cx, cz] of this.shoreCells) {
       const dx = Math.abs(x - cx * CELL_SIZE) - CELL_SIZE * 0.5;
       const dz = Math.abs(z - cz * CELL_SIZE) - CELL_SIZE * 0.5;
-      const distance = Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+      const distance = reachDistance(Math.hypot(Math.max(dx, 0), Math.max(dz, 0)), y, this.level);
       if (distance < best) best = distance;
       if (best === 0) return 0;
     }

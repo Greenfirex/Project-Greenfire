@@ -36,10 +36,14 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             craft_1–2, denied (výroba a „nejde to“ zatím ve hře nejsou zapojené)
   ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_1–2, frog_1–3, cave_drip_1–3,
             cave_pebble_1–2, toucan_1–2, insect_flyby_1–2, palm_rustle_1–3, owl_night_1–2,
-            nightbird_1–2, treefrog_night_1–2, surf_rocks_1–2 (ticho ořezané od 40 dB pod špičkou,
-            špička srovnaná na −1 dB)
+            nightbird_1–2, treefrog_night_1–2, surf_rocks_1–2, jungle_bird_1–2, parrot_1–3,
+            branch_crack_1–2, jungle_nightbird_1–2, undergrowth_1–2 (ticho ořezané od 40 dB pod
+            špičkou, špička srovnaná na −1 dB; u džungle hlasitější verze ztišená na tu tišší)
   building/ door_open_1–2, door_close_1–3, plank_creak_1–3, timber_creak_1–3 (stejně)
   ambient/lake.ogg a fire/campfire_loop.ogg (smyčky, 30 s, stereo, bez ořezu)
+  ambient/jungle_day_a, jungle_day_b, jungle_night_a, jungle_night_b (smyčky, 30 s, stereo,
+            bez ořezu, hlasitost srovnaná s forest_day a forest_night; originály jungle_day1–2
+            a jungle_night1–2)
 Originální mp3 soubory jsou v _sources/elevenlabs.
 
 Smyčky vody (ambient/river.ogg a ambient/waterfall.ogg) jsou z balíčku Free Fantasy

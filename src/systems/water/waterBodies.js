@@ -9,6 +9,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { CELL_SIZE, cellKey } from '../../utils/gridMath.js';
 import { createWaterMaterial } from './waterShader.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, CLIFF_DEPTH_JUMP, LAKE_OPEN_DIST, LAKE_FOAM_DIR } from './waterSettings.js';
+import { reachDistance } from '../../utils/heightReach.js';
 
 const HALF = CELL_SIZE / 2;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -382,14 +383,14 @@ export default {
     return top * (1 - tz) + bottom * tz;
   },
 
-  bodyDistanceAt(kind, x, z) {
+  bodyDistanceAt(kind, x, z, y = null) {
     let best = Infinity;
     for (const body of this.bodies) {
       if (body.kind !== kind) continue;
-      for (const { cx, cz } of body.cells) {
+      for (const { cx, cz, level } of body.cells) {
         const gapX = Math.max(0, Math.abs(x - cx * CELL_SIZE) - HALF);
         const gapZ = Math.max(0, Math.abs(z - cz * CELL_SIZE) - HALF);
-        best = Math.min(best, Math.hypot(gapX, gapZ));
+        best = Math.min(best, reachDistance(Math.hypot(gapX, gapZ), y, level));
         if (best === 0) return 0;
       }
     }

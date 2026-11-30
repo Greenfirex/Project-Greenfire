@@ -10,6 +10,7 @@ import { CELL_SIZE } from '../../utils/gridMath.js';
 import { fireParticleTexture } from '../../effects/fireParticles.js';
 import { createWaterfallMaterial, fallFlight, surgeAt, LIP_REACH } from './waterfallShader.js';
 import { WATER_SINK, FLOW_TIME_WRAP } from './waterSettings.js';
+import { reachDistance } from '../../utils/heightReach.js';
 
 const FALL_SPAN = 1;
 const FALL_ROWS = 14;
@@ -199,7 +200,7 @@ export default {
     pool.setEnabled(!this.hidden);
     return {
       curtain, pool, curtainMaterial, poolMaterial, mist, spray,
-      x: lipX, z: lipZ, halfWidth: width / 2, impactX: mistX, impactZ: mistZ, level: fall.bottom,
+      x: lipX, z: lipZ, halfWidth: width / 2, impactX: mistX, impactZ: mistZ, level: fall.bottom, top: fall.top,
       seed, landing: fallFlight(length), mistRate: mist.emitRate, sprayRate: spray.emitRate,
     };
   },
@@ -240,10 +241,12 @@ export default {
     }
   },
 
-  fallDistanceAt(x, z) {
+  fallDistanceAt(x, z, y = null) {
     let best = Infinity;
     for (const fall of this.falls) {
-      best = Math.min(best, Math.max(0, Math.hypot(x - fall.x, z - fall.z) - fall.halfWidth));
+      const across = Math.max(0, Math.hypot(x - fall.x, z - fall.z) - fall.halfWidth);
+      const nearestY = Number.isFinite(y) ? Math.max(fall.level, Math.min(fall.top, y)) : null;
+      best = Math.min(best, reachDistance(across, y, nearestY));
     }
     return best;
   },

@@ -176,6 +176,12 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   (`sunShaftSystem.js`) svítí přes `emissiveColor`: při `disableLighting` se barva materiálu nekreslí.
   Paprsek je jeden pruh natáčený kolem své osy ke kameře: zkřížené pruhy byly z boku placka
   a kužel byl při pohledu podél osy dutý. Při pohledu podél paprsku pruh zhasne.
+  Stejná míra šera řídí zvuk: les se prolne do džungle (`setJungle` v `audioSystem.js`). Džungle má
+  od dne i noci dvě 30s smyčky naráz, druhá posunutá o půl délky, a jejich poměr se pomalu přelévá,
+  takže opakování není slyšet. Blízká voda džungli tlumí jen mírně (`LAYER_WATER_DUCK`): v džungli
+  je skoro všude potok nebo jezero a s ostatním lesním tlumením byla smyčka na třetině.
+  Vzdálenost k vodě i k půdě džungle počítá s výškou (`utils/heightReach.js`): výškový rozdíl
+  váží 2,5×, takže moře pod útesem je slyšet slaběji a pláž dole neředí džungli nahoře.
   Opar (`groundMistSystem.js`) jsou vodorovné plošky nasvícené světly scény; na svahu se nesází,
   protože by se zařízly do kopce.
 - **Prstenec skály při řezu** (`ringWall`/`ringCap` v `runVolume.js`): jen při otevřeném řezu,

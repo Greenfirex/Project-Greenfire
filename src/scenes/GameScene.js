@@ -629,9 +629,9 @@ export default class GameScene {
 
   listener() {
     const root = this.playerSystem.root;
-    if (root && !this.editor.active) return { x: root.position.x, z: root.position.z, level: this.playerSystem.level };
+    if (root && !this.editor.active) return { x: root.position.x, y: root.position.y, z: root.position.z, level: this.playerSystem.level };
     const center = this.cameraSystem.viewCenter();
-    return { x: center.x, z: center.z, level: this.viewLevel() };
+    return { x: center.x, y: Number.isFinite(center.y) ? center.y : null, z: center.z, level: this.viewLevel() };
   }
 
   updateCampfireSound() {
@@ -645,7 +645,7 @@ export default class GameScene {
     if (this.waterSoundClock < WATER_SOUND_SECONDS) return;
     this.waterSoundClock = 0;
     const ear = this.listener();
-    this.audioSystem.setWaterDistances(this.waterSystem.waterDistancesAt(ear.x, ear.z));
+    this.audioSystem.setWaterDistances(this.waterSystem.waterDistancesAt(ear.x, ear.z, ear.y));
   }
 
   updateWaterCaustics() {

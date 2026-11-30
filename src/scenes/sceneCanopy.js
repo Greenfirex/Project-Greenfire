@@ -1,10 +1,12 @@
-// Část herní scény: šero pod korunami — čím víc půdy s hustými korunami je kolem postavy,
+// Část herní scény: šero pod korunami — čím víc půdy s hustými korunami je kolem postavy
+// (půda pod útesem nebo nad ním se počítá slaběji),
 // tím víc se ztlumí světlo oblohy, zezelená a ztmavne i tráva; mezi stromy padají paprsky slunce
 // a nad zemí se převaluje opar (hustší za šera a v noci).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { worldToCell, cellToWorldCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { cellNoise } from '../utils/decoPlacement.js';
+import { reachDistance } from '../utils/heightReach.js';
 
 const SHADE_REACH = 3;
 const SHADE_FADE_SECONDS = 1.5;
@@ -32,7 +34,7 @@ export default {
     const outside = root && !this.editor.active && this.playerSystem.level === 0;
     const cx = root ? worldToCell(root.position.x) : 0;
     const cz = root ? worldToCell(root.position.z) : 0;
-    const target = outside ? this.canopyShadeAt(cx, cz) : 0;
+    const target = outside ? this.canopyShadeAt(cx, cz, root.position.y) : 0;
     if (root) this.refreshShaftSpots(cx, cz);
     const now = this.canopyShade || 0;
     const step = Math.max(0, dt) / SHADE_FADE_SECONDS;
@@ -41,6 +43,7 @@ export default {
     const sun = this.dayNightSystem.sunLight;
     const daylight = Math.max(0, Math.min(1, (day - SHAFTS.dayFrom) / (SHAFTS.dayFull - SHAFTS.dayFrom)));
     this.sunShafts.update(next * daylight, sun ? sun.direction : null, this.camera ? this.camera.globalPosition : null);
+    this.audioSystem.setJungle(next);
     this.groundMist.update(dt, next * (MIST.day + (1 - MIST.day) * (1 - day)), root ? root.position : null);
     if (next === now && this.canopyShadeSent) return;
     this.canopyShade = next;
@@ -49,20 +52,24 @@ export default {
     this.floraSystem.setCanopyShade(next * CANOPY_LOOK.grass);
   },
 
-  canopyShadeAt(cx, cz) {
+  canopyShadeAt(cx, cz, y) {
     const cell = `${cx},${cz}`;
     if (this.canopyShadeCell === cell) return this.canopyShadeTarget;
+    const reach = SHADE_REACH * CELL_SIZE;
     let sum = 0;
-    let count = 0;
+    let weight = 0;
     for (let dx = -SHADE_REACH; dx <= SHADE_REACH; dx += 1) {
       for (let dz = -SHADE_REACH; dz <= SHADE_REACH; dz += 1) {
-        if (dx * dx + dz * dz > SHADE_REACH * SHADE_REACH) continue;
-        sum += shadeOf(this.terrainSystem.floorKeyAt(cx + dx, cz + dz));
-        count += 1;
+        const ground = this.terrainSystem.heightAtCell(cx + dx, cz + dz);
+        const distance = reachDistance(Math.hypot(dx, dz) * CELL_SIZE, y, ground);
+        if (distance > reach) continue;
+        const near = 1 - distance / (reach + CELL_SIZE);
+        sum += near * shadeOf(this.terrainSystem.floorKeyAt(cx + dx, cz + dz));
+        weight += near;
       }
     }
     this.canopyShadeCell = cell;
-    this.canopyShadeTarget = count ? sum / count : 0;
+    this.canopyShadeTarget = weight ? sum / weight : 0;
     return this.canopyShadeTarget;
   },
 
