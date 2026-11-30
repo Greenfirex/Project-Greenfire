@@ -11,6 +11,7 @@ const LOOSE_PLANKS = {
   loose_plank_c: { ...LOOSE_PLANK, length: 1.3, broken: 0, pair: 0.6, seed: 37 },
   loose_plank_d: { ...LOOSE_PLANK, length: 0.55, broken: 0.25, width: 0.18, seed: 51 },
 };
+const THICKET = { displayName: 'Houština', scale: 0.8, radius: 0.75, blocks: true, castsShadow: true, noTint: true, kind: 'bush' };
 import { GRASS_GROUND, grassGroundUrl } from './grass.js';
 
 export const DECORATION_TYPES = {
@@ -236,26 +237,10 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'tree',
   },
-  thicket_a: {
-    displayName: 'Houština',
-    tree: 'thicket_a',
-    scale: 1,
-    radius: 0.9,
-    blocks: true,
-    castsShadow: true,
-    noTint: true,
-    kind: 'bush',
-  },
-  thicket_b: {
-    displayName: 'Houština',
-    tree: 'thicket_b',
-    scale: 1,
-    radius: 0.9,
-    blocks: true,
-    castsShadow: true,
-    noTint: true,
-    kind: 'bush',
-  },
+  thicket_a: { ...THICKET, tree: 'thicket_a' },
+  thicket_b: { ...THICKET, tree: 'thicket_b' },
+  thicket_broad_a: { ...THICKET, tree: 'thicket_broad_a' },
+  thicket_broad_b: { ...THICKET, tree: 'thicket_broad_b' },
   rock_pebbles: {
     gather: { stone: 5 },
     byHand: true,

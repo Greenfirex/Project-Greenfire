@@ -18,6 +18,9 @@ const leafColumnsUv = (count) => Array.from({ length: count }, (_, column) => co
 const THICKET_UV = leafColumnsUv(3);
 const THICKET_STEMS = [[-1, 1], [-1, 1], [1, 1], [-1, -1], [-1, 1], [1, 1], [1, -1], [-1, 1], [1, 1]];
 const THICKET_CROWN = { from: 0.05, spots: 170, spacing: 0.22, cardsPerSpot: 5, cardSize: 0.75, tilt: 0.7, spread: 2.4, twist: 0.5, scatter: 0.25, lift: 1, jitter: 0.5 };
+const BROAD_THICKET_UV = leafColumnsUv(2);
+const BROAD_THICKET_STEMS = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, -1], [-1, -1]];
+const BROAD_THICKET_CROWN = { ...THICKET_CROWN, cardsPerSpot: 4, cardSize: 0.8 };
 const SPRAY_ATLAS_UV = [
   [0.004, 0.006, 0.996, 0.244],
   [0.004, 0.256, 0.996, 0.494],
@@ -460,6 +463,30 @@ export const TREE_RECIPES = {
     leafTintTop: [0.5, 0.74, 0.4],
     bark: { saturation: 1, gain: 1.5 },
     crown: THICKET_CROWN,
+  },
+  thicket_broad_a: {
+    file: 'thicket_a.glb',
+    height: 1.7,
+    seed: 7713,
+    leafTexture: 'thicket_leaf_broad.png',
+    leafUv: BROAD_THICKET_UV,
+    leafStems: BROAD_THICKET_STEMS,
+    leafTint: [0.42, 0.62, 0.36],
+    leafTintTop: [0.48, 0.7, 0.4],
+    bark: { saturation: 1, gain: 1.1 },
+    crown: BROAD_THICKET_CROWN,
+  },
+  thicket_broad_b: {
+    file: 'thicket_b.glb',
+    height: 1.6,
+    seed: 8842,
+    leafTexture: 'thicket_leaf_broad.png',
+    leafUv: BROAD_THICKET_UV,
+    leafStems: BROAD_THICKET_STEMS,
+    leafTint: [0.42, 0.62, 0.36],
+    leafTintTop: [0.48, 0.7, 0.4],
+    bark: { saturation: 1, gain: 1.5 },
+    crown: BROAD_THICKET_CROWN,
   },
   campfire_log: {
     height: 4.8,

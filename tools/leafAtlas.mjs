@@ -1,4 +1,4 @@
-// Složí atlas listí pro koruny stromů z obrázků z Gemini (tři trsy pod sebou na fialovém pozadí):
+// Složí atlas listí pro koruny stromů z obrázků z Gemini (tři trsy pod sebou na fialovém nebo levandulovém pozadí):
 // vyřízne fialové pozadí, stín i nádech na okrajích, najde tři trsy a každý vycentruje do vlastního okna.
 // Každý obrázek je jeden sloupec atlasu, okna jdou po sloupcích zdola nahoru (jako `leafUv` v katalogu stromů).
 //   node tools/leafAtlas.mjs public/assets/nature/textures/fig_leaf.png "_sources/fikovnik list 1.jpg" "_sources/fikovnik list 2.jpg"
@@ -10,8 +10,7 @@ const MARGIN = 6;
 const KEY_SOFT = 0.06;
 const KEY_HARD = 0.16;
 const SPRAYS = 3;
-const GRID = 4;
-const REACH = 3;
+const SEARCHES = [[4, 3], [4, 1], [2, 1], [2, 0]];
 
 function smoothstep(edge0, edge1, value) {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
@@ -25,8 +24,8 @@ async function cutOut(file) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
-    const spill = Math.max(0, Math.min(r, b) - g);
-    out[j] = r - spill;
+    const spill = Math.max(0, b - g);
+    out[j] = r - Math.max(0, Math.min(r, b) - g);
     out[j + 1] = g;
     out[j + 2] = b - spill;
     out[j + 3] = Math.round(255 * (1 - smoothstep(KEY_SOFT, KEY_HARD, spill / Math.max(1, r, g, b))));
@@ -35,6 +34,14 @@ async function cutOut(file) {
 }
 
 function sprays(image) {
+  for (const [grid, reach] of SEARCHES) {
+    const found = spraysWith(image, grid, reach);
+    if (found) return found;
+  }
+  throw new Error(`Nenašel jsem ${SPRAYS} oddělené trsy ani s nejjemnějším hledáním.`);
+}
+
+function spraysWith(image, GRID, REACH) {
   const columns = Math.ceil(image.width / GRID);
   const rows = Math.ceil(image.height / GRID);
   const solid = new Uint8Array(columns * rows);
@@ -79,7 +86,7 @@ function sprays(image) {
     groups.push(group);
   }
   const big = groups.sort((a, b) => b.cells - a.cells).slice(0, SPRAYS);
-  if (big.length !== SPRAYS) throw new Error(`Čekal jsem ${SPRAYS} trsy, našel jsem ${big.length}.`);
+  if (big.length !== SPRAYS || big[SPRAYS - 1].cells < big[0].cells * 0.2) return null;
   const keep = new Set(big.map((group) => group.id));
   const byId = new Map(big.map((group) => [group.id, group]));
   for (let y = 0; y < image.height; y += 1) {
@@ -98,7 +105,7 @@ function sprays(image) {
       group.bottom = Math.max(group.bottom, y + 1);
     }
   }
-  return big.sort((a, b) => a.top + a.bottom - b.top - b.bottom).map((group) => ({ id: group.id, label, columns, box: {
+  return big.sort((a, b) => a.top + a.bottom - b.top - b.bottom).map((group) => ({ id: group.id, label, columns, grid: GRID, box: {
     left: group.left, top: group.top, width: group.right - group.left, height: group.bottom - group.top,
   } }));
 }
@@ -107,7 +114,7 @@ function only(image, spray) {
   const data = Buffer.from(image.data);
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {
-      if (spray.label[Math.floor(y / GRID) * spray.columns + Math.floor(x / GRID)] !== spray.id) data[(y * image.width + x) * 4 + 3] = 0;
+      if (spray.label[Math.floor(y / spray.grid) * spray.columns + Math.floor(x / spray.grid)] !== spray.id) data[(y * image.width + x) * 4 + 3] = 0;
     }
   }
   return sharp(data, { raw: { width: image.width, height: image.height, channels: 4 } });
