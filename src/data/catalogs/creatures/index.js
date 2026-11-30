@@ -5,6 +5,7 @@ import { SAND_DEVIL } from './sandDevil.js';
 import { KOA_TIKI } from './koaTiki.js';
 import { GNAW_RAT } from './gnawRat.js';
 import { GOBLIN_HUNTRESS } from './goblinHuntress.js';
+import { GOBLIN_WARRIOR } from './goblinWarrior.js';
 import { zeroResistances } from '../damage.js';
 
 export const CREATURE_TYPES = {
@@ -13,6 +14,7 @@ export const CREATURE_TYPES = {
   koa_tiki: KOA_TIKI,
   gnaw_rat: GNAW_RAT,
   goblin_huntress: GOBLIN_HUNTRESS,
+  goblin_warrior: GOBLIN_WARRIOR,
 };
 
 export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);

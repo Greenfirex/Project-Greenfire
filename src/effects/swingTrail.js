@@ -1,5 +1,6 @@
 // Vítr za zbraní — průsvitný pruh, který se při prudkém máchnutí táhne za špičkou zbraně a rychle zmizí.
 // Kreslí se jen v rychlé části rány; pomalý nápřah, chůze ani obyčejné držení zbraně stopu nenechají.
+// Používá ho hráč i tvorové se zbraní (tvorové máchají pomaleji, proto mají vlastní práh rychlosti).
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -18,9 +19,10 @@ const COLOR = new Color3(0.9, 0.95, 1);
 
 export default class SwingTrail {
 
-  constructor(scene, root) {
+  constructor(scene, root, speed = { from: SPEED_FROM, full: SPEED_FULL }) {
     this.s = scene;
     this.root = root;
+    this.speed = speed;
     this.samples = [];
     this.node = null;
     this.inner = null;
@@ -99,7 +101,7 @@ export default class SwingTrail {
     const reach = tip.subtract(this.root.getAbsolutePosition());
     const speed = this.lastReach ? Vector3.Distance(reach, this.lastReach) / dt : 0;
     this.lastReach = reach;
-    const strength = swinging ? Math.max(0, Math.min(1, (speed - SPEED_FROM) / (SPEED_FULL - SPEED_FROM))) : 0;
+    const strength = swinging ? Math.max(0, Math.min(1, (speed - this.speed.from) / (this.speed.full - this.speed.from))) : 0;
     this.samples.push({ inner, tip, age: 0, strength });
     if (this.samples.length > SAMPLES) this.samples.shift();
   }

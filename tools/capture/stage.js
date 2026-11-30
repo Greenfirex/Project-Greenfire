@@ -122,11 +122,12 @@ function timeline(type, rig, options) {
   }
   if (scenario === 'attack') {
     const ranged = options.attack === 'shot' ? type.ranged : null;
-    const windup = ranged ? ranged.windup : type.biteWindup || 0.35;
-    const recover = ranged ? ranged.recover : type.biteRecover || 0.5;
+    const melee = !ranged && Array.isArray(type.meleeAttacks) && Number.isInteger(Number(options.index)) ? type.meleeAttacks[Number(options.index)] : null;
+    const windup = ranged ? ranged.windup : melee ? melee.windup : type.biteWindup || 0.35;
+    const recover = ranged ? ranged.recover : melee ? melee.recover : type.biteRecover || 0.5;
     return {
       seconds: options.seconds || windup + recover,
-      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true, attack: options.attack || null }),
+      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true, attack: options.attack || null, attackIndex: melee ? Number(options.index) : null }),
       after: (time) => {
         if (options.attack && time < TICK * 1.5 && rig && 'attack' in rig) rig.attack = options.attack;
       },

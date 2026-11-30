@@ -21,6 +21,12 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Goblinka lovkyně',
   },
+  goblin_warrior: {
+    source: '_sources/Meshy_AI_Goblin_Grump_20261130_animated_meshyrig_All_animation (1).glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Goblin válečník',
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

@@ -28,6 +28,7 @@ import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { createDart } from '../../effects/dartShot.js';
+import SwingTrail from '../../effects/swingTrail.js';
 import { findCellPath } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
@@ -119,6 +120,7 @@ const CORPSE_GROUND_MARGIN = 0.02;
 const CORPSE_GROUND_SAMPLE = 0.35;
 const OUTLINE_MEASURE_FRAMES = 3;
 const SHOT_AIM_HEIGHT = 1.1;
+const TRAIL_SPEED = { from: 2.5, full: 6 };
 const SHOT_FROM_SHARE = 0.85;
 const SHOT_STEPS = 4;
 const SHOT_PLAYER_HEIGHT = 1.75;
@@ -1290,7 +1292,8 @@ export default class CreatureSystem {
       if (player && gap > 0.001 && creature.timer > BITE_AIM_LOCK) {
         creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
       }
-      if (creature.lungeLeft > 0 && creature.timer < Math.min(type.biteWindup, LUNGE_SECONDS)) this.lunge(creature, player, dt);
+      const melee = this.meleeOf(creature);
+      if (creature.lungeLeft > 0 && creature.timer < Math.min(melee.windup, melee.lungeSeconds)) this.lunge(creature, player, dt);
       if (creature.timer <= 0 && creature.attackKind === 'shot') {
         creature.mode = 'recover';
         creature.timer = type.ranged.recover;
@@ -1301,7 +1304,7 @@ export default class CreatureSystem {
       }
       if (creature.timer <= 0) {
         creature.mode = 'recover';
-        creature.timer = type.biteRecover;
+        creature.timer = melee.recover;
         creature.cooldown = type.biteCooldown;
         this.playSound(creature, 'bite');
         this.resolveBite(creature, player);
@@ -1384,8 +1387,11 @@ export default class CreatureSystem {
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
         creature.mode = 'windup';
         creature.attackKind = 'bite';
-        creature.timer = type.biteWindup;
-        creature.lungeLeft = Number.isFinite(type.biteLunge) && type.biteLunge > 0 ? type.biteLunge : 0;
+        const list = type.meleeAttacks;
+        creature.meleeIndex = Array.isArray(list) && list.length ? Math.floor(Math.random() * list.length) : null;
+        const melee = this.meleeOf(creature);
+        creature.timer = melee.windup;
+        creature.lungeLeft = melee.lunge;
         if (gap > 0.001) creature.facing = Math.atan2(player.x - creature.x, player.z - creature.z);
         return;
       }
@@ -1549,9 +1555,24 @@ export default class CreatureSystem {
     const distance = Math.hypot(dx, dz);
     if (distance - PLAYER_BODY > creature.type.biteRange) return false;
     if (distance <= PLAYER_BODY) return true;
-    const arc = (Number.isFinite(creature.type.biteArc) ? creature.type.biteArc : 90) * Math.PI / 180;
+    const arc = this.meleeOf(creature).arc * Math.PI / 180;
     const turn = Math.abs(angleGap(creature.facing, Math.atan2(dx, dz)));
     return turn <= arc / 2 + Math.asin(Math.min(1, PLAYER_BODY / distance));
+  }
+
+  meleeOf(creature) {
+    const type = creature.type;
+    const list = type.meleeAttacks;
+    const pick = Array.isArray(list) && Number.isInteger(creature.meleeIndex) ? list[creature.meleeIndex] || null : null;
+    const own = (key, fallback) => (pick && Number.isFinite(pick[key]) ? pick[key] : fallback);
+    return {
+      windup: own('windup', type.biteWindup),
+      recover: own('recover', type.biteRecover),
+      lunge: Math.max(0, own('lunge', Number.isFinite(type.biteLunge) ? type.biteLunge : 0)),
+      lungeSeconds: own('lungeSeconds', LUNGE_SECONDS),
+      arc: own('arc', Number.isFinite(type.biteArc) ? type.biteArc : 90),
+      damage: own('damage', 1),
+    };
   }
 
   lunge(creature, player, dt) {
@@ -1564,7 +1585,8 @@ export default class CreatureSystem {
     const startX = creature.x;
     const startZ = creature.z;
     const facing = creature.facing;
-    const speed = type.biteLunge / Math.min(type.biteWindup, LUNGE_SECONDS);
+    const melee = this.meleeOf(creature);
+    const speed = melee.lunge / Math.min(melee.windup, melee.lungeSeconds);
     this.walkTo(creature, startX + Math.sin(facing) * creature.lungeLeft, startZ + Math.cos(facing) * creature.lungeLeft, speed, dt);
     creature.facing = facing;
     const moved = Math.hypot(creature.x - startX, creature.z - startZ);
@@ -1747,8 +1769,9 @@ export default class CreatureSystem {
 
   biteView(creature) {
     if (!creature || creature.mode !== 'windup' || creature.dead || creature.attackKind === 'shot') return null;
-    const windup = creature.type.biteWindup > 0 ? creature.type.biteWindup : 1;
-    const arc = (Number.isFinite(creature.type.biteArc) ? creature.type.biteArc : 90) * Math.PI / 180;
+    const melee = this.meleeOf(creature);
+    const windup = melee.windup > 0 ? melee.windup : 1;
+    const arc = melee.arc * Math.PI / 180;
     return { reach: creature.type.biteRange + PLAYER_BODY + (creature.lungeLeft || 0), arc, facing: creature.facing, progress: Math.max(0, Math.min(1, 1 - creature.timer / windup)) };
   }
 
@@ -1769,7 +1792,7 @@ export default class CreatureSystem {
       ? creature.tier.bite
       : creature.type.bite;
     const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    const damage = rollDamage(bite) * scale;
+    const damage = rollDamage(bite) * scale * this.meleeOf(creature).damage;
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');
   }
@@ -1849,10 +1872,15 @@ export default class CreatureSystem {
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,
+          attackIndex: creature.meleeIndex,
         })
         : null;
       creature.hitPulse = false;
       if (pose && pose.sound) this.playSound(creature, pose.sound);
+      if (pose && pose.trailNode !== undefined) {
+        if (!creature.trail) creature.trail = new SwingTrail(this.s, creature.holder, TRAIL_SPEED);
+        creature.trail.update(seconds, pose.trailNode, Boolean(pose.swinging));
+      }
       if (creature.mode === 'emerging' && creature.emergeSeconds > 0) {
         creature.emergeProgress = Math.min(1, creature.emergeProgress + seconds / creature.emergeSeconds);
       } else if (creature.mode === 'burying' && creature.emergeSeconds > 0) {
@@ -2069,6 +2097,12 @@ export default class CreatureSystem {
     return this.kill(creature, now);
   }
 
+  dropTrail(creature) {
+    if (!creature.trail) return;
+    creature.trail.dispose();
+    creature.trail = null;
+  }
+
   kill(creature, now) {
     const slot = creature && creature.slotKey ? this.slots.get(creature.slotKey) : null;
     if (!slot || slot.creature !== creature) return false;
@@ -2094,6 +2128,7 @@ export default class CreatureSystem {
 
   makeCorpse(creature) {
     if (!creature || creature.dead) return;
+    this.dropTrail(creature);
     creature.dead = true;
     creature.mode = 'dead';
     creature.walking = false;
@@ -2271,6 +2306,7 @@ export default class CreatureSystem {
     if (this.hovered === creature) this.hovered = null;
     const slot = creature.slotKey ? this.slots.get(creature.slotKey) : null;
     if (slot && slot.creature === creature) slot.creature = null;
+    this.dropTrail(creature);
     if (creature.holder && !creature.holder.isDisposed()) creature.holder.dispose();
     for (const material of creature.tintMaterials || []) material.dispose();
     if (creature.instance) {

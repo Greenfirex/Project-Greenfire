@@ -244,8 +244,16 @@ export function turnNodeToward(node, fromWorld, toWorld, weight = 1) {
   const from = Vector3.TransformNormal(fromWorld, inverse);
   const to = Vector3.TransformNormal(toWorld, inverse);
   if (from.lengthSquared() < 1e-10 || to.lengthSquared() < 1e-10) return;
+  from.normalize();
+  to.normalize();
   const delta = new Quaternion();
-  Quaternion.FromUnitVectorsToRef(from.normalize(), to.normalize(), delta);
+  if (Vector3.Dot(from, to) < -0.9999) {
+    const ref = Math.abs(from.y) < 0.9 ? Vector3.Up() : Vector3.Right();
+    Quaternion.RotationAxisToRef(Vector3.Cross(from, ref).normalize(), Math.PI, delta);
+  } else {
+    Quaternion.FromUnitVectorsToRef(from, to, delta);
+  }
+  if (!Number.isFinite(delta.w)) return;
   if (weight < 1) Quaternion.SlerpToRef(Quaternion.Identity(), delta, weight, delta);
   const rotation = node.rotationQuaternion || Quaternion.FromEulerVector(node.rotation);
   node.rotationQuaternion = delta.multiply(rotation);

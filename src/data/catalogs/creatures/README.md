@@ -11,7 +11,9 @@ src/data/catalogs/creatures/
   snappingTurtle.js   kajmanka — vzor pro model bez použitelných jmen kostí
   koaTiki.js          Koa'tiki — vzor pro dvounohého tvora s otevíratelnou čelistí
   gnawRat.js          hryzokrysa (gnaw_rat) — vzor pro tvora s hotovými animacemi z Meshy smíchanými s pohybem z kódu
-  goblinHuntress.js   goblinka lovkyně — vzor pro dvounožce z Meshy s věcí v ruce, střelbou na dálku a sražením
+  goblinRig.js        společný rig goblinů (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
+  goblinHuntress.js   goblinka lovkyně — foukačka, střelba na dálku, ustupování
+  goblinWarrior.js    goblin válečník — kopí, bodnutí z animace, odvážný (daleko od domova)
 src/systems/creatures/creatureSystem.js   obecné: spawn, stavy, ikony, obrysy, ukládání
 src/utils/creatureMarker.js     vykřičník a otazníky nad hlavou (společné všem)
 src/utils/proceduralRig.js      společné pomocníky pro rigy (kosti, osy, otáčení)
@@ -80,6 +82,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `deathSeconds` | jak dlouho padání trvá | 0,5 |
 | `held` | věci, které tvor nosí (`{ jméno: cesta ke GLB }`); systém je načte a předá rigu, rig je přichytí ke kostem | nic |
 | `ranged` | střelba na dálku (viz níž) | jen útok zblízka |
+| `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit) | bez omezení |
 | `sleeps` | `{ from, to, wakeRange }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
@@ -126,7 +129,8 @@ Tier je stáří tvora. Klíč tieru se ukládá do savu, takže přejmenování
 rig.build(mesh, skeleton, animace, věci) // -> stav kostry, nebo null, když se rig nepovedl
                                         //    (animace = hotové animace z modelu, smí se ignorovat;
                                         //     věci = uzly modelů z `held` podle jména)
-rig.pose(stav, dt, info)           // -> { bob }  (jen svislé zhoupnutí)
+rig.pose(stav, dt, info)           // -> { bob }  (jen svislé zhoupnutí); nepovinně i { trailNode, swinging }:
+                                   //    zbraň, za kterou se při rychlé ráně kreslí vítr (jako u hráče)
 rig.summary(stav)                  // -> řetězec do konzole („6 nohou, 2 chapadla“)
 rig.busy(stav)                     // nepovinné: true, dokud rig dodělává klidovou akci;
                                    //    tvor do té doby neodejde na procházku
@@ -190,7 +194,28 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
 - Při přípravě modelu (`tools/prepareCreatures.mjs`) se z animací vyhodí měřítko a posuny
   kostí kromě kořene — nic nemění a zabírají místo.
 
-## Dvounožec z Meshy s věcí v ruce (goblinka)
+## Dvounožec z Meshy s věcí v ruce (goblini)
+
+- **Společný rig** (`goblinRig.js`): goblin pošle `createGoblinRig` své animace, délky kroku,
+  časy křiku a zásahu, klidové akce a zbraň; společná data (otočení, sražení, spánek, obnova)
+  jsou v `GOBLIN_BASE`. Nový goblin = model + nastavení, kód se nepíše znovu.
+- **Kopí** se klade do dlaně každý snímek: při nošení špičkou dopředu a mírně nahoru, při útoku
+  vodorovně dopředu, se zdviženou rukou (křik) podle předloktí. Napevno v ruce by při chůzi
+  mířilo do země (ruka visí). Útoky jsou úseky animace `Thrust_Slash` (`attacks`: od, rána, do);
+  útok vybírá systém (`meleeAttacks`, stejný seznam jako `attacks` rigu). Kopí se drží podle útoku:
+  bodnutí vodorovně, švih (`Axe_Spin_Attack`) oběma rukama (osa mezi dlaněmi), skok (`Basic_Jump`) nad
+  hlavou za konec ratiště a při dopadu šikmo do země před sebe (ruku drží kód nad zemí, úchop se
+  dopočítá, aby hrot skončil v zemi). Sek z `Thrust_Slash` je dělaný pro meč a s kopím působil jako loutka. Výpad dopředu dělá hra (`biteLunge`). Vítr za kopím kreslí `swingTrail.js` jako u hráče,
+  jen s nižším prahem rychlosti.
+- **Úchop v dlani:** ruka se natočí tak, aby kopí procházelo sevřenou dlaní (osa prostředník–malíček
+  podél kopí, válečník nemá kost ukazováčku). Kokos drží obě dlaně z boků (dlaň se natočí ke středu
+  kokosu a ruka se dvakrát dorovná). Strana dlaně se pozná z ohnutí prstů v klidové póze.
+- **Odložení zbraně** (vsedě a ve spánku) i zvednutí je plynulé, ne skokem: kopí zapíchne do země
+  vedle sebe, foukačku položí. Pomocník `turnNodeToward` v `proceduralRig.js` snese i otočení o 180°.
+- **Jídlo vsedě:** animace sezení se škrábe na hlavě a ruka zajíždí do hlavy, proto ruce vsedě
+  přebírá kód: drží kokos (`snack` v `held`) v klíně a občas ho zvednou k puse. Zbraň vsedě leží vedle.
+- **Výška spánku** (`sleepRaise`): animace spánku z Meshy nesedí na zem (válečník leží na „posteli“
+  o 24 cm výš, goblinka zajíždí); dorovnává se posunem pánve, u válečníka až během lehání (`sleepRaiseRamp`).
 
 - **Model z Meshy hra převrací.** Spawn nastaví kořenu modelu kladné měřítko a tím zruší zrcadlení
   z načítání, proto mají všichni tvorové `yawOffset: Math.PI` a pravá ruka je ve hře vlevo.
@@ -388,15 +413,15 @@ ffmpeg -i vstup.wav -ar 44100 -ac 1 -c:a libvorbis -q:a 4 vystup.ogg
 
 Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `TODO.md`.
 
-| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa | Goblinka |
+| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa | Goblini |
 |---|---|---|---|---|---|
 | reakce na ránu (`hit`) | ano | ano | ano | ano | ano (animace) |
 | nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano | ano |
 | prohýbání kolen při chůzi | ano | ano | ano | ano | ano (animace) |
 | zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) |
 | zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne |
-| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | ano (šipka z foukačky, máchnutí foukačkou) |
-| útok na dálku (`ranged`) | ne | ne | ne | ne | ano (ustupuje, drží odstup) |
+| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník bodnutí kopím |
+| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup) |
 | sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
 | otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
 | převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
