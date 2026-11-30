@@ -453,6 +453,8 @@ export default {
     if (removing) return touched;
     const gate = brush.scatterGate || (brush.option ? brush.option.key : null);
     if (gate && !this.brushOptionValue(brushKey, gate)) return touched;
+    const floor = floorCellAt(this.layout, cx, cz);
+    if (floor && scatter.skipFloors && scatter.skipFloors.includes(floor.key)) return touched;
     const patch = valueNoise(cx / 3.4, cz / 3.4);
     if (hash01(cx * 91.7, cz * 47.3) > scatter.chance * (0.25 + 1.3 * patch)) return touched;
     const amount = scatter.min + Math.floor(hash01(cx * 13.1, cz * 71.9) * (scatter.max - scatter.min + 1 + patch));

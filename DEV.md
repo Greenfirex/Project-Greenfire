@@ -399,6 +399,11 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 ## Tráva a barvy rostlin
 
 - Tráva jsou čtyři modely a koberec krátkých stébel; stéblo bere barvu země pod sebou.
+  Co roste na které půdě, určuje `GRASS_FLOORS` v `catalogs/grass.js`: směs pro Automaticky,
+  jestli roste koberec (džungle ne, `cover: false`; dno pralesa je ve stínu) a občasnou kytku na buňce
+  (louka kopretiny, džungle bromélie a heliconia). Kapradiny rostou na louce jen ve stínu u stromů a skal.
+  Kódem stavěné květy (`flowers.js`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
+  s `codeFlowers: false` (džungle).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.
 - Barvy rostlin: `catalogs/floraColor.js` (`FLORA_GRADE` pro všechny, `MODEL_COLORS` srovná
   listí modelů z Meshy na společnou zelenou), provádí `FloraColorPlugin`.

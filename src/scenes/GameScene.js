@@ -194,6 +194,7 @@ export default class GameScene {
     this.buildingSystem.doorShutLead = DOOR_SHUT_LEAD;
     this.buildingSystem.onDoorShut = () => this.audioSystem.play('doorClose');
     this.floraSystem = new FloraSystem(scene);
+    this.floraSystem.floorKeyAt = (cx, cz) => this.terrainSystem.floorKeyAt(cx, cz);
     this.cliffVineSystem = new CliffVineSystem(scene);
     this.caveFrameSystem = new CaveFrameSystem(scene);
     this.cliffDressSystem = new CliffDressSystem(scene);

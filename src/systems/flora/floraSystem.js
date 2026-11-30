@@ -11,7 +11,7 @@ import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { cellNoise, patchValue } from '../../utils/decoPlacement.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { createGrassMaterial, tickGrass } from './grassShader.js';
-import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassGroundUrl } from '../../data/catalogs/grass.js';
+import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
@@ -23,7 +23,7 @@ const SLOT_CAP = 500000;
 const COVER_SEGMENTS = 2;
 const COVER_BLADES = 4;
 const COVER_WIDTH = 0.022;
-const AUTO_WEIGHTS = { broadleaf: 3, cushion: 4, fern: 1 };
+const ACCENT_SPREAD = 0.7;
 
 function isFree(deco, cx, cz) {
   if (deco.isBlocked(cx, cz) && !deco.isTreeCell(cx, cz)) return false;
@@ -183,6 +183,7 @@ export default class FloraSystem {
     this.viewProvider = null;
     this.observer = null;
     this.groundTex = null;
+    this.floorKeyAt = null;
     this.shade = [1, 1, 1];
     this.clock = 0;
     this.lastTime = performance.now();
@@ -281,6 +282,7 @@ export default class FloraSystem {
         tint: this.scaledTint(type.tint, type.gain || 1),
         texture,
         lightDir: this.sunDirection,
+        sway: type.sway,
       });
       let asset = this.assets.get(entry.species);
       if (!asset) {
@@ -307,6 +309,12 @@ export default class FloraSystem {
   groundTexture() {
     if (!this.groundTex) this.groundTex = new Texture(grassGroundUrl(), this.s);
     return this.groundTex;
+  }
+
+  floorAt(cx, cz) {
+    if (this.floorKeyAt) return this.floorKeyAt(cx, cz);
+    warnMissingWiring('tráva: druh půdy');
+    return null;
   }
 
   scaledTint(base, gain = 1) {
@@ -355,7 +363,8 @@ export default class FloraSystem {
     if (weights) return this.resolveSpecies(this.pickWeighted(weights, cell.cx, cell.cz));
     if (neighbourSurface(this.deco, cell.cx, cell.cz)) return this.resolveSpecies('coastal');
     if (neighbourCover(this.deco, cell.cx, cell.cz)) return this.resolveSpecies('fern');
-    return this.resolveSpecies(this.pickWeighted(AUTO_WEIGHTS, cell.cx, cell.cz));
+    const floorMix = GRASS_MIXES[grassFloor(cell.floor).mix];
+    return this.resolveSpecies(this.pickWeighted(floorMix.weights, cell.cx, cell.cz));
   }
 
   makeClumps(cells) {
@@ -365,8 +374,10 @@ export default class FloraSystem {
     for (const cell of cells) {
       if (slots.length >= SLOT_CAP) break;
       if (!isFree(this.deco, cell.cx, cell.cz)) continue;
-      if (cover && cell.layer !== 'plants') this.addCoverSlots(slots, cell);
+      cell.floor = this.floorAt(cell.cx, cell.cz);
+      if (cover && cell.layer !== 'plants' && grassFloor(cell.floor).cover !== false) this.addCoverSlots(slots, cell);
       if (cell.layer === 'cover') continue;
+      this.addAccent(slots, cell);
       const species = this.speciesAt(cell);
       if (!species) continue;
       const type = GRASS_TYPES[species];
@@ -451,6 +462,24 @@ export default class FloraSystem {
       const slot = make(x, z, index);
       if (slot) slots.push(slot);
     }
+  }
+
+  addAccent(slots, cell) {
+    const accents = grassFloor(cell.floor).accents;
+    if (!accents || cellNoise(cell.cx, cell.cz, 211) > accents.chance) return;
+    const species = this.pickWeighted(accents.weights, cell.cx + 57, cell.cz - 31);
+    if (!this.assets.has(species)) return;
+    const reach = CELL_SIZE * ACCENT_SPREAD;
+    const slot = this.slotAt(
+      cell.cx * CELL_SIZE + (cellNoise(cell.cx, cell.cz, 223) - 0.5) * reach,
+      cell.cz * CELL_SIZE + (cellNoise(cell.cx, cell.cz, 227) - 0.5) * reach,
+      species,
+      0,
+      0.8 + cellNoise(cell.cx, cell.cz, 229) * 0.4,
+      cellNoise(cell.cx, cell.cz, 233) * Math.PI * 2,
+      cellNoise(cell.cx, cell.cz, 239) * 0.3,
+    );
+    if (slot) slots.push(slot);
   }
 
   addCoverSlots(slots, cell) {

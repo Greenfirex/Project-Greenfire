@@ -2,7 +2,7 @@
 // Povrchový štětec se skládá ze seznamu podkladů, takže nový povrch stačí přidat v katalogu dekorací.
 import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
-import { GRASS_MIXES } from './grass.js';
+import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
 import { CREATURE_KEYS, CREATURE_TYPES } from './creatures/index.js';
 import { HEIGHT_STEP, formatMeters } from '../maps/layoutStore.js';
 import { FISH_KEYS, FISH_TYPES } from './fish.js';
@@ -27,7 +27,8 @@ const DARK_ROCKS = [
   'rock_dark_wide', 'rock_dark_wide_b', 'rock_dark_tall', 'rock_dark_tall_b',
   'rock_dark_slab', 'rock_dark_block', 'rock_dark_ledge', 'rock_dark_stack',
 ];
-const GRASS_MIX_VALUES = Object.entries(GRASS_MIXES).map(([value, mix]) => ({ value, label: mix.label }));
+const FLOWERLESS_FLOORS = Object.keys(GRASS_FLOORS).filter((key) => GRASS_FLOORS[key].codeFlowers === false);
+const GRASS_MIX_VALUES =Object.entries(GRASS_MIXES).map(([value, mix]) => ({ value, label: mix.label }));
 const GRASS_LAYER_VALUES = [
   { value: 'both', label: 'Obojí' },
   { value: 'plants', label: 'Jen trsy' },
@@ -328,7 +329,7 @@ export const BRUSHES = {
   },
   grass: {
     label: 'Tráva',
-    note: 'Zaseje porost; Směs určí, co na ploše vyroste, a Automaticky se řídí polohou (písek, stromy, skvrny).',
+    note: 'Zaseje porost; Směs určí, co na ploše vyroste, a Automaticky se řídí půdou (louka, džungle) a polohou (písek, stromy, skvrny); na louce občas vyroste trs kopretin, v džungli bromélie nebo heliconia.',
     shape: 'blob',
     flora: true,
     options: [
@@ -337,7 +338,7 @@ export const BRUSHES = {
       { key: 'layer', label: 'Vrstva', kind: 'choice', default: 'both', values: GRASS_LAYER_VALUES },
     ],
     scatterGate: 'flowers',
-    scatter: { pool: FLOWER_KEYS, chance: 0.12, min: 1, max: 2, spread: 0.9, scaleMin: 0.7, scaleMax: 1 },
+    scatter: { pool: FLOWER_KEYS, chance: 0.12, min: 1, max: 2, spread: 0.9, scaleMin: 0.7, scaleMax: 1, skipFloors: FLOWERLESS_FLOORS },
   },
   ...(SURFACE_BRUSH ? { surface: SURFACE_BRUSH } : {}),
   trail: {

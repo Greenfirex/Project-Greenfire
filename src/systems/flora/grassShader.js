@@ -21,6 +21,7 @@ attribute vec4 world3;
 uniform mat4 viewProjection;
 uniform float grassTime;
 uniform float clumpHeight;
+uniform float sway;
 
 varying vec2 vUV;
 varying vec3 vNormal;
@@ -41,7 +42,7 @@ void main(void) {
   vec3 push = vec3(0.0);
   push.x = sin(grassTime * 1.6 + phase) * 0.55 + sin(grassTime * 3.4 + phase * 2.1) * 0.2;
   push.z = cos(grassTime * 1.25 + phase * 1.4) * 0.45 + cos(grassTime * 2.9 + phase * 0.7) * 0.15;
-  push *= 0.28 * (0.7 + 0.3 * gust);
+  push *= 0.28 * sway * (0.7 + 0.3 * gust);
   push.y = -dot(push.xz, push.xz) * 0.6;
   worldPos += push * flex * clumpHeight;
 
@@ -125,7 +126,7 @@ export function createGrassMaterial(scene, options) {
   registerShaders();
   const material = new ShaderMaterial(options.name || 'wildGrassMat', scene, { vertex: 'grass', fragment: 'grass' }, {
     attributes: ['position', 'normal', 'uv', 'world0', 'world1', 'world2', 'world3'],
-    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'baseTint', 'lightDir', 'dayness', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
+    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'sway','baseTint', 'lightDir', 'dayness', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
     samplers: ['diffuseSampler', REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, ...FIRE_SAMPLERS],
   });
   const tint = options.tint || [1, 1, 1];
@@ -133,6 +134,7 @@ export function createGrassMaterial(scene, options) {
   material.backFaceCulling = false;
   material.setFloat('grassTime', 0);
   material.setFloat('clumpHeight', options.height || 0.5);
+  material.setFloat('sway', Number.isFinite(options.sway) ? options.sway : 1);
   material.setColor3('baseTint', new Color3(tint[0], tint[1], tint[2]));
   material.setVector3('lightDir', options.lightDir);
   material.setFloat('dayness', 1);

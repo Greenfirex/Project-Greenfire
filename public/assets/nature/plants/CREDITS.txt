@@ -11,3 +11,4 @@ Licence a podmínky použití: podle licence účtu Meshy, na kterém byly model
 vine_wall.glb, vine_hang.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (popínavky na srubu)
 kapok.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen kmen a větve, ulétlé větvičky odstraněné, zjednodušeno)
 acacia.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen hlavní kus, ulétlé větvičky odstraněné, zjednodušeno)
+heliconia.glb, bromeliad.glb, flowers_daisy.glb, flowers_meadow.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (zjednodušeno)

@@ -1,5 +1,5 @@
 // Keře na travnaté buňky — hustý pás podél břehů a řidší vnitrozemí.
-// Pod stromem keř klidně růst může, ostatní dekorace nechává být.
+// Pod stromem keř klidně růst může, ostatní dekorace nechává být. Monstery jen do džungle.
 import { CELL_SIZE, cellKey } from '../../src/utils/gridMath.js';
 import { getDecoration } from '../../src/data/catalogs/decorations.js';
 import {
@@ -10,6 +10,7 @@ const SPECIES = [
   'bush', 'bush_round', 'bush_bramble', 'bush_small',
   'bush_monstera', 'bush_monstera_small', 'bush_monstera_large',
 ];
+const JUNGLE_ONLY = ['bush_monstera', 'bush_monstera_small', 'bush_monstera_large'];
 const SHORE_SPECIES = ['bush', 'bush_round'];
 const SHORE_WEIGHT = 0.7;
 const SHORE_REACH = 2;
@@ -44,11 +45,13 @@ const { map, mapPath, dryRun, field, level } = openMap();
 const sand = new Set(sandKeys());
 const liftByCell = new Map();
 const sandCells = new Set();
+const jungleCells = new Set();
 const grassCells = [];
 for (const entry of map.floor || []) {
   if (!entry || !Number.isFinite(entry.cx) || !Number.isFinite(entry.cz)) continue;
   const key = cellKey(entry.cx, entry.cz);
   liftByCell.set(key, entry.liftY || 0);
+  if (entry.key === 'floor_jungle' && !entry.level) jungleCells.add(key);
   if (sand.has(entry.key)) sandCells.add(key);
   else grassCells.push(entry);
 }
@@ -89,6 +92,7 @@ function inlandSpecies(cx, cz) {
 }
 
 function pushClump(added, cx, cz, variant, amount, spread, scaleMin, scaleMax) {
+  if (JUNGLE_ONLY.includes(variant) && !jungleCells.has(cellKey(cx, cz))) return;
   const lift = liftByCell.get(cellKey(cx, cz));
   for (let index = 0; index < amount; index += 1) {
     const seed = cx * 37 + cz * 11 + index * 5;

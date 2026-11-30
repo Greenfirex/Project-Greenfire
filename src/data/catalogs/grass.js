@@ -37,6 +37,39 @@ export const GRASS_TYPES = {
     tint: [1.34, 0.71, 1.13],
     gain: 1.2,
   },
+  daisy: {
+    label: 'Kopretiny',
+    models: ['flowers_daisy.glb'],
+    height: 0.45,
+    perCell: { low: 1, medium: 1, high: 1 },
+    tint: [1, 1, 1],
+    gain: 1,
+  },
+  meadow_flowers: {
+    label: 'Kopretiny s pryskyřníky',
+    models: ['flowers_meadow.glb'],
+    height: 0.4,
+    perCell: { low: 1, medium: 1, high: 1 },
+    tint: [1, 1, 1],
+    gain: 1,
+  },
+  bromeliad: {
+    label: 'Bromélie',
+    models: ['bromeliad.glb'],
+    height: 0.2,
+    perCell: { low: 1, medium: 1, high: 1 },
+    tint: [1, 1, 1],
+    gain: 1,
+  },
+  heliconia: {
+    label: 'Heliconia',
+    models: ['heliconia.glb'],
+    height: 1.3,
+    perCell: { low: 1, medium: 1, high: 1 },
+    tint: [1, 1, 1],
+    gain: 1,
+    sway: 0.35,
+  },
 };
 
 export const GRASS_CLUMP_SIZE = {
@@ -74,9 +107,27 @@ export const GRASS_ORDER = Object.keys(GRASS_TYPES);
 export const GRASS_MIXES = {
   auto: { label: 'Automaticky', weights: null },
   coastal: { label: 'Pobřežní', weights: { coastal: 7, cushion: 3 } },
-  meadow: { label: 'Louka', weights: { broadleaf: 4, cushion: 5, fern: 1 } },
+  meadow: { label: 'Louka', weights: { broadleaf: 4, cushion: 5 } },
   ferns: { label: 'Kapradiny', weights: { fern: 6, cushion: 3 } },
+  jungle: { label: 'Džungle', weights: { fern: 7, cushion: 2 } },
 };
+
+export const GRASS_FLOORS = {
+  floor_grass: {
+    mix: 'meadow',
+    accents: { chance: 0.07, weights: { daisy: 1, meadow_flowers: 1 } },
+  },
+  floor_jungle: {
+    mix: 'jungle',
+    cover: false,
+    accents: { chance: 0.12, weights: { bromeliad: 3, heliconia: 1 } },
+    codeFlowers: false,
+  },
+};
+
+export function grassFloor(floorKey) {
+  return GRASS_FLOORS[floorKey] || GRASS_FLOORS.floor_grass;
+}
 
 export function grassModelUrls() {
   return GRASS_ORDER.map((key) => ({ species: key, url: `${PLANT_DIR}${GRASS_TYPES[key].models[0]}` }));

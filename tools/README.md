@@ -136,7 +136,7 @@ buňkám, kde už je výsledek jiného nástroje.
   buňkách s převahou vavřínového a kulatého keře. **Zbytek ostrova** je
   řidší (šance 16 %, 1–4 kusy, všech šest druhů po sedmibuňkových skvrnách).
   Vyhýbá se cestám a buňkám, kde stojí něco jiného než strom — keře pod
-  stromy růst mohou.
+  stromy růst mohou. Monstery dává jen na půdu džungle; jinde jejich místo zůstane prázdné.
 
 - `scatter/stones.mjs` — kameny ke sběru rukou: obyčejné kameny náhodně po celé souši
   (`anywhere`), ostré kameny (pazourky) vedle kamenů a balvanů (jen na stejnou výšku, ne pod útes)
@@ -460,6 +460,7 @@ node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
+node tools/prepareFlowers.mjs   # kvetoucí rostliny (heliconia, bromeliad, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře
 node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera) do public/assets/props/<předmět>
 ```
 
