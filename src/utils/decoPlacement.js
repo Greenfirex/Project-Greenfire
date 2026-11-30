@@ -1,4 +1,4 @@
-// Umístění jedné dekorace na buňce — posun, otočení a velikost na jednom místě.
+// Umístění jedné dekorace na buňce — posun, otočení, velikost a zapuštění do země na jednom místě.
 // Počítá to sázení dekorací i náhled pod kurzorem, aby si oba spočítali totéž.
 
 export function cellNoise(cx, cz, salt) {
@@ -65,6 +65,7 @@ export function decoPlacement(def, entry) {
   const defScale = Number.isFinite(def && def.scale) ? def.scale : 1;
   const yaw = (Math.PI / 2) * (entry.rotation || 0) + (jitter ? jitter.yaw : 0);
   const back = Number.isFinite(def && def.backToEdge) ? def.backToEdge : 0;
+  const sink = def && def.sink && !entry.exact ? def.sink[0] + (def.sink[1] - def.sink[0]) * cellNoise(entry.cx, entry.cz, 53) : 0;
   return {
     offsetX: (entry.offsetX || 0) + jitterX - Math.sin(yaw) * back,
     offsetZ: (entry.offsetZ || 0) + jitterZ - Math.cos(yaw) * back,
@@ -72,5 +73,6 @@ export function decoPlacement(def, entry) {
     jitterZ,
     yaw,
     scale: defScale * entryScale * (jitter ? jitter.scale : 1),
+    sink,
   };
 }

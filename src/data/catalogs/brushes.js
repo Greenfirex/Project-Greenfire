@@ -182,9 +182,9 @@ export const BRUSHES = {
   },
   broadleaf: {
     label: 'Listnáče',
-    note: 'Nasadí listnaté stromy (mořské hrozno, mandlovník).',
+    note: 'Nasadí listnaté stromy (mořské hrozno, mandlovník, kapok, deštníková akácie).',
     shape: 'blob',
-    pool: ['tree_seagrape', 'tree_almond'],
+    pool: ['tree_seagrape', 'tree_almond', 'tree_kapok', 'tree_acacia'],
     deco: true,
   },
   herbs: {

@@ -9,3 +9,5 @@ pandan_a.glb, pandan_b.glb — Meshy AI (image to 3D), vygenerováno pro tento p
 araucaria_a.glb, araucaria_b.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly modely vytvořeny.
 vine_wall.glb, vine_hang.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (popínavky na srubu)
+kapok.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen kmen a větve, ulétlé větvičky odstraněné, zjednodušeno)
+acacia.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen hlavní kus, ulétlé větvičky odstraněné, zjednodušeno)

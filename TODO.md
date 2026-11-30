@@ -101,6 +101,12 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Vaření: prskání masa na ohni při Upéct (dnes hraje obecný zvuk výroby `craft`).
 - [ ] Jídlo: kousnutí a žvýkání při jedení (dnes je jedení úplně tiché, platí pro houbu i pečené jídlo).
 
+## Džungle
+
+- [ ] Vysoké stromy jsou (kapok, deštníková akácie: kmen z Meshy, listí z karet, `DEV.md`, „Modely z Meshy“). Chybí nižší a střední vrstva: menší stromy, keře a podrost, aby džungle nebyla jen koruny a tráva. Dál použitelná flóra (co jde sbírat) a fauna.
+- [ ] Kapok: u dvou ze tří obrázků listí ověřit, že šikmá stopka míří ke kmeni (`leafStems`); kdyby byla obráceně, otočit znaménko u toho okna.
+- [ ] Zarostlé ruiny (−67…−59, 14…23) jsou návrh z kvádrů; později nahradit kusy 3D modely (zdi, oblouky, sloupy, dlažba).
+
 ## Rozhraní
 
 - [ ] Deník: vymyslet obsah (zápisky, úkoly…); okno a tlačítko jsou zatím prázdné.

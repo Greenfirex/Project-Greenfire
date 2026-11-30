@@ -1,5 +1,6 @@
-// Recepty na stromy — tvar, rozměry a odstíny, ze kterých se ve hře skládá geometrie.
-// Strom nevzniká v modelovém souboru, ale přímo v kódu, takže se dá ladit jedním číslem.
+// Recepty na stromy — tvar, rozměry a odstíny. Strom s `file` je model z Meshy (geometrie z kódu je pro něj jen záloha),
+// strom s `crown` je model bez listí a korunu mu ve hře poskládají karty listí;
+// `leafStems` říká u každého okna atlasu, kam z obrázku vede stopka (u doprava, v nahoru), aby mířila ke kmeni. Ostatní se staví celé v kódu.
 const PINE_CROWN_TAPER = 0.65;
 const PINE_LEAF_UV = [
   [0.08, 0.22, 0.68, 0.82],
@@ -10,6 +11,12 @@ const LEAF_ATLAS_UV = [
   [0.004, 0.008, 0.996, 0.325],
   [0.004, 0.341, 0.996, 0.659],
   [0.004, 0.675, 0.996, 0.992],
+];
+const SPRAY_ATLAS_UV = [
+  [0.004, 0.006, 0.996, 0.244],
+  [0.004, 0.256, 0.996, 0.494],
+  [0.004, 0.506, 0.996, 0.744],
+  [0.004, 0.756, 0.996, 0.994],
 ];
 
 export const TREE_RECIPES = {
@@ -366,6 +373,30 @@ export const TREE_RECIPES = {
     barkTintTop: [1.0, 0.96, 0.9],
     leafTint: [0.43, 0.66, 0.23],
     leafTintTop: [0.46, 0.7, 0.25],
+  },
+  kapok_a: {
+    file: 'kapok.glb',
+    height: 8,
+    seed: 8123,
+    leafTexture: 'kapok_leaf.png',
+    leafUv: LEAF_ATLAS_UV,
+    leafStems: [[1, -1], [-1, -1], [1, 1]],
+    leafTint: [0.3, 0.52, 0.22],
+    leafTintTop: [0.35, 0.58, 0.25],
+    bark: { saturation: 1.15, gain: 0.95 },
+    crown: { from: 0.55, spots: 130, spacing: 0.5, cardsPerSpot: 6, cardSize: 1.55, tilt: 0.55, spread: 1.6, twist: 0.5, scatter: 0.3, lift: 0.4, jitter: 0.2 },
+  },
+  acacia_a: {
+    file: 'acacia.glb',
+    height: 5.5,
+    seed: 6247,
+    leafTexture: 'acacia_leaf.png',
+    leafUv: SPRAY_ATLAS_UV,
+    leafStems: [[-1, 0], [-1, 0], [-1, 0], [1, 0]],
+    leafTint: [0.46, 0.66, 0.34],
+    leafTintTop: [0.52, 0.74, 0.38],
+    bark: { saturation: 1.1, gain: 1.6 },
+    crown: { from: 0.65, spots: 120, spacing: 0.6, cardsPerSpot: 5, cardSize: 1.7, aspect: 0.5, tilt: 0.3, spread: 2.4, twist: 0.3, scatter: 0.3, lift: 0.8, jitter: 0.2 },
   },
   campfire_log: {
     height: 4.8,

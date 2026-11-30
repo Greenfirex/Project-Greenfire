@@ -459,7 +459,7 @@ export default class DecoSystem {
     const place = decoPlacement(def, entry);
     const spotX = x + place.offsetX;
     const spotZ = z + place.offsetZ;
-    const spotY = this.entryHeight(entry, place.jitterX, place.jitterZ);
+    const spotY = this.entryHeight(entry, place.jitterX, place.jitterZ) - place.sink;
     const yaw = place.yaw;
     if (def.bush) this.addContactShadow(def, spotX, spotY, spotZ);
     const anchor = new TransformNode(`deco_${entry.key}_${entry.cx}_${entry.cz}`, this.s);

@@ -1,8 +1,9 @@
 // Překlad dekorace na šablonu — procedura z kódu, nebo model z disku.
 // Model stromu se srovná na patu a na výšku z receptu, aby sedl na terén.
 // Patou se myslí místo, kde se model dotýká země, takže prohnutá palma stojí na své buňce.
+// Strom z modelu bez listí dostane korunu z karet na koncích větví (recept s `crown`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { treeTemplate, treeLogTemplate, treeBranchTemplate } from './treeFactory.js';
+import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
 import { coralTemplate } from './coralFactory.js';
 import { flowerTemplate } from './flowerFactory.js';
@@ -18,12 +19,14 @@ import TreeWindPlugin from '../systems/flora/treeWindPlugin.js';
 import FloraColorPlugin from '../systems/materials/floraColorPlugin.js';
 import { modelColorsFor } from '../data/catalogs/floraColor.js';
 import ModelRimPlugin from '../systems/materials/modelRimPlugin.js';
+import BarkColorPlugin from '../systems/materials/barkColorPlugin.js';
 
 const treeModels = new WeakMap();
 const fittedModels = new WeakSet();
 const windMaterials = new WeakSet();
 const rimMaterials = new WeakSet();
 const tintedMaterials = new WeakSet();
+const barkMaterials = new WeakSet();
 const WIND_STRENGTH = 0.05;
 
 function treeModelUrl(recipe) {
@@ -180,13 +183,31 @@ export function treeModelTemplate(scene, key) {
           windMaterials.add(material);
           new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH });
         }
+        if (recipe.bark && !barkMaterials.has(material) && material.getClassName() === 'PBRMaterial') {
+          barkMaterials.add(material);
+          new BarkColorPlugin(material, recipe.bark);
+        }
       }
     }
+    if (recipe.crown) addModelCrown(scene, key, recipe, root, meshes);
     root.setEnabled(false);
     return root;
   });
   byKey.set(key, promise);
   return promise;
+}
+
+function addModelCrown(scene, key, recipe, root, meshes) {
+  const toRoot = root.computeWorldMatrix(true).clone().invert();
+  const points = [];
+  for (const mesh of meshes) {
+    const data = mesh.getVerticesData('position');
+    if (!data) continue;
+    const local = mesh.computeWorldMatrix(true).multiply(toRoot);
+    for (let i = 0; i < data.length; i += 3) points.push(Vector3.TransformCoordinates(new Vector3(data[i], data[i + 1], data[i + 2]), local));
+  }
+  const crown = modelCrownMesh(scene, key, recipe, points, WIND_STRENGTH);
+  crown.parent = root;
 }
 
 export function decorationTemplate(scene, def) {

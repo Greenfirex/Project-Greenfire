@@ -1,4 +1,5 @@
 // Skládá stromy z geometrie v kódu — kmen s kůrou a korunu z průhledných karet.
+// Umí i jen korunu z karet pro strom z modelu (kmen a větve z Meshy, listí z karet na koncích větví).
 // Šablona se staví jednou pro každý recept a do světa se vkládá jejím klonem.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -102,7 +103,7 @@ function barkMaterial(scene, key, recipe, wind = true) {
   return material;
 }
 
-function leafMaterial(scene, key, recipe) {
+function leafMaterial(scene, key, recipe, windStrength) {
   const material = new StandardMaterial(`treeLeaf_${key}`, scene);
   material.diffuseTexture = textureFor(scene, recipe.leafTexture || 'pine_twig.png', false);
   material.diffuseColor = new Color3(1, 1, 1);
@@ -112,13 +113,13 @@ function leafMaterial(scene, key, recipe) {
   material.alphaCutOff = 0.45;
   material.backFaceCulling = false;
   material.twoSidedLighting = false;
-  addWind(material, recipe);
+  addWind(material, recipe, windStrength);
   return material;
 }
 
-function addWind(material, recipe) {
+function addWind(material, recipe, strength = recipe.height * 0.013) {
   new TreeWindPlugin(material, {
-    strength: recipe.height * 0.013,
+    strength,
     height: recipe.height,
   });
   new FloraColorPlugin(material);
@@ -711,16 +712,20 @@ function addFrondQuad(buffer, from, to, lateral, width, u0, u1, color) {
   addQuadRange(buffer, a, b, c, d, color, u0, u1, Vector3.Up());
 }
 
-function addFacingCard(buffer, center, normal, size, color, uv, roll) {
-  const face = normal.normalize();
+function cardBasis(face) {
   const helper = Math.abs(face.y) < 0.9 ? Vector3.Up() : Vector3.Right();
   const tangent = Vector3.Cross(face, helper).normalize();
-  const bitangent = Vector3.Cross(face, tangent).normalize();
+  return { tangent, bitangent: Vector3.Cross(face, tangent).normalize() };
+}
+
+function addFacingCard(buffer, center, normal, size, color, uv, roll, aspect = CARD_ASPECT) {
+  const face = normal.normalize();
+  const { tangent, bitangent } = cardBasis(face);
   const forward = tangent.scale(Math.cos(roll)).add(bitangent.scale(Math.sin(roll))).normalize();
   const lateral = Vector3.Cross(face, forward).normalize();
   const [u0, v0, u1, v1] = uv || [0, 0, 1, 1];
   const halfLength = size * 0.5;
-  const halfHeight = size * CARD_ASPECT * 0.5;
+  const halfHeight = size * aspect * 0.5;
   const bend = size * CARD_BEND;
   const grid = [];
   for (let i = 0; i <= 2; i += 1) {
@@ -751,6 +756,80 @@ function addFacingCard(buffer, center, normal, size, color, uv, roll) {
       addTriangle(buffer, a, c, d, color, uvAt(i, j), uvAt(i + 1, j + 1), uvAt(i, j + 1), up);
     }
   }
+}
+
+export function modelCrownMesh(scene, key, recipe, points, windStrength) {
+  const crown = recipe.crown;
+  const aspect = crown.aspect ?? CARD_ASPECT;
+  const rng = mulberry32(recipe.seed + 53);
+  const windows = recipe.leafUv && recipe.leafUv.length ? recipe.leafUv : [[0, 0, 1, 1]];
+  const from = recipe.height * crown.from;
+  const buffer = createBuffer();
+  for (const spot of crownSpots(points, recipe, rng)) {
+    const out = new Vector3(spot.x, 0, spot.z);
+    const reach = out.length();
+    const outward = reach > 1e-3 ? out.scale(1 / reach) : new Vector3(1, 0, 0);
+    const shade = (spot.y - from) / Math.max(0.001, recipe.height - from);
+    for (let i = 0; i < crown.cardsPerSpot; i += 1) {
+      const turn = (rng() - 0.5) * crown.spread;
+      const side = new Vector3(
+        outward.x * Math.cos(turn) - outward.z * Math.sin(turn),
+        0,
+        outward.x * Math.sin(turn) + outward.z * Math.cos(turn),
+      );
+      const normal = side.scale(crown.tilt * (0.4 + rng())).add(new Vector3(0, 0.7 + rng() * 0.6, 0)).normalize();
+      const size = crown.cardSize * (0.8 + rng() * 0.4);
+      const base = spot.add(new Vector3((rng() - 0.5) * crown.scatter, (rng() - 0.5) * crown.scatter * 0.5, (rng() - 0.5) * crown.scatter));
+      const window = Math.floor(rng() * windows.length);
+      const mirror = rng() < 0.5;
+      const [wu0, wv0, wu1, wv1] = windows[window];
+      const uv = mirror ? [wu1, wv0, wu0, wv1] : [wu0, wv0, wu1, wv1];
+      const stem = recipe.leafStems && recipe.leafStems[window];
+      const color = leafShade(recipe, shade, rng);
+      if (!stem) {
+        addFacingCard(buffer, base.add(normal.scale(size * 0.15)), normal, size, color, uv, rng() * Math.PI * 2, aspect);
+        continue;
+      }
+      const { roll, reach } = stemRoll(normal, side.scale(-1), stem, mirror, size, aspect);
+      const twisted = roll + (rng() - 0.5) * crown.twist;
+      const { tangent, bitangent } = cardBasis(normal);
+      const forward = tangent.scale(Math.cos(twisted)).add(bitangent.scale(Math.sin(twisted)));
+      const lateral = Vector3.Cross(normal, forward);
+      const tip = forward.scale(reach[0]).add(lateral.scale(reach[1]));
+      addFacingCard(buffer, base.subtract(tip.scale(0.9)), normal, size, color, uv, twisted, aspect);
+    }
+  }
+  const mesh = buildMesh(scene, `tree_${key}_crown`, buffer, leafMaterial(scene, key, recipe, windStrength));
+  mesh.receiveShadows = false;
+  return mesh;
+}
+
+function stemRoll(normal, inward, stem, mirror, size, aspect) {
+  const { tangent, bitangent } = cardBasis(normal);
+  const reach = [(mirror ? -stem[0] : stem[0]) * size * 0.5, stem[1] * size * aspect * 0.5];
+  const target = Math.atan2(Vector3.Dot(inward, bitangent), Vector3.Dot(inward, tangent));
+  return { roll: target - Math.atan2(reach[1], reach[0]), reach };
+}
+
+function crownSpots(points, recipe, rng) {
+  const crown = recipe.crown;
+  const from = recipe.height * crown.from;
+  const high = points.filter((point) => point.y > from);
+  const widest = Math.max(0.001, ...high.map((point) => Math.hypot(point.x, point.z)));
+  const ranked = high
+    .map((point) => ({
+      point,
+      score: Math.hypot(point.x, point.z) / widest + ((point.y - from) / (recipe.height - from)) * crown.lift + rng() * crown.jitter,
+    }))
+    .sort((a, b) => b.score - a.score);
+  const spots = [];
+  const gap = crown.spacing * crown.spacing;
+  for (const { point } of ranked) {
+    if (spots.length >= crown.spots) break;
+    if (spots.some((spot) => Vector3.DistanceSquared(spot, point) < gap)) continue;
+    spots.push(point);
+  }
+  return spots;
 }
 
 function buildSkeletonTree(bark, leaves, recipe) {

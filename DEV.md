@@ -255,6 +255,12 @@ uvnitř černý, proto je ibišek procedurální. Volné kameny jsou jedna sada 
 meshoptimizer se na samostatných kouscích zastaví. Před zjednodušením slepit body, jinak se
 model roztrhá, a hlídat, že větší plošky nezmění vzhled (monstera dostala černé okraje
 od `modelRim`, řešeno slabším `modelRim`).
+Stromy s drobným listím: Meshy z husté koruny dělá černou hroudu, proto je z Meshy jen kmen a větve
+(kapok, ulétlé kousky větviček se mažou) a korunu skládají karty listí na nejvzdálenějších bodech větví
+(`crown` v receptu, `modelCrownMesh`). Karty musí mít stejný vítr jako model (`WIND_STRENGTH`),
+jinak se listí ve větru odtrhává od větví. Kůře z Meshy se dolaďuje jen jas a sytost
+(`barkColorPlugin`, `bark` v receptu); kreslené rýhy a skvrny přes kůru působily jako fleky a jsou pryč.
+Karta listí má u každého okna atlasu směr stopky (`leafStems`), stopka míří ke kmeni a začíná na větvi.
 
 ## Klikání ve světě
 
