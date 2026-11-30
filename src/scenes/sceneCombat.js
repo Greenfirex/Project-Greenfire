@@ -59,6 +59,7 @@ export default {
     system.walkStepLimit = this.walkStepLimit;
     system.seesPlayer = (creature) => this.creatureSeesPlayer(creature);
     system.defenseAt = () => this.playerStats.defense;
+    system.dayTimeAt = () => this.dayNightSystem.getTime();
     system.onMeshReady = (mesh) => this.addShadowCaster(mesh);
     system.onMeshGone = (mesh) => this.removeShadowCaster(mesh);
     system.onRosterChange = () => {
@@ -527,7 +528,9 @@ export default {
 
   damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null) {
     if (!creature) return false;
-    const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time);
+    const from = this.playerSystem.root ? this.playerSystem.root.position : null;
+    const blow = from ? { crit, fromX: from.x, fromZ: from.z } : null;
+    const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     this.audioSystem.play(this.playerAttackSystem.hitSound);
     const label = creature.type ? creature.type.label : 'Tvor';
     this.showFloatingDamage(creature, amount, crit, graze, absorbed);

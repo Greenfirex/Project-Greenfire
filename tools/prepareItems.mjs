@@ -60,6 +60,13 @@ const ITEMS = {
     roughness: 0.8,
     credit: 'Kamenná sekera',
   },
+  blowgun: {
+    source: '_sources/Meshy_AI_Feathered_Spirit_Staff_20261130_texture.glb',
+    turn: 'side',
+    hold: true,
+    roughness: 0.75,
+    credit: 'Goblinská foukačka',
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

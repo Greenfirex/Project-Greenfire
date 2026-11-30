@@ -1,7 +1,70 @@
-// Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup nebo prkenná podlaha a stěny z klád s otvory.
+// Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup, chýše z listí nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
 import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, LOG_TEXTURE, LOG_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
 import { LOG_END_COLORS } from './furniture.js';
+
+const HUT_AGE = {
+  moss: [0.32, 0.36, 0.2],
+  mossAmount: 0.35,
+  mossHeight: 0.6,
+  grime: 0.35,
+  noiseScale: 1.6,
+  bleach: [1, 1, 1],
+  bleachAmount: 0,
+  bleachScale: 1,
+  streak: 0,
+  streakScale: 1,
+};
+
+const HUT_STICKS = {
+  texture: LOG_TEXTURE,
+  normal: LOG_NORMAL,
+  tile: 0.8,
+  tint: [0.62, 0.53, 0.42],
+  shadeSpread: 0.3,
+  radius: 0.04,
+  jitter: 0.12,
+  ribTop: 0.96,
+  spike: 0.3,
+  rings: [0.28, 0.55, 0.78],
+};
+
+const HUT_THATCH = {
+  texture: `${ASSET_DIRS.textures}palm_frond.png`,
+  length: 1.3,
+  width: 0.62,
+  spacing: 0.6,
+  overlap: 0.5,
+  upTo: 0.78,
+  lift: 0.07,
+  layer: 0.008,
+  droop: 0.05,
+  ridge: 0.02,
+  twist: 0.25,
+  jitter: 0.6,
+  minReach: 0.3,
+  tuft: 9,
+  shadeSpread: 0.25,
+  colors: [[1.3, 0.85, 0.38], [1.15, 0.78, 0.4], [1.4, 0.95, 0.42], [1, 0.8, 0.45], [0.95, 0.9, 0.55]],
+  shell: { tint: [0.36, 0.27, 0.15], out: 0.05, columns: 28, rows: 10 },
+};
+
+const GOBLIN_HUT = {
+  displayName: 'Goblinská chýše',
+  width: 2,
+  depth: 2,
+  age: HUT_AGE,
+  hut: {
+    lift: 0,
+    radius: 1.7,
+    height: 2.35,
+    fullness: 0.7,
+    sticks: { ...HUT_STICKS, ribs: 12 },
+    door: { width: 1, height: 1.35, post: 0.06 },
+    thatch: HUT_THATCH,
+    bed: { at: [0, -0.75], spread: [0.9, 0.4], yaw: 0, length: [1, 1.3], fronds: 6 },
+  },
+};
 
 export const BUILDINGS = {
   pirate_cabin: {
@@ -440,6 +503,37 @@ export const BUILDINGS = {
       top: { chance: 0.18, species: ['fern', 'cushion'], size: [0.6, 1] },
       foot: { step: 0.55, chance: 0.6, out: [0, 0.5], species: ['fern', 'broadleaf', 'cushion'], size: [0.8, 1.5] },
       fallen: { chance: 0.35, species: ['fern', 'cushion'], size: [0.7, 1.2] },
+    },
+  },
+  goblin_hut: GOBLIN_HUT,
+  goblin_chief_hut: {
+    ...GOBLIN_HUT,
+    displayName: 'Šamanova chýše',
+    width: 3,
+    depth: 3,
+    hut: {
+      ...GOBLIN_HUT.hut,
+      radius: 2.35,
+      height: 3.1,
+      fullness: 0.6,
+      sticks: { ...HUT_STICKS, ribs: 16, radius: 0.05, spike: 0.55, rings: [0.22, 0.45, 0.66, 0.84] },
+      door: { width: 1.15, height: 1.6, post: 0.075 },
+      thatch: { ...HUT_THATCH, length: 1.5, tuft: 12 },
+      bed: { at: [0, -1.1], spread: [1.3, 0.6], yaw: 0, length: [1.1, 1.4], fronds: 9 },
+      totem: {
+        at: [1.15, 2.55],
+        facing: Math.PI / 2,
+        sink: 0.4,
+        height: 2.7,
+        radius: 0.15,
+        head: 0.42,
+        heads: [0.55, 1.2, 1.85],
+        nose: 0.16,
+        arm: 0.45,
+        hang: 0.55,
+        band: 0.21,
+        bands: [null, [0.62, 0.2, 0.12], null, [0.85, 0.6, 0.25], [0.2, 0.16, 0.13]],
+      },
     },
   },
   shipwreck: {

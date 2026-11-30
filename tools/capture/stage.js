@@ -56,7 +56,7 @@ groundMaterial.diffuseColor = new Color3(0.24, 0.22, 0.18);
 groundMaterial.specularColor = new Color3(0, 0, 0);
 ground.material = groundMaterial;
 
-function placeModel(type, tier, container) {
+function placeModel(type, tier, container, held = {}) {
   const instance = container.instantiateModelsToScene((name) => name, false);
   const solid = [];
   for (const node of instance.rootNodes) {
@@ -76,8 +76,15 @@ function placeModel(type, tier, container) {
     -((bounds.min.z + bounds.max.z) / 2) * scale,
   );
   holder.rotation.y = type.yawOffset || 0;
+  const heldNodes = {};
+  for (const [name, heldContainer] of Object.entries(held)) {
+    const node = heldContainer.instantiateModelsToScene((part) => part, false).rootNodes[0];
+    if (!node) continue;
+    node.parent = holder;
+    heldNodes[name] = node;
+  }
   const skeleton = instance.skeletons && instance.skeletons[0] ? instance.skeletons[0] : null;
-  const rig = type.rig ? type.rig.build(solid[0], skeleton, instance.animationGroups) : null;
+  const rig = type.rig ? type.rig.build(solid[0], skeleton, instance.animationGroups, heldNodes) : null;
   return {
     holder,
     body: solid.reduce((best, mesh) => (mesh.getTotalVertices() > best.getTotalVertices() ? mesh : best)),
@@ -114,11 +121,12 @@ function timeline(type, rig, options) {
     return { speed, seconds: options.seconds || (scenario === 'tracks' ? 3 : 1.2), info: () => ({ mode: 'roam', moving: true, moved: speed * TICK }) };
   }
   if (scenario === 'attack') {
-    const windup = type.biteWindup || 0.35;
-    const recover = type.biteRecover || 0.5;
+    const ranged = options.attack === 'shot' ? type.ranged : null;
+    const windup = ranged ? ranged.windup : type.biteWindup || 0.35;
+    const recover = ranged ? ranged.recover : type.biteRecover || 0.5;
     return {
       seconds: options.seconds || windup + recover,
-      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true }),
+      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true, attack: options.attack || null }),
       after: (time) => {
         if (options.attack && time < TICK * 1.5 && rig && 'attack' in rig) rig.attack = options.attack;
       },
@@ -129,6 +137,9 @@ function timeline(type, rig, options) {
   }
   if (scenario === 'death') {
     return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false }) };
+  }
+  if (options.mode) {
+    return { seconds: options.seconds || 3, info: () => ({ mode: options.mode, moving: false, engaged: true }) };
   }
   return { seconds: options.seconds || 3, info: () => idle };
 }
@@ -229,7 +240,12 @@ async function run(options) {
     options.view = 'portrait';
     options.scene = 'idle';
   }
-  const model = placeModel(type, tier, container);
+  const held = {};
+  for (const [name, url] of Object.entries(type.held || {})) {
+    const heldContainer = await loadContainer(scene, url);
+    if (heldContainer) held[name] = heldContainer;
+  }
+  const model = placeModel(type, tier, container, held);
   const { rig } = model;
   if (!rig) return { error: 'tvor nemá rig' };
   aimCamera(model, options);

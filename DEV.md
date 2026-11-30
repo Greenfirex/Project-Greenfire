@@ -366,6 +366,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
+- **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kemp −43…−37, −10…−3): kopule z palmových
+  listů přes tmavou slupku (bez ní je listím vidět skrz). Podlahu nemá, chodí se po terénu; kulatou stěnu
+  drží schody z úseček podél kružnice (bloky umí jen směr X nebo Z). Výška vchodu se měří od nejvyššího
+  bodu země pod chýší, takže na svahu je vchod z dolní strany vyšší. Otočení v mapě smí být necelé
+  (vchod míří k ohni).
 - **Lodní vrak** (`world/buildingHull.js`, `hull` v katalogu): trup se počítá z průřezu, který se mění
   po délce lodi (prkna, žebra i paluba z jednoho tvaru). Hlavní kus leží kýlem na zemi v místě,
   kde se příď začíná zvedat (`sink`), a k moři se sklání pevným `pitch`; nad srázem do moře

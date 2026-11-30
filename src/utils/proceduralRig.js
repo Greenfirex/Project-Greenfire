@@ -1,5 +1,5 @@
 // Společné pomocníky pro procedurální rigy tvorů — hledání kostí, osy kloubů,
-// rest pozice a otáčení. Funguje pro jakýkoli model bez pojmenovaných kostí.
+// rest pozice, otáčení a natažení ruky k bodu. Funguje pro jakýkoli model bez pojmenovaných kostí.
 import { Quaternion, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 
 export const SIDE_AXIS = new Vector3(1, 0, 0);
@@ -145,7 +145,7 @@ function modelDelta(mesh, before, after) {
   return Vector3.TransformNormal(after.subtract(before), inverse);
 }
 
-function refreshPath(node) {
+export function refreshPath(node) {
   const path = [];
   for (let current = node; current; current = current.parent) path.unshift(current);
   for (const current of path) current.computeWorldMatrix(true);
@@ -237,3 +237,53 @@ export function approach(current, target, seconds, speed) {
   const step = Math.min(1, seconds * speed);
   return current + (target - current) * step;
 }
+
+export function turnNodeToward(node, fromWorld, toWorld, weight = 1) {
+  if (!node || !(weight > 0)) return;
+  const inverse = node.parent ? Matrix.Invert(node.parent.getWorldMatrix()) : Matrix.Identity();
+  const from = Vector3.TransformNormal(fromWorld, inverse);
+  const to = Vector3.TransformNormal(toWorld, inverse);
+  if (from.lengthSquared() < 1e-10 || to.lengthSquared() < 1e-10) return;
+  const delta = new Quaternion();
+  Quaternion.FromUnitVectorsToRef(from.normalize(), to.normalize(), delta);
+  if (weight < 1) Quaternion.SlerpToRef(Quaternion.Identity(), delta, weight, delta);
+  const rotation = node.rotationQuaternion || Quaternion.FromEulerVector(node.rotation);
+  node.rotationQuaternion = delta.multiply(rotation);
+}
+
+export function turnNodeAround(node, axisWorld, angle) {
+  if (!node || !angle) return;
+  const inverse = node.parent ? Matrix.Invert(node.parent.getWorldMatrix()) : Matrix.Identity();
+  const axis = Vector3.TransformNormal(axisWorld, inverse);
+  if (axis.lengthSquared() < 1e-10) return;
+  const rotation = node.rotationQuaternion || Quaternion.FromEulerVector(node.rotation);
+  node.rotationQuaternion = Quaternion.RotationAxis(axis.normalize(), angle).multiply(rotation);
+}
+
+export function reachLimb(upper, lower, tip, target, pole, weight = 1) {
+  if (!upper || !lower || !tip || !target || !(weight > 0)) return;
+  refreshPath(tip);
+  const a = upper.getAbsolutePosition().clone();
+  const b = lower.getAbsolutePosition().clone();
+  const c = tip.getAbsolutePosition().clone();
+  const first = Vector3.Distance(a, b);
+  const second = Vector3.Distance(b, c);
+  const toTarget = target.subtract(a);
+  const reach = Math.min(first + second - 1e-4, Math.max(Math.abs(first - second) + 1e-4, toTarget.length()));
+  if (toTarget.lengthSquared() < 1e-10) return;
+  const dir = toTarget.normalize();
+  const bend = pole.subtract(a);
+  bend.subtractInPlace(dir.scale(Vector3.Dot(bend, dir)));
+  if (bend.lengthSquared() < 1e-10) return;
+  bend.normalize();
+  const along = (first * first - second * second + reach * reach) / (2 * reach);
+  const out = Math.sqrt(Math.max(0, first * first - along * along));
+  const elbow = a.add(dir.scale(along)).add(bend.scale(out));
+  turnNodeToward(upper, b.subtract(a), elbow.subtract(a), weight);
+  refreshPath(tip);
+  const bendAt = lower.getAbsolutePosition().clone();
+  const tipAt = tip.getAbsolutePosition().clone();
+  turnNodeToward(lower, tipAt.subtract(bendAt), a.add(dir.scale(reach)).subtract(bendAt), weight);
+  refreshPath(tip);
+}
+

@@ -1,4 +1,4 @@
-// Ikony nad tvorem — vykřičník a otazníky, kreslené v kódu.
+// Ikony nad tvorem — vykřičník, otazníky a „Zz“ spánku, kreslené v kódu.
 // Destička je vždy otočená ke kameře, svítí vlastní barvou a je vždy vidět.
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import '@babylonjs/core/Meshes/Builders/planeBuilder';
@@ -57,10 +57,28 @@ function drawDoubt(scene) {
   return finish(texture);
 }
 
+function drawSleep(scene) {
+  const { texture, context } = emptyTexture(scene, 'creatureMarkSleep');
+  const glyphs = [
+    { size: 40, x: 34, y: 92 },
+    { size: 54, x: 66, y: 62 },
+    { size: 68, x: 100, y: 34 },
+  ];
+  for (const glyph of glyphs) {
+    context.font = `bold ${glyph.size}px Arial`;
+    context.lineWidth = 10;
+    context.strokeStyle = OUTLINE;
+    context.strokeText('z', glyph.x, glyph.y);
+    context.fillStyle = FILL;
+    context.fillText('z', glyph.x, glyph.y);
+  }
+  return finish(texture);
+}
+
 function texturesFor(scene) {
   let cached = cache.get(scene);
   if (!cached) {
-    cached = { bang: drawBang(scene), doubt: drawDoubt(scene) };
+    cached = { bang: drawBang(scene), doubt: drawDoubt(scene), sleep: drawSleep(scene) };
     cache.set(scene, cached);
   }
   return cached;
@@ -91,7 +109,7 @@ export function createCreatureMarker(scene, size = 0.42) {
 export function setMarkerIcon(plane, scene, icon) {
   if (!plane || !plane.material) return;
   const textures = texturesFor(scene);
-  const texture = icon === 'doubt' ? textures.doubt : textures.bang;
+  const texture = textures[icon] || textures.bang;
   if (plane.material.emissiveTexture === texture) return;
   plane.material.emissiveTexture = texture;
   plane.material.opacityTexture = texture;

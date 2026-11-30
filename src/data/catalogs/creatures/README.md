@@ -11,6 +11,7 @@ src/data/catalogs/creatures/
   snappingTurtle.js   kajmanka — vzor pro model bez použitelných jmen kostí
   koaTiki.js          Koa'tiki — vzor pro dvounohého tvora s otevíratelnou čelistí
   gnawRat.js          hryzokrysa (gnaw_rat) — vzor pro tvora s hotovými animacemi z Meshy smíchanými s pohybem z kódu
+  goblinHuntress.js   goblinka lovkyně — vzor pro dvounožce z Meshy s věcí v ruce, střelbou na dálku a sražením
 src/systems/creatures/creatureSystem.js   obecné: spawn, stavy, ikony, obrysy, ukládání
 src/utils/creatureMarker.js     vykřičník a otazníky nad hlavou (společné všem)
 src/utils/proceduralRig.js      společné pomocníky pro rigy (kosti, osy, otáčení)
@@ -77,6 +78,29 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `buriedDepth` | jak hluboko je zapadlý (světové jednotky) | 0,85 |
 | `deathRoll` | o kolik se při smrti převalí; `Math.PI` = na záda, opačné znaménko = na druhou stranu | lehne si na bok |
 | `deathSeconds` | jak dlouho padání trvá | 0,5 |
+| `held` | věci, které tvor nosí (`{ jméno: cesta ke GLB }`); systém je načte a předá rigu, rig je přichytí ke kostem | nic |
+| `ranged` | střelba na dálku (viz níž) | jen útok zblízka |
+| `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
+| `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit) | bez omezení |
+| `sleeps` | `{ from, to, wakeRange }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
+| `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
+
+## Střelba na dálku (`ranged`)
+
+| Pole | Co dělá |
+|---|---|
+| `range` | odkud střílí (m) |
+| `minRange` | blíž už nestřílí, bojuje zblízka (`bite…`) |
+| `keepAway` | pod tuhle vzdálenost ustupuje; když nemá kam, je chvíli zahnaný do kouta a útočí zblízka |
+| `holdShare` | při čekání na další výstřel stojí, dokud je hráč blíž než `range × holdShare` |
+| `windup` / `recover` / `cooldown` | míření, zotavení po výstřelu, pauza mezi výstřely (s) |
+| `speed`, `spread` | rychlost střely (m/s) a náhodný rozptyl směru (radiány) |
+| `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
+| `damage`, `damageType` | poškození střely (tier ho přebije polem `shot`) a jeho typ |
+
+Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho
+válcem (poloměr těla, výška 1,75 m); o zeď nebo zem se zapíchne a chvíli trčí. Odkud vyletí, řekne rig
+funkcí `muzzle` (jinak z výšky hlavy). Zvuky: `shoot` při výstřelu, `shotHit` při zásahu.
 
 ## Tiery
 
@@ -99,12 +123,14 @@ Tier je stáří tvora. Klíč tieru se ukládá do savu, takže přejmenování
 ## Rozhraní rigu
 
 ```js
-rig.build(mesh, skeleton, animace) // -> stav kostry, nebo null, když se rig nepovedl
-                                   //    (animace = hotové animace z modelu, smí se ignorovat)
+rig.build(mesh, skeleton, animace, věci) // -> stav kostry, nebo null, když se rig nepovedl
+                                        //    (animace = hotové animace z modelu, smí se ignorovat;
+                                        //     věci = uzly modelů z `held` podle jména)
 rig.pose(stav, dt, info)           // -> { bob }  (jen svislé zhoupnutí)
 rig.summary(stav)                  // -> řetězec do konzole („6 nohou, 2 chapadla“)
 rig.busy(stav)                     // nepovinné: true, dokud rig dodělává klidovou akci;
                                    //    tvor do té doby neodejde na procházku
+rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud vyletí střela
 ```
 
 `pose` se volá každý snímek s reálným `dt` (ne v tiku simulace). Dostává:
@@ -118,11 +144,12 @@ rig.busy(stav)                     // nepovinné: true, dokud rig dodělává kl
 | `engaged` | `true`, když je v boji (honička, útok) |
 | `leaving` | `true`, když tvoru vypršel čas stání; rig už nemá začínat novou klidovou akci |
 | `hit` | `true` v jediném snímku, kdy dostal ránu |
+| `attack` | jaký útok právě dělá: `'bite'` (zblízka), `'shot'` (na dálku), nebo `null` |
 | `buried` | `true`, dokud je zarytý v zemi |
 | `emergeProgress` | 0 = úplně v zemi, 1 = venku; dorazí o snímek starší |
 
 Módy, které rig musí snést: `buried`, `emerging`, `burying`, `windup`, `recover`,
-`alert`, `confused`, `chase`, `roam`, `idle` a `dead`. Mrtvola se animuje taky —
+`alert`, `confused`, `chase`, `roam`, `idle`, `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; nad hlavou má „Zz“) a `dead`. Mrtvola se animuje taky —
 `pose` dostane `mode: 'dead'` a podle toho tělo složí.
 
 Rig nikdy nehýbe s pozicí ani otočením těla; to patří systému. Rig sahá jen na kosti
@@ -160,8 +187,28 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
   proto pod všemi animacemi drží slabě přimíchané přikrčení z varovné animace (`STAND`).
   Sednutí se uprostřed na pár vteřin zastaví (`clipTime`) a kód mezitím hýbe
   hlavou a čumákem, takže trvá déle, než je dlouhá samotná animace.
-- Při přípravě modelu (`tools/prepareGnawRat.mjs`) se z animací vyhodí měřítko a posuny
+- Při přípravě modelu (`tools/prepareCreatures.mjs`) se z animací vyhodí měřítko a posuny
   kostí kromě kořene — nic nemění a zabírají místo.
+
+## Dvounožec z Meshy s věcí v ruce (goblinka)
+
+- **Model z Meshy hra převrací.** Spawn nastaví kořenu modelu kladné měřítko a tím zruší zrcadlení
+  z načítání, proto mají všichni tvorové `yawOffset: Math.PI` a pravá ruka je ve hře vlevo.
+  Polohy, ke kterým se věc přichytí, se proto počítají až v `build` ze skutečných kostí ve hře
+  (směr dopředu z otočení celé postavy, kostra se předtím vrátí do výchozí pózy), ne z čísel
+  naměřených v jiném prohlížeči. Ve hře má kostra při stavbě už pózu z animace.
+- **`length` u dvounožce** je hloubka těla zepředu dozadu; výška se nastaví přes poměr
+  `výška × hloubka modelu / výška modelu`.
+- **Kde věc drží** (na zádech, v ruce): poloha a otočení se spočítají jednou při stavbě vůči kosti
+  a pak se jen přepíná rodič. **U úst** se foukačka klade každý snímek znovu, vodorovně ke rtům:
+  klidová animace má skloněnou hlavu a přichycená k hlavě by mířila do země.
+- **Ruce na foukačku** natahuje `reachLimb` (`proceduralRig.js`): dvoukloubová ruka ke dvěma bodům
+  na trubce, loket míří dolů a ven. Počítá se po smíchání animací, takže na nich nezávisí.
+- **Sražení z animace, která letí.** `Knock_Down` vyskočí půl metru a dělá přemet: hraje se
+  na místě, výskok je stlačený (`riseShare` v `clipSampler`) a letová část zrychlená, takže
+  působí jako tvrdý pád na záda. Navazuje vstávání (`Stand_Up9`), které začíná vsedě.
+- Délky kroku chůze a běhu jsou změřené z animace (posun chodidla vůči pánvi): chůze 1,44,
+  běh 1,55 výšky modelu za cyklus.
 
 ## Jak najít kosti v modelu
 
@@ -322,7 +369,9 @@ ffmpeg -i vstup.wav -ar 44100 -ac 1 -c:a libvorbis -q:a 4 vystup.ogg
   Výšku, do které tvor kousne, drží jedno číslo `ATTACK_HEIGHT` v systému tvorů.
 - **Kam dohlédne hráč, tam i tvor — jen blíž.** Tvor si tě všimne, jen když jsi v jeho
   dohledu (`aggroRange`) a mezi vámi nestojí skála (stejný paprsek, jakým hráč vidí tvory,
-  `seesSpot` ve scéně). Ztratí tě, když zmizíš za skálou nebo dál než 1,8× dohled.
+  `seesSpot` ve scéně). Ztratí tě, když zmizíš za skálou nebo dál než 1,8× dohled (`loseRange`).
+- **Po útoku zpátky do boje.** Po zotavení z rány se tvor vrací do honičky, ne do klidu; jinak
+  by tě po ztrátě nehledal (žádné otazníky) a při dalším setkání by útočil bez varování.
 - **Paměť:** když tě ztratí, dojde na místo, kde tě viděl naposledy, rozhlédne se tam
   (`confusedSeconds`, otazníky nad hlavou) a teprve pak jde domů. Stejně tápe, když mu
   utečeš během varování.
@@ -339,16 +388,18 @@ ffmpeg -i vstup.wav -ar 44100 -ac 1 -c:a libvorbis -q:a 4 vystup.ogg
 
 Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `TODO.md`.
 
-| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa |
-|---|---|---|---|---|
-| reakce na ránu (`hit`) | ano | ano | ano | ano |
-| nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano |
-| prohýbání kolen při chůzi | ano | ano | ano | ano |
-| zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) |
-| zahrabání a vylézání | ano | ne (žije u vody) | ne | ne |
-| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) |
-| otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) |
-| převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) |
-| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) |
-| varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) |
-| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) |
+| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa | Goblinka |
+|---|---|---|---|---|---|
+| reakce na ránu (`hit`) | ano | ano | ano | ano | ano (animace) |
+| nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano | ano |
+| prohýbání kolen při chůzi | ano | ano | ano | ano | ano (animace) |
+| zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) |
+| zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne |
+| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | ano (šipka z foukačky, máchnutí foukačkou) |
+| útok na dálku (`ranged`) | ne | ne | ne | ne | ano (ustupuje, drží odstup) |
+| sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
+| otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
+| převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
+| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | chybí |
+| varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) | ano (křik, animace) |
+| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | chybí |

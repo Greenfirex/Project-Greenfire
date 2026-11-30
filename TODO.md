@@ -84,6 +84,20 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Koa'tiki: běh v honičce (předklon, natažený krk, rovný ocas), tápání jako rychlé rozhlížení bez zobání.
 - [ ] Ověřit licenční podmínky balíčku Darkworld (License Agreement.pdf) a případně upravit CREDITS.
 
+### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
+
+Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata: drží zbraně, žijí v kempu, zranění utíkají. Šaman umí jedno jednoduché kouzlo.
+
+1. **Kemp bez goblinů.** Hotové jako pokus: tři chýše a šamanova chýše s totemem (`buildingHut.js`), táborák a tři lavičky. Projít ve hře vzhled (barva listí, provázky přes střechu, vchod), pak doplnit sušák, kůly s lebkami a odměnu (košík nebo truhla u šamana).
+2. **Modely z Meshy (dělá uživatel).** Goblin válečník, goblinka a šaman, všichni humanoidi se stejnou kostrou z Meshy (stejné animace pak sedí na oba). Zbraň ne jako součást modelu: kyj nebo kopí se dá do ruky zvlášť, aby mohl padnout na zem. Animace: klid, rozhlížení, chůze, běh, úder jednou rukou, zásah, smrt, sezení na zemi, spánek vleže, výkřik (varování) a u šamana seslání kouzla. GLB do `_sources/`.
+3. **Goblin jako tvor.** Goblinka lovkyně (`goblinHuntress.js`) je hotová jako pokus: foukačka na zádech / v ruce / u úst, míření a výstřel kódem, ustupování, máchnutí foukačkou zblízka, sražení kritickou ranou (`knockdown`), portrét v bestiáři. **Test:** start hráče je dočasně na −45, 43 a goblinka na −45, 53 (`map.json`); po testu vrátit start na −63, 5 a goblinku přesunout do kempu. Zbývá: zvuky (`alert`, `charge`, `shoot`, `shotHit`, `hit`, `death`), stopy, kořist, salto při ustupování (`Backflip_inplace`), válečník a šaman (zbraň v ruce, `club`/`spear`), celá tlupa jako smečka.
+4. **Život v kempu.** Hotový je spánek (`sleeps`: goblinka spí 21:00–5:30 doma, „Zz“, probudí ji hráč na 2,5 m, rána nebo poplach) a hlídání vzdálenosti od domova (`leashRadius` 15 m, `loseRange` 12 m). Zbývá: Kemp dá goblinům místa: sedátka u ohně, pelechy v chýších, hlídka u vchodu. Ve dne sedí u ohně, chodí mezi chýšemi, jeden hlídá; v noci spí v chýších (hlídka zůstane). Spícího jde překvapit, hluk boje probudí ostatní. Obecně v systému tvorů, ne jen pro gobliny.
+5. **Útěk zraněných.** Pod určitým zdravím goblin uteče (do chýše nebo od hráče), chvíli se schovává a pak se vrátí. Obecná volba tvora (`fleeBelow`), šaman neutíká, dokud žije někdo z tlupy.
+6. **Útok na dálku (společný) — šaman a goblinka.** Obecný útok na dálku v systému tvorů (`ranged`, šipka `src/effects/dartShot.js`) je hotový. Zbývá: otrava ze šipky (nový stav hráče: ubírá zdraví po kouscích, ikona v HUD, uloží se; dnes šipka jen zraní), nabíjení šipky mezi výstřely, aby goblinka držela odstup za válečníky. Šaman se drží za tlupou a zdálky sesílá kouzlo: viditelné napřažení (hůl se rozhoří), pak ohnivý šíp z částic s ohnivou stopou, kterému se dá uhnout (efekt střely v `src/effects/`). Na blízko jen slabá rána holí.
+7. **Zvuky a bestiář.** Skřeky, výkřik varování, smích, zvuk kouzla (ElevenLabs), portréty do bestiáře, ladění čísel v boji.
+
+Rozhodnuto: kouzlo je ohnivý šíp z částic (zraní, může zapálit); tlupa se obnovuje déle než ostatní tvorové (návrh 10 dní, ostatní mají 3–6); odměna je proutěný košík (model z Meshy) nebo truhla v šamanově chýši.
+
 ### Zvuky, které ve hře chybí
 
 - [ ] Hudba: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání tří skladeb.

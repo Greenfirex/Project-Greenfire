@@ -21,7 +21,8 @@ Scény: `idle`, `walk`, `attack` (`--attack peck|jump` vynutí druh útoku), `hi
 stopy stejně jako ve hře; nejlépe s `--view top`, v popisku počet stop a nohou; umí i `player`,
 s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany) a `front`
 (s červenou čarou země), `diag`, `top`. Dál `--frames`, `--seconds`, `--tier`, `--zoom`
-(výška záběru v metrech).
+(výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--mode knocked` (nebo jiný
+stav tvora) podrží tvora v tom stavu. Věci z `held` (foukačka) se načtou stejně jako ve hře.
 
 Výstup: mřížka snímků `tools/_temp/snimky-<tvor>-<scéna>-<pohled>.png` a do konzole
 ke každému snímku výška nejnižšího bodu těla a přední čtvrtiny (hlava) nad zemí;
@@ -464,14 +465,14 @@ blokované buňce bez valu, což v hře vypadalo jako neviditelná kolize u boč
 
 
 
-## prepareCrab.mjs, prepareGnawRat.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py — příprava modelů z Meshy
+## prepareCrab.mjs, prepareCreatures.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py — příprava modelů z Meshy
 
 Převedou stažené modely z `_sources/` do podoby pro hru. Kameny a zjednodušení potřebují Blender
 (cesta je nahoře v `prepareRocks.mjs`).
 
 ```
 node tools/prepareCrab.mjs      # krab do public/assets/nature/crab
-node tools/prepareGnawRat.mjs   # hryzokrysa do public/assets/creatures/gnaw_rat (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen)
+node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen)
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
