@@ -1,4 +1,4 @@
-// Šablona nábytku, drobností, ponku a lucerny, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
+// Šablona nábytku, drobností, ponku, lucerny a pochodně v zemi, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
 // (mech a špína dole), každý kus se staví jednou. Sklíčka a plamínek lucerny jsou zvlášť (`…_glass`, `…_flame`), aby jim šlo svítit.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -283,9 +283,25 @@ function lanternParts(style) {
   return { foot, body, roof: foot + body };
 }
 
-export function lanternLightLift(style) {
+export function lampLift(kind) {
+  const style = FURNITURE_STYLES[kind];
+  if (kind === 'torch') return { light: style.height + 0.1, flame: style.height - 0.02 };
   const { foot, body } = lanternParts(style);
-  return foot + body * 0.5;
+  return { light: foot + body * 0.5, flame: foot + body * 0.5 };
+}
+
+function buildTorch(out, style, place) {
+  const [headRadius, headLength] = style.head;
+  const base = turnPoint(place, [0, 0, 0]);
+  const pole = { from: base.y - style.sink, to: base.y + style.height - headLength * 0.6, radius: style.pole, startLift: 0, endLift: 0, sag: 0, bow: 0.01, taper: 0.15, bulge: 0.04, bulgeWaves: 2, bulgePhase: 0.2, segments: 4, sides: 8, shiftU: 0, shiftV: 0 };
+  addLog(out, pole, placeUpright(base.x, base.z), logShade(out, style), style, false, false);
+  const head = (x, y, z, up) => out.paint(style.headTint, x, y, z, up);
+  const band = flatPaint(style.bandTint);
+  const top = style.height;
+  pushCylinder(out.painted, place, [0, top - headLength, 0], [0, top, 0], headRadius, head, { sides: 9, taper: -0.15, bulge: 0.12 });
+  for (const at of style.bands) {
+    pushHoop(out.painted, place, [0, top - headLength + at, 0], headRadius + style.band * 0.5, style.band, 'xz', band, 10);
+  }
 }
 
 function buildLantern(out, style, place) {
@@ -329,6 +345,7 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'spyglass') pushSpyglass(out.painted, style, place);
   else if (piece.kind === 'compass') pushCompass(out.painted, style, place);
   else if (piece.kind === 'lantern') buildLantern(out, style, place);
+  else if (piece.kind === 'torch') buildTorch(out, style, place);
   else if (piece.kind === 'workbench') buildWorkbench(out, style, place);
   else if (piece.kind === 'table') buildTable(out, style, place);
   else if (piece.kind === 'chair') buildChair(out, style, place);

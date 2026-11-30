@@ -82,7 +82,8 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
 
 - Výšky a předvolby: `data/maps/layoutStore.js`. Výškový model: `utils/terrainField.js`.
 - Terén: `systems/terrain/terrainSystem.js` (+ části), hmota `terrainMass.js`, `runVolume.js`,
-  pruhy skály `utils/terrainRuns.js`, most `utils/bridgeShape.js`.
+  pruhy skály `utils/terrainRuns.js`, most `utils/bridgeShape.js`, lanový most `utils/ropeBridgeShape.js`
+  (pochozí pás je jen 0,8 m široký, z boků drží postavu výškový schod, ne zábradlí).
 - Chůze a patra: `systems/core/navigationSystem.js`. Hledání cesty tvorů: `utils/gridPath.js`.
 - Voda: `systems/water/` (`waterSystem`, `waterBodies`, `waterFalls`, shadery), vlny `utils/waterWaves.js`.
 - Světlo a zvuk: `systems/atmosphere/` (`skySystem`, `lightingSystem`, `fireLightSystem`, `audioSystem`).

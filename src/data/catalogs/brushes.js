@@ -387,11 +387,12 @@ export const BRUSHES = {
   },
   bridge: {
     label: 'Most',
-    note: 'Klikni na jeden břeh a pak na protější — přes propast vznikne skalní most, po kterém se dá chodit.',
+    note: 'Klikni na jeden břeh a pak na protější — přes propast vznikne most, po kterém se dá chodit. Lanový je vždy úzký, tloušťka na něj nemá vliv.',
     shape: 'line',
     bridge: true,
     style: 'stone',
-    styles: ['stone', 'dirt'],
+    styles: ['stone', 'dirt', 'rope'],
+    styleLabels: { stone: 'Kámen', dirt: 'Hlína', rope: 'Lanový' },
     options: [
       { key: 'width', label: 'Tloušťka', kind: 'range', default: 3, min: 1, max: 5, step: 2 },
     ],

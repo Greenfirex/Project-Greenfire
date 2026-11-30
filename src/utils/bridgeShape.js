@@ -22,7 +22,7 @@ export function bridgeSpan(record) {
   const from = alongX ? Math.min(ax, bx) : Math.min(az, bz);
   const to = alongX ? Math.max(ax, bx) : Math.max(az, bz);
   if (to - from < 2) return null;
-  let width = Math.round(Number(record.width) || 3);
+  let width = record.style === 'rope' ? 1 : Math.round(Number(record.width) || 3);
   if (width < 1) width = 1;
   if (width > 5) width = 5;
   if (width % 2 === 0) width += 1;

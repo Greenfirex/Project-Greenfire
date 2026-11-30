@@ -1,9 +1,14 @@
-// Část terénu: skalní mosty — plán mostu mezi břehy, jeho stavba a výška pochozí plochy.
+// Část terénu: mosty (skalní a lanové) — plán mostu mezi břehy, jeho stavba a výška pochozí plochy.
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE, worldToCellCoords } from '../../utils/gridMath.js';
-import { buildBridge, deckHeightAt, bridgeSpan, bridgeCellOf, BRIDGE_BURIAL, BRIDGE_RISE } from '../../utils/bridgeShape.js';
+import { buildBridge, deckHeightAt, bridgeSpan, bridgeCellOf, sampleBank, BRIDGE_BURIAL, BRIDGE_RISE } from '../../utils/bridgeShape.js';
+import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
+import { plankMaterial } from '../../utils/plankFactory.js';
+import { meshFromBuffer } from '../../utils/buildingGeometry.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, WALL_TILE, SURFACE_VERTEX_TINT, pointId } from './terrainSettings.js';
@@ -122,7 +127,7 @@ export default {
       tile: (cfg && cfg.tile) || 1,
       wallTile: WALL_TILE,
       key,
-      style: record.style === 'dirt' || record.style === 'stone'
+      style: record.style === 'dirt' || record.style === 'stone' || record.style === 'rope'
         ? record.style
         : (this.field.cliffStyleAt(bankAX, bankAZ) === 'stone' || this.field.cliffStyleAt(bankBX, bankBZ) === 'stone' ? 'stone' : 'dirt'),
       rim: [rimSource.r * 0.5, rimSource.g * 0.66, rimSource.b * 0.4],
@@ -132,12 +137,54 @@ export default {
         : { x0: v0, x1: v1, z0: uMin, z1: uMax },
     };
     plan.deckAt = (x, z) => deckHeightAt(plan, alongX ? x : z, alongX ? z : x);
+    if (plan.style === 'rope') this.makeRopePlan(plan, record, center);
     return plan;
+  },
+
+  makeRopePlan(plan, record, center) {
+    const vc = center * CELL_SIZE;
+    plan.vc = vc;
+    plan.hA = sampleBank(plan.bankA, vc);
+    plan.hB = sampleBank(plan.bankB, vc);
+    plan.sag = ropeSag(plan);
+    plan.seed = Math.abs((record.ax * 73856093) ^ (record.az * 19349663) ^ (record.bx * 83492791) ^ (record.bz * 26544357));
+    const u0 = plan.u0 - ROPE_BRIDGE.land;
+    const u1 = plan.u1 + ROPE_BRIDGE.land;
+    const v0 = vc - ROPE_BRIDGE.walkHalf;
+    const v1 = vc + ROPE_BRIDGE.walkHalf;
+    plan.rect = plan.axis === 'x' ? { x0: u0, x1: u1, z0: v0, z1: v1 } : { x0: v0, x1: v1, z0: u0, z1: u1 };
+    plan.deckAt = (x, z) => ropeDeckAt(plan, plan.axis === 'x' ? x : z);
+  },
+
+  ropeMaterial() {
+    if (this.ropeBridgeMat) return this.ropeBridgeMat;
+    const material = new StandardMaterial('ropeBridgeRopeMat', this.s);
+    material.specularColor = new Color3(0.02, 0.02, 0.02);
+    this.ropeBridgeMat = material;
+    return material;
+  },
+
+  createRopeBridge(plan, index) {
+    const built = buildRopeBridge(plan, plan.seed);
+    const parts = [[built.wood, plankMaterial(this.s), 'Wood'], [built.rope, this.ropeMaterial(), 'Rope']];
+    for (const [buffer, material, name] of parts) {
+      const mesh = meshFromBuffer(`terrainRopeBridge${name}_${index}`, buffer, this.s);
+      if (!mesh) continue;
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      mesh.metadata = { shadowAlways: true };
+      mesh.material = material;
+      this.surfaces.push(mesh);
+    }
   },
 
   createBridges(map, blends) {
     for (let index = 0; index < this.bridges.length; index += 1) {
       const plan = this.bridges[index];
+      if (plan.style === 'rope') {
+        this.createRopeBridge(plan, index);
+        continue;
+      }
       const built = buildBridge({
         ...plan,
         tint: SURFACE_VERTEX_TINT,
@@ -178,12 +225,22 @@ export default {
     }
   },
 
-  bridgeDeckAt(x, z) {
+  bridgeAt(x, z) {
     for (const plan of this.bridges) {
       const rect = plan.rect;
       if (x < rect.x0 || x > rect.x1 || z < rect.z0 || z > rect.z1) continue;
-      return plan.deckAt(x, z);
+      return plan;
     }
     return null;
+  },
+
+  bridgeDeckAt(x, z) {
+    const plan = this.bridgeAt(x, z);
+    return plan ? plan.deckAt(x, z) : null;
+  },
+
+  bridgeStyleAt(x, z) {
+    const plan = this.bridgeAt(x, z);
+    return plan ? plan.style : null;
   },
 };

@@ -16,9 +16,9 @@ function surfaceStepSound(key) {
 
 export default {
   onPlayerStep(x, z, sprint) {
-    const onBridge = this.terrainSystem && this.terrainSystem.bridgeDeckAt(x, z) !== null;
-    const inWater = !onBridge && this.playerSystem.level === 0 && this.waterDepthNowAt(x, z) > WATER_STEP_DEPTH;
-    const key = this.groundKeyAt(worldToCell(x), worldToCell(z));
+    const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z) : null;
+    const inWater = !bridgeStyle && this.playerSystem.level === 0 && this.waterDepthNowAt(x, z) > WATER_STEP_DEPTH;
+    const key = bridgeStyle === 'rope' ? 'bridge' : this.groundKeyAt(worldToCell(x), worldToCell(z));
     this.audioSystem.play(inWater ? 'stepWater' : surfaceStepSound(key), { gain: sprint ? 1.35 : 1 });
   },
 

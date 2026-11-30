@@ -1,6 +1,6 @@
 // Katalog nábytku (stůl, židle, truhla, sudy, bedny, kotva, lano, loďka, lavička), drobností na něj a pracovních míst
-// (ponk). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní místo na klik
-// (výroba u ponku, rozsvícení lucerny). Tvary staví furnitureFactory.
+// (ponk, pochodeň v zemi). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní
+// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory.
 import { PLANKS_TEXTURE_PLANKS } from './assetPaths.js';
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
@@ -54,6 +54,13 @@ export const FURNITURE_STYLES = {
     glass: [0.75, 0.72, 0.6], glassAlpha: 0.35, glassGlow: [0.9, 0.62, 0.3], flameGlow: [1, 0.78, 0.4],
     light: { color: [1, 0.68, 0.36], range: 7, day: 0.15, night: 1.4, flicker: 0.12 },
   },
+  torch: {
+    height: 1.35, sink: 0.3, pole: 0.032, head: [0.052, 0.2], bands: [0.03, 0.15], band: 0.008,
+    logTint: [0.72, 0.56, 0.4], logShadeSpread: 0.15, logTile: 1.2, weather: 1,
+    headTint: [0.17, 0.12, 0.08], bandTint: [0.5, 0.4, 0.27],
+    light: { color: [1, 0.6, 0.25], range: 9, day: 0.24, night: 1.8, flicker: 0.2, shadow: 'prefer' },
+    fire: true,
+  },
 };
 
 export const FURNITURE_PIECES = {
@@ -85,4 +92,5 @@ export const TRINKET_PIECES = {
 
 export const STATION_PIECES = {
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
+  furniture_torch: { kind: 'torch', displayName: 'Pochodeň v zemi', box: [0.08, 0.08], height: 1.35, seed: 113, use: { kind: 'lamp', onHint: 'zapálit pochodeň', offHint: 'uhasit pochodeň' } },
 };

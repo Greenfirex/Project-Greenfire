@@ -1,9 +1,14 @@
-// Pracovní místa z dekorací — ponk (otevře výrobu) a lucerny (klik je rozsvítí). Drží, kde stojí, zvýrazní kus pod myší
-// a lucernám řídí záři, blikání a teplé světlo se stínem (přidělí ho systém světel ohně). Které lucerny svítí, se ukládá.
+// Pracovní místa z dekorací — ponk (otevře výrobu), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
+// zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
+// Co svítí, se ukládá.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { FURNITURE_STYLES } from '../../data/catalogs/furniture.js';
-import { lanternLightLift } from '../../utils/furnitureFactory.js';
+import { lampLift } from '../../utils/furnitureFactory.js';
+import { fireParticleTexture } from '../../effects/fireParticles.js';
+import { torchFlameLayers } from '../../effects/torchFire.js';
 import { createFlicker, stepFlicker } from '../../utils/flicker.js';
 import {
   OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, USE_PICK_RADIUS, USE_PICK_HEIGHT, USE_REACH, USE_REACH_HEIGHT,
@@ -41,14 +46,16 @@ export default class StationSystem {
       station.meshes.push(mesh);
       if (!mesh.name.endsWith('_glass') && !mesh.name.endsWith('_flame')) station.outline.push(mesh);
     }
-    if (def.use.kind === 'lamp') this.addLamp(station, node);
+    if (def.use.kind === 'lamp') this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern');
     this.place(station);
     this.stations.push(station);
   }
 
-  addLamp(station, node) {
-    const style = FURNITURE_STYLES.lantern;
-    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), materials: [], lift: lanternLightLift(style) * (node.scaling.y || 1) };
+  addLamp(station, node, kind) {
+    const style = FURNITURE_STYLES[kind];
+    const lift = lampLift(kind);
+    const scale = node.scaling.y || 1;
+    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), materials: [], lift: lift.light * scale, flameLift: lift.flame * scale, fire: null };
     for (const mesh of station.meshes) {
       const part = mesh.name.endsWith('_glass') ? 'glass' : mesh.name.endsWith('_flame') ? 'flame' : null;
       if (!part || !mesh.material) continue;
@@ -56,16 +63,33 @@ export default class StationSystem {
       lamp.materials.push(mesh.material);
       lamp[part] = mesh.material;
     }
-    lamp.glassGlow = Color3.FromArray(style.glassGlow);
-    lamp.flameGlow = Color3.FromArray(style.flameGlow);
+    if (style.glassGlow) lamp.glassGlow = Color3.FromArray(style.glassGlow);
+    if (style.flameGlow) lamp.flameGlow = Color3.FromArray(style.flameGlow);
+    if (style.fire) lamp.fire = this.makeFire(station);
     lamp.glow = lamp.lit ? 1 : 0;
     lamp.flicker = createFlicker(1 - style.light.flicker, 1, FLICKER_SECONDS);
     lamp.source = {
       x: 0, y: 0, z: 0, intensity: 0, color: Color3.FromArray(style.light.color), range: style.light.range,
-      shadow: 'need', level: station.level, refresh: 0, dirty: true, own: station.meshes,
+      shadow: style.light.shadow || 'need', level: station.level, refresh: 0, dirty: true, own: station.meshes,
     };
     station.lamp = lamp;
     if (this.onLightSource) this.onLightSource(lamp.source, true);
+  }
+
+  makeFire(station) {
+    if (!this.fireTexture) this.fireTexture = fireParticleTexture(this.s, 'stationFireTexture');
+    const emitter = new TransformNode(`stationFlame_${station.id}`, this.s);
+    return { emitter, layers: torchFlameLayers(this.s, `stationFlame_${station.id}`, emitter, this.fireTexture), burning: false };
+  }
+
+  setFire(lamp, on) {
+    const fire = lamp.fire;
+    if (!fire || fire.burning === on) return;
+    fire.burning = on;
+    for (const layer of fire.layers) {
+      if (on) layer.start();
+      else layer.stop();
+    }
   }
 
   place(station) {
@@ -79,12 +103,17 @@ export default class StationSystem {
     station.lamp.source.y = at.y + station.lamp.lift;
     station.lamp.source.z = at.z;
     station.lamp.source.dirty = true;
+    if (station.lamp.fire) station.lamp.fire.emitter.position = new Vector3(at.x, at.y + station.lamp.flameLift, at.z);
   }
 
   drop(station) {
     if (station.lamp) {
       if (this.onLightSource) this.onLightSource(station.lamp.source, false);
       for (const material of station.lamp.materials) material.dispose();
+      if (station.lamp.fire) {
+        for (const layer of station.lamp.fire.layers) layer.dispose();
+        station.lamp.fire.emitter.dispose();
+      }
     }
     if (this.hovered === station) this.hovered = null;
     this.stations = this.stations.filter((other) => other !== station);
@@ -171,6 +200,7 @@ export default class StationSystem {
     const flicker = stepFlicker(lamp.flicker, dt);
     const night = station.level < 0 ? 1 : 1 - this.dayness;
     lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker;
+    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
     if (lamp.flame) lamp.flameGlow.scaleToRef(lamp.glow * flicker, lamp.flame.emissiveColor);
     if (lamp.glass) lamp.glassGlow.scaleToRef(lamp.glow * (0.4 + 0.6 * night) * flicker, lamp.glass.emissiveColor);
   }

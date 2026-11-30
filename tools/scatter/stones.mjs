@@ -1,7 +1,8 @@
 // Kameny ke sběru rukou — obyčejné kameny náhodně po celé souši a ostré kameny (pazourky) vedle balvanů; oba i po dně jeskyní.
 // Výšku bere z podlahy buňky v mapě, takže sedí i v podzemních patrech. Nahradí jen svoje vlastní kameny.
 import { getDecoration } from '../../src/data/catalogs/decorations.js';
-import { openMap, replaceOwned, saveMap, roll, round } from './base.mjs';
+import { cellKey } from '../../src/utils/gridMath.js';
+import { openMap, replaceOwned, saveMap, roll, round, wetCells } from './base.mjs';
 
 const KINDS = {
   loose_stone: { nearRock: 0, anywhere: 0.04, cave: 0.15, surfaceGap: 3, caveGap: 3, salt: 100 },
@@ -14,7 +15,6 @@ const SAME_GROUND = 0.6;
 const DRY_MARGIN = 0.2;
 const OFFSET = 1.1;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const { map, mapPath, dryRun, level: sea } = openMap();
 const spot = (level, cx, cz) => `${level}|${cx}|${cz}`;
@@ -36,21 +36,9 @@ for (const link of map.connectors || []) {
   for (const end of [link.from, link.to]) if (end) taken.add(spot(end.level || 0, end.cx, end.cz));
 }
 
-const wet = new Set();
-for (const river of map.rivers || []) for (const [cx, cz] of river.cells || []) wet.add(spot(0, cx, cz));
-for (const lake of map.lakes || []) {
-  const queue = [[lake.cx, lake.cz]];
-  while (queue.length) {
-    const [cx, cz] = queue.pop();
-    const key = spot(0, cx, cz);
-    const floor = floors.get(key);
-    if (wet.has(key) || !floor || (floor.liftY || 0) >= lake.level) continue;
-    wet.add(key);
-    for (const [dx, dz] of SIDES) queue.push([cx + dx, cz + dz]);
-  }
-}
+const wet = wetCells(map);
 
-const dry = (key, floor) => floor && !taken.has(key) && !wet.has(key) && (floor.liftY || 0) >= sea + DRY_MARGIN;
+const dry = (key, floor) => floor && !taken.has(key) && !wet.has(cellKey(floor.cx, floor.cz)) && (floor.liftY || 0) >= sea + DRY_MARGIN;
 
 const rocks = (map.decorations || []).filter((entry) => {
   const def = getDecoration(entry.key);

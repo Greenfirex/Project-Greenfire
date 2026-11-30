@@ -120,7 +120,7 @@ Výstup: stejné názvy s příponou `.png` v cílové složce (výchozí
 
 ## scatter/ — sázení drobností do mapy
 
-Šest samostatných nástrojů se společným základem (`scatter/base.mjs`). Každý
+Samostatné nástroje se společným základem (`scatter/base.mjs`). Každý
 načte soubor mapy, spočítá terén stejným kódem jako hra
 (`src/utils/terrainField.js`), takže všechno sedí na skutečný povrch, a nahradí
 **jen svoje vlastní** věci. Ostatní dekorace na mapě nechá být a vyhýbá se
@@ -155,6 +155,10 @@ buňkám, kde už je výsledek jiného nástroje.
   a oba po dně jeskyní (patra −1 a −2). Nikdy do moře, jezer, řek, na obsazené buňky ani do
   4 buněk kolem staveb. Kolik čeho, je v `KINDS` nahoře v souboru. Výšku bere z podlahy buňky
   v mapě, terén nepočítá.
+- `scatter/jungle.mjs` — věci ke sběru v džungli: klacky a houby po půdě džungle (houby častěji
+  na buňce se stromem) a spadané palmové listy kolem palem v džungli. Nahradí jen klacky, houby
+  a palmové listy **na půdě džungle**, jinde na ostrově je nechá. Jezera počítá jako hra
+  (`fillLake`), takže jezero, které přeteče, nic neblokuje. Kolik čeho, je nahoře v souboru.
 
 ```
 node tools/scatter/corals.mjs --dry         # jen spočítá a vypíše, soubor nezmění

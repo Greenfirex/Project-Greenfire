@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createTerrainField } from '../../src/utils/terrainField.js';
 import { DECORATION_TYPES, getDecoration } from '../../src/data/catalogs/decorations.js';
 import { CELL_SIZE, cellKey } from '../../src/utils/gridMath.js';
+import { fillLake } from '../../src/utils/lakeFill.js';
 
 const DEFAULT_MAP = fileURLToPath(new URL('../../src/data/maps/glade/map.json', import.meta.url));
 
@@ -183,6 +184,24 @@ export function pickFarthest(cells, picked, minGap = 0, skip = null) {
   if (!best) return null;
   if (picked.length && bestGap < minGap) return null;
   return best;
+}
+
+export function wetCells(map) {
+  const heights = new Map();
+  for (const entry of map.floor || []) {
+    if (!Number.isFinite(entry.level) || entry.level === 0) heights.set(cellKey(entry.cx, entry.cz), entry.liftY || 0);
+  }
+  const rivers = new Set();
+  for (const river of map.rivers || []) for (const [cx, cz] of river.cells || []) rivers.add(cellKey(cx, cz));
+  const wet = new Set(rivers);
+  const cells = [...heights.keys()].map((key) => key.split(',').map(Number));
+  const heightOf = (cx, cz) => heights.get(cellKey(cx, cz));
+  for (const lake of map.lakes || []) {
+    const filled = fillLake(lake.cx, lake.cz, lake.level, cells, heightOf, rivers);
+    if (filled.overflow) continue;
+    for (const [cx, cz] of filled.cells) wet.add(cellKey(cx, cz));
+  }
+  return wet;
 }
 
 export function replaceOwned(map, keys, added) {
