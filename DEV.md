@@ -261,6 +261,9 @@ Stromy s drobným listím: Meshy z husté koruny dělá černou hroudu, proto je
 jinak se listí ve větru odtrhává od větví. Kůře z Meshy se dolaďuje jen jas a sytost
 (`barkColorPlugin`, `bark` v receptu); kreslené rýhy a skvrny přes kůru působily jako fleky a jsou pryč.
 Karta listí má u každého okna atlasu směr stopky (`leafStems`), stopka míří ke kmeni a začíná na větvi.
+Fíkovník a houština mají atlas z více obrázků vedle sebe (`leafColumnsUv`, 3 okna na obrázek, skládá
+`tools/leafAtlas.mjs`); kmeny čistí a zjednodušuje `tools/prepareTrees.mjs` (bez Blenderu).
+Houština je strom s korunou od země (`crown.from` skoro 0, karty víc do stran), keř se nekácí.
 
 ## Klikání ve světě
 

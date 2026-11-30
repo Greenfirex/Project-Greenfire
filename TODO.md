@@ -103,7 +103,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ## Džungle
 
-- [ ] Vysoké stromy jsou (kapok, deštníková akácie: kmen z Meshy, listí z karet, `DEV.md`, „Modely z Meshy“). Chybí nižší a střední vrstva: menší stromy, keře a podrost, aby džungle nebyla jen koruny a tráva. Dál použitelná flóra (co jde sbírat) a fauna.
+- [ ] Stromy: vysoké (kapok, akácie) a prostřední patro (fíkovník, palma v trsu; štětec Stromy džungle) — projít ve hře velikost, barvy listí a kůry, hustotu korun a zasadit je do džungle. Houština (štětec Houština, zatím neprůchodná jako strom): projít vzhled ve hře, pak rozhodnout, jestli má zakrývat výhled a schovat hráče před tvory, liány z korun, padlé kmeny, stín a zvuky džungle. Pak použitelná flóra (co jde sbírat) a fauna.
 - [ ] Kapok: u dvou ze tří obrázků listí ověřit, že šikmá stopka míří ke kmeni (`leafStems`); kdyby byla obráceně, otočit znaménko u toho okna.
 - [ ] Zarostlé ruiny (−67…−59, 14…23) jsou návrh z kvádrů; později nahradit kusy 3D modely (zdi, oblouky, sloupy, dlažba).
 

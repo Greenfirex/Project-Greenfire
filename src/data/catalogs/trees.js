@@ -12,6 +12,12 @@ const LEAF_ATLAS_UV = [
   [0.004, 0.341, 0.996, 0.659],
   [0.004, 0.675, 0.996, 0.992],
 ];
+const leafColumnsUv = (count) => Array.from({ length: count }, (_, column) => column).flatMap((column) => (
+  LEAF_ATLAS_UV.map(([u0, v0, u1, v1]) => [(column + u0) / count, v0, (column + u1) / count, v1])
+));
+const THICKET_UV = leafColumnsUv(3);
+const THICKET_STEMS = [[-1, 1], [-1, 1], [1, 1], [-1, -1], [-1, 1], [1, 1], [1, -1], [-1, 1], [1, 1]];
+const THICKET_CROWN = { from: 0.05, spots: 170, spacing: 0.22, cardsPerSpot: 5, cardSize: 0.75, tilt: 0.7, spread: 2.4, twist: 0.5, scatter: 0.25, lift: 1, jitter: 0.5 };
 const SPRAY_ATLAS_UV = [
   [0.004, 0.006, 0.996, 0.244],
   [0.004, 0.256, 0.996, 0.494],
@@ -307,6 +313,27 @@ export const TREE_RECIPES = {
     leafTint: [0.98, 1.02, 0.92],
     leafTintTop: [1.0, 1.04, 0.94],
   },
+  palm_cluster_a: {
+    shape: 'palm',
+    file: 'palm_cluster.glb',
+    height: 6.5,
+    lean: 0.3,
+    trunkRadius: 0.08,
+    trunkSides: 8,
+    trunkRings: 8,
+    fronds: 8,
+    frondLength: 1.8,
+    frondDroop: 0.4,
+    frondTipDroop: 0.9,
+    frondWidth: 0.4,
+    seed: 2719,
+    barkTexture: 'palm_bark.jpg',
+    leafTexture: 'palm_frond.png',
+    barkTint: [0.92, 0.9, 0.86],
+    barkTintTop: [1.0, 0.98, 0.94],
+    leafTint: [0.98, 1.02, 0.92],
+    leafTintTop: [1.0, 1.04, 0.94],
+  },
   pandan_b: {
     shape: 'palm',
     file: 'pandan_b.glb',
@@ -397,6 +424,42 @@ export const TREE_RECIPES = {
     leafTintTop: [0.52, 0.74, 0.38],
     bark: { saturation: 1.1, gain: 1.6 },
     crown: { from: 0.65, spots: 120, spacing: 0.6, cardsPerSpot: 5, cardSize: 1.7, aspect: 0.5, tilt: 0.3, spread: 2.4, twist: 0.3, scatter: 0.3, lift: 0.8, jitter: 0.2 },
+  },
+  fig_a: {
+    file: 'fig.glb',
+    height: 5.5,
+    seed: 7411,
+    leafTexture: 'fig_leaf.png',
+    leafUv: leafColumnsUv(2),
+    leafStems: [[-1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1], [-1, 1]],
+    leafTint: [0.45, 0.68, 0.36],
+    leafTintTop: [0.5, 0.74, 0.4],
+    bark: { saturation: 1, gain: 1.1 },
+    crown: { from: 0.45, spots: 120, spacing: 0.4, cardsPerSpot: 6, cardSize: 1.1, tilt: 0.5, spread: 1.8, twist: 0.5, scatter: 0.25, lift: 0.3, jitter: 0.2 },
+  },
+  thicket_a: {
+    file: 'thicket_a.glb',
+    height: 1.7,
+    seed: 5521,
+    leafTexture: 'thicket_leaf.png',
+    leafUv: THICKET_UV,
+    leafStems: THICKET_STEMS,
+    leafTint: [0.44, 0.66, 0.36],
+    leafTintTop: [0.5, 0.74, 0.4],
+    bark: { saturation: 1, gain: 1.1 },
+    crown: THICKET_CROWN,
+  },
+  thicket_b: {
+    file: 'thicket_b.glb',
+    height: 1.6,
+    seed: 6634,
+    leafTexture: 'thicket_leaf.png',
+    leafUv: THICKET_UV,
+    leafStems: THICKET_STEMS,
+    leafTint: [0.44, 0.66, 0.36],
+    leafTintTop: [0.5, 0.74, 0.4],
+    bark: { saturation: 1, gain: 1.5 },
+    crown: THICKET_CROWN,
   },
   campfire_log: {
     height: 4.8,

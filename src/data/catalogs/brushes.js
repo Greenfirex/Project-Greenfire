@@ -188,6 +188,16 @@ export const BRUSHES = {
     pool: ['tree_seagrape', 'tree_almond', 'tree_kapok', 'tree_acacia'],
     deco: true,
   },
+  jungleTrees: {
+    label: 'Stromy džungle',
+    note: 'Nasadí stromy prostředního patra džungle (fíkovník, palma v trsu). Náhoda střídá druhy a k tomu i natočení, posun na buňce a velikost.',
+    shape: 'blob',
+    pool: ['tree_fig', 'tree_palm_cluster'],
+    options: [RANDOM_OPTION],
+    rotate: true,
+    jumble: true,
+    deco: true,
+  },
   herbs: {
     label: 'Květiny',
     note: 'Nasadí léčivé byliny, které jde utrhnout rukou. Předmět pak leží v batohu.',
@@ -315,6 +325,16 @@ export const BRUSHES = {
     options: [RANDOM_OPTION],
     fill: 0.65,
     cluster: { min: 1, max: 3, spread: 0.85, scaleMin: 0.7, scaleMax: 1.4 },
+    deco: true,
+  },
+  thickets: {
+    label: 'Houština',
+    note: 'Nasadí hustou neprůchodnou houštinu, na buňku jeden keř; sousední keře srostou do zdi. Náhoda střídá dva tvary a k tomu i natočení, posun na buňce a velikost.',
+    shape: 'blob',
+    pool: ['thicket_a', 'thicket_b'],
+    options: [RANDOM_OPTION],
+    rotate: true,
+    jumble: true,
     deco: true,
   },
   monsteras: {

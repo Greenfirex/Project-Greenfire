@@ -54,8 +54,8 @@ export const HUD_TABS = [
     label: 'Rostliny',
     row: 1,
     sections: [
-      { label: 'Stromy', brushes: ['forest_exact', 'araucarias', 'pandans', 'palms', 'bananas', 'broadleaf'] },
-      { label: 'Podrost', brushes: ['bushes', 'monsteras', 'herbs', 'mushrooms', 'grass', 'moss'] },
+      { label: 'Stromy', brushes: ['forest_exact', 'araucarias', 'pandans', 'palms', 'bananas', 'broadleaf', 'jungleTrees'] },
+      { label: 'Podrost', brushes: ['bushes', 'thickets', 'monsteras', 'herbs', 'mushrooms', 'grass', 'moss'] },
       { brushes: ['erase_plants'] },
     ],
   },

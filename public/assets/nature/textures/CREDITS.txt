@@ -39,3 +39,5 @@ Moss004_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Moss004), 
 Moss004_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Moss004), licence CC0
 kapok_leaf.png - AI generated, upraveno: 3 trsy listí složené do atlasu, odstraněné purpurové pozadí, růžové okraje ztlumené
 acacia_leaf.png - AI generated, upraveno: 4 větvičky složené do atlasu, odstraněné purpurové pozadí, lístky přebarvené do zelena
+fig_leaf.png - AI generated, upraveno: dva obrázky se 3 trsy složené do atlasu (tools/leafAtlas.mjs), odstraněné purpurové pozadí
+thicket_leaf.png - AI generated, upraveno: tři obrázky se 3 trsy dlouhých listů složené do atlasu (tools/leafAtlas.mjs), odstraněné purpurové pozadí a stíny

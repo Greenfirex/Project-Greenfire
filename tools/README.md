@@ -91,6 +91,18 @@ python tools/make_cliff_catalog.py --filter "^(block|top|half|cornerTop)$"
 
 Výstup: `tools/_temp/cliff_catalog.png`.
 
+## leafAtlas.mjs
+
+Složí atlas listí pro koruny stromů z obrázků z Gemini se třemi trsy pod sebou na fialovém
+pozadí. Vyřízne pozadí i jeho nádech na okrajích, najde tři trsy a každý vycentruje do vlastního
+okna (trsy hledá jako samostatné ostrůvky, takže se smí v řádcích překrývat). Každý obrázek je jeden
+sloupec atlasu; počet sloupců odpovídá `leafColumnsUv` v katalogu stromů.
+Směr stopek (`leafStems`) se pak opíše z obrázků: okna jdou po sloupcích zdola nahoru.
+
+```
+node tools/leafAtlas.mjs public/assets/nature/textures/fig_leaf.png "_sources/fikovnik list 1.jpg" "_sources/fikovnik list 2.jpg"
+```
+
 ## cutout_leaves.py
 
 Vyřízne jednolité pozadí z fotografií listí a uloží PNG s průhledností. Slouží
@@ -461,6 +473,7 @@ node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
 node tools/prepareFlowers.mjs   # kvetoucí rostliny (heliconia, bromeliad, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře
+node tools/prepareTrees.mjs     # stromy džungle (fig, palm_cluster, thicket_a, thicket_b) do public/assets/nature/plants: bez ulétlých kousíčků větviček, zjednodušené, jen textura barvy
 node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera) do public/assets/props/<předmět>
 ```
 
