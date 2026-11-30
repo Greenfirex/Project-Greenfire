@@ -82,7 +82,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Smečka (volba v editoru): vyzkoušet ve hře, že zavolaní přiběhnou k vůdci a zaútočí s ním; doladit dosah zavolání (10 m), jak dlouho vůdce čeká na ostatní (3 s) a jak dlouho zůstanou rozzuření (8 s).
 
 - [ ] Koa'tiki: běh v honičce (předklon, natažený krk, rovný ocas), tápání jako rychlé rozhlížení bez zobání.
-- [ ] README tvorů uvádí u Koa'tiki zrychlení v honičce 1,35, v datech je 1,6 — sjednotit.
 - [ ] Ověřit licenční podmínky balíčku Darkworld (License Agreement.pdf) a případně upravit CREDITS.
 
 ### Zvuky, které ve hře chybí
@@ -96,8 +95,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Kroky tvorů (aspoň tiché našlapování, dnes dělají jen stopy).
 - [ ] Švihnutí zbraně do prázdna (mine/chop bez zásahu).
 - [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě).
-- [ ] Rozhraní: zapojit „nejde to" (`ui/denied.ogg` je připravený), až bude kde.
-- [ ] Pochodeň v ruce nemá zvuk; `fire/torch_loop.ogg` je volný — použít, nebo smazat.
 - [ ] Vaření: prskání masa na ohni při Upéct (dnes hraje obecný zvuk výroby `craft`).
 - [ ] Jídlo: kousnutí a žvýkání při jedení (dnes je jedení úplně tiché, platí pro houbu i pečené jídlo).
 

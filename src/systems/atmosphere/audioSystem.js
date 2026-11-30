@@ -1,5 +1,6 @@
 // Zvuky hry — načte je jednou při startu a přehrává náhodné varianty bez vrstvení přes sebe.
-// Zvlášť k tomu drží zvuk lesa (den, noc, jeskyně), vodu podle vzdálenosti a občasné hlasy zvířat v pozadí.
+// Zvlášť k tomu drží zvuk lesa (den, noc, jeskyně), vodu a praskání ohně (táborák, pochodeň) podle vzdálenosti
+// a občasné hlasy zvířat v pozadí.
 // Venkovní zvuky jdou přes společný filtr, který je v úkrytu (stavba) ztiší a ztlumí jako přes zeď.
 // V džungli les vystřídají dvě smyčky džungle najednou; jejich poměr se pomalu přelévá, aby opakování nebylo slyšet.
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
@@ -70,6 +71,7 @@ const CLIPS = {
   equipCloth: ['ui/equip_cloth_1.ogg', 'ui/equip_cloth_2.ogg'],
   craft: ['ui/craft_1.ogg', 'ui/craft_2.ogg'],
   notice: ['ui/window_open.ogg'],
+  denied: ['ui/denied.ogg'],
   birdDay: ['ambient/life/bird_day_1.ogg', 'ambient/life/bird_day_2.ogg', 'ambient/life/bird_day_3.ogg', 'ambient/life/bird_day_4.ogg', 'ambient/life/bird_day_5.ogg'],
   cicadaDay: ['ambient/life/cicada_day_1.ogg', 'ambient/life/cicada_day_2.ogg'],
   cricketNight: ['ambient/life/cricket_night_1.ogg', 'ambient/life/cricket_night_2.ogg'],
@@ -160,6 +162,7 @@ const VOICES = {
   equipCloth: { volume: 0.13, voices: 2, pitch: 0.05 },
   craft: { volume: 0.25, voices: 2, pitch: 0.05 },
   notice: { volume: 0.3, voices: 1, pitch: 0.02 },
+  denied: { volume: 0.3, voices: 1, pitch: 0.03 },
   birdDay: { volume: 0.18, voices: 5, pitch: 0.08 },
   cicadaDay: { volume: 0.12, voices: 2, pitch: 0.06 },
   cricketNight: { volume: 0.12, voices: 2, pitch: 0.08 },
@@ -202,10 +205,11 @@ const SHELTER_CUTOFF = 1600;
 const SHELTER_LEVEL = 0.75;
 const SHELTER_SMOOTHING = 0.25;
 
-const FIRE_LOOP = 'fire/campfire_loop';
+const FIRE_LOOPS = {
+  campfire: { file: 'fire/campfire_loop', hearing: 12, levels: [0.3, 0.2, 0.12, 0.05] },
+  torch: { file: 'fire/torch_loop', hearing: 8, levels: [0.2, 0.13, 0.07, 0.03], cutoff: true },
+};
 const FIRE_FADE_SECONDS = 0.5;
-const FIRE_HEARING = 12;
-const FIRE_LEVELS = [0.3, 0.2, 0.12, 0.05];
 
 const WATER_LOOPS = {
   sea: { file: 'ambient/sea', level: 0.35, near: 3, far: 26 },
@@ -264,9 +268,7 @@ export default class AudioSystem {
     this.indoor = 0;
     this.sheltered = 0;
     this.outdoor = null;
-    this.fire = null;
-    this.fireOn = false;
-    this.fireDistance = Infinity;
+    this.fires = {};
     this.water = {};
     this.lifeTimers = LIFE_CALLS.map((call) => between(call.every));
     this.music = null;
@@ -342,7 +344,7 @@ export default class AudioSystem {
     this.stopAmbient();
     this.stopWater();
     this.stopMusic();
-    this.fire = null;
+    this.fires = {};
   }
 
   startAmbient() {
@@ -388,60 +390,64 @@ export default class AudioSystem {
     this.ambient = null;
   }
 
-  setFire(burning, distance) {
+  setFire(kind, burning, distance) {
+    if (!FIRE_LOOPS[kind]) return;
     const on = Boolean(burning);
-    if (on !== this.fireOn) {
-      this.fireOn = on;
-    }
-    this.fireDistance = Number.isFinite(distance) ? distance : Infinity;
-    if (!on && !this.fire) return;
-    if (!this.fire) {
-      this.startFire();
-      return;
-    }
-    if (on && !this.fire.source && this.fire.buffer && this.ctx.state !== 'suspended') {
-      this.playFire(this.fire.buffer);
-    }
-    this.applyFireGain();
+    let fire = this.fires[kind];
+    if (!on && !fire) return;
+    if (!fire) fire = this.startFire(kind);
+    if (!fire) return;
+    fire.on = on;
+    fire.distance = Number.isFinite(distance) ? distance : Infinity;
+    if (on && !fire.source && fire.buffer && this.ctx.state !== 'suspended') this.playFire(kind, fire.buffer);
+    this.applyFireGain(kind);
   }
 
-  fireLevel() {
-    if (!this.fireOn) return 0;
-    const step = Math.min(FIRE_LEVELS.length - 1, Math.floor(this.fireDistance / (FIRE_HEARING / FIRE_LEVELS.length)));
-    return Math.max(0, FIRE_LEVELS[step]);
+  fireLevel(kind) {
+    const fire = this.fires[kind];
+    const cfg = FIRE_LOOPS[kind];
+    if (!fire || !fire.on) return 0;
+    if (cfg.cutoff && fire.distance > cfg.hearing) return 0;
+    const step = Math.min(cfg.levels.length - 1, Math.floor(fire.distance / (cfg.hearing / cfg.levels.length)));
+    return Math.max(0, cfg.levels[step]);
   }
 
-  startFire() {
-    if (!this.ctx || this.fire) return;
+  startFire(kind) {
+    if (!this.ctx) return null;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
     gain.connect(this.master || this.ctx.destination);
-    this.fire = { gain, source: null, buffer: null };
-    this.fetchClip(`${ASSET_DIRS.audio}${FIRE_LOOP}.ogg`, (buffer) => this.playFire(buffer));
+    const fire = { gain, source: null, buffer: null, on: false, distance: Infinity };
+    this.fires[kind] = fire;
+    this.fetchClip(`${ASSET_DIRS.audio}${FIRE_LOOPS[kind].file}.ogg`, (buffer) => this.playFire(kind, buffer));
+    return fire;
   }
 
-  playFire(buffer) {
-    if (!this.fire || !this.ctx || this.fire.source) return;
-    if (!this.fireOn) return;
+  playFire(kind, buffer) {
+    const fire = this.fires[kind];
+    if (!fire || !this.ctx) return;
+    fire.buffer = buffer;
+    if (fire.source || !fire.on) return;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(this.fire.gain);
+    source.connect(fire.gain);
     source.start();
-    this.fire.source = source;
-    this.fire.buffer = buffer;
-    this.applyFireGain();
+    fire.source = source;
+    this.applyFireGain(kind);
   }
 
   resumeFire() {
-    if (!this.fire || !this.fireOn || this.fire.source || !this.fire.buffer) return;
-    if (this.ctx.state === 'suspended') return;
-    this.playFire(this.fire.buffer);
+    if (!this.ctx || this.ctx.state === 'suspended') return;
+    for (const [kind, fire] of Object.entries(this.fires)) {
+      if (fire.on && !fire.source && fire.buffer) this.playFire(kind, fire.buffer);
+    }
   }
 
-  applyFireGain() {
-    if (!this.fire || !this.ctx) return;
-    this.fire.gain.gain.setTargetAtTime(this.fireLevel(), this.ctx.currentTime, FIRE_FADE_SECONDS / 3);
+  applyFireGain(kind) {
+    const fire = this.fires[kind];
+    if (!fire || !this.ctx) return;
+    fire.gain.gain.setTargetAtTime(this.fireLevel(kind), this.ctx.currentTime, FIRE_FADE_SECONDS / 3);
   }
 
   setWaterDistances(distances) {

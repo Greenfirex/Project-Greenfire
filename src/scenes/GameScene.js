@@ -533,7 +533,7 @@ export default class GameScene {
       this.fishSystem.update(dt);
       this.crabSystem.update(dt);
       this.updateWaterCaustics();
-      this.updateCampfireSound();
+      this.updateFireSound();
       this.updateWaterSound(dt);
       if (root) {
         if (this.editor.active) this.updateEditorCamera(dt);
@@ -634,10 +634,17 @@ export default class GameScene {
     return { x: center.x, y: Number.isFinite(center.y) ? center.y : null, z: center.z, level: this.viewLevel() };
   }
 
-  updateCampfireSound() {
+  updateFireSound() {
     const ear = this.listener();
     const burning = this.campfireSystem.nearestBurning(ear.x, ear.z, ear.level);
-    this.audioSystem.setFire(burning !== null, burning ? burning.distance : Infinity);
+    this.audioSystem.setFire('campfire', burning !== null, burning ? burning.distance : Infinity);
+    let torch = this.stationSystem.nearestFire(ear.x, ear.z, ear.level);
+    const hand = this.playerSystem.torchFire;
+    const root = this.playerSystem.root;
+    if (hand && hand.visible && root && this.playerSystem.level === ear.level) {
+      torch = Math.min(torch, Math.hypot(root.position.x - ear.x, root.position.z - ear.z));
+    }
+    this.audioSystem.setFire('torch', Number.isFinite(torch), torch);
   }
 
   updateWaterSound(dt) {
@@ -839,7 +846,11 @@ export default class GameScene {
       this.attackToward(target ? target.ref : null);
       return;
     }
-    if (!target || !target.inReach) return;
+    if (!target) return;
+    if (!target.inReach) {
+      this.audioSystem.play('denied');
+      return;
+    }
     this.interaction.act(target);
   }
 

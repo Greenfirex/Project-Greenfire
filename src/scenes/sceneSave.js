@@ -150,10 +150,12 @@ export default {
     if (!this.loaded || this.reloadingSave) return false;
     if (this.dying) {
       this.dialog.tell({ title: 'Teď uložit nejde', text: 'Během umírání se hra uložit nedá.' });
+      this.audioSystem.play('denied');
       return false;
     }
     if (this.editor.active) {
       this.dialog.tell({ title: 'Teď uložit nejde', text: 'V editoru mapy se hra neukládá. Nejdřív editor zavři (F2).' });
+      this.audioSystem.play('denied');
       return false;
     }
     return true;

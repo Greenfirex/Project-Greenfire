@@ -165,6 +165,16 @@ export default class StationSystem {
     return lamp.lit;
   }
 
+  nearestFire(x, z, level) {
+    let best = Infinity;
+    for (const station of this.stations) {
+      const fire = station.lamp && station.lamp.fire;
+      if (!fire || !fire.burning || station.level !== level) continue;
+      best = Math.min(best, Math.hypot(station.x - x, station.z - z));
+    }
+    return best;
+  }
+
   setHover(station) {
     this.hovered = station || null;
   }

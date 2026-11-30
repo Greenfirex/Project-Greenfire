@@ -77,6 +77,7 @@ export default {
   startDrink(target) {
     if (target.sea) {
       this.log.add('Mořská voda se pít nedá. Najdi jezero nebo řeku.', 'info');
+      this.audioSystem.play('denied');
       return true;
     }
     if (this.drink || this.meal) return false;

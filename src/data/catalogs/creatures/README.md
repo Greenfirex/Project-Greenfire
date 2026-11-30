@@ -344,7 +344,7 @@ Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `T
 | reakce na ránu (`hit`) | ano | ano | ano | ano |
 | nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano |
 | prohýbání kolen při chůzi | ano | ano | ano | ano |
-| zrychlení v boji (`chaseBoost`) | ano (1,2) | chybí | ano (1,35) | ano (2,3; chůze plynule přejde v běh) |
+| zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) |
 | zahrabání a vylézání | ano | ne (žije u vody) | ne | ne |
 | víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) |
 | otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) |
