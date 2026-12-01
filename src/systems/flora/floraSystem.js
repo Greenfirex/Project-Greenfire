@@ -52,6 +52,14 @@ function neighbourCover(deco, cx, cz) {
   return false;
 }
 
+function sameValues(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 function coverShape(height) {
   const positions = [];
   const uvs = [];
@@ -179,6 +187,7 @@ export default class FloraSystem {
     this.grass = null;
     this.hidden = false;
     this.chunks = [];
+    this.stale = new Map();
     this.grassMeshes = [];
     this.viewProvider = null;
     this.observer = null;
@@ -193,14 +202,36 @@ export default class FloraSystem {
   }
 
   create(deco, density = 'high', viewProvider = null, models = null, look = null) {
-    this.dispose();
+    const list = models && models.length ? models : null;
+    const given = look && look.shade ? look.shade : null;
+    const shade = given && given.length === 3 ? given : [1, 1, 1];
+    const reuse = this.assets.size > 0 && density === this.density && list === this.models
+      && shade.every((value, index) => value === this.shade[index]);
+    if (reuse) this.takeStale();
+    else this.dispose();
     this.deco = deco;
     this.density = density;
     this.viewProvider = viewProvider;
-    this.models = models && models.length ? models : null;
-    const shade = look && look.shade ? look.shade : null;
-    this.shade = shade && shade.length === 3 ? shade : [1, 1, 1];
+    this.models = list;
+    this.shade = shade;
     this.build();
+  }
+
+  takeStale() {
+    this.stale = new Map();
+    for (const chunk of this.chunks) this.stale.set(chunk.key, chunk);
+    this.chunks = [];
+    this.grassMeshes = [];
+  }
+
+  dropStale() {
+    for (const chunk of this.stale.values()) {
+      for (const part of chunk.parts) {
+        if (part.mesh && !part.mesh.isDisposed()) part.mesh.dispose(false, false);
+        part.mesh = null;
+      }
+    }
+    this.stale.clear();
   }
 
   build() {
@@ -216,6 +247,7 @@ export default class FloraSystem {
   dispose() {
     this.s.onBeforeRenderObservable.remove(this.observer);
     this.observer = null;
+    this.dropStale();
     this.disposeGrass();
   }
 
@@ -257,15 +289,17 @@ export default class FloraSystem {
   buildGrass() {
     if (!this.deco || this.density === 'off') return [];
     if (this.grassMeshes.length) return this.grassMeshes.slice();
-    this.buildAssets();
+    if (!this.assets.size) this.buildAssets();
     if (!this.assets.size) return [];
     const cells = this.patchCells();
     if (!cells.length) return [];
     const slots = this.makeClumps(cells);
     if (!slots.length) return [];
     this.lastTime = performance.now();
-    this.grass = new TransformNode('grassPatches', this.s);
-    this.grass.setEnabled(!this.hidden);
+    if (!this.grass || this.grass.isDisposed()) {
+      this.grass = new TransformNode('grassPatches', this.s);
+      this.grass.setEnabled(!this.hidden);
+    }
     this.buildChunks(slots, 'cell');
     this.animate();
     return this.grassMeshes.slice();
@@ -588,9 +622,39 @@ export default class FloraSystem {
     }
     for (const chunk of chunks.values()) {
       chunk.partMap = null;
-      for (const part of chunk.parts) this.createPartMesh(chunk, part);
+      const old = this.stale.get(chunk.key);
+      if (old) {
+        this.stale.delete(chunk.key);
+        chunk.enabled = old.enabled;
+      }
+      for (const part of chunk.parts) {
+        if (!this.reusePart(old, part)) this.createPartMesh(chunk, part);
+      }
+      if (old) {
+        for (const part of old.parts) {
+          if (part.mesh && !part.mesh.isDisposed()) part.mesh.dispose(false, false);
+        }
+      }
       this.chunks.push(chunk);
     }
+  }
+
+  reusePart(old, part) {
+    if (!old) return false;
+    const index = old.parts.findIndex((item) => item.species === part.species && item.variant === part.variant);
+    if (index < 0) return false;
+    const previous = old.parts[index];
+    if (!previous.mesh || previous.mesh.isDisposed() || !previous.matrices) return false;
+    const matrices = this.partMatrices(part);
+    if (!sameValues(matrices, previous.matrices)) {
+      part.fresh = matrices;
+      return false;
+    }
+    old.parts.splice(index, 1);
+    part.mesh = previous.mesh;
+    part.matrices = previous.matrices;
+    this.grassMeshes.push(part.mesh);
+    return true;
   }
 
   createPartMesh(chunk, part) {
@@ -608,19 +672,25 @@ export default class FloraSystem {
     mesh.isPickable = false;
     mesh.receiveShadows = false;
     mesh.alwaysSelectAsActiveMesh = true;
-    mesh.setEnabled(false);
+    mesh.setEnabled(chunk.enabled);
     mesh.parent = this.grass;
     part.mesh = mesh;
     this.writePart(part);
     this.grassMeshes.push(mesh);
   }
 
-  writePart(part) {
-    if (!part.mesh) return;
+  partMatrices(part) {
     const total = part.slots.length;
     const matrices = new Float32Array(total * 16);
     for (let i = 0; i < total; i += 1) this.clumpMatrix(part.slots[i]).copyToArray(matrices, i * 16);
-    part.mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    return matrices;
+  }
+
+  writePart(part) {
+    if (!part.mesh) return;
+    part.matrices = part.fresh || this.partMatrices(part);
+    part.fresh = null;
+    part.mesh.thinInstanceSetBuffer('matrix', part.matrices, 16, false);
   }
 
   updateView(view) {

@@ -92,11 +92,11 @@ function createPlane(world, level, below) {
   }
 
   const nearest = new Map();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
   if (heights.size) {
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
     let frontier = [];
     for (const [key, lift] of heights) {
       const [cx, cz] = key.split(',').map(Number);
@@ -131,20 +131,45 @@ function createPlane(world, level, below) {
     return value === undefined ? null : value;
   };
 
+  const gridX = heights.size ? minX - MARGIN : 0;
+  const gridZ = heights.size ? minZ - MARGIN : 0;
+  const gridW = heights.size ? maxX - minX + 1 + 2 * MARGIN : 0;
+  const gridH = heights.size ? maxZ - minZ + 1 + 2 * MARGIN : 0;
+  const sampleGrid = new Float64Array(gridW * gridH);
+  const hardGrid = new Uint8Array(gridW * gridH);
+  const gridIndex = (cx, cz) => {
+    const col = cx - gridX;
+    const row = cz - gridZ;
+    if (col < 0 || row < 0 || col >= gridW || row >= gridH) return -1;
+    return row * gridW + col;
+  };
+  for (const source of [nearest, heights]) {
+    for (const [key, value] of source) {
+      const [cx, cz] = key.split(',').map(Number);
+      sampleGrid[gridIndex(cx, cz)] = value;
+    }
+  }
+  for (const [key, mask] of hardSides) {
+    const [cx, cz] = key.split(',').map(Number);
+    hardGrid[gridIndex(cx, cz)] = mask;
+  }
+
   const sample = (cx, cz) => {
-    const value = heights.get(cellKey(cx, cz));
-    if (value !== undefined) return value;
-    const near = nearest.get(cellKey(cx, cz));
-    return near === undefined ? 0 : near;
+    const index = gridIndex(cx, cz);
+    return index < 0 ? 0 : sampleGrid[index];
   };
 
   const cellAt = (value) => Math.floor((value + CELL_SIZE / 2) / CELL_SIZE);
 
-  const hardMaskAt = (cx, cz) => hardSides.get(cellKey(cx, cz)) || 0;
+  const hardMaskAt = (cx, cz) => {
+    const index = gridIndex(cx, cz);
+    return index < 0 ? 0 : hardGrid[index];
+  };
+
+  const xBit = (step) => (step > 0 ? 1 : 2);
+  const zBit = (step) => (step > 0 ? 4 : 8);
 
   function acrossHard(ax, az, bx, bz) {
-    const xBit = (step) => (step > 0 ? 1 : 2);
-    const zBit = (step) => (step > 0 ? 4 : 8);
     let x = ax;
     let z = az;
     let guard = 0;
@@ -198,21 +223,18 @@ function createPlane(world, level, below) {
     const own = sample(cx, cz);
     const hasHardEdges = hardSides.size > 0;
     const trusted = (col, row) => (hasHardEdges && acrossHard(cx, cz, col, row) ? own : sample(col, row));
-    const rows = [];
-    const used = [];
-    for (let j = 0; j < 4; j += 1) {
-      const row = iz - 1 + j;
-      const values = [];
-      for (let i = 0; i < 4; i += 1) {
-        const col = ix - 1 + i;
-        values.push(trusted(col, row));
-      }
-      used.push(...values);
-      rows.push(catmull(values[0], values[1], values[2], values[3], fx));
-    }
-    const value = catmull(rows[0], rows[1], rows[2], rows[3], fz);
-    const low = Math.min(...used);
-    const high = Math.max(...used);
+    let low = Infinity;
+    let high = -Infinity;
+    const rowValue = (row) => {
+      const a = trusted(ix - 1, row);
+      const b = trusted(ix, row);
+      const c = trusted(ix + 1, row);
+      const d = trusted(ix + 2, row);
+      low = Math.min(low, a, b, c, d);
+      high = Math.max(high, a, b, c, d);
+      return catmull(a, b, c, d, fx);
+    };
+    const value = catmull(rowValue(iz - 1), rowValue(iz), rowValue(iz + 1), rowValue(iz + 2), fz);
     return Math.min(high, Math.max(low, value));
   }
 

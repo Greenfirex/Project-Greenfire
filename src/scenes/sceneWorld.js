@@ -438,17 +438,22 @@ export default {
     const layout = this.mapFile || {};
     const stages = describeWorld(layout);
     let models = null;
-    this.decoSystem.brokenCount = 0;
-    this.decoHighlight.clear();
-    this.decoSystem.beginStages(layout, getMap(this.mapKey).colors);
+    const old = this.decoSystem.beginSync(layout, getMap(this.mapKey).colors);
+    if (!old) this.decoHighlight.clear();
     this.decoSystem.buildPath();
     this.buildBuildings();
     for (const stage of stages) {
-      const entries = stagePieces(layout, stage);
+      const section = this.sectionFor(stage.kind);
+      const entries = stagePieces(layout, stage).filter((entry) => !this.decoSystem.keepPiece(entry, section, old));
       if (!entries.length) continue;
       models = await this.loadStageModels(entries, models);
       await this.placeStage(stage, entries);
     }
+    for (const anchor of this.decoSystem.leftovers(old)) {
+      const entry = anchor.metadata.entry;
+      this.decoHighlight.remove(entry.cx, entry.cz, anchor);
+    }
+    this.decoSystem.finishSync(old);
     this.decoSystem.finishStages();
     this.finishRebuild();
     this.creatureSystem.setNests(nestSpots(this.mapLayout));

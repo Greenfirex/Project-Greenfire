@@ -30,6 +30,10 @@ function entryMatchKey(entry) {
 }
 
 
+function pieceSignature(entry, section) {
+  return `${section}|${JSON.stringify(entry)}`;
+}
+
 function liesFlat(def) {
   return Boolean(def && (def.shell || def.flat));
 }
@@ -163,6 +167,74 @@ export default class DecoSystem {
 
   finishStages() {
     this.refreshBlocked(this.layout || {});
+  }
+
+  beginSync(layout, colors) {
+    if (!this.anchors.length || (colors || null) !== this.colors) {
+      this.beginStages(layout, colors);
+      return null;
+    }
+    this.contactShadow.clear();
+    this.blocked.clear();
+    this.columnTop.clear();
+    this.surfaceKeys.clear();
+    this.brokenCount = 0;
+    this.pendingPieces.length = 0;
+    this.layout = layout;
+    const old = new Map();
+    for (const anchor of this.anchors) {
+      const meta = anchor.metadata;
+      if (!meta || !meta.signature || anchor.isDisposed()) continue;
+      const list = old.get(meta.signature);
+      if (list) list.push(anchor);
+      else old.set(meta.signature, [anchor]);
+    }
+    return old;
+  }
+
+  keepPiece(entry, section, old) {
+    if (!old || entry.deck) return false;
+    const def = getDecoration(entry.key);
+    if (!def) return false;
+    const list = old.get(pieceSignature(entry, section));
+    if (!list || !list.length) return false;
+    const anchor = list[list.length - 1];
+    if (anchor.metadata.broken || anchor.metadata.seat !== this.seatOf(entry, def)) return false;
+    list.pop();
+    anchor.metadata.entry = entry;
+    this.applyEntry(entry, section);
+    return true;
+  }
+
+  leftovers(old) {
+    const out = [];
+    if (!old) return out;
+    for (const list of old.values()) out.push(...list);
+    return out;
+  }
+
+  finishSync(old) {
+    if (!old) return;
+    for (const anchor of this.leftovers(old)) this.disposeAnchor(anchor);
+    this.refreshContactShadows();
+  }
+
+  seatOf(entry, def) {
+    const place = decoPlacement(def, entry);
+    const values = [this.entryHeight(entry, place.jitterX, place.jitterZ) - place.sink];
+    if (liesFlat(def) && this.groundHeightAt) {
+      const { x, z } = cellToWorldCoords(entry.cx, entry.cz);
+      const spotX = x + place.offsetX;
+      const spotZ = z + place.offsetZ;
+      const reach = Math.max(0.12, def.radius || 0.2);
+      values.push(
+        this.groundHeightAt(spotX + reach, spotZ),
+        this.groundHeightAt(spotX - reach, spotZ),
+        this.groundHeightAt(spotX, spotZ + reach),
+        this.groundHeightAt(spotX, spotZ - reach),
+      );
+    }
+    return values.map((value) => (Number.isFinite(value) ? value.toFixed(3) : '-')).join('|');
   }
 
   beginHeights(layout, colors) {
@@ -363,7 +435,7 @@ export default class DecoSystem {
     this.applyEntry(entry, section);
     if (!hasModelDef(def)) return null;
     const { x, z } = cellToWorldCoords(entry.cx, entry.cz);
-    const anchor = this.createAnchor(entry, def, x, z, bucket);
+    const anchor = this.createAnchor(entry, def, x, z, bucket, section);
     const work = this.attachModel(anchor, def, entry, section);
     this.pendingPieces.push(work);
     return work;
@@ -455,7 +527,7 @@ export default class DecoSystem {
     return box;
   }
 
-  createAnchor(entry, def, x, z, bucket = this.nodes) {
+  createAnchor(entry, def, x, z, bucket = this.nodes, section = 'deco') {
     const place = decoPlacement(def, entry);
     const spotX = x + place.offsetX;
     const spotZ = z + place.offsetZ;
@@ -465,7 +537,9 @@ export default class DecoSystem {
     const anchor = new TransformNode(`deco_${entry.key}_${entry.cx}_${entry.cz}`, this.s);
     anchor.parent = this.areaFor(spotX, spotZ);
     anchor.position = new Vector3(spotX, spotY, spotZ);
-    anchor.metadata = { key: entry.key, def, bucket, entry, yaw };
+    const signature = pieceSignature(entry, section);
+    const seat = this.seatOf(entry, def);
+    anchor.metadata = { key: entry.key, def, bucket, entry, yaw, signature, seat };
     if (liesFlat(def)) {
       if (def.flat) anchor.rotation.y = yaw;
       this.leanFlat(anchor, def, spotX, spotY, spotZ);
