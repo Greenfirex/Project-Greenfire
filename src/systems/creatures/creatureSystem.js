@@ -1235,7 +1235,7 @@ export default class CreatureSystem {
 
     if (creature.mode === 'sleep') {
       const woken = inView && gap < type.sleeps.wakeRange;
-      if (woken) this.beginAlert(creature, alertSeconds);
+      if (woken) this.beginAlert(creature, alertSeconds, 'wake');
       else if (!this.sleepingHours(type)) {
         creature.mode = 'idle';
         creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
@@ -1337,6 +1337,7 @@ export default class CreatureSystem {
         creature.targetX = creature.homeX;
         creature.targetZ = creature.homeZ;
         creature.timer = randomBetween(4, 8);
+        this.playSound(creature, 'giveUp');
       }
       return;
     }
@@ -1480,6 +1481,7 @@ export default class CreatureSystem {
     creature.targetX = creature.homeX;
     creature.targetZ = creature.homeZ;
     creature.timer = randomBetween(4, 8);
+    this.playSound(creature, 'giveUp');
   }
 
   idleBusy(creature) {
@@ -1510,13 +1512,14 @@ export default class CreatureSystem {
     }
     creature.searchUntil = this.now + SEARCH_PATIENCE;
     creature.pathClock = 0;
+    this.playSound(creature, 'search');
   }
 
-  beginAlert(creature, seconds) {
+  beginAlert(creature, seconds, call = 'alert') {
     creature.mode = 'alert';
     creature.timer = randomBetween(seconds[0], seconds[1]);
     creature.alertCallAt = creature.timer * ALERT_CALL_SHARE;
-    this.playSound(creature, 'alert');
+    this.playSound(creature, creature.type.sounds && creature.type.sounds[call] ? call : 'alert');
   }
 
   beginAggro(creature, seconds, reachable = true) {
@@ -1578,7 +1581,8 @@ export default class CreatureSystem {
   lunge(creature, player, dt) {
     const type = creature.type;
     const nose = creatureLength(type) * creatureScale(type, creature.tier) / 2;
-    if (player && Math.hypot(player.x - creature.x, player.z - creature.z) <= nose + PLAYER_BODY) {
+    const gap = Number.isFinite(type.lungeGap) ? type.lungeGap : 0;
+    if (player && Math.hypot(player.x - creature.x, player.z - creature.z) <= nose + PLAYER_BODY + gap) {
       creature.lungeLeft = 0;
       return;
     }
@@ -2086,11 +2090,12 @@ export default class CreatureSystem {
     if (creature.health <= 0) return false;
     creature.health = Math.max(0, creature.health - amount);
     creature.hitPulse = true;
-    this.playSound(creature, 'hit');
+    const knocks = creature.health > 0 && Boolean(blow && blow.crit && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
+    this.playSound(creature, knocks && creature.type.sounds && creature.type.sounds.knock ? 'knock' : 'hit');
     if (creature.health > 0) {
       creature.giveUpUntil = 0;
       if (creature.mode === 'knocked' || creature.leashed) return false;
-      if (blow && blow.crit && creature.type.knockdown) this.beginKnock(creature, blow.fromX, blow.fromZ);
+      if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
       else if (creature.mode !== 'windup') this.beginCharge(creature);
       return false;
     }

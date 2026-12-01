@@ -1,13 +1,13 @@
 // Goblin válečník — shrbený goblin s kopím: jeho animace, kopí a čísla chování.
-// Bodá, švihá kopím oběma rukama a skáče s bodnutím do země (střídá náhodně). Odvážnější než goblinka: neustupuje, varuje krátce a pronásleduje daleko od domova (dá se odlákat od tlupy).
+// Bodá, švihá kopím oběma rukama a skáče s bodnutím do země (střídá náhodně). Odvážnější než goblinka: neustupuje a pronásleduje daleko od domova (dá se odlákat od tlupy).
 import { ASSET_DIRS } from '../assetPaths.js';
 import { GOBLIN_BASE, createGoblinRig, goblinLength } from './goblinRig.js';
 
 const HEIGHT = 1.1;
 const ATTACKS = [
-  { clip: 'thrust', from: 0.2, strike: 0.85, to: 1.2, windup: 0.6, recover: 0.5, spear: 'level', arc: 60, lunge: 0.45 },
-  { clip: 'spin', from: 0.2, strike: 0.9, to: 1.35, windup: 0.65, recover: 0.5, spear: 'hands', arc: 150, lunge: 0.2 },
-  { clip: 'jump', from: 1.35, strike: 2.58, to: 3.6, windup: 1.05, recover: 0.8, spear: 'stab', lunge: 1.1, lungeSeconds: 0.5, damage: 1.4 },
+  { clip: 'thrust', from: 0.2, strike: 0.85, to: 1.2, windup: 0.45, recover: 0.3, spear: 'level', arc: 60, lunge: 0.45 },
+  { clip: 'spin', from: 0.2, strike: 0.9, to: 1.35, windup: 0.5, recover: 0.4, spear: 'hands', arc: 150, lunge: 0.2 },
+  { clip: 'jump', from: 1.35, strike: 2.45, to: 3.6, windup: 0.75, recover: 0.6, spear: 'stab', lunge: 1.1, lungeSeconds: 0.5, damage: 1.4, call: { sound: 'leap', at: 1.6 } },
 ];
 
 const RIG = createGoblinRig({
@@ -32,7 +32,7 @@ const RIG = createGoblinRig({
   },
   walkCycle: 1.03,
   runCycle: 1.35,
-  shout: { from: 1.3, to: 3.3 },
+  shout: { from: 1.3, to: 5.3 },
   hit: { from: 0.38, seconds: 1.1, rise: 0.06, amount: 0.6 },
   attacks: ATTACKS,
   sleepClip: true,
@@ -61,7 +61,21 @@ export const GOBLIN_WARRIOR = {
   model: `${ASSET_DIRS.creatures}goblin_warrior/goblin_warrior.glb`,
   held: { spear: `${ASSET_DIRS.props}spear/spear.glb`, snack: `${ASSET_DIRS.plants}coconut.glb` },
   rig: RIG,
-  sounds: {},
+  sounds: {
+    alert: 'goblinWarriorAlert',
+    wake: 'goblinWarriorWake',
+    charge: 'goblinWarriorCharge',
+    bite: 'goblinWarriorStrike',
+    leap: 'goblinWarriorLeap',
+    hit: 'goblinWarriorHit',
+    knock: 'goblinWarriorKnock',
+    death: 'goblinWarriorDeath',
+    idle: 'goblinWarriorIdle',
+    search: 'goblinWarriorSearch',
+    giveUp: 'goblinWarriorGiveup',
+    snore: 'goblinWarriorSnore',
+    eat: 'goblinWarriorEat',
+  },
   length: goblinLength(HEIGHT, 0.54),
   walkSpeed: 1.4,
   chaseBoost: 1.8,
@@ -70,14 +84,16 @@ export const GOBLIN_WARRIOR = {
   loseRange: 14,
   leashRadius: 30,
   chargeRange: 3,
-  alertSeconds: [1.6, 2],
+  alertSeconds: [3.2, 4],
+  idleCallSeconds: [14, 30],
   damageType: 'piercing',
   biteRange: 1.4,
+  lungeGap: 0.35,
   meleeAttacks: ATTACKS,
   biteArc: ATTACKS[0].arc,
   biteLunge: ATTACKS[0].lunge,
   biteWindup: ATTACKS[0].windup,
-  biteCooldown: 1.3,
+  biteCooldown: 1.5,
   biteRecover: ATTACKS[0].recover,
   bestiary: {
     summary: 'Shrbený goblin s kopím, odvážnější a vytrvalejší než ostatní z tlupy.',

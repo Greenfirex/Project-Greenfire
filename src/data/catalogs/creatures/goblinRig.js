@@ -45,6 +45,7 @@ const KNOCK_FALL_SECONDS = (KNOCK.fall - (KNOCK.flight[1] - KNOCK.flight[0]) * (
 const KNOCK_SECONDS = KNOCK_FALL_SECONDS + KNOCK.stand / KNOCK.standRate;
 const SLEEP = { sit: 1, stretch: 1.1, lie: 1.3, settle: 0.6, rise: 0.6, wakeRate: 1.6, fade: 0.3, wakeFrom: 0.2 };
 const REST_SECONDS = [2, 5];
+const SNORE = { first: 1, gap: [3, 4.5] };
 const ACTION_FADE = 0.8;
 const ATTACK_SETTLE = 0.6;
 const TRAIL_WINDOW = [-0.2, 0.12];
@@ -223,8 +224,7 @@ function stabArm(rig, frame) {
   const attack = rig.chosenAttack;
   const arm = rig.near;
   if (!arm || !attack || attack.spear !== 'stab' || rig.attackTime < 0) return;
-  const release = 1 - smoothStep((rig.attackTime - STYLE_RELEASE[0]) / STYLE_RELEASE[1]);
-  const weight = rig.attackWeight * release * smoothStep(rig.attackTime / SPEAR_STAB.strike);
+  const weight = rig.attackWeight * attackSettle(rig, attack) * smoothStep(rig.attackTime / SPEAR_STAB.strike);
   if (weight < 0.01) return;
   refreshPath(arm.hand);
   const hand = arm.hand.getAbsolutePosition();
@@ -401,6 +401,9 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     groundShare: 0,
     snack,
     snackOffset: snack ? snackCenterOffset(snack) : null,
+    sound: null,
+    called: false,
+    snoreIn: SNORE.first,
     sitWeight: 0,
     bite: { at: 0, next: between(SNACK.rest), chew: 0 },
   };
@@ -609,16 +612,19 @@ function wakeLayers(rig) {
 function attackClipTime(rig) {
   const attack = rig.chosenAttack;
   const t = rig.attackTime;
-  if (t < 0) return attack.from + smoothStep(1 + t / attack.windup) * (attack.strike - attack.from);
+  if (t < 0) return attack.from + Math.max(0, 1 + t / attack.windup) * (attack.strike - attack.from);
   return Math.min(attack.to, attack.strike + (t / attack.recover) * (attack.to - attack.strike));
+}
+
+function attackSettle(rig, attack) {
+  return rig.attackTime > 0 ? 1 - smoothStep((rig.attackTime - attack.recover * (1 - ATTACK_SETTLE)) / (attack.recover * ATTACK_SETTLE)) : 1;
 }
 
 function attackLayers(rig) {
   const attack = rig.chosenAttack;
   const clip = attack ? rig.clips[attack.clip] : null;
   if (!clip || rig.attackWeight < 0.001) return [];
-  const settle = rig.attackTime > 0 ? 1 - smoothStep((rig.attackTime - attack.recover * (1 - ATTACK_SETTLE)) / (attack.recover * ATTACK_SETTLE)) : 1;
-  return [{ clip, time: attackClipTime(rig), weight: rig.attackWeight * settle, inPlace: true }];
+  return [{ clip, time: attackClipTime(rig), weight: rig.attackWeight * attackSettle(rig, attack), inPlace: true }];
 }
 
 function pose(rig, dt, info) {
@@ -640,6 +646,7 @@ function pose(rig, dt, info) {
       const windup = rig.chosenAttack ? rig.chosenAttack.windup : spec.melee.windup;
       rig.swingTime = -windup;
       rig.attackTime = -windup;
+      rig.called = false;
     }
     if (mode === 'recover' && rig.lastMode === 'windup' && rig.attack === 'shot') rig.puffAge = 0;
     if (mode === 'alert') rig.alertTime = 0;
@@ -681,6 +688,18 @@ function pose(rig, dt, info) {
   rig.deadWeight = approach(rig.deadWeight, dead ? 1 : 0, seconds, FAST_BLEND);
   const asleep = mode === 'sleep';
   rig.sleepTime = asleep ? rig.sleepTime + seconds : 0;
+  if (asleep && sleptDown(rig)) {
+    rig.snoreIn -= seconds;
+    if (rig.snoreIn <= 0) {
+      rig.snoreIn = between(SNORE.gap);
+      rig.sound = 'snore';
+    }
+  } else rig.snoreIn = SNORE.first;
+  const call = rig.chosenAttack && rig.chosenAttack.call;
+  if (call && !rig.called && mode === 'windup' && rig.attack !== 'shot' && rig.attackTime < 0 && attackClipTime(rig) >= call.at) {
+    rig.called = true;
+    rig.sound = call.sound;
+  }
 
   const idleOk = !dead && !knocked && !moving && !turning && mode === 'idle' && !(info && info.engaged);
   updateAction(rig, seconds, idleOk, Boolean(info && info.leaving));
@@ -733,7 +752,9 @@ function pose(rig, dt, info) {
   eatSnack(rig, frame, seconds);
   guideToGround(rig, frame);
   const striking = melee && rig.attackTime > TRAIL_WINDOW[0] && rig.attackTime < TRAIL_WINDOW[1];
-  return { bob: 0, trailNode: !blowgun && rig.carried === 'hand' ? rig.prop : null, swinging: striking };
+  const sound = rig.sound;
+  rig.sound = null;
+  return { bob: 0, trailNode: !blowgun && rig.carried === 'hand' ? rig.prop : null, swinging: striking, sound };
 }
 
 function snackCenterOffset(snack) {
@@ -752,7 +773,10 @@ function biteShare(rig, seconds) {
   }
   bite.at += seconds;
   const lift = smoothStep((bite.at - bite.next) / SNACK.lift);
-  if (!bite.chew && lift >= 1) bite.chew = between(SNACK.chew);
+  if (!bite.chew && lift >= 1) {
+    bite.chew = between(SNACK.chew);
+    rig.sound = 'eat';
+  }
   const drop = bite.chew ? smoothStep((bite.at - bite.next - SNACK.lift - bite.chew) / SNACK.lift) : 0;
   if (drop >= 1) {
     bite.at = 0;

@@ -58,6 +58,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `biteArc` | úhel výseče kousnutí ve stupních; hráč mimo ni uhne | 90 |
 | `regenPerSecond` | kolik životů za sekundu se pořád doplňuje (i v boji) | 0 |
 | `biteLunge` | o kolik metrů tvor na konci nápřahu vyrazí vpřed | 0 |
+| `lungeGap` | o kolik metrů dřív se výpad zastaví před hráčem (tvor se zbraní nemá lézt až k němu) | 0 |
 | `biteWindup` | jak dlouho se napřahuje, než rána padne | povinné |
 | `biteCooldown` | pauza mezi útoky | povinné |
 | `biteRecover` | jak dlouho se po ráně zotavuje | povinné |
@@ -352,7 +353,11 @@ footprint: {
 
 Data tvora mají `sounds` s klíči, které systém volá: `alert` (varování před útokem),
 `charge` (naštvání), `bite` (rána), `hit` (dostal ránu), `death` (zahynul)
-a `dig` (vylézá nebo se zahrabává). Klidové zvuky: `idle` zazní v klidu nebo při
+a `dig` (vylézá nebo se zahrabává). Nepovinné: `wake` (první výkřik, když ho hráč vzbudí;
+bez něj `alert`), `knock` (kritická rána ho srazí; hraje místo `hit`), `search` (ztratil
+hráče z očí), `giveUp` (vzdal hledání nebo honičku a jde domů). Goblinský rig navíc
+ohlásí `snore` (vleže ve spánku), `eat` (kousnutí do svačiny) a zvuk útoku podle jeho
+`call: { sound, at }` (v čase `at` animace během nápřahu; válečník tak křikne při odrazu). Klidové zvuky: `idle` zazní v klidu nebo při
 procházce jednou za náhodnou dobu z `idleCallSeconds` (bez tohoto čísla tvor v klidu
 mlčí) a `peck` ohlásí sám rig, když v `pose` vrátí `sound: 'peck'` (Koa'tiki tak klapne
 zobákem pokaždé, když při zobání ťukne do země). Tvor s víc druhy útoku nemá `bite`,
@@ -427,4 +432,4 @@ Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `T
 | převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
 | stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | chybí |
 | varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) | ano (křik, animace) |
-| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | chybí |
+| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | ano (ElevenLabs; každý goblin vlastní hlas, i spánek, jídlo a hledání) |
