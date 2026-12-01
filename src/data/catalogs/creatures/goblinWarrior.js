@@ -75,6 +75,7 @@ export const GOBLIN_WARRIOR = {
     giveUp: 'goblinWarriorGiveup',
     snore: 'goblinWarriorSnore',
     eat: 'goblinWarriorEat',
+    fall: 'goblinBodyfall',
   },
   length: goblinLength(HEIGHT, 0.54),
   walkSpeed: 1.4,

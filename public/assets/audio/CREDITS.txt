@@ -44,7 +44,7 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   ambient/jungle_day_a, jungle_day_b, jungle_night_a, jungle_night_b (smyčky, 30 s, stereo,
             bez ořezu, hlasitost srovnaná s forest_day a forest_night; originály jungle_day1–2
             a jungle_night1–2)
-  creatures/goblin/  goblin_warrior_* a goblin_huntress_* (varování, probuzení, rozběh, rána,
+  creatures/goblin/  goblin_warrior_*, goblin_huntress_* a goblin_bodyfall_1–3 (dopad těla; varování, probuzení, rozběh, rána,
             odraz při skoku, výstřel, zásah šipkou, zásah, sražení, smrt, mručení, hledání,
             vzdání, chrápání, jídlo; špička srovnaná na −1 dB, rány zkrácené tak, aby úder
             zazněl hned na začátku)

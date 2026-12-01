@@ -36,7 +36,7 @@ const FAR_GRIP = 0.22;
 const GRIP_DROP = 0.02;
 const ELBOW_POLE = { down: 0.35, out: 0.25 };
 const PUFF = { neck: 0.18, rise: 0.05, fall: 0.35 };
-const SWING = { raise: { up: 0.17, fwd: -0.02, out: 0.08 }, strike: { up: -0.1, fwd: 0.3, out: -0.02 } };
+const SWING = { raise: { up: 0.3, fwd: -0.12, out: 0.12 }, strike: { up: -0.16, fwd: 0.42, out: -0.08 }, lean: { back: 0.25, forward: 0.35 }, wrist: { back: 0.6, forward: 0.9 } };
 const SPEAR_STAB = { aim: { fwd: 1, up: -0.25 }, strike: 0.1, hand: 0.32, ground: 0.5, sink: 0.04, maxGrip: 0.92, tipPast: 0.05 };
 const STYLE_RELEASE = [0.15, 0.4];
 const SPEAR_HOLD = { carry: { fwd: 1, up: 0.35 }, thrust: { fwd: 1, up: -0.05 }, raiseFrom: 0.08, raiseSpan: 0.1, follow: 10, attackFollow: 30 };
@@ -46,6 +46,8 @@ const KNOCK_SECONDS = KNOCK_FALL_SECONDS + KNOCK.stand / KNOCK.standRate;
 const SLEEP = { sit: 1, stretch: 1.1, lie: 1.3, settle: 0.6, rise: 0.6, wakeRate: 1.6, fade: 0.3, wakeFrom: 0.2 };
 const REST_SECONDS = [2, 5];
 const SNORE = { first: 1, gap: [3, 4.5] };
+const DOZE_AFTER = 0.6;
+const LANDING = { knock: 0.93, dead: 1.12 };
 const ACTION_FADE = 0.8;
 const ATTACK_SETTLE = 0.6;
 const TRAIL_WINDOW = [-0.2, 0.12];
@@ -381,6 +383,8 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     hitAge: Infinity,
     knockTime: 0,
     knockWeight: 0,
+    flipTime: Infinity,
+    flipWeight: 0,
     sleepTime: 0,
     wakeTime: Infinity,
     wakeFrom: null,
@@ -485,9 +489,11 @@ function swingArm(rig, frame, spots, weight, t) {
   const shoulder = arm.upper.getAbsolutePosition();
   const out = outward(rig, arm);
   const { raise, strike } = swingPhase(rig, t);
+  if (spots.lean && rig.named.spine) turnNodeAround(rig.named.spine, frame.side, weight * (spots.lean.forward * strike - spots.lean.back * raise));
   const at = (spot) => frame.up.scale(spot.up).add(frame.fwd.scale(spot.fwd)).add(out.scale(spot.out)).scale(rig.height);
   const target = shoulder.add(at(spots.raise).scale(raise)).add(at(spots.strike).scale(strike));
   reachLimb(arm.upper, arm.lower, arm.hand, target, pole(rig, arm, frame), weight);
+  if (spots.wrist) turnNodeAround(arm.hand, frame.side, weight * (spots.wrist.forward * strike - spots.wrist.back * raise));
 }
 
 
@@ -616,6 +622,14 @@ function attackClipTime(rig) {
   return Math.min(attack.to, attack.strike + (t / attack.recover) * (attack.to - attack.strike));
 }
 
+function flipLayers(rig) {
+  const flip = rig.spec.flip;
+  const clip = rig.clips.flip;
+  if (!flip || !clip || rig.flipWeight < 0.001) return [];
+  const share = Math.min(1, rig.flipTime / flip.seconds);
+  return [{ clip, time: flip.from + share * (flip.to - flip.from), weight: rig.flipWeight, inPlace: true }];
+}
+
 function attackSettle(rig, attack) {
   return rig.attackTime > 0 ? 1 - smoothStep((rig.attackTime - attack.recover * (1 - ATTACK_SETTLE)) / (attack.recover * ATTACK_SETTLE)) : 1;
 }
@@ -651,6 +665,7 @@ function pose(rig, dt, info) {
     if (mode === 'recover' && rig.lastMode === 'windup' && rig.attack === 'shot') rig.puffAge = 0;
     if (mode === 'alert') rig.alertTime = 0;
     if (knocked) rig.knockTime = 0;
+    if (mode === 'flip') rig.flipTime = 0;
     if (rig.lastMode === 'sleep') {
       rig.wakeFrom = lieDown(rig, rig.sleepTime);
       rig.wakeTime = rig.wakeFrom.sit > SLEEP.wakeFrom ? 0 : Infinity;
@@ -661,15 +676,20 @@ function pose(rig, dt, info) {
   rig.attackTime += seconds;
   rig.puffAge += seconds;
   rig.alertTime += seconds;
+  const knockBefore = knockClipTime(rig.knockTime);
+  const deadBefore = rig.deadTime;
   rig.knockTime = knocked ? rig.knockTime + seconds : 0;
   rig.wakeTime += seconds;
+  rig.flipTime += seconds;
   rig.deadTime = dead ? rig.deadTime + seconds : 0;
+  const landed = knocked && knockBefore < LANDING.knock && knockClipTime(rig.knockTime) >= LANDING.knock;
+  if (landed || (dead && deadBefore < LANDING.dead && rig.deadTime >= LANDING.dead)) rig.sound = 'fall';
   if (info && info.hit && !dead && !knocked) rig.hitAge = 0;
   rig.hitAge += seconds;
 
   const travelled = moving && Number.isFinite(info && info.moved) ? Math.max(0, info.moved) : 0;
   rig.speed = approach(rig.speed, seconds > 0 ? travelled / seconds : 0, seconds, SPEED_FOLLOW);
-  const stepping = !dead && !knocked && (moving || turning);
+  const stepping = !dead && !knocked && mode !== 'flip' && (moving || turning);
   rig.loco = approach(rig.loco, stepping ? (moving ? 1 : TURN_SWING) : 0, seconds, LOCO_FOLLOW);
   rig.run = approach(rig.run, Math.min(1, Math.max(0, (rig.speed - RUN_FROM) / (RUN_TO - RUN_FROM))), seconds, RUN_FOLLOW);
   const cycle = rig.walkCycle + (rig.runCycle - rig.walkCycle) * rig.run;
@@ -685,6 +705,7 @@ function pose(rig, dt, info) {
   rig.alertWeight = approach(rig.alertWeight, mode === 'alert' ? 1 - smoothStep((rig.alertTime - spec.shout.to + spec.shout.from) / 0.5) : 0, seconds, BLEND);
   rig.lookWeight = approach(rig.lookWeight, mode === 'confused' && !moving ? 1 : 0, seconds, BLEND);
   rig.knockWeight = approach(rig.knockWeight, knocked ? 1 : 0, seconds, FAST_BLEND);
+  rig.flipWeight = approach(rig.flipWeight, mode === 'flip' ? 1 : 0, seconds, FAST_BLEND);
   rig.deadWeight = approach(rig.deadWeight, dead ? 1 : 0, seconds, FAST_BLEND);
   const asleep = mode === 'sleep';
   rig.sleepTime = asleep ? rig.sleepTime + seconds : 0;
@@ -720,6 +741,7 @@ function pose(rig, dt, info) {
     ...attackLayers(rig),
     { clip: clips.hit, time: hit.from + rig.hitAge, weight: hitWeight * (hit.amount ?? 1) * (1 - rig.aim) * (1 - HIT_DURING_ATTACK * rig.attackWeight), inPlace: true },
     ...knockLayers(rig),
+    ...flipLayers(rig),
     ...sleepLayers(rig, asleep),
     ...wakeLayers(rig),
     { clip: clips.dead, time: clips.dead ? Math.min(clips.dead.duration, rig.deadTime) : 0, weight: rig.deadWeight, inPlace: true },
@@ -754,7 +776,7 @@ function pose(rig, dt, info) {
   const striking = melee && rig.attackTime > TRAIL_WINDOW[0] && rig.attackTime < TRAIL_WINDOW[1];
   const sound = rig.sound;
   rig.sound = null;
-  return { bob: 0, trailNode: !blowgun && rig.carried === 'hand' ? rig.prop : null, swinging: striking, sound };
+  return { bob: 0, trailNode: rig.carried === 'hand' ? rig.prop : null, swinging: striking, sound };
 }
 
 function snackCenterOffset(snack) {
@@ -815,6 +837,11 @@ function muzzle(rig) {
   return { x: tip.x, y: tip.y, z: tip.z };
 }
 
+function dozing(rig) {
+  const down = rig.spec.sleepClip ? rig.spec.groundAfter : SLEEP.sit + SLEEP.stretch + SLEEP.lie;
+  return rig.sleepTime > down + DOZE_AFTER;
+}
+
 function busy(rig) {
   return Boolean(rig && rig.action && rig.action.kind !== 'rest');
 }
@@ -824,6 +851,7 @@ export function createGoblinRig(spec) {
     build: (mesh, skeleton, animationGroups, held = {}) => build(spec, mesh, skeleton, animationGroups, held),
     pose,
     busy,
+    dozing,
     muzzle,
     summary(rig) {
       if (!rig) return 'bez kostry';

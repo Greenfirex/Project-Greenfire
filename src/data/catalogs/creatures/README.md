@@ -106,6 +106,14 @@ Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhn
 válcem (poloměr těla, výška 1,75 m); o zeď nebo zem se zapíchne a chvíli trčí. Odkud vyletí, řekne rig
 funkcí `muzzle` (jinak z výšky hlavy). Zvuky: `shoot` při výstřelu, `shotHit` při zásahu.
 
+Střelec, který ustupuje, je k hráči zády, a hráč ho dožene jen těsně. Útok zblízka proto spustí,
+jakmile má hráče na dosah rány (`biteRange` + tělo hráče), ne až v `biteRange` od středu jako ostatní.
+
+Salto dozadu (`flip`, stejný objekt dostane i rig): když je hráč blíž než `range`, tvor odskočí
+o `distance` metrů, nejvýš jednou za `cooldown` sekund a jen tam, kde za ním není překážka ani hranice
+domova. Dokud má salto připravené, při přiblížení hráče neustupuje, ale stojí k němu čelem (a střílí), aby skočil rovnou dozadu bez otáčení. Animace se přehraje od `from` do `to` za `seconds`; posun dozadu běží v čase animace
+`air` (od odrazu po dopad, plynule se rozjede a dobrzdí). Mezitím ho nic nepřeruší, kromě sražení a smrti. Zvuk `flip` zazní při odrazu.
+
 ## Tiery
 
 Tier je stáří tvora. Klíč tieru se ukládá do savu, takže přejmenování zvedá verzi savu.
@@ -154,7 +162,7 @@ rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud 
 | `emergeProgress` | 0 = úplně v zemi, 1 = venku; dorazí o snímek starší |
 
 Módy, které rig musí snést: `buried`, `emerging`, `burying`, `windup`, `recover`,
-`alert`, `confused`, `chase`, `roam`, `idle`, `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; nad hlavou má „Zz“) a `dead`. Mrtvola se animuje taky —
+`alert`, `confused`, `chase`, `roam`, `idle`, `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; „Zz“ nad hlavou se ukáže, až si lehne: rig to řekne funkcí `dozing`) a `dead`. Mrtvola se animuje taky —
 `pose` dostane `mode: 'dead'` a podle toho tělo složí.
 
 Rig nikdy nehýbe s pozicí ani otočením těla; to patří systému. Rig sahá jen na kosti
@@ -356,7 +364,7 @@ Data tvora mají `sounds` s klíči, které systém volá: `alert` (varování p
 a `dig` (vylézá nebo se zahrabává). Nepovinné: `wake` (první výkřik, když ho hráč vzbudí;
 bez něj `alert`), `knock` (kritická rána ho srazí; hraje místo `hit`), `search` (ztratil
 hráče z očí), `giveUp` (vzdal hledání nebo honičku a jde domů). Goblinský rig navíc
-ohlásí `snore` (vleže ve spánku), `eat` (kousnutí do svačiny) a zvuk útoku podle jeho
+ohlásí `snore` (vleže ve spánku), `eat` (kousnutí do svačiny), `fall` (tělo dopadne na zem při smrti nebo sražení; i u mrtvého) a zvuk útoku podle jeho
 `call: { sound, at }` (v čase `at` animace během nápřahu; válečník tak křikne při odrazu). Klidové zvuky: `idle` zazní v klidu nebo při
 procházce jednou za náhodnou dobu z `idleCallSeconds` (bez tohoto čísla tvor v klidu
 mlčí) a `peck` ohlásí sám rig, když v `pose` vrátí `sound: 'peck'` (Koa'tiki tak klapne
@@ -425,8 +433,8 @@ Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `T
 | prohýbání kolen při chůzi | ano | ano | ano | ano | ano (animace) |
 | zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) |
 | zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne |
-| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník bodnutí kopím |
-| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup) |
+| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník ano (bodnutí, švih oběma rukama, skok s bodnutím do země) |
+| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup, uskakuje saltem) |
 | sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
 | otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
 | převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |

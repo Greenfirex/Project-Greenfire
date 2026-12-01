@@ -107,7 +107,7 @@ const MARK_BOB = 0.02;
 const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
 const COMBAT_COLOR = new Color3(0.92, 0.16, 0.12);
-const ATTACK_MODES = ['chase', 'windup', 'recover', 'knocked'];
+const ATTACK_MODES = ['chase', 'windup', 'recover', 'knocked', 'flip'];
 const HOSTILE_MODES = ['alert', ...ATTACK_MODES];
 const FIGHT_MODES = ['windup', 'recover'];
 const RESPAWN_CLEAR = 1.5;
@@ -628,7 +628,8 @@ export default class CreatureSystem {
   inBiteRange(creature, player) {
     if (!player) return false;
     const gap = Math.hypot(player.x - creature.x, player.z - creature.z);
-    if (gap > creature.type.biteRange) return false;
+    const reach = creature.type.ranged ? creature.type.biteRange + PLAYER_BODY : creature.type.biteRange;
+    if (gap > reach) return false;
     if (this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature))) return false;
     return this.heightGap(creature, player) <= ATTACK_HEIGHT;
   }
@@ -1288,6 +1289,12 @@ export default class CreatureSystem {
       return;
     }
 
+    if (creature.mode === 'flip') {
+      this.flipStep(creature, dt);
+      if (creature.timer <= 0) creature.mode = 'chase';
+      return;
+    }
+
     if (creature.mode === 'windup') {
       if (player && gap > 0.001 && creature.timer > BITE_AIM_LOCK) {
         creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
@@ -1407,6 +1414,7 @@ export default class CreatureSystem {
         return;
       }
       const walled = this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature)) || heightGap > ATTACK_HEIGHT;
+      if (type.flip && sameFloor && !walled && this.beginFlip(creature, player, gap, dt)) return;
       if (type.ranged && sameFloor && !walled && this.keepDistance(creature, player, gap, dt)) return;
       const standoff = walled ? 0 : type.biteRange * 0.85;
       if ((sameFloor && !walled && gap <= standoff) || gap < 0.001) return;
@@ -1595,6 +1603,45 @@ export default class CreatureSystem {
     creature.facing = facing;
     const moved = Math.hypot(creature.x - startX, creature.z - startZ);
     creature.lungeLeft = moved > 0.0001 ? Math.max(0, creature.lungeLeft - moved) : 0;
+  }
+
+  beginFlip(creature, player, gap, dt) {
+    const flip = creature.type.flip;
+    if (gap < 0.001 || gap >= creature.type.ranged.keepAway || this.now < (creature.flipReadyAt || 0)) return false;
+    const away = Math.atan2(creature.x - player.x, creature.z - player.z);
+    const x = creature.x + Math.sin(away) * flip.distance;
+    const z = creature.z + Math.cos(away) * flip.distance;
+    const leash = creature.type.leashRadius;
+    if (leash && Math.hypot(x - creature.homeX, z - creature.homeZ) > leash) return false;
+    if (!this.pathClear(creature.x, creature.z, x, z, creature.level || 0, this.footY(creature))) return false;
+    creature.facing = turnToward(creature.facing, away + Math.PI, creature.type.turnRate * dt);
+    if (gap >= flip.range) return true;
+    creature.mode = 'flip';
+    creature.timer = flip.seconds;
+    creature.flipDir = away;
+    creature.flipDone = 0;
+    creature.flipReadyAt = this.now + flip.cooldown;
+    this.playSound(creature, 'flip');
+    return true;
+  }
+
+  flipStep(creature, dt) {
+    const flip = creature.type.flip;
+    const span = flip.to - flip.from;
+    const liftAt = ((flip.air[0] - flip.from) / span) * flip.seconds;
+    const landAt = ((flip.air[1] - flip.from) / span) * flip.seconds;
+    const share = Math.min(1, Math.max(0, (flip.seconds - creature.timer - liftAt) / (landAt - liftAt)));
+    const step = flip.distance * share * share * (3 - 2 * share) - creature.flipDone;
+    if (step <= 0.0001 || dt <= 0) return;
+    const facing = creature.facing;
+    const startX = creature.x;
+    const startZ = creature.z;
+    const left = flip.distance - creature.flipDone;
+    this.walkTo(creature, startX + Math.sin(creature.flipDir) * left, startZ + Math.cos(creature.flipDir) * left, step / dt, dt);
+    creature.facing = facing;
+    creature.walking = false;
+    const moved = Math.hypot(creature.x - startX, creature.z - startZ);
+    creature.flipDone = moved > step * 0.3 ? creature.flipDone + step : flip.distance;
   }
 
   beginShot(creature, player, gap, heightGap) {
@@ -2059,7 +2106,8 @@ export default class CreatureSystem {
     creature.markTimer = Math.max(0, creature.markTimer - seconds);
     const doubt = creature.mode === 'confused';
     const alert = creature.mode === 'alert' || creature.mode === 'rally';
-    const asleep = creature.mode === 'sleep';
+    const rig = creature.type.rig;
+    const asleep = creature.mode === 'sleep' && !(rig && rig.dozing && creature.rig && !rig.dozing(creature.rig));
     const show = doubt || alert || asleep || rising || creature.markTimer > 0;
     marker.setEnabled(show);
     if (!show) return;
@@ -2096,7 +2144,7 @@ export default class CreatureSystem {
       creature.giveUpUntil = 0;
       if (creature.mode === 'knocked' || creature.leashed) return false;
       if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
-      else if (creature.mode !== 'windup') this.beginCharge(creature);
+      else if (creature.mode !== 'windup' && creature.mode !== 'flip') this.beginCharge(creature);
       return false;
     }
     return this.kill(creature, now);
@@ -2182,7 +2230,8 @@ export default class CreatureSystem {
       if (backwards) holder.rotation.x = entry.tilt;
       else holder.rotation.z = entry.tilt;
       if (creature.type.rig) {
-        creature.type.rig.pose(creature.rig, seconds, { mode: 'dead', moving: false });
+        const pose = creature.type.rig.pose(creature.rig, seconds, { mode: 'dead', moving: false });
+        if (pose && pose.sound) this.playSound(creature, pose.sound);
       }
       holder.computeWorldMatrix(true);
       const bounds = holder.getHierarchyBoundingVectors(true);

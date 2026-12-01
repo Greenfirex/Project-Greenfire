@@ -1,5 +1,6 @@
 // Goblinka lovkyně — malá goblinka z džungle s foukačkou: její animace, foukačka a čísla chování.
 // Foukačku nosí na zádech, v boji v ruce a ve spánku vedle sebe; pohyby skládá společný rig goblinů.
+// Když se k ní hráč přiblíží, uskočí saltem dozadu (FLIP: časy v animaci, dosah, délka skoku a pauza mezi salty).
 import { ASSET_DIRS } from '../assetPaths.js';
 import { GOBLIN_BASE, createGoblinRig, goblinLength } from './goblinRig.js';
 
@@ -7,6 +8,7 @@ const HEIGHT = 1.2;
 const MELEE = { windup: 0.45, recover: 0.55 };
 const AIM_SECONDS = 1.1;
 const SHOT_RECOVER = 0.8;
+const FLIP = { from: 0.2, to: 1.95, seconds: 1.2, air: [0.62, 1.42], range: 2.5, distance: 2.6, cooldown: 9 };
 
 const RIG = createGoblinRig({
   kind: 'goblin_huntress',
@@ -24,12 +26,14 @@ const RIG = createGoblinRig({
     knock: 'Knock_Down',
     dead: 'dying_backwards',
     sleep: 'Sleep_Normally',
+    flip: 'Backflip_inplace',
   },
   walkCycle: 1.44,
   runCycle: 1.55,
   shout: { from: 0.4, to: 3.2 },
   hit: { from: 0.15, seconds: 1, rise: 0.06 },
   melee: MELEE,
+  flip: FLIP,
   sleepRaise: 0.14,
   idleActions: [
     { kind: 'sit', upTo: 0.15, seconds: [14, 26] },
@@ -55,6 +59,7 @@ export const GOBLIN_HUNTRESS = {
   model: `${ASSET_DIRS.creatures}goblin_huntress/goblin_huntress.glb`,
   held: { blowgun: `${ASSET_DIRS.props}blowgun/blowgun.glb`, snack: `${ASSET_DIRS.plants}coconut.glb` },
   rig: RIG,
+  flip: FLIP,
   sounds: {
     alert: 'goblinHuntressAlert',
     wake: 'goblinHuntressWake',
@@ -70,6 +75,7 @@ export const GOBLIN_HUNTRESS = {
     giveUp: 'goblinHuntressGiveup',
     snore: 'goblinHuntressSnore',
     eat: 'goblinHuntressEat',
+    fall: 'goblinBodyfall',
   },
   length: goblinLength(HEIGHT, 0.424),
   walkSpeed: 1.5,
