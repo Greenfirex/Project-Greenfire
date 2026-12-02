@@ -517,6 +517,11 @@ Obrázek lana (`rope_meshy.jpg`, lana mostu a vraku) stejně: `bl_topview.py` vy
 `tools/_temp/rope/rope.png` (`pxPerMeter` 3000), `node tools/ropeTexture.mjs` z prostředního pruhu složí čtverec,
 který navazuje po délce i dokola (prameny pokračují po šikmině). `STRAND` je rozestup pramenů na fotce v pixelech,
 `START` místo na fotce mezi ovázanými konci. Velikost obrázku na laně ve hře je `ROPE_TEXTURE_TILE` v `assetPaths.js`.
+Kulatiny (`log_meshy`, stěny srubu, vrak, lavičky) a kmínky goblinských chýší (`pole_meshy`): `bl_topview.py`
+do `tools/_temp/logs/log.png` a `pole.png`, pak `node tools/logTexture.mjs`. Dokola skládá pruhy z náhodných míst
+po délce (vlákna běží dál), přidá obrázek nerovností (`_normal`) spočítaný z jasu. V `LOGS` je pro každý zdroj
+`span` (čistá část bez konců), `grow` (kolikrát zvětšit kresbu) a `tile` (kolik metrů kulatiny je jeden obrázek,
+má sedět s `tile` ve stavbě); `GLARE` ztlumí světlé pahýly větviček.
 
 `prepareRoof.mjs` bere rozměr střechy z katalogu staveb (`roof.length`, `roof.width`) a ztmaví došky
 (`COLOR` nahoře v souboru).

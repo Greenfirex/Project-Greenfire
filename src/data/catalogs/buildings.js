@@ -1,6 +1,6 @@
 // Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup, chýše z listí nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
-import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
+import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
 import { LOG_END_COLORS } from './furniture.js';
 
 const HUT_AGE = {
@@ -17,8 +17,8 @@ const HUT_AGE = {
 };
 
 const HUT_STICKS = {
-  texture: LOG_TEXTURE,
-  normal: LOG_NORMAL,
+  texture: POLE_TEXTURE,
+  normal: POLE_NORMAL,
   tile: 0.8,
   tint: [0.62, 0.53, 0.42],
   shadeSpread: 0.3,

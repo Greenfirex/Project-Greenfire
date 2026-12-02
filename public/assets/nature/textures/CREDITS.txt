@@ -16,6 +16,7 @@ Ground108_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Groun
 PavingStones092_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=PavingStones092), licence CC0
 planks_meshy.jpg – složeno z pěti modelů prken z Meshy AI (_sources/Meshy_AI_Weathered_Plank_*), fotka shora tools/bl_topview.py, skládání tools/plankAtlas.mjs; licence podle účtu Meshy
 rope_meshy.jpg – z modelu rovného lana z Meshy AI (_sources/Meshy_AI_Twisted_Gray_Rope_20261202_texture.glb), fotka shora tools/bl_topview.py, skládání tools/ropeTexture.mjs; licence podle účtu Meshy
+log_meshy.jpg, log_meshy_normal.jpg – z modelu zvětralé kulatiny z Meshy AI (_sources/Meshy_AI_Weathered_Timber_20261202_texture.glb); pole_meshy.jpg, pole_meshy_normal.jpg – z modelu kmínku s kůrou (_sources/Meshy_AI_Purple_Wand_20261202_texture.glb); fotka shora tools/bl_topview.py, skládání a nerovnosti tools/logTexture.mjs; licence podle účtu Meshy
 Rock023_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Rock023), licence CC0; zmenseno
 Rock023_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Rock023), licence CC0; zmenseno, zesileny relief
 pine_twig.png - Poly Haven (https://polyhaven.com/a/pine_tree_01), licence CC0; vyrez vetve s pruhlednosti
@@ -34,8 +35,6 @@ foam_fine_normal.jpg - ambientCG (https://ambientcg.com/view?id=Foam002), licenc
 foam_coarse_color.jpg - ambientCG (https://ambientcg.com/view?id=Foam003), licence CC0
 foam_coarse_opacity.jpg - ambientCG (https://ambientcg.com/view?id=Foam003), licence CC0
 bush_hibiscus.png - AI generated, upraveno: 2 vetvicky slozene do atlasu, odstranene modre pozadi, okraje prebarvene
-Wood062_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Wood062), licence CC0
-Wood062_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Wood062), licence CC0
 Moss004_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Moss004), licence CC0
 Moss004_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Moss004), licence CC0
 kapok_leaf.png - AI generated, upraveno: 3 trsy listí složené do atlasu, odstraněné purpurové pozadí, růžové okraje ztlumené
