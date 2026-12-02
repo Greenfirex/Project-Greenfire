@@ -1,0 +1,2 @@
+Kus zvětralé kulatiny (zjednodušený na čtvrtinu v Blenderu, bl_decimate.py) — zdroj: Meshy AI (_sources/Meshy_AI_Weathered_Timber_20261202_texture_dec.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

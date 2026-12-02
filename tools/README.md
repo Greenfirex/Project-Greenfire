@@ -174,6 +174,9 @@ buňkám, kde už je výsledek jiného nástroje.
   na buňce se stromem) a spadané palmové listy kolem palem v džungli. Nahradí jen klacky, houby
   a palmové listy **na půdě džungle**, jinde na ostrově je nechá. Jezera počítá jako hra
   (`fillLake`), takže jezero, které přeteče, nic neblokuje. Kolik čeho, je nahoře v souboru.
+- `scatter/wood.mjs` — kusy dřeva ke sběru (tři velikosti modelu zvětralé kulatiny) do hustě zarostlých míst:
+  buňky, kde je v okolí 5 × 5 buněk aspoň `DENSE` keřů, houštin a stromů. Ne na buňku se stromem, houštinou,
+  kamenem ani do 4 buněk kolem staveb; kusy aspoň `GAP` buněk od sebe. Nahradí jen svoje kusy na povrchu.
 
 ```
 node tools/scatter/corals.mjs --dry         # jen spočítá a vypíše, soubor nezmění

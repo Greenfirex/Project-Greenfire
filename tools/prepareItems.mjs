@@ -99,6 +99,12 @@ const ITEMS = {
     roughness: 0.85,
     credit: 'Prkno (širší)',
   },
+  wood_log: {
+    source: '_sources/Meshy_AI_Weathered_Timber_20261202_texture_dec.glb',
+    size: 1,
+    roughness: 0.85,
+    credit: 'Kus zvětralé kulatiny (zjednodušený na čtvrtinu v Blenderu, bl_decimate.py)',
+  },
 };
 const ONLY = process.argv.slice(2);
 

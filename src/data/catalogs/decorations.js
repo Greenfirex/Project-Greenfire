@@ -4,6 +4,12 @@ import { ASSET_DIRS } from './assetPaths.js';
 import { MOSS_CLUMPS } from './moss.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
+const WOOD_LOGS = {
+  wood_log_a: { scale: 0.8, wood: 2 },
+  wood_log_b: { scale: 1.05, wood: 2 },
+  wood_log_c: { scale: 1.3, wood: 3 },
+};
+const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
 const LOOSE_PLANKS = {
   loose_plank_a: { model: 'plank_a', scale: 1.1 },
   loose_plank_b: { model: 'plank_b', scale: 0.75 },
@@ -714,6 +720,35 @@ export const DECORATION_TYPES = {
     noReflection: true,
     noTint: true,
     flat: true,
+    kind: 'ground',
+  },
+  ...Object.fromEntries(Object.entries(WOOD_LOGS).map(([key, log]) => [key, {
+    displayName: 'Kus dřeva',
+    gather: { wood: log.wood },
+    byHand: true,
+    pickSound: 'pickStick',
+    loose: true,
+    flat: true,
+    model: WOOD_LOG_MODEL,
+    scale: log.scale,
+    radius: 0.5,
+    blocks: false,
+    castsShadow: true,
+    noReflection: true,
+    noTint: true,
+    kind: 'ground',
+  }])),
+  driftwood_timber: {
+    displayName: 'Naplavený trám',
+    model: WOOD_LOG_MODEL,
+    scale: 2.2,
+    radius: 1.1,
+    flat: true,
+    blocks: false,
+    castsShadow: true,
+    noReflection: true,
+    tintColor: [0.9, 0.88, 0.82],
+    tintShade: [0.9, 1],
     kind: 'ground',
   },
   driftwood_palm_a: {
