@@ -27,6 +27,7 @@ export default {
     this.meal = null;
     const food = itemFood(meal.itemKey);
     if (!food || !this.inventorySystem.remove(meal.itemKey, 1)) return;
+    if (food.sound) this.audioSystem.play(food.sound);
     this.playerStats.healOverTime(food.heal, food.perSecond);
     this.survival.feed(food.hunger, food.thirst);
     const def = ITEM_TYPES[meal.itemKey];

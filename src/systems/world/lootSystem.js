@@ -13,8 +13,11 @@ const CLOSE_SECONDS = 0.5;
 const OPEN_ANGLE = 1.9;
 const REACH_INSIDE = 0.4;
 
-function boxKey(cx, cz, level) {
-  return `${cellKey(cx, cz)}|${level}`;
+function boxKey(entry) {
+  const key = `${cellKey(entry.cx, entry.cz)}|${levelOfEntry(entry)}`;
+  const offsetX = entry.offsetX || 0;
+  const offsetZ = entry.offsetZ || 0;
+  return offsetX || offsetZ ? `${key}|${offsetX}|${offsetZ}` : key;
 }
 
 function ease(value) {
@@ -34,12 +37,11 @@ export default class LootSystem {
 
   add(entry, def, node, position) {
     if (!def || !def.loot || !node) return;
-    const level = levelOfEntry(entry);
-    const key = boxKey(entry.cx, entry.cz, level);
+    const key = boxKey(entry);
     const hinge = this.hingeFor(node, def.lid);
     const existing = this.boxes.find((box) => box.key === key);
-    const box = existing || { key, cx: entry.cx, cz: entry.cz, level, open: 0 };
-    Object.assign(box, { entry, def, hinge, x: position.x, y: position.y, z: position.z }, this.shapeOf(node, hinge));
+    const box = existing || { key, cx: entry.cx, cz: entry.cz, level: levelOfEntry(entry), open: 0 };
+    Object.assign(box, { entry, def, node, hinge, x: position.x, y: position.y, z: position.z }, this.shapeOf(node, hinge));
     this.settle(box);
     if (!existing) this.boxes.push(box);
   }
@@ -106,13 +108,29 @@ export default class LootSystem {
   }
 
   sync(entries) {
-    const live = new Set((entries || []).map((entry) => boxKey(entry.cx, entry.cz, levelOfEntry(entry))));
+    const live = new Set((entries || []).map(boxKey));
     this.boxes = this.boxes.filter((box) => live.has(box.key));
     this.nearest = null;
   }
 
-  at(cx, cz, level = 0) {
-    return this.boxes.find((box) => box.cx === cx && box.cz === cz && box.level === level) || null;
+  at(cx, cz, level = 0, point = null) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const box of this.boxes) {
+      if (box.cx !== cx || box.cz !== cz || box.level !== level) continue;
+      if (!point) return box;
+      const distance = (box.x - point.x) ** 2 + (box.z - point.z) ** 2;
+      if (distance >= bestDistance) continue;
+      best = box;
+      bestDistance = distance;
+    }
+    return best;
+  }
+
+  ofEntry(entry) {
+    if (!entry) return null;
+    const key = boxKey(entry);
+    return this.boxes.find((box) => box.key === key) || null;
   }
 
   swing(box) {

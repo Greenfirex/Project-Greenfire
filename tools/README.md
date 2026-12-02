@@ -4,6 +4,20 @@ Vývojářské nástroje mimo běh hry. Pouští se ručně z rootu projektu (No
 
 - `_temp/` — dočasné soubory, náhledy, logy a scratch skripty. Nekomituje se.
 
+## soundLevels.mjs — hlasitost zvuků
+
+Změří každý zvuk z `audioSystem.js` (nejhlasitějších 0,3 s souboru, započítá `volume` z `VOICES`)
+a vypíše ho po skupinách (seznam `GROUPS` v nástroji) se středem skupiny, rozdílem mezi variantami
+a navrženou hlasitostí. Potřebuje `_sources/ffmpeg/ffmpeg.exe`.
+
+```
+node tools/soundLevels.mjs                       # jen změří
+node tools/soundLevels.mjs --variants            # srovná varianty jednoho zvuku v souborech
+node tools/soundLevels.mjs --boost=boneRattle:3  # zesílí soubory zvuku, kterému nestačí volume 1
+```
+
+Nový zvuk patří do některé skupiny v `GROUPS`, jinak ho nástroj vypíše jako „Bez skupiny“.
+
 ## capture.cjs a capture/ — fotoateliér tvorů a postavy
 
 Vyfotí jednoho tvora v prázdné scéně s rovnou zemí (`capture/stage.html`), bez zbytku

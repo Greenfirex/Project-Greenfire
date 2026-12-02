@@ -12,6 +12,8 @@ Jeskynní ambient (cave.ogg) je z téhož balíčku, soubor "Cave" ze složky BG
 Zvuky písečného běsa (devil_dig_1 až devil_dig_3, devil_bite_1 až devil_bite_3,
 devil_hit_1 až devil_hit_2, devil_death_1, devil_growl_1) a trhání rostlin při sběru
 (grassrip_1, grassrip_2) jsou z balíčku "Darkworld Audio - Survival Effects [Free]".
+Všechny zvukové efekty jsou po převodu srovnané nástrojem tools/soundLevels.mjs: varianty
+jednoho zvuku na stejnou hlasitost (zesílení nebo zeslabení do několika dB, s omezením špiček).
 Licenční podmínky jsou v jeho "License Agreement.pdf"; v projektu leží jen použité
 soubory, samotný balíček zůstává mimo git.
 
@@ -48,7 +50,13 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             odraz při skoku, výstřel, zásah šipkou, zásah, sražení, smrt, mručení, hledání,
             vzdání, chrápání, jídlo; špička srovnaná na −1 dB, rány zkrácené tak, aby úder
             zazněl hned na začátku)
-Originální mp3 soubory jsou v _sources/elevenlabs, goblinské v _sources/Eleven Labs.
+  loot/skeleton_rattle_1 (skeletonrummaging), loot/corpse_search_1–2 (leatherrummaging 1–2),
+            gather/pickup_stick_1–3 (pickingupwood1–3), gather/pickup_stone_1–2
+            (pickingupstone1–2), food/eat_mushroom_1–2
+            (softchew 1–2), food/eat_coconut_1–2 (slurp1–2), food/eat_meat_1–2 (meatbite1–2),
+            food/eat_egg_1–2 (softbite1–2), player/drink_gulp_1–2 (gulp1–2); ticho oříznuté 40 dB pod špičkou, špička srovnaná
+            na −1 dB, mono
+Originální mp3 soubory jsou v _sources/elevenlabs, goblinské a novější v _sources/Eleven Labs.
 
 Smyčky vody (ambient/river.ogg a ambient/waterfall.ogg) jsou z balíčku Free Fantasy
 SFX Pack od TomMusic, soubory "River Stream Loop" a "Waterfall Loop" ze složky

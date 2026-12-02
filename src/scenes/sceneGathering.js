@@ -1,12 +1,12 @@
 // Část herní scény: sběr, kácení a těžba — načasování úderu, výnos a obnova sebraných věcí.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { PICKUP_SOUND } from '../systems/gathering/gatherSystem.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 
 const IMPACT_DELAY = 0.28;
 const LOOT_LEAVE_MARGIN = 1.2;
 const LOOT_LEAVE_DISTANCE = PLAYER_BASE.handReach.distance + LOOT_LEAVE_MARGIN;
 const LOOT_STAND_GAP = 0.4;
+const CORPSE_SOUND = 'corpseSearch';
 
 export default {
   updateGathering(dt) {
@@ -55,7 +55,7 @@ export default {
     this.beginLootPickup(middle.x, middle.z, () => {
       this.lootSystem.swing(box);
       this.showLoot({ kind: 'box', ref: box, x: box.x, z: box.z, title: box.def.displayName });
-    }, this.lootSystem.reachPoint(box), 'chestOpen');
+    }, this.lootSystem.reachPoint(box), this.boxSound(box, 'open'));
     return true;
   },
 
@@ -71,8 +71,13 @@ export default {
     this.lootWindow.show(source.title, this.lootContents(source));
   },
 
+  boxSound(box, moment) {
+    const sounds = box && box.def ? box.def.lootSounds : null;
+    return sounds ? sounds[moment] || null : null;
+  },
+
   lootSound(source) {
-    return source.kind === 'box' ? 'rummage' : PICKUP_SOUND;
+    return source.kind === 'box' ? this.boxSound(source.ref, 'take') : CORPSE_SOUND;
   },
 
   takeLoot(itemKey) {
@@ -122,7 +127,8 @@ export default {
     const source = this.lootSource;
     this.lootSource = null;
     if (source && source.kind === 'box') {
-      if (!this.lootSystem.isEmpty(source.ref)) this.audioSystem.play('chestClose');
+      const close = this.boxSound(source.ref, 'close');
+      if (close && !this.lootSystem.isEmpty(source.ref)) this.audioSystem.play(close);
       this.lootSystem.shut(source.ref);
     }
     if (this.lootWindow.open) this.lootWindow.close();
@@ -136,7 +142,7 @@ export default {
     if (away || this.dying || this.editor.active || !this.lootContents(source).length) this.closeLoot();
   },
 
-  beginLootPickup(x, z, onImpact, reach = null, sound = PICKUP_SOUND) {
+  beginLootPickup(x, z, onImpact, reach, sound) {
     if (this.lootPickup) this.finishLootPickup();
     this.sheathWeapon('instant');
     this.playerSystem.faceTo(x, z);
@@ -160,8 +166,8 @@ export default {
 
   syncLootHighlights() {
     for (const box of this.lootSystem.boxes) {
-      if (!this.lootSystem.isEmpty(box)) continue;
-      this.decoHighlight.removeKey(this.decoHighlight.keyOf(box.cx, box.cz, box.level));
+      if (!this.lootSystem.isEmpty(box) || !box.node || !box.node.parent) continue;
+      this.decoHighlight.remove(box.cx, box.cz, box.node.parent);
     }
   },
 

@@ -213,8 +213,8 @@ export default class GameScene {
     this.decoHighlight.levelOf = () => this.gatherSystem.levelOf();
     this.decoHighlight.playerAt = () => (this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
     this.decoHighlight.covered = (entry) => this.coveredByFloor(entry);
-    this.decoHighlight.isEmptied = (cx, cz, level) => {
-      const box = this.lootSystem.at(cx, cz, level);
+    this.decoHighlight.isEmptied = (entry) => {
+      const box = this.lootSystem.ofEntry(entry);
       return Boolean(box) && this.lootSystem.isEmpty(box);
     };
     this.pickupSparkles = new PickupSparkleSystem(scene);
@@ -949,7 +949,7 @@ export default class GameScene {
     this.interaction.register('loot', {
       priority: 45,
       pick: ({ cell }) => {
-        const box = cell ? this.lootSystem.at(cell.cx, cell.cz, this.playerSystem.level) : null;
+        const box = cell ? this.lootSystem.at(cell.cx, cell.cz, this.playerSystem.level, cell.point) : null;
         if (!box || this.lootSystem.isEmpty(box)) return null;
         if (this.lootSource && this.lootSource.ref === box) return null;
         return {

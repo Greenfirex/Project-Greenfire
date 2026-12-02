@@ -144,9 +144,9 @@ export default class DecoHighlightSystem {
   nearPlayer(record, player, floor) {
     if (!player || !record.takeable || record.floor !== floor) return false;
     if (record.node.isDisposed() || !record.node.isEnabled()) return false;
-    if (this.isEmptied && this.isEmptied(record.cx, record.cz, record.floor)) return false;
     const spot = this.cueOf(record);
-    return Math.hypot(spot.x - player.x, spot.z - player.z) <= PICKUP_REACH && !this.isCovered(record);
+    if (Math.hypot(spot.x - player.x, spot.z - player.z) > PICKUP_REACH || this.isCovered(record)) return false;
+    return !(this.isEmptied && this.isEmptied(record.entry));
   }
 
   update(dt) {

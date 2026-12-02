@@ -87,6 +87,10 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
 - Chůze a patra: `systems/core/navigationSystem.js`. Hledání cesty tvorů: `utils/gridPath.js`.
 - Voda: `systems/water/` (`waterSystem`, `waterBodies`, `waterFalls`, shadery), vlny `utils/waterWaves.js`.
 - Světlo a zvuk: `systems/atmosphere/` (`skySystem`, `lightingSystem`, `fireLightSystem`, `audioSystem`).
+  Varianty jednoho zvuku jsou srovnané v souborech, skupiny podobných zvuků (sběr, boj, hlasy tvorů…)
+  přes `volume` ve `VOICES`. Nový zvuk změřit `node tools/soundLevels.mjs` a srovnat se skupinou;
+  špička sama nestačí, rozhoduje nejhlasitější úsek. Pád stromu, smrt postavy, upozornění a vrzání
+  prken jsou záměrně nad svou skupinou.
 - Editor: `src/editor/`, rozpis v `src/editor/README.md`. Štětce: `data/catalogs/brushes.js`.
 - Mapa: `src/data/maps/glade/map.json`.
 
@@ -291,6 +295,8 @@ Levé tlačítko rozhoduje podle toho, co je **pod kurzorem** — žádné „ve
 `interactionSystem.js` podle priority operací (registrace v `GameScene.registerInteractions`):
 tvor 100, mrtvola 90, těžená věc 50, truhla/kostlivec 45, táborák 40, dveře a stanice.
 Operace dodá `pick(context)` a `act(target)`; nápověda i klik používají stejné rozhodnutí.
+Na jedné buňce může stát víc věcí (přesné umístění): výběr i obrys berou tu nejbližší k bodu pod
+kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen podle buňky.
 
 - Dosah rukou `handReach` v katalogu postavy (2,6 m, ±1 m výšky), přes útes se nic nedělá.
 - Bez nástroje jde sbírat jen `byHand`. Nástroj na sběr: tasená zbraň, jinak věc z lišty.

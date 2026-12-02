@@ -448,7 +448,7 @@ export default {
       if (this.lootSource && this.lootSource.ref === corpse) return;
       this.beginLootPickup(corpse.x, corpse.z, () => {
         this.showLoot({ kind: 'corpse', ref: corpse, x: corpse.x, z: corpse.z, title });
-      }, reach);
+      }, reach, this.lootSound({ kind: 'corpse' }));
     });
     return true;
   },

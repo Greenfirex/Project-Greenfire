@@ -112,6 +112,7 @@ export default {
   sipWater() {
     if (!this.drink) return;
     this.drink.sipped = true;
+    this.audioSystem.play('drinkGulp');
     this.survival.feed(0, PLAYER_BASE.drink.thirst);
   },
 
