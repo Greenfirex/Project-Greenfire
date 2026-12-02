@@ -18,8 +18,10 @@ export const ASSET_DIRS = {
   mapArt: 'assets/ui/map/',
 };
 
-export const PLANKS_TEXTURE = `${ASSET_DIRS.textures}Planks004_1K-JPG_Color.jpg`;
+export const PLANKS_TEXTURE = `${ASSET_DIRS.textures}planks_meshy.jpg`;
 export const PLANKS_TEXTURE_PLANKS = 12;
+export const ROPE_TEXTURE = `${ASSET_DIRS.textures}rope_meshy.jpg`;
+export const ROPE_TEXTURE_TILE = 0.13;
 export const LOG_TEXTURE = `${ASSET_DIRS.textures}Wood062_1K-JPG_Color.jpg`;
 export const LOG_NORMAL = `${ASSET_DIRS.textures}Wood062_1K-JPG_NormalGL.jpg`;
 export const CLIFF_TEXTURE = `${ASSET_DIRS.textures}Rock050_1K-JPG_Color.jpg`;

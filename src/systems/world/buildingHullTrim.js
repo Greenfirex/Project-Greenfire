@@ -1,6 +1,6 @@
 // Část staveb: ozdoby lodního vraku — střílny s víky v bocích, okna zádě s rámy a příčkami, balkon na zádi se zábradlím a stříškou, náklad za sítí v přídi
 // podpalubí, sklad dělových koulí pod dělovou palubou (část vysypaná zlomem do moře), lucerna a kormidlo
-// na zadní nástavbě (kajuta pod ní je v buildingHullCabin.js) a trosky na pláži (spadlý stěžeň, zkřížená ráhna s plachtou a lany, rozházená prkna,
+// na zadní nástavbě (kajuta pod ní je v buildingHullCabin.js) a trosky na pláži (spadlý stěžeň, zkřížená ráhna s plachtou a lany,
 // děla v písku). Patří k BuildingSystem (sdílí jeho this), tvar trupu je v buildingHull.js.
 import { createBuffer, pushBox, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
 import { between } from './buildingHull.js';
@@ -275,31 +275,6 @@ export default {
       const x = this.hullA(hull, rope.at);
       const z = rope.side * (hull.beam + rope.out);
       if (from) this.hullRope(plan, hull, from, [x, plan.groundAt(x, z) + 0.03, z], rope.sag);
-    }
-    const level = Number.isFinite(plan.seaLevel) ? plan.seaLevel - plan.top : -Infinity;
-    const planks = beach.planks;
-    for (let i = 0; i < planks.count; i++) {
-      const x = between(rng, planks.along);
-      const side = rng() < planks.near ? 1 : -1;
-      const z = side * (hull.beam + between(rng, planks.out));
-      const ground = plan.groundAt(x, z);
-      if (ground < level - planks.wet) continue;
-      const length = between(rng, planks.length);
-      const slot = Math.floor(rng() * hull.planks.texturePlanks);
-      const shift = rng();
-      const uvMap = (u, v, spanU, spanV) => {
-        const along = spanU >= spanV ? u : v;
-        const across = spanU >= spanV ? v / spanV : u / spanU;
-        return [(slot + 0.08 + 0.84 * across) / hull.planks.texturePlanks, along / hull.planks.tile + shift];
-      };
-      pushBox(plan.planks, {
-        center: [x, ground + planks.thickness * 0.3, z],
-        size: [length, planks.thickness, planks.width],
-        yaw: rng() * Math.PI,
-        tiltX: (rng() - 0.5) * 0.15,
-        tiltZ: (rng() - 0.5) * 0.15,
-        uvMap,
-      }, this.hullPaint(plan, hull.planks.tint, hull.planks.shadeSpread, beach.moss), hull.planks.tile);
     }
     const fallen = hull.fallenMast;
     const side = fallen.side;

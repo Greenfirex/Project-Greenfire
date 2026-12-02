@@ -1,0 +1,3 @@
+Prkno (užší) — zdroj: Meshy AI (_sources/Meshy_AI_Weathered_Plank_on_Purple_20261202_texture (1).glb), upraveno pro tento projekt.
+Prkno (širší) — zdroj: Meshy AI (_sources/Meshy_AI_Weathered_Plank_on_Purple_20261202_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

@@ -14,7 +14,8 @@ Ground076_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Groun
 Ground108_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Ground108), licence CC0
 Ground108_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Ground108), licence CC0
 PavingStones092_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=PavingStones092), licence CC0
-Planks004_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Planks004), licence CC0
+planks_meshy.jpg – složeno z pěti modelů prken z Meshy AI (_sources/Meshy_AI_Weathered_Plank_*), fotka shora tools/bl_topview.py, skládání tools/plankAtlas.mjs; licence podle účtu Meshy
+rope_meshy.jpg – z modelu rovného lana z Meshy AI (_sources/Meshy_AI_Twisted_Gray_Rope_20261202_texture.glb), fotka shora tools/bl_topview.py, skládání tools/ropeTexture.mjs; licence podle účtu Meshy
 Rock023_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Rock023), licence CC0; zmenseno
 Rock023_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Rock023), licence CC0; zmenseno, zesileny relief
 pine_twig.png - Poly Haven (https://polyhaven.com/a/pine_tree_01), licence CC0; vyrez vetve s pruhlednosti

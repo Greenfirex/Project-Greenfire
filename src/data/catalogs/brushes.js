@@ -270,7 +270,7 @@ export const BRUSHES = {
   },
   planks: {
     label: 'Prkna',
-    note: 'Rozhodí prkna, která odpadla z rozpadlých staveb; jdou sebrat rukou jako dřevo. Náhoda střídá čtyři tvary.',
+    note: 'Rozhodí prkna, která odpadla z rozpadlých staveb nebo je vyplavilo moře; jdou sebrat rukou. Náhoda střídá dva tvary ve čtyřech velikostech a k tomu natočení.',
     shape: 'blob',
     pool: ['loose_plank_a', 'loose_plank_b', 'loose_plank_c', 'loose_plank_d'],
     options: [RANDOM_OPTION],

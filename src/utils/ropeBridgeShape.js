@@ -2,7 +2,7 @@
 // Most se uprostřed prohýbá a je zchátralý (chybějící a ulomená prkna, utržená lanka); chodí se po horní straně prken.
 import { createBuffer, pushBox, pushCylinder } from './buildingGeometry.js';
 import { createRng } from './rng.js';
-import { PLANKS_TEXTURE_PLANKS } from '../data/catalogs/assetPaths.js';
+import { PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE_TILE } from '../data/catalogs/assetPaths.js';
 
 export const ROPE_BRIDGE = {
   sagShare: 0.06,
@@ -26,7 +26,7 @@ export const ROPE_BRIDGE = {
   hangerRadius: 0.01,
   woodTint: [0.86, 0.6, 0.38],
   postTint: [0.62, 0.43, 0.29],
-  ropeTint: [0.55, 0.44, 0.3],
+  ropeTint: [0.7, 0.56, 0.38],
   shadeSpread: 0.4,
   missing: 0.14,
   broken: 0.22,
@@ -127,7 +127,7 @@ export function buildRopeBridge(plan, seed) {
     for (let k = 0; k < segments; k += 1) {
       const a = postU[0] + (span * k) / segments;
       const b = postU[0] + (span * (k + 1)) / segments;
-      pushCylinder(rope, { x: 0, y: 0, z: 0 }, at(a, heightAt(a), v), at(b, heightAt(b), v), radius, ropePaint, { sides: 5, caps: false });
+      pushCylinder(rope, { x: 0, y: 0, z: 0 }, at(a, heightAt(a), v), at(b, heightAt(b), v), radius, ropePaint, { sides: 5, caps: false, tile: ROPE_TEXTURE_TILE });
     }
   };
   for (const side of sides) {
@@ -141,10 +141,10 @@ export function buildRopeBridge(plan, seed) {
       if (rng() < R.hangerLost) {
         const fray = R.frayLength[0] + rng() * (R.frayLength[1] - R.frayLength[0]);
         const sway = (rng() - 0.5) * 0.08;
-        pushCylinder(rope, { x: 0, y: 0, z: 0 }, high, at(u + sway, railAt(u) - fray, plan.vc + side * (R.railSide + 0.02)), R.hangerRadius, ropePaint, { sides: 4, caps: false });
+        pushCylinder(rope, { x: 0, y: 0, z: 0 }, high, at(u + sway, railAt(u) - fray, plan.vc + side * (R.railSide + 0.02)), R.hangerRadius, ropePaint, { sides: 4, caps: false, tile: ROPE_TEXTURE_TILE });
         continue;
       }
-      pushCylinder(rope, { x: 0, y: 0, z: 0 }, low, high, R.hangerRadius, ropePaint, { sides: 4, caps: false });
+      pushCylinder(rope, { x: 0, y: 0, z: 0 }, low, high, R.hangerRadius, ropePaint, { sides: 4, caps: false, tile: ROPE_TEXTURE_TILE });
     }
   }
   return { wood, rope };

@@ -252,7 +252,7 @@ export default class BuildingSystem {
   }
 
   usePart(plan, key) {
-    if (!plan.buffers[key]) plan.buffers[key] = { logs: createBuffer(), ends: createBuffer(), planks: createBuffer(), painted: createBuffer(), stones: createBuffer() };
+    if (!plan.buffers[key]) plan.buffers[key] = { logs: createBuffer(), ends: createBuffer(), planks: createBuffer(), painted: createBuffer(), stones: createBuffer(), ropes: createBuffer() };
     Object.assign(plan, plan.buffers[key]);
     plan.part = key;
   }
@@ -487,6 +487,8 @@ export default class BuildingSystem {
     const stone = def.base || def.ruins;
     const stoneMat = stone ? this.texturedMaterial(`buildingStoneMat_${entry.key}`, stone.texture, stone.normal) : null;
     const paintMat = this.paintMaterial(`buildingPaintMat_${entry.key}`);
+    const rope = def.hull && def.hull.rope;
+    const ropeMat = rope ? this.texturedMaterial(`buildingRopeMat_${entry.key}`, rope.texture, null) : null;
     for (const [key, buffers] of Object.entries(plan.buffers)) {
       const suffix = key.replace('|', '_');
       this.addMesh(plan, `planks_${suffix}`, buffers.planks, plankMat, key, true);
@@ -494,6 +496,7 @@ export default class BuildingSystem {
       this.addMesh(plan, `logEnds_${suffix}`, buffers.ends, endMat, key);
       this.addMesh(plan, `stones_${suffix}`, buffers.stones, stoneMat, key);
       this.addMesh(plan, `painted_${suffix}`, buffers.painted, paintMat, key);
+      this.addMesh(plan, `ropes_${suffix}`, buffers.ropes, ropeMat, key);
     }
     for (const sheet of plan.sheets) this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
     this.finishDoors(plan, { planks: plankMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });

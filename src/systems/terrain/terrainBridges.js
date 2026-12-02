@@ -3,6 +3,7 @@
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE, worldToCellCoords } from '../../utils/gridMath.js';
 import { buildBridge, deckHeightAt, bridgeSpan, bridgeCellOf, sampleBank, BRIDGE_BURIAL, BRIDGE_RISE } from '../../utils/bridgeShape.js';
@@ -10,6 +11,7 @@ import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/r
 import { plankMaterial } from '../../utils/plankFactory.js';
 import { meshFromBuffer } from '../../utils/buildingGeometry.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
+import { ROPE_TEXTURE } from '../../data/catalogs/assetPaths.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, WALL_TILE, SURFACE_VERTEX_TINT, pointId } from './terrainSettings.js';
 
@@ -159,6 +161,7 @@ export default {
   ropeMaterial() {
     if (this.ropeBridgeMat) return this.ropeBridgeMat;
     const material = new StandardMaterial('ropeBridgeRopeMat', this.s);
+    material.diffuseTexture = new Texture(ROPE_TEXTURE, this.s);
     material.specularColor = new Color3(0.02, 0.02, 0.02);
     this.ropeBridgeMat = material;
     return material;

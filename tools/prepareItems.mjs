@@ -1,6 +1,6 @@
 // Připraví předměty z Meshy pro hru: natočí je, zmenší na skutečnou velikost v metrech, postaví na zem
 // se středem v nule a zmenší texturu na 1024 px WebP. Nástroje do ruky (hold) staví vestoje jako ostatní
-// zbraně: rukojeť dole na ose, délka 1.
+// zbraně: rukojeť dole na ose, délka 1. Jména předmětů za příkazem připraví jen ty, bez nich všechny.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -67,7 +67,40 @@ const ITEMS = {
     roughness: 0.75,
     credit: 'Goblinská foukačka',
   },
+  coconut_bowl: {
+    source: '_sources/Meshy_AI_Broken_Coconut_Bowl_20261202_texture.glb',
+    size: 0.14,
+    roughness: 0.85,
+    credit: 'Kokosová miska',
+  },
+  herb_paste: {
+    source: '_sources/Meshy_AI_Emerald_Shell_Risotto_20261202_texture.glb',
+    size: 0.11,
+    roughness: 0.6,
+    credit: 'Bylinková pasta v mušli',
+  },
+  herb_mash: {
+    source: '_sources/Meshy_AI_Coconut_Swamp_Bowl_20261202_texture.glb',
+    size: 0.14,
+    roughness: 0.7,
+    credit: 'Léčivá kaše v kokosové misce',
+  },
+  plank_a: {
+    source: '_sources/Meshy_AI_Weathered_Plank_on_Purple_20261202_texture (1).glb',
+    folder: 'plank',
+    size: 1,
+    roughness: 0.85,
+    credit: 'Prkno (užší)',
+  },
+  plank_b: {
+    source: '_sources/Meshy_AI_Weathered_Plank_on_Purple_20261202_texture.glb',
+    folder: 'plank',
+    size: 1,
+    roughness: 0.85,
+    credit: 'Prkno (širší)',
+  },
 };
+const ONLY = process.argv.slice(2);
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const sceneOf = (root) => root.getDefaultScene() || root.listScenes()[0];
@@ -90,8 +123,8 @@ function handleAxis(root, below) {
   return count ? [x / count, z / count] : [0, 0];
 }
 
-for (const [name, item] of Object.entries(ITEMS)) {
-  const targetDir = path.join('public/assets/props', name);
+for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length || ONLY.includes(key))) {
+  const targetDir = path.join('public/assets/props', item.folder || name);
   fs.mkdirSync(targetDir, { recursive: true });
   const doc = await io.read(item.source);
   const root = doc.getRoot();
@@ -117,9 +150,11 @@ for (const [name, item] of Object.entries(ITEMS)) {
   const check = getBounds(sceneOf((await io.read(target)).getRoot()));
   const size = check.max.map((value, index) => (value - check.min[index]).toFixed(3)).join(' × ');
   console.log(`hotovo: ${target} | ${size} | ${(fs.statSync(target).size / 1024).toFixed(0)} kB`);
-  fs.writeFileSync(
-    path.join(targetDir, 'CREDITS.txt'),
-    `${item.credit} — zdroj: Meshy AI (${item.source}), upraveno pro tento projekt.\n`
-      + 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.\n',
-  );
+  const credits = path.join(targetDir, 'CREDITS.txt');
+  const licence = 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.';
+  const others = item.folder && fs.existsSync(credits)
+    ? fs.readFileSync(credits, 'utf8').split('\n').filter((line) => line && line !== licence && !line.startsWith(`${item.credit} —`))
+    : [];
+  const line = `${item.credit} — zdroj: Meshy AI (${item.source}), upraveno pro tento projekt.`;
+  fs.writeFileSync(credits, `${[...others, line, licence].join('\n')}\n`);
 }

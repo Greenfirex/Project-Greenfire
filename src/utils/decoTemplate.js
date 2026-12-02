@@ -10,7 +10,6 @@ import { flowerTemplate } from './flowerFactory.js';
 import { bushTemplate } from './bushFactory.js';
 import { campfireTemplate } from './campfireFactory.js';
 import { mossTemplate } from './mossFactory.js';
-import { plankTemplate } from './plankFactory.js';
 import { furnitureTemplate } from './furnitureFactory.js';
 import { resolveModel } from './assetLoader.js';
 import { getTreeRecipe } from '../data/catalogs/trees.js';
@@ -120,7 +119,6 @@ function proceduralTemplate(scene, def) {
   if (def.flower) return flowerTemplate(scene, def.flower);
   if (def.bush) return bushTemplate(scene, def.bush);
   if (def.moss) return mossTemplate(scene, def.moss);
-  if (def.plank) return plankTemplate(scene, def.plank);
   if (def.furniture) return furnitureTemplate(scene, def.furniture);
   return null;
 }

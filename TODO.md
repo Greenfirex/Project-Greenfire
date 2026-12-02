@@ -130,11 +130,11 @@ Rozhodnuto: kouzlo je ohnivý šíp z částic (zraní, může zapálit); tlupa 
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
 - [ ] Ostrý kámen a kamenná sekera: vyzkoušet ve hře recepty, kácení tasenou sekerou a doladit úchop sekery v ruce i na boku (`grip`, `sheath` u `stone_axe`). Ostré i obyčejné kameny na mapě rozhazuje `tools/scatter/stones.mjs`.
 - [ ] Kameny ke sběru: projít ve hře velikost obyčejného kamene (`loose_stone`, zmenšený `rock_small`), hromádku kamínků za 5 kusů a kolik jich na mapě leží.
-- [ ] Další polotovary po jednom (plán: násada, prkénko, miska z kokosu, bylinková pasta), pak recepty z nich a záložky v okně Výroby.
+- [ ] Léky (hotové jako pokus): kokosová miska, bylinková pasta (20 zdraví) a léčivá kaše od táboráku (45). Vyzkoušet recepty a doladit úchop v dlani (`hold` u `herb_paste` a `herb_mash`); obě zatím hrají zvuk jedení vejce.
+- [ ] Prkna: na zemi jsou modely z Meshy (dva tvary, čtyři velikosti), sbírají se jako předmět Prkno; šest jich leží u vraku. Projít ve hře velikosti. Nový obrázek prken z pěti modelů (`planks_meshy.jpg`) projít na srubu, vraku, mostě, nábytku a dřevěné cestě; jas a rozptyl se ladí v `tools/plankAtlas.mjs`. Lana mostu a vraku mají obrázek z rovného lana (`rope_meshy.jpg`): projít barvu (`ropeTint` mostu, `rope.color` vraku) a hustotu pramenů (`ROPE_TEXTURE_TILE`). Další kroky: skutečné zjednodušené modely na prkna mostu a schody srubu, drobnosti z prken kolem srubu. Dál: model dřeva (dělá uživatel), přestavba okna Výroby s potřebným nástrojem (co se spotřebuje a co ne), pak recepty dřevo → 3 klacky a u ponku dřevo → 2 prkna se sekerou, nakonec oprava lanového mostu (−55…−51, 3) prkny a lany.
 - [ ] Modely z Meshy (obrázek v Gemini na purpurovém pozadí → Image to 3D; trojúhelníky, ~2 000, textura 1024, GLB do `_sources/`; do hry přes `tools/prepareItems.mjs`, ikona z modelu přes `tools/bl_icon.py`). Prompty jsou v konverzaci z 26. 11. 2026.
   - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
   - Na vyhazování z inventáře: kabát, kalhoty a boty (u oblečení přiložit ikonu jako předlohu barev). Kámen na zemi = dekorace `loose_stone`.
-  - Polotovary: násada, prkénko, miska z kokosu, bylinková pasta v mušli.
   - Výbava (až na ni dojde): nůž, štít z krunýře, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
 - [ ] Vyzkoušet ve hře okno Vaření (klik na hořící táborák) a doladit léčení: maso 20 zdraví po 2 za sekundu, vejce 12 po 1,5.
 

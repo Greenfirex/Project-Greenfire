@@ -377,8 +377,8 @@ export default {
     const paint = this.hullPaint(plan, hull.rope.color, hull.rope.shadeSpread);
     const mid = lerp(from, to, 0.5);
     mid[1] -= sag;
-    pushCylinder(plan.painted, ORIGIN, from, mid, radius, paint, { sides: 5, caps: false });
-    pushCylinder(plan.painted, ORIGIN, mid, to, radius, paint, { sides: 5, caps: false });
+    pushCylinder(plan.ropes, ORIGIN, from, mid, radius, paint, { sides: 5, caps: false, tile: hull.rope.tile });
+    pushCylinder(plan.ropes, ORIGIN, mid, to, radius, paint, { sides: 5, caps: false, tile: hull.rope.tile });
   },
 
   hullShrouds(plan, hull, mast, topH) {
@@ -409,7 +409,7 @@ export default {
         const length = Math.hypot(p.high[0] - p.low[0], p.high[1] - p.low[1], p.high[2] - p.low[2]);
         for (let t = cfg.ratline / length; t < 0.85; t += cfg.ratline / length) {
           if (rng() < cfg.ratlineMissing) continue;
-          pushCylinder(plan.painted, ORIGIN, lerp(p.low, p.high, t), lerp(q.low, q.high, t), hull.rope.radius * 0.6, this.hullPaint(plan, hull.rope.color, hull.rope.shadeSpread), { sides: 4, caps: false });
+          pushCylinder(plan.ropes, ORIGIN, lerp(p.low, p.high, t), lerp(q.low, q.high, t), hull.rope.radius * 0.6, this.hullPaint(plan, hull.rope.color, hull.rope.shadeSpread), { sides: 4, caps: false, tile: hull.rope.tile });
         }
       }
     }

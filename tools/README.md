@@ -493,11 +493,13 @@ node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/prop
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
 node tools/prepareFlowers.mjs   # kvetoucí rostliny (heliconia, bromeliad, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře
 node tools/prepareTrees.mjs     # stromy džungle (fig, palm_cluster, thicket_a, thicket_b) do public/assets/nature/plants: bez ulétlých kousíčků větviček, zjednodušené, jen textura barvy
-node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera) do public/assets/props/<předmět>
+node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera, misky, prkna…) do public/assets/props/<předmět>
+node tools/prepareItems.mjs plank_a plank_b   # jen vyjmenované předměty
 ```
 
 `prepareItems.mjs` má nahoře seznam předmětů: zdroj, velikost v metrech (delší vodorovný rozměr)
 a `turn` (`side` položí model na bok, `flat` naplocho). Model postaví na zem se středem v nule.
+`folder` dá víc předmětů do jedné složky (oba tvary prkna do `props/plank/`), CREDITS v ní pak drží řádek za každý.
 S `hold` ho postaví vestoje jako zbraně do ruky: rukojeť dole na ose, délka 1.
 Provázek a lano berou ze `_sources/` kopie `…_opraveno.glb` s ručně dobarvenou texturou.
 
@@ -505,6 +507,16 @@ Ikona předmětu z hotového modelu: `bl_icon.py` vyrenderuje šikmý pohled na 
 pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 `blender --background --factory-startup --python tools/bl_icon.py -- '{"src": ..., "out": ..., "size": 512}'`
 (volitelně `yaw` a `pitch` ve stupních).
+
+Obrázek prken (`public/assets/nature/textures/planks_meshy.jpg`, podlahy, paluby, most, nábytek, dřevěné cesty)
+se skládá z modelů prken z Meshy: `bl_topview.py` vyfotí každý model přesně shora jen s barvou do
+`tools/_temp/planks/p1–p5.png` (`'{"src": ..., "out": ..., "pxPerMeter": 2500}'`), pak `node tools/plankAtlas.mjs`
+z nich složí 12 prken vedle sebe, navazujících nahoře i dole. Které prkno je odkud, je v `COLUMNS`; `TONE`,
+`KEEP_TONE` a `MAX_SPREAD` drží prkna v jednom tónu, aby nevznikla šachovnice.
+Obrázek lana (`rope_meshy.jpg`, lana mostu a vraku) stejně: `bl_topview.py` vyfotí rovné lano do
+`tools/_temp/rope/rope.png` (`pxPerMeter` 3000), `node tools/ropeTexture.mjs` z prostředního pruhu složí čtverec,
+který navazuje po délce i dokola (prameny pokračují po šikmině). `STRAND` je rozestup pramenů na fotce v pixelech,
+`START` místo na fotce mezi ovázanými konci. Velikost obrázku na laně ve hře je `ROPE_TEXTURE_TILE` v `assetPaths.js`.
 
 `prepareRoof.mjs` bere rozměr střechy z katalogu staveb (`roof.length`, `roof.width`) a ztmaví došky
 (`COLOR` nahoře v souboru).

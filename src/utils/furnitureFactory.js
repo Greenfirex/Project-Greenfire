@@ -217,12 +217,6 @@ function buildAnchor(out, style, place) {
   pushPlacedBox(out.painted, place, [0, 0.1, 0], [r * 3, r * 3, r * 3], iron);
 }
 
-function buildRope(out, style, place) {
-  const rope = flatPaint(style.rope);
-  style.loops.forEach(([radius, height]) => pushHoop(out.painted, place, [0, height, 0], radius, style.thick, 'xz', rope, 16));
-  pushCylinder(out.painted, place, [style.loops[0][0], style.thick, 0], [style.loops[0][0] + 0.35, style.thick, 0.25], style.thick, rope, { caps: false, sides: 6 });
-}
-
 function buildBoat(out, style, place) {
   const [length, , beam] = style.size;
   const base = style.trestle;
@@ -353,7 +347,6 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'barrel') buildBarrel(out, style, piece);
   else if (piece.kind === 'crate') for (const crate of piece.crates) buildCrate(out, style, crate);
   else if (piece.kind === 'anchor') buildAnchor(out, style, place);
-  else if (piece.kind === 'rope') buildRope(out, style, place);
   else if (piece.kind === 'boat') buildBoat(out, style, place);
   else if (piece.kind === 'bench') buildBench(out, style, place);
 }

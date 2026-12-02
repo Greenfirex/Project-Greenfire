@@ -1,7 +1,7 @@
 // Katalog nábytku (stůl, židle, truhla, sudy, bedny, kotva, lano, loďka, lavička), drobností na něj a pracovních míst
 // (ponk, pochodeň v zemi). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní
-// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory.
-import { PLANKS_TEXTURE_PLANKS } from './assetPaths.js';
+// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, stočené lano je model z Meshy (`model`, `scale`).
+import { ASSET_DIRS, PLANKS_TEXTURE_PLANKS } from './assetPaths.js';
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
 
@@ -29,7 +29,6 @@ export const FURNITURE_STYLES = {
   },
   crate: { size: 0.6, thickness: 0.03, tile: 1.2, tint: [0.82, 0.7, 0.55], shadeSpread: 0.25 },
   anchor: { iron: [0.2, 0.17, 0.15], thick: 0.045, height: 1.3, width: 0.8, ring: 0.08 },
-  rope: { rope: [0.55, 0.45, 0.3], thick: 0.03, loops: [[0.24, 0.03], [0.2, 0.08], [0.15, 0.13]] },
   boat: { size: [3.0, 0.95, 1.15], depth: 0.42, trestle: 0.55, tint: [0.6, 0.48, 0.36] },
   bench: { size: [1.7, 0.45, 0.35], seat: 0.16, stump: 0.14, logTint: [0.88, 0.86, 0.62], logShadeSpread: 0.22, logTile: 1.2, weather: 1 },
   map: {
@@ -74,7 +73,7 @@ export const FURNITURE_PIECES = {
   furniture_crate_open: { kind: 'crate', displayName: 'Otevřená bedna', crates: [{ open: true }], box: [0.3, 0.3], height: 0.6, seed: 47 },
   furniture_crate_stack: { kind: 'crate', displayName: 'Bedny na sobě', crates: [{}, { lift: 0.6, yaw: 0.4, scale: 0.6, at: [0.02, 0] }], box: [0.3, 0.3], height: 0.96, seed: 53 },
   furniture_anchor: { kind: 'anchor', displayName: 'Kotva', tilt: -0.25, box: [0.4, 0.18], height: 1.3, seed: 59 },
-  furniture_rope: { kind: 'rope', displayName: 'Stočené lano', box: [0.25, 0.25], height: 0.15, seed: 61 },
+  furniture_rope: { kind: 'rope', displayName: 'Stočené lano', model: `${ASSET_DIRS.props}rope/rope.glb`, scale: 1.45, box: [0.25, 0.25], height: 0.12, seed: 61 },
   furniture_boat: { kind: 'boat', displayName: 'Převrácená loďka', box: [1.5, 0.6], height: 0.95, seed: 67 },
   furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', box: [0.85, 0.18], height: 0.45, seed: 71 },
 };
