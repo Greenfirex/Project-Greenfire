@@ -11,7 +11,7 @@ import { grassStartupUrls } from './grass.js';
 const CHARACTER_DIR = `${ASSET_DIRS.characters}castaway/`;
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [`${CHARACTER_DIR}castaway_combat.glb`, `${CHARACTER_DIR}castaway_double.glb`, `${CHARACTER_DIR}castaway_drink.glb`];
+export const PLAYER_ANIMS = [`${CHARACTER_DIR}castaway_combat.glb`, `${CHARACTER_DIR}castaway_double.glb`, `${CHARACTER_DIR}castaway_drink.glb`, `${CHARACTER_DIR}castaway_crouch.glb`];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -84,12 +84,16 @@ export const PLAYER_ANIM_LIBRARY = {
   drink: 'Stand_and_Drink',
   scoopWater: 'Scoop_Water',
   dyingBackwards: 'dying_backwards',
+  crouchWalk: 'Cautious_Crouch_Walk_Forward_inplace',
+  crouchIdle: 'CrouchLookAroundBow',
 };
 
 export const PLAYER_ANIM_NAMES = {
   idle: PLAYER_ANIM_LIBRARY.idle11,
   walk: PLAYER_ANIM_LIBRARY.walking,
   run: PLAYER_ANIM_LIBRARY.running,
+  crouchWalk: PLAYER_ANIM_LIBRARY.crouchWalk,
+  crouchIdle: PLAYER_ANIM_LIBRARY.crouchIdle,
   jump: null,
   chop: PLAYER_ANIM_LIBRARY.swordSlash,
   mine: PLAYER_ANIM_LIBRARY.hammerSwing,
@@ -117,6 +121,7 @@ export const PLAYER_ANIM_NAMES = {
 export const PLAYER_ANIM_SPEEDS = {
   walk: 1.15,
   run: 1.15,
+  crouchWalk: 1,
   chop: 1.35,
   mine: 1.1,
   punch: 1.8,

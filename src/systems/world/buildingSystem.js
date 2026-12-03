@@ -5,7 +5,7 @@
 // které postavu zastaví, a dveře, které jdou otevřít. Skládá se ve vrstvách (přízemí, patro, střecha); když je postava uvnitř,
 // vrstvy nad ní plynule zmizí.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Material } from '@babylonjs/core/Materials/material';
@@ -200,6 +200,10 @@ export default class BuildingSystem {
     return null;
   }
 
+  lowRoofAt(position) {
+    return this.decks.some((deck) => deck.lowRoof && this.storeyInside(deck, position) !== null);
+  }
+
   shelterAt(position) {
     return this.decks.some((deck) => this.storeyInside(deck, position) !== null);
   }
@@ -274,6 +278,26 @@ export default class BuildingSystem {
       }
     }
     return best;
+  }
+
+  collisionShapes() {
+    const shapes = [];
+    const toWorld = (deck, [x, z]) => {
+      const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.world);
+      const ground = this.groundHeightAt ? this.groundHeightAt(point.x, point.z) : deck.top;
+      return [point.x, Number.isFinite(ground) ? ground : deck.top, point.z];
+    };
+    for (const deck of this.decks) {
+      for (const block of deck.blocks) {
+        const half = Math.max(0, block.half);
+        const corners = block.alongX
+          ? [[block.from, block.at - half], [block.to, block.at - half], [block.to, block.at + half], [block.from, block.at + half]]
+          : [[block.at - half, block.from], [block.at + half, block.from], [block.at + half, block.to], [block.at - half, block.to]];
+        shapes.push({ kind: 'wall', points: [...corners, corners[0]].map((corner) => toWorld(deck, corner)) });
+      }
+      if (deck.outline.length) shapes.push({ kind: 'inside', points: [...deck.outline, deck.outline[0]].map((corner) => toWorld(deck, corner)) });
+    }
+    return shapes;
   }
 
   keepsClear(x, z, margin = 0) {
@@ -409,24 +433,44 @@ export default class BuildingSystem {
     return plan.walls.tint.map((value) => value * shade);
   }
 
-  buildOne(entry) {
+  buildingSpot(entry) {
     const def = getBuilding(entry && entry.key);
     const size = buildingSize(entry);
-    if (!def || !size || !(def.base || def.ruins || def.hull || def.hut || (def.floor && def.walls))) return;
+    if (!def || !size || !(def.base || def.ruins || def.hull || def.hut || (def.floor && def.walls))) return null;
     const half = CELL_SIZE / 2;
-    const x0 = entry.cx * CELL_SIZE - half;
-    const z0 = entry.cz * CELL_SIZE - half;
+    const x0 = entry.cx * CELL_SIZE - half + (entry.offsetX || 0);
+    const z0 = entry.cz * CELL_SIZE - half + (entry.offsetZ || 0);
     const worldWidth = size.width * CELL_SIZE;
     const worldDepth = size.depth * CELL_SIZE;
     const ground = this.groundSpan(x0, x0 + worldWidth, z0, z0 + worldDepth);
     const top = ground.high + (def.base || def.ruins || def.hull || def.hut || def.floor).lift;
-    const name = `building_${entry.key}_${entry.cx}_${entry.cz}`;
+    const yaw = ((((entry.rotation || 0) % 4) + 4) % 4) * (Math.PI / 2);
+    const shift = def.shift || [0, 0];
+    const turned = Vector3.TransformNormal(new Vector3(shift[0], 0, shift[1]), Matrix.RotationY(yaw));
+    return { def, size, top, yaw, x: x0 + worldWidth / 2 + turned.x, z: z0 + worldDepth / 2 + turned.z };
+  }
+
+  rootNameOf(entry) {
+    return `building_${entry.key}_${entry.cx}_${entry.cz}`;
+  }
+
+  previewMove(from, entry) {
+    const root = this.roots.find((node) => node.name === this.rootNameOf(from));
+    const spot = this.buildingSpot(entry);
+    if (!root || !spot) return;
+    root.rotation.y = spot.yaw;
+    root.position.set(spot.x, spot.top, spot.z);
+  }
+
+  buildOne(entry) {
+    const spot = this.buildingSpot(entry);
+    if (!spot) return;
+    const { def, top } = spot;
+    const name = this.rootNameOf(entry);
 
     const root = new TransformNode(name, this.s);
-    root.rotation.y = ((((entry.rotation || 0) % 4) + 4) % 4) * (Math.PI / 2);
-    const shift = def.shift || [0, 0];
-    const turned = Vector3.TransformNormal(new Vector3(shift[0], 0, shift[1]), root.computeWorldMatrix(true));
-    root.position.set(x0 + worldWidth / 2 + turned.x, top, z0 + worldDepth / 2 + turned.z);
+    root.rotation.y = spot.yaw;
+    root.position.set(spot.x, top, spot.z);
     this.roots.push(root);
     const world = root.computeWorldMatrix(true);
 
@@ -513,6 +557,7 @@ export default class BuildingSystem {
       outline: plan.outline || [],
       upperTop: plan.upperTop,
       room: plan.upperRoom || null,
+      lowRoof: Boolean(def.hut),
     };
     this.decks.push(deck);
     this.markFloorCells(deck, (def.base || def.ruins || def.hull || def.hut || def.floor).stepKey);

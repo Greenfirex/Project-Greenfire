@@ -1,0 +1,4 @@
+shaman_hut.glb — zdroj: Meshy AI (_sources/Meshy_AI_Shaman_s_Leaf_Hut_20261203_texture.glb), upraveno pro tento projekt.
+goblin_hut_a.glb — zdroj: Meshy AI (_sources/Meshy_AI_Leafbound_Shelter_20261203_texture.glb), upraveno pro tento projekt.
+goblin_hut_b.glb — zdroj: Meshy AI (_sources/Meshy_AI_Forest_Hideaway_20261203_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byly modely vytvořeny.

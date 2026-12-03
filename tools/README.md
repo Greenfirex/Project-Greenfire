@@ -476,7 +476,7 @@ blokované buňce bez valu, což v hře vypadalo jako neviditelná kolize u boč
 
 
 
-## prepareCrab.mjs, prepareCreatures.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py — příprava modelů z Meshy
+## prepareCrab.mjs, prepareCreatures.mjs, prepareHut.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py, bl_hut.py — příprava modelů z Meshy
 
 Převedou stažené modely z `_sources/` do podoby pro hru. Kameny a zjednodušení potřebují Blender
 (cesta je nahoře v `prepareRocks.mjs`).
@@ -487,6 +487,7 @@ node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka,
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
+node tools/prepareHut.mjs       # goblinské chýše do public/assets/props/goblin_hut (bl_hut.py smaže podlahu, změří tvar stěny do src/data/catalogs/hutWalls.json, rozřízne na spodek a vršek ve výšce hut.model.cut a zjednoduší; šířka, protažení a zezelenání z katalogu staveb)
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
 node tools/prepareFlowers.mjs [jméno]  # drobné rostliny (heliconia, bromeliad, fern_meshy, fern_nest, elephant_ear_a, elephant_ear_b, tree_liana, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře; se jménem jen ta jedna
 node tools/prepareTrees.mjs     # stromy džungle (fig, palm_cluster, thicket_a, thicket_b) do public/assets/nature/plants: bez ulétlých kousíčků větviček, zjednodušené, jen textura barvy

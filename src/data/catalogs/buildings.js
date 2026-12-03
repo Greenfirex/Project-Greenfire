@@ -21,33 +21,16 @@ const HUT_STICKS = {
   normal: POLE_NORMAL,
   tile: 0.8,
   tint: [0.62, 0.53, 0.42],
-  shadeSpread: 0.3,
-  radius: 0.04,
-  jitter: 0.12,
-  ribTop: 0.96,
-  spike: 0.3,
-  rings: [0.28, 0.55, 0.78],
 };
 
-const HUT_THATCH = {
+const HUT_FRONDS = {
   texture: `${ASSET_DIRS.textures}palm_frond.png`,
-  length: 1.3,
-  width: 0.62,
-  spacing: 0.6,
-  overlap: 0.5,
-  upTo: 0.78,
-  lift: 0.07,
-  layer: 0.008,
-  droop: 0.05,
-  ridge: 0.02,
-  twist: 0.25,
-  jitter: 0.6,
-  minReach: 0.3,
-  tuft: 9,
-  shadeSpread: 0.25,
-  colors: [[1.3, 0.85, 0.38], [1.15, 0.78, 0.4], [1.4, 0.95, 0.42], [1, 0.8, 0.45], [0.95, 0.9, 0.55]],
-  shell: { tint: [0.36, 0.27, 0.15], out: 0.05, columns: 28, rows: 10 },
+  width: 0.4,
+  shadeSpread: 0.3,
+  colors: [[0.9, 0.69, 0.78], [1, 0.62, 0.78], [0.8, 0.72, 0.78], [0.85, 0.66, 0.7], [1.05, 0.66, 0.7]],
 };
+
+const HUT_GREENER = { hue: 22, saturation: 1.35, lift: 1.15 };
 
 const GOBLIN_HUT = {
   displayName: 'Goblinská chýše',
@@ -56,13 +39,12 @@ const GOBLIN_HUT = {
   age: HUT_AGE,
   hut: {
     lift: 0,
-    radius: 1.7,
-    height: 2.35,
-    fullness: 0.7,
-    sticks: { ...HUT_STICKS, ribs: 12 },
-    door: { width: 1, height: 1.35, post: 0.06 },
-    thatch: HUT_THATCH,
-    bed: { at: [0, -0.75], spread: [0.9, 0.4], yaw: 0, length: [1, 1.3], fronds: 6 },
+    model: { src: `${ASSET_DIRS.props}goblin_hut/goblin_hut_a.glb`, width: 2.4, stretch: 1.15, cut: 0.6, sink: 0.1, greener: HUT_GREENER },
+    doorWidth: 1.4,
+    porch: 0.8,
+    sticks: HUT_STICKS,
+    fronds: HUT_FRONDS,
+    bed: { at: [0, -0.4], spread: [0.4, 0.2], yaw: 0, length: [0.7, 0.9], fronds: 4 },
   },
 };
 
@@ -506,6 +488,13 @@ export const BUILDINGS = {
     },
   },
   goblin_hut: GOBLIN_HUT,
+  goblin_hut_b: {
+    ...GOBLIN_HUT,
+    hut: {
+      ...GOBLIN_HUT.hut,
+      model: { ...GOBLIN_HUT.hut.model, src: `${ASSET_DIRS.props}goblin_hut/goblin_hut_b.glb`, stretch: 1.3, cut: 0.6 },
+    },
+  },
   goblin_chief_hut: {
     ...GOBLIN_HUT,
     displayName: 'Šamanova chýše',
@@ -513,15 +502,10 @@ export const BUILDINGS = {
     depth: 3,
     hut: {
       ...GOBLIN_HUT.hut,
-      radius: 2.35,
-      height: 3.1,
-      fullness: 0.6,
-      sticks: { ...HUT_STICKS, ribs: 16, radius: 0.05, spike: 0.55, rings: [0.22, 0.45, 0.66, 0.84] },
-      door: { width: 1.15, height: 1.6, post: 0.075 },
-      thatch: { ...HUT_THATCH, length: 1.5, tuft: 12 },
-      bed: { at: [0, -1.1], spread: [1.3, 0.6], yaw: 0, length: [1.1, 1.4], fronds: 9 },
+      model: { src: `${ASSET_DIRS.props}goblin_hut/shaman_hut.glb`, width: 2.9, stretch: 1.25, cut: 0.7, sink: 0.1, greener: HUT_GREENER },
+      bed: { at: [0, -0.5], spread: [0.6, 0.3], yaw: 0, length: [0.8, 1], fronds: 5 },
       totem: {
-        at: [1.15, 2.55],
+        at: [1.85, 0.9],
         facing: Math.PI / 2,
         sink: 0.4,
         height: 2.7,

@@ -18,6 +18,7 @@ import editorBrushApplyParts from './editorBrushApply.js';
 import editorQueryParts from './editorQuery.js';
 import editorFloorsParts, { DEFAULT_CLEARANCE } from './editorFloors.js';
 import editorFreePlaceParts from './editorFreePlace.js';
+import editorBuildingMoveParts from './editorBuildingMove.js';
 
 function droppable(layout, cx, cz) {
   const layers = [];
@@ -65,6 +66,7 @@ export default class EditorMode {
     this.freeRoll = null;
     this.freeDraft = [];
     this.freeCarry = null;
+    this.buildingCarry = null;
     this.onFreeDraftChange = null;
     this.entryHeightOf = null;
     this.floorHeight = 0;
@@ -694,4 +696,4 @@ export default class EditorMode {
   }
 }
 
-Object.assign(EditorMode.prototype, editorHistoryParts, editorLayoutEditsParts, editorHeightsParts, editorAreaParts, editorJoinBridgeParts, editorBrushApplyParts, editorQueryParts, editorFloorsParts, editorFreePlaceParts);
+Object.assign(EditorMode.prototype, editorHistoryParts, editorLayoutEditsParts, editorHeightsParts, editorAreaParts, editorJoinBridgeParts, editorBrushApplyParts, editorQueryParts, editorFloorsParts, editorFreePlaceParts, editorBuildingMoveParts);

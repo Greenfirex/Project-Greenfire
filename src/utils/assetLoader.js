@@ -36,7 +36,7 @@ export function releaseFrame() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-const MODEL_SCALE = CELL_SIZE;
+export const MODEL_SCALE = CELL_SIZE;
 const MODEL_TIMEOUT_MS = 15000;
 const cache = new Map();
 const loaded = new Map();

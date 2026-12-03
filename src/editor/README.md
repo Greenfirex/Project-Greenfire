@@ -52,6 +52,8 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
 - Štětec **Přesun** (mezi společnými štětci): klik na věc ji zvedne, věc visí pod myší, **R** ji natáčí po 45°
   a další klik ji položí jinam; původní místo ukazuje červený hologram. **Esc** nebo pravé tlačítko nesení
   zruší. Panel vypisuje, co neseš a co je přesunuté; **Aplikovat** (Enter) přesuny zapíše, **Zpět** je vrátí.
+  Stejně jde přenést goblinská a šamanova chýše (klik do jejího středu): jde za myší volně, ne po buňkách,
+  **R** ji natáčí po 45° a klik ji rovnou položí do mapy (bez Aplikovat). Pak stačí mapu uložit.
   **Shift + klik** na věc s jakýmkoli štětcem rovnou přepne na Přesun a věc zvedne. U stavby se věc položí na podlahu, kterou je vidět: v pohledu **Přízemí**
   do přízemí, v pohledu **Patro** do patra nebo na pavlač.
 - Průhled ke kameře v editoru sleduje myš: co stojí mezi kamerou a bodem pod kurzorem, se vyřízne.

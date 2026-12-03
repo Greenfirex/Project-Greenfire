@@ -272,6 +272,7 @@ export default class MapEditor {
   }
 
   clearWorkspace() {
+    this.cancelBuildingMove();
     this.mode.cancelDraft();
     this.mode.clearFreeDraft();
     this.mode.cancelHeightDraft();

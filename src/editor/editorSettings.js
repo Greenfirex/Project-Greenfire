@@ -36,6 +36,7 @@ export const CROWN_VIEWS = [
 ];
 
 export const FREE_ERASE_REACH = 1;
+export const BUILDING_PICK_SLACK = 0.5;
 
 export const NO_BRUSH_HINT = 'Vyber štětec v paletě — teprve pak jde do mapy kreslit';
 

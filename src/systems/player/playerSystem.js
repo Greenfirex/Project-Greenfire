@@ -158,6 +158,7 @@ const WALL_SLIDE_ANGLES = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, Math.PI / 2, -Ma
 export const MOVE_SPEED = 4.5;
 export const STEP_LIMIT = 0.55;
 export const WALK_SPEED = 2.4;
+const CROUCH_PACE = 0.55;
 const TURN_SPEED = 12;
 const BODY_TURN_SPEED = 14;
 const DODGE_TURN_SPEED = 30;
@@ -1355,7 +1356,7 @@ export default class PlayerSystem {
     } else {
       walk.stuck += dt;
     }
-    const step = Math.min(distance, WALK_SPEED * dt);
+    const step = Math.min(distance, WALK_SPEED * (this.crouching ? CROUCH_PACE : 1) * dt);
     const dirX = distance > 0 ? dx / distance : 0;
     const dirZ = distance > 0 ? dz / distance : 0;
     const arrived = distance < AUTO_WALK_DONE || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
@@ -1368,7 +1369,7 @@ export default class PlayerSystem {
     this.updateSteps(false, step);
     this.updateHome();
     this.facing = turnToward(this.facing, Math.atan2(dirX, dirZ), TURN_SPEED * dt);
-    this.play('walk');
+    this.play(this.crouching ? 'crouchWalk' : 'walk');
     this.updateFootprints(dt, false);
     return true;
   }
@@ -1720,6 +1721,7 @@ export default class PlayerSystem {
   idleAnim() {
     const drawing = this.weaponDrawn && this.hipSwap && this.hipSwap.time < HIP_STANCE_DELAY && this.currentKey !== 'combatStance';
     if (!drawing && (this.weaponDrawn || (this.inCombat && this.inCombat())) && this.anims.combatStance) return 'combatStance';
+    if (this.crouching && this.anims.crouchIdle) return 'crouchIdle';
     return this.heldToolKey ? 'holdTool' : 'idle';
   }
 
@@ -2035,6 +2037,7 @@ export default class PlayerSystem {
       this.igniteImpactAt = 0;
     }
 
+    this.crouching = Boolean(this.crouchAt && this.crouchAt(this.root.position) && this.anims.crouchWalk);
     if (this.autoWalk && this.stepAutoWalk(dt)) return;
 
     const move = this.inputDirection();
@@ -2047,10 +2050,10 @@ export default class PlayerSystem {
 
     const allowed = !this.canSprint || this.canSprint();
     if (!allowed && this.input.sprint) this.sprintSpent = true;
-    const sprint = this.input.sprint && allowed && !this.sprintSpent && !this.eating();
+    const sprint = this.input.sprint && allowed && !this.sprintSpent && !this.eating() && !this.crouching;
     this.sprinting = sprint;
     const scale = this.speedScale ? this.speedScale(this.root.position.x, this.root.position.z) : 1;
-    const pace = Number.isFinite(scale) ? scale : 1;
+    const pace = (Number.isFinite(scale) ? scale : 1) * (this.crouching ? CROUCH_PACE : 1);
     const step = (sprint ? MOVE_SPEED : WALK_SPEED) * pace * dt;
     this.tryMove(this.root.position.x + move.x * step, this.root.position.z + move.z * step, move.x, move.z, step);
     this.updateSteps(sprint, step);
@@ -2058,7 +2061,7 @@ export default class PlayerSystem {
 
     const target = Math.atan2(move.x, move.z);
     this.facing = turnToward(this.facing, target, TURN_SPEED * dt);
-    this.play(sprint ? 'run' : 'walk');
+    this.play(sprint ? 'run' : this.crouching ? 'crouchWalk' : 'walk');
     this.updateFootprints(dt, sprint);
   }
 

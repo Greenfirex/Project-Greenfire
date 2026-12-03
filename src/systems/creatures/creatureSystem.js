@@ -1242,7 +1242,7 @@ export default class CreatureSystem {
       creature.lastSeenLevel = playerFloor;
     }
     const gaveUp = this.now < (creature.giveUpUntil || 0)
-      && !(sameFloor && this.canWalkUpTo(creature, player, playerFloor, aggro));
+      && !(player && sameFloor && this.canWalkUpTo(creature, player, playerFloor, aggro));
     const fromHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ);
     if (creature.leashed && fromHome < LEASH_HOME) creature.leashed = false;
     const leashLimit = type.leashRadius + (type.knockdown ? type.knockdown.push : 0);

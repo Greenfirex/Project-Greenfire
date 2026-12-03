@@ -4,6 +4,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { FxaaPostProcess } from '@babylonjs/core/PostProcesses/fxaaPostProcess';
 import CameraSystem, { ZOOM_MAX as EDITOR_ZOOM_MAX } from '../systems/core/cameraSystem.js';
 import GridSystem from '../systems/core/gridSystem.js';
+import CollisionView from '../systems/core/collisionView.js';
 import TerrainSystem from '../systems/terrain/terrainSystem.js';
 import WaterSystem from '../systems/water/waterSystem.js';
 import FishSystem from '../systems/water/fishSystem.js';
@@ -36,7 +37,7 @@ import FireLightSystem from '../systems/atmosphere/fireLightSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
 import NavigationSystem, { WADE_DEPTH } from '../systems/core/navigationSystem.js';
 import InputSystem from '../systems/core/inputSystem.js';
-import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT } from '../systems/player/playerSystem.js';
+import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../systems/player/playerSystem.js';
 import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
 import InteractionSystem from '../systems/core/interactionSystem.js';
@@ -169,6 +170,7 @@ export default class GameScene {
 
     this.cameraSystem = new CameraSystem(scene);
     this.gridSystem = new GridSystem(scene);
+    this.collisionView = new CollisionView(scene);
     this.terrainSystem = new TerrainSystem(scene);
     this.terrainSystem.waterLevelAtCell = (cx, cz) => this.waterLevelAtCell(cx, cz);
     this.bodyCache = null;
@@ -975,6 +977,7 @@ export default class GameScene {
     this.playerSystem.bodyFree = (x, z, level, here, body) => this.navigation.bodyFree(x, z, level, here, body);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
+    this.playerSystem.crouchAt = (position) => this.buildingSystem.lowRoofAt(position);
     this.playerSystem.speedScale = (x, z) => {
       if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return 1;
       const depth = this.waterDepthNowAt(x, z);
@@ -2107,6 +2110,19 @@ export default class GameScene {
       evt.preventDefault();
       this.requestLoad();
     }
+    if (evt.key === 'F7') {
+      evt.preventDefault();
+      this.toggleCollisionView();
+    }
+  }
+
+  toggleCollisionView() {
+    if (this.collisionView.active) {
+      this.collisionView.hide();
+      return;
+    }
+    const player = () => (this.playerSystem.root ? this.playerSystem.root.position : null);
+    this.collisionView.show(this.buildingSystem.collisionShapes(), PLAYER_BODY.radius + PLAYER_BODY.margin, player);
   }
 
   toggleGrid() {
@@ -2195,13 +2211,25 @@ export default class GameScene {
     return { x, y: this.terrainSystem.walkHeightAt(x, z, level), z, deck: null };
   }
 
+  buildingSpotOf(entry) {
+    return this.buildingSystem.buildingSpot(entry);
+  }
+
+  previewBuildingMove(from, entry) {
+    this.buildingSystem.previewMove(from, entry);
+  }
+
   decoEntryHeight(entry) {
     return this.decoSystem.entryHeight(entry);
   }
 
   showFreePreview(cell) {
-    const spot = this.editorPlaceSpot(cell);
     const mode = this.editor.mode;
+    if (mode.buildingCarry) {
+      if (mode.carryBuildingTo(cell.point)) this.previewBuildingMove(mode.buildingCarry.entry, mode.carriedBuilding());
+      return;
+    }
+    const spot = this.editorPlaceSpot(cell);
     const erasing = this.editor.erasing && !mode.freeCarry && !mode.isMoveBrush;
     const picking = mode.isMoveBrush && !mode.freeCarry;
     const entry = erasing || picking ? mode.freeEraseAt(spot) : mode.freeEntry(spot);

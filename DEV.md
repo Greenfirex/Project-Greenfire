@@ -378,8 +378,21 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
-- **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kemp −43…−37, −10…−3): kopule z palmových
-  listů přes tmavou slupku (bez ní je listím vidět skrz). Podlahu nemá, chodí se po terénu; kulatou stěnu
+- **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kemp −43…−37, −10…−3): duté modely z Meshy
+  (`hut.model`, vchod k +Z). **Past:** `instantiateModel` zvětší každý model `MODEL_SCALE` = 2× (jednotka modelu je políčko),
+  takže `model.width` 2,4 je ve hře 4,8 m; všechno, co se měří na souboru modelu, se musí násobit `MODEL_SCALE`. `tools/bl_hut.py`
+  smaže vodorovnou podlahu modelu (zapuštění nestačí, na svahu vyčnívá) a rozřízne model ve výšce `cut`:
+  spodek je ve vrstvě přízemí, vršek ve vrstvě střechy, takže uvnitř zůstanou nízké stěny. Stěna
+  není kružnice odhadem: `prepareHut` změří v každém směru (48 výsečí), kde listí začíná zevnitř (spodek, nad 10 cm kvůli
+  zbytkům podlahy) a kde nejdál sahá zvenku (celý model do výšky postavy), a zapíše to do `hutWalls.json`. Úsečka stojí
+  uprostřed listí a je tak tlustá, že tělo zastaví zvenku na vnějším a zevnitř na vnitřním okraji (`INSIDE_GIVE` záporné drží
+  postavu kus od listí, aby uvnitř hlava nečouhala ze snížených stěn). Úsečky jsou do L s rohem vždy ven (roh dovnitř dělal neviditelné zdi);
+  Vchod je rovný průchod šířky `doorWidth` (metry ve hře) před +Z: otvor v listí z Meshy je užší než tělo a měření ho u dvou modelů ani nenajde. **F7** ve hře ukáže kolize staveb (`core/collisionView.js`): stěny červeně, obrys „uvnitř“ žlutě,
+  dosah těla modře (postava se zastaví, když se modrý kruh dotkne červené).
+  Obrys „uvnitř“ jde po vnitřním okraji listí a před vchodem má výstupek o `porch` za vnější okraj, aby vršek zmizel a postava se přikrčila ještě před vchodem.
+  Chýše jdou v editoru přenést štětcem Přesun (`editorBuildingMove.js`); posun mimo buňky ukládá `offsetX/offsetZ`,
+  který zná jen `buildingSpot` — obsazené buňky (`buildingCells`) a značky na mapě berou dál jen `cx/cz`.
+  Od paty útesu musí stát aspoň políčko, jinak se střecha protne s kameny útesu (vystupují až 35 cm). Podlahu nemá, chodí se po terénu; kulatou stěnu
   drží schody z úseček podél kružnice (bloky umí jen směr X nebo Z). Výška vchodu se měří od nejvyššího
   bodu země pod chýší, takže na svahu je vchod z dolní strany vyšší. Otočení v mapě smí být necelé
   (vchod míří k ohni).

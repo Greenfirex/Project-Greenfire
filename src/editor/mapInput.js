@@ -6,6 +6,12 @@ import { BRUSHES, brushForDecoration } from '../data/catalogs/brushes.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { HUD_TABS, tabBrushes } from './hudTabs.js';
 import { worldToCellCoords } from '../utils/gridMath.js';
+import { getBuilding } from '../data/catalogs/buildings.js';
+
+function buildingName(entry) {
+  const def = getBuilding(entry.key);
+  return def && def.displayName ? def.displayName : entry.key;
+}
 
 export default {
   handleKey(evt, typing) {
@@ -34,6 +40,10 @@ export default {
       }
       if (this.mode.mode === 'height' && this.mode.heightDraftCount) {
         this.cancelHeightDraft();
+        evt.preventDefault();
+        return;
+      }
+      if (this.cancelBuildingMove()) {
         evt.preventDefault();
         return;
       }
@@ -120,7 +130,7 @@ export default {
       return;
     }
     if (evt.key === 'r' || evt.key === 'R') {
-      if (this.mode.turnCarry(evt.shiftKey ? -1 : 1)) {
+      if (this.mode.turnBuildingCarry(evt.shiftKey ? -1 : 1) || this.mode.turnCarry(evt.shiftKey ? -1 : 1)) {
         this.s.handleHover(this.s.hoverCell);
         evt.preventDefault();
         return;
@@ -155,7 +165,8 @@ export default {
     else if (this.mode.mode === 'height') {
       this.mode.beginHeightStroke();
       this.mode.paint(cell.cx, cell.cz);
-    } else if (this.mode.freeCarry) this.placeFreeAt(cell);
+    } else if (this.mode.buildingCarry) this.dropBuildingAt(cell);
+    else if (this.mode.freeCarry) this.placeFreeAt(cell);
     else if (this.mode.isMoveBrush) this.pickUpFreeAt(cell);
     else if (cell.shift) {
       this.hud.onBrush('move');
@@ -217,6 +228,13 @@ export default {
   },
 
   pickUpFreeAt(cell) {
+    const building = this.mode.buildingAt(cell.point, (entry) => this.s.buildingSpotOf(entry));
+    if (building) {
+      this.mode.pickUpBuilding(building);
+      this.hud.setReadout(`Neseš: ${buildingName(building)} · klik položí · R natočí · Esc nebo pravé tlačítko vrátí zpět`);
+      this.s.handleHover(this.s.hoverCell);
+      return;
+    }
     const entry = this.mode.pickUpFree(this.s.editorPlaceSpot(cell));
     if (!entry) {
       this.hud.setReadout('Pod myší není nic k přesunutí');
@@ -227,7 +245,22 @@ export default {
     this.hud.setReadout(`Neseš: ${name} · klik položí · R natočí · Esc nebo pravé tlačítko vrátí zpět`);
   },
 
+  dropBuildingAt(cell) {
+    this.mode.carryBuildingTo(cell.point);
+    const entry = this.mode.dropBuilding();
+    if (entry) this.hud.setReadout(`Položeno: ${buildingName(entry)} · Uložit mapu (Ctrl+S) zapíše změnu do souboru`);
+  },
+
+  cancelBuildingMove() {
+    const entry = this.mode.cancelBuildingCarry();
+    if (!entry) return false;
+    this.s.previewBuildingMove(entry, entry);
+    this.hud.setReadout('Přenášení zrušeno — stavba zůstala na místě');
+    return true;
+  },
+
   unmarkFreeAt(cell) {
+    if (this.cancelBuildingMove()) return;
     if (this.mode.cancelCarry()) {
       this.hud.setReadout('Přenášení zrušeno — věc zůstala na místě');
       return;
