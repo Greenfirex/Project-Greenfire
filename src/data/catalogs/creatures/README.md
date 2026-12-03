@@ -385,7 +385,7 @@ Data tvora mají `sounds` s klíči, které systém volá: `alert` (varování p
 `charge` (naštvání), `bite` (rána), `hit` (dostal ránu), `death` (zahynul)
 a `dig` (vylézá nebo se zahrabává). Nepovinné: `wake` (první výkřik, když ho hráč vzbudí;
 bez něj `alert`), `knock` (kritická rána ho srazí; hraje místo `hit`), `search` (ztratil
-hráče z očí), `giveUp` (vzdal hledání nebo honičku a jde domů). Goblinský rig navíc
+hráče z očí), `giveUp` (vzdal hledání nebo honičku a jde domů), `launch` (hraje spolu se `shoot` při výstřelu: šaman má zvlášť hlas a zvlášť šum ohnivého šípu). Goblinský rig navíc
 ohlásí `snore` (vleže ve spánku), `eat` (kousnutí do svačiny), `fall` (tělo dopadne na zem při smrti nebo sražení; i u mrtvého) a zvuk útoku podle jeho
 `call: { sound, at }` (v čase `at` animace během nápřahu; válečník tak křikne při odrazu). Klidové zvuky: `idle` zazní v klidu nebo při
 procházce jednou za náhodnou dobu z `idleCallSeconds` (bez tohoto čísla tvor v klidu

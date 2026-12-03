@@ -1309,6 +1309,7 @@ export default class CreatureSystem {
         creature.timer = type.ranged.recover;
         creature.cooldown = type.ranged.cooldown;
         this.playSound(creature, 'shoot');
+        this.playSound(creature, 'launch');
         this.fireShot(creature, player);
         return;
       }

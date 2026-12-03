@@ -28,13 +28,15 @@ export const GROUPS = {
     'devilGrowl', 'koaAlert', 'koaGrowl', 'koaHit', 'koaDeath', 'ratAlert', 'ratCharge', 'ratHit', 'ratDeath',
     'goblinWarriorAlert', 'goblinWarriorCharge', 'goblinWarriorHit', 'goblinWarriorKnock', 'goblinWarriorDeath',
     'goblinWarriorWake', 'goblinHuntressAlert', 'goblinHuntressCharge', 'goblinHuntressHit', 'goblinHuntressKnock',
-    'goblinHuntressDeath', 'goblinHuntressWake'],
+    'goblinHuntressDeath', 'goblinHuntressWake', 'goblinShamanAlert', 'goblinShamanCharge', 'goblinShamanHit',
+    'goblinShamanKnock', 'goblinShamanDeath', 'goblinShamanWake'],
   tvorTichy: ['turtleIdle', 'ratIdle', 'koaChirp', 'koaPeck', 'goblinWarriorIdle', 'goblinWarriorSearch',
     'goblinWarriorGiveup', 'goblinWarriorSnore', 'goblinWarriorEat', 'goblinHuntressIdle', 'goblinHuntressSearch',
-    'goblinHuntressGiveup', 'goblinHuntressSnore', 'goblinHuntressEat'],
+    'goblinHuntressGiveup', 'goblinHuntressSnore', 'goblinHuntressEat', 'goblinShamanIdle', 'goblinShamanSearch',
+    'goblinShamanGiveup', 'goblinShamanSnore', 'goblinShamanEat'],
   tvorUtok: ['turtleBite', 'turtleSnapHiss', 'devilDig', 'devilBite', 'koaBeak', 'koaClaws', 'ratBite',
     'goblinWarriorStrike', 'goblinWarriorLeap', 'goblinHuntressStrike', 'goblinHuntressShoot', 'goblinHuntressDartHit',
-    'goblinBodyfall'],
+    'goblinShamanStrike', 'goblinShamanShoot', 'goblinShamanLaunch', 'goblinShamanFireHit', 'goblinBodyfall'],
 };
 
 function readCatalog() {
