@@ -1,11 +1,12 @@
 // Připraví předměty z Meshy pro hru: natočí je, zmenší na skutečnou velikost v metrech, postaví na zem
 // se středem v nule a zmenší texturu na 1024 px WebP. Nástroje do ruky (hold) staví vestoje jako ostatní
 // zbraně: rukojeť dole na ose, délka 1. Jména předmětů za příkazem připraví jen ty, bez nich všechny.
+// Předmět s `glow` dostane svítící místa: z textury se vyberou jasně oranžové pixely (žhnoucí krystal).
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { getBounds, prune, textureCompress, transformMesh } from '@gltf-transform/functions';
 
 const TURNS = {
@@ -67,6 +68,13 @@ const ITEMS = {
     roughness: 0.75,
     credit: 'Goblinská foukačka',
   },
+  goblin_staff: {
+    source: '_sources/Meshy_AI_Ember_Totem_Staff_20261203_texture.glb',
+    hold: true,
+    roughness: 0.75,
+    glow: 7,
+    credit: 'Hůl goblinského šamana (krystal svítí: oranžová místa textury jako svítící vrstva)',
+  },
   coconut_bowl: {
     source: '_sources/Meshy_AI_Broken_Coconut_Bowl_20261202_texture.glb',
     size: 0.14,
@@ -123,6 +131,27 @@ const ITEMS = {
 const ONLY = process.argv.slice(2);
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+
+async function addGlow(doc, strength) {
+  const extension = doc.createExtension(KHRMaterialsEmissiveStrength);
+  for (const material of doc.getRoot().listMaterials()) {
+    const base = material.getBaseColorTexture();
+    if (!base) continue;
+    const { data, info } = await sharp(Buffer.from(base.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const glow = Buffer.alloc(data.length);
+    for (let i = 0; i < data.length; i += 3) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      const share = Math.max(0, Math.min(1, (r - b - 120) / 60)) * Math.max(0, Math.min(1, (r - 170) / 50));
+      glow[i] = r * share;
+      glow[i + 1] = g * share;
+      glow[i + 2] = b * share;
+    }
+    const png = await sharp(glow, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer();
+    const texture = doc.createTexture('glow').setImage(new Uint8Array(png)).setMimeType('image/png');
+    material.setEmissiveTexture(texture).setEmissiveFactor([1, 1, 1]);
+    material.setExtension('KHR_materials_emissive_strength', extension.createEmissiveStrength().setEmissiveStrength(strength));
+  }
+}
 const sceneOf = (root) => root.getDefaultScene() || root.listScenes()[0];
 
 function handleAxis(root, below) {
@@ -161,6 +190,7 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
   for (const material of root.listMaterials()) {
     material.setMetallicFactor(0).setRoughnessFactor(item.roughness).setMetallicRoughnessTexture(null).setNormalTexture(null);
   }
+  if (item.glow) await addGlow(doc, item.glow);
   await doc.transform(
     prune(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 85, resize: [1024, 1024] }),

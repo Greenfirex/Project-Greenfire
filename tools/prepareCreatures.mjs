@@ -27,6 +27,12 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Goblin válečník',
   },
+  goblin_shaman: {
+    source: '_sources/Meshy_AI_Goblin_Shaman_of_the_Violet_Void_20261203_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Goblin šaman',
+  },
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

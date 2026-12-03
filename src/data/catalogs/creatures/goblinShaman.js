@@ -1,0 +1,122 @@
+// Goblin šaman — pomalý goblin s holí, který z dálky sesílá ohnivé šípy a zblízka máchne holí.
+// Ze země vstává pomaleji než ostatní (delší animace) a když hráče ztratí, otočí se čtyřikrát o čtvrt kola (celý kruh) a pak to vzdá.
+import { ASSET_DIRS } from '../assetPaths.js';
+import { GOBLIN_BASE, createGoblinRig, goblinKnockdown, goblinLength } from './goblinRig.js';
+
+const HEIGHT = 1.3;
+const MODEL_HEIGHT = 1.9;
+const STAND_UP = { length: 4, fromSit: 1.5, rate: 1, wakeRate: 1.1 };
+const LOOK = { seconds: 2.8, times: 4, settle: 0.4 };
+const CAST = { clip: 'cast', from: 0.05, strike: 0.6, to: 1.7, windup: 0.6, recover: 0.75 };
+const SWIPE = { clip: 'cast', from: 0.3, strike: 0.72, to: 1.35, windup: 0.28, recover: 0.3, arc: 120, lunge: 0.2 };
+
+const RIG = createGoblinRig({
+  kind: 'goblin_shaman',
+  height: HEIGHT,
+  modelHeight: MODEL_HEIGHT,
+  face: { fwd: 0.09, up: -0.01 },
+  clips: {
+    walk: 'Walking',
+    run: 'Running',
+    stand: 'Idle_13',
+    fidget: 'Idle_8',
+    look: 'Alert_Quick_Turn_Right',
+    shout: 'Charged_Spell_Cast',
+    sit: 'Goblin_SIT',
+    standUp: 'Stand_Up3',
+    hit: 'Hit_Reaction',
+    knock: 'Knock_Down',
+    dead: 'dying_backwards',
+    sleep: 'Sleep_Normally',
+    cast: 'mage_soell_cast_4',
+  },
+  walkCycle: 1.5,
+  runCycle: 1.61,
+  standUp: STAND_UP,
+  lookSpin: true,
+  shout: { from: 0, to: 2.67 },
+  hit: { from: 0.1, seconds: 1, rise: 0.06 },
+  attacks: [SWIPE],
+  cast: CAST,
+  sleepRaise: 0.04,
+  idleActions: [
+    { kind: 'sit', upTo: 0.15, seconds: [14, 26] },
+    { kind: 'look', upTo: 0.35 },
+    { kind: 'fidget', upTo: 0.65, seconds: [6, 10] },
+  ],
+  prop: {
+    name: 'staff',
+    length: 0.8,
+    gripAt: 0.5,
+    muzzleAt: 0.82,
+    flame: true,
+    stow: false,
+    mounts: {
+      ground: { on: 'body', from: 'body', at: { side: 0.4, up: 0.03 }, axis: { fwd: 1 }, roll: 'side', gripAt: 0.5 },
+    },
+  },
+});
+
+export const GOBLIN_SHAMAN = {
+  ...GOBLIN_BASE,
+  label: 'Goblin šaman',
+  model: `${ASSET_DIRS.creatures}goblin_shaman/goblin_shaman.glb`,
+  held: { staff: `${ASSET_DIRS.props}goblin_staff/goblin_staff.glb`, snack: `${ASSET_DIRS.plants}coconut.glb` },
+  rig: RIG,
+  knockdown: goblinKnockdown(STAND_UP),
+  confusedSeconds: LOOK.seconds * LOOK.times + LOOK.settle,
+  sounds: {
+    fall: 'goblinBodyfall',
+  },
+  length: goblinLength(HEIGHT, 0.712, MODEL_HEIGHT),
+  walkSpeed: 1.2,
+  chaseBoost: 1.4,
+  turnRate: 5,
+  aggroRange: 10,
+  loseRange: 12,
+  leashRadius: 12,
+  chargeRange: 2,
+  alertSeconds: [2.7, 3.2],
+  damageType: 'blunt',
+  biteRange: 1.2,
+  biteArc: SWIPE.arc,
+  biteLunge: SWIPE.lunge,
+  biteWindup: SWIPE.windup,
+  biteCooldown: 1.8,
+  biteRecover: SWIPE.recover,
+  ranged: {
+    projectile: 'fireBolt',
+    closeShare: 0.35,
+    range: 10,
+    minRange: 2.4,
+    keepAway: 4,
+    holdShare: 0.85,
+    windup: CAST.windup,
+    recover: CAST.recover,
+    cooldown: 3,
+    speed: 14,
+    spread: 0.03,
+    heightLimit: 3,
+    damage: [5, 8],
+    damageType: 'fire',
+  },
+  bestiary: {
+    summary: 'Starý goblin s holí ozdobenou lebkou a peřím. Není hbitý, ale umí vyvolat oheň.',
+    habitat: 'Goblinské kempy v džungli a jejich okolí.',
+    notes: 'Z dálky sesílá rychlé ohnivé šípy; letí tam, kde hráč stál při výstřelu, takže se jim dá uhnout. Zblízka máchne holí, ale občas vystřelí i zblízka. Je pomalý a po sražení se dlouho zvedá ze země, to je chvíle na útok.',
+  },
+  tiers: {
+    adult: {
+      label: 'Dospělý',
+      scale: 1,
+      tint: [1, 1, 1],
+      health: 35,
+      xp: 30,
+      bite: [2, 4],
+      attack: 15,
+      defense: 8,
+      speed: 1,
+      aggroRange: 10,
+    },
+  },
+};

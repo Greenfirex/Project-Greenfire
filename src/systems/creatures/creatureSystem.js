@@ -28,6 +28,7 @@ import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { createDart } from '../../effects/dartShot.js';
+import { createFireBolt } from '../../effects/fireBolt.js';
 import SwingTrail from '../../effects/swingTrail.js';
 import { findCellPath } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
@@ -126,6 +127,7 @@ const SHOT_STEPS = 4;
 const SHOT_PLAYER_HEIGHT = 1.75;
 const SHOT_STUCK_SECONDS = 5;
 const SHOT_GRAVITY = 1.2;
+const PROJECTILES = { dart: createDart, fireBolt: createFireBolt };
 const SHOT_RENDER_AHEAD = 0.12;
 const RETREAT_TURNS = [0, 0.6, -0.6, 1.2, -1.2];
 const RETREAT_STEP = 2;
@@ -286,7 +288,7 @@ export default class CreatureSystem {
 
   clearAll() {
     for (const corpse of [...this.corpses]) this.disposeCorpse(corpse);
-    for (const shot of this.shots) shot.dart.dispose();
+    for (const shot of this.shots) shot.projectile.dispose();
     this.shots = [];
     for (const slot of this.slots.values()) {
       if (slot.creature) this.despawn(slot.creature);
@@ -1229,7 +1231,8 @@ export default class CreatureSystem {
       && !(sameFloor && this.canWalkUpTo(creature, player, playerFloor, aggro));
     const fromHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ);
     if (creature.leashed && fromHome < LEASH_HOME) creature.leashed = false;
-    if (type.leashRadius && !creature.leashed && fromHome > type.leashRadius && [...HOSTILE_MODES, 'confused'].includes(creature.mode)) {
+    const leashLimit = type.leashRadius + (type.knockdown ? type.knockdown.push : 0);
+    if (type.leashRadius && !creature.leashed && fromHome > leashLimit && [...HOSTILE_MODES, 'confused'].includes(creature.mode)) {
       this.beginLeash(creature);
     }
     const canAggro = inView && gap < aggro && !gaveUp && !creature.leashed;
@@ -1393,6 +1396,8 @@ export default class CreatureSystem {
         }
       }
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
+        const closeShot = sameFloor && type.ranged && Math.random() < (type.ranged.closeShare || 0);
+        if (closeShot && this.beginShot(creature, player, gap, heightGap, true)) return;
         creature.mode = 'windup';
         creature.attackKind = 'bite';
         const list = type.meleeAttacks;
@@ -1644,9 +1649,9 @@ export default class CreatureSystem {
     creature.flipDone = moved > step * 0.3 ? creature.flipDone + step : flip.distance;
   }
 
-  beginShot(creature, player, gap, heightGap) {
+  beginShot(creature, player, gap, heightGap, close = false) {
     const ranged = creature.type.ranged;
-    if (!ranged || creature.cooldown > 0 || gap > ranged.range || gap < ranged.minRange) return false;
+    if (!ranged || creature.cooldown > 0 || gap > ranged.range || (gap < ranged.minRange && !close)) return false;
     if (heightGap > ranged.heightLimit) return false;
     if (this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature))) return false;
     this.beginCharge(creature);
@@ -1702,7 +1707,7 @@ export default class CreatureSystem {
     const heading = Math.atan2(player.x - from.x, player.z - from.z) + (Math.random() - 0.5) * 2 * ranged.spread;
     this.shots.push({
       creature,
-      dart: createDart(this.s, from.x, from.y, from.z),
+      projectile: (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z),
       x: from.x,
       y: from.y,
       z: from.z,
@@ -1712,6 +1717,7 @@ export default class CreatureSystem {
       left: (ranged.range * 1.5) / ranged.speed,
       stuck: 0,
       since: 0,
+      fresh: true,
       level: creature.level || 0,
     });
   }
@@ -1721,20 +1727,25 @@ export default class CreatureSystem {
     const kept = [];
     for (const shot of this.shots) {
       shot.since = 0;
+      if (shot.fresh) {
+        shot.fresh = false;
+        kept.push(shot);
+        continue;
+      }
       if (shot.stuck > 0) {
         shot.stuck -= dt;
         if (shot.stuck > 0) kept.push(shot);
-        else shot.dart.dispose();
+        else shot.projectile.dispose();
         continue;
       }
       const result = this.flyShot(shot, dt, player);
       if (result === 'hit' || (result === 'flying' && shot.left <= 0)) {
-        shot.dart.dispose();
+        shot.projectile.dispose();
         continue;
       }
       if (result === 'stuck') {
         shot.stuck = SHOT_STUCK_SECONDS;
-        shot.dart.stick();
+        shot.projectile.stick();
       }
       kept.push(shot);
     }
@@ -1788,7 +1799,7 @@ export default class CreatureSystem {
       if (shot.stuck > 0) continue;
       shot.since = Math.min(shot.since + seconds, SHOT_RENDER_AHEAD);
       const speed = Math.hypot(shot.vx, shot.vy, shot.vz) || 1;
-      shot.dart.place(
+      shot.projectile.place(
         shot.x + shot.vx * shot.since, shot.y + shot.vy * shot.since, shot.z + shot.vz * shot.since,
         shot.vx / speed, shot.vy / speed, shot.vz / speed,
       );
@@ -1928,6 +1939,10 @@ export default class CreatureSystem {
         : null;
       creature.hitPulse = false;
       if (pose && pose.sound) this.playSound(creature, pose.sound);
+      if (pose && pose.turn) {
+        creature.facing = turnToward(creature.facing, creature.facing + pose.turn, Math.abs(pose.turn));
+        creature.renderFacing += pose.turn;
+      }
       if (pose && pose.trailNode !== undefined) {
         if (!creature.trail) creature.trail = new SwingTrail(this.s, creature.holder, TRAIL_SPEED);
         creature.trail.update(seconds, pose.trailNode, Boolean(pose.swinging));

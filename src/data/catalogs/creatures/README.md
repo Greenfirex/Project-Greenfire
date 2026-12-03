@@ -14,6 +14,7 @@ src/data/catalogs/creatures/
   goblinRig.js        společný rig goblinů (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
   goblinHuntress.js   goblinka lovkyně — foukačka, střelba na dálku, ustupování
   goblinWarrior.js    goblin válečník — kopí, bodnutí z animace, odvážný (daleko od domova)
+  goblinShaman.js     goblin šaman — hůl, ohnivý šíp z animace kouzla, pomalý (dlouhé vstávání)
 src/systems/creatures/creatureSystem.js   obecné: spawn, stavy, ikony, obrysy, ukládání
 src/utils/creatureMarker.js     vykřičník a otazníky nad hlavou (společné všem)
 src/utils/proceduralRig.js      společné pomocníky pro rigy (kosti, osy, otáčení)
@@ -85,7 +86,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `ranged` | střelba na dálku (viz níž) | jen útok zblízka |
 | `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
-| `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit) | bez omezení |
+| `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
 | `sleeps` | `{ from, to, wakeRange }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
 | `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
 
@@ -99,6 +100,8 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `holdShare` | při čekání na další výstřel stojí, dokud je hráč blíž než `range × holdShare` |
 | `windup` / `recover` / `cooldown` | míření, zotavení po výstřelu, pauza mezi výstřely (s) |
 | `speed`, `spread` | rychlost střely (m/s) a náhodný rozptyl směru (radiány) |
+| `projectile` | vzhled střely: `dart` (šipka, výchozí) nebo `fireBolt` (ohnivý šíp); seznam je v systému tvorů |
+| `closeShare` | šance, že zblízka místo rány vystřelí (střelba zblízka ignoruje `minRange`) |
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
 | `damage`, `damageType` | poškození střely (tier ho přebije polem `shot`) a jeho typ |
 
@@ -144,6 +147,7 @@ rig.summary(stav)                  // -> řetězec do konzole („6 nohou, 2 cha
 rig.busy(stav)                     // nepovinné: true, dokud rig dodělává klidovou akci;
                                    //    tvor do té doby neodejde na procházku
 rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud vyletí střela
+                                   // pose smí vrátit i { turn }: o kolik radiánů má systém tvora pootočit (otáčení dokola)
 ```
 
 `pose` se volá každý snímek s reálným `dt` (ne v tiku simulace). Dostává:
@@ -225,6 +229,24 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
   přebírá kód: drží kokos (`snack` v `held`) v klíně a občas ho zvednou k puse. Zbraň vsedě leží vedle.
 - **Výška spánku** (`sleepRaise`): animace spánku z Meshy nesedí na zem (válečník leží na „posteli“
   o 24 cm výš, goblinka zajíždí); dorovnává se posunem pánve, u válečníka až během lehání (`sleepRaiseRamp`).
+
+- **Hůl a kouzlo (šaman):** hůl (`prop.name: 'staff'`) se klade do dlaně každý snímek jako kopí, při nošení
+  svisle; při nápřahu zůstává rovně a těsně před ranou (`lead`) se srovná hlavicí na hráče (tvor je k němu
+  natočený). Při smrti a sražení hůl vypadne a lehne si vedle těla; jinak by trčela pod zem a mrtvola,
+  kterou systém staví nejnižším bodem na zem, by visela ve vzduchu. Krystal hoří (`prop.flame`,
+  `effects/staffFlame.js`) a při vyvolávání kouzla se rozhoří.
+  Krystal svítí díky svítící vrstvě, kterou `tools/prepareItems.mjs` (`glow`) vyrobí z oranžových míst textury. Kouzlo je úsek
+  animace (`cast`: od, výstřel, do) natažený na `ranged.windup` a `ranged.recover`; střela vyletí
+  z hlavice (`prop.muzzleAt` = místo na holi od spodku, 0–1).
+- **Vstávání je u každého goblina jiné** (`standUp`): délka použitelné části animace, odkud začíná vsedě
+  (`fromSit`) a rychlost po sražení a po probuzení. Délka sražení se z toho počítá (`goblinKnockdown`).
+  Šaman má delší `Stand_Up3`, která začíná vleže, a zvedá se pomaleji.
+- **Otáčení dokola při hledání** (`lookSpin`): animace, která skončí otočená (šamanova
+  `Alert_Quick_Turn_Right`, čtvrt kola), se opakuje a na konci každého kola rig vrátí z `pose` pole `turn`
+  (o kolik se tělo v animaci otočilo, změřené podle kyčlí). Systém o tolik otočí tvora, takže začátek
+  dalšího kola navazuje a tvor se postupně otočí celý dokola. Šaman to udělá čtyřikrát a pak to vzdá.
+- **Model bez kosti `headfront`** (šaman): bod obličeje pro jídlo se dopočítá od kosti hlavy (`face`).
+  Výška modelu se zadává `modelHeight`, když není 1,7 (šaman má 1,9 i s kloboukem).
 
 - **Model z Meshy hra převrací.** Spawn nastaví kořenu modelu kladné měřítko a tím zruší zrcadlení
   z načítání, proto mají všichni tvorové `yawOffset: Math.PI` a pravá ruka je ve hře vlevo.
@@ -434,7 +456,7 @@ Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `T
 | zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) |
 | zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne |
 | víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník ano (bodnutí, švih oběma rukama, skok s bodnutím do země) |
-| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup, uskakuje saltem) |
+| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup, uskakuje saltem); šaman (ohnivý šíp) |
 | sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
 | otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
 | převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |

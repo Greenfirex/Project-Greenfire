@@ -1,0 +1,2 @@
+Hůl goblinského šamana (krystal svítí: oranžová místa textury jako svítící vrstva) — zdroj: Meshy AI (_sources/Meshy_AI_Ember_Totem_Staff_20261203_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
