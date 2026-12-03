@@ -22,6 +22,7 @@ export const MODEL_COLORS = {
   'fern_nest.glb': { leafTint: [0.78, 0.94, 0.52], saturation: 1.45 },
   'elephant_ear_a.glb': { leafTint: [0.54, 0.73, 0.35], saturation: 1.45 },
   'elephant_ear_b.glb': { leafTint: [0.61, 0.86, 0.39], saturation: 1.45 },
+  'tree_liana.glb': { leafTint: [0.6, 0.85, 0.4], saturation: 1.45 },
 };
 
 export function modelColorsFor(url) {

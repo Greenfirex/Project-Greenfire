@@ -488,7 +488,7 @@ node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
-node tools/prepareFlowers.mjs [jméno]  # drobné rostliny (heliconia, bromeliad, fern_meshy, fern_nest, elephant_ear_a, elephant_ear_b, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře; se jménem jen ta jedna
+node tools/prepareFlowers.mjs [jméno]  # drobné rostliny (heliconia, bromeliad, fern_meshy, fern_nest, elephant_ear_a, elephant_ear_b, tree_liana, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře; se jménem jen ta jedna
 node tools/prepareTrees.mjs     # stromy džungle (fig, palm_cluster, thicket_a, thicket_b) do public/assets/nature/plants: bez ulétlých kousíčků větviček, zjednodušené, jen textura barvy
 node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera, misky, prkna…) do public/assets/props/<předmět>
 node tools/prepareItems.mjs plank_a plank_b   # jen vyjmenované předměty

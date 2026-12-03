@@ -1,8 +1,10 @@
 // Překlad dekorace na šablonu — procedura z kódu, nebo model z disku.
 // Model stromu se srovná na patu a na výšku z receptu, aby sedl na terén.
 // Patou se myslí místo, kde se model dotýká země, takže prohnutá palma stojí na své buňce.
-// Strom z modelu bez listí dostane korunu z karet na koncích větví (recept s `crown`).
+// Strom z modelu bez listí dostane korunu z karet na koncích větví (recept s `crown`) a liány z okraje koruny (`lianas`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { mulberry32 } from './meshBuilder.js';
 import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
 import { coralTemplate } from './coralFactory.js';
@@ -28,6 +30,9 @@ const rimMaterials = new WeakSet();
 const tintedMaterials = new WeakSet();
 const barkMaterials = new WeakSet();
 const WIND_STRENGTH = 0.05;
+const LIANA_URL = `${ASSET_DIRS.plants}tree_liana.glb`;
+const LIANA_TOP = 0.95;
+const LIANA_LEAN = 0.25;
 
 function treeModelUrl(recipe) {
   return recipe && recipe.file ? `${ASSET_DIRS.plants}${recipe.file}` : null;
@@ -189,15 +194,18 @@ export function treeModelTemplate(scene, key) {
         }
       }
     }
-    if (recipe.crown) addModelCrown(scene, key, recipe, root, meshes);
-    root.setEnabled(false);
-    return root;
+    const points = recipe.crown || recipe.lianas ? modelPoints(root, meshes) : null;
+    if (recipe.crown) modelCrownMesh(scene, key, recipe, points, WIND_STRENGTH).parent = root;
+    return (recipe.lianas ? addModelLianas(scene, key, recipe, root, points) : Promise.resolve()).then(() => {
+      root.setEnabled(false);
+      return root;
+    });
   });
   byKey.set(key, promise);
   return promise;
 }
 
-function addModelCrown(scene, key, recipe, root, meshes) {
+function modelPoints(root, meshes) {
   const toRoot = root.computeWorldMatrix(true).clone().invert();
   const points = [];
   for (const mesh of meshes) {
@@ -206,8 +214,62 @@ function addModelCrown(scene, key, recipe, root, meshes) {
     const local = mesh.computeWorldMatrix(true).multiply(toRoot);
     for (let i = 0; i < data.length; i += 3) points.push(Vector3.TransformCoordinates(new Vector3(data[i], data[i + 1], data[i + 2]), local));
   }
-  const crown = modelCrownMesh(scene, key, recipe, points, WIND_STRENGTH);
-  crown.parent = root;
+  return points;
+}
+
+async function addModelLianas(scene, key, recipe, root, points) {
+  const template = await resolveModel(scene, LIANA_URL);
+  if (!template) return;
+  const sources = template.getChildMeshes().filter((mesh) => mesh.getTotalVertices && mesh.getTotalVertices() > 0 && mesh.material);
+  if (!sources.length) return;
+  const lianas = recipe.lianas;
+  const rng = mulberry32(recipe.seed + 71);
+  const parts = [];
+  for (const anchor of lianaAnchors(points, recipe, lianas.count, rng)) {
+    const length = anchor.y * (lianas.length[0] + rng() * (lianas.length[1] - lianas.length[0]));
+    const place = Matrix.Compose(
+      new Vector3(lianas.width, length, lianas.width),
+      Quaternion.RotationYawPitchRoll(rng() * Math.PI * 2, (rng() - 0.5) * LIANA_LEAN, (rng() - 0.5) * LIANA_LEAN),
+      new Vector3(anchor.x, anchor.y - length * LIANA_TOP, anchor.z),
+    );
+    for (const source of sources) {
+      const part = source.clone(`tree_${key}_liana`, null, true);
+      part.position.setAll(0);
+      part.rotationQuaternion = null;
+      part.rotation.setAll(0);
+      part.scaling.setAll(1);
+      part.makeGeometryUnique();
+      part.bakeTransformIntoVertices(source.computeWorldMatrix(true).multiply(place));
+      parts.push(part);
+    }
+  }
+  if (!parts.length) return;
+  const material = sources[0].material.clone(`tree_${key}_liana`);
+  if (lianas.bark) new BarkColorPlugin(material, { ...lianas.bark, skipLeaves: true });
+  addFloraColor(material, modelColorsFor(LIANA_URL));
+  markCanopy(material);
+  new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH });
+  const mesh = Mesh.MergeMeshes(parts, true, true);
+  if (!mesh) return;
+  mesh.name = `tree_${key}_liana`;
+  mesh.material = material;
+  mesh.isPickable = false;
+  mesh.receiveShadows = true;
+  mesh.parent = root;
+}
+
+function lianaAnchors(points, recipe, count, rng) {
+  const from = recipe.height * (recipe.crown ? recipe.crown.from : 0.5);
+  const high = points.filter((point) => point.y > from && point.y < recipe.height * 0.9);
+  let widest = 0.001;
+  for (const point of high) widest = Math.max(widest, Math.hypot(point.x, point.z));
+  const outer = high.filter((point) => Math.hypot(point.x, point.z) > widest * 0.45);
+  const picks = [];
+  for (let tries = 0; tries < 200 && outer.length && picks.length < count; tries += 1) {
+    const point = outer[Math.floor(rng() * outer.length)];
+    if (picks.every((pick) => Math.hypot(pick.x - point.x, pick.z - point.z) > widest * 0.6)) picks.push(point);
+  }
+  return picks;
 }
 
 export function decorationTemplate(scene, def) {

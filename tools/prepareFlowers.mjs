@@ -1,6 +1,6 @@
-// Připraví drobné rostliny z Meshy (heliconia, bromélie, kapradina a sloní uši do džungle, lučné kvítky): zjednoduší je na `triangles`
+// Připraví drobné rostliny z Meshy (heliconia, bromélie, kapradina, sloní uši a liána ze stromů do džungle, lučné kvítky): zjednoduší je na `triangles`
 // trojúhelníků, zmenší na výšku v metrech, postaví na zem se středem v nule, textura 1024 px WebP; `tone` zesvětlí tmavé,
-// `matte` vypne lesk a nerovnosti z Meshy (velké listy jinak šednou); jména za příkazem zpracují jen tyhle rostliny.
+// `matte` vypne lesk a nerovnosti z Meshy (velké listy jinak šednou), `cutWood` z vršku vyřízne dřevo (kůl v liáně); jména za příkazem zpracují jen tyhle rostliny.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -19,6 +19,7 @@ const FLOWERS = [
   { source: '_sources/Meshy_AI_Elephant_Ear_Plant_20261203_texture.glb', target: 'elephant_ear_a.glb', height: 1.4, triangles: 4000, matte: true },
   { source: '_sources/Meshy_AI_Emerald_Elephant_Ears_20261203_texture.glb', target: 'elephant_ear_b.glb', height: 1.2, triangles: 4000, matte: true },
   { source: '_sources/Meshy_AI_Bird_s_Nest_Fern_20261203_texture.glb', target: 'fern_nest.glb', height: 0.9, triangles: 5000, matte: true },
+  { source: '_sources/Meshy_AI_Vine_Wrapped_Wooden_Post_20261203_texture.glb', target: 'tree_liana.glb', height: 1, triangles: 3000, matte: true, cutWood: 0.84 },
 ];
 const ONLY = process.argv.slice(2);
 
@@ -32,6 +33,33 @@ function countTriangles(root) {
     total += (indices ? indices.getCount() : prim.getAttribute('POSITION').getCount()) / 3;
   }
   return total;
+}
+
+async function cutWood(doc, prim, limit) {
+  const positions = prim.getAttribute('POSITION');
+  const uvs = prim.getAttribute('TEXCOORD_0');
+  const indices = prim.getIndices();
+  const texture = prim.getMaterial() && prim.getMaterial().getBaseColorTexture();
+  if (!indices || !uvs || !texture) return;
+  const { data, info } = await sharp(Buffer.from(texture.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (index, out) => positions.getElement(index, out);
+  const kept = [];
+  const point = [];
+  const uv = [];
+  for (let i = 0; i < indices.getCount(); i += 3) {
+    const tri = [indices.getScalar(i), indices.getScalar(i + 1), indices.getScalar(i + 2)];
+    if (tri.every((index) => at(index, point)[1] > limit)) {
+      let u = 0;
+      let v = 0;
+      for (const index of tri) { uvs.getElement(index, uv); u += uv[0] / 3; v += uv[1] / 3; }
+      const x = Math.min(info.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * info.width)));
+      const y = Math.min(info.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * info.height)));
+      const pixel = (y * info.width + x) * 3;
+      if (data[pixel + 1] < data[pixel] * 1.1) continue;
+    }
+    kept.push(...tri);
+  }
+  prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)).setBuffer(indices.getBuffer()));
 }
 
 await MeshoptSimplifier.ready;
@@ -49,6 +77,7 @@ for (const flower of FLOWERS.filter((entry) => !ONLY.length || ONLY.includes(ent
   const cz = (bounds.min[2] + bounds.max[2]) * 0.5;
   const fit = [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, scale, 0, -cx * scale, -bounds.min[1] * scale, -cz * scale, 1];
   for (const mesh of root.listMeshes()) transformMesh(mesh, fit);
+  if (flower.cutWood) for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) await cutWood(doc, prim, flower.cutWood * flower.height);
   for (const material of root.listMaterials()) {
     material.setMetallicFactor(0).setRoughnessFactor(flower.matte ? 1 : 0.75).setMetallicRoughnessTexture(null).setDoubleSided(true);
     if (flower.matte) material.setNormalTexture(null);

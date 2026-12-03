@@ -203,7 +203,7 @@ export const DECORATION_TYPES = {
     kind: 'tree',
   },
   tree_kapok: {
-    gather: { wood: 14 },
+    highlight: false,
     displayName: 'Kapok',
     tree: 'kapok_a',
     scale: 1,
@@ -215,7 +215,7 @@ export const DECORATION_TYPES = {
     kind: 'tree',
   },
   tree_acacia: {
-    gather: { wood: 10 },
+    highlight: false,
     displayName: 'Deštníková akácie',
     tree: 'acacia_a',
     scale: 1,
@@ -226,7 +226,7 @@ export const DECORATION_TYPES = {
     kind: 'tree',
   },
   tree_fig: {
-    gather: { wood: 12 },
+    highlight: false,
     displayName: 'Fíkovník',
     tree: 'fig_a',
     scale: 1,

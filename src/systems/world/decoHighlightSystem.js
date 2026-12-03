@@ -1,5 +1,5 @@
 // Zvýraznění dekorace — zlatý obrys pod kurzorem; navíc hlásí, které věci jde poblíž hráče sebrat rukou (kvůli třpytu).
-// Drží si seznam meshů a jméno pro tooltip; samotné kreslení si řídí Babylon.
+// Drží si seznam meshů a jméno pro tooltip; samotné kreslení si řídí Babylon. Dekorace s `highlight: false` se nezvýrazňuje.
 import '@babylonjs/core/Rendering/outlineRenderer';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -40,7 +40,7 @@ export default class DecoHighlightSystem {
   }
 
   add(entry, node, def) {
-    if (!node || !def) return;
+    if (!node || !def || def.highlight === false) return;
     if (!def.gather && !def.loot) {
       if (def.blocks === false) return;
       if ((def.radius || 0) < MIN_RADIUS) return;

@@ -414,6 +414,7 @@ export const TREE_RECIPES = {
     leafTint: [0.3, 0.52, 0.22],
     leafTintTop: [0.35, 0.58, 0.25],
     bark: { saturation: 1.15, gain: 0.95, tint: [1.08, 0.82, 0.67] },
+    lianas: { count: 3, length: [0.6, 0.9], width: 4, bark: { saturation: 1.15, gain: 0.95, tint: [0.8, 0.72, 0.68] } },
     crown: { from: 0.55, spots: 130, spacing: 0.5, cardsPerSpot: 6, cardSize: 1.8, tilt: 0.55, spread: 1.6, twist: 0.5, scatter: 0.3, lift: 0.4, jitter: 0.2 },
   },
   acacia_a: {
