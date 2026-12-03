@@ -2,8 +2,6 @@ Grass001_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Grass001)
 Grass001_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Grass001), licence CC0
 Grass002_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Grass002), licence CC0
 Grass003_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Grass003), licence CC0
-Ground037_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Ground037), licence CC0
-Ground037_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Ground037), licence CC0
 Ground052_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Ground052), licence CC0
 Ground052_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Ground052), licence CC0
 aerial_beach_02_nor_gl_1k.jpg – Poly Haven (https://polyhaven.com/a/aerial_beach_02), licence CC0
@@ -41,3 +39,5 @@ kapok_leaf.png - AI generated, upraveno: 3 trsy listí složené do atlasu, odst
 acacia_leaf.png - AI generated, upraveno: 4 větvičky složené do atlasu, odstraněné purpurové pozadí, lístky přebarvené do zelena
 fig_leaf.png - AI generated, upraveno: dva obrázky se 3 trsy složené do atlasu (tools/leafAtlas.mjs), odstraněné purpurové pozadí
 thicket_leaf.png - AI generated, upraveno: tři obrázky se 3 trsy dlouhých listů složené do atlasu (tools/leafAtlas.mjs), odstraněné purpurové pozadí a stíny
+Ground024_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Ground024), licence CC0
+Ground024_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Ground024), licence CC0

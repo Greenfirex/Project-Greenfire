@@ -157,22 +157,15 @@ buňkám, kde už je výsledek jiného nástroje.
   Hejna se sázejí jen tam, kde je v okolí dost vody, aby ryby nevplavaly na souš.
 - `scatter/flowers.mjs` — květiny na travnaté buňky (čtyři barvy, jedna až dvě
   na buňku, ve shlucích podle šumu).
-- `scatter/bushes.mjs` — keře na travnaté buňky (šest tvarů) ve dvou
-  průchodech. **Pobřežní pás** bere travnaté buňky do dvou buněk od písku
-  a sází tam hustě 2–4 kusy na buňku; druh se vybírá po skvrnách o čtyřech
-  buňkách s převahou vavřínového a kulatého keře. **Zbytek ostrova** je
-  řidší (šance 16 %, 1–4 kusy, všech šest druhů po sedmibuňkových skvrnách).
-  Vyhýbá se cestám a buňkám, kde stojí něco jiného než strom — keře pod
-  stromy růst mohou. Monstery dává jen na půdu džungle; jinde jejich místo zůstane prázdné.
-
 - `scatter/stones.mjs` — kameny ke sběru rukou: obyčejné kameny náhodně po celé souši
   (`anywhere`), ostré kameny (pazourky) vedle kamenů a balvanů (jen na stejnou výšku, ne pod útes)
   a oba po dně jeskyní (patra −1 a −2). Nikdy do moře, jezer, řek, na obsazené buňky ani do
   4 buněk kolem staveb. Kolik čeho, je v `KINDS` nahoře v souboru. Výšku bere z podlahy buňky
   v mapě, terén nepočítá.
-- `scatter/jungle.mjs` — věci ke sběru v džungli: klacky a houby po půdě džungle (houby častěji
-  na buňce se stromem) a spadané palmové listy kolem palem v džungli. Nahradí jen klacky, houby
-  a palmové listy **na půdě džungle**, jinde na ostrově je nechá. Jezera počítá jako hra
+- `scatter/jungle.mjs` — věci ke sběru a podrost v džungli: klacky a houby po půdě džungle (houby
+  častěji na buňce se stromem), spadané palmové listy kolem palem, kapradiny (víc vedle stromů),
+  sleziníky u paty stromů a skupinky sloních uší (víc do tří buněk od vody). Podrost jde jen na
+  volné buňky. Nahradí jen tyhle svoje věci **na půdě džungle**, jinde na ostrově je nechá. Jezera počítá jako hra
   (`fillLake`), takže jezero, které přeteče, nic neblokuje. Kolik čeho, je nahoře v souboru.
 - `scatter/wood.mjs` — dřevo ke sběru. Suché kmínky s kůrou (rovný a zlomený, dvě velikosti) do hustě zarostlých
   míst: buňky, kde je v okolí 5 × 5 buněk aspoň `DENSE` keřů, houštin a stromů. Vybledlé vyplavené dřevo (model
@@ -495,7 +488,7 @@ node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
 node tools/prepareVines.mjs     # popínavky srubu (vine_wall, vine_hang) do public/assets/nature/plants
-node tools/prepareFlowers.mjs   # kvetoucí rostliny (heliconia, bromeliad, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře
+node tools/prepareFlowers.mjs [jméno]  # drobné rostliny (heliconia, bromeliad, fern_meshy, fern_nest, elephant_ear_a, elephant_ear_b, flowers_daisy, flowers_meadow) do public/assets/nature/plants, zjednodušené na počet trojúhelníků ze seznamu nahoře; se jménem jen ta jedna
 node tools/prepareTrees.mjs     # stromy džungle (fig, palm_cluster, thicket_a, thicket_b) do public/assets/nature/plants: bez ulétlých kousíčků větviček, zjednodušené, jen textura barvy
 node tools/prepareItems.mjs     # předměty z inventáře (vejce, provázek, lano, bylina, krunýř, ostrý kámen, sekera, misky, prkna…) do public/assets/props/<předmět>
 node tools/prepareItems.mjs plank_a plank_b   # jen vyjmenované předměty

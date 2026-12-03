@@ -34,8 +34,8 @@ export const GRASS_TYPES = {
     models: ['fern.glb'],
     height: 0.38,
     perCell: { low: 1, medium: 2, high: 3 },
-    tint: [1.34, 0.71, 1.13],
-    gain: 1.2,
+    tint: [4.8, 0.85, 7.0],
+    gain: 1.5,
   },
   daisy: {
     label: 'Kopretiny',
@@ -58,7 +58,7 @@ export const GRASS_TYPES = {
     models: ['bromeliad.glb'],
     height: 0.2,
     perCell: { low: 1, medium: 1, high: 1 },
-    tint: [1, 1, 1],
+    tint: [0.76, 0.86, 0.63],
     gain: 1,
   },
   heliconia: {
@@ -66,7 +66,7 @@ export const GRASS_TYPES = {
     models: ['heliconia.glb'],
     height: 1.3,
     perCell: { low: 1, medium: 1, high: 1 },
-    tint: [1, 1, 1],
+    tint: [0.56, 0.69, 0.31],
     gain: 1,
     sway: 0.35,
   },
@@ -109,7 +109,7 @@ export const GRASS_MIXES = {
   coastal: { label: 'Pobřežní', weights: { coastal: 7, cushion: 3 } },
   meadow: { label: 'Louka', weights: { broadleaf: 4, cushion: 5 } },
   ferns: { label: 'Kapradiny', weights: { fern: 6, cushion: 3 } },
-  jungle: { label: 'Džungle', weights: { fern: 7, cushion: 2 } },
+  jungle: { label: 'Džungle', weights: { fern: 1 } },
 };
 
 export const GRASS_FLOORS = {
@@ -119,6 +119,8 @@ export const GRASS_FLOORS = {
   },
   floor_jungle: {
     mix: 'jungle',
+    edge: 'fern',
+    shade: 0.25,
     cover: false,
     accents: { chance: 0.12, weights: { bromeliad: 3, heliconia: 1 } },
     codeFlowers: false,

@@ -438,11 +438,19 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   Co roste na které půdě, určuje `GRASS_FLOORS` v `catalogs/grass.js`: směs pro Automaticky,
   jestli roste koberec (džungle ne, `cover: false`; dno pralesa je ve stínu) a občasnou kytku na buňce
   (louka kopretiny, džungle bromélie a heliconia). Kapradiny rostou na louce jen ve stínu u stromů a skal.
+  Vedle písku, cesty a jiného povrchu roste `edge` půdy (výchozí pobřežní tráva), na poličkách útesů
+  taky (výchozí polštářek); v džungli kapradina, světlé trávy tam svítily mezi tmavým podrostem.
+  Tráva stíny nepřijímá (vlastní program), takže v džungli bez šera svítila. Půda s `shade` ji ztmaví
+  trvale (průměr 3×3 buněk kvůli přechodu); hodnota jede v nevyužitém `world0.w` matice trsu a program
+  bere silnější z ní a šera pod korunami, aby se nesčítaly.
   Kódem stavěné květy (`flowers.js`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
   s `codeFlowers: false` (džungle).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.
 - Barvy rostlin: `catalogs/floraColor.js` (`FLORA_GRADE` pro všechny, `MODEL_COLORS` srovná
-  listí modelů z Meshy na společnou zelenou), provádí `FloraColorPlugin`.
+  listí modelů z Meshy na společnou zelenou), provádí `FloraColorPlugin`. Cíl je listí monstery po
+  korekci. Model bez záznamu v `MODEL_COLORS` se nesrovná vůbec (vypadá vybledle), textury se při
+  přípravě nepřebarvují. Rostliny sázené jako tráva (`grass.js`) plugin nemají; jejich `tint` drží
+  stejný poměr barev ručně.
 - Modely z Meshy (PBR) počítají světlo lineárně a v noci by „svítily" proti terénu;
   `nightLightPlugin.js` jim slabé světlo ztlumí (`NIGHT_CURVE`).
 

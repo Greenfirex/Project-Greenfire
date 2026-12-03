@@ -400,7 +400,7 @@ export default class FloraSystem {
     const mix = GRASS_MIXES[cell.mix] ? cell.mix : 'auto';
     const weights = GRASS_MIXES[mix].weights;
     if (weights) return this.resolveSpecies(this.pickWeighted(weights, cell.cx, cell.cz));
-    if (neighbourSurface(this.deco, cell.cx, cell.cz)) return this.resolveSpecies('coastal');
+    if (neighbourSurface(this.deco, cell.cx, cell.cz)) return this.resolveSpecies(grassFloor(cell.floor).edge || 'coastal');
     if (neighbourCover(this.deco, cell.cx, cell.cz)) return this.resolveSpecies('fern');
     const floorMix = GRASS_MIXES[grassFloor(cell.floor).mix];
     return this.resolveSpecies(this.pickWeighted(floorMix.weights, cell.cx, cell.cz));
@@ -682,8 +682,22 @@ export default class FloraSystem {
   partMatrices(part) {
     const total = part.slots.length;
     const matrices = new Float32Array(total * 16);
-    for (let i = 0; i < total; i += 1) this.clumpMatrix(part.slots[i]).copyToArray(matrices, i * 16);
+    for (let i = 0; i < total; i += 1) {
+      const slot = part.slots[i];
+      this.clumpMatrix(slot).copyToArray(matrices, i * 16);
+      matrices[i * 16 + 3] = this.floorShadeAt(slot.x, slot.z);
+    }
     return matrices;
+  }
+
+  floorShadeAt(x, z) {
+    const cx = worldToCell(x);
+    const cz = worldToCell(z);
+    let sum = 0;
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dz = -1; dz <= 1; dz += 1) sum += grassFloor(this.floorAt(cx + dx, cz + dz)).shade || 0;
+    }
+    return sum / 9;
   }
 
   writePart(part) {
@@ -762,13 +776,13 @@ export default class FloraSystem {
 
   addShelfGrass(anchors) {
     if (!this.deco || !this.assets.size || !this.grass || !anchors || !anchors.length) return;
-    const species = this.assets.has('cushion') ? 'cushion' : this.resolveSpecies('fern');
-    if (!species) return;
-    const variants = this.assets.get(species).variants.length;
     const slots = [];
     for (const anchor of anchors) {
       if (!anchor || (anchor.depth || 0) < 0.12) continue;
       if (cellNoise(anchor.x, anchor.z, 3.7) > 0.45) continue;
+      const species = this.resolveSpecies(grassFloor(this.floorAt(worldToCell(anchor.x), worldToCell(anchor.z))).edge || 'cushion');
+      if (!species) continue;
+      const variants = this.assets.get(species).variants.length;
       const count = 2 + Math.floor(cellNoise(anchor.x, anchor.z, 5.1) * 3);
       for (let index = 0; index < count; index += 1) {
         const spread = (cellNoise(anchor.x, anchor.z, index + 11) - 0.5) * 0.9;

@@ -1,5 +1,6 @@
-// Věci ke sběru v džungli — klacky a houby náhodně po půdě džungle (houby častěji u stromů) a spadané palmové listy
-// pod palmami v džungli. Nahradí jen svoje věci na půdě džungle; jinde na ostrově klacky, houby a listy nechá být.
+// Džungle — klacky a houby po půdě džungle (houby častěji u stromů), spadané palmové listy pod palmami a podrost:
+// kapradiny (víc u stromů), sleziníky u paty stromů a sloní uši ve skupinkách (víc u vody).
+// Nahradí jen svoje věci na půdě džungle; jinde na ostrově je nechá být.
 import { getDecoration } from '../../src/data/catalogs/decorations.js';
 import { CELL_SIZE } from '../../src/utils/gridMath.js';
 import { openMap, replaceOwned, saveMap, roll, round, wetCells } from './base.mjs';
@@ -8,7 +9,11 @@ const JUNGLE = 'floor_jungle';
 const STICKS = ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h'];
 const MUSHROOMS = ['mushroom_red', 'mushroom_tan'];
 const FRONDS = ['palm_frond_dry', 'palm_frond_green'];
-const OWN_KEYS = [...STICKS, ...MUSHROOMS, ...FRONDS];
+const FERN = 'fern_meshy';
+const NEST = 'fern_nest';
+const EARS = ['elephant_ear_a', 'elephant_ear_b'];
+const PLANTS = [FERN, NEST, ...EARS];
+const OWN_KEYS = [...STICKS, ...MUSHROOMS, ...FRONDS, ...PLANTS];
 const STICK_CHANCE = 0.11;
 const STICK_GAP = 2;
 const MUSHROOM_BY_TREE = 0.2;
@@ -22,6 +27,14 @@ const OFFSET = 1.3;
 const SAME_GROUND = 0.6;
 const DRY_MARGIN = 0.2;
 const BUILDING_CLEAR = 4;
+const TREE_NEAR = 1;
+const WATER_NEAR = 3;
+const UNDERGROWTH = {
+  ears: { byWater: 0.22, elsewhere: 0.07, amount: [2, 3], scale: [0.8, 1.2], gap: 2 },
+  nest: { byTree: 0.14, elsewhere: 0.02, amount: [1, 1], scale: [0.8, 1.2], gap: 2 },
+  fern: { byTree: 0.18, elsewhere: 0.09, amount: [1, 3], scale: [0.8, 1.3], gap: 1 },
+};
+const CLUMP_SPREAD = 0.6 * CELL_SIZE;
 
 const { map, mapPath, dryRun, level: sea } = openMap();
 const at = (cx, cz) => `${cx},${cz}`;
@@ -54,6 +67,9 @@ const usable = (cx, cz) => {
 const kept = (map.decorations || []).filter((entry) => !(OWN_KEYS.includes(entry.key) && levelOf(entry) === 0 && jungleAt(entry.cx, entry.cz)));
 const trees = new Set();
 const palms = [];
+const occupied = new Set();
+for (const entry of kept) if (levelOf(entry) === 0) occupied.add(at(entry.cx, entry.cz));
+const wet = new Set(wetCells(map));
 for (const entry of kept) {
   if (levelOf(entry) !== 0 || !String(entry.key).startsWith('tree_')) continue;
   trees.add(at(entry.cx, entry.cz));
@@ -63,8 +79,10 @@ for (const entry of kept) {
 const added = [];
 const crowded = (keys, cx, cz, gap) => added.some((entry) => keys.includes(entry.key) && Math.abs(entry.cx - cx) < gap && Math.abs(entry.cz - cz) < gap);
 
-function add(key, cx, cz, offsetX, offsetZ, salt) {
+function add(key, cx, cz, offsetX, offsetZ, salt, scale) {
   const entry = { key, cx, cz, rotation: Math.floor(roll(cx, cz, 11 + salt) * 4) };
+  if (scale) entry.rotation = round(roll(cx, cz, 11 + salt) * 4);
+  if (scale) entry.scale = round(scale);
   const lift = floors.get(at(cx, cz)).liftY || 0;
   if (lift) entry.liftY = lift;
   if (round(offsetX)) entry.offsetX = round(offsetX);
@@ -107,9 +125,42 @@ for (const palm of palms) {
   });
 }
 
+const near = (set, cx, cz, reach) => {
+  for (let dx = -reach; dx <= reach; dx += 1) {
+    for (let dz = -reach; dz <= reach; dz += 1) if (set.has(at(cx + dx, cz + dz))) return true;
+  }
+  return false;
+};
+const between = ([low, high], t) => low + (high - low) * t;
+
+function plant(keyOf, rule, cx, cz, salt) {
+  const amount = Math.round(between(rule.amount, roll(cx, cz, salt + 1)));
+  for (let index = 0; index < amount; index += 1) {
+    const s = salt + 10 + index * 7;
+    const spread = amount > 1 ? CLUMP_SPREAD : CLUMP_SPREAD * 0.5;
+    add(keyOf(s), cx, cz, (roll(cx, cz, s) - 0.5) * 2 * spread, (roll(cx, cz, s + 1) - 0.5) * 2 * spread, s, between(rule.scale, roll(cx, cz, s + 2)));
+  }
+}
+
+for (const floor of floors.values()) {
+  const { cx, cz } = floor;
+  if (floor.key !== JUNGLE || !usable(cx, cz) || occupied.has(at(cx, cz))) continue;
+  const byTree = near(trees, cx, cz, TREE_NEAR);
+  const byWater = near(wet, cx, cz, WATER_NEAR);
+  const { ears, nest, fern } = UNDERGROWTH;
+  if (roll(cx, cz, 501) < (byWater ? ears.byWater : ears.elsewhere) && !crowded(EARS, cx, cz, ears.gap)) {
+    plant((s) => EARS[roll(cx, cz, s + 3) < 0.5 ? 0 : 1], ears, cx, cz, 510);
+  } else if (roll(cx, cz, 601) < (byTree ? nest.byTree : nest.elsewhere) && !crowded([NEST], cx, cz, nest.gap)) {
+    plant(() => NEST, nest, cx, cz, 610);
+  } else if (roll(cx, cz, 701) < (byTree ? fern.byTree : fern.elsewhere)) {
+    plant(() => FERN, fern, cx, cz, 710);
+  }
+}
+
 const removed = (map.decorations || []).length - kept.length;
 const count = (keys) => added.filter((entry) => keys.includes(entry.key)).length;
 console.log(`Džungle: ${count(STICKS)} klacků, ${count(MUSHROOMS)} hub, ${count(FRONDS)} palmových listů pod ${palms.length} palmami (dřív tu bylo ${removed} kusů, ty se nahradí).`);
+console.log(`Podrost: ${count([FERN])} kapradin, ${count([NEST])} sleziníků, ${count(EARS)} sloních uší.`);
 console.log(`Druhy: ${[...new Set(added.map((entry) => getDecoration(entry.key).displayName))].join(', ')}.`);
 
 map.decorations = kept;

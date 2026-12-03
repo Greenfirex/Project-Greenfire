@@ -1,5 +1,5 @@
 // Vlastní program pro trávu — textura z modelu, ohýbání ve větru, ztmavení u země a světlo ohně.
-// Stébla jednoho trsu se ohýbají podle výšky, každý trs má nepatrně jiný odstín.
+// Stébla jednoho trsu se ohýbají podle výšky, každý trs má nepatrně jiný odstín; pod korunami (džungle) trs ztmavne.
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -28,9 +28,11 @@ varying vec3 vNormal;
 varying vec3 vRoot;
 varying vec3 vWorld;
 varying float vHeight;
+varying float vFloorShade;
 
 void main(void) {
-  mat4 finalWorld = mat4(world0, world1, world2, world3);
+  mat4 finalWorld = mat4(vec4(world0.xyz, 0.0), world1, world2, world3);
+  vFloorShade = world0.w;
   vec3 worldPos = (finalWorld * vec4(position, 1.0)).xyz;
   vec3 rootPos = (finalWorld * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 
@@ -78,6 +80,7 @@ varying vec3 vNormal;
 varying vec3 vRoot;
 varying vec3 vWorld;
 varying float vHeight;
+varying float vFloorShade;
 
 void main(void) {
   vec3 color;
@@ -107,7 +110,7 @@ void main(void) {
   vec3 n = normalize(vNormal);
   float wrap = clamp(dot(n, lightDir) * 0.5 + 0.5, 0.0, 1.0);
   color *= 0.62 + wrap * 0.62 * dayness;
-  color *= 1.0 - canopyShade;
+  color *= 1.0 - max(canopyShade, vFloorShade);
   color += albedo * fireLightAt(vWorld, n, 0.0);
 
   ${revealBlock('color', 'vRoot', { above: '1.0', hide: '1.0', keep: '0.0', inside: '0.0', restore: '1.0' })}

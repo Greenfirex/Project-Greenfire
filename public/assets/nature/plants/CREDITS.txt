@@ -14,3 +14,6 @@ acacia.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen hlav
 heliconia.glb, bromeliad.glb, flowers_daisy.glb, flowers_meadow.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (zjednodušeno)
 fig.glb, palm_cluster.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (fíkovník jen kmen a větve, ulétlé kousky odstraněné; zjednodušeno, tools/prepareTrees.mjs)
 thicket_a.glb, thicket_b.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (kostry houštiny bez listí, drobné kousky odstraněné; zjednodušeno, tools/prepareTrees.mjs)
+fern_meshy.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)
+elephant_ear_a.glb, elephant_ear_b.glb — Meshy AI, vygenerováno pro tento projekt (tools/prepareFlowers.mjs)
+fern_nest.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)

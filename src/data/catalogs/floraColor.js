@@ -18,6 +18,10 @@ export const MODEL_COLORS = {
   'araucaria_b.glb': { leafTint: [0.83, 1.24, 0.56], saturation: 1.2 },
   'monstera.glb': { leafTint: [0.91, 1.1, 1.54], saturation: 1.2 },
   'healing_plant.glb': { leafTint: [0.8, 0.9, 1.74], saturation: 1.2 },
+  'fern_meshy.glb': { leafTint: [1.45, 1.44, 0.57], saturation: 1.3 },
+  'fern_nest.glb': { leafTint: [0.78, 0.94, 0.52], saturation: 1.45 },
+  'elephant_ear_a.glb': { leafTint: [0.54, 0.73, 0.35], saturation: 1.45 },
+  'elephant_ear_b.glb': { leafTint: [0.61, 0.86, 0.39], saturation: 1.45 },
 };
 
 export function modelColorsFor(url) {
