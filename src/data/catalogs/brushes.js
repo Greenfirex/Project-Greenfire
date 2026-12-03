@@ -270,7 +270,15 @@ export const BRUSHES = {
   },
   woodLogs: {
     label: 'Dřevo ke sběru',
-    note: 'Rozhodí kusy zvětralé kulatiny, které jde sebrat rukou jako dřevo (větší kus dá víc). Hodí se do houštin a podrostu. Náhoda střídá tři velikosti a natočení.',
+    note: 'Rozhodí suché kmínky s kůrou, rovné i zlomené, které jde sebrat rukou jako dřevo (větší kus dá víc). Hodí se do houštin a podrostu. Náhoda střídá tvary, velikosti a natočení.',
+    shape: 'blob',
+    pool: ['wood_pole_a', 'wood_pole_b', 'wood_branch_a', 'wood_branch_b'],
+    options: [RANDOM_OPTION],
+    deco: true,
+  },
+  beachWood: {
+    label: 'Vyplavené dřevo ke sběru',
+    note: 'Rozhodí vybledlé kusy kulatiny, které vyplavilo moře; jdou sebrat rukou jako dřevo (větší kus dá víc). Patří na pláž. Náhoda střídá tři velikosti a natočení.',
     shape: 'blob',
     pool: ['wood_log_a', 'wood_log_b', 'wood_log_c'],
     options: [RANDOM_OPTION],

@@ -105,6 +105,20 @@ const ITEMS = {
     roughness: 0.85,
     credit: 'Kus zvětralé kulatiny (zjednodušený na čtvrtinu v Blenderu, bl_decimate.py)',
   },
+  wood_pole: {
+    source: '_sources/Meshy_AI_Purple_Wand_20261202_texture_dec.glb',
+    folder: 'wood_pole',
+    size: 1,
+    roughness: 0.9,
+    credit: 'Kmínek s kůrou (zjednodušený na pětinu v Blenderu, bl_decimate.py)',
+  },
+  wood_branch: {
+    source: '_sources/Meshy_AI_Broken_Branch_20261202_texture_dec.glb',
+    folder: 'wood_pole',
+    size: 1,
+    roughness: 0.9,
+    credit: 'Zlomený kmínek s kůrou (zjednodušený na pětinu v Blenderu, bl_decimate.py)',
+  },
 };
 const ONLY = process.argv.slice(2);
 

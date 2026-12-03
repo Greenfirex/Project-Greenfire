@@ -4,12 +4,18 @@ import { ASSET_DIRS } from './assetPaths.js';
 import { MOSS_CLUMPS } from './moss.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
-const WOOD_LOGS = {
-  wood_log_a: { scale: 0.8, wood: 2 },
-  wood_log_b: { scale: 1.05, wood: 2 },
-  wood_log_c: { scale: 1.3, wood: 3 },
-};
 const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
+const WOOD_POLE_MODEL = `${ASSET_DIRS.props}wood_pole/wood_pole.glb`;
+const WOOD_BRANCH_MODEL = `${ASSET_DIRS.props}wood_pole/wood_branch.glb`;
+const WOOD_PIECES = {
+  wood_log_a: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 0.8, wood: 2 },
+  wood_log_b: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 1.05, wood: 2 },
+  wood_log_c: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 1.3, wood: 3 },
+  wood_pole_a: { name: 'Suchý kmínek', model: WOOD_POLE_MODEL, scale: 1.3, wood: 1 },
+  wood_pole_b: { name: 'Suchý kmínek', model: WOOD_POLE_MODEL, scale: 1.7, wood: 2 },
+  wood_branch_a: { name: 'Zlomený kmínek', model: WOOD_BRANCH_MODEL, scale: 1.2, wood: 1 },
+  wood_branch_b: { name: 'Zlomený kmínek', model: WOOD_BRANCH_MODEL, scale: 1.6, wood: 2 },
+};
 const LOOSE_PLANKS = {
   loose_plank_a: { model: 'plank_a', scale: 1.1 },
   loose_plank_b: { model: 'plank_b', scale: 0.75 },
@@ -722,15 +728,15 @@ export const DECORATION_TYPES = {
     flat: true,
     kind: 'ground',
   },
-  ...Object.fromEntries(Object.entries(WOOD_LOGS).map(([key, log]) => [key, {
-    displayName: 'Kus dřeva',
-    gather: { wood: log.wood },
+  ...Object.fromEntries(Object.entries(WOOD_PIECES).map(([key, piece]) => [key, {
+    displayName: piece.name,
+    gather: { wood: piece.wood },
     byHand: true,
     pickSound: 'pickStick',
     loose: true,
     flat: true,
-    model: WOOD_LOG_MODEL,
-    scale: log.scale,
+    model: piece.model,
+    scale: piece.scale,
     radius: 0.5,
     blocks: false,
     castsShadow: true,

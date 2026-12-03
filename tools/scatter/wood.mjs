@@ -1,9 +1,13 @@
-// Kusy dřeva ke sběru do hustě zarostlých míst — kde je v okolí buňky nejvíc keřů, houštin a stromů. Na buňku se stromem,
-// houštinou nebo kamenem je nedá. Nahradí jen svoje kusy dřeva na povrchu (podzemní patra nechá být).
-import { getDecoration } from '../../src/data/catalogs/decorations.js';
-import { openMap, replaceOwned, saveMap, roll, round, wetCells } from './base.mjs';
+// Dřevo ke sběru: suché kmínky s kůrou do hustě zarostlých míst (kde je v okolí nejvíc keřů, houštin a stromů)
+// a vybledlé vyplavené dřevo na pláž. Na buňku se stromem, houštinou nebo kamenem je nedá.
+// Nahradí jen svoje kusy dřeva na povrchu (podzemní patra nechá být).
+import { openMap, replaceOwned, saveMap, roll, round, wetCells, sandKeys } from './base.mjs';
 
-const OWN_KEYS = ['wood_log_a', 'wood_log_b', 'wood_log_c'];
+const FOREST_KEYS = ['wood_pole_a', 'wood_pole_b', 'wood_branch_a', 'wood_branch_b'];
+const BEACH_KEYS = ['wood_log_a', 'wood_log_b', 'wood_log_c'];
+const OWN_KEYS = [...FOREST_KEYS, ...BEACH_KEYS];
+const BEACH_CHANCE = 0.05;
+const BEACH_GAP = 6;
 const GROWTH = /^(bush|thicket|tree_|plant_)/;
 const NO_SHARE = /^(tree_|thicket|rock|boulder|campfire|furniture|loot_)/;
 const REACH = 2;
@@ -57,22 +61,31 @@ for (const floor of floors.values()) {
 candidates.sort((a, b) => b.score - a.score || roll(a.cx, a.cz, 7) - roll(b.cx, b.cz, 7));
 
 const added = [];
-for (const spot of candidates) {
+function place(keys, spot, gap, salt) {
   const { cx, cz } = spot;
-  if (roll(cx, cz, 501) >= CHANCE) continue;
-  if (added.some((entry) => Math.abs(entry.cx - cx) < GAP && Math.abs(entry.cz - cz) < GAP)) continue;
-  const key = OWN_KEYS[Math.floor(roll(cx, cz, 503) * OWN_KEYS.length)];
-  const entry = { key, cx, cz, rotation: Math.floor(roll(cx, cz, 505) * 4) };
+  if (added.some((entry) => Math.abs(entry.cx - cx) < gap && Math.abs(entry.cz - cz) < gap)) return;
+  const key = keys[Math.floor(roll(cx, cz, salt + 3) * keys.length)];
+  const entry = { key, cx, cz, rotation: Math.floor(roll(cx, cz, salt + 5) * 4) };
   if (spot.lift) entry.liftY = spot.lift;
-  const offsetX = round((roll(cx, cz, 507) - 0.5) * OFFSET);
-  const offsetZ = round((roll(cx, cz, 509) - 0.5) * OFFSET);
+  const offsetX = round((roll(cx, cz, salt + 7) - 0.5) * OFFSET);
+  const offsetZ = round((roll(cx, cz, salt + 9) - 0.5) * OFFSET);
   if (offsetX) entry.offsetX = offsetX;
   if (offsetZ) entry.offsetZ = offsetZ;
   added.push(entry);
 }
 
+for (const spot of candidates) if (roll(spot.cx, spot.cz, 501) < CHANCE) place(FOREST_KEYS, spot, GAP, 500);
+const forest = added.length;
+
+const sand = new Set(sandKeys());
+const beach = [...floors.values()].filter((floor) => sand.has(floor.key) && !blocked.has(at(floor.cx, floor.cz))
+  && (floor.liftY || 0) >= sea + DRY_MARGIN);
+for (const floor of beach) {
+  if (roll(floor.cx, floor.cz, 601) < BEACH_CHANCE) place(BEACH_KEYS, { cx: floor.cx, cz: floor.cz, lift: floor.liftY || 0 }, BEACH_GAP, 600);
+}
+
 const removed = (map.decorations || []).length - kept.length;
-console.log(`Dřevo: ${added.length} kusů v ${candidates.length} hustě zarostlých buňkách (dřív ${removed} kusů, ty se nahradí). Druh: ${getDecoration(OWN_KEYS[0]).displayName}.`);
+console.log(`Dřevo: ${forest} kmínků v ${candidates.length} hustě zarostlých buňkách, ${added.length - forest} kusů vyplaveného dřeva na ${beach.length} buňkách pláže (dřív ${removed} kusů, ty se nahradí).`);
 map.decorations = kept;
 replaceOwned(map, [], added);
 saveMap(map, mapPath, dryRun);

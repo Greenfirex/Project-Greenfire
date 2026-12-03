@@ -144,6 +144,7 @@ export function loadContainer(scene, url) {
         }),
       MODEL_TIMEOUT_MS,
     ).then((container) => {
+      for (const group of (container && container.animationGroups) || []) group.stop();
       if (!container) console.warn(`[asset] Kontejner se nepodařilo načíst do ${MODEL_TIMEOUT_MS / 1000} s: ${url}`);
       pending -= 1;
       notifyWaiters();

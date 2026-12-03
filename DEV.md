@@ -68,7 +68,9 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
   (`dropOwnPointCopy`): Babylon ho při klonu dělá každé kopii zvlášť, u stovek keřů to bylo
   přes 1 GB paměti a editor padal na nedostatek paměti.
 - Kopie tvorů přes `LoadAssetContainerAsync` + `instantiateModelsToScene`; ruční `clone()`
-  rozbije kostru.
+  rozbije kostru. Loader v kontejneru sám pustí první animaci a klon měří svůj rozměr podle
+  kostry vzoru v tu chvíli, takže `loadContainer` animace hned zastaví (jinak měl tvor
+  položený později jinou velikost; u goblinů, které se měří hloubkou těla, byl vidět).
 - Kopie s thin instances (krabi, skalní obklad) potřebují vlastní geometrii
   (`makeGeometryUnique`): buffery instancí leží v geometrii a sdílená by se přepsala.
 - Označená buňka je plošina: rovná výška, kde je soused níž, stojí stěna. Kopce a stupně
