@@ -1490,10 +1490,7 @@ export const DECORATION_TYPES = {
 export const DEFAULT_FLOOR = 'floor_grass';
 
 export function getDecoration(key) {
-  const def = DECORATION_TYPES[key];
-  if (!def || def.highlight) return def;
-  const highlight = genericHighlight(def);
-  return highlight ? { ...def, highlight } : def;
+  return DECORATION_TYPES[key];
 }
 
 export function decoFamily(key) {
@@ -1524,14 +1521,4 @@ export function decoRadius(def) {
 export function decoHeight(def) {
   if (def.blocks === false) return 0;
   return def.height || 0;
-}
-
-function genericHighlight(def) {
-  if (def.kind === 'tree') return { ringColor: [0.55, 0.95, 0.5], ringSize: ringFor(def.radius, 0.9) };
-  if (def.kind === 'rock') return { ringColor: [0.8, 0.82, 0.9], ringSize: ringFor(def.radius, 0.8) };
-  return null;
-}
-
-function ringFor(radius, fallback) {
-  return Math.round(Math.max(1.2, (radius || fallback) * 2.2) * 100) / 100;
 }
