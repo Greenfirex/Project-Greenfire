@@ -678,7 +678,7 @@ export const KOA_TIKI = {
   },
   respawnDays: 6,
   idleSeconds: [16, 30],
-  idleCallSeconds: [8, 20],
+  idleCallSeconds: [6, 14],
   defaultTier: 'adult',
   deathSeconds: 0.6,
   loot: { meat: 2 },

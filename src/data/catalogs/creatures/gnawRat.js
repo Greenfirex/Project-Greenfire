@@ -496,7 +496,7 @@ export const GNAW_RAT = {
     death: 'ratDeath',
     idle: 'ratIdle',
   },
-  idleCallSeconds: [10, 24],
+  idleCallSeconds: [7, 16],
   length: 1.19,
   yawOffset: Math.PI,
   walkSpeed: 1,

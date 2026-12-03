@@ -240,7 +240,7 @@ export const SNAPPING_TURTLE = {
     death: 'turtleDeath',
     idle: 'turtleIdle',
   },
-  idleCallSeconds: [12, 30],
+  idleCallSeconds: [8, 20],
   length: 1.1,
   yawOffset: Math.PI,
   walkSpeed: 0.35,

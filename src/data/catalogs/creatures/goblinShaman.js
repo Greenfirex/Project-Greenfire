@@ -83,7 +83,7 @@ export const GOBLIN_SHAMAN = {
     eat: 'goblinShamanEat',
     fall: 'goblinBodyfall',
   },
-  idleCallSeconds: [14, 30],
+  idleCallSeconds: [9, 20],
   length: goblinLength(HEIGHT, 0.712, MODEL_HEIGHT),
   walkSpeed: 1.2,
   chaseBoost: 1.4,

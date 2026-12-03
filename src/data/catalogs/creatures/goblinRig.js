@@ -68,7 +68,7 @@ export function goblinKnockdown(standUp = {}) {
 export const GOBLIN_BASE = {
   yawOffset: YAW_OFFSET,
   knockdown: goblinKnockdown(),
-  sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5 },
+  sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5, spread: 0.04 },
   slopeTilt: 0,
   confusedSeconds: 7,
   roamRadius: 3,

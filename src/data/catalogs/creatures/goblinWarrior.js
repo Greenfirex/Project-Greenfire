@@ -86,7 +86,7 @@ export const GOBLIN_WARRIOR = {
   leashRadius: 30,
   chargeRange: 3,
   alertSeconds: [3.2, 4],
-  idleCallSeconds: [14, 30],
+  idleCallSeconds: [9, 20],
   damageType: 'piercing',
   biteRange: 1.4,
   lungeGap: 0.35,

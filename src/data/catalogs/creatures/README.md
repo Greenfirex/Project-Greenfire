@@ -87,7 +87,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
-| `sleeps` | `{ from, to, wakeRange }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
+| `sleeps` | `{ from, to, wakeRange, spread }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; každý kus si posune začátek i konec spánku o náhodnou část dne až do `spread` (aby nezalehli všichni naráz); probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
 | `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
 
 ## Střelba na dálku (`ranged`)

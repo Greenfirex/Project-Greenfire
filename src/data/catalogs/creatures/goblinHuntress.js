@@ -86,7 +86,7 @@ export const GOBLIN_HUNTRESS = {
   leashRadius: 15,
   chargeRange: 2,
   alertSeconds: [2.6, 3.2],
-  idleCallSeconds: [14, 30],
+  idleCallSeconds: [9, 20],
   damageType: 'blunt',
   biteRange: 0.9,
   biteArc: 100,

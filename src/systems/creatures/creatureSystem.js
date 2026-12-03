@@ -70,6 +70,8 @@ const SMOOTH_SPAN = 8;
 const CELL_KEY_OFFSET = 4096;
 const CELL_KEY_SPAN = 8192;
 const STUCK_ESCAPE_SECONDS = 0.8;
+const ROAM_STUCK_SECONDS = 0.6;
+const ROAM_PROBE = 0.4;
 const CREATURE_BODY = { radius: 0.22, margin: 0.08 };
 const SPACING_SHARE = 0.3;
 const APART_SPEED = 6;
@@ -996,9 +998,21 @@ export default class CreatureSystem {
       const reach = radius * (0.4 + Math.random() * 0.6);
       const x = creature.homeX + Math.cos(angle) * reach;
       const z = creature.homeZ + Math.sin(angle) * reach;
-      if (this.pathClear(creature.homeX, creature.homeZ, x, z, creature.homeLevel)) return { x, z };
+      if (this.pathClear(creature.x, creature.z, x, z, creature.homeLevel) && this.roamLineFree(creature, x, z)) return { x, z };
     }
     return { x: creature.homeX, z: creature.homeZ };
+  }
+
+  roamLineFree(creature, toX, toZ) {
+    if (!this.objectInWay) return true;
+    const radius = CREATURE_BODY.radius + CREATURE_BODY.margin;
+    const steps = Math.max(1, Math.ceil(Math.hypot(toX - creature.x, toZ - creature.z) / ROAM_PROBE));
+    for (let step = 1; step <= steps; step += 1) {
+      const x = creature.x + ((toX - creature.x) * step) / steps;
+      const z = creature.z + ((toZ - creature.z) * step) / steps;
+      if (this.objectInWay(x, z, radius, creature.homeLevel)) return false;
+    }
+    return true;
   }
 
   tick(dt, now) {
@@ -1240,7 +1254,7 @@ export default class CreatureSystem {
     if (creature.mode === 'sleep') {
       const woken = inView && gap < type.sleeps.wakeRange;
       if (woken) this.beginAlert(creature, alertSeconds, 'wake');
-      else if (!this.sleepingHours(type)) {
+      else if (!this.sleepingHours(creature)) {
         creature.mode = 'idle';
         creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
       }
@@ -1444,7 +1458,8 @@ export default class CreatureSystem {
       const headingHome = Math.abs(creature.targetX - creature.homeX) < 0.01
         && Math.abs(creature.targetZ - creature.homeZ) < 0.01;
       const gaveUp = creature.timer <= 0 && (!headingHome || creature.timer < -HOME_PATIENCE);
-      if (arrived || gaveUp) {
+      const stuck = !headingHome && !creature.walking && (creature.stuckTime || 0) > ROAM_STUCK_SECONDS;
+      if (arrived || gaveUp || stuck) {
         const nearHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ) <= 0.6;
         if (type.buried && nearHome) {
           this.beginBury(creature);
@@ -1456,7 +1471,7 @@ export default class CreatureSystem {
       return;
     }
 
-    if (creature.mode === 'idle' && this.sleepingHours(type) && !creature.engaged) {
+    if (creature.mode === 'idle' && this.sleepingHours(creature) && !creature.engaged) {
       if (Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ) <= SLEEP_HOME) {
         creature.mode = 'sleep';
         return;
@@ -1477,11 +1492,13 @@ export default class CreatureSystem {
     }
   }
 
-  sleepingHours(type) {
-    const sleeps = type.sleeps;
+  sleepingHours(creature) {
+    const sleeps = creature.type.sleeps;
     if (!sleeps || !this.dayTimeAt) return false;
-    const time = this.dayTimeAt();
-    if (!Number.isFinite(time)) return false;
+    const day = this.dayTimeAt();
+    if (!Number.isFinite(day)) return false;
+    if (!Number.isFinite(creature.sleepShift)) creature.sleepShift = (Math.random() * 2 - 1) * (sleeps.spread || 0);
+    const time = (((day - creature.sleepShift) % 1) + 1) % 1;
     return sleeps.from > sleeps.to ? time >= sleeps.from || time < sleeps.to : time >= sleeps.from && time < sleeps.to;
   }
 
