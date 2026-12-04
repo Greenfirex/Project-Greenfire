@@ -9,6 +9,7 @@ export default {
     if (gained) {
       this.log.add(`Nová úroveň ${this.playerStats.level}! Body k rozdělení: ${this.playerStats.points} (okno postavy, C)`, 'gain');
       this.toasts.push(`Nová úroveň ${this.playerStats.level}`, `Body k rozdělení: ${this.playerStats.points} · okno postavy (C)`);
+      this.audioSystem.play('levelUp');
     }
     return gained;
   },

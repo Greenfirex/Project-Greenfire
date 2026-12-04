@@ -93,6 +93,9 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
   přes `volume` ve `VOICES`. Nový zvuk změřit `node tools/soundLevels.mjs` a srovnat se skupinou;
   špička sama nestačí, rozhoduje nejhlasitější úsek. Pád stromu, smrt postavy, upozornění a vrzání
   prken jsou záměrně nad svou skupinou.
+  Hudba má sady skladeb (menu, hra) a prolínání řídí vlastní smyčkou snímků, protože v hlavním
+  menu herní smyčka ještě neběží. Prohlížeč pustí hudbu až po prvním kliknutí nebo klávese.
+  Hlavní téma hraje i během načítání; na herní hudbu se přepne až po skrytí načítací obrazovky.
 - Editor: `src/editor/`, rozpis v `src/editor/README.md`. Štětce: `data/catalogs/brushes.js`.
 - Mapa: `src/data/maps/glade/map.json`.
 

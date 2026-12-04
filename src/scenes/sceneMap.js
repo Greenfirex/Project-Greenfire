@@ -140,8 +140,13 @@ export default {
     return markers;
   },
 
+  announceFound(label) {
+    this.toasts.push(MAP_FOUND_TITLE, label);
+    this.audioSystem.play('areaDiscover');
+  },
+
   announceCave(cave) {
-    if (this.exploration.discover(cave.id)) this.toasts.push(MAP_FOUND_TITLE, cave.name);
+    if (this.exploration.discover(cave.id)) this.announceFound(cave.name);
   },
 
   discoverMouth(mouth) {
@@ -155,7 +160,7 @@ export default {
       const dx = Math.max(site.minCx - cx, 0, cx - site.maxCx);
       const dz = Math.max(site.minCz - cz, 0, cz - site.maxCz);
       if (dx * dx + dz * dz > MAP_BUILDING_REACH * MAP_BUILDING_REACH) continue;
-      if (this.exploration.discover(site.id)) this.toasts.push(MAP_FOUND_TITLE, site.label);
+      if (this.exploration.discover(site.id)) this.announceFound(site.label);
     }
     for (const mouth of mouths) {
       if (mouth.indoor || this.mouthFound(mouth)) continue;

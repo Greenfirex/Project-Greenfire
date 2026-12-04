@@ -1,6 +1,7 @@
 // Část herní scény: ukládání a načítání — hlavní menu, okno s pozicemi, rychlé (F5/F9) a automatické uložení.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { AUTOSAVE_INTERVAL_S, SAVE_MANUAL_SLOTS, SAVE_SLOT_LABELS, SAVE_NAME_MAX } from '../data/catalogs/saveSchema.js';
+import { OPTION_DEFAULTS } from '../data/catalogs/optionsSchema.js';
 
 const LOAD_SLOTS = ['quick', 'auto', ...SAVE_MANUAL_SLOTS];
 
@@ -17,8 +18,10 @@ export default {
     this.mainMenu.onNewGame = () => this.askNewGame();
     this.mainMenu.onLoad = () => this.openSaveSlots('load');
     this.mainMenu.onOptions = () => this.openMenuOptions();
+    this.mainMenu.onMusicToggle = () => this.toggleMenuMusic();
     this.applyUiOptions();
     this.mainMenu.show(this.menuBackdrop);
+    this.applyMenuAudio();
     this.menuKeyHandler = (evt) => this.handleMenuKey(evt);
     window.addEventListener('keydown', this.menuKeyHandler);
     this.refreshMainMenu();
@@ -37,12 +40,28 @@ export default {
     this.optionsPanel.onChange = (values) => {
       this.storeOptions(values);
       this.applyUiOptions();
+      this.applyMenuAudio();
     };
     this.optionsPanel.onToggle = null;
     this.optionsPanel.onVolumeSet = null;
     this.optionsPanel.mount();
     this.optionsPanel.render();
     this.optionsPanel.show();
+  },
+
+  applyMenuAudio() {
+    this.audioSystem.setMusicSet('menu');
+    this.audioSystem.setMasterVolume(this.options.sfxVolume / 100);
+    this.audioSystem.setMusicVolume(this.options.musicVolume / 100);
+    this.mainMenu.setMusicMuted(!(this.options.musicVolume > 0));
+  },
+
+  toggleMenuMusic() {
+    const playing = this.options.musicVolume > 0;
+    if (playing) this.mutedMusicVolume = this.options.musicVolume;
+    const musicVolume = playing ? 0 : this.mutedMusicVolume || OPTION_DEFAULTS.musicVolume;
+    this.storeOptions({ ...this.options, musicVolume });
+    this.applyMenuAudio();
   },
 
   inMainMenu() {

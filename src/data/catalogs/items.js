@@ -350,7 +350,7 @@ export const RECIPES = {
 };
 
 export const RECIPE_STATIONS = {
-  fire: { title: 'Vaření', verb: 'Upéct', busyVerb: 'Peču…', done: 'Upečeno', stopped: 'Pečení přerušeno' },
+  fire: { title: 'Vaření', verb: 'Upéct', busyVerb: 'Peču…', done: 'Upečeno', stopped: 'Pečení přerušeno', sound: 'cookSizzle' },
 };
 
 export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key]);
@@ -402,7 +402,7 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     weapon: {
-      damage: [4, 7], attack: 1, damageType: 'piercing', hitSound: 'fleshCut',
+      damage: [4, 7], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
       secondary: { reach: 2.2, arc: 360, cooldown: 2.0, cost: 30, anim: 'spin' },
     },

@@ -63,7 +63,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Etapa 3 — kořist
 
 - [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
-- [ ] Koa'tiki: ověřit opravu kalibrace čelisti (zkušební bod teď počítá s velikostí tvora): v konzoli u všech tří „dolů o“ kladné číslo a tlama se při útoku otevře dolů.
 
 ### Etapa 4 — doladění boje
 
@@ -76,11 +75,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Etapa 5 — dotažení potvor
 
-- [ ] Hryzokrysa: projít ve hře chůzi a běh (kloužou tlapky?), sednutí, útok a smrt; ověřit, jestli není v jeskyni moc tmavá.
-- [ ] Hryzokrysa: projít ve hře čenichání (liščí animace, nevisí na drápech?) a plížení v boji (bojový krok, kloužou tlapky? `FIGHT_CYCLE`, `stalk`).
-- [ ] Smečka (volba v editoru): vyzkoušet ve hře, že zavolaní přiběhnou k vůdci a zaútočí s ním; doladit dosah zavolání (10 m), jak dlouho vůdce čeká na ostatní (3 s) a jak dlouho zůstanou rozzuření (8 s).
-
-- [ ] Koa'tiki: projít ve hře honičku (předklon, natažený krk, rovný ocas; `CHASE`) a tápání (rychlé rozhlížení `scan`, bez zobání).
 - [ ] Ověřit licenční podmínky balíčku Darkworld (License Agreement.pdf) a případně upravit CREDITS.
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
@@ -91,20 +85,11 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 
 ### Zvuky, které ve hře chybí
 
-- [ ] Hudba: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání tří skladeb.
-
-- [ ] Tón smrti (`death_sting`) — vygenerovat a zapojit.
-- [ ] Nová úroveň postavy: krátká znělka (dnes jen zpráva v logu).
-- [ ] Nový recept: krátký zvuk při naučení receptu.
+- [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání pěti skladeb z Pixabay; nové skladby z ElevenLabs Music (menu už hraje dvě vlastní).
+- [ ] Projít ve hře nové zvuky: znělka úrovně, zápis receptu, objevení místa, kritický zásah, kopí, prskání při vaření (na začátku i na konci), goblinský koš, tón smrti a hudba v menu.
 - [ ] Zápis do deníku: zvuk psaní nebo listování, až deník dostane obsah.
-- [ ] Objevení nové oblasti: krátká znělka.
-- [ ] Goblinský koš: vlastní zvuky otevření (zvednutí a sklouznutí víka) a zavření; dnes hraje zvuk trhání trávy (`grassRip`) a přehrabování (`rummage`).
-- [ ] Kritický zásah tvora: těžký úder navíc přes zvuk zbraně (`hit_crit_1–2`, prompt hotový).
-- [ ] Kopí: vlastní bodnutí (`hit_spear_1–3`); dnes hraje jen maso (`fleshCut`).
-- [ ] Kroky tvorů (aspoň tiché našlapování, dnes dělají jen stopy).
-- [ ] Švihnutí zbraně do prázdna (mine/chop bez zásahu).
-- [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě).
-- [ ] Vaření: prskání masa na ohni při Upéct (dnes hraje obecný zvuk výroby `craft`).
+- [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě); prompt `water_enter_1–3` je hotový.
+- [ ] Postupně nahradit zvuky ze stažených balíčků vlastními z ElevenLabs (seznam podle `public/assets/audio/CREDITS.txt`): kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, pochodeň a oheň (TomMusic); příboj, jeskyně, řeka a vodopád (smyčky TomMusic); písečný běs a trhání trávy (Darkworld; po nahrazení odpadá kontrola jeho licence); švihnutí při minutí (`miss_1–6`, stažené bez licenčních údajů).
 
 ## Džungle
 

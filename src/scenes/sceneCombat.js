@@ -564,6 +564,7 @@ export default {
     const blow = from ? { crit, fromX: from.x, fromZ: from.z } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     this.audioSystem.play(this.playerAttackSystem.hitSound);
+    if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';
     this.showFloatingDamage(creature, amount, crit, graze, absorbed);
     if (killed) {
@@ -817,6 +818,7 @@ export default {
     this.dying = true;
     this.deathShown = false;
     this.audioSystem.play('playerDeath');
+    this.audioSystem.hushMusic(true);
     this.deathTimer = this.playerSystem.die(Boolean(fromBehind));
     this.playerSystem.releaseKeys();
     this.stopCrafting();
@@ -831,6 +833,7 @@ export default {
     if (this.deathTimer > 0) return;
     this.deathShown = true;
     this.log.combat('Zemřel jsi', 'warn');
+    this.audioSystem.play('deathSting');
     this.deathScreen.show();
   },
 
@@ -847,6 +850,7 @@ export default {
     this.sheathWeapon('instant');
     this.playerSystem.revive(spot ? spot.x : null, spot ? spot.z : null);
     this.audioSystem.play('wakeUp');
+    this.audioSystem.hushMusic(false);
     this.simSystem.setHalted(false);
     this.simSystem.resetAccumulator();
     this.log.combat('Probral ses na pláži', 'warn');

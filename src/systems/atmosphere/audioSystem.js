@@ -17,12 +17,15 @@ const CLIPS = {
   hitClub: ['combat/club_1.ogg', 'combat/club_2.ogg', 'combat/club_3.ogg', 'combat/club_4.ogg'],
   hitBlade: ['combat/blade_edge_1.ogg', 'combat/blade_edge_2.ogg', 'combat/blade_edge_3.ogg', 'combat/blade_edge_4.ogg'],
   fleshCut: ['combat/flesh_cut_1.ogg', 'combat/flesh_cut_2.ogg'],
+  hitCrit: ['combat/hit_crit_1.ogg', 'combat/hit_crit_2.ogg', 'combat/hit_crit_3.ogg'],
+  hitSpear: ['combat/hit_spear_1.ogg', 'combat/hit_spear_2.ogg', 'combat/hit_spear_3.ogg'],
   weaponDraw: ['combat/weapon_draw_1.ogg', 'combat/weapon_draw_2.ogg'],
   weaponSheathe: ['combat/weapon_sheathe_1.ogg', 'combat/weapon_sheathe_2.ogg'],
   dodgeRoll: ['player/dodge_roll_1.ogg', 'player/dodge_roll_2.ogg', 'player/dodge_roll_3.ogg'],
   grunt: ['player/grunt_1.ogg', 'player/grunt_2.ogg', 'player/grunt_3.ogg', 'player/grunt_4.ogg'],
   playerHurt: ['player/player_hurt_1.ogg', 'player/player_hurt_2.ogg', 'player/player_hurt_3.ogg', 'player/player_hurt_4.ogg'],
   playerDeath: ['player/player_death_1.ogg', 'player/player_death_2.ogg'],
+  deathSting: ['player/death_sting_1.ogg'],
   outOfBreath: ['player/out_of_breath_1.ogg', 'player/out_of_breath_2.ogg'],
   wakeUp: ['player/wake_up_1.ogg'],
   stepGrass: ['steps/dirtstep_1', 'steps/dirtstep_2', 'steps/dirtstep_3'],
@@ -107,6 +110,8 @@ const CLIPS = {
   pickCoconut: ['gather/pickup_coconut_1.ogg', 'gather/pickup_coconut_2.ogg'],
   chestOpen: ['loot/chest_open_1.ogg', 'loot/chest_open_2.ogg'],
   chestClose: ['loot/chest_close_1.ogg', 'loot/chest_close_2.ogg'],
+  basketOpen: ['loot/basket_open_1.ogg', 'loot/basket_open_2.ogg'],
+  basketClose: ['loot/basket_close_1.ogg', 'loot/basket_close_2.ogg'],
   rummage: ['loot/rummage_1.ogg', 'loot/rummage_2.ogg', 'loot/rummage_3.ogg'],
   boneRattle: ['loot/skeleton_rattle_1.ogg'],
   corpseSearch: ['loot/corpse_search_1.ogg', 'loot/corpse_search_2.ogg'],
@@ -116,6 +121,7 @@ const CLIPS = {
   eatCoconut: ['food/eat_coconut_1.ogg', 'food/eat_coconut_2.ogg'],
   eatMeat: ['food/eat_meat_1.ogg', 'food/eat_meat_2.ogg'],
   eatEgg: ['food/eat_egg_1.ogg', 'food/eat_egg_2.ogg'],
+  cookSizzle: ['food/cook_sizzle_1.ogg', 'food/cook_sizzle_2.ogg'],
   drinkGulp: ['player/drink_gulp_1.ogg', 'player/drink_gulp_2.ogg'],
   windowOpen: ['ui/window_open.ogg'],
   windowClose: ['ui/window_close.ogg'],
@@ -125,6 +131,9 @@ const CLIPS = {
   craft: ['ui/craft_1.ogg', 'ui/craft_2.ogg'],
   notice: ['ui/window_open.ogg'],
   denied: ['ui/denied.ogg'],
+  levelUp: ['ui/level_up_1.ogg', 'ui/level_up_2.ogg'],
+  recipeLearn: ['ui/recipe_learn_1.ogg', 'ui/recipe_learn_2.ogg', 'ui/recipe_learn_3.ogg'],
+  areaDiscover: ['ui/area_discover_1.ogg', 'ui/area_discover_2.ogg'],
   birdDay: ['ambient/life/bird_day_1.ogg', 'ambient/life/bird_day_2.ogg', 'ambient/life/bird_day_3.ogg', 'ambient/life/bird_day_4.ogg', 'ambient/life/bird_day_5.ogg'],
   cicadaDay: ['ambient/life/cicada_day_1.ogg', 'ambient/life/cicada_day_2.ogg'],
   cricketNight: ['ambient/life/cricket_night_1.ogg', 'ambient/life/cricket_night_2.ogg'],
@@ -161,12 +170,15 @@ const VOICES = {
   hitClub: { volume: 0.42, voices: 3, pitch: 0.07 },
   hitBlade: { volume: 0.56, voices: 3, pitch: 0.06, with: 'fleshCut' },
   fleshCut: { volume: 0.45, voices: 3, pitch: 0.08 },
+  hitCrit: { volume: 0.48, voices: 2, pitch: 0.06 },
+  hitSpear: { volume: 0.55, voices: 3, pitch: 0.07 },
   weaponDraw: { volume: 0.35, voices: 1, pitch: 0.06 },
   weaponSheathe: { volume: 0.31, voices: 1, pitch: 0.06 },
   dodgeRoll: { volume: 0.46, voices: 2, pitch: 0.07 },
   grunt: { volume: 0.36, voices: 1, pitch: 0.05 },
   playerHurt: { volume: 0.47, voices: 1, pitch: 0.04 },
   playerDeath: { volume: 0.5, voices: 1, pitch: 0.02 },
+  deathSting: { volume: 0.3, voices: 1, pitch: 0 },
   outOfBreath: { volume: 0.34, voices: 1, pitch: 0.03 },
   wakeUp: { volume: 0.24, voices: 1, pitch: 0.02 },
   stepGrass: { volume: 0.15, voices: 3, pitch: 0.08 },
@@ -251,6 +263,8 @@ const VOICES = {
   pickCoconut: { volume: 0.84, voices: 2, pitch: 0.06 },
   chestOpen: { volume: 0.3, voices: 2, pitch: 0.04 },
   chestClose: { volume: 0.35, voices: 2, pitch: 0.04 },
+  basketOpen: { volume: 0.47, voices: 2, pitch: 0.05 },
+  basketClose: { volume: 0.61, voices: 2, pitch: 0.05 },
   rummage: { volume: 0.24, voices: 3, pitch: 0.06 },
   boneRattle: { volume: 1, voices: 1, pitch: 0.08 },
   corpseSearch: { volume: 0.35, voices: 2, pitch: 0.06 },
@@ -260,6 +274,7 @@ const VOICES = {
   eatCoconut: { volume: 0.26, voices: 1, pitch: 0.05 },
   eatMeat: { volume: 0.58, voices: 1, pitch: 0.05 },
   eatEgg: { volume: 0.74, voices: 1, pitch: 0.06 },
+  cookSizzle: { volume: 0.3, voices: 1, pitch: 0.05 },
   drinkGulp: { volume: 0.29, voices: 1, pitch: 0.05 },
   windowOpen: { volume: 0.11, voices: 1, pitch: 0.03 },
   windowClose: { volume: 0.04, voices: 1, pitch: 0.03 },
@@ -269,6 +284,9 @@ const VOICES = {
   craft: { volume: 0.29, voices: 2, pitch: 0.05 },
   notice: { volume: 0.19, voices: 1, pitch: 0.02 },
   denied: { volume: 0.16, voices: 1, pitch: 0.03 },
+  levelUp: { volume: 0.15, voices: 1, pitch: 0 },
+  recipeLearn: { volume: 0.13, voices: 1, pitch: 0.04 },
+  areaDiscover: { volume: 0.2, voices: 1, pitch: 0 },
   birdDay: { volume: 0.12, voices: 5, pitch: 0.08 },
   cicadaDay: { volume: 0.18, voices: 2, pitch: 0.06 },
   cricketNight: { volume: 0.18, voices: 2, pitch: 0.08 },
@@ -349,8 +367,12 @@ const LIFE_CALLS = [
 ];
 const LIFE_PAN = 0.7;
 
-const MUSIC_TRACKS = ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story'];
+const MUSIC_SETS = {
+  menu: { tracks: ['music/menu_theme_1', 'music/menu_theme_2'], shuffle: false },
+  game: { tracks: ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story'], shuffle: true },
+};
 const MUSIC_FADE_SECONDS = 3;
+const MUSIC_MAX_STEP = 0.1;
 const MUSIC_LEVEL = 0.9;
 
 export default class AudioSystem {
@@ -381,6 +403,11 @@ export default class AudioSystem {
     this.musicVolume = 0;
     this.musicMix = 0;
     this.musicTrack = -1;
+    this.musicSet = 'menu';
+    this.musicSwitching = false;
+    this.musicHushed = false;
+    this.musicFrame = 0;
+    this.musicFrameAt = 0;
   }
 
   unlock() {
@@ -633,25 +660,52 @@ export default class AudioSystem {
     element.addEventListener('error', () => this.playNextTrack());
     document.body.appendChild(element);
     this.music = element;
+    this.musicFrameAt = performance.now();
+    this.musicFrame = requestAnimationFrame((now) => this.tickMusic(now));
     this.playNextTrack();
+  }
+
+  tickMusic(now) {
+    if (!this.music) return;
+    const dt = Math.min(MUSIC_MAX_STEP, Math.max(0, (now - this.musicFrameAt) / 1000));
+    this.musicFrameAt = now;
+    this.updateMusic(dt);
+    this.musicFrame = requestAnimationFrame((next) => this.tickMusic(next));
+  }
+
+  hushMusic(hushed) {
+    this.musicHushed = Boolean(hushed);
+  }
+
+  setMusicSet(name) {
+    if (!MUSIC_SETS[name] || name === this.musicSet) return;
+    this.musicSet = name;
+    this.musicTrack = -1;
+    if (!this.music) return;
+    if (this.music.paused || this.musicMix <= 0.002) this.playNextTrack();
+    else this.musicSwitching = true;
   }
 
   playNextTrack() {
     const element = this.music;
-    if (!element || !MUSIC_TRACKS.length) return;
+    const { tracks } = MUSIC_SETS[this.musicSet];
+    if (!element || !tracks.length) return;
     const next = this.pickTrack();
     this.musicTrack = next;
     this.musicMix = 0;
+    this.musicSwitching = false;
     element.volume = 0;
-    element.src = `${ASSET_DIRS.audio}${MUSIC_TRACKS[next]}.ogg`;
+    element.src = `${ASSET_DIRS.audio}${tracks[next]}.ogg`;
     const started = element.play();
     if (started && started.catch) started.catch(() => {});
   }
 
   pickTrack() {
-    if (MUSIC_TRACKS.length < 2) return 0;
-    let index = Math.floor(Math.random() * MUSIC_TRACKS.length);
-    if (index === this.musicTrack) index = (index + 1) % MUSIC_TRACKS.length;
+    const { tracks, shuffle } = MUSIC_SETS[this.musicSet];
+    if (tracks.length < 2) return 0;
+    if (!shuffle) return (this.musicTrack + 1) % tracks.length;
+    let index = Math.floor(Math.random() * tracks.length);
+    if (index === this.musicTrack) index = (index + 1) % tracks.length;
     return index;
   }
 
@@ -670,6 +724,9 @@ export default class AudioSystem {
     this.music = null;
     this.musicMix = 0;
     this.musicTrack = -1;
+    this.musicSwitching = false;
+    if (this.musicFrame) cancelAnimationFrame(this.musicFrame);
+    this.musicFrame = 0;
     if (!element) return;
     element.pause();
     element.removeAttribute('src');
@@ -692,14 +749,15 @@ export default class AudioSystem {
 
   updateMusic(dt) {
     const element = this.music;
-    if (!element) return;
+    if (!element || element.paused) return;
     const left = Number.isFinite(element.duration) ? element.duration - element.currentTime : Infinity;
-    const target = left <= MUSIC_FADE_SECONDS ? 0 : this.musicLevel();
+    const target = this.musicSwitching || this.musicHushed || left <= MUSIC_FADE_SECONDS ? 0 : this.musicLevel();
     const step = dt / MUSIC_FADE_SECONDS;
     if (this.musicMix < target) this.musicMix = Math.min(target, this.musicMix + step);
     else if (this.musicMix > target) this.musicMix = Math.max(target, this.musicMix - step);
     const volume = Math.max(0, Math.min(1, this.musicMix));
     if (Math.abs(element.volume - volume) > 0.002) element.volume = volume;
+    if (this.musicSwitching && this.musicMix <= 0) this.playNextTrack();
   }
 
   setMasterVolume(value) {
@@ -778,7 +836,6 @@ export default class AudioSystem {
   }
 
   update(dt) {
-    this.updateMusic(dt);
     this.updateLife(dt);
     if (!this.ambient) return;
     this.twinClock += dt;

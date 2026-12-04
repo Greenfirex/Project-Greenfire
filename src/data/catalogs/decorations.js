@@ -1307,7 +1307,7 @@ export const DECORATION_TYPES = {
     lid: 'basket_lid',
     lidLean: { gap: 0.05, seconds: 1.2 },
     lootVerb: 'otevřít',
-    lootSounds: { open: 'grassRip', take: 'rummage' },
+    lootSounds: { open: 'basketOpen', take: 'rummage', close: 'basketClose' },
     loot: { meat: 2, mushroom: 2, herb: 2, twine: 2, sharp_stone: 1, coconut: 1 },
   },
   loot_skeleton: {

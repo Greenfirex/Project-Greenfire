@@ -599,6 +599,7 @@ export default class GameScene {
     this.loaded = true;
     this.s.loaded = true;
     this.s.paused = false;
+    this.audioSystem.setMusicSet('game');
     this.toasts.release();
     if (this.saveHintAfterLoad) {
       const notice = this.saveHintAfterLoad;

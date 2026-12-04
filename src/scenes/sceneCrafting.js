@@ -36,6 +36,7 @@ export default {
     }).join(', ');
     this.log.add(`${found.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
     this.toasts.push(found.length === 1 ? 'Nový recept' : 'Nové recepty', names);
+    this.audioSystem.play('recipeLearn');
   },
 
   craftingRecipes(station = null) {
@@ -76,6 +77,8 @@ export default {
     if (this.craftJob || !recipe || !this.stationReady(recipe.station)) return false;
     if (!this.inventorySystem.canCraft(key)) return false;
     this.craftJob = { key, elapsed: 0, total: Math.max(0.1, recipe.time || 0) };
+    const station = RECIPE_STATIONS[recipe.station];
+    if (station && station.sound) this.audioSystem.play(station.sound);
     this.refreshCrafting();
     return true;
   },
@@ -89,7 +92,7 @@ export default {
     }
     const station = RECIPE_STATIONS[RECIPES[key].station];
     this.log.add(`${station ? station.done : 'Vyrobeno'}: ${ITEM_TYPES[key].displayName}`, 'action');
-    this.audioSystem.play('craft');
+    this.audioSystem.play(station && station.sound ? station.sound : 'craft');
     this.discoverRecipes([key]);
     this.refreshInventory();
   },
