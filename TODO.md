@@ -36,6 +36,9 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Až později
 - [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
+- [ ] Goblinský kemp: kůly s lebkami.
+- [ ] Lék na otravu (otrava ze šipky goblinky už ve hře je).
+- [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
 
 ## Postava
 
@@ -88,10 +91,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata: drží zbraně a žijí v kempu. Šaman umí jedno jednoduché kouzlo.
 
-1. **Kemp.** Hotové jako pokus: tři chýše a šamanova chýše s totemem, goblinské ohniště s rožněm, sušák na kůže a koš s víkem k prohledání (vše modely z Meshy). Projít ve hře usazení totemu, rožně nad ohněm a odsouvání víka koše; sušák a koš postavit v editoru. Zbývá: kůly s lebkami.
-2. **Goblini jako tvorové.** Goblinka lovkyně (`goblinHuntress.js`), válečník (`goblinWarrior.js`) a šaman (`goblinShaman.js`) jsou hotoví jako pokus, společný kód v `goblinRig.js`; tlupa žije v kempu jako smečka. Kořist (s šancí, `loot`) a stopy na písku jako pokus: vyzkoušet a doladit.
-3. **Útok na dálku.** Zbývá: lék na otravu ze šipky; případně animace nabíjení a skutečné schovávání goblinky za válečníky (dnes jen couvá do odstupu).
-4. **Bestiář a ladění.** Zvuky goblinů jsou hotové. Zbývá: portrét šamana do bestiáře (goblinka a válečník ho mají) a ladění čísel v boji.
+1. **Nabíjení foukačky.** Animace nabíjení mezi výstřely goblinky; v Meshy nebude, udělat kódem.
 
 ### Zvuky, které ve hře chybí
 

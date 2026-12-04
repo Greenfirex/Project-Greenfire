@@ -26,7 +26,7 @@ function readOptions(argv) {
     const key = argv[index].replace(/^--/, '');
     const value = argv[index + 1];
     index += 1;
-    options[key] = ['frames', 'zoom', 'seconds', 'lead', 'kneel', 'lid', 'depth', 'ahead'].includes(key) ? Number(value) : value;
+    options[key] = ['frames', 'zoom', 'seconds', 'lead', 'kneel', 'lid', 'depth', 'ahead', 'turn'].includes(key) ? Number(value) : value;
   }
   return options;
 }

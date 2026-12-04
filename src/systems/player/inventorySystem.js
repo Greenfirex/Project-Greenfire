@@ -6,8 +6,7 @@ import { PLAYER_BASE } from '../../data/catalogs/player.js';
 export default class InventorySystem {
 
   constructor() {
-    this.items = {};
-    this.slots = new Array(INVENTORY_SLOTS).fill(null);
+    this.apply(this.defaultState());
   }
 
   count(itemKey) {

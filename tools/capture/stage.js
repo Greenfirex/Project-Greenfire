@@ -204,7 +204,7 @@ function makeTracks(type, tier, model) {
 
 function aimCamera(model, options) {
   const view = VIEWS[options.view] || VIEWS.side;
-  camera.alpha = view.alpha;
+  camera.alpha = view.alpha + ((options.turn || 0) * Math.PI) / 180;
   camera.beta = view.beta;
   camera.radius = 20;
   camera.target.set(0, model.height * 0.5, 0);

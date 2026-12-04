@@ -1,8 +1,8 @@
 /* Styl editačního panelu — paleta brushů, paleta výšek a nástroje pro malování zón. */
 :root {
   --editor-panel-right: 16px;
-  --editor-panel-width: 300px;
-  --editor-panel-height: min(88vh, 600px);
+  --editor-panel-width: 420px;
+  --editor-panel-height: min(92vh, 860px);
   --editor-panel-top: calc(50% - var(--editor-panel-height) / 2);
   --editor-side-right: calc(var(--editor-panel-right) + var(--editor-panel-width) + 8px);
 }
@@ -166,7 +166,7 @@
 
 .editor-panel__group-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
 }
 
