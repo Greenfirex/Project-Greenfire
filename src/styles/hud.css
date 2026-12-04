@@ -3252,6 +3252,13 @@ body.has-custom-cursor * {
   color: #9fb4c4;
 }
 
+.hud-float--xp {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--title-gold);
+  text-shadow: 0 0 6px rgba(227, 194, 122, 0.45), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
 .hud-float--miss {
   font-size: 18px;
   color: #d8d2c4;

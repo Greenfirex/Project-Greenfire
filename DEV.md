@@ -140,7 +140,7 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   mapy, spoje i savy). Pořadí se počítá z výšek. Víc jeskyní, které pod sebou neleží, smí sdílet patro.
 - Mezi plochami se chodí **jen po spoji** (`connectors`); spoj = díra ve stropě/podlaze
   a vynechaná stěna. V buňkách spoje neplatí stěnová kolize útesu.
-- Světlá výška aspoň 2,6 m (postava 2,0 m), výchozí 3,0 m.
+- Světlá výška aspoň 3 m (postava 2,0 m; `MIN_CLEARANCE` v `editorFloors.js`).
 - Jeskynní a venkovní buňka ve stejné výšce (do 0,6 m) dají průchod samy. Podlaha se na prahu
   přimkne k zemi venku (`setDoorBlends`), úprava závisí jen na poloze, takže nevzniká škvíra.
   **Švy u vchodu** (pás, kterým je vidět prázdno) vznikají, když zem venku a podlaha nejsou

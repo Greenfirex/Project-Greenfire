@@ -30,10 +30,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
   - Nevysvětleno: první měření mapy U viselo přes 10 minut, opakované už doběhlo. Nejspíš to způsobovalo kreslení celého světa mezi každými 30 dekoracemi (opraveno), jistota ale není; po krocích 1–2 pustit měření znovu.
   - Měřicí skripty z `tools/_temp/bigmap/` se ztratily; porovnává se zatím podle Aplikovat v editoru.
 
-### Úklid a dokumentace
-- [ ] Prověřit zbytky starého schovávání střechy (`roofMeshes` v `terrainSystem.js` a `GameScene.js`, dnes se ještě používají); smazat jen po souhlasu.
-- [ ] Zapsat patra, chodby a rám vchodu do `src/editor/README.md` (v `DEV.md` už jsou).
-
 ### Až později
 - [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
 - [ ] Goblinský kemp: kůly s lebkami.
@@ -81,7 +77,8 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Etapa 5 — dotažení potvor
 
 - [ ] Hryzokrysa: projít ve hře chůzi a běh (kloužou tlapky?), sednutí, útok a smrt; ověřit, jestli není v jeskyni moc tmavá.
-- [ ] Hryzokrysa: z modelu vyhodit nepoužité animace (`cat_idle2`, `wolf_idle1`, `fox_mon_xiaohuli_01_xiuwen`, `wolf_jump_*`, `wolf_walk_fight_forward`), pokud se nebudou hodit.
+- [ ] Hryzokrysa: projít ve hře čenichání (liščí animace, nevisí na drápech?) a plížení v boji (bojový krok, kloužou tlapky? `FIGHT_CYCLE`, `stalk`).
+- [ ] Hryzokrysa: z modelu vyhodit nepoužité animace (`cat_idle2`, `wolf_idle1`, `wolf_jump_*`), pokud se nebudou hodit.
 - [ ] Smečka (volba v editoru): vyzkoušet ve hře, že zavolaní přiběhnou k vůdci a zaútočí s ním; doladit dosah zavolání (10 m), jak dlouho vůdce čeká na ostatní (3 s) a jak dlouho zůstanou rozzuření (8 s).
 
 - [ ] Koa'tiki: běh v honičce (předklon, natažený krk, rovný ocas), tápání jako rychlé rozhlížení bez zobání.

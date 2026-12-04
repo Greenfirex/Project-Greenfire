@@ -20,6 +20,7 @@ import { angleGap } from '../utils/angles.js';
 import AttackArc, { DANGER_COLOR } from '../effects/attackArc.js';
 
 const PLAYER_FLOAT_HEIGHT = 2.55;
+const XP_FLOAT_LIFT = 0.6;
 const PLAYER_BAR_HEIGHT = 2.3;
 const CREATURE_BAR_LIFT = 0.4;
 const BACK_HIT_DOT = -0.2;
@@ -571,6 +572,7 @@ export default {
       this.log.combat(`Porazil jsi: ${label} (poslední rána ${Math.round(amount)}${xpText})`, 'warn', this.damageDetailText(detail));
       this.recordKill(creature);
       this.gainXp(xp);
+      this.showFloatingXp(creature, xp);
       return true;
     }
     const left = Math.max(0, Math.round(creature.health));
@@ -623,6 +625,12 @@ export default {
     const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
     const kind = crit ? 'crit' : graze ? 'graze' : null;
     this.spawnFloatingNumber(amount, creature.renderX, ground + creature.markHeight, creature.renderZ, kind, absorbed);
+  },
+
+  showFloatingXp(creature, xp) {
+    if (!creature || !(xp > 0)) return;
+    const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
+    this.spawnFloatingText(`+${xp} XP`, creature.renderX, ground + creature.markHeight + XP_FLOAT_LIFT, creature.renderZ, 'xp');
   },
 
   showFloatingOverPlayer(amount, crit, absorbed = 0, graze = false) {

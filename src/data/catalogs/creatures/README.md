@@ -49,6 +49,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `groundOffset` | výška nejnižšího bodu modelu nad zemí (v jednotkách modelu) | 0 |
 | `walkSpeed` | rychlost chůze ve světových jednotkách za sekundu | povinné |
 | `chaseBoost` | násobek rychlosti v boji (honička) | 1 |
+| `stalk` | `{ range, speed }`: po kousnutí se do vzdálenosti `range` plíží rychlostí `speed`, dokud nemůže kousnout znovu | nic |
 | `turnRate` | jak rychle se otáčí (radiány za sekundu) | povinné |
 | `aggroRange` | od jaké dálky si tě všimne | povinné |
 | `chargeRange` | od jaké dálky rovnou útočí; dál jde nejdřív varování | povinné |
@@ -187,7 +188,8 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
 - **Chůze a běh podle ušlé cesty.** Fáze se posouvá o `ušlo / délka cyklu`; délku
   cyklu (kolik tělo ujde za jedno opakování animace) je potřeba změřit z animace
   (posun chodidla po zemi). Tak tlapky neklouzají při žádné rychlosti a chůze se
-  plynule mění v běh.
+  plynule mění v běh. V boji místo chůze nastoupí vlčí krok v bojovém postoji (`fight`,
+  delší cyklus `FIGHT_CYCLE`); hra ho ukáže, když se krysa po kousnutí plíží blíž (`stalk`).
 - **Na místě (`inPlace`).** Animace, které tělo posouvají (skok leoparda, smrt), se
   pouštějí bez vodorovného posunu kořenové kosti; dopředu tvora posouvá hra.
 - **Nadzvednutí (`raise`).** Animace dělané pro jiné zvíře mívají tělo níž, než model
@@ -198,9 +200,9 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
 - **Ocas psí animace utlumit.** Animace pro psy nesou ocas vysoko; krysa ho má táhnout,
   proto se vliv animací na ocas bere jen zčásti.
 - **Klid hlavně z kódu.** Animace lišky nebo vlka stojí na špičkách; krysa šlape celou
-  tlapkou, takže ve stoji visí na drápech. Čenichání a rozhlížení má hryzokrysa v kódu;
-  vsedě k tomu kód přidá švihání ocasem. Čuchání jsou krátké série drobných cuknutí
-  hlavou (`SNIFF`) s pauzami, ve kterých krysa pootočí hlavu jinam. Sednutí je psí animace upravená pro krysu: tělo klesne jen o část (`dropShare`
+  tlapkou, takže ve stoji visí na drápech. Rozhlížení má hryzokrysa v kódu, čenichání
+  v klidu je liščí animace (`sniff`); vsedě k tomu kód přidá švihání ocasem. Při rozhlížení
+  a zmatení čuchá krátkými sériemi drobných cuknutí hlavou (`SNIFF`) s pauzami. Sednutí je psí animace upravená pro krysu: tělo klesne jen o část (`dropShare`
   — pes má delší nohy), přední nohy se po dobu sezení drží v jednom okamžiku animace
   (`only` = vrstva jen pro vybrané kosti) a dorovnají se k zemi, hřbet se shrbí a ocas
   z animace se nahradí vlastním položeným ocasem.

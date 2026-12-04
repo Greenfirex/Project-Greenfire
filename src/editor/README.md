@@ -202,6 +202,32 @@ vybrat konkrétní patro nebo **Nové patro**. Když už ve vybraném patře u �
 jeskyně je, značka vchodu zoranžoví a nápověda upozorní, že se nová jeskyně s tou
 starou spojí. V podzemním patře se dál kope, zasypává a táhnou chodby.
 
+Okno Patra (záložka **Jeskyně**) má nahoře seznam pater s rozsahem výšek podlahy.
+Klik na řádek přepne patro, **✎** ho přejmenuje, **×** smaže patro, jen když je prázdné,
+a **Nové patro** přidá další. Číslo patra je jen jmenovka: pořadí pod sebou určují výšky
+podlah a víc jeskyní, které pod sebou neleží, smí sdílet jedno patro.
+
+V podzemním patře má okno tyto nástroje:
+
+- **Vykopat** a **Zasypat** — tažením označíš obdélník, další tažení výběr rozšiřuje,
+  pravé tlačítko buňku odebere. Pod nimi se volí povrch podlahy, výška podlahy
+  (**−/+**, nebo **Q/E**) a světlá výška stropu (nejméně 3 m), vše po 0,25 m.
+- **Chodba** — táhni od začátku ke konci. Chodba naváže na podlahu, u které začíná,
+  a plynule klesne nebo stoupne k nastavené výšce podlahy. Mezi sousedními buňkami
+  smí být rozdíl nejvýš 1 m, jinak ji okno hlásí jako příliš strmou.
+- **Pojmenovat** — klik na jeskyni a jméno. Patří celé souvislé jeskyni v patře
+  a hráč ho uvidí na mapě a v oznámení Objeveno. Prázdné jméno ho smaže.
+
+Průchody nikde nekreslíš, vzniknou samy: vchod ven tam, kde podlaha navazuje na zem
+vedle (rozdíl do 0,6 m), a průchod do jiného patra tam, kde se podlahy dvou pater
+potkají stejně blízko. Okno pod nástroji vypisuje, co výběr udělá a co je v patře špatně,
+a stejnou barvou to označí v mapě: zeleně vchod, oranžově prokopnutí ven, červeně nízký
+strop, příliš strmou chodbu a strop, který prorazil povrch. Upozorní i na jeskyni bez
+vchodu. Při nízkém stropu se objeví tlačítko **Zvednout nízký strop**.
+
+Když je mezi zemí venku a podlahou vchodu výškový rozdíl, bývá u prahu vidět škvíra
+do prázdna. Pomůže srovnat výšku buněk kolem vchodu.
+
 Klik na **existující vchod** (na povrchu) přepíná jeho kamenný rám: Podle útesu →
 Kamenný → Hliněný. Nápověda u kurzoru ukáže, jaký rám je teď a na jaký se přepne.
 Volba se ukládá s mapou a jde vrátit klávesou Z.

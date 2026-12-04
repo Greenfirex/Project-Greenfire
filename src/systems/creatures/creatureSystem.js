@@ -1515,7 +1515,8 @@ export default class CreatureSystem {
       const dirX = (player.x - creature.x) / gap;
       const dirZ = (player.z - creature.z) / gap;
       const boost = Number.isFinite(type.chaseBoost) ? type.chaseBoost : 1;
-      const speed = type.walkSpeed * creature.tier.speed * boost;
+      const stalking = type.stalk && creature.cooldown > 0 && gap <= type.stalk.range;
+      const speed = stalking ? type.stalk.speed * creature.tier.speed : type.walkSpeed * creature.tier.speed * boost;
       const arrived = this.moveTo(creature, player.x - dirX * standoff, player.z - dirZ * standoff, speed, dt, playerFloor, player.y);
       const blocked = !arrived && !creature.walking;
       creature.blockedTime = blocked ? creature.blockedTime + dt : 0;

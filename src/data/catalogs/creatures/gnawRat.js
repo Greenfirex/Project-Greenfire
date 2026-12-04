@@ -1,6 +1,6 @@
 // Hryzokrysa — přerostlá krysa z jeskyní a jejich okolí; všechna její data i rig na jednom místě.
-// Chůze, běh, varování, útok, smrt a sednutí jsou hotové animace z modelu; čenichání, rozhlížení,
-// švihání ocasem vsedě a ucuknutí po ráně se k nim přidávají v kódu přes pojmenované kosti.
+// Chůze, bojový krok, běh, varování, útok, smrt, sednutí a čenichání jsou hotové animace z modelu;
+// rozhlížení, švihání ocasem vsedě a ucuknutí po ráně se k nim přidávají v kódu přes pojmenované kosti.
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { ASSET_DIRS } from '../assetPaths.js';
 import {
@@ -12,7 +12,9 @@ import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js
 const MODEL = `${ASSET_DIRS.creatures}gnaw_rat/gnaw_rat.glb`;
 const CLIPS = {
   walk: 'dog_walk',
+  fight: 'wolf_walk_fight_forward',
   run: 'dog_run',
+  sniff: 'fox_mon_xiaohuli_01_xiuwen',
   alert: 'wolf_alert',
   attack: 'leopard_skill2',
   dead: 'wolf_dead',
@@ -34,6 +36,8 @@ const LEGS = [
 ];
 const PROBE_ANGLE = 0.1;
 const WALK_CYCLE = 0.27;
+const FIGHT_CYCLE = 0.35;
+const FIGHT_FOLLOW = 5;
 const RUN_CYCLE = 0.47;
 const RUN_FROM = 1.2;
 const RUN_TO = 2;
@@ -60,7 +64,6 @@ const DEAD_TAIL_SECONDS = [0.4, 0.8];
 const ATTACK_BLEND = 12;
 const ALERT_BLEND = 6;
 const DEAD_BLEND = 12;
-const DIP = { spine: 0.35, upper: 0.03, mid: 1, low: -0.675 };
 const STAND = { alert: 0.4, alertTime: 0 };
 const SIT_CLIP = { dropShare: 0.6, hold: 2.4, holdIn: [1.5, 2], holdOut: [5.3, 5.8], tailIn: [1, 1.7], tailOut: [5.5, 6.1], hunch: 0.45, pauseAt: 3, pause: [3, 6] };
 const SIT_LASH = { speed: 5, amount: 0.35, pulse: 0.9 };
@@ -72,7 +75,7 @@ const TAIL_LAG = 0.45;
 const TAIL_SPEED = 1.4;
 const TAIL_SWAY = 0.05;
 const TAIL_CLIP_SHARE = 0.4;
-const CHANNELS = ['rear', 'dip', 'neck', 'head', 'yaw', 'sniff', 'tail'];
+const CHANNELS = ['rear', 'neck', 'head', 'yaw', 'sniff', 'tail'];
 const MODE_POSE = {
   confused: { neck: 0.12, sniff: 1 },
 };
@@ -88,7 +91,7 @@ const IDLE_CHANCES = [
 const NO_REPEAT = new Set(['sit', 'sniff']);
 const HIT_RISE = 0.04;
 const HIT_SECONDS = 0.4;
-const HIT = { neck: 0.35, head: 0.2, rear: 0.12, tail: 0.3, yaw: 0.25 };
+const HIT = { neck: 0.6, head: 0.35, rear: 0.2, tail: 0.4, yaw: 0.4, twist: 0.22, roll: 0.12 };
 
 function smoothStep(value) {
   const t = Math.min(1, Math.max(0, value));
@@ -156,19 +159,10 @@ function clipTime(action) {
   return Math.max(SIT_CLIP.pauseAt, action.time - pause);
 }
 
-function sniffSession() {
-  const { put, rest, done } = session('sniff');
-  let side = Math.random() < 0.5 ? -1 : 1;
-  put(0.4, { dip: 1, neck: -0.7, head: -0.15 });
-  put(0.2, { sniff: 1 });
-  const sweeps = Math.round(between([2, 4]));
-  for (let sweep = 0; sweep < sweeps; sweep += 1) {
-    put(between([0.5, 0.9]), { yaw: between([0.15, 0.4]) * side, neck: -0.6 - Math.random() * 0.15 });
-    side = -side;
-  }
-  put(0.35, { sniff: 0, yaw: 0, dip: 0.3, neck: -0.3, head: 0 });
-  put(0.3, rest);
-  return done();
+function sniffAction(rig) {
+  const clip = rig.clips.sniff;
+  if (!clip) return restAction();
+  return { ...session('sniff').done(), clip, duration: clip.duration };
 }
 
 function lookSession() {
@@ -186,7 +180,7 @@ function restAction(seconds = between(REST_SECONDS)) {
   return { kind: 'rest', time: 0, duration: seconds };
 }
 
-const SESSIONS = { sit: sitAction, sniff: sniffSession, look: lookSession };
+const SESSIONS = { sit: sitAction, sniff: sniffAction, look: lookSession };
 
 function nextIdleAction(rig, last) {
   const roll = Math.random();
@@ -245,12 +239,14 @@ function build(mesh, skeleton, animationGroups) {
       .flatMap((spec) => [spec.upper, spec.mid, spec.low, spec.paw, spec.toe])
       .map((name) => findBone(bones, name)).filter(Boolean).map((bone) => bone.getTransformNode()).filter(Boolean)),
     walkCycle: WALK_CYCLE * scale,
+    fightCycle: FIGHT_CYCLE * scale,
     runCycle: RUN_CYCLE * scale,
     time: Math.random() * 10,
     phase: Math.random(),
     speed: 0,
     loco: 0,
     run: 0,
+    fight: 0,
     tailPhase: Math.random() * Math.PI * 2,
     lastMode: null,
     attackTime: Infinity,
@@ -363,7 +359,10 @@ function pose(rig, dt, info) {
   rig.loco = approach(rig.loco, stepping ? (moving ? 1 : TURN_SWING) : 0, seconds, LOCO_FOLLOW);
   const runGoal = Math.min(1, Math.max(0, (rig.speed - RUN_FROM) / (RUN_TO - RUN_FROM)));
   rig.run = approach(rig.run, runGoal, seconds, RUN_FOLLOW);
-  const cycle = rig.walkCycle + (rig.runCycle - rig.walkCycle) * rig.run;
+  const fighting = !dead && mode === 'chase' && Boolean(info && info.engaged) && Boolean(rig.clips.fight);
+  rig.fight = approach(rig.fight, fighting ? 1 : 0, seconds, FIGHT_FOLLOW);
+  const stepCycle = rig.walkCycle + (rig.fightCycle - rig.walkCycle) * rig.fight;
+  const cycle = stepCycle + (rig.runCycle - stepCycle) * rig.run;
   const turnStep = !moving && stepping ? TURN_CYCLE * seconds : 0;
   rig.phase = (rig.phase + (rig.speed * seconds) / Math.max(0.01, cycle) + turnStep) % 1;
 
@@ -407,6 +406,7 @@ function pose(rig, dt, info) {
   blendPose(rig.rest, rig.pose, [
     { clip: clips.alert, time: STAND.alertTime, weight: STAND.alert, inPlace: true, raise: CLIP_RAISE.alert },
     { clip: clips.walk, time: loop(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco },
+    { clip: clips.fight, time: loop(clips.fight, rig.phase * (clips.fight ? clips.fight.duration : 0)), weight: rig.loco * rig.fight },
     { clip: clips.run, time: loop(clips.run, rig.phase * (clips.run ? clips.run.duration : 0)), weight: rig.loco * rig.run },
     { clip: idleClip && idleClip.clip, time: idleClip ? clipTime(idleClip) : 0, weight: clipWeight, inPlace: true, dropShare: seated ? SIT_CLIP.dropShare : undefined },
     { clip: clips.sit, time: SIT_CLIP.hold, weight: sit, inPlace: true, only: rig.frontNodes },
@@ -424,11 +424,14 @@ function pose(rig, dt, info) {
   const mix = (channel) => rig.idle[channel] + rig.stance[channel];
   const rear = mix('rear') + HIT.rear * hit;
   const sniff = Math.min(1, mix('sniff'));
-  const dip = Math.max(0, mix('dip'));
   const fwd = rig.forward;
 
-  turnEntry(rig.root, { pitch: fwd * ATTACK_LEAP.pitch * leap * attackWeight });
-  for (const entry of rig.spine) turnEntry(entry, { pitch: fwd * (rear - DIP.spine * dip - SIT_CLIP.hunch * sit) * entry.share });
+  turnEntry(rig.root, {
+    pitch: fwd * ATTACK_LEAP.pitch * leap * attackWeight,
+    yaw: -HIT.twist * hit * rig.hitSide,
+    roll: fwd * HIT.roll * hit * rig.hitSide,
+  });
+  for (const entry of rig.spine) turnEntry(entry, { pitch: fwd * (rear - SIT_CLIP.hunch * sit) * entry.share });
 
   updateSniff(rig, seconds, sniff);
   const burst = sniff * rig.sniffGate;
@@ -457,9 +460,9 @@ function pose(rig, dt, info) {
 
   rig.legs.forEach((leg) => {
     if (leg.front) {
-      turnEntry(leg.upper, { swing: fwd * (DIP.upper * dip + SIT_FRONT.upper * sit + ATTACK_FRONT.upper * coil) });
-      turnEntry(leg.mid, { swing: fwd * (DIP.mid * dip + SIT_FRONT.mid * sit + ATTACK_FRONT.mid * coil) });
-      turnEntry(leg.low, { swing: fwd * (DIP.low * dip + SIT_FRONT.low * sit + ATTACK_FRONT.low * coil) });
+      turnEntry(leg.upper, { swing: fwd * (SIT_FRONT.upper * sit + ATTACK_FRONT.upper * coil) });
+      turnEntry(leg.mid, { swing: fwd * (SIT_FRONT.mid * sit + ATTACK_FRONT.mid * coil) });
+      turnEntry(leg.low, { swing: fwd * (SIT_FRONT.low * sit + ATTACK_FRONT.low * coil) });
       turnEntry(leg.paw, { swing: fwd * SIT_FRONT.paw * sit });
     } else {
       turnEntry(leg.upper, {});
@@ -501,6 +504,7 @@ export const GNAW_RAT = {
   yawOffset: Math.PI,
   walkSpeed: 1,
   chaseBoost: 2.3,
+  stalk: { range: 3, speed: 0.6 },
   turnRate: 6,
   aggroRange: 6,
   chargeRange: 2,

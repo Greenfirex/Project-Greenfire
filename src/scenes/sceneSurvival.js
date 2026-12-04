@@ -13,6 +13,7 @@ const DRINK_HAND_AHEAD = 0.85;
 const DRINK_HAND_LIMIT = 1.2;
 const DRINK_ARRIVE_SLACK = 0.6;
 const DRINK_SPLASH = 0.6;
+const DRINK_MAX_DROP = 0.6;
 
 export default {
   tickSurvival(dt) {
@@ -79,7 +80,9 @@ export default {
     while (reach < DRINK_HAND_LIMIT && this.waterDepthAt(stand.x - dirX * reach, stand.z - dirZ * reach) <= DRINK_WET_DEPTH) reach += DRINK_PROBE_STEP;
     const handX = stand.x - dirX * reach;
     const handZ = stand.z - dirZ * reach;
-    return { stand, water: new Vector3(handX, this.waterSystem.surfaceHeightAt(handX, handZ), handZ) };
+    const water = new Vector3(handX, this.waterSystem.surfaceHeightAt(handX, handZ), handZ);
+    const tooHigh = this.standHeightAt(stand.x, stand.z, 0) - water.y > DRINK_MAX_DROP;
+    return { stand, water, tooHigh };
   },
 
   startDrink(target) {
@@ -91,6 +94,11 @@ export default {
     if (this.drink || this.meal) return false;
     const spot = this.drinkSpot(target.x, target.z);
     if (!spot) return false;
+    if (spot.tooHigh) {
+      this.log.add('Na vodu odsud nedosáhneš, je moc hluboko pod tebou.', 'info');
+      this.audioSystem.play('denied');
+      return true;
+    }
     this.sheathWeapon('instant');
     this.drink = { spot, started: false, sipped: false };
     this.playerSystem.walkTo(spot.stand.x, spot.stand.z, () => this.kneelToDrink());

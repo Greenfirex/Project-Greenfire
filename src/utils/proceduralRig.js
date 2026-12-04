@@ -177,7 +177,7 @@ export function calibrateHinge(mesh, entry, probe) {
   node.computeWorldMatrix(true);
   const inverseNode = Matrix.Invert(node.getWorldMatrix());
   const restWorld = Vector3.TransformCoordinates(probe, mesh.getWorldMatrix());
-  const probeLocal = Vector3.TransformCoordinates(probe, inverseNode);
+  const probeLocal = Vector3.TransformCoordinates(restWorld, inverseNode);
   const localX = Vector3.TransformNormal(SIDE_AXIS, inverseNode).normalize();
   const localZ = Vector3.TransformNormal(FORWARD_AXIS, inverseNode).normalize();
   const candidates = [
