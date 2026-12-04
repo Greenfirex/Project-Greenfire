@@ -32,7 +32,7 @@ const AIM_ASSIST_REACH = 0.4;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
 const BITE_ARC_ALPHA = 0.1;
 const FOCUS_LINGER = 3;
-const CREATURES_IGNORE_PLAYER = true;
+const CREATURES_IGNORE_PLAYER = false;
 
 export default {
   creatureGroundAt(x, z, level = 0, fromY = null) {
@@ -47,6 +47,8 @@ export default {
     system.groundHeightAt = (x, z, level, fromY) => this.creatureGroundAt(x, z, level, fromY);
     system.wallGapAt = (x, z, level, y) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, Number.isFinite(y) ? y : this.creatureGroundAt(x, z, 0)) : Infinity);
     system.nearBuildingAt = (x, z) => this.buildingSystem.nearCell(x, z);
+    system.insideBuildingAt = (x, z, level) => (level || 0) === 0 && this.buildingSystem.insideAt(x, z);
+    system.buildingExitAt = (x, z, toX, toZ, level, outsideOnly) => ((level || 0) === 0 ? this.buildingSystem.exitToward(x, z, toX, toZ, outsideOnly) : null);
     system.walkableAt = (x, z, level) => this.isWalkableAt(x, z, level);
     system.bodyFree = (x, z, level, here, body, relaxed) => this.navigation.bodyFree(x, z, level, here, body, relaxed);
     system.objectInWay = (x, z, radius, level) => this.navigation.objectInWay(x, z, radius, level);

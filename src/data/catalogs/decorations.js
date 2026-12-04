@@ -7,6 +7,7 @@ import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js
 const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
 const WOOD_POLE_MODEL = `${ASSET_DIRS.props}wood_pole/wood_pole.glb`;
 const WOOD_BRANCH_MODEL = `${ASSET_DIRS.props}wood_pole/wood_branch.glb`;
+const CAMPFIRE = { scale: 1, blocks: true, castsShadow: true, noTint: true, kind: 'campfire', flame: { y: 0.16, size: 1.8 } };
 const WOOD_PIECES = {
   wood_log_a: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 0.8, wood: 2 },
   wood_log_b: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 1.05, wood: 2 },
@@ -1275,18 +1276,8 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'rock',
   },
-  campfire: {
-    displayName: 'Táborák',
-    campfire: 'campfire_log',
-    scale: 1,
-    radius: 0.55,
-    height: 0.2,
-    blocks: true,
-    castsShadow: true,
-    noTint: true,
-    kind: 'campfire',
-    flame: { y: 0.16, size: 1.8 },
-  },
+  campfire: { ...CAMPFIRE, displayName: 'Táborák', model: `${ASSET_DIRS.props}campfire/campfire_human.glb`, radius: 0.6, height: 0.5 },
+  campfire_goblin: { ...CAMPFIRE, displayName: 'Goblinské ohniště', model: `${ASSET_DIRS.props}campfire/campfire_goblin.glb`, radius: 0.55, height: 0.3 },
   loot_chest: {
     displayName: 'Truhla',
     model: `${ASSET_DIRS.props}chest/chest.glb`,
@@ -1302,6 +1293,22 @@ export const DECORATION_TYPES = {
     lootVerb: 'otevřít',
     lootSounds: { open: 'chestOpen', take: 'rummage', close: 'chestClose' },
     loot: { torch: 1, wood: 4, stone: 3, shell: 2, rusty_saber: 1, spear: 1 },
+  },
+  loot_basket: {
+    displayName: 'Goblinský koš',
+    model: `${ASSET_DIRS.props}goblin_camp/basket.glb`,
+    scale: 1,
+    radius: 0.32,
+    blocks: true,
+    castsShadow: true,
+    noTint: true,
+    fixedScale: true,
+    kind: 'container',
+    lid: 'basket_lid',
+    lidLean: { gap: 0.05, seconds: 1.2 },
+    lootVerb: 'otevřít',
+    lootSounds: { open: 'grassRip', take: 'rummage' },
+    loot: { meat: 2, mushroom: 2, herb: 2, twine: 2, sharp_stone: 1, coconut: 1 },
   },
   loot_skeleton: {
     displayName: 'Kostlivec',

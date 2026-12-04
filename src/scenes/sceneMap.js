@@ -128,7 +128,7 @@ export default {
       });
     }
     for (const entry of layout.decorations || []) {
-      if (!entry || entry.key !== 'campfire' || levelOfEntry(entry) !== 0) continue;
+      if (!entry || getDecoration(entry.key)?.kind !== 'campfire' || levelOfEntry(entry) !== 0) continue;
       if (this.exploration.isRevealed(entry.cx, entry.cz)) markers.push({ kind: 'campfire', cx: entry.cx, cz: entry.cz, label: 'Táborák' });
     }
     for (const mouth of mouths) {

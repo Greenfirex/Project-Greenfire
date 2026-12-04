@@ -1,7 +1,7 @@
 // Připraví goblinské chýše z Meshy: v Blenderu smaže podlahu, rozřízne je ve výšce cut (metry) na spodek a vršek
 // a zjednoduší (bl_hut.py), natáhne na šířku z katalogu staveb (výška protažená o stretch, střed půdorysu v nule,
-// spodek v nule, vchod míří k +Z jako ve zdroji), listí posune k zelené a zesvětlí (greener: jen olivové a zelené
-// odstíny, provazy, kůže a lebka zůstanou), zmenší textury na WebP a do src/data/catalogs/hutWalls.json zapíše
+// spodek v nule, vchod míří k +Z jako ve zdroji), listí stáhne k zelené rostlin kolem (greener: jen olivové a zelené
+// odstíny, suché hnědé listí, provazy, kůže a lebka zůstanou), zmenší textury na WebP a do src/data/catalogs/hutWalls.json zapíše
 // naměřený tvar stěny: v každém směru, kde začíná listí zevnitř (spodek) a kde končí zvenku (celý model do výšky postavy).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ const HUTS = [
   { key: 'goblin_hut_b', source: '_sources/Meshy_AI_Forest_Hideaway_20261203_texture.glb', file: 'goblin_hut_b.glb', ratio: 0.25 },
 ];
 const FLOOR = { floorHeight: 0.08, floorReach: 0.95 };
-const LEAF_HUES = [35, 130];
+const LEAF_HUES = [40, 130];
 const WALLS_FILE = 'src/data/catalogs/hutWalls.json';
 const WALL_BINS = 48;
 const WALL_FROM = 0.1;
@@ -58,7 +58,7 @@ function wallProfile(root) {
   return { inner: inner.map((list) => share(list, INNER_SHARE)), outer: outer.map((list) => share(list, OUTER_SHARE)) };
 }
 
-async function greenLeaves(bytes, { hue, saturation, lift = 1 }) {
+async function greenLeaves(bytes, { hue, from, spread, saturation, lift = 1 }) {
   const { data, info } = await sharp(Buffer.from(bytes)).raw().toBuffer({ resolveWithObject: true });
   for (let i = 0; i < data.length; i += info.channels) {
     const [r, g, b] = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
@@ -69,7 +69,7 @@ async function greenLeaves(bytes, { hue, saturation, lift = 1 }) {
     h = (h * 60 + 360) % 360;
     if (h < LEAF_HUES[0] || h > LEAF_HUES[1]) continue;
     const s = Math.min(1, ((max - min) / max) * saturation);
-    const nh = ((h + hue) % 360) / 60;
+    const nh = (((hue + (h - from) * spread) % 360) + 360) % 360 / 60;
     const value = Math.min(1, max * lift);
     const c = value * s;
     const x = c * (1 - Math.abs((nh % 2) - 1));

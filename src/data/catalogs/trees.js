@@ -489,13 +489,6 @@ export const TREE_RECIPES = {
     bark: { saturation: 1, gain: 1.5 },
     crown: BROAD_THICKET_CROWN,
   },
-  campfire_log: {
-    height: 4.8,
-    trunkRadius: 0.22,
-    trunkSides: 10,
-    seed: 4117,
-    barkTexture: 'pine_bark.jpg',
-  },
   fallen_pine_a: {
     height: 3.1,
     trunkRadius: 0.24,

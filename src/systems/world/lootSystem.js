@@ -1,4 +1,5 @@
 // Truhly ve světě — co v nich ještě zbylo, jestli už je hráč otevřel, a zvednutí víka při otevření.
+// Víko s `lidLean` (goblinský koš) se nejdřív postaví na zadním okraji, pak sklouzne na zem a opře se o koš.
 // Drží jen seznam truhel; kde stojí hráč a kam obsah putuje, řeší scéna.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -12,6 +13,10 @@ const OPEN_SECONDS = 0.7;
 const CLOSE_SECONDS = 0.5;
 const OPEN_ANGLE = 1.9;
 const REACH_INSIDE = 0.4;
+const LEAN_OVER = 0.15;
+const LEAN_TOUCH = 0.95;
+const LEAN_MIN = 0.15;
+const LEAN_MAX = 0.6;
 
 function boxKey(entry) {
   const key = `${cellKey(entry.cx, entry.cz)}|${levelOfEntry(entry)}`;
@@ -95,7 +100,8 @@ export default class LootSystem {
     const pivot = new Vector3((min.x + max.x) / 2, min.y, min.z);
     const hinge = new TransformNode(`${node.name}_hinge`, this.s);
     hinge.parent = parts[0].parent;
-    hinge.position = pivot;
+    hinge.position = pivot.clone();
+    hinge.metadata = { pivot, depth: max.z - min.z };
     for (const mesh of parts) {
       mesh.parent = hinge;
       mesh.position = pivot.scale(-1);
@@ -104,7 +110,21 @@ export default class LootSystem {
   }
 
   pose(box) {
-    if (box.hinge && !box.hinge.isDisposed()) box.hinge.rotation.x = -OPEN_ANGLE * ease(box.open);
+    if (!box.hinge || box.hinge.isDisposed()) return;
+    if (box.def.lidLean) this.leanPose(box);
+    else box.hinge.rotation.x = -OPEN_ANGLE * ease(box.open);
+  }
+
+  leanPose(box) {
+    const { hinge } = box;
+    const { pivot, depth } = hinge.metadata;
+    const t = ease(box.open);
+    const rise = Math.min(1, t * 2);
+    const slide = Math.max(0, t * 2 - 1);
+    const reach = Math.min(Math.cos(LEAN_MIN), Math.max(Math.cos(LEAN_MAX), (pivot.y * LEAN_TOUCH) / depth));
+    const tilt = Math.acos(reach);
+    hinge.rotation.x = -(Math.PI / 2 + LEAN_OVER) * rise + (LEAN_OVER + tilt) * slide;
+    hinge.position.set(pivot.x, pivot.y * (1 - slide), pivot.z - (depth * Math.sin(tilt) + box.def.lidLean.gap) * slide);
   }
 
   sync(entries) {
@@ -182,9 +202,10 @@ export default class LootSystem {
     this.nearest = root ? this.nearestClosed(root.position, level) : null;
     for (const box of this.boxes) {
       if (box.open === box.goal) continue;
+      const lean = box.def.lidLean;
       box.open = box.goal > box.open
-        ? Math.min(box.goal, box.open + dt / OPEN_SECONDS)
-        : Math.max(box.goal, box.open - dt / CLOSE_SECONDS);
+        ? Math.min(box.goal, box.open + dt / (lean ? lean.seconds : OPEN_SECONDS))
+        : Math.max(box.goal, box.open - dt / (lean ? lean.seconds : CLOSE_SECONDS));
       this.pose(box);
     }
   }

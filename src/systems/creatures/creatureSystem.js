@@ -200,6 +200,8 @@ export default class CreatureSystem {
     this.walkableAt = null;
     this.wallGapAt = null;
     this.nearBuildingAt = null;
+    this.insideBuildingAt = null;
+    this.buildingExitAt = null;
     this.bodyFree = null;
     this.objectInWay = null;
     this.objectsVersion = null;
@@ -797,9 +799,11 @@ export default class CreatureSystem {
       const y = this.reachY(fromX, fromZ, fromY, i * CELL_SIZE, j * CELL_SIZE, level);
       return { ok: y !== null, y };
     };
-    const startTest = reachable(creature.x, creature.z, this.footY(creature), creature.level);
+    const exit = this.hutExit(creature, targetX, targetZ, targetLevel, true);
+    const from = exit || { x: creature.x, z: creature.z };
+    const startTest = reachable(from.x, from.z, exit ? null : this.footY(creature), creature.level);
     const goalTest = reachable(targetX, targetZ, targetY, targetLevel);
-    const startCell = this.standableCellNear(this.cellAt(creature.x, creature.z), 2, startTest);
+    const startCell = this.standableCellNear(this.cellAt(from.x, from.z), 2, startTest);
     const goalCell = this.standableCellNear(this.cellAt(targetX, targetZ), goalRings, goalTest);
     if (!startCell || !goalCell) return null;
     const start = node(startCell.i, startCell.j, creature.level, startTest(startCell.i, startCell.j).y);
@@ -930,7 +934,7 @@ export default class CreatureSystem {
     if (creature.pathClock <= 0) {
       creature.pathClock = PATH_REPLAN;
       creature.pathLevel = creature.level;
-      creature.waypoint = this.floorWaypoint(creature, targetX, targetZ, targetLevel);
+      creature.waypoint = this.floorWaypoint(creature, targetX, targetZ, targetLevel) || this.hutExit(creature, targetX, targetZ, targetLevel);
       const goal = creature.waypoint || { x: targetX, z: targetZ, level: targetLevel, y: targetY };
       creature.path = this.directReach(creature, goal.x, goal.z, goal.level, goal.y)
         ? null
@@ -951,7 +955,15 @@ export default class CreatureSystem {
       this.walkTo(creature, point.x, point.z, speed, dt);
     }
     if (!creature.walking) creature.pathClock = Math.min(creature.pathClock, PATH_RETRY);
+    const exit = creature.waypoint && creature.waypoint.hut ? creature.waypoint : null;
+    if (exit && Math.hypot(exit.x - creature.x, exit.z - creature.z) <= PATH_REACH) creature.pathClock = 0;
     return false;
+  }
+
+  hutExit(creature, targetX, targetZ, targetLevel, outsideOnly = false) {
+    if (!this.buildingExitAt || targetLevel !== creature.level) return null;
+    const point = this.buildingExitAt(creature.x, creature.z, targetX, targetZ, creature.level, outsideOnly);
+    return point ? { x: point.x, z: point.z, level: creature.level, y: null, hut: true } : null;
   }
 
   floorWaypoint(creature, targetX, targetZ, targetLevel) {
@@ -971,10 +983,13 @@ export default class CreatureSystem {
   nearestSpot(x, z, level = 0) {
     const limit = this.stepLimit();
     const referenceY = this.groundAt(x, z, level);
+    const walledIn = (px, pz) => (this.insideBuildingAt && this.insideBuildingAt(px, pz, level))
+      || this.wallGap(px, pz, level, this.groundAt(px, pz, level)) < BUILDING_WALL_CLEAR;
+    const trapped = walledIn(x, z);
     const fits = (px, pz) => {
-      if (!this.canStand(px, pz, level)) return false;
+      if (!this.canStand(px, pz, level) || walledIn(px, pz)) return false;
       if (Number.isFinite(limit) && Math.abs(this.groundAt(px, pz, level) - referenceY) > limit) return false;
-      return this.pathClear(x, z, px, pz, level);
+      return trapped || this.pathClear(x, z, px, pz, level);
     };
     if (fits(x, z)) return { x, z };
     for (let ring = 1; ring <= SPOT_REACH / SPOT_STEP; ring += 1) {

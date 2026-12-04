@@ -11,7 +11,7 @@ import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js
 const SURFACES = surfaceEntries();
 const FURNITURE_KEYS = Object.keys(FURNITURE_PIECES);
 const TRINKET_KEYS = Object.keys(TRINKET_PIECES);
-const CRAFTING_KEYS = ['campfire', ...Object.keys(STATION_PIECES)];
+const CRAFTING_KEYS = ['campfire', 'campfire_goblin', ...Object.keys(STATION_PIECES)];
 const surfaceStyle = (entry) => entry.key.replace(/^floor_/, '');
 
 const SIZE_OPTION = { key: 'radius', label: 'Velikost', kind: 'range', min: 0, max: 3, step: 1, display: 'square' };
@@ -598,6 +598,14 @@ export const BRUSHES = {
     note: 'Posadí kostlivce zády ke kraji buňky; jde jednou prohledat. Natočením určíš, ke kterému kraji.',
     shape: 'blob',
     pool: ['loot_skeleton'],
+    rotate: true,
+    deco: true,
+  },
+  basket: {
+    label: 'Goblinský koš',
+    note: 'Postaví goblinský koš s víkem; jde jednou otevřít a vybrat. Víko se odsune a opře o koš.',
+    shape: 'blob',
+    pool: ['loot_basket'],
     rotate: true,
     deco: true,
   },

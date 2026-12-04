@@ -10,7 +10,6 @@ import { rockTemplate } from './rockFactory.js';
 import { coralTemplate } from './coralFactory.js';
 import { flowerTemplate } from './flowerFactory.js';
 import { bushTemplate } from './bushFactory.js';
-import { campfireTemplate } from './campfireFactory.js';
 import { mossTemplate } from './mossFactory.js';
 import { furnitureTemplate } from './furnitureFactory.js';
 import { resolveModel } from './assetLoader.js';
@@ -114,7 +113,6 @@ function contactPoint(meshes, bottom, height) {
 
 function proceduralTemplate(scene, def) {
   if (!def) return null;
-  if (def.campfire) return campfireTemplate(scene, def.campfire);
   if (def.log) return treeLogTemplate(scene, def.log);
   if (def.branch) return treeBranchTemplate(scene, def.branch);
   if (def.driftwood) return treeLogTemplate(scene, def.driftwood);

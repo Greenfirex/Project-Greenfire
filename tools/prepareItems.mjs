@@ -1,5 +1,5 @@
 // Připraví předměty z Meshy pro hru: natočí je, zmenší na skutečnou velikost v metrech, postaví na zem
-// se středem v nule a zmenší texturu na 1024 px WebP. Nástroje do ruky (hold) staví vestoje jako ostatní
+// se středem v nule (size: šířka, height: výška) a zmenší texturu na 1024 px WebP. Nástroje do ruky (hold) staví vestoje jako ostatní
 // zbraně: rukojeť dole na ose, délka 1. Jména předmětů za příkazem připraví jen ty, bez nich všechny.
 // Předmět s `glow` dostane svítící místa: z textury se vyberou jasně oranžové pixely (žhnoucí krystal).
 import fs from 'node:fs';
@@ -127,6 +127,41 @@ const ITEMS = {
     roughness: 0.9,
     credit: 'Zlomený kmínek s kůrou (zjednodušený na pětinu v Blenderu, bl_decimate.py)',
   },
+  goblin_totem: {
+    source: '_sources/Meshy_AI_Goblin_Totem_of_the_Wilds_20261203_texture.glb',
+    folder: 'goblin_camp',
+    height: 2.7,
+    roughness: 0.9,
+    credit: 'Totem před šamanovou chýší',
+  },
+  meat_spit: {
+    source: '_sources/Meshy_AI_Roasted_Meat_Spit_20261203_texture.glb',
+    folder: 'goblin_camp',
+    size: 2,
+    roughness: 0.85,
+    credit: 'Rožeň s masem nad ohněm',
+  },
+  hide_rack: {
+    source: '_sources/Meshy_AI_Primitive_Hide_Rack_20261203_texture.glb',
+    folder: 'goblin_camp',
+    size: 1.8,
+    roughness: 0.9,
+    credit: 'Sušák na kůže',
+  },
+  campfire_human: {
+    source: '_sources/Meshy_AI_Unlit_Campfire_20261203_texture.glb',
+    folder: 'campfire',
+    size: 1.45,
+    roughness: 0.9,
+    credit: 'Lidské ohniště',
+  },
+  campfire_goblin: {
+    source: '_sources/Meshy_AI_Forgotten_Campfire_20261203_texture.glb',
+    folder: 'campfire',
+    size: 1.15,
+    roughness: 0.9,
+    credit: 'Goblinské ohniště',
+  },
 };
 const ONLY = process.argv.slice(2);
 
@@ -181,7 +216,7 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
   const bounds = getBounds(sceneOf(root));
   const height = bounds.max[1] - bounds.min[1];
   const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]);
-  const scale = item.hold ? 1 / height : item.size / span;
+  const scale = item.hold ? 1 / height : item.height ? item.height / height : item.size / span;
   const [cx, cz] = item.hold
     ? handleAxis(root, bounds.min[1] + height * HANDLE_SPAN)
     : [(bounds.min[0] + bounds.max[0]) * 0.5, (bounds.min[2] + bounds.max[2]) * 0.5];

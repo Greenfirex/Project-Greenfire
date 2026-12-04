@@ -1,6 +1,6 @@
-// Katalog nábytku (stůl, židle, truhla, sudy, bedny, kotva, lano, loďka, lavička), drobností na něj a pracovních míst
+// Katalog nábytku (stůl, židle, truhla, sudy, bedny, kotva, lano, loďka, lavička, goblinský sušák a rožeň), drobností na něj a pracovních míst
 // (ponk, pochodeň v zemi). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní
-// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, stočené lano je model z Meshy (`model`, `scale`).
+// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS, PLANKS_TEXTURE_PLANKS } from './assetPaths.js';
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
@@ -76,6 +76,8 @@ export const FURNITURE_PIECES = {
   furniture_rope: { kind: 'rope', displayName: 'Stočené lano', model: `${ASSET_DIRS.props}rope/rope.glb`, scale: 1.45, box: [0.25, 0.25], height: 0.12, seed: 61 },
   furniture_boat: { kind: 'boat', displayName: 'Převrácená loďka', box: [1.5, 0.6], height: 0.95, seed: 67 },
   furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', box: [0.85, 0.18], height: 0.45, seed: 71 },
+  furniture_hide_rack: { kind: 'rack', displayName: 'Sušák na kůže', model: `${ASSET_DIRS.props}goblin_camp/hide_rack.glb`, box: [0.85, 0.45], height: 1.54, seed: 127 },
+  furniture_meat_spit: { kind: 'spit', displayName: 'Rožeň s masem', model: `${ASSET_DIRS.props}goblin_camp/meat_spit.glb`, height: 0.9, seed: 131 },
 };
 
 export const TRINKET_PIECES = {

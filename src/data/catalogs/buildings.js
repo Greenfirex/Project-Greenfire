@@ -30,7 +30,7 @@ const HUT_FRONDS = {
   colors: [[0.9, 0.69, 0.78], [1, 0.62, 0.78], [0.8, 0.72, 0.78], [0.85, 0.66, 0.7], [1.05, 0.66, 0.7]],
 };
 
-const HUT_GREENER = { hue: 22, saturation: 1.35, lift: 1.15 };
+const HUT_GREENER = { hue: 84, from: 50, spread: 0.7, saturation: 1.25, lift: 0.95 };
 
 const GOBLIN_HUT = {
   displayName: 'Goblinská chýše',
@@ -504,20 +504,7 @@ export const BUILDINGS = {
       ...GOBLIN_HUT.hut,
       model: { src: `${ASSET_DIRS.props}goblin_hut/shaman_hut.glb`, width: 2.9, stretch: 1.25, cut: 0.7, sink: 0.1, greener: HUT_GREENER },
       bed: { at: [0, -0.5], spread: [0.6, 0.3], yaw: 0, length: [0.8, 1], fronds: 5 },
-      totem: {
-        at: [1.85, 0.9],
-        facing: Math.PI / 2,
-        sink: 0.4,
-        height: 2.7,
-        radius: 0.15,
-        head: 0.42,
-        heads: [0.55, 1.2, 1.85],
-        nose: 0.16,
-        arm: 0.45,
-        hang: 0.55,
-        band: 0.21,
-        bands: [null, [0.62, 0.2, 0.12], null, [0.85, 0.6, 0.25], [0.2, 0.16, 0.13]],
-      },
+      totem: { model: `${ASSET_DIRS.props}goblin_camp/goblin_totem.glb`, at: [1.5, 3], sink: 0.15, block: 0.3 },
     },
   },
   shipwreck: {

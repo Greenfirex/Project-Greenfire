@@ -476,12 +476,13 @@ blokované buňce bez valu, což v hře vypadalo jako neviditelná kolize u boč
 
 
 
-## prepareCrab.mjs, prepareCreatures.mjs, prepareHut.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py, bl_hut.py — příprava modelů z Meshy
+## prepareBasket.mjs, prepareCrab.mjs, prepareCreatures.mjs, prepareHut.mjs, prepareMeat.mjs, prepareRocks.mjs, prepareRoof.mjs, bl_rocks.py, bl_decimate.py, bl_hut.py — příprava modelů z Meshy
 
 Převedou stažené modely z `_sources/` do podoby pro hru. Kameny a zjednodušení potřebují Blender
 (cesta je nahoře v `prepareRocks.mjs`).
 
 ```
+node tools/prepareBasket.mjs    # goblinský koš s víkem do public/assets/props/goblin_camp (koš a víko jsou dva soubory z Meshy, zjednodušené remeshem v Meshy; víko zploští a posadí na okraj jako samostatný kus basket_lid)
 node tools/prepareCrab.mjs      # krab do public/assets/nature/crab
 node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka, válečník) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen)
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)

@@ -88,6 +88,29 @@ export default class BuildingSystem {
     for (const entry of (layout && layout.buildings) || []) this.buildOne(entry);
   }
 
+  insideAt(x, z) {
+    for (const deck of this.decks) {
+      const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
+      if (insideOutline(deck.outline, p.x, p.z)) return true;
+    }
+    return false;
+  }
+
+  exitToward(x, z, toX, toZ, outsideOnly = false) {
+    for (const deck of this.decks) {
+      if (!deck.exit) continue;
+      const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
+      if (!insideOutline(deck.outline, p.x, p.z)) continue;
+      const goal = Vector3.TransformCoordinates(new Vector3(toX, 0, toZ), deck.inverse);
+      if (insideOutline(deck.outline, goal.x, goal.z)) return null;
+      const { inside, outside, half } = deck.exit;
+      const atDoor = outsideOnly || (p.z >= inside - half && Math.abs(p.x) <= half);
+      const point = Vector3.TransformCoordinates(new Vector3(0, 0, atDoor ? outside : inside), deck.world);
+      return { x: point.x, z: point.z };
+    }
+    return null;
+  }
+
   nearCell(x, z) {
     const cx = Math.round(x / CELL_SIZE);
     const cz = Math.round(z / CELL_SIZE);
@@ -555,6 +578,7 @@ export default class BuildingSystem {
       clear: plan.keepClear,
       parts: plan.parts,
       outline: plan.outline || [],
+      exit: plan.exit || null,
       upperTop: plan.upperTop,
       room: plan.upperRoom || null,
       lowRoof: Boolean(def.hut),

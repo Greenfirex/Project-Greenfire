@@ -1,0 +1,5 @@
+Totem před šamanovou chýší — zdroj: Meshy AI (_sources/Meshy_AI_Goblin_Totem_of_the_Wilds_20261203_texture.glb), upraveno pro tento projekt.
+Rožeň s masem nad ohněm — zdroj: Meshy AI (_sources/Meshy_AI_Roasted_Meat_Spit_20261203_texture.glb), upraveno pro tento projekt.
+Sušák na kůže — zdroj: Meshy AI (_sources/Meshy_AI_Primitive_Hide_Rack_20261203_texture.glb), upraveno pro tento projekt.
+Goblinský koš s víkem — zdroj: Meshy AI (_sources/Meshy_AI_Goblin_Palm_Basket_Body_20261203_image-to-3d-texture_remesh_tri.glb, _sources/Meshy_AI_Goblin_Palm_Basket_Lid_20261203_image-to-3d-texture_remesh_tri.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
