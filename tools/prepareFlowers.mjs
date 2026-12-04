@@ -1,6 +1,7 @@
 // Připraví drobné rostliny z Meshy (heliconia, bromélie, kapradina, sloní uši a liána ze stromů do džungle, lučné kvítky): zjednoduší je na `triangles`
 // trojúhelníků, zmenší na výšku v metrech, postaví na zem se středem v nule, textura 1024 px WebP; `tone` zesvětlí tmavé,
-// `matte` vypne lesk a nerovnosti z Meshy (velké listy jinak šednou), `cutWood` z vršku vyřízne dřevo (kůl v liáně); jména za příkazem zpracují jen tyhle rostliny.
+// `matte` vypne lesk a nerovnosti z Meshy (velké listy jinak šednou), `cutWood` z vršku vyřízne dřevo (kůl v liáně);
+// `glow` udělá ze sytě barevných míst textury svítící vrstvu (klobouky svítivé houby, bledé nožičky ne); jména za příkazem zpracují jen tyhle rostliny.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -20,6 +21,7 @@ const FLOWERS = [
   { source: '_sources/Meshy_AI_Emerald_Elephant_Ears_20261203_texture.glb', target: 'elephant_ear_b.glb', height: 1.2, triangles: 4000, matte: true },
   { source: '_sources/Meshy_AI_Bird_s_Nest_Fern_20261203_texture.glb', target: 'fern_nest.glb', height: 0.9, triangles: 5000, matte: true },
   { source: '_sources/Meshy_AI_Vine_Wrapped_Wooden_Post_20261203_texture.glb', target: 'tree_liana.glb', height: 1, triangles: 3000, matte: true, cutWood: 0.84 },
+  { source: '_sources/Meshy_AI_Golden_Mushroom_Trio_20261204_texture.glb', target: 'mushroom_glow.glb', height: 0.45, triangles: 1000, glow: [0.5, 0.15] },
 ];
 const ONLY = process.argv.slice(2);
 
@@ -62,6 +64,23 @@ async function cutWood(doc, prim, limit) {
   prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)).setBuffer(indices.getBuffer()));
 }
 
+async function addGlow(doc, [from, soft]) {
+  for (const material of doc.getRoot().listMaterials()) {
+    const base = material.getBaseColorTexture();
+    if (!base) continue;
+    const { data, info } = await sharp(Buffer.from(base.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const glow = Buffer.alloc(data.length);
+    for (let i = 0; i < data.length; i += 3) {
+      const top = Math.max(data[i], data[i + 1]);
+      const vivid = (top - data[i + 2]) / Math.max(1, top);
+      const share = Math.max(0, Math.min(1, (vivid - from) / soft));
+      for (let c = 0; c < 3; c++) glow[i + c] = data[i + c] * share;
+    }
+    const png = await sharp(glow, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer();
+    material.setEmissiveTexture(doc.createTexture('glow').setImage(new Uint8Array(png)).setMimeType('image/png')).setEmissiveFactor([1, 1, 1]);
+  }
+}
+
 await MeshoptSimplifier.ready;
 for (const flower of FLOWERS.filter((entry) => !ONLY.length || ONLY.includes(entry.target.replace('.glb', '')))) {
   const doc = await io.read(flower.source);
@@ -82,6 +101,7 @@ for (const flower of FLOWERS.filter((entry) => !ONLY.length || ONLY.includes(ent
     material.setMetallicFactor(0).setRoughnessFactor(flower.matte ? 1 : 0.75).setMetallicRoughnessTexture(null).setDoubleSided(true);
     if (flower.matte) material.setNormalTexture(null);
   }
+  if (flower.glow) await addGlow(doc, flower.glow);
   await doc.transform(
     dedup(),
     prune(),

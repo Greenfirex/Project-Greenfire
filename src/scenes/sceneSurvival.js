@@ -43,11 +43,11 @@ export default {
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
   },
 
-  poisonPlayer(poison) {
+  poisonPlayer(poison, message = 'Šipka byla otrávená — zdraví ti bude chvíli ubývat') {
     if (this.dying || this.playerStats.health <= 0) return;
     const fresh = !this.playerStats.poisonState();
     this.playerStats.poisonOverTime(poison.damage, poison.seconds);
-    if (fresh) this.log.combat('Šipka byla otrávená — zdraví ti bude chvíli ubývat', 'hurt');
+    if (fresh) this.log.combat(message, 'hurt');
   },
 
   drinkTarget(cell) {

@@ -20,6 +20,7 @@ import FloraColorPlugin from '../systems/materials/floraColorPlugin.js';
 import { modelColorsFor } from '../data/catalogs/floraColor.js';
 import ModelRimPlugin from '../systems/materials/modelRimPlugin.js';
 import BarkColorPlugin from '../systems/materials/barkColorPlugin.js';
+import GlowPlugin from '../systems/materials/glowPlugin.js';
 import { markCanopy } from '../systems/materials/revealPlugin.js';
 
 const treeModels = new WeakMap();
@@ -28,6 +29,7 @@ const windMaterials = new WeakSet();
 const rimMaterials = new WeakSet();
 const tintedMaterials = new WeakSet();
 const barkMaterials = new WeakSet();
+const glowMaterials = new WeakSet();
 const WIND_STRENGTH = 0.05;
 const LIANA_URL = `${ASSET_DIRS.plants}tree_liana.glb`;
 const LIANA_TOP = 0.95;
@@ -77,6 +79,15 @@ function addModelRim(template, amount, power) {
     if (material.getClassName && material.getClassName() !== 'PBRMaterial') continue;
     rimMaterials.add(material);
     new ModelRimPlugin(material, { amount, power });
+  }
+}
+
+function addModelGlow(template, glow) {
+  for (const mesh of template.getChildMeshes()) {
+    const material = mesh.material;
+    if (!material || glowMaterials.has(material) || material.getClassName() !== 'PBRMaterial') continue;
+    glowMaterials.add(material);
+    new GlowPlugin(material, glow);
   }
 }
 
@@ -285,6 +296,7 @@ export function decorationTemplate(scene, def) {
     if (colors) for (const mesh of template.getChildMeshes()) addFloraColor(mesh.material, colors);
     if (def.modelRim) addModelRim(template, def.modelRim, def.modelRimPower);
     if (def.wind) addModelWind(template, def.wind);
+    if (def.glow) addModelGlow(template, def.glow);
     return template;
   });
 }

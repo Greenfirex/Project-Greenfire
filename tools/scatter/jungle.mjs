@@ -3,7 +3,7 @@
 // Nahradí jen svoje věci na půdě džungle; jinde na ostrově je nechá být.
 import { getDecoration } from '../../src/data/catalogs/decorations.js';
 import { CELL_SIZE } from '../../src/utils/gridMath.js';
-import { openMap, replaceOwned, saveMap, roll, round, wetCells } from './base.mjs';
+import { openMap, replaceOwned, saveMap, roll, round, wetCells, blockedGround } from './base.mjs';
 
 const JUNGLE = 'floor_jungle';
 const STICKS = ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h'];
@@ -47,17 +47,7 @@ const jungleAt = (cx, cz) => {
   return Boolean(floor) && floor.key === JUNGLE;
 };
 
-const blocked = new Set();
-for (const building of map.buildings || []) {
-  for (let dx = -BUILDING_CLEAR; dx <= BUILDING_CLEAR; dx++) {
-    for (let dz = -BUILDING_CLEAR; dz <= BUILDING_CLEAR; dz++) blocked.add(at(building.cx + dx, building.cz + dz));
-  }
-}
-for (const link of map.connectors || []) {
-  for (const end of [link.from, link.to]) if (end && !end.level) blocked.add(at(end.cx, end.cz));
-}
-for (const step of map.path || []) if (!levelOf(step)) blocked.add(at(step.cx, step.cz));
-for (const key of wetCells(map)) blocked.add(key);
+const blocked = blockedGround(map, BUILDING_CLEAR);
 
 const usable = (cx, cz) => {
   const floor = floors.get(at(cx, cz));

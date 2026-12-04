@@ -64,6 +64,7 @@ export default class CharacterPanel {
     this.hoverAmount = 0;
     this.hoverStat = null;
     this.hoverWorn = false;
+    this.pinned = null;
     this.lingerTimer = null;
     this.preview = null;
     this.characterData = null;
@@ -79,6 +80,7 @@ export default class CharacterPanel {
     this.onGrab = null;
     this.onSpendPoint = null;
     this.frame.onClose = () => {
+      this.unpin();
       if (this.onClose) this.onClose();
     };
   }
@@ -281,6 +283,7 @@ export default class CharacterPanel {
       btn.append(icon, name);
       this.watchSlot(btn, slot);
       btn.addEventListener('pointerenter', () => {
+        if (this.pinned) return;
         const itemKey = this.equipped[slot.key];
         if (itemKey) this.showDetail(itemKey, 1, true);
         else if (slot.key === 'weapon') this.showUnarmedDetail();
@@ -398,10 +401,35 @@ export default class CharacterPanel {
   }
 
   close() {
+    this.unpin();
     this.frame.close();
   }
 
+  togglePin(key, amount, index) {
+    if (this.pinned && this.pinned.index === index) {
+      this.unpin();
+      return;
+    }
+    this.pinned = null;
+    this.showDetail(key, amount);
+    this.pinned = { key, index };
+    this.paintPinned();
+  }
+
+  unpin() {
+    if (!this.pinned) return;
+    this.pinned = null;
+    this.paintPinned();
+  }
+
+  paintPinned() {
+    if (!this.itemsEl) return;
+    const index = this.pinned ? String(this.pinned.index) : null;
+    for (const cell of this.itemsEl.children) cell.classList.toggle('is-selected', cell.dataset.index === index);
+  }
+
   lingerDetail() {
+    if (this.pinned) return;
     this.stopLinger();
     this.lingerTimer = setTimeout(() => {
       this.lingerTimer = null;
@@ -464,6 +492,7 @@ export default class CharacterPanel {
       this.detailRow('Trvá', `${decimal(food.heal / perSecond)} s`);
       if (food.hunger > 0) this.detailRow('Sytost', `+${decimal(food.hunger)}`);
       if (food.thirst > 0) this.detailRow('Voda', `+${decimal(food.thirst)}`);
+      if (food.poison) this.detailRow('Jed', `−${decimal(food.poison.damage)} zdraví za ${decimal(food.poison.seconds)} s`);
     }
     const weapon = itemWeapon(key);
     if (weapon) {
@@ -506,7 +535,7 @@ export default class CharacterPanel {
     }
     const hint = document.createElement('div');
     hint.className = 'inv-detail__actions';
-    hint.textContent = worn ? 'Pravý klik, dvojklik nebo přetažení do batohu sundá.' : this.usageHint(key, def);
+    hint.textContent = worn ? 'Pravý klik, dvojklik nebo přetažení do batohu sundá.' : `${this.usageHint(key, def)} Levý klik detail podrží.`;
     this.detailEl.appendChild(hint);
   }
 
@@ -688,6 +717,7 @@ export default class CharacterPanel {
   }
 
   clearDetail() {
+    if (this.pinned) return;
     this.stopLinger();
     this.hoverKey = null;
     this.hoverAmount = 0;
@@ -701,6 +731,8 @@ export default class CharacterPanel {
     const cell = document.createElement('div');
     cell.className = 'bag-cell is-empty';
     cell.innerHTML = '<span class="bag-cell__icon"></span>';
+    cell.dataset.index = String(index);
+    cell.addEventListener('click', () => this.unpin());
     this.watchMoveDrop(cell, index);
     return cell;
   }
@@ -716,7 +748,14 @@ export default class CharacterPanel {
     count.className = 'bag-cell__count';
     count.textContent = String(amount);
     cell.append(icon, count);
-    cell.addEventListener('pointerenter', () => this.showDetail(key, amount));
+    cell.dataset.index = String(index);
+    cell.classList.toggle('is-selected', Boolean(this.pinned) && this.pinned.index === index);
+    cell.addEventListener('pointerenter', () => {
+      if (!this.pinned) this.showDetail(key, amount);
+    });
+    cell.addEventListener('click', (evt) => {
+      if (evt.detail <= 1) this.togglePin(key, amount, index);
+    });
     const use = (evt) => {
       evt.preventDefault();
       if (this.onUse) this.onUse(key);
@@ -778,6 +817,13 @@ export default class CharacterPanel {
     for (const [filterKey, btn] of this.filterEls) {
       btn.classList.toggle('is-empty', filterKey !== 'all' && !counts.get(filterKey));
     }
+    if (this.pinned) {
+      const { key } = this.pinned;
+      const here = layout[this.pinned.index];
+      const index = here && here[0] === key ? this.pinned.index : layout.findIndex((entry) => entry && entry[0] === key);
+      if (index < 0 || (filter !== 'all' && bagFilterOf(key) !== filter)) this.pinned = null;
+      else this.pinned.index = index;
+    }
     this.itemsEl.innerHTML = '';
     layout.forEach((entry, index) => {
       if (filter !== 'all' && (!entry || bagFilterOf(entry[0]) !== filter)) return;
@@ -789,7 +835,12 @@ export default class CharacterPanel {
       empty.textContent = 'Nic takového v batohu nemáš.';
       this.itemsEl.appendChild(empty);
     }
-    if (this.hoverKey && !this.hoverWorn) {
+    if (this.pinned) {
+      const { key, index } = this.pinned;
+      this.pinned = null;
+      this.showDetail(key, layout[index][1]);
+      this.pinned = { key, index };
+    } else if (this.hoverKey && !this.hoverWorn) {
       const still = layout.find((entry) => entry && entry[0] === this.hoverKey);
       if (still && (filter === 'all' || bagFilterOf(still[0]) === filter)) this.showDetail(still[0], still[1]);
       else this.clearDetail();

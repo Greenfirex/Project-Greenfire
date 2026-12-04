@@ -24,6 +24,10 @@ export function setNightLight(amount, level) {
   night.level = Math.max(0.001, Number(level) || 1);
 }
 
+export function nightAmount() {
+  return night.amount;
+}
+
 class NightLightPlugin extends MaterialPluginBase {
 
   constructor(material) {

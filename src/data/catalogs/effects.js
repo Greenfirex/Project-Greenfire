@@ -69,7 +69,7 @@ export const EFFECTS = {
     label: 'Otrávený',
     icon: '🧪',
     kind: 'debuff',
-    text: 'Jed z goblinské šipky. Zdraví ubývá po kouscích a samo se nedoplňuje; jídlo léčí dál.',
+    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a samo se nedoplňuje; jídlo léčí dál.',
     mods: { healthRegen: 0 },
   },
 };

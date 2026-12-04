@@ -453,8 +453,9 @@ export const DECORATION_TYPES = {
   },
   mushroom_red: {
     displayName: 'Červená houba',
-    gather: { mushroom: 1 },
+    gather: { mushroom_red: 1 },
     byHand: true,
+    plant: true,
     model: `${ASSET_DIRS.plants}mushroom_red.glb`,
     scale: 0.42,
     radius: 0.3,
@@ -465,8 +466,9 @@ export const DECORATION_TYPES = {
   },
   mushroom_tan: {
     displayName: 'Hnědá houba',
-    gather: { mushroom: 1 },
+    gather: { mushroom_tan: 1 },
     byHand: true,
+    plant: true,
     model: `${ASSET_DIRS.plants}mushroom_tan.glb`,
     scale: 0.42,
     radius: 0.3,
@@ -474,6 +476,27 @@ export const DECORATION_TYPES = {
     castsShadow: false,
     noReflection: true,
     kind: 'ground',
+  },
+  mushroom_glow: {
+    displayName: 'Svítivá houba',
+    gather: { mushroom_glow: 1 },
+    byHand: true,
+    plant: true,
+    model: `${ASSET_DIRS.plants}mushroom_glow.glb`,
+    scale: 1,
+    radius: 0.3,
+    blocks: false,
+    castsShadow: false,
+    noReflection: true,
+    kind: 'ground',
+    glow: {
+      color: [1, 0.78, 0.18],
+      tint: 0.5,
+      day: 0.3,
+      night: 1.05,
+      pulse: 0.35,
+      speed: 0.8,
+    },
   },
   coconut: {
     displayName: 'Kokos',
@@ -1308,7 +1331,7 @@ export const DECORATION_TYPES = {
     lidLean: { gap: 0.05, seconds: 1.2 },
     lootVerb: 'otevřít',
     lootSounds: { open: 'basketOpen', take: 'rummage', close: 'basketClose' },
-    loot: { meat: 2, mushroom: 2, herb: 2, twine: 2, sharp_stone: 1, coconut: 1 },
+    loot: { meat: 2, mushroom_tan: 1, mushroom_red: 1, herb: 2, twine: 2, sharp_stone: 1, coconut: 1 },
   },
   loot_skeleton: {
     displayName: 'Kostlivec',
@@ -1504,7 +1527,7 @@ export function decoFamily(key) {
   const def = DECORATION_TYPES[key];
   if (!def) return null;
   if (def.kind === 'tree' || def.kind === 'bush' || def.bush || def.flower) return 'plant';
-  if (def.gather && def.gather.mushroom) return 'plant';
+  if (def.plant) return 'plant';
   if (def.kind === 'rock' || def.kind === 'campfire') return 'object';
   if (def.shell || def.coral || def.rock || def.stone) return 'object';
   if (def.kind === 'floor' || def.kind === 'path') return null;

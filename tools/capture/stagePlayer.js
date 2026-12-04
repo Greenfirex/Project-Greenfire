@@ -147,7 +147,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const focusOn = { hand: () => player.handSlot, left: () => player.leftSlot, head: () => player.idleNodes && player.idleNodes.head, hip: () => player.sheathSlot }[options.focus];
 
   const tool = TOOL_TYPES[toolKey];
-  const foodDef = ITEM_TYPES[options.food || 'mushroom'];
+  const foodDef = ITEM_TYPES[options.food || 'mushroom_tan'];
   if (scenario === 'eat' && !(foodDef && foodDef.food)) return { error: `neznámé jídlo: ${options.food}` };
   const mealHold = foodDef && foodDef.food ? foodDef.food.hold || null : null;
   const weaponAnim = tool && tool.weapon && tool.weapon.primary ? tool.weapon.primary.anim : undefined;

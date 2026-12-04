@@ -320,6 +320,13 @@ export const BRUSHES = {
     pool: ['mushroom_red', 'mushroom_tan'],
     deco: true,
   },
+  glowMushrooms: {
+    label: 'Svítivé houby',
+    note: 'Nasadí shluky svítivých hub (patří do džungle). Ve dne září slabě, v noci naplno.',
+    shape: 'blob',
+    pool: ['mushroom_glow'],
+    deco: true,
+  },
   bushes: {
     label: 'Keře',
     note: 'Nasadí keře; hustota říká, kolik jich na buňce vyroste, kolísání to nechá houpat o ±1. Skvrny = druh se střídá sám po plochách kolem sedmi buněk.',

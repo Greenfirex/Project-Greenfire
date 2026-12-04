@@ -32,6 +32,7 @@ export default {
     this.survival.feed(food.hunger, food.thirst);
     const def = ITEM_TYPES[meal.itemKey];
     this.log.add(`Snědeno: ${def.displayName}`, 'action');
+    if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);
     this.refreshInventory();
   },
 };

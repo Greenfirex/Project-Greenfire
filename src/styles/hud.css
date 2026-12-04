@@ -1413,6 +1413,12 @@
   border-color: rgba(201, 162, 94, 0.9);
 }
 
+.bag-cell.is-selected {
+  background: rgba(224, 164, 88, 0.1);
+  border-color: var(--glow-warm);
+  box-shadow: inset 0 0 0 1px var(--glow-warm);
+}
+
 .bag-cell__icon {
   display: flex;
   align-items: center;

@@ -167,6 +167,10 @@ buňkám, kde už je výsledek jiného nástroje.
   sleziníky u paty stromů a skupinky sloních uší (víc do tří buněk od vody). Podrost jde jen na
   volné buňky. Nahradí jen tyhle svoje věci **na půdě džungle**, jinde na ostrově je nechá. Jezera počítá jako hra
   (`fillLake`), takže jezero, které přeteče, nic neblokuje. Kolik čeho, je nahoře v souboru.
+  Svítivé houby nesází; po ručních úpravách džungle by jeho nový běh přeházel i to, co bylo ručně upravené.
+- `scatter/glowMushrooms.mjs` — svítivé houby jen na volnou půdu džungle (buňky se stromem smí). Rostou v koloniích,
+  které vybírá šum, u stromů v kolonii hustěji, mimo kolonie jen vzácně. Jeden až dva shluky na buňku s posunem,
+  natočením a velikostí. Stejná zakázaná místa jako `jungle.mjs` (`blockedGround` v `base.mjs`). Nahradí jen svoje houby.
 - `scatter/wood.mjs` — dřevo ke sběru. Suché kmínky s kůrou (rovný a zlomený, dvě velikosti) do hustě zarostlých
   míst: buňky, kde je v okolí 5 × 5 buněk aspoň `DENSE` keřů, houštin a stromů. Vybledlé vyplavené dřevo (model
   zvětralé kulatiny, tři velikosti) jen na suchý písek pláže, řidčeji (`BEACH_CHANCE`, `BEACH_GAP`). Ne na buňku

@@ -199,6 +199,21 @@ export function wetCells(map) {
   return wet;
 }
 
+export function blockedGround(map, buildingClear) {
+  const blocked = new Set();
+  for (const building of map.buildings || []) {
+    for (let dx = -buildingClear; dx <= buildingClear; dx++) {
+      for (let dz = -buildingClear; dz <= buildingClear; dz++) blocked.add(cellKey(building.cx + dx, building.cz + dz));
+    }
+  }
+  for (const link of map.connectors || []) {
+    for (const end of [link.from, link.to]) if (end && !end.level) blocked.add(cellKey(end.cx, end.cz));
+  }
+  for (const step of map.path || []) if (!step.level) blocked.add(cellKey(step.cx, step.cz));
+  for (const key of wetCells(map)) blocked.add(key);
+  return blocked;
+}
+
 export function replaceOwned(map, keys, added) {
   const own = new Set(keys);
   const kept = (map.decorations || []).filter((entry) => entry && !own.has(entry.key));
