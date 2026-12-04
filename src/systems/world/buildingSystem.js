@@ -44,6 +44,7 @@ const LAYERS = ['lower', 'upper', 'roof'];
 const LAYER_FADE_SECONDS = 0.4;
 const LOWER_FEET_BELOW_UPPER = 1;
 const ROOM_FEET_BELOW_UPPER = 0.5;
+const ENTRY_SLACK = 0.5;
 
 export default class BuildingSystem {
 
@@ -109,6 +110,38 @@ export default class BuildingSystem {
       return { x: point.x, z: point.z };
     }
     return null;
+  }
+
+  entryToward(x, z, toX, toZ) {
+    for (const deck of this.decks) {
+      if (!deck.exit) continue;
+      const goal = Vector3.TransformCoordinates(new Vector3(toX, 0, toZ), deck.inverse);
+      if (!insideOutline(deck.outline, goal.x, goal.z)) continue;
+      const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
+      const { outside } = deck.exit;
+      if (insideOutline(deck.outline, p.x, p.z) || Math.hypot(p.x, p.z - outside) <= ENTRY_SLACK) return null;
+      const point = Vector3.TransformCoordinates(new Vector3(0, 0, outside), deck.world);
+      return { x: point.x, z: point.z };
+    }
+    return null;
+  }
+
+  hutSpots() {
+    const spots = [];
+    for (const deck of this.decks) {
+      if (!deck.exit) continue;
+      const at = (x, z) => Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.world);
+      const out = Vector3.TransformNormal(new Vector3(0, 0, 1), deck.world);
+      const facing = Math.atan2(out.x, out.z);
+      const door = at(0, deck.exit.outside);
+      spots.push({ kind: 'door', key: `${deck.name}|door`, x: door.x, z: door.z, facing: facing + Math.PI });
+      deck.beds.forEach((bed, index) => {
+        const point = at(bed.x, bed.z);
+        const along = Vector3.TransformNormal(new Vector3(Math.cos(bed.yaw), 0, Math.sin(bed.yaw)), deck.world);
+        spots.push({ kind: 'bed', key: `${deck.name}|bed${index}`, x: point.x, z: point.z, facing: Math.atan2(along.x, along.z) });
+      });
+    }
+    return spots;
   }
 
   nearCell(x, z) {
@@ -579,6 +612,7 @@ export default class BuildingSystem {
       parts: plan.parts,
       outline: plan.outline || [],
       exit: plan.exit || null,
+      beds: plan.beds || [],
       upperTop: plan.upperTop,
       room: plan.upperRoom || null,
       lowRoof: Boolean(def.hut),

@@ -112,11 +112,13 @@ V režimu Mazat se tvor odebere.
 Zaškrtávátko **Smečka** udělá z tvora člena smečky: když si všimne hráče, svolá
 ostatní tvory se smečkou do 10 m (i jiného druhu). Ti k němu přiběhnou a zaútočí
 spolu s ním. Sám přijde, když zavolá jiný.
-Štětec **Nastavit tvory** mění smečku tvorům, kteří už na mapě stojí: tahem
+Zaškrtávátko **Hlídka** udělá z tvora hlídku: nespí, nechodí k ohni ani do chýší
+a vrací se na buňku, kam ho dáš, čelem od nejbližšího ohně s místy k sezení (vchod kempu).
+Štětec **Nastavit tvory** mění smečku a hlídku tvorům, kteří už na mapě stojí: tahem
 (začít jde kdekoli) označíš obdélník, vyberou se jen buňky s tvorem, a Enterem
-nebo Aplikovat potvrdíš. Levé tlačítko použije zaškrtnutí, pravé smečku vypne.
+nebo Aplikovat potvrdíš. Levé tlačítko použije zaškrtnutí, pravé smečku i hlídku vypne.
 Tvor ve smečce má fialovou značku a fialové spojnice vedou ke členům smečky,
-na které dovolá. Popisek pod myší u něj ukazuje „smečka“.
+na které dovolá. Popisek pod myší u něj ukazuje „smečka“, případně „hlídka“.
 
 V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 (`brushAboveGroundOnly` v katalogu štětců): Tráva, Cesta, Kopec, Prohlubeň, Pláž,

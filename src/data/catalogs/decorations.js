@@ -1277,7 +1277,7 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   campfire: { ...CAMPFIRE, displayName: 'Táborák', model: `${ASSET_DIRS.props}campfire/campfire_human.glb`, radius: 0.6, height: 0.5 },
-  campfire_goblin: { ...CAMPFIRE, displayName: 'Goblinské ohniště', model: `${ASSET_DIRS.props}campfire/campfire_goblin.glb`, radius: 0.55, height: 0.3 },
+  campfire_goblin: { ...CAMPFIRE, displayName: 'Goblinské ohniště', model: `${ASSET_DIRS.props}campfire/campfire_goblin.glb`, radius: 0.55, height: 0.3, seats: { count: 7, radius: 1.5 } },
   loot_chest: {
     displayName: 'Truhla',
     model: `${ASSET_DIRS.props}chest/chest.glb`,

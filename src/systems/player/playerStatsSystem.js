@@ -1,4 +1,4 @@
-// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví, obrana, zbroj, resistity a energie hráče.
+// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení a otrava na čas), obrana, zbroj, resistity a energie hráče.
 // Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
@@ -18,6 +18,7 @@ export default class PlayerStatsSystem {
     this.lastHit = null;
     this.immunity = 0;
     this.heals = [];
+    this.poison = null;
     this.mods = { healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, damage: 0 };
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
@@ -254,7 +255,29 @@ export default class PlayerStatsSystem {
     return gain;
   }
 
+  poisonOverTime(points, seconds) {
+    if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
+    const left = (this.poison ? this.poison.left : 0) + points;
+    const time = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;
+    this.poison = { left, total: left, rate: left / time };
+  }
+
+  poisonState() {
+    if (!this.poison) return null;
+    const { left, total, rate } = this.poison;
+    return { left, total, seconds: left / rate };
+  }
+
+  tickPoison(dt) {
+    if (!this.poison) return 0;
+    const step = Math.min(this.poison.left, this.poison.rate * dt);
+    this.poison.left -= step;
+    if (this.poison.left <= 0.0001) this.poison = null;
+    return step;
+  }
+
   resurrect() {
+    this.poison = null;
     this.heals = [];
     this.health = this.maxHealth;
     this.stamina = this.maxStamina;
@@ -270,7 +293,15 @@ export default class PlayerStatsSystem {
     if (this.immunity > 0) this.immunity = Math.max(0, this.immunity - dt);
     this.tickStamina(dt, sprinting);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
-    if (this.health <= 0) this.heals = [];
+    const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
+    if (poisoned > 0) {
+      this.health = Math.max(0, this.health - poisoned);
+      if (this.onChange) this.onChange(this.health, this.maxHealth);
+    }
+    if (this.health <= 0) {
+      this.heals = [];
+      this.poison = null;
+    }
     if (this.health >= this.maxHealth) return;
     const rate = this.amount(PLAYER_BASE.regenPerSecond, 0, 0) * this.mods.healthRegen;
     if (rate <= 0 && healed <= 0) return;
@@ -288,7 +319,13 @@ export default class PlayerStatsSystem {
       xp: this.xp,
       points: this.points,
       attributes: { ...this.attributes },
+      poison: this.poison ? { ...this.poison } : null,
     };
+  }
+
+  readPoison(saved) {
+    if (!saved || !(saved.left > 0) || !(saved.rate > 0)) return null;
+    return { left: saved.left, total: Math.max(saved.left, Number(saved.total) || 0), rate: saved.rate };
   }
 
   whole(value, fallback, min) {
@@ -316,6 +353,7 @@ export default class PlayerStatsSystem {
     this.sinceEffort = 0;
     this.immunity = 0;
     this.heals = [];
+    this.poison = this.readPoison(data && data.poison);
     this.refreshSprintLock();
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     this.notifyStamina();

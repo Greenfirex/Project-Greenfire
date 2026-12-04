@@ -30,6 +30,7 @@ export default class PlayerAttackSystem {
     this.onWhiff = null;
     this.onMiss = null;
     this.onStruck = null;
+    this.surprised = null;
     this.lastAnims = {};
   }
 
@@ -153,7 +154,7 @@ export default class PlayerAttackSystem {
     const share = 1 / struck.length;
     for (const creature of struck) {
       const defense = creatureStat(creature.type, creature.tier, 'defense');
-      const quality = rollQuality(this.attack, defense);
+      const quality = this.surprised && this.surprised(creature) ? 'crit' : rollQuality(this.attack, defense);
       if (quality === 'miss') {
         if (this.onMiss) this.onMiss(creature);
         continue;

@@ -30,6 +30,8 @@ const HUT_FRONDS = {
   colors: [[0.9, 0.69, 0.78], [1, 0.62, 0.78], [0.8, 0.72, 0.78], [0.85, 0.66, 0.7], [1.05, 0.66, 0.7]],
 };
 
+const HUT_BED = { spread: [0.2, 0.4], yaw: Math.PI / 2, length: [0.8, 1], fronds: 3 };
+
 const HUT_GREENER = { hue: 84, from: 50, spread: 0.7, saturation: 1.25, lift: 0.95 };
 
 const GOBLIN_HUT = {
@@ -44,7 +46,7 @@ const GOBLIN_HUT = {
     porch: 0.8,
     sticks: HUT_STICKS,
     fronds: HUT_FRONDS,
-    bed: { at: [0, -0.4], spread: [0.4, 0.2], yaw: 0, length: [0.7, 0.9], fronds: 4 },
+    beds: [{ ...HUT_BED, at: [-0.55, -0.5] }, { ...HUT_BED, at: [0.55, -0.5] }],
   },
 };
 
@@ -503,7 +505,7 @@ export const BUILDINGS = {
     hut: {
       ...GOBLIN_HUT.hut,
       model: { src: `${ASSET_DIRS.props}goblin_hut/shaman_hut.glb`, width: 2.9, stretch: 1.25, cut: 0.7, sink: 0.1, greener: HUT_GREENER },
-      bed: { at: [0, -0.5], spread: [0.6, 0.3], yaw: 0, length: [0.8, 1], fronds: 5 },
+      beds: [{ ...HUT_BED, at: [-0.65, -0.6], fronds: 4 }, { ...HUT_BED, at: [0.65, -0.6], fronds: 4 }],
       totem: { model: `${ASSET_DIRS.props}goblin_camp/goblin_totem.glb`, at: [1.5, 3], sink: 0.15, block: 0.3 },
     },
   },

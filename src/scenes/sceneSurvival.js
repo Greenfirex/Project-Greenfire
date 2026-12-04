@@ -1,8 +1,8 @@
-// Část herní scény: přežití — hlad, žízeň a jejich efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití — hlad, žízeň, léčení a otrava jako efekty na postavě, a pití z jezera nebo řeky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { EFFECTS } from '../data/catalogs/effects.js';
+import { EFFECTS, combineEffects } from '../data/catalogs/effects.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
 
 const DRINK_REACH = 8;
@@ -19,26 +19,34 @@ export default {
     if (!this.loaded || this.dying) return;
     this.survival.tick(dt, this.playerSystem.sprinting);
     const { drainPerSecond } = this.survival.mods();
-    if (drainPerSecond <= 0 || !this.playerStats.drain(drainPerSecond * dt)) return;
+    if (drainPerSecond > 0) this.playerStats.drain(drainPerSecond * dt);
     if (this.playerStats.health <= 0) this.onPlayerDeath(false);
   },
 
   applyEffects() {
-    this.playerStats.setModifiers(this.survival.mods());
-    const keys = this.healingShown ? [...this.survival.effects, 'healing'] : this.survival.effects;
+    const keys = [...this.survival.effects, ...this.timedEffects];
+    this.playerStats.setModifiers(combineEffects(keys));
     this.effectsBar.set(keys.map((key) => ({ key, ...EFFECTS[key] })));
     this.refreshProgress();
   },
 
-  updateHealingEffect() {
-    const heal = this.playerStats.healState();
-    if (Boolean(heal) !== Boolean(this.healingShown)) {
-      this.healingShown = Boolean(heal);
+  updateTimedEffects() {
+    const timed = { healing: this.playerStats.healState(), poisoned: this.playerStats.poisonState() };
+    const keys = Object.keys(timed).filter((key) => timed[key]);
+    if (keys.join('|') !== this.timedEffects.join('|')) {
+      this.timedEffects = keys;
       this.applyEffects();
     }
-    if (!heal) return;
-    const detail = `Doplní ještě ${Math.ceil(heal.left)} zdraví (${Math.ceil(heal.seconds)} s).`;
-    this.effectsBar.setProgress('healing', heal.left / heal.total, detail);
+    const { healing, poisoned } = timed;
+    if (healing) this.effectsBar.setProgress('healing', healing.left / healing.total, `Doplní ještě ${Math.ceil(healing.left)} zdraví (${Math.ceil(healing.seconds)} s).`);
+    if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
+  },
+
+  poisonPlayer(poison) {
+    if (this.dying || this.playerStats.health <= 0) return;
+    const fresh = !this.playerStats.poisonState();
+    this.playerStats.poisonOverTime(poison.damage, poison.seconds);
+    if (fresh) this.log.combat('Šipka byla otrávená — zdraví ti bude chvíli ubývat', 'hurt');
   },
 
   drinkTarget(cell) {

@@ -18,7 +18,8 @@ const SIZE_OPTION = { key: 'radius', label: 'Velikost', kind: 'range', min: 0, m
 const ROTATION_OPTION = { key: 'rotation', label: 'Natočení', kind: 'range', min: 0, max: 7, step: 1, display: 'angle' };
 const RANDOM_OPTION = { key: 'random', label: 'Náhodně střídat varianty', default: true };
 const CELLS_OPTION = { key: 'cells', label: 'Do buněk (tažením vyplní plochu)', default: false };
-const PACK_OPTION ={ key: 'pack', label: 'Smečka: svolá ostatní a přijde na zavolání', default: false };
+const PACK_OPTION = { key: 'pack', label: 'Smečka: svolá ostatní a přijde na zavolání', default: false };
+const GUARD_OPTION = { key: 'guard', label: 'Hlídka: nespí a hlídá místo, kam ho dáš', default: false };
 const LIGHT_ROCKS = [
   'rock_large', 'rock_large_c', 'rock_small', 'rock_small_flat', 'rock_tall',
   'rock_pair', 'rock_jagged', 'rock_pebbles',
@@ -82,7 +83,7 @@ function creatureBrush(kind) {
     style: type.defaultTier,
     styles: tierKeys,
     styleLabels: Object.fromEntries(tierKeys.map((key) => [key, type.tiers[key].label])),
-    options: [PACK_OPTION],
+    options: [PACK_OPTION, GUARD_OPTION],
   };
 }
 
@@ -110,10 +111,10 @@ export const BRUSHES = {
   ...CREATURE_BRUSHES,
   creature_settings: {
     label: 'Nastavit tvory',
-    note: 'Táhni přes tvory, kteří už na mapě stojí, a změň jim nastavení. Levé tlačítko použije zaškrtnutí, pravé smečku vypne.',
+    note: 'Táhni přes tvory, kteří už na mapě stojí, a změň jim nastavení. Levé tlačítko použije zaškrtnutí, pravé smečku i hlídku vypne.',
     shape: 'blob',
     creatureSettings: true,
-    options: [PACK_OPTION],
+    options: [PACK_OPTION, GUARD_OPTION],
   },
   forest_exact: {
     label: 'Les',

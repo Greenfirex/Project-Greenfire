@@ -1,6 +1,6 @@
 // Efekty na postavě (výhody a postihy) — jméno, ikona, popis, kdy platí a co mění.
 // Úpravy: obnova zdraví a energie a spotřeba energie během násobí, rána (v procentech) a útok se přičítají.
-// Hojení nemá úpravy ani práh: ukazuje se, dokud běží léčení z jídla.
+// Hojení a otrava nemají práh: ukazují se, dokud běží léčení z jídla nebo jed (otrava zastaví obnovu zdraví).
 export const EFFECT_MODS = {
   healthRegen: 'multiply',
   staminaRegen: 'multiply',
@@ -64,6 +64,13 @@ export const EFFECTS = {
     icon: '💚',
     kind: 'buff',
     text: 'Jídlo se tráví a postupně doplňuje zdraví.',
+  },
+  poisoned: {
+    label: 'Otrávený',
+    icon: '🧪',
+    kind: 'debuff',
+    text: 'Jed z goblinské šipky. Zdraví ubývá po kouscích a samo se nedoplňuje; jídlo léčí dál.',
+    mods: { healthRegen: 0 },
   },
 };
 

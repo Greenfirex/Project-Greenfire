@@ -311,7 +311,7 @@ export default class GameScene {
     this.lootSource = null;
     this.vitalsBar = new VitalsBar();
     this.effectsBar = new EffectsBar();
-    this.healingShown = false;
+    this.timedEffects = [];
     this.xpBar = new XpBar();
     this.hoverHint = new HoverHint();
     this.creatureHealthBar = new CreatureHealthBar();
@@ -521,7 +521,7 @@ export default class GameScene {
       this.sandBursts.update(dt);
       this.updateGathering(dt);
       this.updateMeal(dt);
-      this.updateHealingEffect();
+      this.updateTimedEffects();
       this.updateDrink();
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;

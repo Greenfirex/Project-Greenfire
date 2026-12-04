@@ -8,7 +8,7 @@ import { fillZone } from '../utils/zoneFill.js';
 import { createRng, seedFor } from '../utils/rng.js';
 import { getFishType, FISH_SWIM_DEPTH } from '../data/catalogs/fish.js';
 import { CRAB } from '../data/catalogs/crabs.js';
-import { getCreatureType } from '../data/catalogs/creatures/index.js';
+import { getCreatureType, CREATURE_FLAGS } from '../data/catalogs/creatures/index.js';
 import { hash01, valueNoise } from '../utils/noise.js';
 import { SIDES, AROUND, onSurface, parseCell } from './editorSettings.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
@@ -418,7 +418,9 @@ export default {
       }
       const placed = { kind, tier, cx, cz };
       if (level) placed.level = level;
-      if (this.brushOptionValue(brushKey, 'pack')) placed.pack = true;
+      for (const flag of CREATURE_FLAGS) {
+        if (this.brushOptionValue(brushKey, flag)) placed[flag] = true;
+      }
       this.layout.creatures.push(placed);
       changed += 1;
     }
@@ -426,15 +428,17 @@ export default {
   },
 
   applyCreatureSettings(brushKey, zone, mode) {
-    const pack = mode !== 'remove' && Boolean(this.brushOptionValue(brushKey, 'pack'));
+    const wanted = Object.fromEntries(CREATURE_FLAGS.map((flag) => [flag, mode !== 'remove' && Boolean(this.brushOptionValue(brushKey, flag))]));
     const cells = new Set(zone.map(({ cx, cz }) => cellKey(cx, cz)));
     let changed = 0;
     for (const entry of this.layout.creatures || []) {
       if (!entry || levelOfEntry(entry) !== this.paintLevel || !cells.has(cellKey(entry.cx, entry.cz))) continue;
-      if (Boolean(entry.pack) === pack) continue;
-      if (pack) entry.pack = true;
-      else delete entry.pack;
-      changed += 1;
+      const flags = CREATURE_FLAGS.filter((flag) => Boolean(entry[flag]) !== wanted[flag]);
+      for (const flag of flags) {
+        if (wanted[flag]) entry[flag] = true;
+        else delete entry[flag];
+      }
+      if (flags.length) changed += 1;
     }
     return changed;
   },

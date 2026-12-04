@@ -36,7 +36,7 @@ function hutShape(hut) {
 export default {
   buildHut(plan, hut) {
     this.useLayer(plan, 'lower');
-    if (hut.bed) this.hutBed(plan, hut);
+    if (hut.beds) this.hutBeds(plan, hut);
     if (hut.totem) this.hutTotem(plan, hut.totem);
     this.hutModel(plan, hut);
     this.hutWalls(plan, hut);
@@ -63,10 +63,15 @@ export default {
     return this.drawnMaterial(`buildingFrondMat_${plan.key}`, () => new Texture(hut.fronds.texture, this.s), true);
   },
 
-  hutBed(plan, hut) {
-    const { rng } = plan;
-    const { bed, fronds } = hut;
+  hutBeds(plan, hut) {
     const buffer = createBuffer();
+    for (const bed of hut.beds) this.hutBed(plan, hut.fronds, bed, buffer);
+    plan.beds = hut.beds.map((bed) => ({ x: bed.at[0], z: bed.at[1], yaw: bed.yaw }));
+    plan.sheets.push({ suffix: 'bed', buffer, material: this.hutFrondMaterial(plan, hut), part: 'lower' });
+  },
+
+  hutBed(plan, fronds, bed, buffer) {
+    const { rng } = plan;
     for (let i = 0; i < bed.fronds; i += 1) {
       const yaw = bed.yaw + (rng() - 0.5) * 0.9;
       const length = between(rng, bed.length);
@@ -86,7 +91,6 @@ export default {
         return [x, plan.groundAt(x, z) + lift + 0.04 * (1 - (2 * Math.abs(v - 0.5)) ** 2), z];
       }, (x, y, z, up) => plan.paint(tint, x, y, z, up));
     }
-    plan.sheets.push({ suffix: 'bed', buffer, material: this.hutFrondMaterial(plan, hut), part: 'lower' });
   },
 
   hutTotem(plan, totem) {

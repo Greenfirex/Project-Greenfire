@@ -13,6 +13,7 @@ import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances } from '../data/catalogs/creatures/index.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { strikeChances, damageText } from '../utils/combatRoll.js';
 import { angleGap } from '../utils/angles.js';
@@ -49,6 +50,7 @@ export default {
     system.nearBuildingAt = (x, z) => this.buildingSystem.nearCell(x, z);
     system.insideBuildingAt = (x, z, level) => (level || 0) === 0 && this.buildingSystem.insideAt(x, z);
     system.buildingExitAt = (x, z, toX, toZ, level, outsideOnly) => ((level || 0) === 0 ? this.buildingSystem.exitToward(x, z, toX, toZ, outsideOnly) : null);
+    system.buildingEntryAt = (x, z, toX, toZ, level) => ((level || 0) === 0 ? this.buildingSystem.entryToward(x, z, toX, toZ) : null);
     system.walkableAt = (x, z, level) => this.isWalkableAt(x, z, level);
     system.bodyFree = (x, z, level, here, body, relaxed) => this.navigation.bodyFree(x, z, level, here, body, relaxed);
     system.objectInWay = (x, z, radius, level) => this.navigation.objectInWay(x, z, radius, level);
@@ -70,13 +72,31 @@ export default {
       this.refreshReflectionExclusions();
     };
     system.onSound = (key, creature) => this.playCreatureSound(key, creature);
-    system.onBite = (creature, damage, crit, damageType, graze) => this.onCreatureBite(creature, damage, crit, damageType, graze);
+    system.onBite = (creature, damage, crit, damageType, graze, poison) => this.onCreatureBite(creature, damage, crit, damageType, graze, poison);
     system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
+    system.campSpots = () => this.campSpots();
     this.playerAttackSystem.onStruck = (struck) => this.focusCreature(struck[0]);
+    this.playerAttackSystem.surprised = (creature) => this.creatureSystem.asleep(creature);
     system.setNests(nestSpots(this.mapLayout));
     await system.create(this.mapLayout);
     this.creatureLayoutKey = this.creatureLayoutSignature();
     this.refreshReflectionExclusions();
+  },
+
+  campSpots() {
+    const spots = this.buildingSystem.hutSpots();
+    for (const fire of this.campfireSystem.fires) {
+      const def = getDecoration(fire.entry.key);
+      const seats = def && def.seats;
+      if (!seats || fire.level !== 0) continue;
+      for (let i = 0; i < seats.count; i += 1) {
+        const angle = (i / seats.count) * Math.PI * 2;
+        const x = fire.x + Math.sin(angle) * seats.radius;
+        const z = fire.z + Math.cos(angle) * seats.radius;
+        spots.push({ kind: 'seat', key: `${fire.cx}|${fire.cz}|seat${i}`, x, z, facing: angle + Math.PI, centerX: fire.x, centerZ: fire.z });
+      }
+    }
+    return spots;
   },
 
   creatureLayoutSignature() {
@@ -745,7 +765,7 @@ export default {
     return dot < BACK_HIT_DOT;
   },
 
-  onCreatureBite(creature, damage, crit, damageType, graze = false) {
+  onCreatureBite(creature, damage, crit, damageType, graze = false, poison = null) {
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     if (this.playerStats.immunity > 0) {
       this.onCreatureBiteMiss(creature, true);
@@ -759,6 +779,7 @@ export default {
     const blocked = Math.round(damage) - dealt;
     this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt',this.damageDetailText(this.playerStats.lastHit));
     this.showFloatingOverPlayer(dealt, crit, blocked, graze);
+    if (poison) this.poisonPlayer(poison);
   },
 
   onCreatureBiteMiss(creature, dodged = false) {

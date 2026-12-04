@@ -135,6 +135,7 @@ const RETREAT_TURNS = [0, 0.6, -0.6, 1.2, -1.2];
 const RETREAT_STEP = 2;
 const CORNERED_SECONDS = 0.5;
 const CORNERED_HOLD = 3;
+const RETREAT_MARGIN = 1.5;
 const KNOCK_PUSH_SECONDS = 0.35;
 const LEASH_HOME = 1.5;
 const LEASH_REGEN_SHARE = 0.2;
@@ -143,6 +144,11 @@ const SLEEP_MARK_SHARE = 0.4;
 const SLEEP_MARK_RISE = 0.12;
 const SLEEP_MARK_SPEED = 0.6;
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
+const SPOT_ARRIVE = 0.3;
+const SPOT_BODY = 0.3;
+const SPOT_MODES = ['idle', 'roam', 'sleep'];
+const NOISE_WAKE_RANGE = 12;
+const BAD_SPOT_SECONDS = 120;
 
 function slotKeyOf(kind, tierKey, cx, cz, level = 0) {
   return level ? `${kind}|${tierKey}|${cx}|${cz}|${level}` : `${kind}|${tierKey}|${cx}|${cz}`;
@@ -202,6 +208,7 @@ export default class CreatureSystem {
     this.nearBuildingAt = null;
     this.insideBuildingAt = null;
     this.buildingExitAt = null;
+    this.buildingEntryAt = null;
     this.bodyFree = null;
     this.objectInWay = null;
     this.objectsVersion = null;
@@ -231,6 +238,8 @@ export default class CreatureSystem {
     this.nests = [];
     this.nestsVersion = 0;
     this.shots = [];
+    this.campSpots = null;
+    this.noises = [];
   }
 
   setNests(nests) {
@@ -282,7 +291,10 @@ export default class CreatureSystem {
       const slot = this.slots.get(key);
       if (slot) {
         slot.entry = { ...want.entry, tier: want.tierKey };
-        if (slot.creature) slot.creature.pack = Boolean(want.entry.pack);
+        if (slot.creature) {
+          slot.creature.pack = Boolean(want.entry.pack);
+          slot.creature.guard = Boolean(want.entry.guard);
+        }
         continue;
       }
       await this.fillSlot(key, want, saved);
@@ -294,6 +306,7 @@ export default class CreatureSystem {
     for (const corpse of [...this.corpses]) this.disposeCorpse(corpse);
     for (const shot of this.shots) shot.projectile.dispose();
     this.shots = [];
+    this.noises = [];
     for (const slot of this.slots.values()) {
       if (slot.creature) this.despawn(slot.creature);
     }
@@ -487,6 +500,13 @@ export default class CreatureSystem {
       kind: entry.kind,
       pack: Boolean(entry.pack),
       packCalled: false,
+      guard: Boolean(entry.guard),
+      postX: spot.x,
+      postZ: spot.z,
+      spot: null,
+      seated: false,
+      restFacing: null,
+      disturbed: 0,
       level: spawnLevel,
       homeLevel: spawnLevel,
       type,
@@ -771,8 +791,21 @@ export default class CreatureSystem {
     if (this.now < (creature.routeCheckAt || 0)) return Boolean(creature.routeOpen);
     creature.routeCheckAt = this.now + ROUTE_CHECK_SECONDS;
     const cells = this.searchRoute(creature, player.x, player.z, level, ROUTE_GOAL_RINGS, false, player.y);
-    creature.routeOpen = Boolean(cells) && cells.length * CELL_SIZE <= aggro * ROUTE_AGGRO_SHARE;
+    creature.routeOpen = Boolean(cells) && cells.length * CELL_SIZE <= aggro * ROUTE_AGGRO_SHARE && this.routeInLeash(creature, cells);
     return creature.routeOpen;
+  }
+
+  leashLimit(creature) {
+    const type = creature.type;
+    return type.leashRadius ? type.leashRadius + (type.knockdown ? type.knockdown.push : 0) : Infinity;
+  }
+
+  outOfLeash(creature, x, z) {
+    return Math.hypot(x - creature.homeX, z - creature.homeZ) > this.leashLimit(creature);
+  }
+
+  routeInLeash(creature, cells) {
+    return cells.every((cell) => !this.outOfLeash(creature, cell.i * CELL_SIZE, cell.j * CELL_SIZE));
   }
 
   walledOff(creature, player) {
@@ -785,7 +818,7 @@ export default class CreatureSystem {
   }
 
   canGetTo(creature, player, level, heightGap, aggro) {
-    if (!player) return false;
+    if (!player || this.outOfLeash(creature, player.x, player.z)) return false;
     if (heightGap <= ATTACK_HEIGHT && !this.walledOff(creature, player)) return true;
     return level === creature.level && this.canWalkUpTo(creature, player, level, aggro);
   }
@@ -934,7 +967,9 @@ export default class CreatureSystem {
     if (creature.pathClock <= 0) {
       creature.pathClock = PATH_REPLAN;
       creature.pathLevel = creature.level;
-      creature.waypoint = this.floorWaypoint(creature, targetX, targetZ, targetLevel) || this.hutExit(creature, targetX, targetZ, targetLevel);
+      creature.waypoint = this.floorWaypoint(creature, targetX, targetZ, targetLevel)
+        || this.hutExit(creature, targetX, targetZ, targetLevel)
+        || this.hutEntry(creature, targetX, targetZ, targetLevel);
       const goal = creature.waypoint || { x: targetX, z: targetZ, level: targetLevel, y: targetY };
       creature.path = this.directReach(creature, goal.x, goal.z, goal.level, goal.y)
         ? null
@@ -963,6 +998,12 @@ export default class CreatureSystem {
   hutExit(creature, targetX, targetZ, targetLevel, outsideOnly = false) {
     if (!this.buildingExitAt || targetLevel !== creature.level) return null;
     const point = this.buildingExitAt(creature.x, creature.z, targetX, targetZ, creature.level, outsideOnly);
+    return point ? { x: point.x, z: point.z, level: creature.level, y: null, hut: true } : null;
+  }
+
+  hutEntry(creature, targetX, targetZ, targetLevel) {
+    if (!this.buildingEntryAt || targetLevel !== creature.level) return null;
+    const point = this.buildingEntryAt(creature.x, creature.z, targetX, targetZ, creature.level);
     return point ? { x: point.x, z: point.z, level: creature.level, y: null, hut: true } : null;
   }
 
@@ -1039,9 +1080,28 @@ export default class CreatureSystem {
       this.regenerate(creature, dt);
       this.packWatch(creature, player);
     }
+    this.wakeByNoise();
     this.keepApart(dt, player);
     this.respawnDue(this.now, player);
     this.moveShots(dt, player);
+  }
+
+  makeNoise(creature) {
+    this.noises.push({ x: creature.x, z: creature.z, level: creature.level || 0 });
+  }
+
+  wakeByNoise() {
+    for (const noise of this.noises) {
+      for (const sleeper of this.creatures) {
+        if (sleeper.mode !== 'sleep' || (sleeper.level || 0) !== noise.level) continue;
+        if (Math.hypot(sleeper.x - noise.x, sleeper.z - noise.z) > NOISE_WAKE_RANGE) continue;
+        sleeper.lastSeenX = noise.x;
+        sleeper.lastSeenZ = noise.z;
+        sleeper.lastSeenLevel = noise.level;
+        this.beginSearch(sleeper, true);
+      }
+    }
+    this.noises = [];
   }
 
   packWatch(creature, player) {
@@ -1240,6 +1300,7 @@ export default class CreatureSystem {
     creature.walking = false;
     creature.cooldown = Math.max(0, creature.cooldown - dt);
     creature.timer -= dt;
+    if (creature.spot && !SPOT_MODES.includes(creature.mode)) this.leaveSpot(creature);
     this.idleCall(creature, dt);
     const gap = player ? Math.hypot(player.x - creature.x, player.z - creature.z) : Infinity;
     const heightGap = this.heightGap(creature, player);
@@ -1260,17 +1321,21 @@ export default class CreatureSystem {
       && !(player && sameFloor && this.canWalkUpTo(creature, player, playerFloor, aggro));
     const fromHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ);
     if (creature.leashed && fromHome < LEASH_HOME) creature.leashed = false;
-    const leashLimit = type.leashRadius + (type.knockdown ? type.knockdown.push : 0);
-    if (type.leashRadius && !creature.leashed && fromHome > leashLimit && [...HOSTILE_MODES, 'confused'].includes(creature.mode)) {
+    if (type.leashRadius && !creature.leashed && fromHome > this.leashLimit(creature) && [...HOSTILE_MODES, 'confused'].includes(creature.mode)) {
       this.beginLeash(creature);
     }
     const canAggro = inView && gap < aggro && !gaveUp && !creature.leashed;
 
     if (creature.mode === 'sleep') {
-      const woken = inView && gap < type.sleeps.wakeRange;
-      if (woken) this.beginAlert(creature, alertSeconds, 'wake');
-      else if (!this.sleepingHours(creature)) {
+      this.faceRest(creature, dt);
+      const near = inView && gap < type.sleeps.wakeRange;
+      creature.disturbed = near ? creature.disturbed + dt : Math.max(0, creature.disturbed - dt);
+      if (near && creature.disturbed >= (type.sleeps.wakeSeconds || 0)) {
+        creature.disturbed = 0;
+        this.beginAlert(creature, alertSeconds, 'wake');
+      } else if (!this.sleepingHours(creature)) {
         creature.mode = 'idle';
+        creature.restFacing = null;
         creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
       }
       return;
@@ -1401,14 +1466,7 @@ export default class CreatureSystem {
         this.beginCharge(creature);
         return;
       }
-      if (due) {
-        if (this.walledOff(creature, player)) {
-          this.giveUpConfused(creature);
-          return;
-        }
-        creature.giveUpUntil = this.now + (type.confusedSeconds || 1.4) + GIVE_UP_SECONDS;
-        this.beginSearch(creature, false);
-      }
+      if (due) this.giveUpConfused(creature);
       return;
     }
 
@@ -1444,8 +1502,8 @@ export default class CreatureSystem {
 
     if (creature.mode === 'chase') {
       if (!inView || (sameFloor ? !this.canGetTo(creature, player, playerFloor, heightGap, aggro) : !this.canReachFloor(creature, playerFloor))) {
-        if (inView && sameFloor && this.walledOff(creature, player)) this.giveUpConfused(creature);
-        else this.beginSearch(creature, true);
+        if (inView && sameFloor) this.giveUpConfused(creature);
+        else this.beginSearch(creature, true, true);
         return;
       }
       const walled = this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature)) || heightGap > ATTACK_HEIGHT;
@@ -1482,29 +1540,137 @@ export default class CreatureSystem {
         }
         creature.mode = 'idle';
         creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
+        if (creature.spot) this.reachSpot(creature, arrived);
       }
       return;
     }
 
-    if (creature.mode === 'idle' && this.sleepingHours(creature) && !creature.engaged) {
-      if (Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ) <= SLEEP_HOME) {
-        creature.mode = 'sleep';
-        return;
-      }
-      creature.mode = 'roam';
-      creature.targetX = creature.homeX;
-      creature.targetZ = creature.homeZ;
-      creature.timer = randomBetween(5, 9);
+    if (creature.mode === 'idle') this.faceRest(creature, dt);
+
+    if (creature.mode === 'idle' && !creature.guard && this.sleepingHours(creature) && !creature.engaged) {
+      creature.seated = false;
+      if (!this.idleBusy(creature)) this.goToBed(creature);
       return;
     }
 
-    if (creature.timer <= 0 && !this.idleBusy(creature)) {
-      const target = this.roamTarget(creature);
-      creature.targetX = target.x;
-      creature.targetZ = target.z;
-      creature.mode = 'roam';
-      creature.timer = randomBetween(5, 9);
+    if (creature.timer > 0) return;
+    creature.seated = false;
+    if (this.idleBusy(creature)) return;
+    const spot = this.pickSpot(creature);
+    if (spot && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE) {
+      creature.spot = spot;
+      creature.restFacing = spot.facing;
+      creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
+      return;
     }
+    if (spot) {
+      this.walkToSpot(creature, spot);
+      return;
+    }
+    this.leaveSpot(creature);
+    const target = this.roamTarget(creature);
+    creature.targetX = target.x;
+    creature.targetZ = target.z;
+    creature.mode = 'roam';
+    creature.timer = randomBetween(5, 9);
+  }
+
+  asleep(creature) {
+    return Boolean(creature) && creature.mode === 'sleep';
+  }
+
+  leaveSpot(creature) {
+    creature.spot = null;
+    creature.seated = false;
+    creature.restFacing = null;
+  }
+
+  faceRest(creature, dt) {
+    if (!Number.isFinite(creature.restFacing)) return;
+    creature.facing = turnToward(creature.facing, creature.restFacing, creature.type.turnRate * dt * 0.5);
+  }
+
+  walkToSpot(creature, spot, place = spot) {
+    creature.spot = spot;
+    creature.seated = false;
+    creature.restFacing = null;
+    creature.mode = 'roam';
+    creature.targetX = place.x;
+    creature.targetZ = place.z;
+    const speed = Math.max(0.1, creature.type.walkSpeed * creature.tier.speed * 0.6);
+    creature.timer = randomBetween(5, 9) + Math.hypot(place.x - creature.x, place.z - creature.z) / speed;
+  }
+
+  reachSpot(creature, arrived) {
+    const spot = creature.spot;
+    if (!arrived && Math.hypot(spot.x - creature.x, spot.z - creature.z) > SPOT_ARRIVE) {
+      creature.badSpot = { key: spot.key, until: this.now + BAD_SPOT_SECONDS };
+      this.leaveSpot(creature);
+      return;
+    }
+    creature.restFacing = spot.facing;
+    if (spot.kind !== 'seat') return;
+    const camp = creature.type.camp;
+    creature.seated = true;
+    creature.timer = randomBetween(camp.seatSeconds[0], camp.seatSeconds[1]);
+  }
+
+  goToBed(creature) {
+    const bed = creature.spot && creature.spot.kind === 'bed' ? creature.spot : this.freeSpot(creature, 'bed');
+    const place = bed || { x: creature.homeX, z: creature.homeZ };
+    if (Math.hypot(creature.x - place.x, creature.z - place.z) > (bed ? SPOT_ARRIVE : SLEEP_HOME)) {
+      if (bed) this.walkToSpot(creature, bed);
+      else {
+        this.walkToSpot(creature, null, place);
+        creature.timer = randomBetween(5, 9);
+      }
+      return;
+    }
+    creature.mode = 'sleep';
+    creature.spot = bed;
+    creature.restFacing = bed ? bed.facing : null;
+    creature.disturbed = 0;
+  }
+
+  pickSpot(creature) {
+    if (creature.guard) return this.postSpot(creature);
+    const camp = creature.type.camp;
+    if (!camp) return null;
+    const roll = Math.random();
+    if (roll < camp.seat) return this.freeSpot(creature, 'seat');
+    if (roll < camp.seat + camp.visit) return this.freeSpot(creature, 'door');
+    return null;
+  }
+
+  postSpot(creature) {
+    let facing = null;
+    let nearest = Infinity;
+    const reach = creature.type.camp ? creature.type.camp.reach : NOISE_WAKE_RANGE;
+    for (const spot of this.campSpots ? this.campSpots() : []) {
+      if (!Number.isFinite(spot.centerX)) continue;
+      const away = Math.hypot(creature.postX - spot.centerX, creature.postZ - spot.centerZ);
+      if (away > reach || away >= nearest || away < 0.01) continue;
+      nearest = away;
+      facing = Math.atan2(creature.postX - spot.centerX, creature.postZ - spot.centerZ);
+    }
+    return { kind: 'post', key: `post|${creature.slotKey}`, x: creature.postX, z: creature.postZ, facing };
+  }
+
+  freeSpot(creature, kind) {
+    const camp = creature.type.camp;
+    if (!camp || !this.campSpots || creature.homeLevel !== 0) return null;
+    const taken = new Set(this.creatures.filter((other) => other !== creature && other.spot && other.health > 0).map((other) => other.spot.key));
+    const bad = creature.badSpot && this.now < creature.badSpot.until ? creature.badSpot.key : null;
+    const reach = (spot) => Math.hypot(spot.x - creature.postX, spot.z - creature.postZ);
+    const options = this.campSpots().filter((spot) => spot.kind === kind
+      && spot.key !== bad
+      && !taken.has(spot.key)
+      && reach(spot) <= camp.reach
+      && this.canStand(spot.x, spot.z, 0)
+      && !(this.objectInWay && this.objectInWay(spot.x, spot.z, SPOT_BODY, 0)));
+    if (!options.length) return null;
+    if (kind === 'bed') return options.reduce((best, spot) => (reach(spot) < reach(best) ? spot : best));
+    return options[Math.floor(Math.random() * options.length)];
   }
 
   sleepingHours(creature) {
@@ -1543,22 +1709,37 @@ export default class CreatureSystem {
     return creature.seesPlayerCached;
   }
 
-  beginSearch(creature, search) {
+  beginSearch(creature, search, full = false) {
     creature.rallyLeader = null;
     creature.engaged = false;
     creature.mode = 'confused';
     creature.timer = creature.type.confusedSeconds || 1.4;
-    creature.searching = Boolean(search)
+    const known = Boolean(search)
       && Number.isFinite(creature.lastSeenX)
       && Number.isFinite(creature.lastSeenZ)
       && creature.lastSeenLevel === creature.level;
-    if (creature.searching) {
-      creature.searchX = creature.x + (creature.lastSeenX - creature.x) * SEARCH_SHARE;
-      creature.searchZ = creature.z + (creature.lastSeenZ - creature.z) * SEARCH_SHARE;
+    const spot = known ? this.searchSpot(creature, full ? [1] : [SEARCH_SHARE, 1]) : null;
+    creature.searching = Boolean(spot);
+    if (spot) {
+      creature.searchX = spot.x;
+      creature.searchZ = spot.z;
     }
-    creature.searchUntil = this.now + SEARCH_PATIENCE;
+    creature.searchUntil = this.now + SEARCH_PATIENCE * (full ? 2 : 1);
     creature.pathClock = 0;
     this.playSound(creature, 'search');
+  }
+
+  searchSpot(creature, shares) {
+    for (const share of shares) {
+      const x = creature.x + (creature.lastSeenX - creature.x) * share;
+      const z = creature.z + (creature.lastSeenZ - creature.z) * share;
+      if (this.outOfLeash(creature, x, z)) continue;
+      const cells = this.searchRoute(creature, x, z, creature.level, ROUTE_GOAL_RINGS, false);
+      if (!cells || !this.routeInLeash(creature, cells)) continue;
+      const end = cells[cells.length - 1];
+      return { x: end.i * CELL_SIZE, z: end.j * CELL_SIZE };
+    }
+    return null;
   }
 
   beginAlert(creature, seconds, call = 'alert') {
@@ -1566,6 +1747,7 @@ export default class CreatureSystem {
     creature.timer = randomBetween(seconds[0], seconds[1]);
     creature.alertCallAt = creature.timer * ALERT_CALL_SHARE;
     this.playSound(creature, creature.type.sounds && creature.type.sounds[call] ? call : 'alert');
+    this.makeNoise(creature);
   }
 
   beginAggro(creature, seconds, reachable = true) {
@@ -1592,6 +1774,7 @@ export default class CreatureSystem {
       creature.engaged = true;
       creature.markTimer = COMBAT_MARK_SECONDS;
       this.playSound(creature, 'charge');
+      this.makeNoise(creature);
     }
     creature.mode = 'chase';
   }
@@ -1698,7 +1881,11 @@ export default class CreatureSystem {
 
   keepDistance(creature, player, gap, dt) {
     const ranged = creature.type.ranged;
-    if (gap < ranged.keepAway && this.now >= creature.corneredUntil) {
+    const reloading = Number.isFinite(ranged.reloadAway) && creature.cooldown > 0 && creature.attackKind === 'shot';
+    const keepAway = reloading ? Math.max(ranged.keepAway, ranged.reloadAway) : ranged.keepAway;
+    const backing = creature.retreating && gap < keepAway + RETREAT_MARGIN;
+    creature.retreating = (gap < keepAway || backing) && this.now >= creature.corneredUntil;
+    if (creature.retreating) {
       const away = Math.atan2(creature.x - player.x, creature.z - player.z);
       const speed = creature.type.walkSpeed * creature.tier.speed * (creature.type.chaseBoost || 1);
       const leash = creature.type.leashRadius;
@@ -1723,7 +1910,7 @@ export default class CreatureSystem {
       }
       return true;
     }
-    if (gap < ranged.keepAway || gap > ranged.range * ranged.holdShare) return false;
+    if ((gap < keepAway && !reloading) || gap > ranged.range * (reloading ? 1 : ranged.holdShare)) return false;
     if (gap > 0.001) creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), creature.type.turnRate * dt);
     return true;
   }
@@ -1824,7 +2011,7 @@ export default class CreatureSystem {
     const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
     const damage = rollDamage(creature.tier.shot || ranged.damage) * scale;
     this.playSound(creature, 'shotHit');
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze');
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', ranged.poison || null);
   }
 
   updateShots(seconds) {
@@ -1964,6 +2151,7 @@ export default class CreatureSystem {
           emergeProgress: creature.emergeProgress,
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
+          sit: creature.seated && creature.mode === 'idle',
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,
@@ -2209,6 +2397,7 @@ export default class CreatureSystem {
     if (!slot || slot.creature !== creature) return false;
     creature.health = 0;
     this.playSound(creature, 'death');
+    this.makeNoise(creature);
     slot.deadAt = Number.isFinite(now) ? now : this.now;
     this.makeCorpse(creature);
     if (this.onRosterChange) this.onRosterChange();

@@ -68,7 +68,8 @@ export function goblinKnockdown(standUp = {}) {
 export const GOBLIN_BASE = {
   yawOffset: YAW_OFFSET,
   knockdown: goblinKnockdown(),
-  sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5, spread: 0.04 },
+  sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5, wakeSeconds: 2.5, spread: 0.04 },
+  camp: { reach: 14, seat: 0.45, visit: 0.3, seatSeconds: [35, 80] },
   slopeTilt: 0,
   confusedSeconds: 7,
   roamRadius: 3,
@@ -598,6 +599,16 @@ function updateAction(rig, seconds, idleOk, leaving) {
   rig.actionWeight = approach(rig.actionWeight, idleOk ? fade : 0, seconds, idleOk ? BLEND : FAST_BLEND);
 }
 
+function holdSeat(rig, seated, idleOk) {
+  const { action } = rig;
+  if (seated && idleOk && rig.clips.sit && action.kind !== 'sit') {
+    rig.action = { kind: 'sit', time: 0, duration: Infinity };
+    return;
+  }
+  if (seated || action.kind !== 'sit' || action.duration !== Infinity) return;
+  action.duration = action.time + (rig.clips.standUp ? rig.standUp.length - rig.standUp.fromSit : 0);
+}
+
 function actionLayers(rig) {
   const { clips, action } = rig;
   rig.sitWeight = 0;
@@ -824,6 +835,7 @@ function pose(rig, dt, info) {
   }
 
   const idleOk = !dead && !knocked && !moving && !turning && mode === 'idle' && !(info && info.engaged);
+  holdSeat(rig, Boolean(info && info.sit), idleOk);
   updateAction(rig, seconds, idleOk, Boolean(info && info.leaving));
 
   const { clips } = rig;

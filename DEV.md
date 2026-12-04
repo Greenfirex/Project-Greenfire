@@ -325,6 +325,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   hledání cesty vchody nezná a má omezený počet kroků.
 - Smečka (`pack`), hnízda (`utils/nestGuard.js`, jedno pravidlo pro hru i editor), bestiář
   (`bestiarySystem.js`, prahy `UNLOCKS`).
+- Kemp (`camp` u tvora): místa k sezení u ohně, pelechy a vchody chýší skládá scéna (`campSpots`)
+  z ohňů a staveb při každém výběru, neukládají se. Zabrané místo tvor pustí, jakmile přejde do jiného
+  stavu než klid, procházka a spánek. Hlídka (`guard` v mapě) nespí a vrací se na svou buňku.
 - Rozestupy: od hráče se odtlačí jen tvor, hráč projde vždy, aby ho smečka neuvěznila.
 - Ladicí čísla patří do souboru tvora, ne do systému.
 

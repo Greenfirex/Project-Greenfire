@@ -87,7 +87,8 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
-| `sleeps` | `{ from, to, wakeRange, spread }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí doma; každý kus si posune začátek i konec spánku o náhodnou část dne až do `spread` (aby nezalehli všichni naráz); probudí ho hráč blíž než `wakeRange`, rána nebo poplach smečky | nespí |
+| `sleeps` | `{ from, to, wakeRange, wakeSeconds, spread }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí na pelechu v chýši (s `camp`), jinak doma; každý kus si posune začátek i konec spánku o náhodnou část dne až do `spread` (aby nezalehli všichni naráz); probudí ho hráč, který je `wakeSeconds` sekund blíž než `wakeRange` (tak jde spáče překvapit; rána do spícího je vždy kritická), rána, poplach smečky nebo hluk boje do 12 m (varování, útok nebo smrt jiného tvora; vzbuzený jde zjistit, co se děje) | nespí |
+| `camp` | `{ reach, seat, visit, seatSeconds }`: život v kempu. Místa, která jsou do `reach` metrů od jeho buňky v mapě: sedátka kolem ohně s `seats` (katalog dekorací), pelechy v chýších a místa před jejich vchody. Když ho přestane bavit stát, s šancí `seat` si sedne k ohni (čelem k ohni, na `seatSeconds`), s šancí `visit` dojde ke vchodu některé chýše, jinak se toulá jako dřív. Každé místo zabere jen jeden tvor; nedosažitelné místo chvíli vynechává | žije bez kempu |
 | `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
 
 ## Střelba na dálku (`ranged`)
@@ -104,6 +105,8 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `closeShare` | šance, že zblízka místo rány vystřelí (střelba zblízka ignoruje `minRange`) |
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
 | `damage`, `damageType` | poškození střely (tier ho přebije polem `shot`) a jeho typ |
+| `reloadAway` | po výstřelu nabíjí (`cooldown`) a mezitím si drží aspoň tuhle vzdálenost (m) a nepřibližuje se, dokud je hráč na dostřel |
+| `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; další zásah jed přičte |
 
 Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho
 válcem (poloměr těla, výška 1,75 m); o zeď nebo zem se zapíchne a chvíli trčí. Odkud vyletí, řekne rig
@@ -160,6 +163,7 @@ rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud 
 | `turning` | `true`, když se právě otáčí (i na místě) |
 | `engaged` | `true`, když je v boji (honička, útok) |
 | `leaving` | `true`, když tvoru vypršel čas stání; rig už nemá začínat novou klidovou akci |
+| `sit` | `true`, dokud sedí na sedátku v kempu; rig si sedne a vstane, až přejde na `false` (do té doby vrací `busy`) |
 | `hit` | `true` v jediném snímku, kdy dostal ránu |
 | `attack` | jaký útok právě dělá: `'bite'` (zblízka), `'shot'` (na dálku), nebo `null` |
 | `buried` | `true`, dokud je zarytý v zemi |
