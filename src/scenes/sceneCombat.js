@@ -10,7 +10,7 @@ import { SIGHT_GROUND_LIFT, SIGHT_RISE_START, SIGHT_RISE_FULL, SIGHT_HIGHER_STAR
 import { smoothstep } from '../utils/noise.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances } from '../data/catalogs/creatures/index.js';
+import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootRules } from '../data/catalogs/creatures/index.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
@@ -319,9 +319,11 @@ export default {
         value: this.bestiary.unlocked(kind, stat) ? value : null,
         stage: this.bestiary.needed(stat),
       });
-      const loot = Object.entries(type.loot || {})
-        .map(([key, count]) => `${(ITEM_TYPES[key] && ITEM_TYPES[key].displayName) || key}${count > 1 ? ` ×${count}` : ''}`)
-        .join(', ');
+      const loot = lootRules(type).map(({ itemKey, min, max, chance }) => {
+        const name = (ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].displayName) || itemKey;
+        const count = max > 1 ? ` ×${min === max ? max : `${min}–${max}`}` : '';
+        return `${name}${count}${chance < 1 ? ' (občas)' : ''}`;
+      }).join(', ');
       const tiers = Object.values(type.tiers || {}).map((tier) => {
         const resistances = creatureResistances(type, tier);
         return {
@@ -470,6 +472,12 @@ export default {
     this.approachLoot(corpse.x, corpse.z, CORPSE_STAND, () => {
       if (this.lootSource && this.lootSource.ref === corpse) return;
       this.beginLootPickup(corpse.x, corpse.z, () => {
+        const contents = this.creatureSystem.loot(corpse);
+        if (contents && !contents.length) {
+          this.creatureSystem.finishLoot(corpse);
+          this.log.add(`Prohledáno: ${title} — nic u sebe nemá.`, 'info');
+          return;
+        }
         this.showLoot({ kind: 'corpse', ref: corpse, x: corpse.x, z: corpse.z, title });
       }, reach, this.lootSound({ kind: 'corpse' }));
     });

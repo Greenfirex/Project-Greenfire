@@ -29,13 +29,13 @@ export default {
     return buildingKey || pathKey || floorKey || '';
   },
 
-  onCreatureFoot(creature, x, z) {
+  onCreatureFoot(creature, x, z, mirror = false) {
     if (!creature || !creature.type) return;
     const footprint = creature.type.footprint || {};
     const tierScale = creature.tier && Number.isFinite(creature.tier.scale) ? creature.tier.scale : 1;
     const scale = (Number.isFinite(footprint.scale) ? footprint.scale : 0.85) * tierScale;
     const angle = Number.isFinite(creature.renderFacing) ? creature.renderFacing : (Number.isFinite(creature.facing) ? creature.facing : 0);
-    this.footfall(x, z, angle, scale, footprint.kind || 'turtle', 0.45 + scale, false, creature.level || 0);
+    this.footfall(x, z, angle, scale, footprint.kind || 'turtle', 0.45 + scale, mirror, creature.level || 0);
   },
 
   onCreatureDig(creature) {

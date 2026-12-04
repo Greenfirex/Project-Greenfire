@@ -363,7 +363,7 @@ export default class GameScene {
     };
     this.playerSystem.onStep = (x, z, sprint) => this.onPlayerStep(x, z, sprint);
     this.playerSystem.onFootPlant = (x, z, facing, side, sprint) => this.footfall(x, z, facing, 1, 'human', sprint ? 1.25 : 1, side === 'left', this.playerSystem.level);
-    this.creatureSystem.onFootPlant = (creature, x, z) => this.onCreatureFoot(creature, x, z);
+    this.creatureSystem.onFootPlant = (creature, x, z, mirror) => this.onCreatureFoot(creature, x, z, mirror);
     this.creatureSystem.onDig = (creature) => this.onCreatureDig(creature);
     this.playerStats.onChange = (health, maxHealth) => this.vitalsBar.setHealth(health, maxHealth);
     this.playerStats.onStamina = (stamina, maxStamina) => this.vitalsBar.setStamina(stamina, maxStamina);
@@ -828,12 +828,7 @@ export default class GameScene {
   showCorpseTooltip(corpse) {
     if (!corpse) return;
     this.creatureTooltipOn = true;
-    const loot = corpse.type && corpse.type.loot ? Object.entries(corpse.type.loot) : [];
-    const names = loot
-      .filter(([, amount]) => Number.isFinite(amount) && amount > 0)
-      .map(([key]) => (ITEM_TYPES[key] ? ITEM_TYPES[key].displayName : key));
-    const detail = names.length ? `Kořist: ${names.join(' a ')}` : 'Mrtvý tvor';
-    this.tooltipPanel.show(`${corpse.type.label} (mrtvá)`, detail);
+    this.tooltipPanel.show(`${corpse.type.label} (mrtvá)`, 'Prohledat tělo');
   }
 
   handleLeftDown() {

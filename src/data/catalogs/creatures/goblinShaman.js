@@ -116,6 +116,7 @@ export const GOBLIN_SHAMAN = {
     damage: [5, 8],
     damageType: 'fire',
   },
+  loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 } },
   bestiary: {
     summary: 'Starý goblin s holí ozdobenou lebkou a peřím. Není hbitý, ale umí vyvolat oheň.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',

@@ -71,7 +71,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `idleSeconds` | rozsah `[min, max]`, jak dlouho postává | povinné |
 | `idleCallSeconds` | rozsah `[min, max]`, jak často v klidu zavolá (zvuk `idle`) | v klidu mlčí |
 | `defaultTier` | který tier platí, když mapa nic neřekne | povinné |
-| `loot` | co z něj vypadne (`{ id_předmětu: počet }`) | nic |
+| `loot` | co z něj vypadne: `{ id_předmětu: počet }`, nebo `{ id: { count, chance } }` (`count` číslo nebo rozsah `[min, max]`, `chance` 0–1); losuje se jednou, když tvor zemře; obsah se ukáže až při prohledání (prázdnou mrtvolu jde prohledat, log napíše, že nic nemá) | nic |
 | `resistances` | odolnosti v procentech (`{ blunt: 25, piercing: -25 }`); záporné = slabina | všude 0 |
 | `bestiary` | texty do bestiáře: `summary` (popis), `habitat` (kde žije), `notes` (poznámky lovce) | v bestiáři prázdno |
 | `tiers` | úrovně (viz níž) | povinné |
@@ -382,6 +382,8 @@ footprint: {
 - Noha, která se nese ve vzduchu spolu s tělem (zvednutá klepeta), stopu nedělá,
   protože se vůči zemi hýbe stejně rychle jako tvor.
 - Rig bez `feet` stopy nedělá.
+- Obrázek stopy, který rozlišuje levou a pravou nohu (`human`), se u nohou z `feetMirror` (stejné pořadí jako `feet`, `true` = zrcadlit) převrátí. Goblini mají zrcadlenou kost `RightToeBase`, protože model je ve hře převrácený.
+- Stopy vznikají jen na písku.
 
 ## Zvuky
 
@@ -464,6 +466,6 @@ Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `T
 | sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
 | otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
 | převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
-| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | chybí |
+| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | ano (2 chodidla, stopa `human` zmenšená) |
 | varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) | ano (křik, animace) |
 | vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | ano (ElevenLabs; každý goblin vlastní hlas, i spánek, jídlo a hledání) |

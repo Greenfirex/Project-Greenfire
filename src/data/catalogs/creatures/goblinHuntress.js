@@ -110,6 +110,7 @@ export const GOBLIN_HUNTRESS = {
     damage: [3, 5],
     damageType: 'piercing',
   },
+  loot: { coconut: { chance: 0.6 }, twine: { count: [1, 2], chance: 0.5 }, herb: { chance: 0.3 } },
   bestiary: {
     summary: 'Drobná goblinka s foukačkou z bambusu. Je chytřejší než zvíře a ví, že zblízka by prohrála.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',

@@ -96,6 +96,7 @@ export const GOBLIN_WARRIOR = {
   biteWindup: ATTACKS[0].windup,
   biteCooldown: 1.5,
   biteRecover: ATTACKS[0].recover,
+  loot: { stick: { count: [1, 2] }, sharp_stone: { chance: 0.5 }, spear: { chance: 0.15 } },
   bestiary: {
     summary: 'Shrbený goblin s kopím, odvážnější a vytrvalejší než ostatní z tlupy.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',

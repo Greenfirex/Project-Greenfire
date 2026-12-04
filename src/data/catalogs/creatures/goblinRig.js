@@ -18,7 +18,9 @@ const BONES = {
   hand: 'RightHand',
   near: ['RightArm', 'RightForeArm', 'RightHand'],
   far: ['LeftArm', 'LeftForeArm', 'LeftHand'],
+  feet: ['LeftToeBase', 'RightToeBase'],
 };
+const FEET_MIRROR = [false, true];
 const RUN_FROM = 1.2;
 const RUN_TO = 1.9;
 const SPEED_FOLLOW = 8;
@@ -76,6 +78,7 @@ export const GOBLIN_BASE = {
   deathRoll: 0,
   respawnDays: 10,
   idleSeconds: [6, 14],
+  footprint: { kind: 'human', scale: 0.6 },
   defaultTier: 'adult',
 };
 
@@ -432,6 +435,8 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     lookTime: 0,
     lookYaw: null,
     hips: hipsOf(bones),
+    feet: BONES.feet.map(node),
+    feetMirror: FEET_MIRROR,
     hitAge: Infinity,
     standUp: { ...STAND_UP, ...spec.standUp },
     knockTime: 0,

@@ -23,6 +23,7 @@ import {
   creatureScale,
   tierTint,
   PACK_CALL_RANGE,
+  rollLoot,
 } from '../../data/catalogs/creatures/index.js';
 import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.js';
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
@@ -2206,19 +2207,24 @@ export default class CreatureSystem {
     const body = last ? Math.hypot(creature.renderX - last.x, creature.renderZ - last.z) / seconds : 0;
     const hidden = creature.buried || creature.unseen || FOOT_HIDDEN_MODES.includes(creature.mode);
     if (hidden || body < FOOT_BODY_MIN) {
-      for (const track of creature.footTracks) {
+      creature.footTracks.forEach((track, index) => {
         const print = releaseFoot(track);
         track.prev = null;
-        if (print && !hidden) this.onFootPlant(creature, print.x, print.z);
-      }
+        if (print && !hidden) this.onFootPlant(creature, print.x, print.z, this.footMirror(creature, index));
+      });
       return;
     }
     feet.forEach((node, index) => {
       if (!node || node.isDisposed()) return;
       const spot = node.getAbsolutePosition();
       const print = trackFoot(creature.footTracks[index], { x: spot.x, z: spot.z }, seconds, body * FOOT_PLANT_RATIO);
-      if (print) this.onFootPlant(creature, print.x, print.z);
+      if (print) this.onFootPlant(creature, print.x, print.z, this.footMirror(creature, index));
     });
+  }
+
+  footMirror(creature, index) {
+    const mirror = creature.rig && creature.rig.feetMirror;
+    return Boolean(mirror && mirror[index]);
   }
 
   setSeen(creature, seen) {
@@ -2437,11 +2443,13 @@ export default class CreatureSystem {
       creature.unseen = false;
       holder.setEnabled(true);
     }
+    const remaining = rollLoot(creature.type);
     this.corpses.push({
       creature,
       age: 0,
       sinkAt: CORPSE_LIFETIME,
       tilt: 0,
+      remaining,
       looted: false,
     });
   }
@@ -2556,16 +2564,7 @@ export default class CreatureSystem {
     if (!corpse || !corpse.dead) return null;
     const entry = this.corpses.find((item) => item.creature === corpse);
     if (!entry || entry.looted) return null;
-    if (!entry.remaining) {
-      const config = corpse.type && corpse.type.loot ? corpse.type.loot : {};
-      entry.remaining = {};
-      for (const [itemKey, amount] of Object.entries(config)) {
-        if (Number.isFinite(amount) && amount > 0) entry.remaining[itemKey] = amount;
-      }
-    }
-    const left = Object.entries(entry.remaining).map(([itemKey, amount]) => ({ itemKey, amount }));
-    if (!left.length) return null;
-    return left;
+    return Object.entries(entry.remaining).map(([itemKey, amount]) => ({ itemKey, amount }));
   }
 
   takeLoot(corpse, itemKey) {
@@ -2573,13 +2572,17 @@ export default class CreatureSystem {
     if (!entry || entry.looted || !entry.remaining || !entry.remaining[itemKey]) return null;
     const taken = { itemKey, amount: entry.remaining[itemKey] };
     delete entry.remaining[itemKey];
-    if (!Object.keys(entry.remaining).length) {
-      entry.looted = true;
-      entry.sinkAt = Math.min(entry.sinkAt, entry.age + CORPSE_LOOT_SINK_DELAY);
-      if (this.hoveredCorpse === corpse) this.hoveredCorpse = null;
-      for (const mesh of corpse.meshes || []) mesh.renderOutline = false;
-    }
+    if (!Object.keys(entry.remaining).length) this.finishLoot(corpse);
     return taken;
+  }
+
+  finishLoot(corpse) {
+    const entry = this.corpses.find((item) => item.creature === corpse);
+    if (!entry || entry.looted) return;
+    entry.looted = true;
+    entry.sinkAt = Math.min(entry.sinkAt, entry.age + CORPSE_LOOT_SINK_DELAY);
+    if (this.hoveredCorpse === corpse) this.hoveredCorpse = null;
+    for (const mesh of corpse.meshes || []) mesh.renderOutline = false;
   }
 
   despawn(creature) {

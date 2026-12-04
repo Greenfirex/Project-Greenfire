@@ -42,6 +42,7 @@ export function attributeBonus(attributes) {
 }
 
 export const PLAYER_BASE = {
+  startItems: { rusty_saber: 1 },
   maxHealth: 100,
   attack: 12,
   defense: 10,

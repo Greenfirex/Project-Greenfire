@@ -1,6 +1,7 @@
 // Inventář hráče — kolik čeho nese, na kterém políčku batohu to leží a co z toho jde vyrobit.
 // Drží jen počty a rozložení předmětů, žádnou scénu ani modely.
 import { RECIPES, INVENTORY_SLOTS } from '../../data/catalogs/items.js';
+import { PLAYER_BASE } from '../../data/catalogs/player.js';
 
 export default class InventorySystem {
 
@@ -86,6 +87,6 @@ export default class InventorySystem {
   }
 
   defaultState() {
-    return { items: {}, slots: [] };
+    return { items: { ...(PLAYER_BASE.startItems || {}) }, slots: [] };
   }
 }

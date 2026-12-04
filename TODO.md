@@ -59,7 +59,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Zbraně a mířené rány (pravidla v `DEV.md`, sekce „Boj")
 
 - [ ] Etapa 3: vyzkoušet ve hře rozdělení rány mezi víc tvorů a sekundární ránu na pravé tlačítko, doladit čísla a animaci úderu klackem.
-- [ ] Šavli a kopí z truhly u spawnu po testu odebrat nebo přesunout (dnes jsou ve všech truhlách).
+- [ ] Šavli a kopí z truhly u spawnu po testu odebrat nebo přesunout (dnes jsou ve všech truhlách); šavli z výchozího batohu (`startItems` v `player.js`) taky.
 
 ### Etapa 3 — kořist
 
@@ -86,14 +86,12 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
 
-Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata: drží zbraně, žijí v kempu, zranění utíkají. Šaman umí jedno jednoduché kouzlo.
+Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata: drží zbraně a žijí v kempu. Šaman umí jedno jednoduché kouzlo.
 
 1. **Kemp.** Hotové jako pokus: tři chýše a šamanova chýše s totemem, goblinské ohniště s rožněm, sušák na kůže a koš s víkem k prohledání (vše modely z Meshy). Projít ve hře usazení totemu, rožně nad ohněm a odsouvání víka koše; sušák a koš postavit v editoru. Zbývá: kůly s lebkami.
-2. **Goblini jako tvorové.** Goblinka lovkyně (`goblinHuntress.js`), válečník (`goblinWarrior.js`) a šaman (`goblinShaman.js`) jsou hotoví jako pokus, společný kód v `goblinRig.js`; tlupa žije v kempu jako smečka. Zbývá: stopy a kořist (goblini zatím nic nenechávají).
-3. **Život v kempu.** Hotové jako pokus (`camp` v `GOBLIN_BASE`): sedání u goblinského ohně, chození ke vchodům chýší, spánek na pelechu v chýši (kdo se nevejde, spí doma), hlídka (volba Hlídka v editoru), pomalé probouzení (`wakeSeconds`), kritická rána do spícího a probuzení hlukem boje do 12 m. Zbývá: vyzkoušet ve hře (cesta do chýše dveřmi, pelech u šamanovy chýše může blokovat koš), v editoru určit hlídku u vchodu kempu, doladit čísla.
-4. **Útěk zraněných.** Pod určitým zdravím goblin uteče (do chýše nebo od hráče), chvíli se schovává a pak se vrátí. Obecná volba tvora (`fleeBelow`), šaman neutíká, dokud žije někdo z tlupy.
-5. **Útok na dálku.** Šipka goblinky a ohnivý šíp šamana jsou hotové; otrava ze šipky (`poison`, 6 zdraví za 8 s, ikona 🧪, ukládá se) a nabíjení mezi výstřely (`reloadAway` 7 m, `cooldown` 3,2 s) jako pokus. Zbývá: vyzkoušet a doladit; animace nabíjení a lék na otravu chybí; skutečné schovávání za válečníky (dnes jen couvá do odstupu).
-6. **Bestiář a ladění.** Zvuky goblinů jsou hotové. Zbývá: portrét šamana do bestiáře (goblinka a válečník ho mají) a ladění čísel v boji.
+2. **Goblini jako tvorové.** Goblinka lovkyně (`goblinHuntress.js`), válečník (`goblinWarrior.js`) a šaman (`goblinShaman.js`) jsou hotoví jako pokus, společný kód v `goblinRig.js`; tlupa žije v kempu jako smečka. Kořist (s šancí, `loot`) a stopy na písku jako pokus: vyzkoušet a doladit.
+3. **Útok na dálku.** Zbývá: lék na otravu ze šipky; případně animace nabíjení a skutečné schovávání goblinky za válečníky (dnes jen couvá do odstupu).
+4. **Bestiář a ladění.** Zvuky goblinů jsou hotové. Zbývá: portrét šamana do bestiáře (goblinka a válečník ho mají) a ladění čísel v boji.
 
 ### Zvuky, které ve hře chybí
 

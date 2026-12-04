@@ -25,6 +25,26 @@ export const PACK_CALL_RANGE = 10;
 
 export const CREATURE_FLAGS = ['pack', 'guard'];
 
+export function lootRules(type) {
+  return Object.entries((type && type.loot) || {}).map(([itemKey, rule]) => {
+    const plain = Number.isFinite(rule);
+    const count = plain ? rule : rule && rule.count !== undefined ? rule.count : 1;
+    const [min, max] = Array.isArray(count) ? count : [count, count];
+    const chance = !plain && rule && Number.isFinite(rule.chance) ? rule.chance : 1;
+    return { itemKey, min, max, chance };
+  }).filter((rule) => rule.max > 0 && rule.chance > 0);
+}
+
+export function rollLoot(type) {
+  const out = {};
+  for (const { itemKey, min, max, chance } of lootRules(type)) {
+    if (Math.random() >= chance) continue;
+    const amount = min + Math.floor(Math.random() * (max - min + 1));
+    if (amount > 0) out[itemKey] = amount;
+  }
+  return out;
+}
+
 export function getCreatureType(key) {
   return CREATURE_TYPES[key] || null;
 }
