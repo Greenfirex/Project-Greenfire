@@ -1,7 +1,7 @@
 // Část herní scény: kompas a mapa — kreslí ostrov shora, odkrývá místa, kudy hráč chodí, ohlašuje objevené jeskyně a stavby a hlídá křížky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { getDecoration } from '../data/catalogs/decorations.js';
-import { getBuilding, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
+import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { caveNameAt, caveNameIndex } from '../data/maps/caveNames.js';
 import { worldToCellCoords, cellToWorld } from '../utils/gridMath.js';
@@ -9,8 +9,11 @@ import { worldToCellCoords, cellToWorld } from '../utils/gridMath.js';
 const MAP_REVEAL_RADIUS = 8;
 const MAP_DEBUG_SHOW_ALL = true;
 const MAP_WATER_DEPTH = 0.05;
-const MAP_MOUTH_REACH = 2.5;
+const MAP_MOUTH_REACH = 1.2;
+const MAP_MOUTH_RISE = 1.5;
 const MAP_BUILDING_REACH = 2;
+const MAP_BUILDING_RISE = 3;
+const MAP_SITE_GAP = 6;
 const MAP_FOUND_TITLE = 'Objeveno';
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
@@ -72,13 +75,24 @@ export default {
       if (!cells.length || !def) continue;
       const xs = cells.map((cell) => cell[0]);
       const zs = cells.map((cell) => cell[1]);
+      const box = { minCx: Math.min(...xs), maxCx: Math.max(...xs), minCz: Math.min(...zs), maxCz: Math.max(...zs) };
+      const group = def.mapSite ? getMapSite(def.mapSite) : null;
+      const gap = (site) => Math.max(site.minCx - box.maxCx, box.minCx - site.maxCx, site.minCz - box.maxCz, box.minCz - site.maxCz);
+      const near = group && buildings.find((site) => site.group === def.mapSite && gap(site) <= MAP_SITE_GAP);
+      if (near) {
+        near.minCx = Math.min(near.minCx, box.minCx);
+        near.maxCx = Math.max(near.maxCx, box.maxCx);
+        near.minCz = Math.min(near.minCz, box.minCz);
+        near.maxCz = Math.max(near.maxCz, box.maxCz);
+        continue;
+      }
+      const shown = group || def;
       buildings.push({
-        id: `building:${entry.key}@${entry.cx},${entry.cz}`,
-        label: def.displayName,
-        minCx: Math.min(...xs),
-        maxCx: Math.max(...xs),
-        minCz: Math.min(...zs),
-        maxCz: Math.max(...zs),
+        id: group ? `site:${def.mapSite}@${entry.cx},${entry.cz}` : `building:${entry.key}@${entry.cx},${entry.cz}`,
+        group: def.mapSite || null,
+        label: shown.displayName,
+        icon: shown.mapIcon,
+        ...box,
       });
     }
     const indoors = buildingCellKeys(layout.buildings);
@@ -119,7 +133,8 @@ export default {
     for (const site of buildings) {
       if (!this.exploration.revealAll && !this.exploration.discovered(site.id)) continue;
       markers.push({
-        kind: 'cabin',
+        kind: 'building',
+        icon: site.icon,
         cx: (site.minCx + site.maxCx) / 2,
         cz: (site.minCz + site.maxCz) / 2,
         width: site.maxCx - site.minCx + 1,
@@ -154,17 +169,22 @@ export default {
     this.announceCave(mouth.cave);
   },
 
-  discoverNear(cx, cz) {
+  sameHeight(y, cx, cz, rise) {
+    return Math.abs(y - this.terrainSystem.walkHeightAt(cellToWorld(cx), cellToWorld(cz), 0)) <= rise;
+  },
+
+  discoverNear(cx, cz, y) {
     const { buildings, mouths } = this.mapSites();
     for (const site of buildings) {
-      const dx = Math.max(site.minCx - cx, 0, cx - site.maxCx);
-      const dz = Math.max(site.minCz - cz, 0, cz - site.maxCz);
-      if (dx * dx + dz * dz > MAP_BUILDING_REACH * MAP_BUILDING_REACH) continue;
+      const nx = Math.min(Math.max(cx, site.minCx), site.maxCx);
+      const nz = Math.min(Math.max(cz, site.minCz), site.maxCz);
+      if ((nx - cx) ** 2 + (nz - cz) ** 2 > MAP_BUILDING_REACH * MAP_BUILDING_REACH) continue;
+      if (!this.sameHeight(y, nx, nz, MAP_BUILDING_RISE)) continue;
       if (this.exploration.discover(site.id)) this.announceFound(site.label);
     }
     for (const mouth of mouths) {
       if (mouth.indoor || this.mouthFound(mouth)) continue;
-      const close = mouth.cells.some(([mx, mz]) => (mx - cx) ** 2 + (mz - cz) ** 2 <= MAP_MOUTH_REACH * MAP_MOUTH_REACH);
+      const close = mouth.cells.some(([mx, mz]) => (mx - cx) ** 2 + (mz - cz) ** 2 <= MAP_MOUTH_REACH * MAP_MOUTH_REACH && this.sameHeight(y, mx, mz, MAP_MOUTH_RISE));
       if (close) this.discoverMouth(mouth);
     }
   },
@@ -184,7 +204,7 @@ export default {
     if (!this.loaded || this.editor.active || !root) return;
     const level = this.playerSystem.level || 0;
     const { cx, cz } = worldToCellCoords(root.position.x, root.position.z);
-    const key = `${level}|${cx},${cz}`;
+    const key = `${level}|${cx},${cz}|${Math.round(root.position.y)}`;
     if (key === this.mapRevealedAt) return;
     this.mapRevealedAt = key;
     if (level !== 0) {
@@ -192,7 +212,7 @@ export default {
       return;
     }
     this.exploration.reveal(cx, cz, MAP_REVEAL_RADIUS);
-    this.discoverNear(cx, cz);
+    this.discoverNear(cx, cz, root.position.y);
   },
 
   refreshMapWindow() {

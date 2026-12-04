@@ -12,7 +12,6 @@ const HOVER_REACH_PX = 14;
 const ART_FILES = {
   paper: 'parchment.jpg',
   frame: 'frame.png',
-  cabin: 'cabin.png',
   campfire: 'campfire.png',
   cave: 'cave.png',
   cross: 'cross.png',
@@ -26,7 +25,8 @@ const WASH_ALPHA = 0.85;
 const ICON_MIN = 18;
 const ICON_MAX = 40;
 const ICON_PER_CELL = 2.2;
-const CABIN_OVERSIZE = 1.5;
+const BUILDING_OVERSIZE = 1.5;
+const BUILDING_MAX_CELLS = 6;
 const CROSS_SIZE = 20;
 const ICON_FILTER = 'sepia(0.35) contrast(1.15)';
 const ICON_ALPHA = 0.92;
@@ -59,6 +59,7 @@ export default class MapWindow {
     this.ctx = null;
     this.label = null;
     this.art = {};
+    this.buildingArt = {};
     this.bounds = null;
     this.terrain = null;
     this.terrainKey = '';
@@ -106,14 +107,25 @@ export default class MapWindow {
   }
 
   loadArt() {
-    for (const [key, file] of Object.entries(ART_FILES)) {
-      const image = new Image();
-      image.onload = () => {
-        this.art[key] = image;
-        this.requestDraw();
-      };
-      image.src = `${ASSET_DIRS.mapArt}${file}`;
+    for (const [key, file] of Object.entries(ART_FILES)) this.loadImage(file, (image) => { this.art[key] = image; });
+  }
+
+  loadImage(file, store) {
+    const image = new Image();
+    image.onload = () => {
+      store(image);
+      this.requestDraw();
+    };
+    image.src = `${ASSET_DIRS.mapArt}${file}`;
+  }
+
+  buildingIcon(file) {
+    if (!file) return null;
+    if (!(file in this.buildingArt)) {
+      this.buildingArt[file] = null;
+      this.loadImage(file, (image) => { this.buildingArt[file] = image; });
     }
+    return this.buildingArt[file];
   }
 
   bindInput() {
@@ -297,7 +309,7 @@ export default class MapWindow {
     ctx.rect(w * MAP_INSET, h * MAP_INSET, w * (1 - MAP_INSET * 2), h * (1 - MAP_INSET * 2));
     ctx.clip();
     for (const marker of this.markers) this.drawMarker(marker);
-    for (const pin of this.pins) this.drawIcon('cross', pin.cx, pin.cz, CROSS_SIZE);
+    for (const pin of this.pins) this.drawIcon(this.art.cross, pin.cx, pin.cz, CROSS_SIZE, false);
     if (this.player) this.drawPlayer(this.player);
     ctx.restore();
     if (this.art.frame) ctx.drawImage(this.art.frame, 0, 0, w, h);
@@ -342,16 +354,16 @@ export default class MapWindow {
   }
 
   drawMarker(marker) {
-    if (marker.kind === 'cabin') {
-      const size = Math.max(ICON_MIN, Math.max(marker.width, marker.depth) * this.scale * CABIN_OVERSIZE);
-      this.drawIcon('cabin', marker.cx, marker.cz, size);
+    if (marker.kind === 'building') {
+      const cells = Math.min(BUILDING_MAX_CELLS, Math.max(marker.width, marker.depth));
+      const size = Math.max(ICON_MIN, cells * this.scale * BUILDING_OVERSIZE);
+      this.drawIcon(this.buildingIcon(marker.icon), marker.cx, marker.cz, size, true);
       return;
     }
-    this.drawIcon(marker.kind, marker.cx, marker.cz, this.iconSize());
+    this.drawIcon(this.art[marker.kind], marker.cx, marker.cz, this.iconSize(), true);
   }
 
-  drawIcon(key, cx, cz, size) {
-    const image = this.art[key];
+  drawIcon(image, cx, cz, size, inked) {
     if (!image) return;
     const { x, y } = this.toScreen(cx, cz);
     const ratio = image.width / image.height;
@@ -359,7 +371,7 @@ export default class MapWindow {
     const ih = ratio >= 1 ? size / ratio : size;
     const ctx = this.ctx;
     ctx.save();
-    if (key !== 'cross') {
+    if (inked) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = ICON_ALPHA;
       ctx.filter = ICON_FILTER;

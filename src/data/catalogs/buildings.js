@@ -36,6 +36,7 @@ const HUT_GREENER = { hue: 84, from: 50, spread: 0.7, saturation: 1.25, lift: 0.
 
 const GOBLIN_HUT = {
   displayName: 'Goblinská chýše',
+  mapSite: 'goblin_camp',
   width: 2,
   depth: 2,
   age: HUT_AGE,
@@ -50,9 +51,14 @@ const GOBLIN_HUT = {
   },
 };
 
+export const MAP_SITES = {
+  goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
+};
+
 export const BUILDINGS = {
   pirate_cabin: {
     displayName: 'Opuštěný pirátský srub',
+    mapIcon: 'cabin.png',
     width: 4,
     depth: 3,
     shift: [0, 0.25],
@@ -322,6 +328,7 @@ export const BUILDINGS = {
   },
   lighthouse: {
     displayName: 'Opuštěný maják',
+    mapIcon: 'lighthouse.png',
     width: 4,
     depth: 4,
     age: {
@@ -383,6 +390,7 @@ export const BUILDINGS = {
   },
   jungle_ruins: {
     displayName: 'Zarostlé ruiny',
+    mapIcon: 'ruins.png',
     width: 9,
     depth: 10,
     shift: [-3, 0],
@@ -511,6 +519,7 @@ export const BUILDINGS = {
   },
   shipwreck: {
     displayName: 'Vrak lodi',
+    mapIcon: 'shipwreck.png',
     width: 12,
     depth: 4,
     age: {
@@ -817,6 +826,10 @@ export const BUILDINGS = {
 
 export function getBuilding(key) {
   return BUILDINGS[key] || null;
+}
+
+export function getMapSite(key) {
+  return MAP_SITES[key] || null;
 }
 
 export function buildingSize(entry) {
