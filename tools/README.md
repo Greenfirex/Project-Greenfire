@@ -484,7 +484,7 @@ Převedou stažené modely z `_sources/` do podoby pro hru. Kameny a zjednoduše
 ```
 node tools/prepareBasket.mjs    # goblinský koš s víkem do public/assets/props/goblin_camp (koš a víko jsou dva soubory z Meshy, zjednodušené remeshem v Meshy; víko zploští a posadí na okraj jako samostatný kus basket_lid)
 node tools/prepareCrab.mjs      # krab do public/assets/nature/crab
-node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka, válečník) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen)
+node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka, válečník) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen; nepoužité animace vyřadí `dropAnimations` u druhu)
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof

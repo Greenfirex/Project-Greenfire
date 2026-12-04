@@ -65,6 +65,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `biteCooldown` | pauza mezi útoky | povinné |
 | `biteRecover` | jak dlouho se po ráně zotavuje | povinné |
 | `confusedSeconds` | jak dlouho tápe, když tě ztratí | 1,4 |
+| `searchShare` | jakou část cesty k místu, kde tě viděl naposledy, při hledání ujde (pomalí tvorové méně) | 0,5, při úplné ztrátě 1 |
 | `roamRadius` | jak daleko od domova se toulá | 0 = stojí na místě |
 | `slopeTilt` | jak moc se tělo nakloní podle svahu (1 = celý sklon pod hlavou a zadkem, max. asi 34°; 0 = vždy vodorovně, hodí se pro dvounohé) | 1 |
 | `footprint` | stopy v písku (viz níž) | jedna šmouha bez detailů |

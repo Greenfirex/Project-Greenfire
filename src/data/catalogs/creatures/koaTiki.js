@@ -55,6 +55,15 @@ const CROUCH_DROP = 0.12;
 const SPEED_BLEND = 4;
 const NECK_LOOK = -0.18;
 const LOOK_YAW = 0.45;
+const SCAN_SECONDS = [0.8, 1.3];
+const SCAN_YAW = 0.7;
+const SCAN_NECK = -0.3;
+const CHASE = { lean: 0.22, neck: 0.4, head: -0.65, tail: 0.15, follow: 5 };
+const THREAT = {
+  start: 0.8, cycle: 2.4, thrust: 0.32, neck: 0.45, head: -0.35, jaw: 0.5, snapAt: 0.6,
+  crouch: 0.25, bounce: 0.08, bounceRate: 2.2, weave: 0.15, weaveRate: 0.9, tilt: 0.18, tiltRate: 1.7,
+  lash: 0.45, lashSpeed: 6, follow: 6,
+};
 const SPEED_IDLE = 12;
 const SPEED_IDLE_FOLLOW = 30;
 const IDLE_CHANNELS = ['neck', 'head', 'yaw', 'crouch', 'tail', 'lean', 'tilt', 'jaw', 'rake', 'shift'];
@@ -136,9 +145,15 @@ function restAction(seconds = between(REST_SECONDS)) {
   return { kind: 'rest', time: 0, duration: seconds };
 }
 
-function nextIdleAction(last) {
+function scanAction(last) {
+  const side = last && last.kind === 'scan' ? -last.side : (Math.random() < 0.5 ? -1 : 1);
+  return { kind: 'scan', time: 0, duration: between(SCAN_SECONDS), side };
+}
+
+function nextIdleAction(last, searching) {
+  if (searching) return scanAction(last);
   const roll = Math.random();
-  if (last !== 'peck' && roll < PECK_CHANCE) return peckSession();
+  if ((!last || last.kind !== 'peck') && roll < PECK_CHANCE) return peckSession();
   if (roll < LOOK_CHANCE) {
     return { kind: 'look', time: 0, duration: between(LOOK_SECONDS), side: Math.random() < 0.5 ? -1 : 1 };
   }
@@ -155,6 +170,10 @@ function idleTargets(action) {
     const part = action.time / action.duration;
     targets.neck = NECK_LOOK * Math.sin(part * Math.PI);
     targets.yaw = Math.sin(part * Math.PI * 2) * LOOK_YAW * action.side;
+  } else if (action.kind === 'scan') {
+    const part = action.time / action.duration;
+    targets.neck = SCAN_NECK;
+    targets.yaw = Math.sin(part * Math.PI) * SCAN_YAW * action.side;
   }
   return targets;
 }
@@ -423,6 +442,9 @@ function build(mesh, skeleton) {
     swing: 0,
     pitch: 0,
     neckPitch: 0,
+    chase: 0,
+    threat: 0,
+    threatTime: 0,
     jaw: JAW_IDLE,
     attack: null,
     attackRepeat: 0,
@@ -494,17 +516,36 @@ function pose(rig, dt, info) {
   rig.pitch = approach(rig.pitch, pitchTarget, seconds, SPEED_BODY);
   rig.neckPitch = approach(rig.neckPitch, neckTarget, seconds, SPEED_NECK);
   rig.jaw = approach(rig.jaw, jawTarget, seconds, SPEED_JAW);
-  rig.tailAmount = approach(rig.tailAmount, dead ? 0 : moving ? TAIL_WALK : TAIL_IDLE, seconds, SPEED_TAIL);
+  rig.chase = approach(rig.chase, !dead && mode === 'chase' ? 1 : 0, seconds, CHASE.follow);
+  const chase = rig.chase;
+  const threatening = !dead && mode === 'alert';
+  rig.threat = approach(rig.threat, threatening ? 1 : 0, seconds, THREAT.follow);
+  const threatBefore = rig.threatTime;
+  rig.threatTime = threatening ? rig.threatTime + seconds : 0;
+  const threat = rig.threat;
+  const beat = (time) => (time > THREAT.start ? ((time - THREAT.start) % THREAT.cycle) / (THREAT.cycle * THREAT.thrust) : 1);
+  const thrustPart = beat(rig.threatTime);
+  const thrust = thrustPart < 1 ? Math.pow(Math.sin(Math.PI * thrustPart), 2) * threat : 0;
+  const gape = thrustPart < THREAT.snapAt ? Math.sin(Math.PI * thrustPart / THREAT.snapAt) * threat : 0;
+  const beatBefore = beat(threatBefore);
+  const snapped = threatening && rig.threatTime > threatBefore && beatBefore < THREAT.snapAt && thrustPart >= THREAT.snapAt;
+  const bounce = Math.sin(rig.threatTime * THREAT.bounceRate * Math.PI * 2);
+  const threatCrouch = (THREAT.crouch + THREAT.bounce * bounce) * threat;
+  if (snapped) sound = 'snap';
+  const tailGoal = dead ? 0 : moving ? TAIL_WALK + (CHASE.tail - TAIL_WALK) * chase : TAIL_IDLE;
+  rig.tailAmount = approach(rig.tailAmount, tailGoal, seconds, SPEED_TAIL);
   rig.tailPhase += TAIL_SPEED * seconds;
 
   const idleOk = !dead && !moving && !turning && mode !== 'windup' && mode !== 'alert'
     && mode !== 'recover' && mode !== 'chase';
+  const searching = mode === 'confused';
   if (idleOk) {
+    if (searching && rig.idleAction.kind !== 'scan') rig.idleAction = scanAction(null);
     const before = rig.idleAction.time;
     rig.idleAction.time += seconds;
     const taps = rig.idleAction.taps;
     if (taps && taps.some((tap) => tap > before && tap <= rig.idleAction.time)) sound = 'peck';
-    if (rig.idleAction.time >= rig.idleAction.duration) rig.idleAction = nextIdleAction(rig.idleAction.kind);
+    if (rig.idleAction.time >= rig.idleAction.duration) rig.idleAction = nextIdleAction(rig.idleAction, searching);
   } else if (rig.idleAction.kind !== 'rest' || rig.idleAction.time > 0) {
     rig.idleAction = restAction();
   }
@@ -520,11 +561,12 @@ function pose(rig, dt, info) {
   const thrown = dead ? track(DEATH_THROW, rig.deadTime) : 0;
   const fade = dead ? Math.pow(Math.max(0, 1 - rig.deadTime / DEATH_FADE), 2) * curl : 0;
   const calm = 1 - attackWeight;
-  const neck = rig.neckPitch + idle.neck * calm + act('neck') + HIT_NECK * hit
+  const neck = rig.neckPitch + idle.neck * calm + act('neck') + CHASE.neck * chase * calm + THREAT.neck * thrust + HIT_NECK * hit
     + DEATH_NECK_THROW * thrown + DEATH_NECK * curl;
-  const neckYaw = Math.sin(rig.tailPhase * 0.6) * 0.05 + idle.yaw + HIT_TWIST * hit * rig.hitSide;
-  const jaw = rig.jaw + idle.jaw * calm + act('jaw') + HIT_JAW * hit + DEATH_JAW_THROW * thrown + DEATH_JAW * curl;
-  const lean = (idle.lean * calm + act('lean') + HIT_LEAN * hit) * rig.noseSign;
+  const neckYaw = Math.sin(rig.tailPhase * 0.6) * 0.05 + idle.yaw + HIT_TWIST * hit * rig.hitSide
+    + Math.sin(rig.threatTime * THREAT.weaveRate * Math.PI * 2) * THREAT.weave * threat;
+  const jaw = rig.jaw + idle.jaw * calm + act('jaw') + THREAT.jaw * gape + HIT_JAW * hit + DEATH_JAW_THROW * thrown + DEATH_JAW * curl;
+  const lean = (idle.lean * calm + act('lean') + CHASE.lean * chase * calm + HIT_LEAN * hit) * rig.noseSign;
   const swing = rig.swing;
   const lead = rig.legs[0];
   const leadAngle = (rig.phase + lead.offset) * Math.PI * 2;
@@ -549,9 +591,9 @@ function pose(rig, dt, info) {
   }
   if (rig.head) {
     turnEntry(rig.head, {
-      pitch: neck * HEAD_SHARE + idle.head * calm + act('head') + HIT_HEAD * hit
+      pitch: neck * HEAD_SHARE + idle.head * calm + act('head') + CHASE.head * chase * calm + THREAT.head * thrust + HIT_HEAD * hit
         + DEATH_HEAD_THROW * thrown + DEATH_HEAD * curl,
-      roll: idle.tilt * calm,
+      roll: idle.tilt * calm + Math.sin(rig.threatTime * THREAT.tiltRate * Math.PI * 2) * THREAT.tilt * threat,
     });
   }
   if (rig.jawEntry) applyHinge(rig.jawEntry, rig.jawHinge, jaw);
@@ -575,7 +617,8 @@ function pose(rig, dt, info) {
     const delay = index * TAIL_ATTACK_LAG;
     const flick = Math.sin(rig.deadTime * DEATH_FLICK_SPEED - index * 0.8) * DEATH_FLICK * fade;
     turnEntry(entry, {
-      sway: (idleSway + (walkSway - idleSway) * swing) * tailSway * entry.share,
+      sway: ((idleSway + (walkSway - idleSway) * swing) * tailSway
+        + Math.sin(rig.time * THREAT.lashSpeed - lag) * THREAT.lash * threat) * entry.share,
       lift: ((idleLift + (walkLift - idleLift) * swing) * tailLift
         + idle.tail * calm
         + act('tail', delay)
@@ -584,7 +627,7 @@ function pose(rig, dt, info) {
     });
   });
 
-  const crouch = idle.crouch * calm + act('crouch') + HIT_CROUCH * hit;
+  const crouch = idle.crouch * calm + act('crouch') + threatCrouch + HIT_CROUCH * hit;
   const attackHip = act('hip');
   const attackKnee = act('knee');
   const attackToe = act('toe');
@@ -644,6 +687,7 @@ export const KOA_TIKI = {
     death: 'koaDeath',
     idle: 'koaChirp',
     peck: 'koaPeck',
+    snap: 'koaSnap',
   },
   length: 1.9,
   scale: 0.8,
@@ -669,7 +713,7 @@ export const KOA_TIKI = {
   biteWindup: ATTACK_WINDUP,
   biteCooldown: 1.4,
   biteRecover: ATTACK_RECOVER,
-  confusedSeconds: 1.2,
+  confusedSeconds: 3.5,
   roamRadius: 2,
   entersCaves: true,
   footprint: {

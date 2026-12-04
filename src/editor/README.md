@@ -83,7 +83,9 @@ s červeným okrajem. Které tlačítko leží ve které záložce, určuje jen 
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
 - **Tvorové** — tvorové na souši (i hnízdo Koa'tiki a krabi) a ryby.
 
-**Start hráče** a **Guma: všechno** jsou dole pod záložkami, protože nepatří k jedné.
+**Start hráče**, **Přesunout hráče** a **Guma: všechno** jsou dole pod záložkami, protože nepatří k jedné.
+Přesunout hráče je jediný štětec, který nemění mapu: klik přenese hráče ve hře na místo pod
+myší (i do zobrazeného patra jeskyně), bez Aplikovat a bez ukládání mapy.
 Nad tlačítky je přepínač patra (Povrch a jednotlivá patra jeskyní); u záložky Jeskyně
 ho nahrazuje seznam pater v okně Patra. Přepnutím záložky se odvybere štětec z jiné záložky.
 

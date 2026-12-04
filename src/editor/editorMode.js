@@ -429,6 +429,11 @@ export default class EditorMode {
     return Boolean(brush && brush.spawn);
   }
 
+  get isPlayerBrush() {
+    const brush = BRUSHES[this.brushKey];
+    return this.mode === 'zone' && Boolean(brush && brush.playerMove);
+  }
+
   get isLakeBrush() {
     const brush = BRUSHES[this.brushKey];
     return Boolean(brush && brush.lake);

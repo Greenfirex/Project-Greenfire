@@ -383,7 +383,7 @@ export const SAND_DEVIL = {
   biteWindup: 0.4,
   biteCooldown: 1.6,
   biteRecover: 0.65,
-  confusedSeconds: 2,
+  confusedSeconds: 3,
   footprint: {
     kind: 'sanddevil',
     scale: 1,

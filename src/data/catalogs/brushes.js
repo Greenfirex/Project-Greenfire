@@ -643,6 +643,11 @@ export const BRUSHES = {
     shape: 'blob',
     spawn: true,
   },
+  player: {
+    label: 'Přesunout hráče',
+    note: 'Klikni do mapy a hráč se tam hned přesune, i do zobrazeného patra jeskyně. Mapu to nemění, jen polohu hráče ve hře.',
+    playerMove: true,
+  },
   ...ERASER_BRUSHES,
 };
 

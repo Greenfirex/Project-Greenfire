@@ -15,6 +15,7 @@ const CREATURES = {
     movingBone: 'root',
     textureSize: 1024,
     credit: 'Hryzokrysa',
+    dropAnimations: ['cat_idle2', 'wolf_idle1', 'wolf_jump_start', 'wolf_jump_loop', 'wolf_jump_end'],
   },
   goblin_huntress: {
     source: '_sources/Meshy_AI_Goblin_Wildling_20261130_animated_meshyrig_All_animation.glb',
@@ -131,6 +132,12 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
   if (only && only !== kind) continue;
   const doc = await io.read(creature.source);
   for (const animation of doc.getRoot().listAnimations()) {
+    if ((creature.dropAnimations || []).includes(animation.getName())) {
+      for (const channel of animation.listChannels()) channel.dispose();
+      for (const sampler of animation.listSamplers()) sampler.dispose();
+      animation.dispose();
+      continue;
+    }
     for (const channel of animation.listChannels()) {
       const target = channel.getTargetPath();
       const bone = channel.getTargetNode() ? channel.getTargetNode().getName() : '';
@@ -151,7 +158,7 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
     path.join(targetDir, 'CREDITS.txt'),
     `Model a animace ${creature.credit} — zdroj: Meshy AI (${path.basename(creature.source)}), upraveno pro tento projekt.\n`
       + 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.\n'
-      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP), z animací odebrané stopy beze změny${creature.skinTint ? ', kůže přebarvená do zelena' : ''}.\n`,
+      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP), z animací odebrané stopy beze změny${creature.dropAnimations ? ', vyřazené nepoužité animace' : ''}${creature.skinTint ? ', kůže přebarvená do zelena' : ''}.\n`,
   );
   const root = (await io.read(target)).getRoot();
   const skins = root.listSkins().map((skin) => skin.listJoints().length);

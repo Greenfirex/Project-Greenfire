@@ -41,6 +41,7 @@ const HIT_SECONDS = 0.3;
 const HIT_HEAD = -0.45;
 const HIT_PULL = 0.3;
 const HIT_LEG = 0.25;
+const SEARCH = { hide: 0.7, hidePull: 0.3, head: -0.25, pull: -0.15, nod: 0.06, nodRate: 4, sway: 0.6, swayRate: 0.3, swayIn: 1.2, walkNods: 2 };
 const BACK_AXIS = new Vector3(0, 0, -1);
 
 function liftSign(axis, reach) {
@@ -154,6 +155,8 @@ function build(mesh, skeleton) {
     headPitch: HEAD_CALM,
     headPull: HEAD_CALM,
     hitTime: 0,
+    searchTime: 0,
+    searchAngle: 0,
     mode: null,
   };
 }
@@ -182,6 +185,15 @@ function pose(rig, dt, info) {
     rig.headPull = HEAD_PULL_BITE;
   }
   rig.mode = mode;
+  const searching = mode === 'confused' && !moving;
+  rig.searchTime = searching ? rig.searchTime + seconds : 0;
+  const peeking = searching && rig.searchTime > SEARCH.hide;
+  const lookTime = Math.max(0, rig.searchTime - SEARCH.hide);
+  const angle = peeking
+    ? Math.sin(lookTime * SEARCH.swayRate * Math.PI * 2) * SEARCH.sway * Math.min(1, lookTime / SEARCH.swayIn)
+    : 0;
+  const turn = searching ? angle - rig.searchAngle : 0;
+  rig.searchAngle = searching ? angle : 0;
   let headTarget = HEAD_CALM;
   let pullTarget = HEAD_CALM;
   if (mode === 'windup') {
@@ -189,11 +201,17 @@ function pose(rig, dt, info) {
     pullTarget = HEAD_PULL_BACK;
   } else if (mode === 'alert') {
     headTarget = ALERT_HEAD;
+  } else if (searching) {
+    headTarget = peeking ? SEARCH.head + Math.sin(lookTime * SEARCH.nodRate * Math.PI * 2) * SEARCH.nod : HEAD_CALM;
+    pullTarget = peeking ? SEARCH.pull : SEARCH.hidePull;
+  } else if (mode === 'confused') {
+    headTarget = SEARCH.head + Math.sin(rig.phase * Math.PI * 2 * SEARCH.walkNods) * SEARCH.nod;
+    pullTarget = SEARCH.pull;
   }
   if (info && info.hit) rig.hitTime = HIT_SECONDS;
   rig.hitTime = Math.max(0, rig.hitTime - seconds);
   const hit = rig.hitTime / HIT_SECONDS;
-  const stepping = moving || Boolean(info && info.turning);
+  const stepping = moving || Boolean(info && info.turning) || Math.abs(turn) > 1e-4;
   headTarget += HIT_HEAD * hit;
   pullTarget += HIT_PULL * hit;
   rig.headPitch = approach(rig.headPitch, headTarget, seconds, HEAD_SPEED);
@@ -217,7 +235,7 @@ function pose(rig, dt, info) {
   rig.tail.forEach((segment, index) => {
     swingEntry(segment, Math.sin(rig.tailPhase - index * TAIL_LAG) * rig.tailSwing);
   });
-  return { bob: stepping ? rhythm * BOB * rig.swing : 0 };
+  return { bob: stepping ? rhythm * BOB * rig.swing : 0, turn };
 }
 
 function summary(rig) {
@@ -262,7 +280,8 @@ export const SNAPPING_TURTLE = {
   biteWindup: 0.45,
   biteCooldown: 2,
   biteRecover: 0.9,
-  confusedSeconds: 1.4,
+  confusedSeconds: 3,
+  searchShare: 0.25,
   roamRadius: 6,
   footprint: {
     kind: 'turtle',

@@ -168,6 +168,7 @@ export default {
     } else if (this.mode.buildingCarry) this.dropBuildingAt(cell);
     else if (this.mode.freeCarry) this.placeFreeAt(cell);
     else if (this.mode.isMoveBrush) this.pickUpFreeAt(cell);
+    else if (this.mode.isPlayerBrush) this.movePlayerTo(cell);
     else if (cell.shift) {
       this.hud.onBrush('move');
       this.pickUpFreeAt(cell);
@@ -181,6 +182,14 @@ export default {
     else if (this.mode.isRiverBrush) this.startRiver(cell);
     else if (!this.mode.isCreatureSettingsBrush && !this.mode.canDraftCell(cell.cx, cell.cz)) this.hud.setReadout('Mimo hrací plochu — přepni na Plochu');
     else this.mode.beginDraftDrag(cell.cx, cell.cz);
+  },
+
+  movePlayerTo(cell) {
+    const level = this.mode.paintLevel;
+    const moved = this.s.editorMovePlayer(cell.point, level);
+    this.hud.setReadout(moved
+      ? `Hráč přesunut na ${cell.cx}, ${cell.cz}${level < 0 ? ` (patro ${String(level).replace('-', '−')})` : ''}`
+      : 'Sem hráče přesunout nejde — místo není pochozí');
   },
 
   pickBrushFrom(cell) {

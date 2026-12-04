@@ -1175,6 +1175,14 @@ export default class GameScene {
     return deck === null ? ground : Math.max(ground, deck);
   }
 
+  editorMovePlayer(point, level) {
+    const player = this.playerSystem;
+    if (!player || !player.root || !point || !this.isWalkableAt(point.x, point.z, level)) return false;
+    player.resetActions();
+    player.apply({ x: point.x, y: point.y, z: point.z, level, facing: player.facing, weaponDrawn: player.weaponDrawn });
+    return true;
+  }
+
   rockHeightAt(x, z) {
     const { cx, cz } = worldToCellCoords(x, z);
     return this.navigation.hasCaveAt(cx, cz) ? -Infinity : this.terrainSystem.heightAt(x, z, 0);

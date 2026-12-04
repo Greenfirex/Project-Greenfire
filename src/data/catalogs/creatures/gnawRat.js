@@ -523,7 +523,7 @@ export const GNAW_RAT = {
   biteWindup: ATTACK_WINDUP,
   biteCooldown: 1.2,
   biteRecover: ATTACK_RECOVER,
-  confusedSeconds: 1.6,
+  confusedSeconds: 3,
   roamRadius: 3,
   entersCaves: true,
   deathRoll: 0,

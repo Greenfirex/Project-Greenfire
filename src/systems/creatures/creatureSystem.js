@@ -1720,7 +1720,9 @@ export default class CreatureSystem {
       && Number.isFinite(creature.lastSeenX)
       && Number.isFinite(creature.lastSeenZ)
       && creature.lastSeenLevel === creature.level;
-    const spot = known ? this.searchSpot(creature, full ? [1] : [SEARCH_SHARE, 1]) : null;
+    const share = creature.type.searchShare;
+    const shares = Number.isFinite(share) ? [share] : full ? [1] : [SEARCH_SHARE, 1];
+    const spot = known ? this.searchSpot(creature, shares) : null;
     creature.searching = Boolean(spot);
     if (spot) {
       creature.searchX = spot.x;

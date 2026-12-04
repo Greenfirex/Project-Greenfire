@@ -63,7 +63,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Etapa 3 — kořist
 
 - [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
-- [ ] Koa'tiki: u jednoho ze tří tvorů se nepovedla kalibrace čelisti (v konzoli „dolů o -0,187") — čelist se mu neotevře. Zjistit proč a opravit výpočet.
+- [ ] Koa'tiki: ověřit opravu kalibrace čelisti (zkušební bod teď počítá s velikostí tvora): v konzoli u všech tří „dolů o“ kladné číslo a tlama se při útoku otevře dolů.
 
 ### Etapa 4 — doladění boje
 
@@ -78,10 +78,9 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Hryzokrysa: projít ve hře chůzi a běh (kloužou tlapky?), sednutí, útok a smrt; ověřit, jestli není v jeskyni moc tmavá.
 - [ ] Hryzokrysa: projít ve hře čenichání (liščí animace, nevisí na drápech?) a plížení v boji (bojový krok, kloužou tlapky? `FIGHT_CYCLE`, `stalk`).
-- [ ] Hryzokrysa: z modelu vyhodit nepoužité animace (`cat_idle2`, `wolf_idle1`, `wolf_jump_*`), pokud se nebudou hodit.
 - [ ] Smečka (volba v editoru): vyzkoušet ve hře, že zavolaní přiběhnou k vůdci a zaútočí s ním; doladit dosah zavolání (10 m), jak dlouho vůdce čeká na ostatní (3 s) a jak dlouho zůstanou rozzuření (8 s).
 
-- [ ] Koa'tiki: běh v honičce (předklon, natažený krk, rovný ocas), tápání jako rychlé rozhlížení bez zobání.
+- [ ] Koa'tiki: projít ve hře honičku (předklon, natažený krk, rovný ocas; `CHASE`) a tápání (rychlé rozhlížení `scan`, bez zobání).
 - [ ] Ověřit licenční podmínky balíčku Darkworld (License Agreement.pdf) a případně upravit CREDITS.
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
