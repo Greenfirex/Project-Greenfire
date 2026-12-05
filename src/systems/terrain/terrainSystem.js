@@ -44,6 +44,8 @@ const SURFACE_BLEND_SPECK_MIN = 10;
 const SURFACE_BLEND_SPECK_EDGE = 0.78;
 const SURFACE_BLEND_SPECK_MAX = 92;
 const SURFACE_BLEND_WALL_FADE = 0.5;
+const SURFACE_BLEND_EDGE_WOBBLE = CELL_SIZE * 0.8;
+const SURFACE_BLEND_EDGE_SWING = 0.42;
 const BLEND_NEIGHBORS = [
   [1, 0], [-1, 0], [0, 1], [0, -1],
   [1, 1], [1, -1], [-1, 1], [-1, -1],
@@ -298,10 +300,17 @@ export default class TerrainSystem {
       const cfg = this.surfaceConfig(key);
       return Boolean(cfg && cfg.spreads);
     };
-    const partnerFor = (key) => {
+    const chunkCells = new Map();
+    for (const cell of cells) {
+      const id = `${keyAt(cell[0], cell[1])}|${Math.floor(cell[0] / SURFACE_CHUNK)}|${Math.floor(cell[1] / SURFACE_CHUNK)}`;
+      if (!chunkCells.has(id)) chunkCells.set(id, []);
+      chunkCells.get(id).push(cell);
+    }
+    const partnerFor = (key, chunk = null) => {
       if (spreads(key)) return [];
       const counts = new Map();
-      for (const [cx, cz] of cells) {
+      const own = (chunk && chunkCells.get(`${key}|${chunk.chunkX}|${chunk.chunkZ}`)) || cells;
+      for (const [cx, cz] of own) {
         if (keyAt(cx, cz) !== key) continue;
         for (const [dx, dz] of BLEND_NEIGHBORS) {
           const other = neighbourKey(cx, cz, cx + dx, cz + dz);
@@ -322,7 +331,9 @@ export default class TerrainSystem {
       const blendRadius = ownConfig && Number.isFinite(ownConfig.blendRadius)
         ? ownConfig.blendRadius
         : SURFACE_BLEND_RADIUS;
-      const maxWeight = spreads(partner) ? 255 : SURFACE_BLEND_SHARED_MAX;
+      const spreadsPartner = spreads(partner);
+      const maxWeight = spreadsPartner ? 255 : SURFACE_BLEND_SHARED_MAX;
+      const partnerFirst = partner < key;
       let minX = Infinity;
       let maxX = -Infinity;
       let minZ = Infinity;
@@ -452,7 +463,13 @@ export default class TerrainSystem {
             * (0.9 + 0.2 * fine)
             * (0.55 + 0.9 * tongue);
           const fade = Math.min(1, Math.max(0, (soft - SURFACE_BLEND_COLLAR) / band));
-          let weight = Math.round((1 - smooth(fade)) * maxWeight);
+          let edgeWeight = maxWeight;
+          if (!spreadsPartner) {
+            const swing = (valueNoise(x / SURFACE_BLEND_EDGE_WOBBLE + 23.9, z / SURFACE_BLEND_EDGE_WOBBLE - 61.4) - 0.5) * 2;
+            const firstShare = 0.5 + SURFACE_BLEND_EDGE_SWING * swing;
+            edgeWeight = Math.round(255 * (partnerFirst ? firstShare : 1 - firstShare));
+          }
+          let weight = Math.round((1 - smooth(fade)) * edgeWeight);
           if (weight < SURFACE_BLEND_SPECK_MIN) {
             const speck = valueNoise(x / SURFACE_BLEND_SPECK + 71.1, z / SURFACE_BLEND_SPECK - 29.3);
             if (speck > SURFACE_BLEND_SPECK_EDGE) {
@@ -687,24 +704,34 @@ export default class TerrainSystem {
       }
     }
 
+    const layerCache = new Map();
+    const blendCache = new Map();
+    const blendFor = (key, partnerKeys) => {
+      const usable = partnerKeys.filter((partner) => {
+        const cfg = this.surfaceConfig(partner);
+        return cfg && cfg.texture;
+      });
+      if (!usable.length) return null;
+      const id = `${key}|${usable.join('+')}`;
+      if (blendCache.has(id)) return blendCache.get(id);
+      const partners = usable.map((partner) => ({
+        key: partner,
+        tile: this.surfaceConfig(partner).tile || 1,
+        color: this.surfaceColor(partner, map),
+      }));
+      const layers = usable.map((partner) => {
+        const pair = `${key}>${partner}`;
+        if (!layerCache.has(pair)) layerCache.set(pair, weightsFor(key, partner));
+        return layerCache.get(pair);
+      });
+      const blend = { partners, weights: packWeights(layers) };
+      blendCache.set(id, blend);
+      return blend;
+    };
     const blends = new Map();
     const floorKinds = new Set();
     for (const group of groups.values()) floorKinds.add(group.key);
-    for (const key of floorKinds) {
-      const partners = [];
-      const layers = [];
-      for (const partner of partnerFor(key)) {
-        const cfg = this.surfaceConfig(partner);
-        if (!cfg || !cfg.texture) continue;
-        partners.push({
-          key: partner,
-          tile: cfg.tile || 1,
-          color: this.surfaceColor(partner, map),
-        });
-        layers.push(weightsFor(key, partner));
-      }
-      blends.set(key, partners.length ? { partners, weights: packWeights(layers) } : null);
-    }
+    for (const key of floorKinds) blends.set(key, blendFor(key, partnerFor(key)));
 
     const borderNormals = new Map();
     const onBorder = (value) => {
@@ -791,7 +818,7 @@ export default class TerrainSystem {
         minCz: group.chunkZ * SURFACE_CHUNK,
         maxCz: (group.chunkZ + 1) * SURFACE_CHUNK - 1,
       };
-      mesh.material = this.materialFor(key, map, blends.get(key), level);
+      mesh.material = this.materialFor(key, map, blendFor(key, partnerFor(key, group)), level);
       this.surfaces.push(mesh);
       this.surfaceChunks.push(mesh);
     }
