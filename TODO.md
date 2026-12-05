@@ -40,25 +40,11 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Zvážit zmenšení 2K textur nebo celého GLB, pokud bude start hry pomalý.
 
-## Tráva
-
-- [ ] Projít novou trávu v dev serveru: měřítko trsů, barvu, hustotu a skvrny.
-- [ ] Koberec krátkých stébel: doladit hustotu (dnes 250 kusů po čtyřech stéblech) a výšku (28 cm).
-- [ ] Zem ze tří textur: doladit jas (`gain` v katalogu trávy), velikost skvrn a poměr textur.
-- [ ] Zvážit zmenšení 2K textur trávy — Meshy menší rozlišení neumí, jde to jen zmenšením při importu.
-
 ## Editor
 
 ## Voda
 
 - [ ] Doladit po novém vlnění: sytost barvy podle hloubky, síla nábřežní pěny a lesk slunce.
-
-## Tvorové a boj
-
-### Zbraně a mířené rány (pravidla v `DEV.md`, sekce „Boj")
-
-- [ ] Etapa 3: vyzkoušet ve hře rozdělení rány mezi víc tvorů a sekundární ránu na pravé tlačítko, doladit čísla a animaci úderu klackem.
-- [ ] Šavli a kopí z truhly u spawnu po testu odebrat nebo přesunout (dnes jsou ve všech truhlách); šavli z výchozího batohu (`startItems` v `player.js`) taky.
 
 ### Etapa 3 — kořist
 
@@ -68,14 +54,8 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Výbava: brnění na sloty zvedá obranu o procento ze základu se stropem, zbraně útok.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.
-- [ ] Načítání: po kontrole smazat dočasné měření kroků terénu (`[terén]` v `terrainStep` v `sceneWorld.js`); případně dál zrychlit povrch hlavního patra, vodu a objem skal.
-- [ ] Zkušenosti za úkoly, až budou úkoly (scéna má na to `gainXp`).
 - [ ] Záblesk obrysu při zásahu (zvuk zásahu už mají oba tvorové).
 - [ ] Zvážit ztrátu batohu při smrti hráče.
-
-### Etapa 5 — dotažení potvor
-
-- [ ] Ověřit licenční podmínky balíčku Darkworld (License Agreement.pdf) a případně upravit CREDITS.
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
 
@@ -99,7 +79,7 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 
 ## Rozhraní
 
-- [ ] Deník: vymyslet obsah (zápisky, úkoly…); okno a tlačítko jsou zatím prázdné.
+- [ ] Deník jako seznam úkolů (zápisky zatím ne, možná později k hlavní příběhové lince). Katalog úkolů s kroky (zabij, seber, vyrob/uvař, navštiv místo, nauč se recept) a odměnou; systém úkolů s ukládáním; nová část scény, kterou volají místa, kde se událost už pozná (`recordKill`, objevení místa v `sceneMap.js`, `recipeBook.notice`, sběr, výroba, vaření); okno `journalWindow.js` s aktivními a hotovými úkoly; oznámení a tečka na tlačítku. Etapy: 1) základ + 2–3 zkušební úkoly ze začátku hry, 2) odměny (`gainXp`) a řetězy, 3) cíl úkolu na mapě, 4) hlavní linka a úkoly od postav.
 - [ ] Projít novou dolní lištu (nápověda myši, ukazatele nad lištou, malá tlačítka oken) a doladit velikosti.
 
 ## Výroba a svět
