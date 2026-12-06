@@ -167,7 +167,8 @@ const HARBOR_AGE = {
   streakScale: 4.5,
 };
 
-const HARBOR_FLOOR = { ...CABIN_FLOOR, tint: [0.68, 0.56, 0.44], missing: 0.012, broken: 0.03, rotten: 0.04, rotSag: 0.04 };
+export const ROPE_BRIDGE_WOOD = { tint: [0.86, 0.6, 0.38], shadeSpread: 0.4 };
+const HARBOR_FLOOR = { ...CABIN_FLOOR, ...ROPE_BRIDGE_WOOD, missing: 0.012, broken: 0.03, rotten: 0.04, rotSag: 0.04 };
 
 const HARBOR_RAIL = { height: 0.95, low: 0.48, radius: 0.05, post: 0.085, lean: 0.07, spacing: 2, missing: 0.06, broken: 0.12, fallTo: 0.6 };
 
@@ -203,7 +204,7 @@ const HARBOR_ROOF = {
   vineStep: 0.55,
   vineChance: 0.15,
   planks: {
-    ...HARBOR_FLOOR, tint: [0.7, 0.6, 0.49], plank: 0.26, gap: 0.018, thickness: 0.035, pieceMin: 1.4, pieceMax: 2.6,
+    ...HARBOR_FLOOR, tint: [0.6, 0.51, 0.42], shadeSpread: 0.3, plank: 0.26, gap: 0.018, thickness: 0.035, pieceMin: 1.4, pieceMax: 2.6,
     missing: 0.025, broken: 0.05, sag: 0.03, moss: 0.55, rafter: 0.065, rafterSpacing: 1.1, ridge: 0.11,
   },
 };

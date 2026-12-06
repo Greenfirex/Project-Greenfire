@@ -1,5 +1,6 @@
-// Část editoru: dřevěné lávky — obdélníky prken s výškou, uložené u stavby lávek v mapě (`decks`).
-// Přidává, mění a maže plošiny; zábradlí, kůly a trámy dopočítá stavba. Patří k EditorMode (sdílí jeho this).
+// Část editoru: dřevěné lávky — plošiny, schody a uvazovací kůly uložené u stavby lávek v mapě (`decks`, `stairs`, `bollards`).
+// Lávky, které se dotknou nebo je spojí schody, se slijí do jedné stavby, aby spoj byl bez zábradlí.
+// Zábradlí, kůly pod plošinami a trámy dopočítá stavba. Patří k EditorMode (sdílí jeho this).
 import { getBuilding } from '../data/catalogs/buildings.js';
 import { PAINT_DECORATIONS } from '../data/catalogs/brushes.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
@@ -24,6 +25,30 @@ function touches(a, b) {
   return a.x0 <= b.x1 + WALK_TOUCH && b.x0 <= a.x1 + WALK_TOUCH && a.z0 <= b.z1 + WALK_TOUCH && b.z0 <= a.z1 + WALK_TOUCH;
 }
 
+function shiftWalk(entry, dx, dz) {
+  for (const deck of entry.decks || []) {
+    const [x0, z0, x1, z1] = deck.area;
+    deck.area = [round2(x0 + dx), round2(z0 + dz), round2(x1 + dx), round2(z1 + dz)];
+  }
+  for (const flight of entry.stairs || []) {
+    const [along, across] = flight.alongX ? [dx, dz] : [dz, dx];
+    flight.start = round2(flight.start + along);
+    flight.end = round2(flight.end + along);
+    flight.across = flight.across.map((value) => round2(value + across));
+  }
+  entry.bollards = (entry.bollards || []).map(([x, z]) => [round2(x + dx), round2(z + dz)]);
+  for (const rope of entry.ropes || []) {
+    const [along, across] = rope.alongX ? [dx, dz] : [dz, dx];
+    rope.from = round2(rope.from + along);
+    rope.to = round2(rope.to + along);
+    rope.at = round2(rope.at + across);
+  }
+}
+
+function isEmptyWalk(entry) {
+  return !(entry.decks || []).length && !(entry.stairs || []).length && !(entry.bollards || []).length && !(entry.ropes || []).length;
+}
+
 export default {
   walkEntries() {
     if (!this.layout || this.paintLevel) return [];
@@ -45,6 +70,36 @@ export default {
     return list;
   },
 
+  walkStairs() {
+    const list = [];
+    for (const entry of this.walkEntries()) {
+      const root = rootOf(entry);
+      (entry.stairs || []).forEach((flight, index) => {
+        const [along, across] = flight.alongX ? [root.x, root.z] : [root.z, root.x];
+        list.push({
+          entry,
+          index,
+          alongX: Boolean(flight.alongX),
+          start: flight.start + along,
+          end: flight.end + along,
+          across: flight.across.map((value) => value + across),
+          from: flight.from,
+          to: flight.to,
+        });
+      });
+    }
+    return list;
+  },
+
+  walkBollards() {
+    const list = [];
+    for (const entry of this.walkEntries()) {
+      const root = rootOf(entry);
+      (entry.bollards || []).forEach(([x, z], index) => list.push({ entry, index, x: root.x + x, z: root.z + z }));
+    }
+    return list;
+  },
+
   findWalkDeck(ref) {
     if (!ref) return null;
     return this.walkDecks().find((deck) => deck.entry === ref.entry && deck.index === ref.index) || null;
@@ -56,10 +111,30 @@ export default {
     return this.walkDecks().filter((other) => !(other.entry === deck.entry && other.index === deck.index) && touches(other, deck));
   },
 
+  mergeWalks(entries) {
+    const unique = [...new Set(entries.filter(Boolean))];
+    if (unique.length < 2) return unique[0] || null;
+    const keep = unique.find((entry) => entry.key !== NEW_WALK_KEY) || unique[0];
+    const home = rootOf(keep);
+    for (const other of unique) {
+      if (other === keep) continue;
+      const root = rootOf(other);
+      shiftWalk(other, root.x - home.x, root.z - home.z);
+      for (const part of ['decks', 'stairs', 'bollards', 'ropes']) {
+        if ((other[part] || []).length) keep[part] = [...(keep[part] || []), ...other[part]];
+      }
+    }
+    this.layout.buildings = this.layout.buildings.filter((item) => item === keep || !unique.includes(item));
+    return keep;
+  },
+
+  touchingWalks(rect, except = null) {
+    return this.walkDecks().filter((deck) => (!except || deck.entry !== except.entry || deck.index !== except.index) && touches(deck, rect)).map((deck) => deck.entry);
+  },
+
   addWalkDeck(rect) {
-    const near = this.walkDecks().find((deck) => touches(deck, rect));
     this.pushHistory([PAINT_DECORATIONS]);
-    const entry = near ? near.entry : this.newWalkEntry(rect);
+    const entry = this.mergeWalks(this.touchingWalks(rect)) || this.newWalkEntry(rect);
     entry.decks = [...(entry.decks || []), deckData(rect, entry)];
     this.repaint([PAINT_DECORATIONS]);
     return { entry, index: entry.decks.length - 1 };
@@ -76,20 +151,56 @@ export default {
   },
 
   setWalkDeck(ref, rect) {
-    const entry = ref.entry;
     this.pushHistory([PAINT_DECORATIONS]);
-    entry.decks = entry.decks.map((deck, index) => (index === ref.index ? deckData(rect, entry) : deck));
+    const changed = deckData(rect, ref.entry);
+    ref.entry.decks = ref.entry.decks.map((deck, index) => (index === ref.index ? changed : deck));
+    const entry = this.mergeWalks([ref.entry, ...this.touchingWalks(rect, ref)]);
     this.repaint([PAINT_DECORATIONS]);
-    return { entry, index: ref.index };
+    return { entry, index: entry.decks.indexOf(changed) };
   },
 
   removeWalkDeck(ref) {
-    const entry = ref.entry;
+    this.removeWalkPart(ref.entry, 'decks', ref.index);
+  },
+
+  addWalkStairs(deckRef, flight, target = null) {
     this.pushHistory([PAINT_DECORATIONS]);
-    entry.decks = entry.decks.filter((deck, index) => index !== ref.index);
-    if (!entry.decks.length && !(entry.stairs || []).length && !(entry.bollards || []).length) {
-      this.layout.buildings = this.layout.buildings.filter((item) => item !== entry);
-    }
+    const entry = this.mergeWalks([deckRef.entry, target && target.entry]);
+    const root = rootOf(entry);
+    const [along, across] = flight.alongX ? [root.x, root.z] : [root.z, root.x];
+    const data = {
+      alongX: flight.alongX,
+      start: round2(flight.start - along),
+      end: round2(flight.end - along),
+      across: flight.across.map((value) => round2(value - across)),
+      from: round2(flight.from),
+      to: flight.to === 'ground' ? 'ground' : round2(flight.to),
+    };
+    if (flight.rail !== undefined) data.rail = flight.rail;
+    entry.stairs = [...(entry.stairs || []), data];
+    this.repaint([PAINT_DECORATIONS]);
+    return { entry, index: entry.stairs.length - 1 };
+  },
+
+  removeWalkStairs(ref) {
+    this.removeWalkPart(ref.entry, 'stairs', ref.index);
+  },
+
+  addWalkBollard(entry, x, z) {
+    this.pushHistory([PAINT_DECORATIONS]);
+    const root = rootOf(entry);
+    entry.bollards = [...(entry.bollards || []), [round2(x - root.x), round2(z - root.z)]];
+    this.repaint([PAINT_DECORATIONS]);
+  },
+
+  removeWalkBollard(ref) {
+    this.removeWalkPart(ref.entry, 'bollards', ref.index);
+  },
+
+  removeWalkPart(entry, part, index) {
+    this.pushHistory([PAINT_DECORATIONS]);
+    entry[part] = (entry[part] || []).filter((item, at) => at !== index);
+    if (isEmptyWalk(entry)) this.layout.buildings = this.layout.buildings.filter((item) => item !== entry);
     this.repaint([PAINT_DECORATIONS]);
   },
 };

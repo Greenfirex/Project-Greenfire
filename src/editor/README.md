@@ -144,10 +144,17 @@ s mazáním (**X**) klik lávku smaže (lávka pod myší zčervená). Změna pl
 a jde vrátit klávesou Z. Okénko štětce má nápovědu, tlačítka výšky, zábradlí, smazání, **Výška
 jako soused** (srovná vybranou s nejbližší výškou dotýkající se lávky) a volbu, zda nové lávky
 dostanou zábradlí.
-Zábradlí (jen nad hloubkou), kůly, trámy a spoje mezi dotýkajícími se plošinami dopočítá stavba.
-Plošiny se ukládají u stavby lávek v mapě (`buildings`, pole `decks`); lávka, která se žádné
-nedotýká, založí novou stavbu `boardwalk`. Schody a uvazovací kůly přístavu jsou zatím jen v mapě
-(`stairs`, `bollards`) a štětec je neupravuje.
+Okénko přepíná tři nástroje: **Lávky** (všechno výše), **Schody** a **Kůly**. Se Schody stačí
+najet na okraj lávky: zeleně se ukáže, kudy povedou, a klik je postaví. Když je naproti jiná
+lávka (do 10 m), vedou k ní; je-li mezera krátká, schody sejdou na nižší lávku nebo začnou na
+této. Jinak vedou na zem. Široké jsou 1,6 m a zábradlí dostanou podle volby pro nové lávky.
+Kůly se postaví klikem na lávku nebo do 3 m od ní. Mazání (**X**) maže, co patří k vybranému
+nástroji.
+Zábradlí (jen nad hloubkou), kůly pod plošinami, trámy a spoje mezi dotýkajícími se plošinami
+dopočítá stavba. Plošiny, schody a kůly se ukládají u stavby lávek v mapě (`buildings`, pole
+`decks`, `stairs`, `bollards`); lávka, která se žádné nedotýká, založí novou stavbu `boardwalk`.
+Když se lávky dvou staveb dotknou nebo je spojí schody, slijí se do jedné (přednost má
+pojmenovaná, třeba přístav), aby spoj byl bez zábradlí.
 
 V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 (`brushAboveGroundOnly` v katalogu štětců): Tráva, Cesta, Kopec, Prohlubeň, Pláž,

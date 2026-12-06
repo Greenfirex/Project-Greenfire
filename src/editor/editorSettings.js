@@ -50,6 +50,13 @@ export const WALK_LIFT = 0.1;
 export const WALK_EDGE_GRAB = 0.35;
 export const WALK_START_DRAG = 0.3;
 export const WALK_TOUCH = 0.05;
+export const STAIR_WIDTH = 1.6;
+export const STAIR_SLOPE = 0.4;
+export const STAIR_STEEP = 0.8;
+export const STAIR_REACH = 10;
+export const STAIR_MIN_DROP = 0.3;
+export const BOLLARD_REACH = 3;
+export const BOLLARD_PICK = 0.6;
 
 export const NO_BRUSH_HINT = 'Vyber štětec v paletě — teprve pak jde do mapy kreslit';
 

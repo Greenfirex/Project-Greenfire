@@ -5,6 +5,7 @@
 import { createBuffer, pushBox, pushCylinder } from './buildingGeometry.js';
 import { createRng } from './rng.js';
 import { PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE_TILE } from '../data/catalogs/assetPaths.js';
+import { ROPE_BRIDGE_WOOD } from '../data/catalogs/buildings.js';
 
 export const ROPE_BRIDGE = {
   sagShare: 0.06,
@@ -26,10 +27,10 @@ export const ROPE_BRIDGE = {
   postSink: 0.5,
   ropeRadius: 0.018,
   hangerRadius: 0.01,
-  woodTint: [0.86, 0.6, 0.38],
+  woodTint: ROPE_BRIDGE_WOOD.tint,
   postTint: [0.62, 0.43, 0.29],
   ropeTint: [0.7, 0.56, 0.38],
-  shadeSpread: 0.4,
+  shadeSpread: ROPE_BRIDGE_WOOD.shadeSpread,
   missing: 0.14,
   broken: 0.22,
   brokenKeep: [0.35, 0.65],

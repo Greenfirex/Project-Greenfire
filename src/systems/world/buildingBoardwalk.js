@@ -15,6 +15,7 @@ import { ROPE_TEXTURE } from '../../data/catalogs/assetPaths.js';
 const EDGE_STEP = 0.25;
 const EDGE_PROBE = 0.2;
 const JOIN_HEIGHT = 0.8;
+const WALL_JOIN = 1.6;
 const SKIRT_DROP = 0.75;
 const SKIRT_DEPTH = 2.2;
 const SKIRT_GAP = 0.1;
@@ -90,17 +91,19 @@ export default {
       { alongX: false, at: deck.x0, out: -1, from: deck.z0, to: deck.z1 },
       { alongX: false, at: deck.x1, out: 1, from: deck.z0, to: deck.z1 },
     ];
-    const joined = (x, z) => plan.walk.some((rect) => rect !== deck && Math.abs(rect.y - deck.y) < JOIN_HEIGHT
+    const beside = (x, z) => plan.walk.filter((rect) => rect.y < deck.y + WALL_JOIN
       && x >= rect.x0 - 0.02 && x <= rect.x1 + 0.02 && z >= rect.z0 - 0.02 && z <= rect.z1 + 0.02);
     for (const edge of edges) {
       const kinds = [];
       for (let a = edge.from + EDGE_STEP / 2; a < edge.to; a += EDGE_STEP) {
         const [x, z] = edge.alongX ? [a, edge.at + edge.out * EDGE_PROBE] : [edge.at + edge.out * EDGE_PROBE, a];
-        if (joined(x, z)) {
+        const next = beside(x, z);
+        if (next.some((rect) => rect.y > deck.y - JOIN_HEIGHT)) {
           kinds.push({ a, kind: null, drop: 0 });
           continue;
         }
-        const drop = deck.y - plan.groundAt(x, z);
+        const below = next.reduce((best, rect) => Math.max(best, rect.y), -Infinity);
+        const drop = deck.y - Math.max(plan.groundAt(x, z), below);
         kinds.push({ a, kind: drop > walk.railDrop && deck.rails ? 'rail' : drop > SKIRT_DROP ? 'skirt' : null, drop });
       }
       if (kinds.some((sample) => sample.kind === 'rail')) {

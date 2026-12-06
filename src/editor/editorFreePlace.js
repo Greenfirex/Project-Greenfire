@@ -1,6 +1,6 @@
 // Část editoru: volné pokládání dekorací — kus přesně na bod pod myší, i na podlahu stavby nebo desku nábytku (`raise`).
-// Kliky se sbírají do návrhu (položit / smazat / přenést nejbližší věc) a teprve Aplikovat je zapíše do mapy najednou.
-// Patří k EditorMode (sdílí jeho this).
+// Kliky se sbírají do návrhu (položit / smazat / přenést nejbližší věc) a teprve Aplikovat je zapíše do mapy najednou;
+// nově položená palma pak pohodí kokosy a listy a hnízdo dostane vejce jako u štětce. Patří k EditorMode (sdílí jeho this).
 import { BRUSHES, PAINT_DECORATIONS } from '../data/catalogs/brushes.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { cellToWorld, worldToCellCoords } from '../utils/gridMath.js';
@@ -99,7 +99,7 @@ export default {
     if (!entry) return null;
     const carry = this.freeCarry;
     const movedFrom = carry ? (carry.fromDraft ? carry.fromDraft.movedFrom || null : carry.item) : null;
-    this.freeDraft.push({ entry, remove: false, movedFrom });
+    this.freeDraft.push({ entry, remove: false, movedFrom, brushKey: carry ? null : this.brushKey });
     if (carry) this.freeCarry = null;
     else this.freeRoll = null;
     this.freeDraftChanged();
@@ -182,10 +182,23 @@ export default {
     const removed = new Set(draft.filter((item) => item.remove).map((item) => item.entry));
     const added = draft.filter((item) => !item.remove).map((item) => item.entry);
     this.layout.decorations = [...(this.layout.decorations || []).filter((entry) => !removed.has(entry)), ...added];
+    for (const item of draft) {
+      if (!item.remove && item.brushKey) this.dropFreeExtras(item.entry, item.brushKey);
+    }
     this.freeDraft = [];
     this.freeDraftChanged();
     this.repaint([PAINT_DECORATIONS]);
     return { added: added.length, removed: removed.size };
+  },
+
+  dropFreeExtras(entry, brushKey) {
+    const def = getDecoration(entry.key);
+    if (!def) return;
+    const level = levelOfEntry(entry);
+    if (def.nest) this.dropNestEggs(entry, def.nest, level);
+    if (!def.tree || entry.deck || entry.raise) return;
+    if (this.brushOptionValue(brushKey, 'coconuts')) this.dropCoconuts(entry, def, level);
+    if (this.brushOptionValue(brushKey, 'leaves')) this.dropPalmLeaves(entry, def, level);
   },
 
   freeMoves() {

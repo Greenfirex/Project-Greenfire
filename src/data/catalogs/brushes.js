@@ -629,7 +629,7 @@ export const BRUSHES = {
   },
   boardwalk: {
     label: 'Dřevěné lávky',
-    note: 'Prkenné plošiny na kůlech. Tažením natáhneš novou (rohy skáčou po půl metru, tah začatý na lávce naváže v její výšce), klik lávku vybere, tah za okraj ji roztáhne, tah zevnitř posune. Q/E výška, T zábradlí, Delete smaže. Zábradlí, kůly a trámy se dopočítají samy.',
+    note: 'Prkenné plošiny na kůlech, schody a uvazovací kůly. Nástroj Lávky: tažením natáhneš novou (rohy skáčou po půl metru, tah začatý na lávce naváže v její výšce), klik lávku vybere, tah za okraj ji roztáhne, tah zevnitř posune; Q/E výška, T zábradlí, Delete smaže. Nástroj Schody: klik na okraj lávky postaví schody k lávce naproti, jinak na zem. Nástroj Kůly: klik postaví kůl. Zábradlí, kůly pod lávkou a trámy se dopočítají samy.',
     walkTool: true,
   },
   plan_mark: {

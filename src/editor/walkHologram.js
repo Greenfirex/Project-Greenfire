@@ -1,4 +1,4 @@
-// Průsvitný náhled dřevěných lávek v editoru — obrysy všech plošin, vybraná plošina a rozkreslený obdélník.
+// Průsvitný náhled dřevěných lávek v editoru — obrysy plošin, šikmé obdélníky schodů, čtverečky kůlů a rozkreslený návrh.
 // Svítí i přes terén a stavby, aby byl vidět i okraj schovaný pod prkny.
 import '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -12,6 +12,7 @@ const LIFT = 0.04;
 const GLOW = 0.25;
 const KINDS = {
   deck: { rgb: [1, 0.85, 0.45], fill: 0 },
+  part: { rgb: [1, 0.6, 0.25], fill: 0.2 },
   picked: { rgb: [0.2, 0.95, 1], fill: 0.35 },
   draft: { rgb: [0.35, 1, 0.55], fill: 0.4 },
   erase: { rgb: [1, 0.3, 0.25], fill: 0.4 },
@@ -43,17 +44,19 @@ export default class WalkHologram {
     const lineColors = [];
     for (const rect of rects || []) {
       const kind = KINDS[rect.kind] || KINDS.deck;
-      const y = rect.y + LIFT;
+      const ys = (rect.ys || [rect.y, rect.y, rect.y, rect.y]).map((y) => y + LIFT);
       const corners = [[rect.x0, rect.z0], [rect.x1, rect.z0], [rect.x1, rect.z1], [rect.x0, rect.z1]];
       const edge = new Color4(kind.rgb[0], kind.rgb[1], kind.rgb[2], 1);
       corners.forEach(([x, z], i) => {
-        const [nx, nz] = corners[(i + 1) % 4];
-        lines.push([new Vector3(x, y, z), new Vector3(nx, y, nz)]);
+        const next = (i + 1) % 4;
+        const [nx, nz] = corners[next];
+        lines.push([new Vector3(x, ys[i], z), new Vector3(nx, ys[next], nz)]);
         lineColors.push([edge, edge]);
       });
       if (!kind.fill) continue;
       const start = positions.length / 3;
-      for (const [x, z] of corners) {
+      for (const [i, [x, z]] of corners.entries()) {
+        const y = ys[i];
         positions.push(x, y, z);
         colors.push(kind.rgb[0], kind.rgb[1], kind.rgb[2], kind.fill);
       }

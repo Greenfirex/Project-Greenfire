@@ -978,8 +978,14 @@
 }
 
 .walk-panel__edit.is-hidden,
+.walk-panel__deck-tool.is-hidden,
+.walk-panel__new.is-hidden,
 .walk-panel.is-erasing .walk-panel__edit {
   display: none;
+}
+
+.walk-panel__tools {
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 .walk-panel__height {

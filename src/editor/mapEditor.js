@@ -52,6 +52,8 @@ export default class MapEditor {
     this.walkDrag = null;
     this.walkPick = null;
     this.walkHover = null;
+    this.walkTool = 'decks';
+    this.walkPartDraft = null;
     this.walkNewRails = true;
     this.mapDirty = false;
     this.savedFingerprint = null;
@@ -191,6 +193,7 @@ export default class MapEditor {
     this.lootPanel.onReset = () => this.changeLoot(null);
     this.lootPanel.onUndo = () => this.undo();
     this.lootPanel.onClose = () => this.closeLootPanel();
+    this.walkPanel.onTool = (tool) => this.setWalkTool(tool);
     this.walkPanel.onHeight = (steps) => this.raiseWalk(steps * WALK_HEIGHT_STEP);
     this.walkPanel.onRails = () => this.toggleWalkRails();
     this.walkPanel.onMatch = () => this.matchWalkHeight();
@@ -321,6 +324,7 @@ export default class MapEditor {
     this.walkDrag = null;
     this.walkPick = null;
     this.walkHover = null;
+    this.walkPartDraft = null;
     const grid = this.s.gridSystem;
     grid.clearBrush();
     grid.clearHoverCell();
@@ -524,7 +528,7 @@ export default class MapEditor {
     this.hud.setErasing(this.mode.erasing);
     this.hud.refresh();
     this.brushPanel.setDraftMode(this.mode.draftMode);
-    const eraseNote = this.mode.isWalkBrush ? 'Mazat: klikni na lávku a zmizí' : 'Mazat: zvýrazněná pole jdou smazat — přejeď je myší';
+    const eraseNote = this.mode.isWalkBrush ? this.walkEraseNote() :'Mazat: zvýrazněná pole jdou smazat — přejeď je myší';
     this.hud.setReadout(on ? eraseNote : 'Mazání vypnuto');
     this.refreshUndoButton();
     this.refreshZoneOverlay();

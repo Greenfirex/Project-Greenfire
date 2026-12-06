@@ -461,13 +461,16 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   plošiny, schody a pacholata jsou v **mapě** u záznamu stavby (`decks`, `stairs`, `bollards`), katalog drží jen vzhled,
   aby je šlo kreslit štětcem v editoru (`editorWalks.js`, `mapWalks.js`). Souřadnice jsou metry od středu buňky `cx/cz`,
   výška `y` je absolutní (kořen stavby leží v nule a neotáčí se). Zábradlí jen nad hloubkou `railDrop` a dotažené
-  k místu dosednutí, pod okraj neviditelná zarážka. Spoj bez zábradlí je jen mezi plošinami **téže** stavby: lávka
-  nakreslená jinde založí novou stavbu `boardwalk`, a když se pak dotkne jiné, na styku zůstane zábradlí.
+  k místu dosednutí, pod okraj neviditelná zarážka. Hloubka se měří k zemi, nebo k nižší podlaze vedle okraje;
+  podlaha vedle o méně než `JOIN_HEIGHT` níž nebo až o `WALL_JOIN` výš je spoj (bez zábradlí), aby schody sedící
+  na nižší lávce neprořízlo zábradlí. Spoj vidí jen plošiny **téže** stavby, proto editor lávky dvou staveb, které
+  se dotknou nebo je spojí schody, slije do jedné (`mergeWalks`, posune souřadnice na nový kořen).
   Lanový most (`ropes` v mapě, jen v souboru mapy, štětec ho nezná) bere tvar z `ropeBridgeShape.js` jako most v terénu;
   výšky konců zjistí z podlahy za koncem, i z jiné stavby (lávky se proto staví až po ostatních). Chodí se po řadě úzkých
   obdélníků podle průvěsu; zarážky jsou na lanech zábradlí, spodkem nad hlavou postavy na lávce pod mostem. Konec na
   podlaze nemá kůl ani prkna přes podlahu: zábradlí plošiny má v šířce mostu mezeru (`openings`) a lana se uvážou na
-  její krajní sloupky. Prkna přístavu jsou světlejší než u srubu, kulatiny stejné.
+  její krajní sloupky. Prkna podlah, lávek a schodů přístavu mají barvu dřeva lanového mostu (`ROPE_BRIDGE_WOOD`
+  v katalogu staveb, bere si ji i tvar mostu); střechy z prken mají vlastní šedší barvu, kulatiny jako srub.
   Obsazené buňky (`buildingCells`) jsou jen buňky pod plošinami, jinak by stavba vypnula skalní obklad útesů.
 - **Střecha bez patra:** stavba bez `upper` dostane střechu nad přízemím (`wallRoom` z obrysu stěn). Model střechy
   ze srubu se natahuje na místnost i s přesahem `over`; `slope` mění sklon (výška modelu se dopočítá), srub vychází 1 : 1.
