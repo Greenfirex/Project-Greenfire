@@ -16,10 +16,7 @@ ${lampLightLoop('diffuseBase', 'vPositionW', 'normalW', '0.0', 'computeDistanceL
 #endif
 `;
 
-export const LAMP_STATE = {
-  pos: new Array(LAMP_LIGHTS * 4).fill(0),
-  color: new Array(LAMP_LIGHTS * 4).fill(0),
-};
+export const LAMP_STATE = Object.fromEntries(LAMP_UNIFORM_NAMES.map((name) => [name, new Array(LAMP_LIGHTS * 4).fill(0)]));
 
 class LampLightPlugin extends MaterialPluginBase {
 
@@ -41,8 +38,7 @@ class LampLightPlugin extends MaterialPluginBase {
   hardBindForSubMesh(ubo, scene, engine, subMesh) {
     const effect = subMesh.effect;
     if (!effect) return;
-    effect.setArray4(LAMP_UNIFORM_NAMES[0], LAMP_STATE.pos);
-    effect.setArray4(LAMP_UNIFORM_NAMES[1], LAMP_STATE.color);
+    for (const name of LAMP_UNIFORM_NAMES) effect.setArray4(name, LAMP_STATE[name]);
   }
 
   getCustomCode(shaderType) {

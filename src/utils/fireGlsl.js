@@ -1,23 +1,27 @@
 // Světla ohně pro vlastní programy (tráva, voda, vodopády) — stejný výpočet, jaký Babylon dělá v běžných materiálech:
 // slábnutí k okraji dosahu a stín z krychlové mapy u luceren a táborů, takže zdi světlo zastaví.
-// K tomu levná světla luceren bez stínu (`lampLightLoop`), která dostanou i běžné materiály, aby svítily všechny lucerny venku.
+// K tomu levná světla luceren bez stínu (`lampLightLoop`) i pro běžné materiály; lucerna ve stavbě svítí jen do své místnosti.
 export const FIRE_SHADOWED_LIGHTS = 3;
 export const FIRE_LIGHT_SLOTS = FIRE_SHADOWED_LIGHTS + 1;
 export const FIRE_SHADOW_NEAR = 0.05;
 export const LAMP_LIGHTS = 16;
-export const LAMP_UNIFORM_NAMES = ['lampLightPos', 'lampLightColor'];
+export const LAMP_UNIFORM_NAMES = ['lampLightPos', 'lampLightColor', 'lampLightRoom', 'lampLightSpan'];
 export const FIRE_UNIFORM_NAMES = ['fireLightPos', 'fireLightColor', 'fireShadowInfo', ...LAMP_UNIFORM_NAMES];
 export const FIRE_SAMPLERS = Array.from({ length: FIRE_SHADOWED_LIGHTS }, (_, index) => `fireShadow${index}`);
 
-export const LAMP_UNIFORMS = `
-uniform vec4 lampLightPos[${LAMP_LIGHTS}];
-uniform vec4 lampLightColor[${LAMP_LIGHTS}];
-`;
+export const LAMP_UNIFORMS = LAMP_UNIFORM_NAMES.map((name) => `uniform vec4 ${name}[${LAMP_LIGHTS}];`).join('\n');
 
 export function lampLightLoop(total, point, normal, anySide, falloff = 'max(0.0, 1.0 - lampDist / lampPos.w)', scale = '1.0') {
   return `for (int lampIndex = 0; lampIndex < ${LAMP_LIGHTS}; lampIndex++) {
     vec4 lampPos = lampLightPos[lampIndex];
     if (lampPos.w <= 0.0) break;
+    vec4 lampRoom = lampLightRoom[lampIndex];
+    if (lampRoom.z > 0.0) {
+      vec4 lampSpan = lampLightSpan[lampIndex];
+      vec2 lampOff = ${point}.xz - lampRoom.xy;
+      if (abs(dot(lampOff, lampSpan.xy)) > lampRoom.z || abs(dot(lampOff, vec2(-lampSpan.y, lampSpan.x))) > lampRoom.w
+        || ${point}.y < lampSpan.z || ${point}.y > lampSpan.w) continue;
+    }
     vec3 lampRay = lampPos.xyz - ${point};
     float lampDist = length(lampRay);
     float lampFacing = mix(max(dot(${normal}, lampRay / max(lampDist, 0.0001)), 0.0), 1.0, ${anySide});

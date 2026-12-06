@@ -218,6 +218,7 @@ export default class CreatureSystem {
     this.pathCells = new Map();
     this.playerAt = null;
     this.dayTimeAt = null;
+    this.onLightSource = null;
     this.defenseAt = null;
     this.onFootPlant = null;
     this.onDig = null;
@@ -304,7 +305,7 @@ export default class CreatureSystem {
 
   clearAll() {
     for (const corpse of [...this.corpses]) this.disposeCorpse(corpse);
-    for (const shot of this.shots) shot.projectile.dispose();
+    for (const shot of this.shots) this.dropShot(shot);
     this.shots = [];
     this.noises = [];
     for (const slot of this.slots.values()) {
@@ -1933,9 +1934,11 @@ export default class CreatureSystem {
     const flat = Math.max(0.001, Math.hypot(player.x - from.x, player.z - from.z));
     const flight = flat / ranged.speed;
     const heading = Math.atan2(player.x - from.x, player.z - from.z) + (Math.random() - 0.5) * 2 * ranged.spread;
+    const projectile = (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z, creature.level || 0);
+    if (projectile.source && this.onLightSource) this.onLightSource(projectile.source, true);
     this.shots.push({
       creature,
-      projectile: (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z),
+      projectile,
       x: from.x,
       y: from.y,
       z: from.z,
@@ -1948,6 +1951,11 @@ export default class CreatureSystem {
       fresh: true,
       level: creature.level || 0,
     });
+  }
+
+  dropShot(shot) {
+    if (shot.projectile.source && this.onLightSource) this.onLightSource(shot.projectile.source, false);
+    shot.projectile.dispose();
   }
 
   moveShots(dt, player) {
@@ -1963,12 +1971,12 @@ export default class CreatureSystem {
       if (shot.stuck > 0) {
         shot.stuck -= dt;
         if (shot.stuck > 0) kept.push(shot);
-        else shot.projectile.dispose();
+        else this.dropShot(shot);
         continue;
       }
       const result = this.flyShot(shot, dt, player);
       if (result === 'hit' || (result === 'flying' && shot.left <= 0)) {
-        shot.projectile.dispose();
+        this.dropShot(shot);
         continue;
       }
       if (result === 'stuck') {

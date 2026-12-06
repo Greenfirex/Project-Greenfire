@@ -212,6 +212,7 @@ export default class GameScene {
     this.stationSystem = new StationSystem(scene);
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
+    this.stationSystem.roomBoxOf = (room) => this.buildingSystem.roomBox(room);
     this.lootSystem = new LootSystem(scene);
     this.equipmentSystem = new EquipmentSystem();
     this.lootPickup = null;
@@ -263,6 +264,7 @@ export default class GameScene {
     this.campfireSystem.onLightSource = fireSource;
     this.stationSystem.onLightSource = fireSource;
     this.playerSystem.onLightSource = fireSource;
+    this.creatureSystem.onLightSource = fireSource;
     this.fireLights.castersNear = (source) => this.fireCastersNear(source);
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
@@ -553,8 +555,7 @@ export default class GameScene {
       this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.lootSystem.update(dt, root, this.playerSystem.level);
       this.buildingSystem.updateInteractive(dt);
-      this.stationSystem.update(dt, this.buildingSystem.doorsMoving());
-      this.waterSystem.update(dt);
+      this.stationSystem.update(dt, this.buildingSystem.doorsMoving());      this.waterSystem.update(dt);
       this.updateWaveSpray();
       this.fishSystem.update(dt);
       this.crabSystem.update(dt);

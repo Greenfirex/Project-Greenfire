@@ -62,7 +62,7 @@ export default class FireHaloSystem {
     const level = focus ? focus.level || 0 : null;
     for (const [source, sprite] of this.halos) {
       const strength = Math.min(1, source.intensity / source.halo.full) * source.halo.strength;
-      sprite.isVisible = source.far && source.level === level && strength > 0.01;
+      sprite.isVisible = source.far && !source.room && source.level === level && strength > 0.01;
       if (!sprite.isVisible) continue;
       sprite.position.set(source.x + this.toCamera.x, source.y + this.toCamera.y, source.z + this.toCamera.z);
       const [r, g, b] = source.halo.color;

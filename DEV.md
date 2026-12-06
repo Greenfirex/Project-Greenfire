@@ -227,10 +227,15 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
   svítí i levným světlem bez stínu: až 16 nejbližších (`LAMP_LIGHTS`), běžným materiálům je přidá
   `materials/lampLightPlugin.js` (hned za smyčku světel Babylonu, výpočet jako jeho bodové světlo),
   vlastním programům `fireLightAt`. Lucerna se světlem se stínem má levné světlo slabší o jeho podíl,
-  takže předání není vidět. Vnitřní lucerny `far` nemají (prosvítily by zdí).
+  takže předání není vidět. Zdroj s `farOnly`
+  (ohnivá střela šamana) dostane jen levné světlo, aby nebral světlo pochodni v ruce.
 - Záře kolem plamene (`atmosphere/fireHaloSystem.js`, `halo` u stylu ve `furniture.js`) jsou sprity
   posunuté o kus ke kameře: kamera je kolmá, takže se na obrazovce nepohnou a sud pod nimi je neuřízne.
   Síla = světlo zdroje / jeho noční síla, proto ve dne skoro zmizí. Jen u zdrojů `far`.
+- Lucerna ve stavbě má levné světlo oříznuté na kvádr své místnosti (`buildingSystem.roomBox`,
+  `lampLightRoom`/`lampLightSpan`): vnitřní strana zdí je uvnitř, vnější venku, takže zdí neprosvítí
+  a okny je i z dálky vidět nasvícená místnost. Kvádr je obdélník kolem obrysu, u stavby do L by
+  světlo sáhlo i do vnějšího rohu. Plošky v oknech se zkoušely a vypadaly hůř.
 
 ## Voda
 

@@ -1,5 +1,6 @@
 // Ohnivý šíp goblinského šamana v letu — žhnoucí jádro s měkkou září a plameny, které za ním zůstávají jako stopa,
 // aby byl dobře vidět a dalo se mu uhnout. Po dopadu jádro zhasne a plameny dohoří.
+// V letu nasvěcuje okolí levným světlem bez stínu (`source`, přidělí ho systém světel ohně).
 import '@babylonjs/core/Particles/webgl2ParticleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
@@ -36,6 +37,11 @@ const HALO = {
   colors: [[1, 0.75, 0.35], [1, 0.5, 0.12], [0.6, 0.15, 0.02]],
 };
 
+const LIGHT_COLOR = new Color3(1, 0.55, 0.2);
+const LIGHT_RANGE = 6;
+const LIGHT_FLYING = 1.6;
+const LIGHT_STUCK = 0.6;
+
 const sharedByScene = new WeakMap();
 
 function sharedFor(scene) {
@@ -50,7 +56,7 @@ function sharedFor(scene) {
   return made;
 }
 
-export function createFireBolt(scene, x, y, z) {
+export function createFireBolt(scene, x, y, z, level = 0) {
   const shared = sharedFor(scene);
   const root = new TransformNode('fireBolt', scene);
   root.position.set(x, y, z);
@@ -64,9 +70,16 @@ export function createFireBolt(scene, x, y, z) {
   const halo = fireLayer(scene, 'fireBoltHalo', root, shared.texture, HALO, Vector3.Zero());
   halo.start();
   const look = new Vector3();
+  const source = {
+    x, y, z, intensity: LIGHT_FLYING, color: LIGHT_COLOR, range: LIGHT_RANGE, shadow: 'none', level, far: true, farOnly: true,
+  };
   return {
+    source,
     place(px, py, pz, dirX, dirY, dirZ) {
       root.position.set(px, py, pz);
+      source.x = px;
+      source.y = py;
+      source.z = pz;
       look.set(px + dirX, py + dirY, pz + dirZ);
       root.lookAt(look);
     },
@@ -74,6 +87,7 @@ export function createFireBolt(scene, x, y, z) {
       flames.stop();
       halo.stop();
       core.setEnabled(false);
+      source.intensity = LIGHT_STUCK;
     },
     dispose() {
       flames.dispose(false);

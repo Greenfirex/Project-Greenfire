@@ -46,6 +46,8 @@ const LAYERS = ['lower', 'upper', 'roof'];
 const LAYER_FADE_SECONDS = 0.4;
 const LOWER_FEET_BELOW_UPPER = 1;
 const ROOM_FEET_BELOW_UPPER = 0.5;
+const ROOM_BOX_BELOW = 0.3;
+const ROOM_BOX_ABOVE = 0.2;
 const ENTRY_SLACK = 0.5;
 
 export default class BuildingSystem {
@@ -257,6 +259,25 @@ export default class BuildingSystem {
     for (const deck of this.decks) {
       const storey = this.storeyInside(deck, position);
       if (storey) return `${deck.name}:${storey}`;
+    }
+    return null;
+  }
+
+  roomBox(room) {
+    for (const deck of this.decks) {
+      const storey = room === `${deck.name}:lower` ? 'lower' : room === `${deck.name}:upper` ? 'upper' : null;
+      if (!storey) continue;
+      const upper = storey === 'upper' && !deck.loft ? deck.room : null;
+      const rect = upper || deck.wallRoom;
+      if (!rect) return null;
+      const base = upper ? upper.base : 0;
+      const height = upper ? upper.height : (Number.isFinite(deck.upperTop) && !deck.loft ? deck.upperTop : deck.lowerTop);
+      const center = Vector3.TransformCoordinates(new Vector3((rect.x0 + rect.x1) / 2, 0, (rect.z0 + rect.z1) / 2), deck.world);
+      const axis = Vector3.TransformNormal(new Vector3(1, 0, 0), deck.world).normalize();
+      return {
+        x: center.x, z: center.z, halfX: (rect.x1 - rect.x0) / 2, halfZ: (rect.z1 - rect.z0) / 2, axisX: axis.x, axisZ: axis.z,
+        bottom: deck.top + base - ROOM_BOX_BELOW, top: deck.top + base + height + ROOM_BOX_ABOVE,
+      };
     }
     return null;
   }
@@ -623,6 +644,8 @@ export default class BuildingSystem {
       exit: plan.exit || null,
       beds: plan.beds || [],
       upperTop: plan.upperTop,
+      lowerTop: plan.lowerTop,
+      wallRoom: plan.wallRoom || null,
       room: plan.upperRoom || plan.loftRoom || null,
       loft: Boolean(plan.loftRoom),
       lowRoof: Boolean(def.hut),

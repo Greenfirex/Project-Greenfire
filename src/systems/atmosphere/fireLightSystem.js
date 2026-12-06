@@ -1,6 +1,6 @@
 // Světla ohně — pochodeň, táboráky i lucerny jsou jen zdroje (poloha, barva, síla, dosah); skutečná světla jsou čtyři
 // a hra je přiděluje nejbližším hořícím zdrojům kolem postavy. Tři vrhají stín (táboráky, lucerny), čtvrté ne (pochodeň).
-// Přechod je plynulý. Lucerny venku (`far`) bez světla se stínem svítí levným světlem bez stínu, takže svítí všechny.
+// Přechod je plynulý. Lucerny (`far`) bez světla se stínem svítí levným světlem bez stínu, ty ve stavbě jen do místnosti.
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
@@ -73,8 +73,7 @@ export default class FireLightSystem {
       material.setArray4(FIRE_UNIFORM_NAMES[0], this.lightPos);
       material.setArray4(FIRE_UNIFORM_NAMES[1], this.lightColor);
       material.setVector4(FIRE_UNIFORM_NAMES[2], this.shadowInfo);
-      material.setArray4(LAMP_UNIFORM_NAMES[0], LAMP_STATE.pos);
-      material.setArray4(LAMP_UNIFORM_NAMES[1], LAMP_STATE.color);
+      for (const name of LAMP_UNIFORM_NAMES) material.setArray4(name, LAMP_STATE[name]);
       maps.forEach((shadowMap, index) => material.setTexture(FIRE_SAMPLERS[index], shadowMap));
     }
   }
@@ -144,9 +143,8 @@ export default class FireLightSystem {
   }
 
   packLamps(focus) {
-    const { pos, color } = LAMP_STATE;
-    pos.fill(0);
-    color.fill(0);
+    const { lampLightPos: pos, lampLightColor: color, lampLightRoom: room, lampLightSpan: span } = LAMP_STATE;
+    for (const values of [pos, color, room, span]) values.fill(0);
     if (!focus) return;
     const level = focus.level || 0;
     const lamps = [...this.sources]
@@ -168,6 +166,17 @@ export default class FireLightSystem {
       color[at] = source.color.r * source.intensity * share;
       color[at + 1] = source.color.g * source.intensity * share;
       color[at + 2] = source.color.b * source.intensity * share;
+      const box = source.room;
+      if (box) {
+        room[at] = box.x;
+        room[at + 1] = box.z;
+        room[at + 2] = box.halfX;
+        room[at + 3] = box.halfZ;
+        span[at] = box.axisX;
+        span[at + 1] = box.axisZ;
+        span[at + 2] = box.bottom;
+        span[at + 3] = box.top;
+      }
       index += 1;
     }
   }
@@ -176,7 +185,7 @@ export default class FireLightSystem {
     if (!focus) return { shadowed: [], plain: null };
     const level = focus.level || 0;
     const near = [...this.sources]
-      .filter((source) => source.intensity > 0.001 && (source.level === null || source.level === undefined || source.level === level))
+      .filter((source) => !source.farOnly && source.intensity > 0.001 && (source.level === null || source.level === undefined || source.level === level))
       .map((source) => ({ source, gap: Math.hypot(source.x - focus.x, source.y - focus.y, source.z - focus.z) }))
       .filter((item) => item.gap <= item.source.range + REACH_MARGIN)
       .sort((a, b) => a.gap - b.gap)

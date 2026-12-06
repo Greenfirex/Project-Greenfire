@@ -1,6 +1,6 @@
 // Pracovní místa z dekorací — ponk (otevře výrobu), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
 // zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
-// V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Jen venkovní svítí i z dálky.
+// V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Lucerna ve stavbě svítí jen do místnosti.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -34,6 +34,7 @@ export default class StationSystem {
     this.onLightSource = null;
     this.roomOf = null;
     this.lamplighterAt = null;
+    this.roomBoxOf = null;
   }
 
   add(anchor, node, def, entry) {
@@ -77,7 +78,7 @@ export default class StationSystem {
     lamp.flicker = createFlicker(1 - style.light.flicker, 1, FLICKER_SECONDS);
     lamp.source = {
       x: 0, y: 0, z: 0, intensity: 0, color: Color3.FromArray(style.light.color), range: style.light.range,
-      shadow: style.light.shadow || 'need', level: station.level, refresh: 0, dirty: true, own: station.meshes, far: false,
+      shadow: style.light.shadow || 'need', level: station.level, refresh: 0, dirty: true, own: station.meshes, far: false, room: null,
       halo: style.halo ? { ...style.halo, full: style.light.night } : null,
     };
     station.lamp = lamp;
@@ -216,7 +217,9 @@ export default class StationSystem {
 
   planLamp(station) {
     const lamp = station.lamp;
-    lamp.source.far = station.level >= 0 && !(this.roomOf && this.roomOf(station));
+    const room = this.roomOf ? this.roomOf(station) : null;
+    lamp.source.room = room && this.roomBoxOf ? this.roomBoxOf(room) : null;
+    lamp.source.far = station.level >= 0 && (!room || Boolean(lamp.source.room));
     const plan = this.lamplighterAt ? this.lamplighterAt(station) : null;
     lamp.lighter = plan ? between(plan.dayness, hash01(station.x, station.z)) : null;
     if (!lamp.lighter) return;
@@ -242,8 +245,7 @@ export default class StationSystem {
     lamp.glow = target > lamp.glow ? Math.min(target, lamp.glow + step) : Math.max(target, lamp.glow - step);
     const flicker = stepFlicker(lamp.flicker, dt);
     const night = station.level < 0 ? 1 : 1 - this.dayness;
-    lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker;
-    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
+    lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker;    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
     if (lamp.flame) lamp.flameGlow.scaleToRef(lamp.glow * flicker, lamp.flame.emissiveColor);
     if (lamp.glass) {
       lamp.glassGlow.scaleToRef(lamp.glow * (0.4 + 0.6 * night) * flicker, lamp.glass.emissiveColor);
