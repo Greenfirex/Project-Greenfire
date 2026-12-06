@@ -28,7 +28,7 @@ const SPRAY_ATLAS_UV = [
   [0.004, 0.756, 0.996, 0.994],
 ];
 
-export const TREE_RECIPES = {
+const TREE_RECIPES = {
   araucaria_a: {
     file: 'araucaria_a.glb',
     height: 8,

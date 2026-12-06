@@ -3,7 +3,7 @@
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { normalizeRange } from './combatRoll.js';
 
-export const SECONDARY_DAMAGE_SCALE = 1.5;
+const SECONDARY_DAMAGE_SCALE = 1.5;
 
 function amount(value, fallback) {
   return Number.isFinite(value) && value >= 0 ? value : fallback;

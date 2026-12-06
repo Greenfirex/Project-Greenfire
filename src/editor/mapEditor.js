@@ -604,6 +604,8 @@ export default class MapEditor {
 
   undo() {
     this.dropRiverStroke();
+    this.cancelBuildingMove();
+    this.mode.clearFreeDraft();
     const undone = this.mode.undo();
     this.refreshRiverArrows();
     if (!undone) {

@@ -106,7 +106,7 @@ const RUIN_GROWTH = {
   fallen: { chance: 0.35, species: ['fern', 'cushion'], size: [0.7, 1.2] },
 };
 
-export const MAP_SITES = {
+const MAP_SITES = {
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
 };
 

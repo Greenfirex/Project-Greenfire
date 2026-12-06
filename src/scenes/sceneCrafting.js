@@ -1,6 +1,5 @@
-// Část herní scény: výroba a vaření — co jde vyrobit z obsahu batohu a samotné vyrobení předmětu.
-// Výroba chvíli trvá (doba je u receptu); suroviny se odeberou až na konci. Najednou se vyrábí jedna věc.
-// Recepty s místem (třeba hořící oheň) mají vlastní okno; když hráč od místa odejde, okno se zavře a vaření se přeruší.
+// Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (jedna věc najednou, suroviny se odeberou na konci).
+// Recepty s místem (hořící oheň) mají vlastní okno; když hráč od místa odejde, okno se zavře a vaření se přeruší.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS } from '../data/catalogs/items.js';
 
@@ -94,6 +93,7 @@ export default {
     this.log.add(`${station ? station.done : 'Vyrobeno'}: ${ITEM_TYPES[key].displayName}`, 'action');
     this.audioSystem.play(station && station.sound ? station.sound : 'craft');
     this.discoverRecipes([key]);
+    this.questEvent('craft', key);
     this.refreshInventory();
   },
 

@@ -2,8 +2,8 @@
 // podpalubí, sklad dělových koulí pod dělovou palubou (část vysypaná zlomem do moře), lucerna a kormidlo
 // na zadní nástavbě (kajuta pod ní je v buildingHullCabin.js) a trosky na pláži (spadlý stěžeň, zkřížená ráhna s plachtou a lany,
 // děla v písku). Patří k BuildingSystem (sdílí jeho this), tvar trupu je v buildingHull.js.
-import { createBuffer, pushBox, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
-import { between } from './buildingHull.js';
+import { rngIn } from '../../utils/rng.js';
+import { createBuffer, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
 import { fishingNetTexture } from '../../utils/pirateCloth.js';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -40,7 +40,7 @@ export default {
     for (const s of this.hullPortSpots(hull, piece, side)) {
       const { k1, ds } = this.hullOpening(plan, hull, side, s, this.hullPortSpan(hull, s), cfg.size, cfg);
       if (rng() < cfg.lidMissing) continue;
-      const swing = between(rng, cfg.lidSwing);
+      const swing = rngIn(rng, cfg.lidSwing);
       const lid = (q) => {
         const top = this.hullSurface(plan, hull, side, q, k1, -cfg.out);
         const normal = this.hullSurface(plan, hull, side, q, k1, -cfg.out - 1);

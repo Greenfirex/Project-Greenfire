@@ -1,6 +1,6 @@
 // Recepty na korály — složení shluku, rozměry a odstíny, ze kterých se ve hře skládá geometrie.
 // Korál nevzniká v modelovém souboru, takže se dá ladit jedním číslem.
-export const CORAL_RECIPES = {
+const CORAL_RECIPES = {
   coral_clump_1: {
     seed: 8111,
     size: [0.62, 0.5],

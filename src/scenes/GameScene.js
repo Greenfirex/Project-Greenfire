@@ -53,6 +53,7 @@ import FootprintSystem from '../systems/creatures/footprintSystem.js';
 import SandBurstSystem from '../systems/creatures/sandBurstSystem.js';
 import InventorySystem from '../systems/player/inventorySystem.js';
 import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
+import QuestSystem from '../systems/player/questSystem.js';
 import HeldItemSystem from '../systems/player/heldItemSystem.js';
 import PortraitSystem from '../systems/player/portraitSystem.js';
 import WaveSpraySystem from '../systems/water/waveSpraySystem.js';
@@ -85,6 +86,7 @@ import CreaturePanel from '../ui/creaturePanel.js';
 import BestiaryWindow from '../ui/bestiaryWindow.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
+import ReadingWindow from '../ui/readingWindow.js';
 import MapWindow from '../ui/mapWindow.js';
 import CompassBar from '../ui/compassBar.js';
 import ExplorationSystem from '../systems/world/explorationSystem.js';
@@ -118,6 +120,7 @@ import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
 import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
+import sceneQuestsParts from './sceneQuests.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -290,6 +293,14 @@ export default class GameScene {
     this.bestiaryWindow = new BestiaryWindow();
     this.journalButton = new DockButton({ icon: PANEL_ICONS.journal, label: 'Deník', key: 'J', slot: 'journal' });
     this.journalWindow = new JournalWindow();
+    this.quests = new QuestSystem();
+    this.quests.stateOf = (step) => this.questStepState(step);
+    this.questSites = null;
+    this.questSitesLayout = null;
+    this.questGoalCache = null;
+    this.questGoalDirty = true;
+    this.questGoalLayout = null;
+    this.readingWindow = new ReadingWindow();
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
     this.mapWindow = new MapWindow();
     this.compassBar = new CompassBar();
@@ -499,7 +510,7 @@ export default class GameScene {
         this.refreshClock();
         return;
       }
-      this.simSystem.update(dt);
+      if (!this.isLoading) this.simSystem.update(dt);
       if (!this.simSystem.halted) {
         this.dayNightSystem.update(dt * this.simSystem.speed);
       }
@@ -526,7 +537,7 @@ export default class GameScene {
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
       this.campfireSystem.update(dt, root, this.playerSystem.level);
-      this.updateCrafting(dt);
+      this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.lootSystem.update(dt, root, this.playerSystem.level);
       this.buildingSystem.updateInteractive(dt);
       this.stationSystem.update(dt, this.buildingSystem.doorsMoving());
@@ -601,6 +612,7 @@ export default class GameScene {
     this.s.paused = false;
     this.audioSystem.setMusicSet('game');
     this.toasts.release();
+    this.settleQuests();
     if (this.saveHintAfterLoad) {
       const notice = this.saveHintAfterLoad;
       this.saveHintAfterLoad = null;
@@ -941,6 +953,7 @@ export default class GameScene {
         this.playerSystem.useToward(target.ref.x, target.ref.z);
         if (target.ref.use.kind === 'crafting' && !this.craftingWindow.open) this.toggleCraftingWindow();
         if (target.ref.use.kind === 'lamp' && this.stationSystem.toggleLamp(target.ref)) this.audioSystem.play('ignite');
+        if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
       },
     });
@@ -1334,11 +1347,8 @@ export default class GameScene {
   }
 
   autoTune(dt) {
-    if (!this.options.autoTune) {
-      this.autoWindowFrames = 0;
-      return;
-    }
-    if (this.options.fpsCap > 0 && this.options.fpsCap <= AUTOTUNE_LOW_FPS) {
+    if (!this.options.autoTune || (this.options.fpsCap > 0 && this.options.fpsCap <= AUTOTUNE_LOW_FPS)) {
+      this.autoWindowStart = 0;
       this.autoWindowFrames = 0;
       return;
     }
@@ -1602,6 +1612,7 @@ export default class GameScene {
     this.journalButton.mount();
     this.mapButton.mount();
     this.craftButton.mount();
+    this.refreshJournal();
     this.compassBar.mount();
     this.mapWindow.onPinClick = (cx, cz, reach) => this.clickMapPin(cx, cz, reach);
     this.mapWindow.onClose = () => {
@@ -1612,6 +1623,7 @@ export default class GameScene {
       this.journalButton.setActive(false);
       this.audioSystem.play('windowClose');
     };
+    this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
     this.bestiaryWindow.onRevealAll = (on) => this.setBestiaryRevealAll(on);
     this.bestiaryWindow.onClose = () => {
       this.bestiaryButton.setActive(false);
@@ -1671,16 +1683,6 @@ export default class GameScene {
     this.bagButton.setActive(true);
   }
 
-  toggleJournalWindow() {
-    if (this.journalWindow.open) {
-      this.journalWindow.close();
-      return;
-    }
-    this.journalWindow.show();
-    this.audioSystem.play('windowOpen');
-    this.journalButton.setActive(true);
-  }
-
   toggleCraftingWindow() {
     if (this.craftingWindow.open) {
       this.craftingWindow.close();
@@ -1714,6 +1716,10 @@ export default class GameScene {
       this.journalWindow.close();
       closed = true;
     }
+    if (this.readingWindow.open) {
+      this.readingWindow.close();
+      closed = true;
+    }
     if (this.mapWindow.open) {
       this.mapWindow.close();
       closed = true;
@@ -1745,6 +1751,7 @@ export default class GameScene {
       points: this.playerStats.points,
       attributes: this.playerStats.attributes,
       resistances: this.playerStats.resistances,
+      damageScale: this.playerAttackSystem.damageScale,
     });
   }
 
@@ -1791,6 +1798,7 @@ export default class GameScene {
     if (this.heldItemSystem.key && !this.ownsTool(this.heldItemSystem.key)) this.heldItemSystem.set(null);
     if (this.characterPanel.open) this.refreshCharacterPanel();
     this.refreshCrafting();
+    this.settleQuests();
   }
 
   onHeldItemChange() {
@@ -1853,6 +1861,15 @@ export default class GameScene {
     this.registerSavedState(this.creatureSystem, 'creatures', 16);
     this.registerSavedState(this.bestiary, 'bestiary', 17);
     this.registerSavedState(this.exploration, 'exploration', 18);
+    this.saveSystem.register('quests', {
+      serialize: () => this.quests.serialize(),
+      apply: (data) => {
+        this.quests.apply(data);
+        this.refreshJournal();
+      },
+      defaults: () => this.quests.defaultState(),
+      order: 19,
+    });
     this.registerSavedState(this.dayNightSystem, 'dayNight', 20);
     this.registerSavedState(this.simSystem, 'sim', 25);
     this.saveSystem.register('inventory', {
@@ -2367,4 +2384,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts);

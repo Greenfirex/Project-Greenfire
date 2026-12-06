@@ -89,7 +89,6 @@ export default class DecoSystem {
     this.blockedVersion = 0;
     this.surfaceKeys = new Map();
     this.onDecoReady = null;
-    this.onDecoBroken = null;
     this.colors = null;
     this.groundHeightAt = null;
     this.deckAt = null;
@@ -361,12 +360,6 @@ export default class DecoSystem {
     else blocked.set(key, [shape]);
   }
 
-  updatePath(layout) {
-    this.layout = layout;
-    this.buildPath();
-    this.refreshBlocked(layout);
-  }
-
   applyEntry(entry, section = 'deco') {
     const def = getDecoration(entry.key);
     if (!def || levelOfEntry(entry) !== 0 || entry.deck) return;
@@ -489,23 +482,6 @@ export default class DecoSystem {
 
   surfaceKeyAt(cx, cz) {
     return this.surfaceKeys.get(cellKey(cx, cz)) || null;
-  }
-
-  nearBlocked(cx, cz, radius) {
-    const reach = Math.ceil(radius);
-    for (let dx = -reach; dx <= reach; dx += 1) {
-      for (let dz = -reach; dz <= reach; dz += 1) {
-        if (!this.isBlocked(cx + dx, cz + dz)) continue;
-        if (Math.hypot(dx, dz) <= radius) return true;
-      }
-    }
-    return false;
-  }
-
-  fieldDistance(cx, cz) {
-    const bounds = this.boundsOfCells();
-    if (!bounds) return 0;
-    return Math.min(cx - bounds.minX, bounds.maxX - cx, cz - bounds.minZ, bounds.maxZ - cz);
   }
 
   boundsOfCells() {
@@ -844,10 +820,6 @@ export default class DecoSystem {
     if (anchor.metadata) anchor.metadata.stump = null;
     const model = anchor.metadata ? anchor.metadata.model : null;
     if (model && !model.isDisposed()) model.setEnabled(true);
-  }
-
-  isBroken(node) {
-    return !!(node && node.metadata && node.metadata.broken);
   }
 
   markBroken(anchor, def) {

@@ -14,7 +14,7 @@ const DARK_STONE = { texture: 'Rock050_1K-JPG_Color.jpg', normal: 'Rock050_1K-JP
 const CLAY = { texture: 'Ground071_1K-JPG_Color.jpg', normal: 'Ground071_1K-JPG_NormalGL.jpg' };
 const BLACK_STONE = { texture: 'Rock063_1K-JPG_Color.jpg', normal: 'Rock063_1K-JPG_NormalGL.jpg' };
 
-export const ROCK_RECIPES = {
+const ROCK_RECIPES = {
   cliff_stone_wide: {
     ...DARK_STONE,
     seed: 7301,

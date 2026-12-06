@@ -1,4 +1,5 @@
-// Část herní scény: kompas a mapa — kreslí ostrov shora, odkrývá místa, kudy hráč chodí, ohlašuje objevené jeskyně a stavby a hlídá křížky.
+// Část herní scény: kompas a mapa — kreslí ostrov shora, odkrývá místa, kudy hráč chodí, ohlašuje objevené jeskyně a stavby, hlídá křížky
+// a ukazuje, kam vede úkol.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
@@ -7,7 +8,7 @@ import { caveNameAt, caveNameIndex } from '../data/maps/caveNames.js';
 import { worldToCellCoords, cellToWorld } from '../utils/gridMath.js';
 
 const MAP_REVEAL_RADIUS = 8;
-const MAP_DEBUG_SHOW_ALL = true;
+const MAP_DEBUG_SHOW_ALL = false;
 const MAP_WATER_DEPTH = 0.05;
 const MAP_MOUTH_REACH = 1.2;
 const MAP_MOUTH_RISE = 1.5;
@@ -17,6 +18,7 @@ const MAP_SITE_GAP = 6;
 const MAP_FOUND_TITLE = 'Objeveno';
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
+const COMPASS_GOAL_NEAR = 3;
 
 export default {
   prepareMap() {
@@ -89,6 +91,7 @@ export default {
       const shown = group || def;
       buildings.push({
         id: group ? `site:${def.mapSite}@${entry.cx},${entry.cz}` : `building:${entry.key}@${entry.cx},${entry.cz}`,
+        key: entry.key,
         group: def.mapSite || null,
         label: shown.displayName,
         icon: shown.mapIcon,
@@ -152,6 +155,8 @@ export default {
       const cz = mouth.cells.reduce((sum, cell) => sum + cell[1], 0) / mouth.cells.length;
       markers.push({ kind: 'cave', cx, cz, label: `Vchod — ${mouth.cave.name}` });
     }
+    const goal = this.questGoal();
+    if (goal) markers.push({ kind: 'quest', cx: goal.cx, cz: goal.cz, label: goal.label });
     return markers;
   },
 
@@ -180,7 +185,9 @@ export default {
       const nz = Math.min(Math.max(cz, site.minCz), site.maxCz);
       if ((nx - cx) ** 2 + (nz - cz) ** 2 > MAP_BUILDING_REACH * MAP_BUILDING_REACH) continue;
       if (!this.sameHeight(y, nx, nz, MAP_BUILDING_RISE)) continue;
-      if (this.exploration.discover(site.id)) this.announceFound(site.label);
+      if (!this.exploration.discover(site.id)) continue;
+      this.announceFound(site.label);
+      this.settleQuests();
     }
     for (const mouth of mouths) {
       if (mouth.indoor || this.mouthFound(mouth)) continue;
@@ -231,6 +238,11 @@ export default {
     const camera = this.camera;
     this.compassBar.setVisible(!this.editor.active);
     if (camera) this.compassBar.setHeading(Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha)));
+    const root = this.playerSystem.root;
+    const goal = root && this.loaded && !this.editor.active ? this.questGoal() : null;
+    const dx = goal ? cellToWorld(goal.cx) - root.position.x : 0;
+    const dz = goal ? cellToWorld(goal.cz) - root.position.z : 0;
+    this.compassBar.setGoal(goal && Math.hypot(dx, dz) > COMPASS_GOAL_NEAR ? Math.atan2(dx, dz) : null);
     if (this.mapWindow.open) this.refreshMapWindow();
   },
 

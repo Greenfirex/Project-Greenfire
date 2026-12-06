@@ -29,3 +29,16 @@ export function smoothstep(edge0, edge1, value) {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
+
+export function hashValues(...values) {
+  let h = 2166136261;
+  for (const value of values) {
+    h ^= Math.round(value * 1000) | 0;
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 65536) / 65536;
+}
+
+export function between(range, value) {
+  return range[0] + (range[1] - range[0]) * value;
+}

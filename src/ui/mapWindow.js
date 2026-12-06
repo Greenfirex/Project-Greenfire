@@ -30,6 +30,8 @@ const BUILDING_MAX_CELLS = 6;
 const CROSS_SIZE = 20;
 const ICON_FILTER = 'sepia(0.35) contrast(1.15)';
 const ICON_ALPHA = 0.92;
+const GOAL_INK = '#8e1b12';
+const GOAL_MIN_RADIUS = 9;
 
 function gridKey(grid, bounds) {
   let sum = 0;
@@ -360,7 +362,30 @@ export default class MapWindow {
       this.drawIcon(this.buildingIcon(marker.icon), marker.cx, marker.cz, size, true);
       return;
     }
+    if (marker.kind === 'quest') {
+      this.drawGoal(marker);
+      return;
+    }
     this.drawIcon(this.art[marker.kind], marker.cx, marker.cz, this.iconSize(), true);
+  }
+
+  drawGoal(marker) {
+    const { x, y } = this.toScreen(marker.cx, marker.cz);
+    const radius = Math.max(GOAL_MIN_RADIUS, this.iconSize() * 0.55);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = GOAL_INK;
+    ctx.fillStyle = GOAL_INK;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawIcon(image, cx, cz, size, inked) {

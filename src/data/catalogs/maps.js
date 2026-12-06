@@ -1,6 +1,6 @@
 // Registr map — seznam klíčů a deklarace map (počáteční semínko, barvy půdy, atmosféra).
 // Přidání mapy = jeden záznam v MAPS.
-export const MAPS = {
+const MAPS = {
   glade: {
     displayName: 'Temný hvozd',
     seed: 20261016,

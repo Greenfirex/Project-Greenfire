@@ -38,7 +38,6 @@ export default class InputSystem {
     this.onPaintMove = null;
     this.onPaintEnd = null;
     this.onLeftDown = null;
-    this.onLeftUp = null;
     this.leftDown = false;
     this.groundPredicate = null;
     this.groundHeightAt = null;
@@ -128,7 +127,6 @@ export default class InputSystem {
         this.painting = false;
         this.lastCell = null;
         this.leftDown = false;
-        if (this.onLeftUp) this.onLeftUp();
         if (this.onPaintEnd) this.onPaintEnd();
         return;
       }

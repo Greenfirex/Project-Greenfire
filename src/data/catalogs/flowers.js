@@ -1,6 +1,6 @@
 // Recepty na květiny — výška stonku, velikost květu a barvy.
 // Květina nevzniká v modelovém souboru, takže se dá ladit jedním číslem.
-export const FLOWER_TYPES = {
+const FLOWER_TYPES = {
   flower_white: {
     label: 'Bílý květ',
     height: 0.26,

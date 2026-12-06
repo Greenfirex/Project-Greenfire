@@ -1,6 +1,7 @@
 // Společný rig goblinů z Meshy (goblinka, válečník, šaman): chůze, klid, varování, zásah, sražení, spánek a zbraň v ruce.
 // Každý goblin si sem pošle vlastní animace a zbraň; foukačku (míření, výdech, vytažení ze zad), kopí
 // (útoky z animace náhodně střídané, kopí v dlani, vítr za špičkou), hůl s kouzlem a jídlo vsedě skládá kód. Společná data goblinů jsou v GOBLIN_BASE.
+import { randomIn } from '../../../utils/rng.js';
 import { Quaternion, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { findBone, nodeOf, approach, worldScale, reachLimb, turnNodeAround, turnNodeToward, refreshPath } from '../../../utils/proceduralRig.js';
@@ -91,11 +92,7 @@ function smoothStep(value) {
   return t * t * (3 - 2 * t);
 }
 
-function between([low, high]) {
-  return low + Math.random() * (high - low);
-}
-
-function restAction(seconds = between(REST_SECONDS)) {
+function restAction(seconds = randomIn(REST_SECONDS)) {
   return { kind: 'rest', time: 0, duration: seconds };
 }
 
@@ -104,7 +101,7 @@ function nextAction(rig, last) {
   const pick = rig.spec.idleActions.find((entry) => roll < entry.upTo);
   if (!pick || pick.kind === last) return restAction();
   if (pick.kind === 'look') return { kind: 'look', time: 0, duration: rig.clips.look ? rig.clips.look.duration : 4 };
-  return { kind: pick.kind, time: 0, duration: between(pick.seconds) };
+  return { kind: pick.kind, time: 0, duration: randomIn(pick.seconds) };
 }
 
 function bodyVector(frame, parts) {
@@ -471,7 +468,7 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     called: false,
     snoreIn: SNORE.first,
     sitWeight: 0,
-    bite: { at: 0, next: between(SNACK.rest), chew: 0 },
+    bite: { at: 0, next: randomIn(SNACK.rest), chew: 0 },
   };
   if (prop) {
     const drawSide = side.clone();
@@ -829,7 +826,7 @@ function pose(rig, dt, info) {
   if (asleep && sleptDown(rig)) {
     rig.snoreIn -= seconds;
     if (rig.snoreIn <= 0) {
-      rig.snoreIn = between(SNORE.gap);
+      rig.snoreIn = randomIn(SNORE.gap);
       rig.sound = 'snore';
     }
   } else rig.snoreIn = SNORE.first;
@@ -920,13 +917,13 @@ function biteShare(rig, seconds) {
   bite.at += seconds;
   const lift = smoothStep((bite.at - bite.next) / SNACK.lift);
   if (!bite.chew && lift >= 1) {
-    bite.chew = between(SNACK.chew);
+    bite.chew = randomIn(SNACK.chew);
     rig.sound = 'eat';
   }
   const drop = bite.chew ? smoothStep((bite.at - bite.next - SNACK.lift - bite.chew) / SNACK.lift) : 0;
   if (drop >= 1) {
     bite.at = 0;
-    bite.next = between(SNACK.rest);
+    bite.next = randomIn(SNACK.rest);
     bite.chew = 0;
   }
   return lift * (1 - drop);

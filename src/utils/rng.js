@@ -1,5 +1,5 @@
 // Deterministický generátor náhodných čísel — stejný seed dá vždy stejnou mapu.
-// Používá ho generátor map i editační zóny.
+// Používá ho generátor map i editační zóny. randomIn je obyčejná náhoda z rozsahu (pohyby, zvuky), bez seedu.
 export function createRng(seed) {
   let state = seed >>> 0;
   return function next() {
@@ -29,4 +29,12 @@ export function shuffle(rng, list) {
     copy[j] = tmp;
   }
   return copy;
+}
+
+export function randomIn([low, high]) {
+  return low + Math.random() * (high - low);
+}
+
+export function rngIn(rng, [low, high]) {
+  return low + rng() * (high - low);
 }

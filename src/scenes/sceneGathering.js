@@ -339,7 +339,7 @@ export default {
     anchor.setEnabled(true);
     const model = anchor.metadata ? anchor.metadata.model : null;
     if (model && !model.isDisposed()) model.setEnabled(true);
-    this.gatherSystem.ensureEntry(anchor);
+    this.gatherSystem.ensureEntry(anchor, true);
     this.decoHighlight.add(found.entry, model, found.def);
   },
 };

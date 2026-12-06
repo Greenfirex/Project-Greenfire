@@ -3,6 +3,7 @@
 // a občasné hlasy zvířat v pozadí.
 // Venkovní zvuky jdou přes společný filtr, který je v úkrytu (stavba) ztiší a ztlumí jako přes zeď.
 // V džungli les vystřídají dvě smyčky džungle najednou; jejich poměr se pomalu přelévá, aby opakování nebylo slyšet.
+import { randomIn } from '../../utils/rng.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 
 const CLIPS = {
@@ -398,7 +399,7 @@ export default class AudioSystem {
     this.outdoor = null;
     this.fires = {};
     this.water = {};
-    this.lifeTimers = LIFE_CALLS.map((call) => between(call.every));
+    this.lifeTimers = LIFE_CALLS.map((call) => randomIn(call.every));
     this.music = null;
     this.musicVolume = 0;
     this.musicMix = 0;
@@ -868,7 +869,7 @@ export default class AudioSystem {
     LIFE_CALLS.forEach((call, index) => {
       this.lifeTimers[index] -= dt;
       if (this.lifeTimers[index] > 0) return;
-      this.lifeTimers[index] = between(call.every);
+      this.lifeTimers[index] = randomIn(call.every);
       const inside = call.when === 'shelter';
       if (inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
       const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;
@@ -921,8 +922,4 @@ export default class AudioSystem {
     };
     source.start();
   }
-}
-
-function between(range) {
-  return range[0] + Math.random() * (range[1] - range[0]);
 }

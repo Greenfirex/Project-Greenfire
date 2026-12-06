@@ -4,7 +4,7 @@
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { creatureStat, creatureLength, creatureResistances } from '../../data/catalogs/creatures/index.js';
 import { damageBreakdown } from '../../data/catalogs/damage.js';
-import { rollQuality, rollDamage, normalizeRange, CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
+import { rollQuality, rollDamage, scaleDamage, CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
 import { weaponBlows } from '../../utils/weaponBlows.js';
 import { angleGap } from '../../utils/angles.js';
 
@@ -53,8 +53,7 @@ export default class PlayerAttackSystem {
   }
 
   scaledDamage(range) {
-    const [low, high] = normalizeRange(range);
-    return [Math.round(low * this.damageScale), Math.round(high * this.damageScale)];
+    return scaleDamage(range, this.damageScale);
   }
 
   setWeapon(tool) {

@@ -19,11 +19,8 @@ const CARD_TAPER = 0.75;
 const CARD_BEND = 0.1;
 const CARD_CURL = 0.16;
 const ALPHA_CUTOFF = 0.32;
-// Ztmavení odspodu: keř tím dostane objem a neplete se se světlou zemí.
 const SHADE_BASE = 0.6;
 const SHADE_TOP = 1.05;
-// instantiateModel každou šablonu zvětší na dvojnásobek (buňka má 2 m),
-// takže se rozměry z receptu v metrech převádějí na jednotky šablony.
 const TEMPLATE_UNITS = 0.5;
 const RINGS = [
   { level: 0.16, share: 0.3, lean: 0.8, size: 1 },
@@ -38,7 +35,6 @@ const SHAPES = {
   spread: { profile: (t) => 1 - 0.62 * t, lean: 1.3 },
   hedge: { profile: (t) => 0.96 - 0.16 * t, lean: 0.32 },
 };
-// Druhá, menší vrstva karet uvnitř obalu — přes listí pak není vidět skrz.
 const INNER_LAYER = { share: 0.45, radius: 0.4, span: 0.2, size: 0.62, lean: 0.75 };
 const INNER_CARDS = 4;
 const TOP_CARDS = 2;

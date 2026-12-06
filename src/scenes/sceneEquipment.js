@@ -1,6 +1,5 @@
-// Část herní scény: vybavení — nasazení předmětu z batohu do slotu, sundání zpět, model na postavě a co z toho plyne pro staty.
-// Taky tasení a zandávání zbraně a rozhodnutí, co má postava v ruce. Modely věcí, které hráč má,
-// připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
+// Část herní scény: vybavení — nasazení a sundání předmětů, model na postavě, staty, tasení zbraně a co má postava v ruce.
+// Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, itemFood, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
 

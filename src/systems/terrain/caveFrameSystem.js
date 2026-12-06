@@ -8,6 +8,7 @@ import { CELL_SIZE } from '../../utils/gridMath.js';
 import { rockRoot } from '../../utils/rockFactory.js';
 import { DOOR_OPEN_HALF, DOOR_OPEN_HEIGHT } from '../../data/maps/areaShape.js';
 import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
+import { hashValues } from '../../utils/noise.js';
 
 const SIDE_STONES = [
   { key: 'boulder_large_c', scale: 0.75 },
@@ -34,15 +35,6 @@ const TOP_ROW = 0.35;
 const SCALE_JITTER = 0.15;
 const PLACE_JITTER = 0.08;
 const EDGE_SALT = 21;
-
-function hash(...values) {
-  let h = 2166136261;
-  for (const value of values) {
-    h ^= Math.round(value * 1000) | 0;
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 65536) / 65536;
-}
 
 function flushOut(stone, scale) {
   return CLIFF_STONE_MAX_OUT - stone.half * scale;
@@ -127,7 +119,7 @@ export default class CaveFrameSystem {
   frameSide(door, side, base) {
     const top = door.top - TOP_MARGIN;
     this.stackSide(door, side, base, top, 0, (stone, scale, index) => (
-      DOOR_OPEN_HALF + stone.half * scale + hash(door.cx, door.cz, side, index, 2) * PLACE_JITTER
+      DOOR_OPEN_HALF + stone.half * scale + hashValues(door.cx, door.cz, side, index, 2) * PLACE_JITTER
     ));
     this.stackSide(door, side, base, top, EDGE_SALT, () => CELL_SIZE / 2);
     const foot = this.stoneFor(door, FOOT_STONE.key);
@@ -144,14 +136,14 @@ export default class CaveFrameSystem {
       if (!stone) return;
       const scale = this.scaleOf(spec, door, side, index + salt);
       const across = side * reachOf(stone, scale, index);
-      const out = flushOut(stone, scale) + (hash(door.cx, door.cz, side, index + salt, 3) - 1) * PLACE_JITTER;
+      const out = flushOut(stone, scale) + (hashValues(door.cx, door.cz, side, index + salt, 3) - 1) * PLACE_JITTER;
       this.put(stone, door, across, out, y, scale, index + salt + side * 10);
       y += stone.height * scale * STACK_OVERLAP;
     }
   }
 
   scaleOf(spec, door, salt, index) {
-    return spec.scale * (1 + (hash(door.cx, door.cz, salt, index, 1) - 0.5) * SCALE_JITTER * 2);
+    return spec.scale * (1 + (hashValues(door.cx, door.cz, salt, index, 1) - 0.5) * SCALE_JITTER * 2);
   }
 
   put(stone, door, across, outward, y, scale, salt) {
@@ -159,7 +151,7 @@ export default class CaveFrameSystem {
     const out = outward - (door.sunk ? SUNK_DEPTH : 0);
     const x = (cx + dx / 2) * CELL_SIZE + dx * out - dz * across;
     const z = (cz + dz / 2) * CELL_SIZE + dz * out + dx * across;
-    const yaw = hash(cx, cz, dx, dz, salt) * Math.PI * 2;
+    const yaw = hashValues(cx, cz, dx, dz, salt) * Math.PI * 2;
     stone.matrices.push(Matrix.Compose(new Vector3(scale, scale, scale), Quaternion.RotationYawPitchRoll(yaw, 0, 0), new Vector3(x, y, z)));
   }
 

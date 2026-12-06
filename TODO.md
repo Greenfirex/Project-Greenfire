@@ -79,7 +79,8 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 
 ## Rozhraní
 
-- [ ] Deník jako seznam úkolů (zápisky zatím ne, možná později k hlavní příběhové lince). Katalog úkolů s kroky (zabij, seber, vyrob/uvař, navštiv místo, nauč se recept) a odměnou; systém úkolů s ukládáním; nová část scény, kterou volají místa, kde se událost už pozná (`recordKill`, objevení místa v `sceneMap.js`, `recipeBook.notice`, sběr, výroba, vaření); okno `journalWindow.js` s aktivními a hotovými úkoly; oznámení a tečka na tlačítku. Etapy: 1) základ + 2–3 zkušební úkoly ze začátku hry, 2) odměny (`gainXp`) a řetězy, 3) cíl úkolu na mapě, 4) hlavní linka a úkoly od postav.
+- [ ] Deník a 1. kapitola: projít ve hře okno, úkoly (Vyplavený → Kapitánův deník; Hlad, Lovec), čtení stránek, klíč z vraku, truhlu u majáku a značku cíle na mapě a v kompasu. Stránky jsou v editoru mezi drobnostmi, truhla mezi nábytkem; truhla u majáku stojí na odhad (buňka 27, 36), posunout podle oka.
+- [ ] Hlavní příběh dál (schválené tajemství: piráti ukradli ze svatyně Srdce přílivu, od té doby ostrov nikoho nepustí): 2. Goblini vědí (šaman, totem se znakem svatyně), 3. Svatyně a ruiny (nápisy ke čtení), 4. Pašerácká chodba (knihovna na páku, kapitánova skrýš se Srdcem přílivu), 5. Návrat Srdce na podstavec, epilog odjezd. Chybí krok „oprav/postav u místa“ (maják, loďka) a později postavy s rozhovory.
 - [ ] Projít novou dolní lištu (nápověda myši, ukazatele nad lištou, malá tlačítka oken) a doladit velikosti.
 
 ## Výroba a svět

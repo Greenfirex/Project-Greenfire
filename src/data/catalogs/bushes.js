@@ -1,7 +1,7 @@
 // Recepty na keře — tvar, rozměry v metrech, počet karet listí a textura.
 // Keř nevzniká v modelovém souboru, takže se dá ladit jedním číslem.
 // sprigs = podíly větviček vedle sebe v textuře, leafTint = korekce jen listí (květy zůstanou).
-export const BUSH_TYPES = {
+const BUSH_TYPES = {
   round: {
     label: 'Kulatý keř',
     seed: 1709,
@@ -61,8 +61,6 @@ export const BUSH_TYPES = {
     tint: [0.61, 0.9, 0.28],
   },
 };
-
-export const BUSH_KEYS = Object.keys(BUSH_TYPES);
 
 export function getBushRecipe(key) {
   return BUSH_TYPES[key] || BUSH_TYPES.round;

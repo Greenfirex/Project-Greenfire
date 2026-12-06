@@ -21,7 +21,7 @@ export const ENTRY_LAYERS = [...PLANE_LAYERS, 'decorations', 'fish', 'crabs', 'c
 export function levelOfEntry(entry) {
   return entry && Number.isFinite(entry.level) ? entry.level : 0;
 }
-export function layerCells(entries, level = 0) {
+function layerCells(entries, level = 0) {
   const cells = [];
   const seen = new Set();
   for (const entry of entries || []) {
@@ -70,9 +70,6 @@ export function layerEntriesAt(world, cx, cz, level = 0) {
   push('clearing');
   push('grass');
   return out;
-}
-export function hasLayerCell(world, cx, cz) {
-  return layerAt(world, cx, cz) !== null;
 }
 function entryInCell(entry, cx, cz, level) {
   return Boolean(entry) && entry.cx === cx && entry.cz === cz && levelOfEntry(entry) === level;
@@ -130,7 +127,7 @@ export function columnsByCell(world) {
   }
   return out;
 }
-export function columnAt(world, cx, cz) {
+function columnAt(world, cx, cz) {
   const layers = world || {};
   const planes = new Map();
   for (const name of PLANE_LAYERS) {
@@ -149,9 +146,6 @@ export function columnAt(world, cx, cz) {
   }
   return [...planes.values()].sort((a, b) => a.lift - b.lift);
 }
-export function planesAt(world, cx, cz) {
-  return columnAt(world, cx, cz).map((plane) => plane.level);
-}
 export function planeLevels(world) {
   const layers = world || {};
   const levels = new Set();
@@ -166,14 +160,6 @@ export function planeLevels(world) {
 export function ceilingLiftAt(world, cx, cz, level = 0) {
   const plane = columnAt(world, cx, cz).find((item) => item.level === level);
   return plane ? plane.ceil : null;
-}
-export function dropFloorCell(world, cx, cz) {
-  if (!world) return false;
-  const entries = world.floor || [];
-  const kept = entries.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz);
-  if (kept.length === entries.length) return false;
-  world.floor = kept;
-  return true;
 }
 export function dropLayerCell(world, cx, cz, level = 0) {
   if (!world) return false;

@@ -14,10 +14,6 @@ export function cellToWorld(cell) {
   return cell * CELL_SIZE;
 }
 
-export function snapToCell(value) {
-  return cellToWorld(worldToCell(value));
-}
-
 export function worldToCellCoords(x, z) {
   return { cx: worldToCell(x), cz: worldToCell(z) };
 }
@@ -32,4 +28,11 @@ export function cellToWorldCoords(cx, cz) {
 
 export function cellKey(cx, cz) {
   return `${cx},${cz}`;
+}
+
+export function cellSetOf(cells) {
+  if (cells instanceof Set) return cells;
+  const set = new Set();
+  for (const [cx, cz] of cells || []) set.add(cellKey(cx, cz));
+  return set;
 }

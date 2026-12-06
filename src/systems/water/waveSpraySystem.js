@@ -122,7 +122,7 @@ export default class WaveSpraySystem {
   }
 
   clear() {
-    for (const entry of this.sites) entry.system.dispose();
+    for (const entry of this.sites) entry.system.dispose(false);
     this.sites = [];
     this.water = null;
   }

@@ -11,7 +11,7 @@ export const AUTO_CLIFF_STEP = 2.0;
 const STEP_EPSILON = 1e-6;
 const DOOR_HALF_CELL = 0.5;
 const DOOR_SIDE_FADE = 1;
-export const SAME_LEVEL_STEP = HEIGHT_STEP + 0.01;
+const SAME_LEVEL_STEP = HEIGHT_STEP + 0.01;
 
 function catmull(p0, p1, p2, p3, t) {
   return 0.5 * (

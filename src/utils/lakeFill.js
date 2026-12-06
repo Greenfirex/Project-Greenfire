@@ -1,17 +1,10 @@
 // Jezera — od jedné buňky rozlije vodu do prohlubně až po zadanou hladinu.
 // Když voda doteče na kraj mapy, jezero přeteče a nevznikne; nejvyšší hladinu, která ještě nepřeteče, umí najít.
 // Buňky řek jsou pro jezero zeď — řeka z jezera vytéká, jezero se jejím korytem nevylije.
-import { cellKey } from './gridMath.js';
+import { cellKey, cellSetOf } from './gridMath.js';
 import { HEIGHT_STEP, MAX_HEIGHT } from '../data/maps/layoutStore.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-
-function cellSetOf(cells) {
-  if (cells instanceof Set) return cells;
-  const set = new Set();
-  for (const [cx, cz] of cells || []) set.add(cellKey(cx, cz));
-  return set;
-}
 
 export function fillLake(cx, cz, level, cells, heightAtCell, blocked = new Set()) {
   const present = cellSetOf(cells);

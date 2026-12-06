@@ -1,6 +1,5 @@
-// Část hratelné postavy: drobné pohyby rukou nad animací. Jídlo: levá ruka donese jídlo k puse
-// a zase ho spustí, i za chůze. Pochodeň z levé ruky předtím zandá k boku a po jídle ji zase vytáhne.
-// Použití věci: pravá ruka máchne před sebe. Pití: animace kleknutí a napití z dlaní, ruce při nabírání sáhnou až na hladinu.
+// Část hratelné postavy: drobné pohyby rukou nad animací — jídlo k puse (pochodeň mezitím k boku), máchnutí při použití věci
+// a pití z dlaní, při kterém ruce sáhnou až na hladinu.
 // Patří k PlayerSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { getDecoration } from '../../data/catalogs/decorations.js';

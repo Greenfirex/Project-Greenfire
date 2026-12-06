@@ -1,6 +1,7 @@
 // Hryzokrysa — přerostlá krysa z jeskyní a jejich okolí; všechna její data i rig na jednom místě.
 // Chůze, bojový krok, běh, varování, útok, smrt, sednutí a čenichání jsou hotové animace z modelu;
 // rozhlížení, švihání ocasem vsedě a ucuknutí po ráně se k nim přidávají v kódu přes pojmenované kosti.
+import { randomIn } from '../../../utils/rng.js';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { ASSET_DIRS } from '../assetPaths.js';
 import {
@@ -98,10 +99,6 @@ function smoothStep(value) {
   return t * t * (3 - 2 * t);
 }
 
-function between([low, high]) {
-  return low + Math.random() * (high - low);
-}
-
 function track(keys, time) {
   if (!keys) return 0;
   if (time <= keys[0][0]) return keys[0][1];
@@ -139,14 +136,14 @@ function session(kind) {
 function sitAction(rig) {
   const clip = rig.clips.sit;
   if (!clip) return restAction();
-  const pause = between(SIT_CLIP.pause);
+  const pause = randomIn(SIT_CLIP.pause);
   const { put, done } = session('sit');
   let side = Math.random() < 0.5 ? -1 : 1;
   put(SIT_CLIP.holdIn[1]);
   put(0.4, { sniff: 1, head: 0.25 });
   const looks = Math.max(2, Math.round((SIT_CLIP.pauseAt - SIT_CLIP.holdIn[1] + pause) / 1.2));
   for (let look = 0; look < looks; look += 1) {
-    put(between([0.8, 1.4]), { yaw: between([0.2, 0.5]) * side, head: between([0.1, 0.45]) });
+    put(randomIn([0.8, 1.4]), { yaw: randomIn([0.2, 0.5]) * side, head: randomIn([0.1, 0.45]) });
     side = -side;
   }
   put(0.5, { sniff: 0, yaw: 0, head: 0 });
@@ -169,14 +166,14 @@ function lookSession() {
   const { put, rest, done } = session('look');
   const side = Math.random() < 0.5 ? -1 : 1;
   put(0.35, { neck: 0.15, yaw: 0.5 * side });
-  put(between([0.4, 0.9]), { sniff: 0.6 });
+  put(randomIn([0.4, 0.9]), { sniff: 0.6 });
   put(0.45, { yaw: -0.45 * side, sniff: 0 });
-  put(between([0.3, 0.7]));
+  put(randomIn([0.3, 0.7]));
   put(0.4, rest);
   return done();
 }
 
-function restAction(seconds = between(REST_SECONDS)) {
+function restAction(seconds = randomIn(REST_SECONDS)) {
   return { kind: 'rest', time: 0, duration: seconds };
 }
 
@@ -327,7 +324,7 @@ function updateSniff(rig, seconds, sniff) {
   rig.sniffTimer -= seconds;
   if (rig.sniffTimer <= 0) {
     rig.sniffOn = !rig.sniffOn;
-    rig.sniffTimer = between(rig.sniffOn ? SNIFF.on : SNIFF.off);
+    rig.sniffTimer = randomIn(rig.sniffOn ? SNIFF.on : SNIFF.off);
     if (!rig.sniffOn) rig.sniffYawGoal = (Math.random() * 2 - 1) * SNIFF.turn;
   }
   const goal = sniff > 0.01 && rig.sniffOn ? 1 : 0;

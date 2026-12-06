@@ -1,11 +1,9 @@
 // Tvary skalního mostu — pochozí plocha, čela i klenba se počítají z jedné křivky,
 // takže na sebe dosednou bez švu, a kraje mostu se schovají do břehů.
 export const BRIDGE_BURIAL = 1.5;
-export const BRIDGE_SINK = 0.035;
+const BRIDGE_SINK = 0.035;
 export const BRIDGE_RISE = 0.14;
-export const BRIDGE_VAULT = 0.25;
-export const BRIDGE_CLEARANCE = 2.0;
-
+const BRIDGE_VAULT = 0.25;
 function clamp01(value) {
   return Math.min(1, Math.max(0, value));
 }
@@ -90,7 +88,7 @@ function sampleValue(samples, v, key) {
   return last[key];
 }
 
-export function archHeightAt(plan, t) {
+function archHeightAt(plan, t) {
   const clamped = clamp01(t);
   const bump = Math.pow(Math.sin(Math.PI * clamped), 0.8);
   return plan.springing + (plan.crown - plan.springing) * bump;

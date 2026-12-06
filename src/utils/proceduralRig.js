@@ -17,7 +17,7 @@ export function nodeOf(bone) {
   return bone && typeof bone.getTransformNode === 'function' ? bone.getTransformNode() : null;
 }
 
-export function bindMatrix(bone) {
+function bindMatrix(bone) {
   try {
     if (typeof bone.getAbsoluteMatrix === 'function') return bone.getAbsoluteMatrix();
     if (typeof bone.getBindMatrix === 'function') return bone.getBindMatrix();
@@ -41,7 +41,7 @@ export function worldScale(mesh) {
   return Number.isFinite(scale) && scale > 1e-6 ? scale : 1;
 }
 
-export function restPosition(bone, mesh) {
+function restPosition(bone, mesh) {
   try {
     if (typeof bone.getAbsolutePosition === 'function') return bone.getAbsolutePosition(mesh).clone();
   } catch (error) {

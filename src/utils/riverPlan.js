@@ -1,12 +1,12 @@
 // Řeky — z trasy nakreslené od pramene k ústí spočítá hladinu v každé buňce, směr proudu a koryto.
 // Hladina po proudu nikdy nestoupá a drží se pod nejnižším okolním břehem, takže voda nikde nepřeteče.
 // Končí-li řeka v jiné vodě, neklesne pod její hladinu, aby do ní vtekla a ne „vylezla“.
-import { cellKey } from './gridMath.js';
+import { cellKey, cellSetOf } from './gridMath.js';
 import { HEIGHT_STEP } from '../data/maps/layoutStore.js';
 import { AUTO_CLIFF_STEP } from './terrainField.js';
 import { valueNoise, hash01 } from './noise.js';
 
-export const RIVER_FREEBOARD = 0.25;
+const RIVER_FREEBOARD = 0.25;
 const RIVER_BANK_REACH = 1;
 const FLOW_BASE = 0.6;
 const FLOW_PER_DROP = 2.5;
@@ -14,13 +14,6 @@ const FLOW_MAX = 3;
 const RAPIDS_FROM = 0.2;
 const RAPIDS_FULL = 0.8;
 const DEPTH_WAVE = 5;
-
-function cellSetOf(cells) {
-  if (cells instanceof Set) return cells;
-  const set = new Set();
-  for (const [cx, cz] of cells || []) set.add(cellKey(cx, cz));
-  return set;
-}
 
 function halfWidth(width) {
   return Math.max(0, Math.round(((Number(width) || 1) - 1) / 2));

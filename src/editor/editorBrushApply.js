@@ -1,7 +1,7 @@
 // Část editoru: použití štětce — co který štětec do vybraných buněk zapíše (pláž, útes, ryby, krabi, tvorové, rostliny).
 // Patří k EditorMode (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { BRUSHES, brushPaintParts, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
-import { getDecoration, DEFAULT_FLOOR } from '../data/catalogs/decorations.js';
+import { getDecoration, DEFAULT_FLOOR, PALM_FROND_KEYS } from '../data/catalogs/decorations.js';
 import { cellKey } from '../utils/gridMath.js';
 import { floorCellAt, layerLiftAt, dropLayerCell, dropDecorationCell, levelOfEntry } from '../data/maps/areaShape.js';
 import { fillZone } from '../utils/zoneFill.js';
@@ -22,7 +22,6 @@ const COCONUT_TRUNK_GAP = 0.85;
 const COCONUT_CELL_EDGE = 0.95;
 const PALM_LEAF_CHANCE = 0.6;
 const PALM_LEAF_MAX = 2;
-const PALM_LEAF_KEYS = ['palm_frond_green', 'palm_frond_dry'];
 const FISH_BRUSH_RADIUS = 4;
 const FISH_ORBIT_CHANCE = 0.35;
 const JUMBLE_SHIFT = 0.35;
@@ -207,7 +206,7 @@ export default {
     const { cx, cz } = palm;
     if (hash01(cx * 13.9 + 2.7, cz * 21.1 - 8.3) >= PALM_LEAF_CHANCE) return 0;
     const count = 1 + Math.floor(hash01(cx * 4.3, cz * 8.9) * PALM_LEAF_MAX);
-    const keyAt = (nx, nz) => PALM_LEAF_KEYS[Math.floor(hash01(nx * 6.7, nz * 2.3) * PALM_LEAF_KEYS.length) % PALM_LEAF_KEYS.length];
+    const keyAt = (nx, nz) => PALM_FROND_KEYS[Math.floor(hash01(nx * 6.7, nz * 2.3) * PALM_FROND_KEYS.length) % PALM_FROND_KEYS.length];
     return this.dropAroundPalm(palm, def, level, count, 1.7, keyAt);
   },
 

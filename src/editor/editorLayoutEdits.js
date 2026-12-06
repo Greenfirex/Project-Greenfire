@@ -232,10 +232,10 @@ export default {
     return true;
   },
 
-  dropCreatureCell(cx, cz) {
+  dropCreatureCell(cx, cz, level = this.paintLevel) {
     if (!Array.isArray(this.layout.creatures)) return false;
     const entries = this.layout.creatures;
-    const kept = entries.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz || levelOfEntry(entry) !== this.paintLevel);
+    const kept = entries.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz || levelOfEntry(entry) !== level);
     if (kept.length === entries.length) return false;
     this.layout.creatures = kept;
     return true;
@@ -273,6 +273,7 @@ export default {
         if (!onSurface(entry, cx, cz)) continue;
         if (entry.liftY) {
           delete entry.liftY;
+          this.groundDecorations(cx, cz, 0);
           changed = true;
         }
         if (entry.cliff) {

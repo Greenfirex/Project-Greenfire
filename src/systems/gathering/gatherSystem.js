@@ -7,7 +7,7 @@ const REACH = PLAYER_BASE.handReach.distance;
 const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const BARE_COOLDOWN = 0.62;
 const BARE_SOUND = 'bare';
-export const PICKUP_SOUND = 'grassRip';
+const PICKUP_SOUND = 'grassRip';
 const SWAY_KINDS = ['tree'];
 const FALLBACK_DURATION = 0.5;
 const IMPACT_SHARE = 0.62;
@@ -71,14 +71,14 @@ export default class GatherSystem {
     return item;
   }
 
-  ensureEntry(anchor) {
+  ensureEntry(anchor, refill = false) {
     const def = anchor.metadata?.def;
     const entry = anchor.metadata?.entry;
     if (!def || !entry || !def.gather) return null;
     for (const item of this.entries) {
       if (item.anchor !== anchor) continue;
       item.entry = entry;
-      if (item.left <= 0) Object.assign(item, { left: item.total, hits: 0 });
+      if (refill && item.left <= 0) Object.assign(item, { left: item.total, hits: 0 });
       return item;
     }
     return this.addEntry(entry, def, anchor);
@@ -108,10 +108,6 @@ export default class GatherSystem {
   retainEntries(fresh) {
     const live = new Set(fresh);
     this.entries = this.entries.filter((item) => live.has(item));
-  }
-
-  hasEntry(cx, cz) {
-    return this.entries.some((e) => e.entry.cx === cx && e.entry.cz === cz && e.left > 0);
   }
 
   setTool(tool) {
@@ -297,18 +293,6 @@ export default class GatherSystem {
         if (this.onFell) this.onFell(item);
       }
     }
-  }
-
-  shakeNearby(kind) {
-    for (const item of this.entries) {
-      if (item.def.kind !== kind || item.left <= 0) continue;
-      if (!this.playerPos) continue;
-      const dx = item.x - this.playerPos.x;
-      const dz = item.z - this.playerPos.z;
-      if (dx * dx + dz * dz > REACH * REACH) continue;
-      item.sway = Math.max(item.sway, 0.2);
-    }
-    this.swayTime = 0;
   }
 
   updateSway(dt) {

@@ -4,7 +4,7 @@
 // Patří k BuildingSystem (sdílí jeho this).
 import { pushSweep } from '../../utils/buildingGeometry.js';
 import { smoothstep } from '../../utils/noise.js';
-import { createRng, seedFor } from '../../utils/rng.js';
+import { createRng, seedFor, rngIn } from '../../utils/rng.js';
 
 const HALF_PI = Math.PI / 2;
 const SIDES = [-1, 1];
@@ -31,8 +31,6 @@ const HOLD_REACH = 0.8;
 export const EDGE_BELOW = 0.3;
 const HOLE_COVER = 0.4;
 const STEM_MARKS = [0.97, 0.985, 0.993, 0.998];
-
-export const between = (rng, [low, high]) => low + rng() * (high - low);
 
 export default {
   buildHull(plan, hull) {
@@ -303,13 +301,13 @@ export default {
       const [from, to] = this.hullSpan(plan, piece);
       const end = to;
       let s = from;
-      let length = between(rng, [cfg.pieceMin * 0.3, cfg.pieceMax]) / hull.length;
+      let length = rngIn(rng, [cfg.pieceMin * 0.3, cfg.pieceMax]) / hull.length;
       while (s < end - 1e-6) {
         const start = s;
         let stop = Math.min(end, s + length);
         if (end - stop < shortest) stop = end;
         s = stop;
-        length = between(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length;
+        length = rngIn(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length;
         if (rng() < (strake.high ? cfg.missingHigh : cfg.missing)) continue;
         this.hullSidePart(plan, hull, strake.lo + 1e-6);
         const splinterAt = start === from && piece.from > 0 ? start : stop === end && piece.to < 1 ? stop : null;
@@ -330,7 +328,7 @@ export default {
       let s = from + (rng() * pieces.pieceMin) / hull.length;
       while (s < to - 1e-6) {
         const start = s;
-        s = Math.min(to, s + between(rng, [pieces.pieceMin, pieces.pieceMax]) / hull.length);
+        s = Math.min(to, s + rngIn(rng, [pieces.pieceMin, pieces.pieceMax]) / hull.length);
         if (rng() < cfg.missing) continue;
         this.hullSidePart(plan, hull, strake.lo + 1e-6);
         this.hullPlankRun(plan, hull, side, strake, start, s, ragged, { out, thickness: cfg.thickness, tint: cfg.tint, spring: -1 });
@@ -421,7 +419,7 @@ export default {
     for (let i = 0; i <= count; i++) {
       const s = RIB_FROM + (i * cfg.spacing) / hull.length;
       if (s < piece.from || s > piece.to) continue;
-      const top = rng() < cfg.broken ? between(rng, cfg.brokenAt) : 2;
+      const top = rng() < cfg.broken ? rngIn(rng, cfg.brokenAt) : 2;
       const torn = strakes.filter((strake, index) => this.hullBreached(hull, side, s, (strake.lo + strake.hi) / 2, this.hullJag(hull, index)));
       const gaps = (plan.hullHoles || []).filter((hole) => hole.side === side && hole.s0 - reach < s && hole.s1 + reach > s).map((hole) => [hole.k0, hole.k1]);
       const tear = torn.length ? [torn[0].lo, torn[torn.length - 1].hi] : null;
@@ -540,7 +538,7 @@ export default {
       let s = from;
       while (s < to - 1e-6) {
         const start = s;
-        s = Math.min(to, s + between(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
+        s = Math.min(to, s + rngIn(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
         if (rng() < cfg.missing) continue;
         this.hullBoard(plan, hull, cfg, start, s, () => [h, c]);
       }

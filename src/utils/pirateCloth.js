@@ -1,5 +1,5 @@
 // Kreslené obrázky pirátských věcí na stavbách: vybledlá roztrhaná vlajka s lebkou a zkříženými
-// hnáty, stará rybářská síť s plováky, cárovitá lodní plachta a mapa pokladu s ostrovem a křížkem. Kreslí se jednou v kódu, s průhlednými dírami.
+// hnáty, stará rybářská síť s plováky, cárovitá lodní plachta, mapa pokladu s ostrovem a křížkem a popsaná stránka deníku. Kreslí se jednou v kódu, s průhlednými dírami.
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { createRng } from './rng.js';
 
@@ -177,14 +177,8 @@ export function tornSailTexture(scene, name, colors) {
   return texture;
 }
 
-export function treasureMapTexture(scene, name, colors) {
-  const width = 256;
-  const height = 192;
-  const texture = new DynamicTexture(name, { width, height }, scene, true);
-  const ctx = texture.getContext();
-  const rng = createRng(9137);
+function agedPaper(ctx, width, height, rng, colors) {
   ctx.clearRect(0, 0, width, height);
-
   ctx.fillStyle = colors.paper;
   ctx.beginPath();
   const edge = 26;
@@ -217,6 +211,15 @@ export function treasureMapTexture(scene, name, colors) {
     ctx.ellipse(rng() * width, rng() * height, 6 + rng() * 16, 4 + rng() * 10, rng() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+export function treasureMapTexture(scene, name, colors) {
+  const width = 256;
+  const height = 192;
+  const texture = new DynamicTexture(name, { width, height }, scene, true);
+  const ctx = texture.getContext();
+  const rng = createRng(9137);
+  agedPaper(ctx, width, height, rng, colors);
 
   const cx = width * 0.47;
   const cy = height * 0.5;
@@ -286,6 +289,40 @@ export function treasureMapTexture(scene, name, colors) {
   ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
 
+  texture.hasAlpha = true;
+  texture.update();
+  return texture;
+}
+
+export function logPageTexture(scene, name, colors) {
+  const width = 128;
+  const height = 176;
+  const texture = new DynamicTexture(name, { width, height }, scene, true);
+  const ctx = texture.getContext();
+  const rng = createRng(4421);
+  agedPaper(ctx, width, height, rng, colors);
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 1.1;
+  ctx.globalAlpha = 0.8;
+  for (let y = 22; y < height - 30; y += 9) {
+    const end = width - 14 - (y > height - 50 ? 40 : rng() * 14);
+    let x = 14 + (y === 22 ? 10 : 0);
+    while (x < end) {
+      const word = Math.min(end - x, 6 + rng() * 18);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let k = 2; k <= word; k += 2) ctx.lineTo(x + k, y + (k % 4 === 0 ? -2 : 1) * (0.6 + rng()));
+      ctx.stroke();
+      x += word + 4 + rng() * 3;
+    }
+  }
+  ctx.beginPath();
+  ctx.moveTo(width - 52, height - 22);
+  ctx.bezierCurveTo(width - 44, height - 34, width - 36, height - 12, width - 28, height - 24);
+  ctx.bezierCurveTo(width - 24, height - 30, width - 20, height - 18, width - 14, height - 22);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
   texture.hasAlpha = true;
   texture.update();
   return texture;

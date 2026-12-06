@@ -1,5 +1,6 @@
 // Koa'tiki — dvounohý dravý ještěr s dlouhým ocasem a otevíratelnou čelistí.
 // Model nemá animace ani čitelné názvy kostí, pohyb se odvozuje z tvaru kostry.
+import { randomIn } from '../../../utils/rng.js';
 import { Quaternion, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
@@ -91,10 +92,6 @@ function smoothStep(value) {
   return t * t * (3 - 2 * t);
 }
 
-function between([low, high]) {
-  return low + Math.random() * (high - low);
-}
-
 function peckSession() {
   const keys = {};
   for (const channel of IDLE_CHANNELS) keys[channel] = [[0, 0]];
@@ -118,10 +115,10 @@ function peckSession() {
     put(0.3, { shift: 0, tilt: PECK_TILT * side });
   }
   put(0.5, { ...PECK_HOVER, tilt: PECK_TILT * side });
-  const jabs = Math.round(between(PECK_JABS));
+  const jabs = Math.round(randomIn(PECK_JABS));
   const taps = [];
   for (let jab = 0; jab < jabs; jab += 1) {
-    put(between(PECK_PAUSE), { tilt: PECK_TILT * (jab % 2 ? -side : side) });
+    put(randomIn(PECK_PAUSE), { tilt: PECK_TILT * (jab % 2 ? -side : side) });
     put(0.05, { jaw: PECK_JAW_OPEN, neck: PECK_HOVER.neck - 0.1 });
     put(0.08, PECK_HIT);
     put(0.05, { jaw: 0 });
@@ -141,13 +138,13 @@ function peckSession() {
   return { kind: 'peck', time: 0, duration: time, keys, foot, taps };
 }
 
-function restAction(seconds = between(REST_SECONDS)) {
+function restAction(seconds = randomIn(REST_SECONDS)) {
   return { kind: 'rest', time: 0, duration: seconds };
 }
 
 function scanAction(last) {
   const side = last && last.kind === 'scan' ? -last.side : (Math.random() < 0.5 ? -1 : 1);
-  return { kind: 'scan', time: 0, duration: between(SCAN_SECONDS), side };
+  return { kind: 'scan', time: 0, duration: randomIn(SCAN_SECONDS), side };
 }
 
 function nextIdleAction(last, searching) {
@@ -155,7 +152,7 @@ function nextIdleAction(last, searching) {
   const roll = Math.random();
   if ((!last || last.kind !== 'peck') && roll < PECK_CHANCE) return peckSession();
   if (roll < LOOK_CHANCE) {
-    return { kind: 'look', time: 0, duration: between(LOOK_SECONDS), side: Math.random() < 0.5 ? -1 : 1 };
+    return { kind: 'look', time: 0, duration: randomIn(LOOK_SECONDS), side: Math.random() < 0.5 ? -1 : 1 };
   }
   return restAction();
 }

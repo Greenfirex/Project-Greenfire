@@ -1,7 +1,7 @@
 // Efekty na postavě (výhody a postihy) — jméno, ikona, popis, kdy platí a co mění.
 // Úpravy: obnova zdraví a energie a spotřeba energie během násobí, rána (v procentech) a útok se přičítají.
 // Hojení a otrava nemají práh: ukazují se, dokud běží léčení z jídla nebo jed (otrava zastaví obnovu zdraví).
-export const EFFECT_MODS = {
+const EFFECT_MODS = {
   healthRegen: 'multiply',
   staminaRegen: 'multiply',
   sprintCost: 'multiply',

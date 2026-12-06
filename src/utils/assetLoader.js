@@ -9,7 +9,6 @@ import { registerBuiltInLoaders } from '@babylonjs/loaders/dynamic';
 import { ImportMeshAsync, LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { CELL_SIZE } from './gridMath.js';
 
 registerBuiltInLoaders();
@@ -177,19 +176,12 @@ export function takeModelError() {
   loadError = false;
   return had;
 }
-export function tellModelLoaded() {
-  notifyWaiters();
-}
 
 function notifyWaiters() {
   if (pending > 0) return;
   const list = Array.from(waiters);
   waiters.clear();
   for (const resolve of list) resolve();
-}
-
-export function getLoadedModels() {
-  return Array.from(cache, ([path, promise]) => ({ path, promise }));
 }
 
 export function instantiateModel(scene, template, name) {

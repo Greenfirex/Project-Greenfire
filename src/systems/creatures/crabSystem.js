@@ -511,12 +511,6 @@ export default class CrabSystem {
     this.matrix.copyToArray(this.matrices, index * 16);
   }
 
-  show() {
-    if (!this.mesh || this.mesh.isDisposed() || !this.crabs.length) return;
-    this.mesh.setEnabled(true);
-    this.flush();
-  }
-
   clear() {
     this.generation += 1;
     if (this.mesh && !this.mesh.isDisposed()) this.mesh.setEnabled(false);
@@ -530,11 +524,5 @@ export default class CrabSystem {
     this.groundAt = null;
     this.isSandAt = null;
     this.playerAt = null;
-  }
-
-  dispose() {
-    this.clear();
-    if (this.outline && !this.outline.isDisposed()) this.outline.dispose();
-    this.outline = null;
   }
 }

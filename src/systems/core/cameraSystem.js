@@ -82,10 +82,6 @@ export default class CameraSystem {
     this.setZoom(this.zoom + delta);
   }
 
-  rotateBy(alphaDelta) {
-    this.camera.alpha += alphaDelta;
-  }
-
   follow(x, z, y, dt) {
     if (!this.camera) return;
     const k = 1 - Math.pow(0.001, Math.min(0.25, Math.max(0, dt)));
@@ -129,9 +125,5 @@ export default class CameraSystem {
 
   viewCenter() {
     return this.target;
-  }
-
-  viewHeight() {
-    return this.zoom;
   }
 }

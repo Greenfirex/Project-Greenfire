@@ -16,7 +16,7 @@ export const WAVE_REACH = SWELL_WAVES
 export const WAVE_CREST_SCALE = WAVE_REACH * 1.35;
 export const WAVE_TIME_WRAP = 3600;
 export const CRASH_LIFT = 1.2;
-export const CLIFF_SHOAL = 0.45;
+const CLIFF_SHOAL = 0.45;
 export const CLIFF_RISE_MIN = 1.2;
 export const SEA_DIRECTION = [0.94, 0.34];
 export const WATER_MAX_DEPTH = 2.5;
@@ -94,7 +94,7 @@ function envelopeAt(x, z, time) {
     + ENVELOPE.fast * Math.sin(x * ENVELOPE.fastDir[0] + z * ENVELOPE.fastDir[1] + time * ENVELOPE.fastSpeed);
 }
 
-export function shoalAt(dist) {
+function shoalAt(dist) {
   return 1 + SHOAL_GAIN * (1 - smoothstep(0.5, SHOAL_REACH, dist));
 }
 

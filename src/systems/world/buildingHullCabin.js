@@ -1,10 +1,10 @@
 // Část staveb: kapitánova kajuta pod zadní nástavbou vraku — rozbitý nábytek: sesunutý stůl, převržená a rozlámaná
 // židle, zhroucené lůžko, truhla bez víka a stěny, sud s uvolněnými dužinami, rozbitá láhev a prkna po podlaze.
 // Patří k BuildingSystem (sdílí jeho this), volá se z ozdob zádě v buildingHullTrim.js.
+import { rngIn } from '../../utils/rng.js';
 import { pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
 import { pushBottle } from '../../utils/pirateTrinkets.js';
 import { FURNITURE_STYLES } from '../../data/catalogs/furniture.js';
-import { between } from './buildingHull.js';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const FLAT_UV = () => [0, 0];
@@ -152,10 +152,10 @@ export default {
     const { rng } = plan;
     const [dSpan, cSpan] = cfg.area;
     for (let i = 0; i < cfg.count; i++) {
-      const spot = this.hullCabinSpot(hull, [between(rng, dSpan), between(rng, cSpan)], { yaw: rng() * Math.PI });
-      const length = between(rng, cfg.length);
-      const size = [between(rng, cfg.width), cfg.thick];
-      const lean = rng() < cfg.leaning ? between(rng, [0.1, 0.3]) : 0;
+      const spot = this.hullCabinSpot(hull, [rngIn(rng, dSpan), rngIn(rng, cSpan)], { yaw: rng() * Math.PI });
+      const length = rngIn(rng, cfg.length);
+      const size = [rngIn(rng, cfg.width), cfg.thick];
+      const lean = rng() < cfg.leaning ? rngIn(rng, [0.1, 0.3]) : 0;
       this.hullCabinBeam(plan, hull, spot, [-length / 2, cfg.thick / 2, 0], [length / 2, cfg.thick / 2 + lean, 0], size, wood());
     }
   },

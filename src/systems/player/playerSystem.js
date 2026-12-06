@@ -1,5 +1,6 @@
 // Hratelná postava — načtení modelu s vlastní texturou, animace z vedlejších souborů a pohyb po světě.
 // Model i animace se stahují najednou; nástroj teprve ve chvíli, kdy ho hráč poprvé vezme do ruky.
+import { randomIn } from '../../utils/rng.js';
 import '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Animations/animatable';
 import '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -181,10 +182,6 @@ function refreshChain(node) {
   for (const item of chain) item.computeWorldMatrix(true);
 }
 
-function between([low, high]) {
-  return low + Math.random() * (high - low);
-}
-
 function rollEdgeToward(rotation, edge, target) {
   if (!edge || !target) return rotation;
   const axis = Vector3.Up().applyRotationQuaternion(rotation);
@@ -294,7 +291,7 @@ export default class PlayerSystem {
     this.hipWeight = 0;
     this.reach = 0;
     this.idleNodes = null;
-    this.glance = { wait: between(LOOK_PAUSE), hold: 0, target: 0, yaw: 0 };
+    this.glance = { wait: randomIn(LOOK_PAUSE), hold: 0, target: 0, yaw: 0 };
     this.strikeTimer = 0;
     this.strikeAnim = 'punch';
     this.flinchTimer = 0;
@@ -1133,13 +1130,13 @@ export default class PlayerSystem {
       glance.hold -= dt;
       if (glance.hold <= 0) {
         glance.target = 0;
-        glance.wait = between(LOOK_PAUSE);
+        glance.wait = randomIn(LOOK_PAUSE);
       }
     } else {
       glance.wait -= dt;
       if (glance.wait <= 0) {
         glance.target = (Math.random() < 0.5 ? -1 : 1) * LOOK_YAW * (0.6 + Math.random() * 0.4);
-        glance.hold = between(LOOK_HOLD);
+        glance.hold = randomIn(LOOK_HOLD);
       }
     }
     const step = LOOK_SPEED * dt;
@@ -1297,10 +1294,6 @@ export default class PlayerSystem {
     const share = STRIKE_IMPACT_SHARE[this.strikeAnim] || 0.6;
     const impact = this.strikeTimer * share;
     return impact > 0 ? impact : STRIKE_FALLBACK * share;
-  }
-
-  strikeDuration() {
-    return this.strikeTimer;
   }
 
   igniteAt(x, z) {

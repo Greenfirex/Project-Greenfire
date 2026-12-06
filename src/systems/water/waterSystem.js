@@ -11,7 +11,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { CELL_SIZE } from '../../utils/gridMath.js';
-import { swellAt, shoalWithCliff, waveAmpFor, WAVE_REACH, WAVE_TIME_WRAP, CLIFF_RISE_MIN, SEA_DIRECTION, WATER_MAX_DEPTH, SEA_DISTANCE_REACH } from '../../utils/waterWaves.js';
+import { swellAt, shoalWithCliff, waveAmpFor, WAVE_TIME_WRAP, CLIFF_RISE_MIN, SEA_DIRECTION, WATER_MAX_DEPTH, SEA_DISTANCE_REACH } from '../../utils/waterWaves.js';
 import { createWaterMaterial, createWaterSideMaterial, tickWater } from './waterShader.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, LAKE_SHORE_CELLS, CLIFF_DEPTH_JUMP } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
@@ -311,13 +311,6 @@ export default class WaterSystem {
     const ground = this.heightAt(x, z);
     if (!Number.isFinite(ground)) return 0;
     return Math.max(0, this.surfaceHeightAt(x, z) - ground);
-  }
-
-  reachesAt(x, z) {
-    if (!this.heightAt || !Number.isFinite(this.level)) return false;
-    const ground = this.heightAt(x, z);
-    if (!Number.isFinite(ground)) return false;
-    return this.surfaceY + WAVE_REACH > ground;
   }
 
   waterDistancesAt(x, z, y = null) {

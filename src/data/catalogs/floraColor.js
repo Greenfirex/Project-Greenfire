@@ -6,7 +6,7 @@ export const FLORA_GRADE = {
   saturation: 1,
 };
 
-export const MODEL_COLORS = {
+const MODEL_COLORS = {
   'palm_a.glb': { leafTint: [0.73, 1.07, 0.56], saturation: 1.2 },
   'palm_curved.glb': { leafTint: [0.75, 1.08, 0.92], saturation: 1.2 },
   'palm_cluster.glb': { leafTint: [0.59, 0.92, 0.41], saturation: 1.2 },

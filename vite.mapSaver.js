@@ -1,27 +1,36 @@
 // Pomocník vývojového serveru — editor mapy přes něj ukládá výsledek rovnou do souboru v projektu.
 // Funguje jen při vývoji; přijme hotovou mapu a přepíše soubor mapy, nic jiného na disku nemění.
+// Mapa změněná mimo hru obnoví stránku; vlastní uložení z editoru ne.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { isMapFile } from './src/data/catalogs/mapFile.js';
 
 const MAP_DIR = fileURLToPath(new URL('./src/data/maps/', import.meta.url));
 const ENDPOINT = '/_map';
 const BODY_LIMIT = 8 * 1024 * 1024;
+const MAP_FILE = /\/src\/data\/maps\/[^/]+\/map\.json$/;
 
-const HOT_FILE = `${MAP_DIR}glade/map.json`;
+function slashes(file) {
+  return file.split('\\').join('/').toLowerCase();
+}
 
 export default function mapSaver() {
+  const written = new Map();
   return {
     name: 'greenfire-map-saver',
     apply: 'serve',
+    async hotUpdate({ file, read, server }) {
+      const path = slashes(file);
+      if (!MAP_FILE.test(path)) return undefined;
+      if (written.get(path) === await read()) return [];
+      server.ws.send({ type: 'full-reload' });
+      return [];
+    },
     configureServer(server) {
-      const isHot = (file) => file.split('\\').join('/') === HOT_FILE.split('\\').join('/');
-      server.watcher.on('change', (file) => {
-        if (!isHot(file)) return;
-        server.ws.send({ type: 'full-reload' });
-      });
       server.middlewares.use(ENDPOINT, (req, res) => {
+        const mapKey = String(req.url || '').replace(/^\/+/, '');
         if (req.method === 'POST' && req.headers['x-map-read'] === '1') {
-          readMap(res);
+          readMap(res, mapKey);
           return;
         }
         if (req.method !== 'POST') {
@@ -40,7 +49,6 @@ export default function mapSaver() {
           chunks.push(chunk);
         });
         req.on('end', async () => {
-          const mapKey = String(req.url || '').replace(/^\/+/, '');
           const problem = checkMapKey(mapKey);
           if (problem) {
             send(res, 400, { error: problem });
@@ -53,12 +61,15 @@ export default function mapSaver() {
             send(res, 400, { error: 'tělo není platná mapa' });
             return;
           }
-          if (!isMapFile(body)) {
+          if (!isSavedMap(body)) {
             send(res, 400, { error: 'tělo nevypadá jako mapa' });
             return;
           }
+          const target = `${MAP_DIR}${mapKey}/map.json`;
+          const text = JSON.stringify(body);
           try {
-            await writeFile(`${MAP_DIR}${mapKey}/map.json`, JSON.stringify(body), 'utf8');
+            written.set(slashes(target), text);
+            await writeFile(target, text, 'utf8');
           } catch {
             send(res, 500, { error: 'zápis do souboru selhal' });
             return;
@@ -76,15 +87,17 @@ function checkMapKey(mapKey) {
   return null;
 }
 
-function isMapFile(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
-  if (typeof body.mapKey !== 'string') return false;
-  if (checkMapKey(body.mapKey)) return false;
-  return ['floor', 'path', 'decorations'].every((name) => Array.isArray(body[name]));
+function isSavedMap(body) {
+  return isMapFile(body) && typeof body.mapKey === 'string' && !checkMapKey(body.mapKey);
 }
 
-function readMap(res) {
-  readFile(HOT_FILE, 'utf8')
+function readMap(res, mapKey) {
+  const problem = checkMapKey(mapKey);
+  if (problem) {
+    send(res, 400, { error: problem });
+    return;
+  }
+  readFile(`${MAP_DIR}${mapKey}/map.json`, 'utf8')
     .then((text) => {
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');

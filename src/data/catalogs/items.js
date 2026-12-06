@@ -18,6 +18,7 @@ export const ITEM_TAG_LABELS = {
   weapon: 'Zbraň',
   wear: 'Oblečení',
   food: 'Jídlo',
+  quest: 'Úkolový předmět',
 };
 
 export const BAG_FILTERS = [
@@ -30,6 +31,14 @@ export const BAG_FILTERS = [
 ];
 
 export const ITEM_TYPES = {
+  lighthouse_key: {
+    displayName: 'Kapitánův klíč',
+    description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',
+    icon: '🗝',
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'quest',
+  },
   wood: {
     displayName: 'Dřevo',
     description: 'Ze dřeva se dá postavit skoro všechno. Skoro.',
@@ -38,7 +47,6 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 1,
     kind: 'raw',
-    color: [0.45, 0.32, 0.2],
   },
   stone: {
     displayName: 'Kámen',
@@ -48,7 +56,6 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 1.5,
     kind: 'raw',
-    color: [0.55, 0.55, 0.58],
   },
   shell: {
     displayName: 'Mušle',
@@ -58,7 +65,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.1,
     kind: 'raw',
-    color: [0.93, 0.86, 0.8],
   },
   mushroom_tan: {
     displayName: 'Hnědá houba',
@@ -69,7 +75,6 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'raw',
     food: { heal: 5, perSecond: 1, hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_tan', scale: 0.25, grip: 0.2, thickness: 0.012 } },
-    color: [0.62, 0.42, 0.24],
   },
   mushroom_red: {
     displayName: 'Červená houba',
@@ -80,7 +85,6 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'raw',
     food: { heal: 2, perSecond: 1, hunger: 10, poison: { damage: 12, seconds: 10 }, sound: 'eatMushroom', hold: { decoration: 'mushroom_red', scale: 0.25, grip: 0.2, thickness: 0.012 } },
-    color: [0.78, 0.28, 0.22],
   },
   mushroom_glow: {
     displayName: 'Svítivá houba',
@@ -91,7 +95,6 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'raw',
     food: { heal: 6, perSecond: 1, hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_glow', scale: 0.22, grip: 0.2, thickness: 0.012 } },
-    color: [0.95, 0.75, 0.25],
   },
   coconut: {
     displayName: 'Kokos',
@@ -102,7 +105,6 @@ export const ITEM_TYPES = {
     weight: 0.8,
     kind: 'raw',
     food: { heal: 2, perSecond: 1, hunger: 8, thirst: 35, sound: 'eatCoconut', hold: { decoration: 'coconut', scale: 0.3, palm: true, curl: -1.2 } },
-    color: [0.5, 0.33, 0.18],
   },
   palm_leaf: {
     displayName: 'Palmový list',
@@ -112,7 +114,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.3,
     kind: 'raw',
-    color: [0.56, 0.6, 0.3],
   },
   twine: {
     displayName: 'Provázek',
@@ -122,7 +123,6 @@ export const ITEM_TYPES = {
     stackSize: 50,
     weight: 0.1,
     kind: 'product',
-    color: [0.62, 0.58, 0.36],
   },
   rope: {
     displayName: 'Lano',
@@ -132,7 +132,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.4,
     kind: 'product',
-    color: [0.58, 0.5, 0.32],
   },
   sharp_stone: {
     displayName: 'Ostrý kámen',
@@ -142,7 +141,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.3,
     kind: 'raw',
-    color: [0.62, 0.6, 0.58],
   },
   herb: {
     displayName: 'Léčivá bylina',
@@ -152,7 +150,6 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.05,
     kind: 'raw',
-    color: [0.72, 0.34, 0.28],
   },
   plank: {
     displayName: 'Prkno',
@@ -162,7 +159,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 1.2,
     kind: 'raw',
-    color: [0.6, 0.55, 0.48],
   },
   stick: {
     displayName: 'Klacek',
@@ -173,7 +169,6 @@ export const ITEM_TYPES = {
     weight: 0.6,
     kind: 'product',
     slot: 'weapon',
-    color: [0.52, 0.38, 0.24],
   },
   rusty_saber: {
     displayName: 'Rezavá pirátská šavle',
@@ -184,7 +179,6 @@ export const ITEM_TYPES = {
     weight: 1.4,
     kind: 'product',
     slot: 'weapon',
-    color: [0.6, 0.45, 0.3],
   },
   spear: {
     displayName: 'Kopí',
@@ -195,7 +189,6 @@ export const ITEM_TYPES = {
     weight: 1.1,
     kind: 'product',
     slot: 'weapon',
-    color: [0.58, 0.4, 0.26],
   },
   stone_axe: {
     displayName: 'Kamenná sekera',
@@ -206,7 +199,6 @@ export const ITEM_TYPES = {
     weight: 1.3,
     kind: 'product',
     slot: 'weapon',
-    color: [0.5, 0.42, 0.32],
   },
   torch: {
     displayName: 'Pochodeň',
@@ -216,7 +208,6 @@ export const ITEM_TYPES = {
     stackSize: 5,
     weight: 0.7,
     kind: 'tool',
-    color: [0.62, 0.36, 0.16],
   },
   meat: {
     displayName: 'Maso',
@@ -226,7 +217,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.5,
     kind: 'raw',
-    color: [0.72, 0.25, 0.22],
   },
   koa_egg: {
     displayName: "Vejce Koa'tiki",
@@ -236,7 +226,6 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.4,
     kind: 'raw',
-    color: [0.9, 0.88, 0.72],
   },
   cooked_meat: {
     displayName: 'Pečené maso',
@@ -247,7 +236,6 @@ export const ITEM_TYPES = {
     weight: 0.4,
     kind: 'product',
     food: { heal: 15, perSecond: 2, hunger: 35, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
-    color: [0.55, 0.3, 0.16],
   },
   cooked_egg: {
     displayName: 'Pečené vejce',
@@ -258,7 +246,6 @@ export const ITEM_TYPES = {
     weight: 0.35,
     kind: 'product',
     food: { heal: 12, perSecond: 1.5, hunger: 20, thirst: 3, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
-    color: [0.78, 0.7, 0.5],
   },
   coconut_bowl: {
     displayName: 'Kokosová miska',
@@ -268,7 +255,6 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.2,
     kind: 'product',
-    color: [0.42, 0.28, 0.18],
   },
   herb_paste: {
     displayName: 'Bylinková pasta',
@@ -279,7 +265,6 @@ export const ITEM_TYPES = {
     weight: 0.15,
     kind: 'product',
     food: { heal: 20, perSecond: 2, hunger: 3, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
-    color: [0.4, 0.55, 0.3],
   },
   herb_mash: {
     displayName: 'Léčivá kaše',
@@ -290,7 +275,6 @@ export const ITEM_TYPES = {
     weight: 0.4,
     kind: 'product',
     food: { heal: 45, perSecond: 2.5, hunger: 15, thirst: 5, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
-    color: [0.36, 0.5, 0.26],
   },
   turtle_shell: {
     displayName: 'Krunýř',
@@ -300,7 +284,6 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 1.2,
     kind: 'raw',
-    color: [0.38, 0.42, 0.28],
   },
   pirate_hat: {
     displayName: 'Pirátský klobouk',
@@ -312,7 +295,6 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'head',
     bonus: { defense: 1 },
-    color: [0.3, 0.2, 0.12],
     wear: { model: `${ASSET_DIRS.props}pirate_hat/pirate_hat.glb`, width: 0.48, seat: 0.62, forward: 0.03, yaw: 0 },
   },
   pirate_coat: {
@@ -325,7 +307,6 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'chest',
     bonus: { defense: 2 },
-    color: [0.35, 0.12, 0.14],
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05 },
   },
   pirate_pants: {
@@ -338,7 +319,6 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'legs',
     bonus: { defense: 1 },
-    color: [0.75, 0.7, 0.6],
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_pants.glb` },
   },
   pirate_boots: {
@@ -351,12 +331,9 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'feet',
     bonus: { defense: 1 },
-    color: [0.3, 0.2, 0.14],
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_boots.glb` },
   },
 };
-
-export const ITEM_KEYS = Object.keys(ITEM_TYPES);
 
 export const RECIPES = {
   twine: { cost: { palm_leaf: 2 }, time: 2 },

@@ -26,8 +26,6 @@ export const OPTION_DEFAULTS = {
 
 export const QUALITY_SCALES = { high: 1, medium: 0.8, low: 0.65 };
 
-export const FPS_CAPS = [30, 60, 0];
-
 export const UI_SCALES = [80, 90, 100, 110, 125, 140];
 
 export const PRESET_OPTIONS = {

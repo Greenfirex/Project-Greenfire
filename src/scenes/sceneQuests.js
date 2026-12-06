@@ -1,0 +1,216 @@
+// Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá nálezy ke čtení, rozdává odměny, ohlašuje novinky,
+// plní okno deníku a hledá, kam úkol vede (značka na mapě a kompasu).
+// Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
+import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
+import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { READINGS } from '../data/catalogs/readings.js';
+import { getDecoration } from '../data/catalogs/decorations.js';
+import { CELL_SIZE } from '../utils/gridMath.js';
+
+export default {
+  questEvent(type, target, amount = 1) {
+    if (!target) return;
+    this.handleQuestChanges(this.quests.record(type, target, amount));
+  },
+
+  settleQuests() {
+    if (!this.loaded || this.reloadingSave) return;
+    const changes = [...this.quests.takeFresh(), ...this.quests.settle()];
+    if (changes.length) this.handleQuestChanges(changes);
+    else if (this.journalWindow.open) this.refreshJournal();
+  },
+
+  questStepState(step) {
+    if (step.type === 'have') return this.inventorySystem.count(step.target);
+    if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
+    if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
+    return null;
+  },
+
+  readFind(key) {
+    const reading = READINGS[key];
+    if (!reading) return false;
+    const first = !this.quests.read.has(key);
+    const needs = reading.needs && ITEM_TYPES[reading.needs] ? reading.needs : null;
+    if (first && needs && this.inventorySystem.count(needs) < 1) {
+      this.log.add(reading.locked || `Potřebuješ: ${ITEM_TYPES[needs].displayName}`, 'warn');
+      return true;
+    }
+    const extra = [];
+    if (first) {
+      this.quests.markRead(key);
+      if (needs && reading.takes) {
+        this.inventorySystem.remove(needs, 1);
+        extra.push(`Použito: ${ITEM_TYPES[needs].displayName}.`);
+      }
+      const gifts = Object.entries(reading.gives || {})
+        .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && Number.isFinite(amount) && amount > 0)
+        .map(([itemKey, amount]) => ({ itemKey, amount: Math.floor(amount) }));
+      if (gifts.length) extra.push(`Našel jsi: ${gifts.map(({ itemKey, amount }) => (amount > 1 ? `${amount}× ` : '') + ITEM_TYPES[itemKey].displayName).join(', ')}.`);
+      this.log.add(`Nový nález v deníku: ${reading.title}`, 'gain');
+      this.toasts.push('Nový nález', reading.title);
+      if (gifts.length) this.receiveItems(gifts);
+      else this.refreshInventory();
+    }
+    this.readingWindow.show({ title: reading.title, text: reading.text, extra: extra.join(' ') });
+    this.audioSystem.play('windowOpen');
+    return true;
+  },
+
+  questPlace(step) {
+    if (step.type === 'visit') {
+      const site = this.questSiteList().find((item) => (item.group || item.key) === step.target);
+      return site ? { cx: (site.minCx + site.maxCx) / 2, cz: (site.minCz + site.maxCz) / 2 } : null;
+    }
+    if (step.type === 'read') {
+      const entry = ((this.mapLayout && this.mapLayout.decorations) || []).find((item) => {
+        const def = item ? getDecoration(item.key) : null;
+        return Boolean(def && def.use && def.use.reading === step.target);
+      });
+      return entry ? { cx: entry.cx + (entry.offsetX || 0) / CELL_SIZE, cz: entry.cz + (entry.offsetZ || 0) / CELL_SIZE } : null;
+    }
+    return null;
+  },
+
+  questGoal() {
+    if (!this.questGoalDirty && this.questGoalLayout === this.mapLayout) return this.questGoalCache;
+    this.questGoalDirty = false;
+    this.questGoalLayout = this.mapLayout;
+    let best = null;
+    for (const [key, state] of this.quests.quests) {
+      const step = this.quests.currentStep(key);
+      const place = step ? this.questPlace(step) : null;
+      if (!place) continue;
+      const main = QUESTS[key].kind === 'main';
+      if (best && ((best.main && !main) || (best.main === main && best.at > state.at))) continue;
+      best = { ...place, main, at: state.at, label: `${QUESTS[key].title}: ${step.text}` };
+    }
+    this.questGoalCache = best;
+    return best;
+  },
+
+  questSiteList() {
+    if (!this.questSites || this.questSitesLayout !== this.mapLayout) {
+      this.questSitesLayout = this.mapLayout;
+      this.questSites = this.mapSites().buildings;
+    }
+    return this.questSites;
+  },
+
+  placeVisited(place) {
+    return this.questSiteList().some((site) => (site.group || site.key) === place && this.exploration.discovered(site.id));
+  },
+
+  handleQuestChanges(changes) {
+    if (!changes.length) return;
+    const finished = new Set(changes.filter((change) => change.kind === 'step').map((change) => change.key));
+    for (const change of changes) {
+      const quest = QUESTS[change.key];
+      if (change.kind === 'start') {
+        this.log.add(`Nový úkol: ${quest.title}`, 'gain');
+        this.toasts.push(quest.kind === 'main' ? 'Hlavní příběh' : 'Nový úkol', quest.title);
+      } else if (change.kind === 'progress' && !finished.has(change.key)) {
+        this.log.add(`${quest.title}: ${quest.steps[change.step].text} ${change.count}/${change.need}`, 'action');
+      } else if (change.kind === 'step') {
+        const step = quest.steps[change.step];
+        if (change.step < quest.steps.length - 1) this.log.add(`${quest.title}: splněno — ${step.text}`, 'gain');
+        if (step.note) this.toasts.push('Nový zápis v deníku', quest.title);
+      } else if (change.kind === 'done') {
+        const reward = this.questRewardText(quest);
+        this.log.add(`Úkol splněn: ${quest.title}${reward ? ` (${reward})` : ''}`, 'gain');
+        this.toasts.push('Úkol splněn', reward ? `${quest.title} · ${reward}` : quest.title);
+        this.grantQuestReward(quest);
+      }
+    }
+    this.refreshJournal();
+  },
+
+  questRewardItems(quest) {
+    return Object.entries((quest.reward && quest.reward.items) || {})
+      .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && Number.isFinite(amount) && amount > 0)
+      .map(([itemKey, amount]) => ({ itemKey, amount: Math.floor(amount) }));
+  },
+
+  questRewardText(quest) {
+    const xp = quest.reward && Number.isFinite(quest.reward.xp) ? quest.reward.xp : 0;
+    const parts = xp > 0 ? [`+${xp} zkušeností`] : [];
+    for (const { itemKey, amount } of this.questRewardItems(quest)) parts.push(`${amount}× ${ITEM_TYPES[itemKey].displayName}`);
+    return parts.join(', ');
+  },
+
+  grantQuestReward(quest) {
+    const items = this.questRewardItems(quest);
+    if (items.length) this.receiveItems(items);
+    if (quest.reward && Number.isFinite(quest.reward.xp)) this.gainXp(quest.reward.xp);
+  },
+
+  questEntries() {
+    const entries = [];
+    for (const [key, state] of this.quests.quests) {
+      const quest = QUESTS[key];
+      const done = state.status === 'done';
+      const steps = quest.steps.slice(0, done ? quest.steps.length : state.step + 1).map((step, index) => {
+        const current = !done && index === state.step;
+        const need = questStepNeed(step);
+        const have = current ? Math.min(need, this.quests.progress(key)) : need;
+        return {
+          text: step.text,
+          done: !current,
+          count: need > 1 ? `${have}/${need}` : '',
+          note: !current && step.note ? step.note : '',
+        };
+      });
+      entries.push({
+        key,
+        main: quest.kind === 'main',
+        chapter: quest.chapter || '',
+        title: quest.title,
+        text: quest.text,
+        done,
+        fresh: this.quests.unseen.has(key),
+        steps,
+        reward: this.questRewardText(quest),
+        at: state.at,
+      });
+    }
+    for (const [key, at] of this.quests.read) {
+      const reading = READINGS[key];
+      if (!reading) continue;
+      entries.push({
+        key: `read:${key}`,
+        find: true,
+        main: false,
+        chapter: 'Nález',
+        title: reading.title,
+        text: reading.text,
+        done: false,
+        fresh: this.quests.unseen.has(`read:${key}`),
+        steps: [],
+        reward: '',
+        at,
+      });
+    }
+    return entries.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
+  },
+
+  refreshJournal() {
+    this.questGoalDirty = true;
+    this.mapFogVersion = -1;
+    if (this.journalWindow.open) {
+      this.journalWindow.update(this.questEntries());
+      this.quests.markSeen();
+    }
+    this.journalButton.setBadge(this.quests.unseen.size > 0);
+  },
+
+  toggleJournalWindow() {
+    if (this.journalWindow.open) {
+      this.journalWindow.close();
+      return;
+    }
+    this.journalWindow.show();
+    this.refreshJournal();
+    this.audioSystem.play('windowOpen');
+    this.journalButton.setActive(true);
+  },
+};

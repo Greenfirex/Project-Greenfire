@@ -320,10 +320,11 @@ export default class PlayerStatsSystem {
       points: this.points,
       attributes: { ...this.attributes },
       poison: this.poison ? { ...this.poison } : null,
+      heals: this.heals.map((heal) => ({ ...heal })),
     };
   }
 
-  readPoison(saved) {
+  readOverTime(saved) {
     if (!saved || !(saved.left > 0) || !(saved.rate > 0)) return null;
     return { left: saved.left, total: Math.max(saved.left, Number(saved.total) || 0), rate: saved.rate };
   }
@@ -352,9 +353,9 @@ export default class PlayerStatsSystem {
     this.stamina = Math.max(0, Math.min(this.maxStamina, savedStamina));
     this.sinceEffort = 0;
     this.immunity = 0;
-    this.heals = [];
-    this.poison = this.readPoison(data && data.poison);
-    this.refreshSprintLock();
+    this.heals = (Array.isArray(data && data.heals) ? data.heals : []).map((heal) => this.readOverTime(heal)).filter(Boolean);
+    this.poison = this.readOverTime(data && data.poison);
+    this.sprintLocked = this.stamina <= 0;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     this.notifyStamina();
     this.notifyProgress();

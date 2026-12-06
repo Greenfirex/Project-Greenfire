@@ -78,7 +78,8 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
 - Pláž je štětec, ne razítko: mění jen existující buňky. Novou zem z prázdna umí jen
   Herní plocha. Kopec a Prohlubeň měří od země pod tahem, Pláž od hladiny moře.
 - Editor ukládá stav otevřené stránky. Když se mapa změní mimo hru, obnovit stránku (F5),
-  jinak ji uložení vrátí (tak jednou zmizel vchod).
+  jinak ji uložení vrátí (tak jednou zmizel vchod). Dev server stránku obnoví sám, jen když
+  se soubor mapy liší od toho, co naposledy zapsal editor (`hotUpdate` ve `vite.mapSaver.js`).
 
 ## Kde co je
 
@@ -476,6 +477,26 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   stejný poměr barev ručně.
 - Modely z Meshy (PBR) počítají světlo lineárně a v noci by „svítily" proti terénu;
   `nightLightPlugin.js` jim slabé světlo ztlumí (`NIGHT_CURVE`).
+
+## Úkoly a příběh
+
+Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy přes `after`), stav
+`player/questSystem.js`, napojení na hru `scenes/sceneQuests.js`, okno `ui/journalWindow.js`.
+
+- Kroky jdou po sobě. Zabití a výrobu systém počítá z událostí (`questEvent`), „měj u sebe“
+  a „navštiv“ se ptá scény na skutečný stav (`questStepState`). Proto se navštívené místo nebo
+  věc v batohu započítá, i když ji hráč měl dřív, než krok začal.
+- Stav se dorovnává (`settleQuests`) po každé změně batohu a objevení místa, **ne během načítání**
+  (`loaded`, `reloadingSave`): batoh se nanáší dřív než úkoly a odměny by se vyplatily podruhé.
+- Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po
+  splnění objeví v deníku.
+- Klíče úkolů a čísla kroků jsou v savu: přejmenovaný úkol začne znovu, vložený krok posune rozpracované.
+- Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
+  reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
+  (v savu jen klíče), krok `read` se ptá na ně. `needs`/`takes`/`gives` platí jen při prvním přečtení.
+- Úkolové předměty mají `kind: 'quest'`: nejdou sníst ani nasadit a hra zatím nic zahodit neumí.
+- Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
+  nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
 
 ## Rozhraní
 

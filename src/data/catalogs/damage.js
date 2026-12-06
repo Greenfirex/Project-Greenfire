@@ -1,6 +1,9 @@
 // Typy poškození a odolností — jediné místo, které zná jejich klíče, názvy a skupiny.
-// Výchozí odolnost je nula; strop 75 % a odečtení zbroje platí stejně pro hráče i tvory.
-// Záporná odolnost je slabina: rána se zvětší, nejvýš na dvojnásobek (−100 %).
+// Výchozí odolnost je nula; strop (MAX_RESISTANCE) a odečtení zbroje platí stejně pro hráče i tvory.
+// Záporná odolnost je slabina: rána se zvětší, nejvýš na dvojnásobek (MIN_RESISTANCE).
+const MAX_RESISTANCE = 75;
+const MIN_RESISTANCE = -100;
+
 export const DAMAGE_TYPES = {
   blunt: {
     label: 'Tupé poškození',
@@ -28,21 +31,21 @@ export const DAMAGE_TYPES = {
     short: 'Oheň',
     group: 'magic',
     icon: '🔥',
-    description: 'Snižuje ohnivé poškození. Strop je 75 %.',
+    description: `Snižuje ohnivé poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   ice: {
     label: 'Led',
     short: 'Led',
     group: 'magic',
     icon: '❄',
-    description: 'Snižuje ledové poškození. Strop je 75 %.',
+    description: `Snižuje ledové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   lightning: {
     label: 'Blesk',
     short: 'Blesk',
     group: 'magic',
     icon: '⚡',
-    description: 'Snižuje bleskové poškození. Strop je 75 %.',
+    description: `Snižuje bleskové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
 };
 
@@ -55,9 +58,6 @@ export const DAMAGE_GROUPS = [
   ...group,
   types: DAMAGE_TYPE_KEYS.filter((key) => DAMAGE_TYPES[key].group === group.key),
 }));
-
-export const MAX_RESISTANCE = 75;
-export const MIN_RESISTANCE = -100;
 
 export function zeroResistances() {
   return Object.fromEntries(DAMAGE_TYPE_KEYS.map((key) => [key, 0]));

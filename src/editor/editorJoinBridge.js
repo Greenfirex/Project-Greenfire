@@ -154,7 +154,7 @@ export default {
     const span = bridgeSpan(record);
     const cells = span ? bridgeCells(record) : [];
     const aligned = (top.cx === cx) !== (top.cz === cz);
-    if (!aligned) {
+    if (!aligned || !span) {
       this.draft.cells.clear();
       this.draft.cells.add(cellKey(top.cx, top.cz));
       this.draft.cells.add(cellKey(cx, cz));

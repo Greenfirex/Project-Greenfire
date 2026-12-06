@@ -10,7 +10,7 @@ function hasLocalStorage() {
   }
 }
 
-export function readRaw(key) {
+function readRaw(key) {
   if (!hasLocalStorage()) return memory.has(key) ? memory.get(key) : null;
   try {
     return localStorage.getItem(key);
@@ -19,7 +19,7 @@ export function readRaw(key) {
   }
 }
 
-export function writeRaw(key, value) {
+function writeRaw(key, value) {
   if (!hasLocalStorage()) {
     memory.set(key, value);
     return true;
@@ -32,7 +32,7 @@ export function writeRaw(key, value) {
   }
 }
 
-export function removeRaw(key) {
+function removeRaw(key) {
   if (!hasLocalStorage()) {
     memory.delete(key);
     return true;

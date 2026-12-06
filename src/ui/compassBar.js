@@ -1,5 +1,5 @@
 // Kompas — vodorovný pruh nahoře uprostřed se světovými stranami, posouvá se podle toho, kam míří kamera.
-// Scéna mu jen posílá směr pohledu (0 = sever, kladně po směru hodin).
+// Scéna mu jen posílá směr pohledu (0 = sever, kladně po směru hodin) a směr k cíli úkolu, který ukáže zlatým kosočtvercem.
 const PX_PER_DEGREE = 2;
 const TICK_STEP = 15;
 const POINTS = [
@@ -14,6 +14,8 @@ export default class CompassBar {
     this.track = null;
     this.shown = -1;
     this.visible = true;
+    this.goals = [];
+    this.goalShown = null;
   }
 
   mount() {
@@ -36,6 +38,12 @@ export default class CompassBar {
       }
       track.appendChild(mark);
     }
+    for (let copy = 0; copy < 3; copy += 1) {
+      const goal = document.createElement('span');
+      goal.className = 'hud-compass__goal is-hidden';
+      track.appendChild(goal);
+      this.goals.push(goal);
+    }
     root.appendChild(track);
     const needle = document.createElement('div');
     needle.className = 'hud-compass__needle';
@@ -53,6 +61,17 @@ export default class CompassBar {
     if (rounded === this.shown) return;
     this.shown = rounded;
     this.track.style.transform = `translateX(${-(rounded + 360) * PX_PER_DEGREE}px)`;
+  }
+
+  setGoal(radians) {
+    if (!this.track) return;
+    const degrees = Number.isFinite(radians) ? Math.round(((radians * 180 / Math.PI) % 360 + 360) % 360) : null;
+    if (degrees === this.goalShown) return;
+    this.goalShown = degrees;
+    this.goals.forEach((goal, copy) => {
+      goal.classList.toggle('is-hidden', degrees === null);
+      if (degrees !== null) goal.style.left = `${(degrees + copy * 360) * PX_PER_DEGREE}px`;
+    });
   }
 
   setVisible(visible) {

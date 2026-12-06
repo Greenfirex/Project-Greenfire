@@ -13,7 +13,7 @@ import { agePaint } from './agePaint.js';
 import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
 import { pushBottle, pushMug, pushSpyglass, pushCompass, mapSheet, pushMapDagger } from './pirateTrinkets.js';
-import { treasureMapTexture } from './pirateCloth.js';
+import { treasureMapTexture, logPageTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
 import { LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
@@ -46,10 +46,12 @@ function materialsFor(scene) {
   return set;
 }
 
-function mapMaterial(scene, materials) {
-  if (materials.map) return materials.map;
-  const material = new StandardMaterial('furnitureMapMat', scene);
-  material.diffuseTexture = treasureMapTexture(scene, 'furnitureMap', FURNITURE_STYLES.map.colors);
+const SHEET_ART = { map: treasureMapTexture, page: logPageTexture };
+
+function sheetMaterial(scene, materials, kind) {
+  if (materials[kind]) return materials[kind];
+  const material = new StandardMaterial(`furniture_${kind}_sheet`, scene);
+  material.diffuseTexture = SHEET_ART[kind](scene, `furniture_${kind}_art`, FURNITURE_STYLES[kind].colors);
   material.diffuseTexture.hasAlpha = true;
   material.useAlphaFromDiffuseTexture = true;
   material.transparencyMode = Material.MATERIAL_ALPHATEST;
@@ -57,7 +59,7 @@ function mapMaterial(scene, materials) {
   material.backFaceCulling = false;
   material.twoSidedLighting = true;
   material.specularColor = new Color3(0.02, 0.02, 0.02);
-  materials.map = material;
+  materials[kind] = material;
   return material;
 }
 
@@ -334,7 +336,8 @@ function buildPiece(out, piece) {
   if (piece.kind === 'map') {
     out.sheet = mapSheet(style, place);
     pushMapDagger(out.painted, style, place);
-  } else if (piece.kind === 'bottle') pushBottle(out.painted, style, place, piece.color, piece.broken);
+  } else if (piece.kind === 'page') out.sheet = mapSheet(style, place);
+  else if (piece.kind === 'bottle') pushBottle(out.painted, style, place, piece.color, piece.broken);
   else if (piece.kind === 'mug') pushMug(out.painted, style, place);
   else if (piece.kind === 'spyglass') pushSpyglass(out.painted, style, place);
   else if (piece.kind === 'compass') pushCompass(out.painted, style, place);
@@ -377,7 +380,7 @@ export function furnitureTemplate(scene, piece) {
     if (!out[part]) continue;
     const mesh = meshFromBuffer(`furniture_${piece.kind}_${piece.seed}_${part}`, out[part], scene);
     if (!mesh) continue;
-    mesh.material = part === 'sheet' ? mapMaterial(scene, materials) : part === 'glass' || part === 'flame' ? lampMaterial(scene, materials, part) : materials[part];
+    mesh.material = part === 'sheet' ? sheetMaterial(scene, materials, piece.kind) : part === 'glass' || part === 'flame' ? lampMaterial(scene, materials, part) : materials[part];
     mesh.parent = root;
   }
   root.setEnabled(false);

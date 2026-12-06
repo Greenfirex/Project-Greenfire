@@ -5,7 +5,7 @@ import { EQUIP_SLOTS, ITEM_TYPES, ITEM_TAG_LABELS, BAG_FILTERS, bagFilterOf, ite
 import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS } from '../data/catalogs/player.js';
-import { damageText } from '../utils/combatRoll.js';
+import { damageText, scaleDamage } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
 import { wearDragType, SLOT_DRAG_TYPE, BAG_DRAG_TYPE, HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
@@ -573,7 +573,8 @@ export default class CharacterPanel {
   }
 
   blowRows(blow) {
-    this.detailRow('Poškození', damageText(blow.damage));
+    const scale = Number.isFinite(this.characterData && this.characterData.damageScale) ? this.characterData.damageScale : 1;
+    this.detailRow('Poškození', damageText(scaleDamage(blow.damage, scale)));
     this.detailRow('Dosah', `${decimal(blow.reach)} m`);
     this.detailRow('Úhel', `${Math.round(blow.arc)}°`);
     this.detailRow('Prodleva', `${decimal(blow.cooldown)} s`);

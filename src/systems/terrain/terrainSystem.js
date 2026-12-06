@@ -131,10 +131,6 @@ export default class TerrainSystem {
     return this.field ? this.field.heightAtCell(cx, cz, level) : 0;
   }
 
-  solidRunsAt(cx, cz) {
-    return this.solidRuns().get(`${cx},${cz}`) || [];
-  }
-
   solidRuns() {
     if (!this.columnRuns) this.columnRuns = buildColumnRuns(this.layout || {});
     return this.columnRuns;
@@ -250,10 +246,6 @@ export default class TerrainSystem {
       },
     });
     return steps;
-  }
-
-  cellsSignature(cells) {
-    return cells.map(([cx, cz]) => `${cx},${cz}`).sort().join(';');
   }
 
   createSurface(map, cells, level = 0) {

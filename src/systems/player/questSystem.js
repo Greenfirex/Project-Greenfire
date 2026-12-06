@@ -1,0 +1,150 @@
+// Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
+// Kroky jdou po sobě. Zabití a výrobu počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
+// Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
+import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
+import { READINGS } from '../../data/catalogs/readings.js';
+
+export default class QuestSystem {
+
+  constructor() {
+    this.stateOf = null;
+    this.quests = new Map();
+    this.unseen = new Set();
+    this.read = new Map();
+    this.order = 0;
+    this.fresh = [];
+    this.unlock(this.fresh);
+  }
+
+  markRead(key) {
+    if (this.read.has(key)) return false;
+    this.order += 1;
+    this.read.set(key, this.order);
+    this.unseen.add(`read:${key}`);
+    return true;
+  }
+
+  currentStep(key) {
+    const quest = this.quests.get(key);
+    if (!quest || quest.status !== 'active') return null;
+    return QUESTS[key].steps[quest.step] || null;
+  }
+
+  progress(key) {
+    const step = this.currentStep(key);
+    if (!step) return 0;
+    const live = this.stateOf ? this.stateOf(step) : null;
+    return Number.isFinite(live) ? live : this.quests.get(key).count;
+  }
+
+  record(type, target, amount = 1) {
+    const changes = [];
+    if (!Number.isFinite(amount) || amount <= 0) return changes;
+    for (const [key, quest] of this.quests) {
+      const step = this.currentStep(key);
+      if (!step || step.type !== type || step.target !== target) continue;
+      const need = questStepNeed(step);
+      quest.count = Math.min(need, quest.count + amount);
+      if (quest.count < need) changes.push({ key, kind: 'progress', step: quest.step, count: quest.count, need });
+    }
+    return this.settle(changes);
+  }
+
+  settle(changes = []) {
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const key of [...this.quests.keys()]) {
+        if (this.advance(key, changes)) moved = true;
+      }
+      if (this.unlock(changes)) moved = true;
+    }
+    return changes;
+  }
+
+  advance(key, changes) {
+    const step = this.currentStep(key);
+    if (!step || this.progress(key) < questStepNeed(step)) return false;
+    const quest = this.quests.get(key);
+    changes.push({ key, kind: 'step', step: quest.step });
+    quest.step += 1;
+    quest.count = 0;
+    this.unseen.add(key);
+    if (quest.step >= QUESTS[key].steps.length) {
+      quest.status = 'done';
+      changes.push({ key, kind: 'done' });
+    }
+    return true;
+  }
+
+  unlock(changes) {
+    let started = false;
+    for (const key of QUEST_KEYS) {
+      if (this.quests.has(key)) continue;
+      const after = QUESTS[key].after || [];
+      if (!after.every((need) => this.isDone(need))) continue;
+      this.order += 1;
+      this.quests.set(key, { status: 'active', step: 0, count: 0, at: this.order });
+      this.unseen.add(key);
+      changes.push({ key, kind: 'start' });
+      started = true;
+    }
+    return started;
+  }
+
+  isDone(key) {
+    const quest = this.quests.get(key);
+    return Boolean(quest) && quest.status === 'done';
+  }
+
+  takeFresh() {
+    const list = this.fresh;
+    this.fresh = [];
+    return list;
+  }
+
+  markSeen() {
+    this.unseen.clear();
+  }
+
+  defaultState() {
+    return { quests: {}, unseen: [], read: {}, order: 0 };
+  }
+
+  serialize() {
+    const quests = {};
+    for (const [key, quest] of this.quests) quests[key] = { ...quest };
+    return { quests, unseen: [...this.unseen], read: Object.fromEntries(this.read), order: this.order };
+  }
+
+  apply(data) {
+    this.quests = new Map();
+    this.unseen = new Set();
+    this.read = new Map();
+    this.fresh = [];
+    const saved = data && data.quests && typeof data.quests === 'object' ? data.quests : {};
+    let order = data && Number.isFinite(data.order) ? Math.floor(data.order) : 0;
+    for (const [key, entry] of Object.entries(saved)) {
+      const def = QUESTS[key];
+      if (!def || !entry || typeof entry !== 'object') continue;
+      const done = entry.status === 'done';
+      const step = done ? def.steps.length : Math.min(Math.max(0, Math.floor(Number(entry.step) || 0)), def.steps.length - 1);
+      const count = Math.max(0, Math.floor(Number(entry.count) || 0));
+      const at = Number.isFinite(entry.at) ? entry.at : 0;
+      order = Math.max(order, at);
+      this.quests.set(key, { status: done ? 'done' : 'active', step, count: done ? 0 : count, at });
+    }
+    const read = data && data.read && typeof data.read === 'object' ? data.read : {};
+    for (const [key, at] of Object.entries(read)) {
+      if (!READINGS[key]) continue;
+      const when = Number.isFinite(at) ? at : 0;
+      order = Math.max(order, when);
+      this.read.set(key, when);
+    }
+    this.order = order;
+    for (const key of Array.isArray(data && data.unseen) ? data.unseen : []) {
+      if (this.quests.has(key) || (typeof key === 'string' && this.read.has(key.replace(/^read:/, '')))) this.unseen.add(key);
+    }
+    this.unlock(this.fresh);
+  }
+}

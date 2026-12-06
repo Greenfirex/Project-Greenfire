@@ -28,6 +28,7 @@ export default {
       return;
     }
     this.reloadingSave = false;
+    this.settleQuests();
     this.autosaveTimer = 0;
     this.log.add(`Hra načtena: ${this.saveTitle(info)}`, 'info');
     console.info(`[save] Načteno bez přestavby světa za ${((performance.now() - started) / 1000).toFixed(2)} s`);

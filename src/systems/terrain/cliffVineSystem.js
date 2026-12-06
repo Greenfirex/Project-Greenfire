@@ -10,13 +10,11 @@ import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { flowerTemplate } from '../../utils/flowerFactory.js';
 import { loadModel } from '../../utils/assetLoader.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
-import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
+import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
+import { hashValues, between } from '../../utils/noise.js';
 import { DOOR_OPEN_HALF, DOOR_OPEN_HEIGHT } from '../../data/maps/areaShape.js';
 import TreeWindPlugin from '../flora/treeWindPlugin.js';
 
-const CHUNK_WORLD = CELL_SIZE * 8;
-const VIEW_MARGIN = 6;
-const VIEW_HYSTERESIS = 4;
 const VINE_MODELS = [
   { url: `${ASSET_DIRS.plants}cliff_vine.glb`, span: 0.9, lift: 0.1, press: 0, turn: 0.4, pools: ['cliff', 'hang'] },
   { url: `${ASSET_DIRS.plants}cliff_vine_2.glb`, span: 0.85, lift: 0.02, press: 1, turn: 0, pools: ['cliff', 'hang', 'wall'] },
@@ -61,19 +59,6 @@ const MIN_SHELF_DEPTH = 0.16;
 const EDGE_FOLLOW_STEP = 1;
 const EDGE_FOLLOW_REACH = 0.6;
 const EDGE_FOLLOW_RISE = 0.5;
-
-function hash(...values) {
-  let h = 2166136261;
-  for (const value of values) {
-    h ^= Math.round(value * 1000) | 0;
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 65536) / 65536;
-}
-
-function between(range, value) {
-  return range[0] + (range[1] - range[0]) * value;
-}
 
 export default class CliffVineSystem {
 
@@ -243,13 +228,13 @@ export default class CliffVineSystem {
   vineAt(x, z, salt, pool = 'cliff') {
     const list = this.vines.filter((vine) => vine.pools.includes(pool));
     const from = list.length ? list : this.vines;
-    return from[Math.floor(hash(x, z, salt, 11) * from.length) % from.length];
+    return from[Math.floor(hashValues(x, z, salt, 11) * from.length) % from.length];
   }
 
   keepSize(vine, anchor, salt, maxLength) {
     return {
-      width: between(KEEP_THICK, hash(anchor.x, anchor.z, salt, 12)),
-      length: Math.min(maxLength, between(KEEP_LENGTH, hash(anchor.x, anchor.z, salt, 13))) / vine.height,
+      width: between(KEEP_THICK, hashValues(anchor.x, anchor.z, salt, 12)),
+      length: Math.min(maxLength, between(KEEP_LENGTH, hashValues(anchor.x, anchor.z, salt, 13))) / vine.height,
     };
   }
 
@@ -257,11 +242,11 @@ export default class CliffVineSystem {
     if (!this.vines.length) return;
     const drop = Number.isFinite(anchor.drop) ? anchor.drop : 0;
     if ((anchor.depth || 0) < MIN_SHELF_DEPTH || drop < MIN_DROP) return;
-    if (hash(anchor.x, anchor.z, 1) > chance) return;
+    if (hashValues(anchor.x, anchor.z, 1) > chance) return;
     const vine = this.vineAt(anchor.x, anchor.z, 0, 'cliff');
     const along = { x: -anchor.dirZ, z: anchor.dirX };
-    const shape = hash(anchor.x, anchor.z, 9);
-    const span = between(shape < EDGE_SWAG ? EDGE_SWAG_SPAN : EDGE_DRAPE_SPAN, hash(anchor.x, anchor.z, 10));
+    const shape = hashValues(anchor.x, anchor.z, 9);
+    const span = between(shape < EDGE_SWAG ? EDGE_SWAG_SPAN : EDGE_DRAPE_SPAN, hashValues(anchor.x, anchor.z, 10));
     const follows = shape < EDGE_SWAG + EDGE_DRAPE && this.edgeContinues(anchor, along, span);
     if (follows && shape < EDGE_SWAG) {
       this.swag(this.vineAt(anchor.x, anchor.z, 0, 'swag'), anchor, along, span, 0, out, SWAG_SAG);
@@ -276,18 +261,18 @@ export default class CliffVineSystem {
       this.hang(vine, anchor, size.width, size.length, 0, out);
       return;
     }
-    const width = Math.min(between(WIDTH_RANGE, hash(anchor.x, anchor.z, 4)), vine.widest);
-    const length = Math.min(width * between(LENGTH_RANGE, hash(anchor.x, anchor.z, 5)), (drop * DROP_SHARE) / vine.height);
+    const width = Math.min(between(WIDTH_RANGE, hashValues(anchor.x, anchor.z, 4)), vine.widest);
+    const length = Math.min(width * between(LENGTH_RANGE, hashValues(anchor.x, anchor.z, 5)), (drop * DROP_SHARE) / vine.height);
     this.hang(vine, anchor, width, length, 0, out);
   }
 
   placeWall(anchor) {
-    if (!this.vines.length || hash(anchor.x, anchor.z, 2) > (anchor.chance ?? WALL_CHANCE)) return;
+    if (!this.vines.length || hashValues(anchor.x, anchor.z, 2) > (anchor.chance ?? WALL_CHANCE)) return;
     const vine = this.vineAt(anchor.x, anchor.z, 3, anchor.look || 'hang');
     const out = anchor.out || 0;
     const along = { x: anchor.alongX || 0, z: anchor.alongZ || 0 };
     if (anchor.shape === 'drape') {
-      this.drape(vine, anchor, along, anchor.span * between(DRAPE_SHARE, hash(anchor.x, anchor.z, 8)), 5, out);
+      this.drape(vine, anchor, along, anchor.span * between(DRAPE_SHARE, hashValues(anchor.x, anchor.z, 8)), 5, out);
       return;
     }
     if (vine.keep) {
@@ -295,24 +280,24 @@ export default class CliffVineSystem {
       this.hang(vine, anchor, size.width, size.length, 2, out);
       return;
     }
-    const wanted = (anchor.drop * between(WALL_DROP, hash(anchor.x, anchor.z, 7))) / vine.height;
-    const width = Math.min(between(WALL_WIDTH, hash(anchor.x, anchor.z, 6)), vine.widest);
+    const wanted = (anchor.drop * between(WALL_DROP, hashValues(anchor.x, anchor.z, 7))) / vine.height;
+    const width = Math.min(between(WALL_WIDTH, hashValues(anchor.x, anchor.z, 6)), vine.widest);
     this.hang(vine, anchor, width, Math.min(wanted, width * LENGTH_RANGE[1] * 1.6), 2, out);
   }
 
   sideSize(vine, anchor, salt, length) {
-    if (vine.keep) return { width: between(KEEP_THICK, hash(anchor.x, anchor.z, salt, 12)), length: length / vine.height };
-    return { width: Math.min(between(WALL_WIDTH, hash(anchor.x, anchor.z, salt, 6)), vine.widest), length: length / vine.height };
+    if (vine.keep) return { width: between(KEEP_THICK, hashValues(anchor.x, anchor.z, salt, 12)), length: length / vine.height };
+    return { width: Math.min(between(WALL_WIDTH, hashValues(anchor.x, anchor.z, salt, 6)), vine.widest), length: length / vine.height };
   }
 
   drape(vine, anchor, along, span, salt, out) {
     const size = this.sideSize(vine, anchor, salt, span);
-    const roll = Math.PI / 2 - between(DRAPE_DROOP, hash(anchor.x, anchor.z, salt, 14));
+    const roll = Math.PI / 2 - between(DRAPE_DROOP, hashValues(anchor.x, anchor.z, salt, 14));
     this.hang(vine, anchor, size.width, size.length, salt, out, roll, along);
   }
 
   swag(vine, anchor, along, span, salt, out, sagRange) {
-    const sag = span * between(sagRange, hash(anchor.x, anchor.z, salt, 15));
+    const sag = span * between(sagRange, hashValues(anchor.x, anchor.z, salt, 15));
     const half = span / 2;
     const reach = Math.hypot(half, sag);
     const roll = Math.atan2(half, sag);
@@ -329,7 +314,7 @@ export default class CliffVineSystem {
     const top = Math.min(door.top, Math.min(door.floor, door.ground) + DOOR_OPEN_HEIGHT);
     const opening = top - Math.max(door.floor, door.ground);
     if (!(opening > MIN_DROP)) return;
-    if (hash(door.cx, door.cz, door.dx, door.dz, 7) < DOOR_SWAG) {
+    if (hashValues(door.cx, door.cz, door.dx, door.dz, 7) < DOOR_SWAG) {
       const anchor = {
         x: (door.cx + door.dx / 2) * CELL_SIZE + door.dx * DOOR_OUT + door.dz * DOOR_SPREAD,
         y: top + DOOR_ABOVE,
@@ -340,10 +325,10 @@ export default class CliffVineSystem {
       const vine = this.vineAt(anchor.x, anchor.z, 20, 'swag');
       this.swag(vine, anchor, { x: -door.dz, z: door.dx }, DOOR_SPREAD * 2, 20, 0, DOOR_SWAG_SAG);
     }
-    const total = DOOR_VINES[0] + Math.floor(hash(door.cx, door.cz, door.dx, door.dz, 1) * (DOOR_VINES[1] - DOOR_VINES[0] + 1));
+    const total = DOOR_VINES[0] + Math.floor(hashValues(door.cx, door.cz, door.dx, door.dz, 1) * (DOOR_VINES[1] - DOOR_VINES[0] + 1));
     for (let index = 0; index < total; index += 1) {
       const slot = total > 1 ? index / (total - 1) : 0.5;
-      const across = (slot * 2 - 1) * DOOR_SPREAD + (hash(door.cx, door.cz, index, 2) - 0.5) * 0.25;
+      const across = (slot * 2 - 1) * DOOR_SPREAD + (hashValues(door.cx, door.cz, index, 2) - 0.5) * 0.25;
       const anchor = {
         x: (door.cx + door.dx / 2) * CELL_SIZE + door.dx * DOOR_OUT - door.dz * across,
         y: top + DOOR_ABOVE,
@@ -352,19 +337,19 @@ export default class CliffVineSystem {
         dirZ: door.dz,
       };
       const vine = this.vineAt(anchor.x, anchor.z, index, 'cliff');
-      const wanted = opening * between(DOOR_DROP, hash(anchor.x, anchor.z, index, 5));
+      const wanted = opening * between(DOOR_DROP, hashValues(anchor.x, anchor.z, index, 5));
       if (vine.keep) {
         const size = this.keepSize(vine, anchor, index, wanted);
         this.hang(vine, anchor, size.width, size.length, index, 0);
         continue;
       }
-      const width = Math.min(between(DOOR_WIDTH, hash(anchor.x, anchor.z, index, 4)), vine.widest);
+      const width = Math.min(between(DOOR_WIDTH, hashValues(anchor.x, anchor.z, index, 4)), vine.widest);
       this.hang(vine, anchor, width, Math.min(wanted / vine.height, width * LENGTH_RANGE[1]), index, 0);
     }
   }
 
   hang(vine, anchor, width, length, salt, out, roll = 0, along = null) {
-    const yaw = Math.atan2(anchor.dirX, anchor.dirZ) + VINE_YAW + (hash(anchor.x, anchor.z, salt, 3) - 0.5) * vine.turn * (roll ? 0.2 : 1);
+    const yaw = Math.atan2(anchor.dirX, anchor.dirZ) + VINE_YAW + (hashValues(anchor.x, anchor.z, salt, 3) - 0.5) * vine.turn * (roll ? 0.2 : 1);
     const across = vine.keep ? length * vine.keep * width : width;
     let turn = Quaternion.RotationYawPitchRoll(yaw, 0, roll);
     if (roll && along) {
@@ -384,15 +369,15 @@ export default class CliffVineSystem {
   placeFlowers(anchor) {
     const depth = anchor.depth || 0;
     if (depth < 0.1) return;
-    if (hash(anchor.x, anchor.z, 7.3) > FLOWER_CHANCE) return;
-    const total = FLOWER_MIN + Math.floor(hash(anchor.x, anchor.z, 8.1) * (FLOWER_MAX - FLOWER_MIN + 1));
+    if (hashValues(anchor.x, anchor.z, 7.3) > FLOWER_CHANCE) return;
+    const total = FLOWER_MIN + Math.floor(hashValues(anchor.x, anchor.z, 8.1) * (FLOWER_MAX - FLOWER_MIN + 1));
     for (let index = 0; index < total; index += 1) {
-      const pick = Math.floor(hash(anchor.x, anchor.z, index + 17) * this.flowers.length);
+      const pick = Math.floor(hashValues(anchor.x, anchor.z, index + 17) * this.flowers.length);
       const flower = this.flowers[pick % this.flowers.length];
-      const spread = (hash(anchor.x, anchor.z, index + 27) - 0.5) * 0.9;
-      const inset = 0.06 + hash(anchor.x, anchor.z, index + 37) * Math.max(0, depth - 0.08);
-      const scale = 0.8 + hash(anchor.x, anchor.z, index + 47) * 0.5;
-      const yaw = hash(anchor.x, anchor.z, index + 57) * Math.PI * 2;
+      const spread = (hashValues(anchor.x, anchor.z, index + 27) - 0.5) * 0.9;
+      const inset = 0.06 + hashValues(anchor.x, anchor.z, index + 37) * Math.max(0, depth - 0.08);
+      const scale = 0.8 + hashValues(anchor.x, anchor.z, index + 47) * 0.5;
+      const yaw = hashValues(anchor.x, anchor.z, index + 57) * Math.PI * 2;
       flower.matrices.push(Matrix.Compose(
         new Vector3(scale, scale, scale),
         Quaternion.RotationYawPitchRoll(yaw, 0, 0),

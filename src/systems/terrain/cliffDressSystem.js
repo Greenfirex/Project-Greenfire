@@ -6,11 +6,9 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { rockRoot } from '../../utils/rockFactory.js';
 import { rockModelUrl } from '../../data/catalogs/rocks.js';
-import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
+import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
+import { hashValues, between } from '../../utils/noise.js';
 
-const CHUNK_WORLD = CELL_SIZE * 8;
-const VIEW_MARGIN = 6;
-const VIEW_HYSTERESIS = 4;
 const PIECES = {
   stone: {
     wall: ['cliff_stone_wide', 'cliff_stone_tall', 'cliff_stone_slab', 'cliff_stone_wide_b', 'cliff_stone_tall_b', 'cliff_stone_block', 'cliff_stone_ledge', 'cliff_stone_stack'],
@@ -61,19 +59,6 @@ const INSIDE_BACK = 0.35;
 const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
 
-function hash(...values) {
-  let h = 2166136261;
-  for (const value of values) {
-    h ^= Math.round(value * 1000) | 0;
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 65536) / 65536;
-}
-
-function between(range, value) {
-  return range[0] + (range[1] - range[0]) * value;
-}
-
 export default class CliffDressSystem {
 
   constructor(scene) {
@@ -114,7 +99,7 @@ export default class CliffDressSystem {
     this.dressCorners(placed);
     for (const face of placed) {
       if (face.lintel || face.inside || face.wet || face.top - face.foot < TERRACE_MIN_WALL) continue;
-      if (hash(face.x, face.z, 40) < TERRACE_CHANCE) this.dressTerrace(face);
+      if (hashValues(face.x, face.z, 40) < TERRACE_CHANCE) this.dressTerrace(face);
     }
     this.buildChunks(materialFor);
   }
@@ -122,14 +107,14 @@ export default class CliffDressSystem {
   dressTerrace(face) {
     const shape = this.shapeFor(PIECES[face.style].terrace);
     if (!shape) return;
-    const ledge = face.foot + (face.top - face.foot) * between(TERRACE_HEIGHT, hash(face.x, face.z, 41));
-    const scaleX = between(TERRACE_WIDE, hash(face.x, face.z, 42));
-    const scaleZ = between(TERRACE_DEEP, hash(face.x, face.z, 43));
-    const reachOut = between(TERRACE_OUT, hash(face.x, face.z, 44));
+    const ledge = face.foot + (face.top - face.foot) * between(TERRACE_HEIGHT, hashValues(face.x, face.z, 41));
+    const scaleX = between(TERRACE_WIDE, hashValues(face.x, face.z, 42));
+    const scaleZ = between(TERRACE_DEEP, hashValues(face.x, face.z, 43));
+    const reachOut = between(TERRACE_OUT, hashValues(face.x, face.z, 44));
     const out = reachOut - shape.front * scaleZ;
     const alongX = face.dx !== 0 ? 0 : 1;
     const alongZ = face.dx !== 0 ? 1 : 0;
-    const along = (hash(face.x, face.z, 45) - 0.5) * 0.4;
+    const along = (hashValues(face.x, face.z, 45) - 0.5) * 0.4;
     this.pieces.push({
       key: shape.key,
       style: face.style,
@@ -137,7 +122,7 @@ export default class CliffDressSystem {
       scaleX,
       scaleY: TERRACE_THICK,
       scaleZ,
-      yaw: Math.atan2(face.dx, face.dz) + (hash(face.x, face.z, 46) - 0.5) * 0.3,
+      yaw: Math.atan2(face.dx, face.dz) + (hashValues(face.x, face.z, 46) - 0.5) * 0.3,
       pitch: 0,
       roll: Math.PI,
       x: face.x + face.dx * out + alongX * along,
@@ -193,22 +178,22 @@ export default class CliffDressSystem {
     const yaw = Math.atan2(corner.dirX, corner.dirZ);
     let y = corner.foot - SINK;
     for (let row = 0; row < ROW_LIMIT; row += 1) {
-      const shape = this.shapeFor(keys[Math.floor(hash(corner.x, corner.z, row, 21) * keys.length) % keys.length]);
+      const shape = this.shapeFor(keys[Math.floor(hashValues(corner.x, corner.z, row, 21) * keys.length) % keys.length]);
       if (!shape) return;
-      const look = this.lookOf(corner.x, corner.z, row, between(CORNER_SCALE, hash(corner.x, corner.z, row, 7)));
+      const look = this.lookOf(corner.x, corner.z, row, between(CORNER_SCALE, hashValues(corner.x, corner.z, row, 7)));
       if (corner.inside) look.scaleZ = Math.min(look.scaleZ, (CORNER_OUT + INSIDE_BACK) / (2 * shape.front));
       look.scaleX = Math.min(look.scaleX, look.scaleZ);
       look.pitch = 0;
       look.roll = 0;
       const reach = shape.height * look.scaleY;
       const capped = y + reach * ROW_OVERLAP >= corner.top;
-      const lip = corner.inside ? -INSIDE_CEILING_GAP : hash(corner.x, corner.z, row, 9) * LIP_MAX * 0.5;
+      const lip = corner.inside ? -INSIDE_CEILING_GAP : hashValues(corner.x, corner.z, row, 9) * LIP_MAX * 0.5;
       const out = CORNER_OUT - shape.front * look.scaleZ;
       this.pieces.push({
         ...look,
         key: shape.key,
         style: corner.style,
-        mossy: !corner.inside && capped && hash(corner.x, corner.z, row, 31) < PIECES[corner.style].moss,
+        mossy: !corner.inside && capped && hashValues(corner.x, corner.z, row, 31) < PIECES[corner.style].moss,
         yaw: yaw + look.turn,
         x: corner.x + corner.dirX * out,
         y: capped || (corner.inside && y + reach > corner.top + lip) ? corner.top + lip - reach : y,
@@ -237,13 +222,13 @@ export default class CliffDressSystem {
       let finished = false;
       columns.forEach((column, index) => {
         const salt = row * 10 + index;
-        const shape = this.shapeFor(pieces.wall[Math.floor(hash(face.x, face.z, salt, 1) * pieces.wall.length) % pieces.wall.length]);
+        const shape = this.shapeFor(pieces.wall[Math.floor(hashValues(face.x, face.z, salt, 1) * pieces.wall.length) % pieces.wall.length]);
         if (!shape) {
           finished = true;
           return;
         }
-        const scale = between(SCALE_RANGE, hash(face.x, face.z, salt, 2)) * low;
-        const lip = face.inside ? -INSIDE_CEILING_GAP : hash(face.x, face.z, salt, 3) * LIP_MAX;
+        const scale = between(SCALE_RANGE, hashValues(face.x, face.z, salt, 2)) * low;
+        const lip = face.inside ? -INSIDE_CEILING_GAP : hashValues(face.x, face.z, salt, 3) * LIP_MAX;
         const look = this.lookOf(face.x, face.z, salt, scale);
         if (face.inside) {
           look.pitch *= INSIDE_TILT;
@@ -253,21 +238,21 @@ export default class CliffDressSystem {
         const reach = shape.height * look.scaleY;
         const capped = y + reach * ROW_OVERLAP >= face.top;
         if (capped) finished = true;
-        const along = (openBefore && column <= -1 ? END_ALONG : column) + (hash(face.x, face.z, salt, 4) - 0.5) * ALONG_JITTER * 2;
+        const along = (openBefore && column <= -1 ? END_ALONG : column) + (hashValues(face.x, face.z, salt, 4) - 0.5) * ALONG_JITTER * 2;
         tallest = Math.max(tallest, reach);
         if ((face.doorAfter && along > DOOR_CLEAR) || (face.doorBefore && along < -DOOR_CLEAR)) return;
         const towardEnd = (openAfter && along > 0) || (openBefore && along < 0);
         if (towardEnd) look.scaleX = Math.min(look.scaleX, (1 + END_SLACK - Math.abs(along)) / shape.side);
-        const stick = towardEnd || face.wet ? MIN_OUT : between([MIN_OUT, CLIFF_STONE_MAX_OUT], hash(face.x, face.z, salt, 5));
+        const stick = towardEnd || face.wet ? MIN_OUT : between([MIN_OUT, CLIFF_STONE_MAX_OUT], hashValues(face.x, face.z, salt, 5));
         if (face.inside) look.scaleZ = Math.min(look.scaleZ, (stick + INSIDE_BACK) / (2 * shape.front));
         const out = stick - shape.front * look.scaleZ;
         this.pieces.push({
           ...look,
           key: shape.key,
           style: face.style,
-          mossy: !face.inside && !face.wet && capped && hash(face.x, face.z, salt, 31) < pieces.moss,
+          mossy: !face.inside && !face.wet && capped && hashValues(face.x, face.z, salt, 31) < pieces.moss,
           wet: Boolean(face.wet),
-          yaw: yaw + look.turn + (hash(face.x, face.z, salt, 6) - 0.5) * YAW_JITTER,
+          yaw: yaw + look.turn + (hashValues(face.x, face.z, salt, 6) - 0.5) * YAW_JITTER,
           x: face.x + face.dx * out + alongX * along,
           y: capped || (face.inside && y + reach > face.top + lip) ? face.top + lip - reach : y,
           z: face.z + face.dz * out + alongZ * along,
@@ -280,12 +265,12 @@ export default class CliffDressSystem {
 
   lookOf(x, z, salt, scale) {
     return {
-      scaleX: scale * between(STRETCH_WIDE, hash(x, z, salt, 11)),
-      scaleY: scale * between(STRETCH_TALL, hash(x, z, salt, 12)),
-      scaleZ: scale * between(STRETCH_DEEP, hash(x, z, salt, 13)),
-      pitch: (hash(x, z, salt, 14) - 0.5) * TILT,
-      roll: (hash(x, z, salt, 15) - 0.5) * TILT,
-      turn: hash(x, z, salt, 16) < 0.5 ? 0 : Math.PI,
+      scaleX: scale * between(STRETCH_WIDE, hashValues(x, z, salt, 11)),
+      scaleY: scale * between(STRETCH_TALL, hashValues(x, z, salt, 12)),
+      scaleZ: scale * between(STRETCH_DEEP, hashValues(x, z, salt, 13)),
+      pitch: (hashValues(x, z, salt, 14) - 0.5) * TILT,
+      roll: (hashValues(x, z, salt, 15) - 0.5) * TILT,
+      turn: hashValues(x, z, salt, 16) < 0.5 ? 0 : Math.PI,
     };
   }
 

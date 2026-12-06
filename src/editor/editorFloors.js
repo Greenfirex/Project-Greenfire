@@ -1,6 +1,6 @@
 // Část editoru: patra — výběr patra, vykopání a zasypání jeskyně a kontrola, jestli je použitelná.
 // Patří k EditorMode (sdílí jeho this); výběr buněk tažením si půjčuje od Herní plochy.
-import { PAINT_ALL, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
+import { PAINT_ALL, PAINT_CREATURES, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
 import { HEIGHT_STEP } from '../data/maps/layoutStore.js';
 import { CELL_SIZE, cellKey } from '../utils/gridMath.js';
 import { CAVE_OPEN_STEP, DOOR_FRAME_STYLES, caveOpensInto, columnsByCell, doorFrameStyleOf, dropDecorationCell, dropLayerCell, floorCellAt, layerLiftAt, levelOfEntry, planeLevels } from '../data/maps/areaShape.js';
@@ -8,7 +8,7 @@ import { SIDES, parseCell } from './editorSettings.js';
 import { CAVE_NAME_MAX, caveNameAt, caveNameIndex, caveRegion } from '../data/maps/caveNames.js';
 
 export const MIN_CLEARANCE = 3;
-export const MAX_CORRIDOR_STEP = 1;
+const MAX_CORRIDOR_STEP = 1;
 export const DEFAULT_CLEARANCE = 3;
 
 const CAVE_START_REACH = 1;
@@ -248,6 +248,7 @@ export default {
       if (erasing) {
         if (dropped) count += 1;
         dropDecorationCell(this.layout, cx, cz, level);
+        this.dropCreatureCell(cx, cz, level);
         continue;
       }
       const entry = { key: this.areaSurface, cx, cz, rotation: 0, ceilY: this.floorHeight + this.floorClearance, level };
@@ -263,7 +264,7 @@ export default {
       return 0;
     }
     this.clearAreaSelection();
-    this.repaint(PAINT_ALL);
+    this.repaint(erasing ? [...PAINT_ALL, PAINT_CREATURES] : PAINT_ALL);
     return count;
   },
 

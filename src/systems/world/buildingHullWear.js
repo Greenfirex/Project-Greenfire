@@ -1,8 +1,8 @@
 // Část staveb: stopy stáří a nárazu na lodním vraku — promáčknutý trup kolem díry, porost a lastury pod starou čárou ponoru,
 // solný pruh nad ní, roztříštěné konce zlomených prken, žeber a trámů.
 // Patří k BuildingSystem (sdílí jeho this), tvar trupu je v buildingHull.js.
+import { rngIn } from '../../utils/rng.js';
 import { pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
-import { between } from './buildingHull.js';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const PROBE = 0.02;
@@ -42,13 +42,13 @@ export default {
       const width = Math.hypot(...[0, 1, 2].map((i) => this.hullSurface(plan, hull, side, mid, hi, 0)[i] - this.hullSurface(plan, hull, side, mid, lo, 0)[i]));
       const clusters = Math.floor((s1 - s0) * hull.length * width * cfg.density + rng());
       for (let n = 0; n < clusters; n++) {
-        const s = between(rng, [s0, s1]);
-        const k = between(rng, [lo, hi]);
+        const s = rngIn(rng, [s0, s1]);
+        const k = rngIn(rng, [lo, hi]);
         const count = 1 + Math.floor(rng() * cfg.cluster);
         for (let j = 0; j < count; j++) {
           const q = Math.min(s1, Math.max(s0, s + (rng() - 0.5) * cfg.spread / hull.length));
           const kk = Math.min(hi, Math.max(lo, k + (rng() - 0.5) * cfg.spread * (hi - lo) / Math.max(width, 0.05)));
-          const radius = between(rng, cfg.radius);
+          const radius = rngIn(rng, cfg.radius);
           const base = this.hullSurface(plan, hull, side, q, kk, radius * 0.2);
           const tip = this.hullSurface(plan, hull, side, q, kk, -radius * cfg.height);
           pushCylinder(plan.painted, ORIGIN, base, tip, radius, paint, { sides: cfg.sides, taper: cfg.taper, segments: 1 });
@@ -65,7 +65,7 @@ export default {
       const [t0, t1] = [i / cfg.count, (i + 1) / cfg.count];
       const strip = [mix(p0, p1, t0), mix(p0, p1, t1), mix(p3, p2, t1), mix(p3, p2, t0)];
       const center = centerOf(strip);
-      const length = between(rng, cfg.length);
+      const length = rngIn(rng, cfg.length);
       const tip = strip.map((p) => p.map((v, axis) => center[axis] + (v - center[axis]) * TIP + toward[axis] * length));
       pushSweep(plan.planks, [{ points: strip, along: 0 }, { points: tip, along: length }], paint, uv);
     }

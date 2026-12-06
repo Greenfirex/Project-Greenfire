@@ -24,6 +24,8 @@ const LOOSE_PLANKS = {
   loose_plank_d: { model: 'plank_b', scale: 0.55 },
 };
 const THICKET = { displayName: 'Houština', scale: 0.8, radius: 0.75, blocks: true, castsShadow: true, noTint: true, kind: 'bush' };
+const PALM_FROND_LOOKS = ['green', 'dry'];
+export const PALM_FROND_KEYS = PALM_FROND_LOOKS.map((look) => `palm_frond_${look}`);
 import { GRASS_GROUND, grassGroundUrl } from './grass.js';
 
 export const DECORATION_TYPES = {
@@ -638,7 +640,7 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'furniture',
   }])),
-  ...Object.fromEntries(['green', 'dry'].map((look) => [`palm_frond_${look}`, {
+  ...Object.fromEntries(PALM_FROND_LOOKS.map((look) => [`palm_frond_${look}`, {
     displayName: 'Palmový list',
     gather: { palm_leaf: 1 },
     byHand: true,

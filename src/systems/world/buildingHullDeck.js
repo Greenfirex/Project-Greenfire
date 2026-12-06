@@ -3,9 +3,10 @@
 // schůdky z podpalubí ke dveřím v přepážce, stěžně až ke dnu s košem, lanovím a provazovými žebříky, ráhno s roztrhanou plachtou,
 // čelen s lany a soškou, rumpál, mřížový poklop a děla na lafetách. Patří k BuildingSystem (sdílí jeho this),
 // tvar trupu je v buildingHull.js.
+import { rngIn } from '../../utils/rng.js';
 import { createBuffer, pushSheet, pushSweep, pushCylinder } from '../../utils/buildingGeometry.js';
 import { tornSailTexture } from '../../utils/pirateCloth.js';
-import { between, EDGE_BELOW } from './buildingHull.js';
+import { EDGE_BELOW } from './buildingHull.js';
 
 const SIDES = [-1, 1];
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -26,7 +27,7 @@ export default {
     let s = from;
     while (s < to - 1e-6) {
       const start = s;
-      s = Math.min(to, s + between(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
+      s = Math.min(to, s + rngIn(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
       if (rng() < cfg.missing) continue;
       const steps = Math.max(1, Math.ceil(((s - start) * hull.length) / hull.step));
       const rings = [];
@@ -73,7 +74,7 @@ export default {
       }
       const far = -hull.breach.side * half;
       if (rng() < cfg.hole.beamsKept) {
-        const end = -far * between(rng, [-0.2, 0.4]);
+        const end = -far * rngIn(rng, [-0.2, 0.4]);
         this.hullBox(plan, hull, cfg, a, top, far, end, [cfg.beam, cfg.beam]);
         this.hullBeamEnd(plan, hull, cfg, a, top, end, -Math.sign(far), [cfg.beam, cfg.beam]);
       }
@@ -97,7 +98,7 @@ export default {
       let s = Math.max(inside[0], cutFrom);
       while (s < to - 1e-6) {
         const start = s;
-        s = Math.min(to, s + between(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
+        s = Math.min(to, s + rngIn(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
         if (rng() < cfg.missing) continue;
         const hole = (q) => Boolean(gap) && this.hullDeckHole(hull, q, c, ragged, gap);
         const parts = [];
@@ -143,7 +144,7 @@ export default {
       let s = Math.max(inside[0], from + rng() * cfg.broken);
       while (s < end - 1e-6) {
         const start = s;
-        s = Math.min(end, s + between(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
+        s = Math.min(end, s + rngIn(rng, [cfg.pieceMin, cfg.pieceMax]) / hull.length);
         if (rng() < cfg.missing) continue;
         this.hullBoard(plan, hull, cfg, start, s, (q) => [floor(q), c]);
       }
@@ -191,7 +192,7 @@ export default {
       let spans = top > gun && y < doorTop ? cut([[-half, half]], door) : [[-half, half]];
       const dy = (middle - gun - hole.h) / hole.rh;
       if (Math.abs(dy) < 1) {
-        const reach = hole.rc * Math.sqrt(1 - dy * dy) * between(rng, [0.7, 1.2]);
+        const reach = hole.rc * Math.sqrt(1 - dy * dy) * rngIn(rng, [0.7, 1.2]);
         spans = cut(spans, [hole.c - reach, hole.c + reach]);
       }
       for (let [c0, c1] of spans) {
@@ -199,8 +200,8 @@ export default {
         if (rng() < 0.5) c0 += rng() * wall.jag;
         if (rng() < 0.5) c1 -= rng() * wall.jag;
         const pieces = c1 - c0 > 1 && rng() < wall.split ? (() => {
-          const m = between(rng, [c0 + 0.3, c1 - 0.3]);
-          const gap = between(rng, [0.1, 0.35]);
+          const m = rngIn(rng, [c0 + 0.3, c1 - 0.3]);
+          const gap = rngIn(rng, [0.1, 0.35]);
           return [[c0, m - gap / 2], [m + gap / 2, c1]];
         })() : [[c0, c1]];
         for (const [p0, p1] of pieces) if (p1 - p0 > 0.12) this.hullBox(plan, hull, wall, a, top - rng() * wall.sag, p0, p1, [wall.thickness, height]);
@@ -279,7 +280,7 @@ export default {
       }
       if ((cfg.missing || []).includes(i)) continue;
       const cracked = rng() < (cfg.cracked || 0);
-      const end = cracked ? c - half + cfg.width * between(rng, [0.35, 0.65]) : c + half;
+      const end = cracked ? c - half + cfg.width * rngIn(rng, [0.35, 0.65]) : c + half;
       this.hullBox(plan, hull, cfg, this.hullA(hull, s), lineAt(s) - (cracked ? cfg.tread : 0), c - half, end, [cfg.run + cfg.overlap, cfg.tread]);
     }
     const topTread = lineAt(sAt(cfg.run));
@@ -336,7 +337,7 @@ export default {
   hullMast(plan, hull, mast) {
     const { rng } = plan;
     const a = this.hullA(hull, mast.at);
-    const top = this.hullDeckHeight(hull, mast.at) + this.hullCastleRise(hull, mast.at) + between(rng, mast.height);
+    const top = this.hullDeckHeight(hull, mast.at) + this.hullCastleRise(hull, mast.at) + rngIn(rng, mast.height);
     const paint = this.hullLogPaint(plan, hull);
     const deck = this.hullDeckHeight(hull, mast.at);
     this.usePart(plan, 'lower');
@@ -345,7 +346,7 @@ export default {
     this.hullCrossBlock(plan, hull, mast.at, [-mast.radius, mast.radius], [null, deck], { half: mast.radius, level: floor });
     this.usePart(plan, plan.layer);
     pushCylinder(plan.logs, ORIGIN, plan.hullFrame(a, deck, 0), plan.hullFrame(a, top, 0), mast.radius, paint, { sides: 12, tile: hull.logs.tile, taper: 0.12 });
-    const lean = between(rng, [-0.12, 0.12]);
+    const lean = rngIn(rng, [-0.12, 0.12]);
     pushCylinder(plan.logs, ORIGIN, plan.hullFrame(a + mast.radius * 0.3, top - 0.05, 0), plan.hullFrame(a + mast.radius * 0.3 + lean, top + mast.splinter, mast.radius * 0.2), mast.radius * 0.45, paint, { sides: 6, tile: hull.logs.tile, taper: 0.8 });
     const nest = mast.nest ? this.hullNest(plan, hull, mast, top) : null;
     if (mast.shrouds) this.hullShrouds(plan, hull, mast, nest ? nest.h : top - mast.shrouds.below);
@@ -399,8 +400,8 @@ export default {
           continue;
         }
         whole.push(null);
-        const end = lerp(high, low, between(rng, [0.3, 0.6]));
-        end[1] -= between(rng, [0.4, 1.2]);
+        const end = lerp(high, low, rngIn(rng, [0.3, 0.6]));
+        end[1] -= rngIn(rng, [0.4, 1.2]);
         this.hullRope(plan, hull, high, end, 0.05);
       }
       for (let i = 0; i < whole.length - 1; i++) {

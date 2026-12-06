@@ -1,5 +1,6 @@
 // Část staveb: kulatá kamenná základna — kruh z kvádrů zapuštěný do země, nahoře dlažba z desek,
 // kamenné schody a na jedné straně rozpadlý okraj s kameny spadlými do trávy. Patří k BuildingSystem (sdílí jeho this).
+import { rngIn } from '../../utils/rng.js';
 import { pushBox, pushCylinder } from '../../utils/buildingGeometry.js';
 
 const TAU = Math.PI * 2;
@@ -9,7 +10,6 @@ const BLOCK_HALF = 0.05;
 const STEP_CLIMB = 0.6;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-const between = (rng, [low, high]) => low + rng() * (high - low);
 const angleGap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 export default {
@@ -91,10 +91,10 @@ export default {
   fallenStone(plan, base, a, size) {
     const { rng } = plan;
     const turn = a + (rng() - 0.5) * 0.5;
-    const r = base.radius + between(rng, base.ruin.fallen.out);
+    const r = base.radius + rngIn(rng, base.ruin.fallen.out);
     const x = Math.cos(turn) * r;
     const z = Math.sin(turn) * r;
-    const scale = between(rng, base.ruin.fallen.size);
+    const scale = rngIn(rng, base.ruin.fallen.size);
     const box = size.map((value) => value * scale);
     pushBox(plan.stones, {
       center: [x, plan.groundAt(x, z) + box[1] * (0.5 - base.ruin.fallen.sink), z],
@@ -105,7 +105,7 @@ export default {
       shiftU: rng(),
       shiftV: rng(),
     }, this.stonePaint(plan, base.tint, base.ruin.fallen.moss), base.tile);
-    if (rng() < plan.growth.ring.fallenChance) this.addGrassSpot(plan, x, plan.groundAt(x, z), z, this.growthPick(plan), between(rng, plan.growth.ring.size));
+    if (rng() < plan.growth.ring.fallenChance) this.addGrassSpot(plan, x, plan.groundAt(x, z), z, this.growthPick(plan), rngIn(rng, plan.growth.ring.size));
   },
 
   basePaving(plan, base) {
@@ -126,10 +126,10 @@ export default {
         const x = Math.cos(a) * mid;
         const z = Math.sin(a) * mid;
         if (rng() < paving.missing) {
-          if (rng() < plan.growth.holes.chance) this.addGrassSpot(plan, x, -paving.thickness, z, this.growthPick(plan, plan.growth.holes.species), between(rng, plan.growth.holes.size));
+          if (rng() < plan.growth.holes.chance) this.addGrassSpot(plan, x, -paving.thickness, z, this.growthPick(plan, plan.growth.holes.species), rngIn(rng, plan.growth.holes.size));
           continue;
         }
-        const sink = rng() < paving.cracked ? between(rng, [0.3, 1]) * paving.sink : 0;
+        const sink = rng() < paving.cracked ? rngIn(rng, [0.3, 1]) * paving.sink : 0;
         const length = 2 * mid * Math.sin(span / 2) - paving.gap;
         this.stoneBox(plan, [x, -paving.thickness / 2 - sink, z], [length, paving.thickness, outer - inner - paving.gap], -a - Math.PI / 2, paving.tint, paving.moss);
       }
@@ -166,7 +166,7 @@ export default {
         const foot = Math.min(plan.groundAt(x, z), top) - base.sink;
         const across = pieceWidth - base.gap;
         const length = r1 - r0 - base.gap;
-        const sink = rng() < cfg.cracked ? between(rng, [0.3, 1]) * cfg.sink : 0;
+        const sink = rng() < cfg.cracked ? rngIn(rng, [0.3, 1]) * cfg.sink : 0;
         const size = alongX ? [length, top - foot, across] : [across, top - foot, length];
         this.stoneBox(plan, [x, (top + foot) / 2 - sink, z], size, 0, base.tint);
       }
@@ -231,13 +231,13 @@ export default {
     for (let i = 0; i < count; i += 1) {
       if (rng() > ring.chance) continue;
       const a = (i / count) * TAU + (rng() - 0.5) * 0.1;
-      const out = r + between(rng, ring.out);
+      const out = r + rngIn(rng, ring.out);
       const x = Math.cos(a) * out;
       const z = Math.sin(a) * out;
       if (this.onBaseSteps(plan, x, z)) continue;
       const ground = plan.groundAt(x, z);
       if (ground > -0.05) continue;
-      this.addGrassSpot(plan, x, ground, z, this.growthPick(plan), between(rng, ring.size));
+      this.addGrassSpot(plan, x, ground, z, this.growthPick(plan), rngIn(rng, ring.size));
     }
   },
 };

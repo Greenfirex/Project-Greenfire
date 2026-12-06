@@ -28,6 +28,11 @@ export function rollDamage(value) {
   return Math.floor(low + Math.random() * (high - low + 1));
 }
 
+export function scaleDamage(value, scale) {
+  const [low, high] = normalizeRange(value);
+  return [Math.round(low * scale), Math.round(high * scale)];
+}
+
 export function damageText(value) {
   const [low, high] = normalizeRange(value);
   return low === high ? String(low) : `${low}–${high}`;

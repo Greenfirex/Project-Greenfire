@@ -34,7 +34,6 @@ const AIM_ASSIST_REACH = 0.4;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
 const BITE_ARC_ALPHA = 0.1;
 const FOCUS_LINGER = 3;
-const CREATURES_IGNORE_PLAYER = false;
 
 export default {
   creatureGroundAt(x, z, level = 0, fromY = null) {
@@ -61,7 +60,7 @@ export default {
     system.doorsBetween = (fromLevel, toLevel) => this.navigation.doorsBetween(fromLevel, toLevel);
     system.playerLevel = () => this.playerSystem.level;
     system.floorsLinked = (x, z, levelA, levelB) => this.navigation.floorsLinkedNear(x, z, levelA, levelB);
-    system.playerAt = () => (CREATURES_IGNORE_PLAYER || this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
+    system.playerAt = () => (this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
     system.walkStepLimit = this.walkStepLimit;
     system.seesPlayer = (creature) => this.creatureSeesPlayer(creature);
     system.defenseAt = () => this.playerStats.defense;
@@ -308,6 +307,7 @@ export default {
     if (entry.first) this.log.combat(`${name} — nový zápis v bestiáři`, 'gain');
     else if (entry.unlocked.length) this.log.combat(`${name} — doplněný zápis v bestiáři`, 'gain');
     if (this.bestiaryWindow.open) this.refreshBestiaryWindow();
+    this.questEvent('kill', creature.kind);
   },
 
   bestiaryEntries() {

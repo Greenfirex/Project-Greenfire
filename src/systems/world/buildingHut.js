@@ -1,6 +1,7 @@
 // Část staveb: goblinská chýše z modelu z Meshy rozříznutého na spodek a vršek (připraví tools/prepareHut.mjs);
 // uvnitř zmizí vršek a zůstanou nízké stěny. K tomu pelech z listů, neprůchozí stěna podle naměřeného tvaru listí
 // (hutWalls.json) s vchodem, kudy tvorové vylezou ven (exit), a u šamanovy chýše totem z Meshy před vchodem. Patří k BuildingSystem (sdílí jeho this).
+import { pick, rngIn } from '../../utils/rng.js';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { loadModel, instantiateModel, MODEL_SCALE } from '../../utils/assetLoader.js';
 import { createBuffer, pushSheet } from '../../utils/buildingGeometry.js';
@@ -16,9 +17,6 @@ const MODEL_GROUND_SAMPLES = 16;
 const MODEL_LOWER = 'hut_lower';
 const EXIT_INSIDE = 0.3;
 const EXIT_OUTSIDE = 0.4;
-
-const between = (rng, [low, high]) => low + rng() * (high - low);
-const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
 function hutShape(hut) {
   const profile = HUT_WALLS[hut.model.src.split('/').pop()];
@@ -74,7 +72,7 @@ export default {
     const { rng } = plan;
     for (let i = 0; i < bed.fronds; i += 1) {
       const yaw = bed.yaw + (rng() - 0.5) * 0.9;
-      const length = between(rng, bed.length);
+      const length = rngIn(rng, bed.length);
       const width = fronds.width;
       const cx = bed.at[0] + (rng() - 0.5) * bed.spread[0];
       const cz = bed.at[1] + (rng() - 0.5) * bed.spread[1];

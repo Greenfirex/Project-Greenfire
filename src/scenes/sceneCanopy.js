@@ -1,8 +1,7 @@
-// Část herní scény: šero pod korunami — čím víc půdy s hustými korunami je kolem postavy
-// (půda pod útesem nebo nad ním se počítá slaběji),
-// tím víc se ztlumí světlo oblohy, zezelená a ztmavne i tráva; mezi stromy padají paprsky slunce
-// a nad zemí se převaluje opar (hustší za šera a v noci).
+// Část herní scény: šero pod korunami — čím víc hustých korun je kolem postavy (pod útesem nebo nad ním slaběji), tím víc se ztlumí
+// světlo oblohy a zezelená a ztmavne tráva; mezi stromy padají paprsky slunce a nad zemí se převaluje opar (hustší za šera a v noci).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
+import { between } from '../utils/noise.js';
 import { worldToCell, cellToWorldCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { cellNoise } from '../utils/decoPlacement.js';
@@ -103,7 +102,6 @@ export default {
   mistPatches(cx, cz) {
     const patches = [];
     const reach = MIST.reach;
-    const between = ([low, high], t) => low + (high - low) * t;
     for (let dx = -reach; dx <= reach; dx += 1) {
       for (let dz = -reach; dz <= reach; dz += 1) {
         if (Math.hypot(dx, dz) > reach) continue;

@@ -248,7 +248,7 @@ export default {
       let added = false;
       for (const [x, z] of this.heightStampCells(cx, cz)) {
         const key = cellKey(x, z);
-        if (this.heightAuto.has(key)) continue;
+        if (this.heightAuto.has(key) || !floorCellAt(this.layout, x, z)) continue;
         this.heightAuto.add(key);
         this.heightDraft.set(key, 0);
         added = true;
@@ -262,6 +262,7 @@ export default {
     const base = this.strokeHeightLevel();
     let changed = false;
     for (const [x, z] of this.heightStampCells(cx, cz)) {
+      if (!floorCellAt(this.layout, x, z)) continue;
       const key = cellKey(x, z);
       const wasAuto = this.heightAuto.delete(key);
       if (wasAuto) changed = true;

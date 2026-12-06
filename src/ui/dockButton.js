@@ -41,4 +41,8 @@ export default class DockButton {
   setActive(open) {
     if (this.btn) this.btn.classList.toggle('is-active', Boolean(open));
   }
+
+  setBadge(on) {
+    if (this.btn) this.btn.classList.toggle('has-news', Boolean(on));
+  }
 }

@@ -127,6 +127,7 @@ export default class EditorMode {
     this.pushHistory([PAINT_TERRAIN]);
     if (next === null) delete this.layout.waterLevel;
     else this.layout.waterLevel = next;
+    this.commitHistory();
     return next;
   }
 
@@ -138,6 +139,7 @@ export default class EditorMode {
     if (!this.layout) return;
     this.pushHistory([PAINT_TERRAIN]);
     this.layout.lakes = lakes.map((lake) => ({ cx: lake.cx, cz: lake.cz, level: lake.level }));
+    this.commitHistory();
   }
 
   riverList() {
@@ -477,10 +479,6 @@ export default class EditorMode {
 
   get hasAreaSelection() {
     return Boolean(this.areaSelection && this.areaSelection.cells.length);
-  }
-
-  get areaSelectionCount() {
-    return this.areaSelection ? this.areaSelection.cells.length : 0;
   }
 
   beginDraft(brushKey) {

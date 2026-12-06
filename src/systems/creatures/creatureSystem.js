@@ -48,7 +48,6 @@ const PATH_SAMPLE = 0.3;
 const CHASE_STUCK_SECONDS = 1.2;
 const HOME_PATIENCE = 12;
 const ATTACK_HEIGHT = 1;
-const PLAYER_BODY = 0.3;
 const LUNGE_SECONDS = 0.15;
 const SIGHT_HOLD = 0.2;
 const CHASE_RANGE = 1.8;
@@ -249,10 +248,10 @@ export default class CreatureSystem {
   }
 
   guardOf(creature) {
-    if (creature.guardVersion === this.nestsVersion) return creature.guard;
-    creature.guard = guardedNest(this.nests, creature.kind, creature.homeX, creature.homeZ);
+    if (creature.guardVersion === this.nestsVersion) return creature.guardNest;
+    creature.guardNest = guardedNest(this.nests, creature.kind, creature.homeX, creature.homeZ);
     creature.guardVersion = this.nestsVersion;
-    return creature.guard;
+    return creature.guardNest;
   }
 
   provoked(creature, player) {
@@ -349,14 +348,10 @@ export default class CreatureSystem {
         ? (Number.isFinite(record.deadAt) ? record.deadAt : 0)
         : null;
     }
-    if (Number.isFinite(slot.deadAt)) return;
     const container = await this.containerFor(type.model);
-    if (!container) return;
-    const held = {};
-    for (const [name, url] of Object.entries(type.held || {})) {
-      const heldContainer = await this.containerFor(url);
-      if (heldContainer) held[name] = heldContainer;
-    }
+    for (const url of Object.values(type.held || {})) await this.containerFor(url);
+    if (Number.isFinite(slot.deadAt) || !container) return;
+    const held = this.heldFor(type);
     const creature = this.spawn(type, tierKey, tier, slot.entry, container, held);
     if (!creature) return;
     creature.slotKey = key;
@@ -389,6 +384,15 @@ export default class CreatureSystem {
     if (!type) return null;
     const tierKey = saved.tier && type.tiers[saved.tier] ? saved.tier : type.defaultTier;
     return slotKeyOf(saved.kind, tierKey, saved.cx, saved.cz, saved.slotLevel || 0);
+  }
+
+  heldFor(type) {
+    const held = {};
+    for (const [name, url] of Object.entries(type.held || {})) {
+      const container = this.containers.get(url);
+      if (container) held[name] = container;
+    }
+    return held;
   }
 
   async containerFor(url) {
@@ -655,7 +659,7 @@ export default class CreatureSystem {
   inBiteRange(creature, player) {
     if (!player) return false;
     const gap = Math.hypot(player.x - creature.x, player.z - creature.z);
-    const reach = creature.type.ranged ? creature.type.biteRange + PLAYER_BODY : creature.type.biteRange;
+    const reach = creature.type.ranged ? creature.type.biteRange + this.playerRadius : creature.type.biteRange;
     if (gap > reach) return false;
     if (this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature))) return false;
     return this.heightGap(creature, player) <= ATTACK_HEIGHT;
@@ -1259,7 +1263,7 @@ export default class CreatureSystem {
       if (this.playerOnSlot(player, slot)) continue;
       const container = this.containers.get(slot.type.model);
       if (!container) continue;
-      const creature = this.spawn(slot.type, slot.tierKey, slot.tier, slot.entry, container);
+      const creature = this.spawn(slot.type, slot.tierKey, slot.tier, slot.entry, container, this.heldFor(slot.type));
       if (!creature) continue;
       creature.slotKey = slot.key;
       slot.creature = creature;
@@ -1789,11 +1793,11 @@ export default class CreatureSystem {
     const dx = player.x - creature.x;
     const dz = player.z - creature.z;
     const distance = Math.hypot(dx, dz);
-    if (distance - PLAYER_BODY > creature.type.biteRange) return false;
-    if (distance <= PLAYER_BODY) return true;
+    if (distance - this.playerRadius > creature.type.biteRange) return false;
+    if (distance <= this.playerRadius) return true;
     const arc = this.meleeOf(creature).arc * Math.PI / 180;
     const turn = Math.abs(angleGap(creature.facing, Math.atan2(dx, dz)));
-    return turn <= arc / 2 + Math.asin(Math.min(1, PLAYER_BODY / distance));
+    return turn <= arc / 2 + Math.asin(Math.min(1, this.playerRadius / distance));
   }
 
   meleeOf(creature) {
@@ -1815,7 +1819,7 @@ export default class CreatureSystem {
     const type = creature.type;
     const nose = creatureLength(type) * creatureScale(type, creature.tier) / 2;
     const gap = Number.isFinite(type.lungeGap) ? type.lungeGap : 0;
-    if (player && Math.hypot(player.x - creature.x, player.z - creature.z) <= nose + PLAYER_BODY + gap) {
+    if (player && Math.hypot(player.x - creature.x, player.z - creature.z) <= nose + this.playerRadius + gap) {
       creature.lungeLeft = 0;
       return;
     }
@@ -2000,7 +2004,7 @@ export default class CreatureSystem {
   shotHitsPlayer(x, y, z, player) {
     const feet = Number.isFinite(player.y) ? player.y : y;
     if (y < feet || y > feet + SHOT_PLAYER_HEIGHT) return false;
-    return Math.hypot(player.x - x, player.z - z) <= PLAYER_BODY;
+    return Math.hypot(player.x - x, player.z - z) <= this.playerRadius;
   }
 
   resolveShot(creature) {
@@ -2058,7 +2062,7 @@ export default class CreatureSystem {
     const melee = this.meleeOf(creature);
     const windup = melee.windup > 0 ? melee.windup : 1;
     const arc = melee.arc * Math.PI / 180;
-    return { reach: creature.type.biteRange + PLAYER_BODY + (creature.lungeLeft || 0), arc, facing: creature.facing, progress: Math.max(0, Math.min(1, 1 - creature.timer / windup)) };
+    return { reach: creature.type.biteRange + this.playerRadius + (creature.lungeLeft || 0), arc, facing: creature.facing, progress: Math.max(0, Math.min(1, 1 - creature.timer / windup)) };
   }
 
   resolveBite(creature, player) {
@@ -2604,8 +2608,10 @@ export default class CreatureSystem {
     const slot = creature.slotKey ? this.slots.get(creature.slotKey) : null;
     if (slot && slot.creature === creature) slot.creature = null;
     this.dropTrail(creature);
+    const markMaterial = creature.marker ? creature.marker.material : null;
     if (creature.holder && !creature.holder.isDisposed()) creature.holder.dispose();
     for (const material of creature.tintMaterials || []) material.dispose();
+    if (markMaterial) markMaterial.dispose(false, false);
     if (creature.instance) {
       for (const group of creature.instance.animationGroups || []) group.dispose();
       for (const skeleton of creature.instance.skeletons || []) skeleton.dispose();
@@ -2686,10 +2692,6 @@ export default class CreatureSystem {
       creature.x = spot.x;
       creature.z = spot.z;
       creature.y = this.savedFootY(spot.x, spot.z, creature.level, saved.y);
-      if (creature.level === creature.homeLevel) {
-        creature.homeX = spot.x;
-        creature.homeZ = spot.z;
-      }
       creature.renderX = spot.x;
       creature.renderZ = spot.z;
       creature.renderY = null;

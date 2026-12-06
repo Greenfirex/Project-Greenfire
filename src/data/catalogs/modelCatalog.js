@@ -61,7 +61,7 @@ export const PLAYER_HEAD_BONES = ['Head', 'mixamorig:Head'];
 export const PLAYER_HEAD_TOP = ['head_end', 'HeadTop_End', 'mixamorig:HeadTop_End'];
 export const PLAYER_HEAD_FRONT = ['headfront'];
 
-export const PLAYER_ANIM_LIBRARY = {
+const PLAYER_ANIM_LIBRARY = {
   walking: 'Walking',
   running: 'Running',
   attack: 'Attack',

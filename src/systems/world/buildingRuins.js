@@ -1,5 +1,6 @@
 // Část staveb: zarostlé kamenné ruiny — zdi z kvádrů s rozpadlou horní hranou, oblouky (i zřícené), pahýly sloupů,
 // rozbitá dlažba, schody mezi terasami, oltář a spadané kameny, vše prorostlé kapradím a liánami. Patří k BuildingSystem (sdílí jeho this).
+import { pick, rngIn } from '../../utils/rng.js';
 import { pushBox, pushCylinder } from '../../utils/buildingGeometry.js';
 import { valueNoise } from '../../utils/noise.js';
 
@@ -8,9 +9,6 @@ const PROFILE_STEP = 0.25;
 const BLOCK_PIECE = 0.5;
 const BLOCK_HALF_PAD = 0.04;
 const MIN_BLOCK_RISE = 0.3;
-
-const between = (rng, [low, high]) => low + rng() * (high - low);
-const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
 export default {
   buildRuins(plan, ruins) {
@@ -108,7 +106,7 @@ export default {
         this.ruinStone(plan, [x, courseBottom + height / 2, z], size, (rng() - 0.5) * block.twist * loose, ruins.tint, 0, loose);
         note(mid, courseTop);
         if (last && plan.growth && rng() < plan.growth.top.chance) {
-          this.addGrassSpot(plan, x, courseTop, z, pick(rng, plan.growth.top.species), between(rng, plan.growth.top.size));
+          this.addGrassSpot(plan, x, courseTop, z, pick(rng, plan.growth.top.species), rngIn(rng, plan.growth.top.size));
         }
         if (last && rng() < ruins.vines.chance) this.ruinVine(plan, ruins, line, mid, courseTop, wall);
       }
@@ -139,10 +137,10 @@ export default {
       const inward = s === 0 ? 1 : -1;
       for (const side of wall.faces || [-1, 1]) {
         for (let i = 0; i < corner.count; i += 1) {
-          const along = s + inward * between(rng, [0, corner.radius]);
-          const [x, z] = line.point(along, side * (wall.thickness / 2 + between(rng, [0, corner.radius])));
+          const along = s + inward * rngIn(rng, [0, corner.radius]);
+          const [x, z] = line.point(along, side * (wall.thickness / 2 + rngIn(rng, [0, corner.radius])));
           if (this.ruinOnStairs(plan, x, z)) continue;
-          this.addGrassSpot(plan, x, plan.groundAt(x, z), z, pick(rng, corner.species), between(rng, corner.size));
+          this.addGrassSpot(plan, x, plan.groundAt(x, z), z, pick(rng, corner.species), rngIn(rng, corner.size));
         }
       }
     }
@@ -187,9 +185,9 @@ export default {
       if (rng() > foot.chance) continue;
       const side = rng() < 0.5 ? -1 : 1;
       if (wall.faces && !wall.faces.includes(side)) continue;
-      const [x, z] = line.point(s + (rng() - 0.5) * foot.step, side * (wall.thickness / 2 + between(rng, foot.out)));
+      const [x, z] = line.point(s + (rng() - 0.5) * foot.step, side * (wall.thickness / 2 + rngIn(rng, foot.out)));
       if (this.ruinOnStairs(plan, x, z)) continue;
-      this.addGrassSpot(plan, x, plan.groundAt(x, z), z, pick(rng, foot.species), between(rng, foot.size));
+      this.addGrassSpot(plan, x, plan.groundAt(x, z), z, pick(rng, foot.species), rngIn(rng, foot.size));
     }
   },
 
@@ -211,8 +209,8 @@ export default {
     const { rng } = plan;
     const fallen = ruins.fallen;
     const side = rng() < 0.5 ? -1 : 1;
-    const [x, z] = line.point(s + (rng() - 0.5) * 0.6, side * (thickness / 2 + between(rng, fallen.out)));
-    this.ruinLoose(plan, ruins, x, z, size.map((value) => value * between(rng, fallen.size)));
+    const [x, z] = line.point(s + (rng() - 0.5) * 0.6, side * (thickness / 2 + rngIn(rng, fallen.out)));
+    this.ruinLoose(plan, ruins, x, z, size.map((value) => value * rngIn(rng, fallen.size)));
   },
 
   ruinLoose(plan, ruins, x, z, size) {
@@ -229,7 +227,7 @@ export default {
       shiftV: rng(),
     }, this.stonePaint(plan, ruins.tint, fallen.moss), ruins.tile);
     if (plan.growth && rng() < this.ruinGrowChance(plan, ruins, x, z, plan.growth.fallen.chance)) {
-      this.addGrassSpot(plan, x + (rng() - 0.5) * 0.6, plan.groundAt(x, z), z + (rng() - 0.5) * 0.6, pick(rng, plan.growth.fallen.species), between(rng, plan.growth.fallen.size));
+      this.addGrassSpot(plan, x + (rng() - 0.5) * 0.6, plan.groundAt(x, z), z + (rng() - 0.5) * 0.6, pick(rng, plan.growth.fallen.species), rngIn(rng, plan.growth.fallen.size));
     }
   },
 
@@ -280,7 +278,7 @@ export default {
       if (t < keep[0] || t > keep[1]) {
         if (rng() < 0.8) {
           const s = (rng() - 0.5) * arch.span * 1.6;
-          const out = (rng() < 0.5 ? -1 : 1) * between(rng, [0.4, 1.6]);
+          const out = (rng() < 0.5 ? -1 : 1) * rngIn(rng, [0.4, 1.6]);
           const [x, , z] = place(s, 0, out);
           this.ruinLoose(plan, ruins, x, z, [cfg.stone, cfg.voussoir, thickness * 0.9]);
         }
@@ -319,7 +317,7 @@ export default {
     const { rng } = plan;
     const cfg = ruins.arch;
     for (let i = 0; i < 3; i += 1) {
-      const [x, , z] = place(s + (rng() - 0.5) * 1.4, 0, (rng() < 0.5 ? -1 : 1) * between(rng, [0.3, 1.4]));
+      const [x, , z] = place(s + (rng() - 0.5) * 1.4, 0, (rng() < 0.5 ? -1 : 1) * rngIn(rng, [0.3, 1.4]));
       this.ruinLoose(plan, ruins, x, z, [cfg.pillar, ruins.block.course, arch.thickness]);
     }
   },
@@ -336,7 +334,7 @@ export default {
       let along = cfg.radius * 1.6;
       for (let i = 0; i < column.drums; i += 1) {
         const length = cfg.drum * (1 + (rng() - 0.5) * 0.2);
-        const gap = rng() < 0.4 ? between(rng, [0.1, 0.4]) : 0.03;
+        const gap = rng() < 0.4 ? rngIn(rng, [0.1, 0.4]) : 0.03;
         const sx = x + Math.cos(dir + (rng() - 0.5) * 0.15) * (along + length / 2);
         const sz = z + Math.sin(dir + (rng() - 0.5) * 0.15) * (along + length / 2);
         const lay = plan.groundAt(sx, sz) + cfg.radius * 0.75;
@@ -386,10 +384,10 @@ export default {
         const ground = plan.groundAt(cx, cz);
         const bare = paving.fade ? Math.max(0, (cx - paving.fade[0]) / (paving.fade[1] - paving.fade[0])) : 0;
         if (rng() < paving.missing + bare * (1 - paving.missing)) {
-          if (plan.growth && rng() < this.ruinGrowChance(plan, ruins, cx, cz, plan.growth.holes.chance)) this.addGrassSpot(plan, cx, ground, cz, pick(rng, plan.growth.holes.species), between(rng, plan.growth.holes.size));
+          if (plan.growth && rng() < this.ruinGrowChance(plan, ruins, cx, cz, plan.growth.holes.chance)) this.addGrassSpot(plan, cx, ground, cz, pick(rng, plan.growth.holes.species), rngIn(rng, plan.growth.holes.size));
           continue;
         }
-        const sink = rng() < cfg.cracked ? between(rng, [0.3, 1]) * cfg.sink : 0;
+        const sink = rng() < cfg.cracked ? rngIn(rng, [0.3, 1]) * cfg.sink : 0;
         const topY = (level === null ? ground : Math.max(ground, level)) + cfg.lift - sink;
         const gx = (plan.groundAt(cx + 0.3, cz) - plan.groundAt(cx - 0.3, cz)) / 0.6;
         const gz = (plan.groundAt(cx, cz + 0.3) - plan.groundAt(cx, cz - 0.3)) / 0.6;
@@ -442,7 +440,7 @@ export default {
         const z = sz + dz * (r0 + r1) / 2 + dx * s;
         if (rng() < cfg.missing) continue;
         const foot = Math.min(plan.groundAt(x, z), low) - 0.2;
-        const sink = rng() < cfg.cracked ? between(rng, [0.3, 1]) * cfg.sink : 0;
+        const sink = rng() < cfg.cracked ? rngIn(rng, [0.3, 1]) * cfg.sink : 0;
         const along = r1 - r0 + cfg.nose;
         const width = stairs.width / pieces - ruins.block.gap;
         const size = dx !== 0 ? [along, top - foot, width] : [width, top - foot, along];
@@ -474,7 +472,7 @@ export default {
         const r1 = Math.min(count * cfg.run, r + cheek.length);
         const mid = (r + r1) / 2;
         const stepTop = mid < 0 ? high : high - rise * (Math.floor(mid / cfg.run) + 1);
-        const top = Math.max(low, stepTop) + between(rng, cheek.rise);
+        const top = Math.max(low, stepTop) + rngIn(rng, cheek.rise);
         const x = sx + dx * mid - dz * side * out;
         const z = sz + dz * mid + dx * side * out;
         const foot = Math.min(plan.groundAt(x, z), low) - ruins.block.sink;
@@ -533,7 +531,7 @@ export default {
         const r = Math.sqrt(rng()) * pile.radius;
         const x = pile.at[0] + Math.cos(a) * r;
         const z = pile.at[1] + Math.sin(a) * r;
-        const scale = between(rng, ruins.fallen.size);
+        const scale = rngIn(rng, ruins.fallen.size);
         this.ruinLoose(plan, ruins, x, z, [ruins.block.length * scale, ruins.block.course * scale, 0.5 * scale]);
       }
     }

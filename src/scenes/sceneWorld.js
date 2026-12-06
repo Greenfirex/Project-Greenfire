@@ -429,6 +429,7 @@ export default {
     this.campfireSystem.reseatHeights((entry) => this.decoSystem.entryHeight(entry), layout.decorations);
     this.gatherSystem.syncFromDeco();
     this.syncFelling();
+    this.syncHarvest();
     this.refreshShadowCasters();
     this.handleHover(this.hoverCell);
     this.reportRebuild();

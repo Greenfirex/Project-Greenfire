@@ -99,7 +99,7 @@ export default {
     }
     this.dialog.ask({
       title: 'Začít novou hru?',
-      text: 'Uložené hry zůstanou. Jen automatické uložení se po pěti minutách nové hry přepíše.',
+      text: `Uložené hry zůstanou. Jen automatické uložení se po ${Math.round(AUTOSAVE_INTERVAL_S / 60)} minutách nové hry přepíše.`,
       confirmLabel: 'Nová hra',
       cancelLabel: 'Zpět',
       onConfirm: () => this.beginGame(null),
