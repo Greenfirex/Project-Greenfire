@@ -6,26 +6,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Bestiář: projít ve hře nové okno (kniha), texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
 - [ ] Odolnosti tvorů (jedna silná, jedna slabá) vyzkoušet v boji a doladit. Zbroj má zatím jen kajmanka; pozor, odečítá se od každé rány a hráč dnes dává 1–7.
 
-### Editor
-- [ ] Rychlejší Aplikovat a větší ostrov (plán ~3× větší ostrov do tvaru U). Měřeno 27. 11. 2026 ve skrytém prohlížeči bez grafické karty, po opravě kreslení během přepočtu:
-
-  | | dnešní mapa (12 700 buněk) | zkušební U (50 000 buněk, 8 100 dekorací) |
-  |---|---|---|
-  | načtení | 16 s | 50 s |
-  | Aplikovat celkem | 9 s | 35 s |
-  | – terén | 5,7 s | 27 s |
-  | – dekorace | 2,8 s | 7 s |
-  | – voda | — | 6,8 s |
-  | paměť v klidu / špička | 0,7 / 1,1 GB | 2,0 / 2,8 GB (strop Opery ~4 GB) |
-
-  Změna výšky v editoru (Chrome, dnešní mapa, 6. 12. 2026): 4,1 s → 2,3 s. Časy kroků vypisuje konzole (`[terén] …`). Zbývá hlavně: výpočet skály 0,5 s, tvar povrchu 0,4 s, body hladiny vody 0,2 s, míchání povrchů 0,2 s, normály 0,2 s.
-
-  Zbývá:
-  - **Terén jen kolem změny** (velká úprava, víc sezení, odhad pod 1 s). Editor si zapamatuje změněné buňky a povrch, skála (`buildRunVolumeBuckets`), míchání a voda se přepočítají jen v jejich okolí. Sítě skály a kameny na útesech už nezměněné čtverce nechávají stát, ale výpočet pořád běží přes celý ostrov. Hlídat švy mezi přestavěným a starým kusem.
-  - Další stopy z profilu načítání: `_markAllSubMeshesAsDirty` (7,5 %, knihovna Babylon; někdo opakovaně mění materiály během stavby) a `paintMap` v `src/ui/mapPainter.js` (5 %, kreslení mapy ostrova).
-  - Nevysvětleno: první měření mapy U viselo přes 10 minut, opakované už doběhlo. Nejspíš to způsobovalo kreslení celého světa mezi každými 30 dekoracemi (opraveno), jistota ale není; pustit měření znovu.
-  - Měřicí skripty z `tools/_temp/bigmap/` se ztratily; porovnává se zatím podle Aplikovat v editoru.
-
 ### Až později
 - [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
 - [ ] Goblinský kemp: kůly s lebkami.
@@ -35,8 +15,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ## Postava
 
 - [ ] Zvážit zmenšení 2K textur nebo celého GLB, pokud bude start hry pomalý.
-
-## Editor
 
 ## Voda
 
@@ -62,24 +40,12 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 ### Zvuky, které ve hře chybí
 
 - [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání pěti skladeb z Pixabay; nové skladby z ElevenLabs Music (menu už hraje dvě vlastní).
-- [ ] Projít ve hře nové zvuky: znělka úrovně, zápis receptu, objevení místa, kritický zásah, kopí, prskání při vaření (na začátku i na konci), goblinský koš, tón smrti a hudba v menu.
-- [ ] Zápis do deníku: zvuk psaní nebo listování, až deník dostane obsah.
 - [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě); prompt `water_enter_1–3` je hotový.
 - [ ] Postupně nahradit zvuky ze stažených balíčků vlastními z ElevenLabs (seznam podle `public/assets/audio/CREDITS.txt`): kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, pochodeň a oheň (TomMusic); příboj, jeskyně, řeka a vodopád (smyčky TomMusic); písečný běs a trhání trávy (Darkworld; po nahrazení odpadá kontrola jeho licence); švihnutí při minutí (`miss_1–6`, stažené bez licenčních údajů).
 
 ## Džungle
 
-- [ ] Stromy: vysoké (kapok, akácie) a prostřední patro (fíkovník, palma v trsu; štětec Stromy džungle) — projít ve hře velikost, barvy listí a kůry, hustotu korun a zasadit je do džungle. Houština (štětec Houština, zatím neprůchodná jako strom): projít vzhled ve hře, pak rozhodnout, jestli má zakrývat výhled a schovat hráče před tvory, liány z korun, padlé kmeny, stín a zvuky džungle. Pak použitelná flóra (co jde sbírat) a fauna.
-- [ ] Kapok: u dvou ze tří obrázků listí ověřit, že šikmá stopka míří ke kmeni (`leafStems`); kdyby byla obráceně, otočit znaménko u toho okna.
 - [ ] Zarostlé ruiny (−67…−59, 14…23) jsou návrh z kvádrů; později nahradit kusy 3D modely (zdi, oblouky, sloupy, dlažba).
-
-## Rozhraní
-
-- [ ] Deník a 1. kapitola: projít ve hře okno, úkoly (Vyplavený → Kapitánův deník; Hlad, Lovec), čtení stránek, klíč z vraku, truhlu u majáku a značku cíle na mapě a v kompasu. Stránky jsou v editoru mezi drobnostmi, truhla mezi nábytkem; truhla u majáku stojí na odhad (buňka 27, 36), posunout podle oka.
-- [ ] Hlavní příběh dál (schválené tajemství: piráti ukradli ze svatyně Srdce přílivu, od té doby ostrov nikoho nepustí): 2. Goblini vědí (šaman, totem se znakem svatyně), 3. Svatyně a ruiny (nápisy ke čtení), 4. Pašerácká chodba (knihovna na páku, kapitánova skrýš se Srdcem přílivu), 5. Návrat Srdce na podstavec, epilog odjezd. Chybí krok „oprav/postav u místa“ (maják, loďka) a později postavy s rozhovory.
-- [ ] Projít novou dolní lištu (nápověda myši, ukazatele nad lištou, malá tlačítka oken) a doladit velikosti.
-
-## Výroba a svět
 
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Pečené vejce v ruce má nový model: doladit úchop v dlani (`scale`, `turn`, `at`, `thumbward` u `cooked_egg`).

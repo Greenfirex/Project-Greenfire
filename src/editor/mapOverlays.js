@@ -36,9 +36,9 @@ export default {
     }
     this.heightLabels.clear();
     this.heightHologram.clear();
-    const spawnZone = this.spawnZone();
+    const extraZones = [this.spawnZone(), this.planZone()].filter(Boolean);
     if (!this.mode.hasDraft) {
-      if (spawnZone) this.s.gridSystem.showZones([spawnZone], (cx, cz) => this.s.cellSurfaceAt(cx, cz));
+      if (extraZones.length) this.s.gridSystem.showZones(extraZones, (cx, cz) => this.s.cellSurfaceAt(cx, cz));
       else this.s.gridSystem.clearZones();
       this.s.gridSystem.clearDraftCells();
       this.s.gridSystem.clearDraftOutline();
@@ -75,7 +75,7 @@ export default {
         lift: 0.03,
       },
     ];
-    this.s.gridSystem.showZones(spawnZone ? [spawnZone, ...groups] : groups, surfaceAt);
+    this.s.gridSystem.showZones([...extraZones, ...groups], surfaceAt);
 
     this.s.gridSystem.showDraftCells(draftCells, surfaceAt, draft.mode);
   },

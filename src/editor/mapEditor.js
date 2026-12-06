@@ -22,6 +22,7 @@ import mapWaterParts from './mapWater.js';
 import mapLakesParts from './mapLakes.js';
 import mapRiversParts from './mapRivers.js';
 import mapLootParts from './mapLoot.js';
+import mapPlansParts from './mapPlans.js';
 
 const SHAPING_MODES = ['height', 'area', 'floors'];
 
@@ -523,6 +524,10 @@ export default class MapEditor {
       this.openLootTool();
       return;
     }
+    if (this.mode.isPlanBrush) {
+      this.openPlanTool();
+      return;
+    }
     this.mode.beginDraft(brushKey);
     this.brushPanel.open(brushKey, 0, this.mode.pathStyle, this.mode.brushOptionValues(brushKey), this.mode.tileKey);
     this.brushPanel.setDraftMode(this.mode.draftMode);
@@ -716,4 +721,4 @@ export default class MapEditor {
   }
 }
 
-Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts);
+Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts, mapPlansParts);

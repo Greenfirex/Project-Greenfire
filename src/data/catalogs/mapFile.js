@@ -85,7 +85,15 @@ export function layoutFromMapFile(file, fallbackSeed = 1) {
     floorNames: { ...(world.floorNames || {}) },
     caveNames: caveNamesOf(world.caveNames),
     buildings: copy(world.buildings),
+    plans: plansOf(world.plans),
   };
+}
+
+export function plansOf(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((cell) => cell && Number.isFinite(cell.cx) && Number.isFinite(cell.cz))
+    .map((cell) => (cell.level ? { cx: cell.cx, cz: cell.cz, level: cell.level } : { cx: cell.cx, cz: cell.cz }));
 }
 
 function lakesOf(list) {
@@ -142,5 +150,6 @@ export function mapFileFromLayout(mapKey, layout) {
     floorNames: Object.keys(layout.floorNames || {}).length ? { ...layout.floorNames } : undefined,
     caveNames: caveNamesOf(layout.caveNames).length ? caveNamesOf(layout.caveNames) : undefined,
     buildings: (layout.buildings || []).length ? copy(layout.buildings) : undefined,
+    plans: plansOf(layout.plans).length ? plansOf(layout.plans) : undefined,
   };
 }

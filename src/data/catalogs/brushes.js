@@ -617,6 +617,11 @@ export const BRUSHES = {
     rotate: true,
     deco: true,
   },
+  plan_mark: {
+    label: 'Značka pro Clauda',
+    note: 'Vybarvi buňky, kam má něco přijít (stavba, cesta…), a Claudovi napiš, co tam chceš. Tažením přidáváš; tah začatý na značce maže, pravé tlačítko smaže jednu buňku. Značky se uloží s mapou, do hry se nekreslí.',
+    planMark: true,
+  },
   loot_contents: {
     label: 'Obsah kontejnerů',
     note: 'Označí v mapě truhly, koše a kostlivce. Klikni na kus a v okénku uprav, co v něm hráč najde. Bez úprav platí výchozí obsah daného druhu.',

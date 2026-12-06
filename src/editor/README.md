@@ -83,7 +83,7 @@ s červeným okrajem. Které tlačítko leží ve které záložce, určuje jen 
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
 - **Tvorové** — tvorové na souši (i hnízdo Koa'tiki a krabi) a ryby.
 
-**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů** a **Guma: všechno** jsou dole pod záložkami,
+**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů**, **Značka pro Clauda** a **Guma: všechno** jsou dole pod záložkami,
 protože nepatří k jedné; zvláštní štětce (všechny kromě gumy) mají modravá tlačítka.
 Přesunout hráče je jediný štětec, který nemění mapu: klik přenese hráče ve hře na místo pod
 myší (i do zobrazeného patra jeskyně), bez Aplikovat a bez ukládání mapy.
@@ -129,6 +129,11 @@ tyrkysový se značkou ✎ vlastní. Klik na kus otevře okénko s obsahem: **�
 **×** předmět odebere, nabídka **Přidat předmět…** přidá další. Úprava platí hned (jde
 vrátit klávesou Z) a ukládá se u kusu v mapě (`loot`); **Výchozí obsah** ji zahodí
 a kus zase bere obsah svého druhu z katalogu dekorací.
+
+Štětec **Značka pro Clauda** vybarví růžově buňky, kam má něco přijít (stavba, cesta…);
+co tam má být, se řekne Claudovi zvlášť. Tah myší přidává, tah začatý na značce maže,
+pravé tlačítko smaže jednu buňku; jde vrátit klávesou Z. Značky se ukládají s mapou
+(`plans`, buňky s patrem), do hry se nekreslí a jsou vidět jen s tímhle štětcem.
 
 V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 (`brushAboveGroundOnly` v katalogu štětců): Tráva, Cesta, Kopec, Prohlubeň, Pláž,
@@ -324,12 +329,12 @@ schované, bere jen terén, protože výšky předmětů se do té doby nepřepo
   jeho části: `mapInput.js` (klávesy a myš), `mapOverlays.js` (značky, hologram a popisky výšek,
   kruhy tvorů), `mapReadouts.js` (popisky pod myší), `mapFloors.js` (patra a jeskyně),
   `mapSave.js` (neuložené změny a uložení), `mapWater.js` (hladina moře), `mapLakes.js`
-  a `mapRivers.js` (jezera a řeky), `mapLoot.js` (štítky a okénko obsahu kontejnerů),
+  a `mapRivers.js` (jezera a řeky), `mapLoot.js` (štítky a okénko obsahu kontejnerů), `mapPlans.js` (značky pro Clauda),
 - `editorMode.js` — stav editoru (režim, štětec, návrh); zápis do mapy dělají jeho části:
   `editorBrushApply.js` (použití štětce), `editorLayoutEdits.js` (úpravy buněk),
   `editorHeights.js` (výšky), `editorArea.js` (herní plocha), `editorFloors.js` (patra),
   `editorJoinBridge.js` (spojnice a mosty), `editorHistory.js` (Zpět),
-  `editorQuery.js` (co je v buňce, otisk mapy), `editorLoot.js` (obsah kontejnerů),
+  `editorQuery.js` (co je v buňce, otisk mapy), `editorLoot.js` (obsah kontejnerů), `editorPlans.js` (značky pro Clauda),
 - `editorSettings.js` — čísla a pomocné výpočty společné pro víc částí,
 - `editorHud.js` — hlavní panel editoru, `hudTabs.js` — co leží ve které jeho záložce
   (editor se otevírá F2 nebo tlačítkem Editor mapy v pauze),

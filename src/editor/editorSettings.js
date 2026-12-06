@@ -25,6 +25,8 @@ export const MARK_COLORS = {
   guideDeep: [0.4, 0.55, 0.68],
   guideFar: [0.2, 0.27, 0.34],
   guideCave: [0.6, 0.45, 0.85],
+  plan: [1, 0.35, 0.85],
+  planGlow: [0.9, 0.25, 0.75],
 };
 
 export const BUILDING_VIEWS = [

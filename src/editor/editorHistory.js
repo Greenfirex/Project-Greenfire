@@ -63,6 +63,8 @@ export default {
     if (JSON.stringify(wasNames) !== JSON.stringify(this.layout.floorNames || {})) patch.floorNames = wasNames;
     const wasCaves = (before.caveNames || []).map((item) => ({ ...item }));
     if (JSON.stringify(wasCaves) !== JSON.stringify(this.layout.caveNames || [])) patch.caveNames = wasCaves;
+    const wasPlans = (before.plans || []).map((cell) => ({ ...cell }));
+    if (JSON.stringify(wasPlans) !== JSON.stringify(this.layout.plans || [])) patch.plans = wasPlans;
     return patch;
   },
 
@@ -107,6 +109,7 @@ export default {
     if ('rivers' in patch) this.layout.rivers = JSON.parse(JSON.stringify(patch.rivers));
     if ('floorNames' in patch) this.layout.floorNames = { ...patch.floorNames };
     if ('caveNames' in patch) this.layout.caveNames = patch.caveNames.map((item) => ({ ...item }));
+    if ('plans' in patch) this.layout.plans = patch.plans.map((cell) => ({ ...cell }));
   },
 
   undo() {
