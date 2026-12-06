@@ -82,6 +82,19 @@ export function dropDecorationCell(world, cx, cz, level = 0) {
   world.decorations = kept;
   return true;
 }
+export function dropDecorationTwins(world) {
+  if (!world || !world.decorations) return 0;
+  const seen = new Set();
+  const kept = world.decorations.filter((entry) => {
+    const id = JSON.stringify(entry);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const dropped = world.decorations.length - kept.length;
+  if (dropped) world.decorations = kept;
+  return dropped;
+}
 export function layerLiftAt(world, cx, cz, level = 0) {
   if (!world) return null;
   for (const name of PLANE_LAYERS) {

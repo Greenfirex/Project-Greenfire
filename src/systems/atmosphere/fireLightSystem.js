@@ -1,6 +1,6 @@
 // Světla ohně — pochodeň, táboráky i lucerny jsou jen zdroje (poloha, barva, síla, dosah); skutečná světla jsou čtyři
 // a hra je přiděluje nejbližším hořícím zdrojům kolem postavy. Tři vrhají stín (táboráky, lucerny), čtvrté ne (pochodeň).
-// Přechod mezi zdroji je plynulý. Vlastním programům (tráva, voda) posílá stejná světla i se stíny.
+// Přechod je plynulý. Lucerny venku (`far`) bez světla se stínem svítí levným světlem bez stínu, takže svítí všechny.
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
@@ -9,9 +9,12 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
 import { newMaterialsOf } from '../../utils/newMaterials.js';
-import { FIRE_SHADOWED_LIGHTS, FIRE_LIGHT_SLOTS, FIRE_SHADOW_NEAR, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS } from '../../utils/fireGlsl.js';
+import { FIRE_SHADOWED_LIGHTS, FIRE_LIGHT_SLOTS, FIRE_SHADOW_NEAR, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS, LAMP_LIGHTS, LAMP_UNIFORM_NAMES } from '../../utils/fireGlsl.js';
+import { LAMP_STATE } from '../materials/lampLightPlugin.js';
 
 const SLOT_FADE_SECONDS = 0.25;
+const LAMP_REACH = 45;
+const LAMP_REACH_FADE = 10;
 const REACH_MARGIN = 4;
 const SHADOW_SIZE = 512;
 const SHADOW_BIAS = 0.006;
@@ -70,6 +73,8 @@ export default class FireLightSystem {
       material.setArray4(FIRE_UNIFORM_NAMES[0], this.lightPos);
       material.setArray4(FIRE_UNIFORM_NAMES[1], this.lightColor);
       material.setVector4(FIRE_UNIFORM_NAMES[2], this.shadowInfo);
+      material.setArray4(LAMP_UNIFORM_NAMES[0], LAMP_STATE.pos);
+      material.setArray4(LAMP_UNIFORM_NAMES[1], LAMP_STATE.color);
       maps.forEach((shadowMap, index) => material.setTexture(FIRE_SAMPLERS[index], shadowMap));
     }
   }
@@ -134,7 +139,37 @@ export default class FireLightSystem {
     for (const slot of this.slots) {
       if (!slot.shadowed) this.drive(slot, plain, dt);
     }
+    this.packLamps(focus);
     this.pushShaders();
+  }
+
+  packLamps(focus) {
+    const { pos, color } = LAMP_STATE;
+    pos.fill(0);
+    color.fill(0);
+    if (!focus) return;
+    const level = focus.level || 0;
+    const lamps = [...this.sources]
+      .filter((source) => source.far && source.intensity > 0.001 && source.level === level)
+      .map((source) => ({ source, gap: Math.hypot(source.x - focus.x, source.z - focus.z) }))
+      .filter((item) => item.gap < LAMP_REACH)
+      .sort((a, b) => a.gap - b.gap)
+      .slice(0, LAMP_LIGHTS);
+    let index = 0;
+    for (const { source, gap } of lamps) {
+      const held = this.slots.find((slot) => slot.source === source);
+      const share = (1 - (held ? held.weight : 0)) * Math.min(1, (LAMP_REACH - gap) / LAMP_REACH_FADE);
+      if (share <= 0.001) continue;
+      const at = index * 4;
+      pos[at] = source.x;
+      pos[at + 1] = source.y;
+      pos[at + 2] = source.z;
+      pos[at + 3] = source.range;
+      color[at] = source.color.r * source.intensity * share;
+      color[at + 1] = source.color.g * source.intensity * share;
+      color[at + 2] = source.color.b * source.intensity * share;
+      index += 1;
+    }
   }
 
   choose(focus) {

@@ -84,12 +84,18 @@ export const FURNITURE_STYLES = {
     size: [0.17, 0.42], metal: [0.2, 0.18, 0.16], candle: [0.85, 0.8, 0.68],
     glass: [0.75, 0.72, 0.6], glassAlpha: 0.35, glassGlow: [0.9, 0.62, 0.3], flameGlow: [1, 0.78, 0.4],
     light: { color: [1, 0.68, 0.36], range: 7, day: 0.15, night: 1.4, flicker: 0.12 },
+    halo: { size: 0.9, strength: 0.5, color: [1, 0.72, 0.38] },
+    candleFlame: {
+      boxHeight: 0.005, capacity: 40, rate: 45, size: [0.035, 0.06], life: [0.15, 0.25], rise: [0.12, 0.22], spread: 0.006, drift: 0.05,
+      lift: 0.1, colors: [[1, 0.95, 0.7], [1, 0.75, 0.3], [1, 0.4, 0.08]],
+    },
   },
   torch: {
     height: 1.35, sink: 0.3, pole: 0.032, head: [0.052, 0.2], bands: [0.03, 0.15], band: 0.008,
     logTint: [0.72, 0.56, 0.4], logShadeSpread: 0.15, logTile: 1.2, weather: 1,
     headTint: [0.17, 0.12, 0.08], bandTint: [0.5, 0.4, 0.27],
     light: { color: [1, 0.6, 0.25], range: 9, day: 0.24, night: 1.8, flicker: 0.2, shadow: 'prefer' },
+    halo: { size: 1.3, strength: 0.55, color: [1, 0.62, 0.28] },
     fire: true,
   },
 };

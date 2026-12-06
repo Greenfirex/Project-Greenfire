@@ -34,6 +34,7 @@ import LightingSystem from '../systems/atmosphere/lightingSystem.js';
 import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
 import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
 import FireLightSystem from '../systems/atmosphere/fireLightSystem.js';
+import FireHaloSystem from '../systems/atmosphere/fireHaloSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
 import NavigationSystem, { WADE_DEPTH } from '../systems/core/navigationSystem.js';
 import InputSystem from '../systems/core/inputSystem.js';
@@ -210,6 +211,7 @@ export default class GameScene {
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
+    this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
     this.lootSystem = new LootSystem(scene);
     this.equipmentSystem = new EquipmentSystem();
     this.lootPickup = null;
@@ -228,6 +230,7 @@ export default class GameScene {
     this.groundMist = new GroundMistSystem(scene);
     this.lighting = new LightingSystem(scene);
     this.fireLights = new FireLightSystem(scene);
+    this.fireHalos = new FireHaloSystem(scene);
     this.simSystem = new SimSystem(scene);
     this.navigation = new NavigationSystem(scene);
     this.navigation.layoutOf = () => this.decoSystem.layout || this.terrainSystem.layout || null;
@@ -248,7 +251,15 @@ export default class GameScene {
     this.navigation.stepLimit = STEP_LIMIT;
     this.inputSystem = new InputSystem(scene, this);
     this.playerSystem = new PlayerSystem(scene);
-    const fireSource = (source, on) => (on ? this.fireLights.add(source) : this.fireLights.remove(source));
+    const fireSource = (source, on) => {
+      if (on) {
+        this.fireLights.add(source);
+        this.fireHalos.add(source);
+      } else {
+        this.fireLights.remove(source);
+        this.fireHalos.remove(source);
+      }
+    };
     this.campfireSystem.onLightSource = fireSource;
     this.stationSystem.onLightSource = fireSource;
     this.playerSystem.onLightSource = fireSource;
@@ -495,7 +506,9 @@ export default class GameScene {
       this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot);
       this.updateReveal(dt);
       this.updateBuildingInside(dt);
-      this.fireLights.update(dt, this.fireFocus());
+      const fireFocus = this.fireFocus();
+      this.fireLights.update(dt, fireFocus);
+      this.fireHalos.update(fireFocus, this.camera);
       this.setDecorShaping(this.editor.shapesTerrain());
       if (this.paused || this.decorShaping) {
         if (this.editor.active) {

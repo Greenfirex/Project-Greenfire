@@ -4,7 +4,7 @@
 import { BRUSHES, PAINT_DECORATIONS } from '../data/catalogs/brushes.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { cellToWorld, worldToCellCoords } from '../utils/gridMath.js';
-import { layerLiftAt, levelOfEntry } from '../data/maps/areaShape.js';
+import { layerLiftAt, levelOfEntry, dropDecorationTwins } from '../data/maps/areaShape.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
 import { FREE_ERASE_REACH } from './editorSettings.js';
 
@@ -185,6 +185,7 @@ export default {
     for (const item of draft) {
       if (!item.remove && item.brushKey) this.dropFreeExtras(item.entry, item.brushKey);
     }
+    dropDecorationTwins(this.layout);
     this.freeDraft = [];
     this.freeDraftChanged();
     this.repaint([PAINT_DECORATIONS]);

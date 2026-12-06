@@ -1,7 +1,8 @@
 // Část řízení editoru: neuložené změny a uložení mapy do souboru projektu (nebo stažení, když to nejde).
 // Patří k MapEditor (sdílí jeho this).
 import { mapFileFromLayout } from '../data/catalogs/mapFile.js';
-import { ENTRY_LAYERS } from '../data/maps/areaShape.js';
+import { ENTRY_LAYERS, dropDecorationTwins } from '../data/maps/areaShape.js';
+import { PAINT_DECORATIONS } from '../data/catalogs/brushes.js';
 import { cellCount } from './editorSettings.js';
 
 function brokenEntries(layout) {
@@ -36,6 +37,7 @@ export default {
 
   saveMap() {
     const layout = this.mode.getMap();
+    if (dropDecorationTwins(layout)) this.mode.repaint([PAINT_DECORATIONS]);
     const key = typeof this.s.mapKey === 'string' ? this.s.mapKey.toLowerCase() : '';
     const file = mapFileFromLayout(key, layout);
     if (!file) {

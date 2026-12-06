@@ -239,7 +239,7 @@ const PIRATE_SHELF = {
 
 const MAP_SITES = {
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
-  pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png' },
+  pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 } },
 };
 
 export const BUILDINGS = {

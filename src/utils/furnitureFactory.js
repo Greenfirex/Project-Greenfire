@@ -67,14 +67,9 @@ function lampMaterial(scene, materials, part) {
   if (materials[part]) return materials[part];
   const style = FURNITURE_STYLES.lantern;
   const material = new StandardMaterial(`furnitureLamp_${part}`, scene);
-  if (part === 'glass') {
-    material.diffuseColor = Color3.FromArray(style.glass);
-    material.specularColor = new Color3(0.3, 0.3, 0.3);
-    material.alpha = style.glassAlpha;
-  } else {
-    material.disableLighting = true;
-    material.diffuseColor = Color3.Black();
-  }
+  material.disableLighting = true;
+  material.diffuseColor = Color3.Black();
+  if (part === 'glass') material.alpha = style.glassAlpha;
   material.emissiveColor = Color3.Black();
   materials[part] = material;
   return material;
@@ -457,7 +452,7 @@ export function lampLift(kind) {
   const style = FURNITURE_STYLES[kind];
   if (kind === 'torch') return { light: style.height + 0.1, flame: style.height - 0.02 };
   const { foot, body } = lanternParts(style);
-  return { light: foot + body * 0.5, flame: foot + body * 0.5 };
+  return { light: foot + body * 0.5, flame: foot + body * 0.4 };
 }
 
 function buildTorch(out, style, place) {

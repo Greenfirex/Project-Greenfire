@@ -223,7 +223,14 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
 - Lucerna i táborák mají `darkness` 0, jinak světlo prosvítá zdí.
 - Vlastní programy (tráva, voda, vodopády) dostávají světla přes `utils/fireGlsl.js`
   (`FIRE_UNIFORM_NAMES`); počty světel se stínem jsou jen tam.
-- Víc luceren se stínem najednou nejde (limit 16 textur, viz Terén); nový systém světel je v TODO.
+- Víc luceren se stínem najednou nejde (limit 16 textur, viz Terén). Proto lucerny venku (`far`)
+  svítí i levným světlem bez stínu: až 16 nejbližších (`LAMP_LIGHTS`), běžným materiálům je přidá
+  `materials/lampLightPlugin.js` (hned za smyčku světel Babylonu, výpočet jako jeho bodové světlo),
+  vlastním programům `fireLightAt`. Lucerna se světlem se stínem má levné světlo slabší o jeho podíl,
+  takže předání není vidět. Vnitřní lucerny `far` nemají (prosvítily by zdí).
+- Záře kolem plamene (`atmosphere/fireHaloSystem.js`, `halo` u stylu ve `furniture.js`) jsou sprity
+  posunuté o kus ke kameře: kamera je kolmá, takže se na obrazovce nepohnou a sud pod nimi je neuřízne.
+  Síla = světlo zdroje / jeho noční síla, proto ve dne skoro zmizí. Jen u zdrojů `far`.
 
 ## Voda
 
@@ -390,7 +397,13 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   kladou se volně i na podlahy (`deck`). Věc pod podlahou nebo nad hlavou nevadí (`missesBody`).
 - **Pracovní místa** (`world/stationSystem.js`): dekorace s `use` — ponk (okno výroby) a lucerna
   (zdroj světla ohně se stínem povinným). Použít jen ze stejné místnosti (`roomAt`).
-  Rozsvícení se ukládá (`stations`).
+  Rozsvícení se ukládá (`stations`). Výjimka: lucerny a pochodně u místa s `lamplighter`
+  (`MAP_SITES`, zatím přístav) řídí lampář podle `dayness`, každá má práh podle polohy;
+  hráčův klik platí jen do dalšího přechodu a neukládá se. Plameny pracovních míst sdílejí jeden
+  obrázek částic, proto `dispose(false)`, jinak jedna přestavěná lucerna zhasne všechny plameny.
+  Sklo lucerny je neosvětlené (jen vlastní záře), jinak by ho vlastní světlo zezadu zbělilo.
+  Dvě shodné dekorace mají stejné id a druhá první rozbije; editor kopie maže při Aplikovat
+  u volného pokládání a při uložení (`dropDecorationTwins`). Odkud se vzaly, se nezjistilo.
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
 - **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zatím návrh z kvádrů,

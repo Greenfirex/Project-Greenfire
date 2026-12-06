@@ -68,8 +68,48 @@ export default {
     return true;
   },
 
+  lamplighterAt(station) {
+    if (station.level < 0) return null;
+    const { cx, cz } = worldToCellCoords(station.x, station.z);
+    for (const site of this.siteBoxes(this.mapLayout || {})) {
+      const plan = site.group ? getMapSite(site.group).lamplighter : null;
+      if (!plan) continue;
+      if (cx >= site.minCx - plan.reach && cx <= site.maxCx + plan.reach && cz >= site.minCz - plan.reach && cz <= site.maxCz + plan.reach) return plan;
+    }
+    return null;
+  },
+
   mapSites() {
     const layout = this.mapLayout || {};
+    const buildings = this.siteBoxes(layout);
+    const indoors = buildingCellKeys(layout.buildings);
+    const index = caveNameIndex(layout);
+    const floorNames = layout.floorNames || {};
+    const caveCells = new Set();
+    for (const entry of layout.floor || []) {
+      const level = entry ? levelOfEntry(entry) : 0;
+      if (level !== 0) caveCells.add(`${level}|${entry.cx},${entry.cz}`);
+    }
+    const caveOf = (level, cx, cz) => {
+      const named = caveNameAt(index, level, cx, cz);
+      return named ? { name: named.name, id: `cave:${named.id}` } : { name: floorNames[level] || MAP_CAVE_NAME, id: `cave:${level}` };
+    };
+    const mouths = [];
+    for (const link of this.navigation.connectorsOf() || []) {
+      const ends = [link && link.from, link && link.to];
+      const side = ends.find((end) => end && (end.level || 0) === 0);
+      const below = ends.find((end) => end && (end.level || 0) !== 0);
+      if (!side || !below) continue;
+      const indoor = indoors.has(`${side.cx},${side.cz}`);
+      const cave = caveOf(below.level, below.cx, below.cz);
+      const near = mouths.find((mouth) => mouth.cave.id === cave.id && mouth.indoor === indoor && mouth.cells.some(([cx, cz]) => Math.abs(cx - side.cx) <= 1 && Math.abs(cz - side.cz) <= 1));
+      if (near) near.cells.push([side.cx, side.cz]);
+      else mouths.push({ level: below.level, indoor, cave, cells: [[side.cx, side.cz]] });
+    }
+    return { buildings, mouths, caveOf, caveCells };
+  },
+
+  siteBoxes(layout) {
     const buildings = [];
     for (const entry of layout.buildings || []) {
       const cells = buildingCells(entry);
@@ -98,31 +138,7 @@ export default {
         ...box,
       });
     }
-    const indoors = buildingCellKeys(layout.buildings);
-    const index = caveNameIndex(layout);
-    const floorNames = layout.floorNames || {};
-    const caveCells = new Set();
-    for (const entry of layout.floor || []) {
-      const level = entry ? levelOfEntry(entry) : 0;
-      if (level !== 0) caveCells.add(`${level}|${entry.cx},${entry.cz}`);
-    }
-    const caveOf = (level, cx, cz) => {
-      const named = caveNameAt(index, level, cx, cz);
-      return named ? { name: named.name, id: `cave:${named.id}` } : { name: floorNames[level] || MAP_CAVE_NAME, id: `cave:${level}` };
-    };
-    const mouths = [];
-    for (const link of this.navigation.connectorsOf() || []) {
-      const ends = [link && link.from, link && link.to];
-      const side = ends.find((end) => end && (end.level || 0) === 0);
-      const below = ends.find((end) => end && (end.level || 0) !== 0);
-      if (!side || !below) continue;
-      const indoor = indoors.has(`${side.cx},${side.cz}`);
-      const cave = caveOf(below.level, below.cx, below.cz);
-      const near = mouths.find((mouth) => mouth.cave.id === cave.id && mouth.indoor === indoor && mouth.cells.some(([cx, cz]) => Math.abs(cx - side.cx) <= 1 && Math.abs(cz - side.cz) <= 1));
-      if (near) near.cells.push([side.cx, side.cz]);
-      else mouths.push({ level: below.level, indoor, cave, cells: [[side.cx, side.cz]] });
-    }
-    return { buildings, mouths, caveOf, caveCells };
+    return buildings;
   },
 
   mouthFound(mouth) {
