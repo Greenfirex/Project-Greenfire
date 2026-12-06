@@ -1,11 +1,12 @@
 // Truhly ve světě — co v nich ještě zbylo, jestli už je hráč otevřel, a zvednutí víka při otevření.
 // Víko s `lidLean` (goblinský koš) se nejdřív postaví na zadním okraji, pak sklouzne na zem a opře se o koš.
-// Drží jen seznam truhel; kde stojí hráč a kam obsah putuje, řeší scéna.
+// Drží jen seznam truhel; kde stojí hráč a kam obsah putuje, řeší scéna. Obsah kusu z mapy (`loot`) má přednost před katalogem.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
+import { lootOf } from '../../utils/lootContents.js';
 
 const REACH = PLAYER_BASE.handReach.distance;
 const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
@@ -133,6 +134,17 @@ export default class LootSystem {
     this.nearest = null;
   }
 
+  adopt(entries) {
+    const byKey = new Map();
+    for (const entry of entries || []) {
+      if (entry) byKey.set(boxKey(entry), entry);
+    }
+    for (const box of this.boxes) {
+      const entry = byKey.get(box.key);
+      if (entry) box.entry = entry;
+    }
+  }
+
   at(cx, cz, level = 0, point = null) {
     let best = null;
     let bestDistance = Infinity;
@@ -175,10 +187,7 @@ export default class LootSystem {
     if (!box || this.isEmpty(box)) return null;
     if (!this.opened.has(box.key)) {
       this.opened.add(box.key);
-      const fresh = {};
-      for (const [itemKey, amount] of Object.entries(box.def.loot)) {
-        if (Number.isFinite(amount) && amount > 0) fresh[itemKey] = amount;
-      }
+      const fresh = lootOf(box.entry, box.def).items;
       if (Object.keys(fresh).length) this.remaining.set(box.key, fresh);
     }
     return this.contentsOf(box);

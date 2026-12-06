@@ -22,6 +22,9 @@ export const MARK_COLORS = {
   spawnGlow: [0.85, 0.75, 0.25],
   riverStroke: [0.75, 1, 0.95],
   river: [0.35, 0.7, 1],
+  guideDeep: [0.4, 0.55, 0.68],
+  guideFar: [0.2, 0.27, 0.34],
+  guideCave: [0.6, 0.45, 0.85],
 };
 
 export const BUILDING_VIEWS = [

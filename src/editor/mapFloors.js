@@ -4,12 +4,79 @@ import { formatMeters } from '../data/maps/layoutStore.js';
 import { brushAboveGroundOnly } from '../data/catalogs/brushes.js';
 import { NO_FLOOR_PICK_HEIGHT } from '../scenes/sceneSettings.js';
 import { floorName } from './floorPanel.js';
-import { nextDoorFrame } from './editorFloors.js';
+import { MIN_CLEARANCE, nextDoorFrame } from './editorFloors.js';
+import { CAVE_OPEN_STEP } from '../data/maps/areaShape.js';
 import { CAVE_NAME_MAX } from '../data/maps/caveNames.js';
 import { SIDES, MARK_COLORS } from './editorSettings.js';
 import { ZONE } from './mapOverlays.js';
+import { CELL_SIZE, cellKey } from '../utils/gridMath.js';
 
 const FRAME_NAMES = { stone: 'kamenný', dirt: 'hliněný' };
+const GUIDE_FAR_ROCK = 8;
+const GUIDE_BANDS = ['open', 'near', 'deep', 'far'];
+const GUIDE_DIM = 0.5;
+const GUIDE_POST_EVERY = 4;
+const GUIDE_POST_MIN = 0.3;
+const GUIDE_COLORS = { open: MARK_COLORS.door, near: MARK_COLORS.thin, deep: MARK_COLORS.guideDeep, far: MARK_COLORS.guideFar };
+
+function guideBand(edge, y) {
+  const low = Number.isFinite(edge.foot) ? edge.foot : edge.top;
+  if (Math.abs(low - y) <= CAVE_OPEN_STEP) return 'open';
+  if (y > low) return 'near';
+  const rock = low - y;
+  if (rock < MIN_CLEARANCE) return 'near';
+  return rock < GUIDE_FAR_ROCK ? 'deep' : 'far';
+}
+
+function dim(color) {
+  return color.map((part) => part * GUIDE_DIM);
+}
+
+function guidePosts(edges, y) {
+  const corners = new Map();
+  for (const edge of edges) {
+    const axis = edge.dx ? 'z' : 'x';
+    for (const side of [-1, 1]) {
+      const px = edge.cx * 2 + edge.dx - edge.dz * side;
+      const pz = edge.cz * 2 + edge.dz + edge.dx * side;
+      const key = `${px},${pz}`;
+      let corner = corners.get(key);
+      if (!corner) {
+        corner = { px, pz, axes: new Set(), top: -Infinity, band: guideBand(edge, y) };
+        corners.set(key, corner);
+      }
+      corner.axes.add(axis);
+      if (edge.top > corner.top) {
+        corner.top = edge.top;
+        corner.band = guideBand(edge, y);
+      }
+    }
+  }
+  const posts = Object.fromEntries(GUIDE_BANDS.map((band) => [band, []]));
+  for (const corner of corners.values()) {
+    const turns = corner.axes.size > 1;
+    const spaced = (((corner.px - 1) / 2 + (corner.pz - 1) / 2) % GUIDE_POST_EVERY + GUIDE_POST_EVERY) % GUIDE_POST_EVERY === 0;
+    if (!turns && !spaced) continue;
+    if (Math.abs(corner.top - y) < GUIDE_POST_MIN) continue;
+    posts[corner.band].push({ x: (corner.px * CELL_SIZE) / 2, z: (corner.pz * CELL_SIZE) / 2, from: y, to: corner.top });
+  }
+  return posts;
+}
+
+function rise(meters) {
+  if (Math.abs(meters) < 0.01) return 've stejné výšce';
+  return meters > 0 ? `o ${formatMeters(meters)} výš` : `o ${formatMeters(-meters)} níž`;
+}
+
+function guideText(edge, y) {
+  if (!Number.isFinite(edge.foot)) return `břeh ostrova: povrch ${formatMeters(edge.top)} (${rise(edge.top - y)})`;
+  return `útes na povrchu: pata ${formatMeters(edge.foot)} (${rise(edge.foot - y)}), vršek ${formatMeters(edge.top)}`;
+}
+
+function guideSpan(cave) {
+  if (Math.abs(cave.top - cave.bottom) < 0.01) return formatMeters(cave.bottom);
+  return `${formatMeters(cave.bottom)} až ${formatMeters(cave.top)}`;
+}
 
 function frameLabel(style, autoStyle) {
   if (!style) return `podle útesu (${FRAME_NAMES[autoStyle] || autoStyle})`;
@@ -33,6 +100,8 @@ export default {
     const underground = this.mode.active && this.mode.undergroundView;
     this.s.revealSystem.setEditorMap(underground ? this.mode.floorViewMap() : null);
     this.s.gridSystem.setOverlaysOnTop(underground);
+    this.showFloorGuides(underground);
+    this.syncLootMarks();
     this.refreshCreatureMarks();
     this.showFloorEdges(this.mode.getAreaSelection());
     if (this.mode.active) this.hud.setFloors(this.mode.floorList(), this.mode.floorLevel);
@@ -43,6 +112,40 @@ export default {
       this.refreshFloorPanel();
       this.refreshZoneOverlay();
     }
+  },
+
+  showFloorGuides(on) {
+    this.surfaceGuides = null;
+    if (!on) {
+      this.s.gridSystem.clearGuides();
+      this.guideLabels.clear();
+      return;
+    }
+    const y = this.mode.floorHeight;
+    const guides = this.mode.floorGuides();
+    const bands = Object.fromEntries(GUIDE_BANDS.map((band) => [band, []]));
+    this.surfaceGuides = new Map();
+    for (const edge of [...guides.coast, ...guides.cliffs]) {
+      bands[guideBand(edge, y)].push(edge);
+      for (const key of [cellKey(edge.cx, edge.cz), cellKey(edge.cx + edge.dx, edge.cz + edge.dz)]) {
+        if (!this.surfaceGuides.has(key)) this.surfaceGuides.set(key, []);
+        this.surfaceGuides.get(key).push(edge);
+      }
+    }
+    const posts = guidePosts([...guides.coast, ...guides.cliffs], y);
+    this.s.gridSystem.showGuides([
+      ...GUIDE_BANDS.map((band) => ({ edges: bands[band], color: dim(GUIDE_COLORS[band]), y })),
+      ...GUIDE_BANDS.map((band) => ({ edges: bands[band], color: GUIDE_COLORS[band], y: (edge) => edge.top, posts: posts[band] })),
+      { edges: guides.caves.flatMap((cave) => cave.outline), color: MARK_COLORS.guideCave, y },
+    ]);
+    const names = (this.mode.layout && this.mode.layout.floorNames) || {};
+    this.guideLabels.show(guides.caves.map((cave) => ({
+      x: cave.label.cx * CELL_SIZE,
+      y,
+      z: cave.label.cz * CELL_SIZE,
+      dir: 'guide',
+      text: `${floorName(cave.level, names[cave.level])} · ${guideSpan(cave)}`,
+    })));
   },
 
   selectFloor(level) {
@@ -233,6 +336,15 @@ export default {
     else if (report && has(report.steep)) mark = ' · příliš strmé';
     const dug = this.mode.floorEntries(this.mode.floorLevel).find((entry) => entry.cx === cell.cx && entry.cz === cell.cz);
     const floorText = dug ? `podlaha ${formatMeters(dug.liftY || 0)}` : `nová podlaha ${formatMeters(this.mode.floorHeight)}`;
-    this.s.tooltipPanel.show(`Patro — ${state}`, `${cell.cx}, ${cell.cz} · ${floorText}${mark}`);
+    const guide = this.surfaceGuideAt(cell);
+    this.s.tooltipPanel.show(`Patro — ${state}`, `${cell.cx}, ${cell.cz} · ${floorText}${mark}${guide ? ` · ${guideText(guide, this.mode.floorHeight)}` : ''}`);
+  },
+
+  surfaceGuideAt(cell) {
+    const edges = this.surfaceGuides ? this.surfaceGuides.get(cellKey(cell.cx, cell.cz)) : null;
+    if (!edges) return null;
+    const y = this.mode.floorHeight;
+    const lowOf = (edge) => (Number.isFinite(edge.foot) ? edge.foot : edge.top);
+    return edges.reduce((best, edge) => (Math.abs(lowOf(edge) - y) < Math.abs(lowOf(best) - y) ? edge : best));
   },
 };

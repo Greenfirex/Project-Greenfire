@@ -28,6 +28,7 @@ const CREATURE_RADIUS_NOTICE_RING = new Color3(1, 0.5, 0.3);
 const CREATURE_RADIUS_LIFT = 0.06;
 const CREATURE_RADIUS_STEPS = 72;
 const OUTLINE_LIFT = 0.07;
+const GUIDE_LIFT = 0.03;
 const ARROW_LIFT = 0.12;
 const ARROW_HALF = CELL_SIZE * 0.32;
 const ARROW_HEAD = CELL_SIZE * 0.16;
@@ -59,6 +60,7 @@ export default class GridSystem {
     this.zonesPool = [];
     this.draftOutline = null;
     this.arrowLines = null;
+    this.guideLines = null;
     this.draftLinesAdd = null;
     this.draftAddPool = [];
     this.draftLinesRemove = null;
@@ -277,6 +279,38 @@ export default class GridSystem {
   clearEdges() {
     if (this.edgeLines) this.edgeLines.dispose();
     this.edgeLines = null;
+  }
+
+  showGuides(groups) {
+    this.clearGuides();
+    const lines = [];
+    const colors = [];
+    const half = CELL_SIZE / 2;
+    for (const group of groups) {
+      const color = new Color4(group.color[0], group.color[1], group.color[2], 1);
+      for (const edge of group.edges || []) {
+        const x = edge.cx * CELL_SIZE + edge.dx * half;
+        const z = edge.cz * CELL_SIZE + edge.dz * half;
+        const y = (typeof group.y === 'function' ? group.y(edge) : group.y) + GUIDE_LIFT;
+        const sideX = -edge.dz * half;
+        const sideZ = edge.dx * half;
+        lines.push([new Vector3(x - sideX, y, z - sideZ), new Vector3(x + sideX, y, z + sideZ)]);
+        colors.push([color, color]);
+      }
+      for (const post of group.posts || []) {
+        lines.push([new Vector3(post.x, post.from + GUIDE_LIFT, post.z), new Vector3(post.x, post.to + GUIDE_LIFT, post.z)]);
+        colors.push([color, color]);
+      }
+    }
+    if (!lines.length) return;
+    this.guideLines = MeshBuilder.CreateLineSystem('floorGuides', { lines, colors }, this.s);
+    this.guideLines.isPickable = false;
+    this.guideLines.renderingGroupId = this.overlayGroup;
+  }
+
+  clearGuides() {
+    if (this.guideLines) this.guideLines.dispose();
+    this.guideLines = null;
   }
 
   showArrows(arrows) {

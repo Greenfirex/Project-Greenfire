@@ -617,6 +617,11 @@ export const BRUSHES = {
     rotate: true,
     deco: true,
   },
+  loot_contents: {
+    label: 'Obsah kontejnerů',
+    note: 'Označí v mapě truhly, koše a kostlivce. Klikni na kus a v okénku uprav, co v něm hráč najde. Bez úprav platí výchozí obsah daného druhu.',
+    lootEdit: true,
+  },
   furniture: {
     label: 'Nábytek',
     note: 'Postaví kus starého pirátského nábytku; je to překážka (převržená židle ne). Tlačítkem vybereš kus, natočením směr; položí se přesně pod myš, i na podlahu srubu.',

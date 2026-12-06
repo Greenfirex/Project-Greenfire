@@ -238,6 +238,7 @@ export default class EditorHud {
     btn.textContent = brush.label;
     btn.title = brush.note || brush.label;
     if (brush.erase) btn.classList.add('is-eraser');
+    else if (COMMON_BRUSHES.includes(key)) btn.classList.add('is-special');
     btn.addEventListener('mouseenter', () => this.showNote(key));
     btn.addEventListener('mouseleave', () => this.showNote(this.state.brush));
     btn.addEventListener('click', () => {

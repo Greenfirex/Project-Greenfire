@@ -7,10 +7,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Odolnosti tvorů (jedna silná, jedna slabá) vyzkoušet v boji a doladit. Zbroj má zatím jen kajmanka; pozor, odečítá se od každé rány a hráč dnes dává 1–7.
 
 ### Editor
-- [ ] Kontejnery k prohledání (truhla, kostlivec, goblinský koš): v editoru upravit obsah u každého kusu zvlášť (dnes má každý druh pevný obsah v `loot` v `decorations.js`) a volbu trvalého zvýraznění, aby byly ve hře líp vidět. Dnes se zvýrazní jen pod myší (`decoHighlightSystem.js`) a prázdnému kontejneru se zvýraznění maže (`syncLootHighlights` v `sceneGathering.js`).
-- [ ] Ověřit, jestli se předměty hýbou s buňkou při změně výšky (tak nejspíš zapadly léčivé byliny).
-- [ ] Liana u nově vykopaného vchodu: objeví se hned, nebo až po znovunačtení?
-- [ ] Slabý obrys povrchu při kopání do prázdného patra, pokud bude chybět.
 - [ ] Rychlejší Aplikovat a větší ostrov (plán ~3× větší ostrov do tvaru U). Měřeno 27. 11. 2026 ve skrytém prohlížeči bez grafické karty, po opravě kreslení během přepočtu:
 
   | | dnešní mapa (12 700 buněk) | zkušební U (50 000 buněk, 8 100 dekorací) |

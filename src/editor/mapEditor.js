@@ -9,6 +9,7 @@ import FloorPanel from './floorPanel.js';
 import CreatureOverlay from './creatureOverlay.js';
 import HeightLabels from './heightLabels.js';
 import HeightHologram from './heightHologram.js';
+import LootPanel from './lootPanel.js';
 import { BRUSHES, brushShapesTerrain } from '../data/catalogs/brushes.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabBrushes, tabModes } from './hudTabs.js';
 import { NO_BRUSH_HINT, BUILDING_VIEWS, cellCount, creatureWord } from './editorSettings.js';
@@ -20,6 +21,7 @@ import mapSaveParts from './mapSave.js';
 import mapWaterParts from './mapWater.js';
 import mapLakesParts from './mapLakes.js';
 import mapRiversParts from './mapRivers.js';
+import mapLootParts from './mapLoot.js';
 
 const SHAPING_MODES = ['height', 'area', 'floors'];
 
@@ -36,6 +38,10 @@ export default class MapEditor {
     this.floorPanel = new FloorPanel();
     this.creatureOverlay = new CreatureOverlay(this.s.s);
     this.heightLabels = new HeightLabels();
+    this.guideLabels = new HeightLabels();
+    this.lootLabels = new HeightLabels();
+    this.lootPanel = new LootPanel();
+    this.lootRef = null;
     this.heightHologram = new HeightHologram(this.s.s);
     this.mapDirty = false;
     this.savedFingerprint = null;
@@ -45,6 +51,7 @@ export default class MapEditor {
     this.riverStroke = null;
     this.riverDrawing = false;
     this.floorMarksReport = null;
+    this.surfaceGuides = null;
     this.floorEdgeCounts = null;
     this.buildingView = null;
     this.crownsHidden = false;
@@ -119,6 +126,7 @@ export default class MapEditor {
     this.mode.onHeightJitterChange = (value) => this.heightPanel.setJitter(value);
     this.mode.onHeightNeighborsChange = (on) => this.heightPanel.setFromNeighbors(on);
     this.mode.onBrushChange = (key) => {
+      this.syncLootMarks();
       this.hud.setBrush(key);
       this.hud.setErasing(this.mode.erasing);
       if (key) {
@@ -169,6 +177,10 @@ export default class MapEditor {
       this.updateDraftView(this.mode.draft);
       this.s.handleHover(this.s.hoverCell);
     };
+    this.lootPanel.onChange = (items) => this.changeLoot(items);
+    this.lootPanel.onReset = () => this.changeLoot(null);
+    this.lootPanel.onUndo = () => this.undo();
+    this.lootPanel.onClose = () => this.closeLootPanel();
     this.brushPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.brushPanel.onUndo = () => this.undo();
     this.hud.onFloor = (level) => this.selectFloor(level);
@@ -283,6 +295,9 @@ export default class MapEditor {
     this.hidePanels();
     this.hud.setCursorValue(null);
     this.heightLabels.clear();
+    this.guideLabels.clear();
+    this.lootLabels.clear();
+    this.closeLootPanel();
     this.heightHologram.clear();
     const grid = this.s.gridSystem;
     grid.clearBrush();
@@ -292,6 +307,7 @@ export default class MapEditor {
     grid.clearArrows();
     grid.clearDraftCells();
     grid.clearDraftOutline();
+    grid.clearGuides();
   }
 
   hidePanels() {
@@ -299,6 +315,7 @@ export default class MapEditor {
     this.areaPanel.hide();
     this.heightPanel.hide();
     this.floorPanel.hide();
+    this.closeLootPanel();
   }
 
   centerPanels() {
@@ -502,6 +519,10 @@ export default class MapEditor {
 
   openBrushPanel(brushKey) {
     this.dropRiverStroke();
+    if (this.mode.isLootBrush) {
+      this.openLootTool();
+      return;
+    }
     this.mode.beginDraft(brushKey);
     this.brushPanel.open(brushKey, 0, this.mode.pathStyle, this.mode.brushOptionValues(brushKey), this.mode.tileKey);
     this.brushPanel.setDraftMode(this.mode.draftMode);
@@ -695,4 +716,4 @@ export default class MapEditor {
   }
 }
 
-Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts);
+Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts);

@@ -169,6 +169,7 @@ export default {
     else if (this.mode.freeCarry) this.placeFreeAt(cell);
     else if (this.mode.isMoveBrush) this.pickUpFreeAt(cell);
     else if (this.mode.isPlayerBrush) this.movePlayerTo(cell);
+    else if (this.mode.isLootBrush) this.pickLootBox(cell);
     else if (cell.shift) {
       this.hud.onBrush('move');
       this.pickUpFreeAt(cell);
@@ -380,6 +381,10 @@ export default {
     if (this.mode.freePlacing) {
       this.unmarkFreeAt(cell);
       this.s.handleHover(cell);
+      return;
+    }
+    if (this.mode.isLootBrush) {
+      this.closeLootPanel();
       return;
     }
     if (!this.mode.canEditCell(cell.cx, cell.cz)) return;

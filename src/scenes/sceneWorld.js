@@ -573,5 +573,6 @@ export default {
     if (!layout) return;
     this.mapLayout = layout;
     this.mapFile = mapFileFromLayout(this.mapKey, layout) || this.mapFile;
+    this.lootSystem.adopt(this.mapFile.decorations);
   },
 };

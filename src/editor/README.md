@@ -83,7 +83,8 @@ s červeným okrajem. Které tlačítko leží ve které záložce, určuje jen 
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
 - **Tvorové** — tvorové na souši (i hnízdo Koa'tiki a krabi) a ryby.
 
-**Start hráče**, **Přesunout hráče** a **Guma: všechno** jsou dole pod záložkami, protože nepatří k jedné.
+**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů** a **Guma: všechno** jsou dole pod záložkami,
+protože nepatří k jedné; zvláštní štětce (všechny kromě gumy) mají modravá tlačítka.
 Přesunout hráče je jediný štětec, který nemění mapu: klik přenese hráče ve hře na místo pod
 myší (i do zobrazeného patra jeskyně), bez Aplikovat a bez ukládání mapy.
 Nad tlačítky je přepínač patra (Povrch a jednotlivá patra jeskyní); u záložky Jeskyně
@@ -121,6 +122,13 @@ a vrací se na buňku, kam ho dáš, čelem od nejbližšího ohně s místy k s
 nebo Aplikovat potvrdíš. Levé tlačítko použije zaškrtnutí, pravé smečku i hlídku vypne.
 Tvor ve smečce má fialovou značku a fialové spojnice vedou ke členům smečky,
 na které dovolá. Popisek pod myší u něj ukazuje „smečka“, případně „hlídka“.
+
+Štětec **Obsah kontejnerů** (dole pod záložkami) označí štítkem každou
+truhlu, goblinský koš a kostlivce v zobrazeném patře; zlatý štítek má výchozí obsah,
+tyrkysový se značkou ✎ vlastní. Klik na kus otevře okénko s obsahem: **−/+** mění počet,
+**×** předmět odebere, nabídka **Přidat předmět…** přidá další. Úprava platí hned (jde
+vrátit klávesou Z) a ukládá se u kusu v mapě (`loot`); **Výchozí obsah** ji zahodí
+a kus zase bere obsah svého druhu z katalogu dekorací.
 
 V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 (`brushAboveGroundOnly` v katalogu štětců): Tráva, Cesta, Kopec, Prohlubeň, Pláž,
@@ -208,6 +216,14 @@ Okno Patra (záložka **Jeskyně**) má nahoře seznam pater s rozsahem výšek 
 Klik na řádek přepne patro, **✎** ho přejmenuje, **×** smaže patro, jen když je prázdné,
 a **Nové patro** přidá další. Číslo patra je jen jmenovka: pořadí pod sebou určují výšky
 podlah a víc jeskyní, které pod sebou neleží, smí sdílet jedno patro.
+
+V podzemním patře jsou vidět čáry břehu ostrova a útesů na povrchu: plné ve skutečné
+výšce povrchu, se svislými nožičkami na rozích a co čtyři políčka, a slabší kopie ve výšce
+kopání, která ukazuje, nad kterými buňkami čára leží. Barva říká, jak vysoko je povrch nad výškou kopání (u útesu jeho pata): zelená do
+0,6 m (tady může vzniknout vchod ven), oranžová pod 3 m skály nebo nad povrchem
+(hrozí prokopnutí), modrošedá dost skály, tmavá přes 8 m. Přesné výšky ukáže nápověda
+u kurzoru, když stojí u čáry. Fialově jsou jeskyně ostatních pater, každá s popiskem
+patra a výšky podlahy; podle nich se dá napojit chodba na jeskyni nad nebo pod sebou.
 
 V podzemním patře má okno tyto nástroje:
 
@@ -308,16 +324,16 @@ schované, bere jen terén, protože výšky předmětů se do té doby nepřepo
   jeho části: `mapInput.js` (klávesy a myš), `mapOverlays.js` (značky, hologram a popisky výšek,
   kruhy tvorů), `mapReadouts.js` (popisky pod myší), `mapFloors.js` (patra a jeskyně),
   `mapSave.js` (neuložené změny a uložení), `mapWater.js` (hladina moře), `mapLakes.js`
-  a `mapRivers.js` (jezera a řeky),
+  a `mapRivers.js` (jezera a řeky), `mapLoot.js` (štítky a okénko obsahu kontejnerů),
 - `editorMode.js` — stav editoru (režim, štětec, návrh); zápis do mapy dělají jeho části:
   `editorBrushApply.js` (použití štětce), `editorLayoutEdits.js` (úpravy buněk),
   `editorHeights.js` (výšky), `editorArea.js` (herní plocha), `editorFloors.js` (patra),
   `editorJoinBridge.js` (spojnice a mosty), `editorHistory.js` (Zpět),
-  `editorQuery.js` (co je v buňce, otisk mapy),
+  `editorQuery.js` (co je v buňce, otisk mapy), `editorLoot.js` (obsah kontejnerů),
 - `editorSettings.js` — čísla a pomocné výpočty společné pro víc částí,
 - `editorHud.js` — hlavní panel editoru, `hudTabs.js` — co leží ve které jeho záložce
   (editor se otevírá F2 nebo tlačítkem Editor mapy v pauze),
-- `brushPanel.js`, `areaPanel.js`, `heightPanel.js`, `floorPanel.js` — panely jednotlivých režimů,
+- `brushPanel.js`, `areaPanel.js`, `heightPanel.js`, `floorPanel.js`, `lootPanel.js` — panely jednotlivých režimů,
 - `heightHologram.js`, `heightLabels.js`, `heightRamp.js` — náhled změny výšek a barvy výšek,
 - `creatureOverlay.js` — značky spawních míst a náhledy tvorů,
 - `src/data/catalogs/brushes.js` — definice štětců,

@@ -244,6 +244,24 @@
   color: #fff;
 }
 
+.editor-panel__common button.is-special {
+  background: rgba(70, 110, 160, 0.22);
+  border-color: rgba(130, 175, 230, 0.45);
+  color: #cfe0f5;
+}
+
+.editor-panel__common button.is-special:hover {
+  background: rgba(80, 125, 180, 0.32);
+  border-color: rgba(160, 200, 245, 0.8);
+  color: #fff;
+}
+
+.editor-panel__common button.is-special.is-active {
+  background: rgba(95, 145, 210, 0.45);
+  border-color: #b8d6f8;
+  color: #fff;
+}
+
 .editor-panel__readout {
   color: var(--text-dim);
   font-size: 10px;
@@ -882,6 +900,77 @@
   margin-bottom: 6px;
 }
 
+.loot-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+.loot-panel__row {
+  display: grid;
+  grid-template-columns: 22px 1fr 22px 24px 22px 22px;
+  gap: 3px;
+  align-items: center;
+}
+
+.loot-panel__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.loot-panel__icon img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.loot-panel__name {
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loot-panel__amount {
+  color: var(--glow-accent);
+  text-align: center;
+}
+
+.loot-panel__row button {
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(201, 162, 94, 0.18);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.loot-panel__row button:hover {
+  border-color: rgba(201, 162, 94, 0.45);
+  color: var(--text-main);
+}
+
+.loot-panel__empty {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.loot-panel__add {
+  width: 100%;
+  margin-bottom: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(201, 162, 94, 0.25);
+  border-radius: 4px;
+  color: var(--text-main);
+  font-size: 11px;
+  padding: 4px;
+}
+
 .floor-panel__list {
   display: flex;
   flex-direction: column;
@@ -1219,6 +1308,20 @@
 
 .editor-height-label.is-flat {
   color: #cfd8d6;
+}
+
+.editor-height-label.is-loot {
+  color: #e8c77a;
+}
+
+.editor-height-label.is-loot-custom {
+  color: #7fe0d4;
+  border: 1px solid rgba(127, 224, 212, 0.45);
+}
+
+.editor-height-label.is-guide {
+  color: #c4a8ec;
+  opacity: 0.8;
 }
 
 .floor-panel.is-naming .area-panel__surfaces,

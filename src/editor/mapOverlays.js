@@ -130,8 +130,10 @@ export default {
   },
 
   updateHeightLabels() {
-    if (!this.heightLabels.items.length) return;
-    this.heightLabels.update((x, y, z) => this.s.screenPointOf(x, y, z));
+    const project = (x, y, z) => this.s.screenPointOf(x, y, z);
+    if (this.heightLabels.items.length) this.heightLabels.update(project);
+    if (this.guideLabels.items.length) this.guideLabels.update(project);
+    if (this.lootLabels.items.length) this.lootLabels.update(project);
   },
 
   syncCreatureRadius(cell) {

@@ -5,6 +5,7 @@ import { HEIGHT_STEP } from '../data/maps/layoutStore.js';
 import { CELL_SIZE, cellKey } from '../utils/gridMath.js';
 import { CAVE_OPEN_STEP, DOOR_FRAME_STYLES, caveOpensInto, columnsByCell, doorFrameStyleOf, dropDecorationCell, dropLayerCell, floorCellAt, layerLiftAt, levelOfEntry, planeLevels } from '../data/maps/areaShape.js';
 import { SIDES, parseCell } from './editorSettings.js';
+import { AUTO_CLIFF_STEP } from '../utils/terrainField.js';
 import { CAVE_NAME_MAX, caveNameAt, caveNameIndex, caveRegion } from '../data/maps/caveNames.js';
 
 export const MIN_CLEARANCE = 3;
@@ -419,6 +420,87 @@ export default {
       floor: Math.min(...cells.map((entry) => entry.liftY || 0)),
       cut: Math.max(...cells.map((entry) => (Number.isFinite(entry.ceilY) ? entry.ceilY : entry.liftY || 0))),
     };
+  },
+
+  floorGuides() {
+    const levels = new Map();
+    for (const [id, planes] of columnsByCell(this.layout || {})) {
+      for (const plane of planes) {
+        if (plane.level === this.floorLevel) continue;
+        if (!levels.has(plane.level)) levels.set(plane.level, new Map());
+        levels.get(plane.level).set(id, plane.lift);
+      }
+    }
+    const coast = [];
+    const cliffs = [];
+    const caves = [];
+    for (const [level, lifts] of levels) {
+      const outline = [];
+      for (const [id, lift] of lifts) {
+        const { cx, cz } = parseCell(id);
+        for (const [dx, dz] of SIDES) {
+          const near = lifts.get(cellKey(cx + dx, cz + dz));
+          if (near === undefined) outline.push({ cx, cz, dx, dz, top: lift });
+          else if (level === 0 && lift - near >= AUTO_CLIFF_STEP - 1e-3) cliffs.push({ cx, cz, dx, dz, top: lift, foot: near });
+        }
+      }
+      if (level === 0) {
+        coast.push(...outline);
+        continue;
+      }
+      for (const region of this.guideRegions(lifts)) caves.push({ level, outline: outline.filter((edge) => region.has(cellKey(edge.cx, edge.cz))), ...this.regionSpan(region, lifts) });
+    }
+    return { coast, cliffs, caves };
+  },
+
+  guideRegions(lifts) {
+    const seen = new Set();
+    const regions = [];
+    for (const start of lifts.keys()) {
+      if (seen.has(start)) continue;
+      const region = new Set([start]);
+      seen.add(start);
+      const queue = [start];
+      while (queue.length) {
+        const { cx, cz } = parseCell(queue.pop());
+        for (const [dx, dz] of SIDES) {
+          const key = cellKey(cx + dx, cz + dz);
+          if (seen.has(key) || !lifts.has(key)) continue;
+          seen.add(key);
+          region.add(key);
+          queue.push(key);
+        }
+      }
+      regions.push(region);
+    }
+    return regions;
+  },
+
+  regionSpan(region, lifts) {
+    let sumX = 0;
+    let sumZ = 0;
+    let bottom = Infinity;
+    let top = -Infinity;
+    for (const key of region) {
+      const { cx, cz } = parseCell(key);
+      sumX += cx;
+      sumZ += cz;
+      bottom = Math.min(bottom, lifts.get(key));
+      top = Math.max(top, lifts.get(key));
+    }
+    const midX = sumX / region.size;
+    const midZ = sumZ / region.size;
+    let label = null;
+    let best = Infinity;
+    for (const key of region) {
+      const { cx, cz } = parseCell(key);
+      const distance = (cx - midX) ** 2 + (cz - midZ) ** 2;
+      if (distance < best) {
+        best = distance;
+        label = { cx, cz };
+      }
+    }
+    return { bottom, top, label };
   },
 
   floorViewMap() {
