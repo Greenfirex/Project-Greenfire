@@ -252,6 +252,7 @@ export const BRUSHES = {
     pool: ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   looseStones: {
     label: 'Volné kameny',
@@ -260,6 +261,7 @@ export const BRUSHES = {
     pool: ['loose_stone'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   sharpStones: {
     label: 'Ostré kameny',
@@ -268,6 +270,7 @@ export const BRUSHES = {
     pool: ['sharp_stone'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   woodLogs: {
     label: 'Dřevo ke sběru',
@@ -276,6 +279,7 @@ export const BRUSHES = {
     pool: ['wood_pole_a', 'wood_pole_b', 'wood_branch_a', 'wood_branch_b'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   beachWood: {
     label: 'Vyplavené dřevo ke sběru',
@@ -292,6 +296,7 @@ export const BRUSHES = {
     pool: ['loose_plank_a', 'loose_plank_b', 'loose_plank_c', 'loose_plank_d'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   palmLeaves: {
     label: 'Palmové listy',
@@ -300,6 +305,7 @@ export const BRUSHES = {
     pool: ['palm_frond_green', 'palm_frond_dry'],
     options: [RANDOM_OPTION],
     deco: true,
+    onDecks: true,
   },
   cliffDebris: {
     label: 'Suť z útesu',
@@ -602,6 +608,7 @@ export const BRUSHES = {
     poolByStyle: Object.fromEntries(CRAFTING_KEYS.map((key) => [key, [key]])),
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   chest: {
     label: 'Truhla',
@@ -610,6 +617,7 @@ export const BRUSHES = {
     pool: ['loot_chest'],
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   skeleton: {
     label: 'Kostlivec',
@@ -618,6 +626,7 @@ export const BRUSHES = {
     pool: ['loot_skeleton'],
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   basket: {
     label: 'Goblinský koš',
@@ -626,6 +635,7 @@ export const BRUSHES = {
     pool: ['loot_basket'],
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   boardwalk: {
     label: 'Dřevěné lávky',
@@ -652,6 +662,7 @@ export const BRUSHES = {
     poolByStyle: Object.fromEntries(FURNITURE_KEYS.map((key) => [key, [key]])),
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   trinkets: {
     label: 'Drobnosti',
@@ -663,6 +674,7 @@ export const BRUSHES = {
     poolByStyle: Object.fromEntries(TRINKET_KEYS.map((key) => [key, [key]])),
     rotate: true,
     deco: true,
+    onDecks: true,
   },
   move: {
     label: 'Přesun',

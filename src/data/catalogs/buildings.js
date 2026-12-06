@@ -209,8 +209,29 @@ const HARBOR_ROOF = {
   },
 };
 
+const PIRATE_DOOR = {
+  openHint: 'otevřít Dveře',
+  closeHint: 'zavřít Dveře',
+  thickness: 0.045,
+  plank: 0.17,
+  gap: 0.01,
+  inset: 0.05,
+  gapTop: 0.06,
+  ragged: 0.06,
+  warp: 0.02,
+  battens: [0.22, 0.78],
+  batten: 0.11,
+  battenThick: 0.03,
+  tint: [0.66, 0.57, 0.47],
+  shadeSpread: 0.2,
+  tile: 1.2,
+  swing: 1.75,
+  seconds: 0.6,
+};
+
 const HARBOR_WALLS = {
   ...CABIN_LOGS,
+  door: { ...PIRATE_DOOR, startOpen: true },
   sides: ['north', 'south', 'west', 'east'],
   spacing: 0.84,
   height: 2.3,
@@ -226,9 +247,9 @@ const HARBOR_WALLS = {
   vineGap: 0.04,
 };
 
-const HARBOR_OPENINGS = { doorway: { bottom: 0, top: 2 }, window: { bottom: 0.95, top: 1.7 }, hatch: { bottom: 2.45, top: 3.35 } };
+const HARBOR_OPENINGS = { door: { bottom: 0, top: 2 }, window: { bottom: 0.95, top: 1.7 }, hatch: { bottom: 2.45, top: 3.35 } };
 
-const harborOpenings = (openings) => openings.map(([side, at, width, kind = 'doorway']) => ({ side, at, width, ...HARBOR_OPENINGS[kind], kind }));
+const harborOpenings = (openings) => openings.map(([side, at, width, kind = 'door', extra = {}]) => ({ side, at, width, ...HARBOR_OPENINGS[kind], kind, ...extra }));
 
 const harborWalls = (openings, extra = {}) => ({ ...HARBOR_WALLS, ...extra, openings: harborOpenings(openings) });
 
@@ -273,25 +294,7 @@ export const BUILDINGS = {
       cutSpread: 0.12,
       ringSeat: 0.84,
       insideCut: 1.1,
-      door: {
-        openHint: 'otevřít Dveře',
-        closeHint: 'zavřít Dveře',
-        thickness: 0.045,
-        plank: 0.17,
-        gap: 0.01,
-        inset: 0.05,
-        gapTop: 0.06,
-        ragged: 0.06,
-        warp: 0.02,
-        battens: [0.22, 0.78],
-        batten: 0.11,
-        battenThick: 0.03,
-        tint: [0.66, 0.57, 0.47],
-        shadeSpread: 0.2,
-        tile: 1.2,
-        swing: 1.75,
-        seconds: 0.6,
-      },
+      door: PIRATE_DOOR,
       vineStep: 0.9,
       vineChance: 0.7,
       vineDrape: 0.3,
@@ -699,7 +702,7 @@ export const BUILDINGS = {
   },
   harbor_warehouse: {
     displayName: 'Sklad v přístavu', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
-    walls: harborWalls([['south', 0, 2.2], ['north', -2, 0.9, 'window'], ['north', 2, 0.9, 'window'], ['east', 0, 0.8, 'window'], ['west', 0, 1, 'hatch']], { height: 3.5 }),
+    walls: harborWalls([['south', 0, 2.2, 'door', { leaves: 2 }],['north', -2, 0.9, 'window'], ['north', 2, 0.9, 'window'], ['east', 0, 0.8, 'window'], ['west', 0, 1, 'hatch']], { height: 3.5 }),
     loft: {
       x0: -4, x1: -1.6, height: 2.3, rail: HARBOR_RAIL, posts: [-1.4, 1.6], post: 0.1,
       planks: { missing: 0.02, broken: 0.05, rotten: 0.05 },

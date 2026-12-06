@@ -2,7 +2,7 @@
 // Patří k EditorMode (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { BRUSHES, brushPaintParts, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
 import { getDecoration, DEFAULT_FLOOR, PALM_FROND_KEYS } from '../data/catalogs/decorations.js';
-import { cellKey } from '../utils/gridMath.js';
+import { cellKey, cellToWorld } from '../utils/gridMath.js';
 import { floorCellAt, layerLiftAt, dropLayerCell, dropDecorationCell, levelOfEntry } from '../data/maps/areaShape.js';
 import { fillZone } from '../utils/zoneFill.js';
 import { createRng, seedFor } from '../utils/rng.js';
@@ -154,7 +154,11 @@ export default {
         if (Number.isFinite(cell.offsetZ) && cell.offsetZ) entry.offsetZ = cell.offsetZ;
         if (Number.isFinite(cell.scale) && cell.scale) entry.scale = cell.scale;
         if (brush.jumble && this.brushOptionValue(brushKey, 'random')) Object.assign(entry, jumbleAt(cx, cz));
-        if (lift) entry.liftY = lift;
+        const deck = brush.onDecks && !level && this.deckUnder
+          ? this.deckUnder(cellToWorld(cx) + (entry.offsetX || 0), cellToWorld(cz) + (entry.offsetZ || 0))
+          : null;
+        if (deck) entry.deck = deck;
+        else if (lift) entry.liftY = lift;
         this.layout.decorations.push(entry);
         changed += 1;
         if (painted.tree) palms.push({ entry, painted });

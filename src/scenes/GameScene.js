@@ -240,7 +240,7 @@ export default class GameScene {
       return this.terrainSystem.movementConnectors || layout.connectors || [];
     };
     this.navigation.bridgeDeckAt = (x, z) => this.terrainSystem.bridgeDeckAt(x, z);
-    this.navigation.waterDepthAt = (x, z) => this.waterDepthAt(x, z);
+    this.navigation.waterDepthAt = (x, z) => (this.onBuildingDeck(x, z, 0) ? 0 : this.waterDepthAt(x, z));
     this.navigation.topAt = (cx, cz) => this.decoSystem.topAt(cx, cz);
     this.navigation.wallRiseAt = (x, z, radius, level) => this.terrainSystem.riseNear(x, z, radius, level, this.standHeightAt(x, z, level));
     this.navigation.cliffOverlapAt = (x, z, level) => (this.onBuildingDeck(x, z, level) ? -Infinity : this.terrainSystem.cliffOverlap(x, z, level));
@@ -2263,6 +2263,11 @@ export default class GameScene {
     return this.decoSystem.entryHeight(entry);
   }
 
+  editorDeckUnder(x, z) {
+    const found = this.buildingSystem.deckAt(x, z, this.editor.buildingView);
+    return found ? found.storey : null;
+  }
+
   showFreePreview(cell) {
     const mode = this.editor.mode;
     if (mode.buildingCarry) {
@@ -2366,6 +2371,7 @@ export default class GameScene {
     const pos = player.root.position;
     if (!Number.isFinite(pos.x) || !Number.isFinite(pos.z) || player.level !== 0) return;
     if (this.terrainSystem && this.terrainSystem.bridgeDeckAt(pos.x, pos.z) !== null) return;
+    if (this.onBuildingDeck(pos.x, pos.z, 0)) return;
     if (this.waterDepthAt(pos.x, pos.z) <= WADE_DEPTH) return;
     const best = this.navigation.nearestWalkable(pos.x, pos.z);
     if (best) player.apply({ x: best.x, z: best.z, facing: player.facing });

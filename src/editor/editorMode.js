@@ -72,6 +72,7 @@ export default class EditorMode {
     this.buildingCarry = null;
     this.onFreeDraftChange = null;
     this.entryHeightOf = null;
+    this.deckUnder = null;
     this.floorHeight = 0;
     this.floorClearance = DEFAULT_CLEARANCE;
     this.floorExtra = new Set();

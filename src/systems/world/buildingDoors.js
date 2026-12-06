@@ -16,12 +16,21 @@ export default {
   addDoor(plan, run, opening, storey) {
     const style = plan.walls.door;
     if (!style) return;
+    const left = opening.at - opening.width / 2;
+    const right = opening.at + opening.width / 2;
+    if (opening.leaves !== 2) {
+      this.addDoorLeaf(plan, run, opening, storey, left + style.inset, right - style.inset, opening.hinge === 1 ? 1 : -1);
+      return;
+    }
+    this.addDoorLeaf(plan, run, opening, storey, left + style.inset, opening.at - style.gap, -1);
+    this.addDoorLeaf(plan, run, opening, storey, opening.at + style.gap, right - style.inset, 1);
+  },
+
+  addDoorLeaf(plan, run, opening, storey, from, to, hingeEnd) {
+    const style = plan.walls.door;
     const index = plan.doorList.length;
     const id = `${plan.name}:${plan.layer}:${run.side}:${index}`;
     const rng = createRng(seedFor(0, id, index, 0));
-    const hingeEnd = opening.hinge === 1 ? 1 : -1;
-    const from = opening.at - opening.width / 2 + style.inset;
-    const to = opening.at + opening.width / 2 - style.inset;
     const width = to - from;
     const height = opening.top - opening.bottom - style.gapTop;
     const inward = -run.outward;
@@ -67,8 +76,8 @@ export default {
     plan.blocks.push({
       alongX: run.alongX,
       at: run.at,
-      from: opening.at - opening.width / 2,
-      to: opening.at + opening.width / 2,
+      from: opening.leaves === 2 && hingeEnd > 0 ? opening.at : opening.at - opening.width / 2,
+      to: opening.leaves === 2 && hingeEnd < 0 ? opening.at : opening.at + opening.width / 2,
       bottom: storey.base,
       top: storey.base + opening.top,
       half: plan.walls.log / 2,
@@ -90,7 +99,7 @@ export default {
         door.mesh = mesh;
       }
       door.pieces = null;
-      door.goal = this.openDoors.has(door.id) ? 1 : 0;
+      door.goal = this.savedOpen(door) ? 1 : 0;
       door.open = door.goal;
       this.poseDoor(door);
       this.doors.push(door);
@@ -140,9 +149,15 @@ export default {
     if (!door) return false;
     door.goal = door.goal > 0 ? 0 : 1;
     door.shutHeard = false;
-    if (door.goal) this.openDoors.add(door.id);
-    else this.openDoors.delete(door.id);
+    this.openDoors.delete(door.id);
+    this.shutDoors.delete(door.id);
+    if (door.goal && !door.style.startOpen) this.openDoors.add(door.id);
+    if (!door.goal && door.style.startOpen) this.shutDoors.add(door.id);
     return door.goal > 0;
+  },
+
+  savedOpen(door) {
+    return door.style.startOpen ? !this.shutDoors.has(door.id) : this.openDoors.has(door.id);
   },
 
   setHover(thing) {
@@ -178,18 +193,19 @@ export default {
   },
 
   serialize() {
-    return { open: [...this.openDoors] };
+    return { open: [...this.openDoors], shut: [...this.shutDoors] };
   },
 
   defaultState() {
-    return { open: [] };
+    return { open: [], shut: [] };
   },
 
   apply(data) {
-    const list = data && Array.isArray(data.open) ? data.open.filter((id) => typeof id === 'string') : [];
-    this.openDoors = new Set(list);
+    const ids = (key) => (data && Array.isArray(data[key]) ? data[key].filter((id) => typeof id === 'string') : []);
+    this.openDoors = new Set(ids('open'));
+    this.shutDoors = new Set(ids('shut'));
     for (const door of this.doors) {
-      door.goal = this.openDoors.has(door.id) ? 1 : 0;
+      door.goal = this.savedOpen(door) ? 1 : 0;
       door.open = door.goal;
       this.poseDoor(door);
     }

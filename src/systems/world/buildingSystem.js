@@ -63,6 +63,7 @@ export default class BuildingSystem {
     this.decks = [];
     this.doors = [];
     this.openDoors = new Set();
+    this.shutDoors = new Set();
     this.hovered = null;
     this.doorShutLead = 0;
     this.onDoorShut = null;
