@@ -111,6 +111,11 @@ na čtverce (`SURFACE_CHUNK`).
 - **Přechody povrchů** (`weightsFor` v `createSurface`): váhy až tří sousedů v jednom obrázku
   (`packWeights`, R/G/B), přes práh vchodu se míchá i s podlahou v jiném patře (`thresholdKeys`).
   Jeskynní materiál s přechodem má v klíči patro (`Cave-1|…`), jinak by si patra přepisovala váhy.
+  Míchání zastaví jen skutečná stěna (`wallBetween`), ne výškový rozdíl: na svahu pod hranicí útesu
+  by jinak zůstala ostrá hrana po okraji buňky.
+  Váhy se počítají jen na buňkách povrchu a jejich sousedech a obrázek je oříznutý na oblast, kde se
+  kombinace povrchů používá. **Past:** materiál je sdílený podle povrchu a sousedů a dostane naposledy
+  přiřazený obrázek, proto má každá kombinace jediný obrázek pro všechny své čtverce, střechy i mosty.
 - **Reliéf** (`terrainReliefPlugin.js`): normálové mapy ve formátu GL (zelená = +V), všechny
   ve vrstveném obrázku 1024 × 1024 (`RELIEF_SIZE`), jedna textura místo čtyř. Natočení vrstvy
   (`angle`) se musí otočit i ve sklonech, jinak stín nesedí. `cavity` ztmaví boky nerovností

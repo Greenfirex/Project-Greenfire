@@ -30,7 +30,6 @@ const CLIFF_LOW_GAP = 0.9;
 const CLIFF_TOP_GAP = 0.25;
 const SURFACE_BLEND_RADIUS = 1.8;
 const SURFACE_BLEND_SLOTS = 3;
-const SURFACE_BLEND_BLOCK_STEP = 1;
 const SURFACE_BLEND_SHARED_MAX = 128;
 const SURFACE_BLEND_SOFTMIN = 0.35;
 const SURFACE_BLEND_COLLAR = 0.25;
@@ -351,18 +350,15 @@ export default class TerrainSystem {
         const water = this.waterAtCell(cx, cz);
         return water === null || field.heightAtCell(cx, cz) > water + 0.001;
       };
-      const stepBetween = (cx, cz, nx, nz) => Math.abs(field.heightAtCell(cx, cz) - field.heightAtCell(nx, nz));
       const blockedFrom = (cx, cz, nx, nz) => {
         const dx = nx - cx;
         const dz = nz - cz;
         if (dx && dz) {
-          const blockedA = stepBetween(cx, cz, cx + dx, cz) > SURFACE_BLEND_BLOCK_STEP
-            || stepBetween(cx + dx, cz, nx, nz) > SURFACE_BLEND_BLOCK_STEP;
-          const blockedB = stepBetween(cx, cz, cx, cz + dz) > SURFACE_BLEND_BLOCK_STEP
-            || stepBetween(cx, cz + dz, nx, nz) > SURFACE_BLEND_BLOCK_STEP;
+          const blockedA = wallBetween(field, cx, cz, cx + dx, cz) || wallBetween(field, cx + dx, cz, nx, nz);
+          const blockedB = wallBetween(field, cx, cz, cx, cz + dz) || wallBetween(field, cx, cz + dz, nx, nz);
           return blockedA && blockedB;
         }
-        return stepBetween(cx, cz, nx, nz) > SURFACE_BLEND_BLOCK_STEP;
+        return wallBetween(field, cx, cz, nx, nz);
       };
       const wallCache = new Map();
       const wallSides = (cx, cz) => {
@@ -391,7 +387,8 @@ export default class TerrainSystem {
         return best;
       };
       const cellsWide = maxX - minX + 1;
-      const cellInfo = new Array(cellsWide * (maxZ - minZ + 1));
+      const cellsDeep = maxZ - minZ + 1;
+      const cellInfo = new Array(cellsWide * cellsDeep);
       const infoAt = (cx, cz) => {
         const index = (cz - minZ) * cellsWide + (cx - minX);
         let info = cellInfo[index];
@@ -414,73 +411,101 @@ export default class TerrainSystem {
         cellInfo[index] = info;
         return info;
       };
-      for (let j = 0; j < height; j += 1) {
+      const weightAt = (i, j) => {
         const z = z0 + (j + 0.5) * (spanZ / height);
-        for (let i = 0; i < width; i += 1) {
-          const x = x0 + (i + 0.5) * (spanX / width);
-          const cx = Math.floor((x + half) / CELL_SIZE);
-          const cz = Math.floor((z + half) / CELL_SIZE);
-          const info = infoAt(cx, cz);
-          if (info.partner) {
-            let weight = maxWeight;
-            if (info.dry) {
-              const toWall = wallReach(cx, cz, x, z);
-              if (Number.isFinite(toWall)) weight = Math.round(maxWeight * Math.min(1, toWall / SURFACE_BLEND_WALL_FADE));
-            }
-            data[j * width + i] = weight;
-            continue;
-          }
-          const near = info.near;
-          if (!near.length) continue;
-          let reach = 0;
-          for (let n = 0; n < near.length; n += 2) {
-            const nx = near[n];
-            const nz = near[n + 1];
-            const gapX = Math.abs(x - nx * CELL_SIZE) - half;
-            const gapZ = Math.abs(z - nz * CELL_SIZE) - half;
-            const distance = Math.hypot(Math.max(gapX, 0), Math.max(gapZ, 0));
-            reach += Math.exp(-distance / SURFACE_BLEND_SOFTMIN);
-          }
-          if (reach <= 0) continue;
-          const soft = Math.max(0, -SURFACE_BLEND_SOFTMIN * Math.log(reach));
-          const coarse = valueNoise(x / SURFACE_BLEND_NOISE, z / SURFACE_BLEND_NOISE);
-          const fine = valueNoise(x / SURFACE_BLEND_GRAIN + 13.7, z / SURFACE_BLEND_GRAIN - 5.1);
-          const warp = valueNoise(x / SURFACE_BLEND_WARP + 41.3, z / SURFACE_BLEND_WARP - 17.9);
-          const tongue = valueNoise(
-            x / SURFACE_BLEND_TONGUE + warp * 2.6,
-            z / SURFACE_BLEND_TONGUE - warp * 2.1,
-          );
-          const band = blendRadius
-            * (0.65 + 0.7 * coarse)
-            * (0.9 + 0.2 * fine)
-            * (0.55 + 0.9 * tongue);
-          const fade = Math.min(1, Math.max(0, (soft - SURFACE_BLEND_COLLAR) / band));
-          let edgeWeight = maxWeight;
-          if (!spreadsPartner) {
-            const swing = (valueNoise(x / SURFACE_BLEND_EDGE_WOBBLE + 23.9, z / SURFACE_BLEND_EDGE_WOBBLE - 61.4) - 0.5) * 2;
-            const firstShare = 0.5 + SURFACE_BLEND_EDGE_SWING * swing;
-            edgeWeight = Math.round(255 * (partnerFirst ? firstShare : 1 - firstShare));
-          }
-          let weight = Math.round((1 - smooth(fade)) * edgeWeight);
-          if (weight < SURFACE_BLEND_SPECK_MIN) {
-            const speck = valueNoise(x / SURFACE_BLEND_SPECK + 71.1, z / SURFACE_BLEND_SPECK - 29.3);
-            if (speck > SURFACE_BLEND_SPECK_EDGE) {
-              const amount = (speck - SURFACE_BLEND_SPECK_EDGE) / (1 - SURFACE_BLEND_SPECK_EDGE);
-              weight = Math.round(amount * SURFACE_BLEND_SPECK_MAX * (maxWeight / 255));
-            }
+        const x = x0 + (i + 0.5) * (spanX / width);
+        const cx = Math.floor((x + half) / CELL_SIZE);
+        const cz = Math.floor((z + half) / CELL_SIZE);
+        const info = infoAt(cx, cz);
+        if (info.partner) {
+          let weight = maxWeight;
+          if (info.dry) {
+            const toWall = wallReach(cx, cz, x, z);
+            if (Number.isFinite(toWall)) weight = Math.round(maxWeight * Math.min(1, toWall / SURFACE_BLEND_WALL_FADE));
           }
           data[j * width + i] = weight;
+          return;
+        }
+        const near = info.near;
+        if (!near.length) return;
+        let reach = 0;
+        for (let n = 0; n < near.length; n += 2) {
+          const nx = near[n];
+          const nz = near[n + 1];
+          const gapX = Math.abs(x - nx * CELL_SIZE) - half;
+          const gapZ = Math.abs(z - nz * CELL_SIZE) - half;
+          const distance = Math.hypot(Math.max(gapX, 0), Math.max(gapZ, 0));
+          reach += Math.exp(-distance / SURFACE_BLEND_SOFTMIN);
+        }
+        if (reach <= 0) return;
+        const soft = Math.max(0, -SURFACE_BLEND_SOFTMIN * Math.log(reach));
+        const coarse = valueNoise(x / SURFACE_BLEND_NOISE, z / SURFACE_BLEND_NOISE);
+        const fine = valueNoise(x / SURFACE_BLEND_GRAIN + 13.7, z / SURFACE_BLEND_GRAIN - 5.1);
+        const warp = valueNoise(x / SURFACE_BLEND_WARP + 41.3, z / SURFACE_BLEND_WARP - 17.9);
+        const tongue = valueNoise(
+          x / SURFACE_BLEND_TONGUE + warp * 2.6,
+          z / SURFACE_BLEND_TONGUE - warp * 2.1,
+        );
+        const band = blendRadius
+          * (0.65 + 0.7 * coarse)
+          * (0.9 + 0.2 * fine)
+          * (0.55 + 0.9 * tongue);
+        const fade = Math.min(1, Math.max(0, (soft - SURFACE_BLEND_COLLAR) / band));
+        let edgeWeight = maxWeight;
+        if (!spreadsPartner) {
+          const swing = (valueNoise(x / SURFACE_BLEND_EDGE_WOBBLE + 23.9, z / SURFACE_BLEND_EDGE_WOBBLE - 61.4) - 0.5) * 2;
+          const firstShare = 0.5 + SURFACE_BLEND_EDGE_SWING * swing;
+          edgeWeight = Math.round(255 * (partnerFirst ? firstShare : 1 - firstShare));
+        }
+        let weight = Math.round((1 - smooth(fade)) * edgeWeight);
+        if (weight < SURFACE_BLEND_SPECK_MIN) {
+          const speck = valueNoise(x / SURFACE_BLEND_SPECK + 71.1, z / SURFACE_BLEND_SPECK - 29.3);
+          if (speck > SURFACE_BLEND_SPECK_EDGE) {
+            const amount = (speck - SURFACE_BLEND_SPECK_EDGE) / (1 - SURFACE_BLEND_SPECK_EDGE);
+            weight = Math.round(amount * SURFACE_BLEND_SPECK_MAX * (maxWeight / 255));
+          }
+        }
+        data[j * width + i] = weight;
+      };
+      const perCell = Math.round(CELL_SIZE / SURFACE_BLEND_TEXEL);
+      const touched = new Uint8Array(cellsWide * cellsDeep);
+      for (const [cx, cz] of cells) {
+        if (keyAt(cx, cz) !== key) continue;
+        for (let dz = -1; dz <= 1; dz += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const col = cx + dx - minX;
+            const row = cz + dz - minZ;
+            if (col < 0 || row < 0 || col >= cellsWide || row >= cellsDeep) continue;
+            const index = row * cellsWide + col;
+            if (touched[index]) continue;
+            touched[index] = 1;
+            for (let j = row * perCell; j < Math.min(height, (row + 1) * perCell); j += 1) {
+              for (let i = col * perCell; i < Math.min(width, (col + 1) * perCell); i += 1) weightAt(i, j);
+            }
+          }
         }
       }
-      return { data, width, height, origin: new Vector2(x0, z0), scale: new Vector2(1 / spanX, 1 / spanZ) };
+      return { data, width, height, x0, z0, texelX: spanX / width, texelZ: spanZ / height };
     };
-    const packWeights = (layers) => {
-      const { width, height, origin, scale } = layers[0];
-      const packed = new Uint8Array(width * height * 4);
+    const packWeights = (layers, region) => {
+      const { width, height, x0, z0, texelX, texelZ } = layers[0];
+      const clampTo = (value, size) => Math.max(0, Math.min(size, value));
+      const i0 = clampTo(Math.floor((region.minCx * CELL_SIZE - half - x0) / texelX), width);
+      const i1 = clampTo(Math.ceil(((region.maxCx + 1) * CELL_SIZE - half - x0) / texelX), width);
+      const j0 = clampTo(Math.floor((region.minCz * CELL_SIZE - half - z0) / texelZ), height);
+      const j1 = clampTo(Math.ceil(((region.maxCz + 1) * CELL_SIZE - half - z0) / texelZ), height);
+      const cropW = Math.max(2, i1 - i0);
+      const cropH = Math.max(2, j1 - j0);
+      const packed = new Uint8Array(cropW * cropH * 4);
       layers.forEach((layer, channel) => {
-        for (let p = 0; p < width * height; p += 1) packed[p * 4 + channel] = layer.data[p];
+        for (let j = 0; j < cropH && j0 + j < height; j += 1) {
+          const from = (j0 + j) * width + i0;
+          for (let i = 0; i < cropW && i0 + i < width; i += 1) packed[(j * cropW + i) * 4 + channel] = layer.data[from + i];
+        }
       });
-      const texture = new RawTexture(packed, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
+      const origin = new Vector2(x0 + i0 * texelX, z0 + j0 * texelZ);
+      const scale = new Vector2(1 / (cropW * texelX), 1 / (cropH * texelZ));
+      const texture = new RawTexture(packed, cropW, cropH, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
       texture.wrapU = Texture.CLAMP_ADDRESSMODE;
       texture.wrapV = Texture.CLAMP_ADDRESSMODE;
       this.weightTextures.push(texture);
@@ -698,13 +723,27 @@ export default class TerrainSystem {
 
     const layerCache = new Map();
     const blendCache = new Map();
+    const usableOf = (partnerKeys) => partnerKeys.filter((partner) => {
+      const cfg = this.surfaceConfig(partner);
+      return cfg && cfg.texture;
+    });
+    const comboOf = (key, partnerKeys) => `${key}|${usableOf(partnerKeys).join('+')}`;
+    const comboRegions = new Map();
+    const widenRegion = (combo, minCx, maxCx, minCz, maxCz) => {
+      const region = comboRegions.get(combo);
+      if (!region) {
+        comboRegions.set(combo, { minCx, maxCx, minCz, maxCz });
+        return;
+      }
+      region.minCx = Math.min(region.minCx, minCx);
+      region.maxCx = Math.max(region.maxCx, maxCx);
+      region.minCz = Math.min(region.minCz, minCz);
+      region.maxCz = Math.max(region.maxCz, maxCz);
+    };
     const blendFor = (key, partnerKeys) => {
-      const usable = partnerKeys.filter((partner) => {
-        const cfg = this.surfaceConfig(partner);
-        return cfg && cfg.texture;
-      });
+      const usable = usableOf(partnerKeys);
       if (!usable.length) return null;
-      const id = `${key}|${usable.join('+')}`;
+      const id = comboOf(key, partnerKeys);
       if (blendCache.has(id)) return blendCache.get(id);
       const partners = usable.map((partner) => ({
         key: partner,
@@ -716,14 +755,33 @@ export default class TerrainSystem {
         if (!layerCache.has(pair)) layerCache.set(pair, weightsFor(key, partner));
         return layerCache.get(pair);
       });
-      const blend = { partners, weights: packWeights(layers) };
+      const blend = { partners, weights: packWeights(layers, comboRegions.get(id)) };
       blendCache.set(id, blend);
       return blend;
     };
-    const blends = new Map();
     const floorKinds = new Set();
     for (const group of groups.values()) floorKinds.add(group.key);
-    for (const key of floorKinds) blends.set(key, blendFor(key, partnerFor(key)));
+    const kindPartners = new Map();
+    for (const key of floorKinds) kindPartners.set(key, partnerFor(key));
+    for (const [cx, cz] of cells) {
+      const key = keyAt(cx, cz);
+      if (kindPartners.has(key)) widenRegion(comboOf(key, kindPartners.get(key)), cx - 1, cx + 1, cz - 1, cz + 1);
+    }
+    const chunkPartners = new Map();
+    for (const group of groups.values()) {
+      if (group.roof || !group.positions.length) continue;
+      const partners = partnerFor(group.key, group);
+      chunkPartners.set(group, partners);
+      widenRegion(
+        comboOf(group.key, partners),
+        group.chunkX * SURFACE_CHUNK - 1,
+        (group.chunkX + 1) * SURFACE_CHUNK,
+        group.chunkZ * SURFACE_CHUNK - 1,
+        (group.chunkZ + 1) * SURFACE_CHUNK,
+      );
+    }
+    const blends = new Map();
+    for (const key of floorKinds) blends.set(key, blendFor(key, kindPartners.get(key)));
 
     const borderNormals = new Map();
     const onBorder = (value) => {
@@ -810,7 +868,7 @@ export default class TerrainSystem {
         minCz: group.chunkZ * SURFACE_CHUNK,
         maxCz: (group.chunkZ + 1) * SURFACE_CHUNK - 1,
       };
-      mesh.material = this.materialFor(key, map, blendFor(key, partnerFor(key, group)), level);
+      mesh.material = this.materialFor(key, map, blendFor(key, chunkPartners.get(group)), level);
       this.surfaces.push(mesh);
       this.surfaceChunks.push(mesh);
     }
