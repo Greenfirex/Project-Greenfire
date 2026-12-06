@@ -14,6 +14,7 @@ export const ZONE = Object.fromEntries(Object.entries(MARK_COLORS).map(([name, r
 export default {
   refreshZoneOverlay() {
     this.refreshRiverArrows();
+    this.refreshWalkOverlay();
     if (!this.mode.active || !this.s.mapLayout) {
       this.s.gridSystem.clearZones();
       this.s.gridSystem.clearDraftCells();

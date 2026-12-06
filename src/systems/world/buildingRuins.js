@@ -511,7 +511,7 @@ export default {
         center: [x, y + h / 2, z],
         size: [w, h, d],
         yaw: altar.yaw + (rng() - 0.5) * 0.08,
-        tiltX: (rng() - 0.5) * tilt,
+        tiltX: (altar.lean || 0) + (rng() - 0.5) * tilt,
         tiltZ: (rng() - 0.5) * tilt,
         shiftU: rng(),
         shiftV: rng(),

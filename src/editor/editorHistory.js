@@ -48,7 +48,7 @@ export default {
     const wasBridges = (before.bridges || []).map((entry) => ({ ...entry }));
     const nowBridges = this.layout.bridges || [];
     if (JSON.stringify(wasBridges) !== JSON.stringify(nowBridges)) patch.bridges = wasBridges;
-    const wasBuildings = (before.buildings || []).map((entry) => ({ ...entry }));
+    const wasBuildings = JSON.parse(JSON.stringify(before.buildings || []));
     if (JSON.stringify(wasBuildings) !== JSON.stringify(this.layout.buildings || [])) patch.buildings = wasBuildings;
     const wasConnectors = JSON.parse(JSON.stringify(before.connectors || []));
     if (JSON.stringify(wasConnectors) !== JSON.stringify(this.layout.connectors || [])) patch.connectors = wasConnectors;
@@ -98,7 +98,7 @@ export default {
       }
     }
     if ('bridges' in patch) this.layout.bridges = patch.bridges.map((entry) => ({ ...entry }));
-    if ('buildings' in patch) this.layout.buildings = patch.buildings.map((entry) => ({ ...entry }));
+    if ('buildings' in patch) this.layout.buildings = JSON.parse(JSON.stringify(patch.buildings));
     if ('connectors' in patch) this.layout.connectors = JSON.parse(JSON.stringify(patch.connectors));
     if ('spawn' in patch) this.layout.spawn = patch.spawn ? { ...patch.spawn } : defaultSpawn();
     if ('waterLevel' in patch) {

@@ -2185,6 +2185,7 @@ export default class GameScene {
       this.editor.clearHoverReadout();
       return;
     }
+    if (this.editor.mode.isWalkBrush) this.editor.hoverWalk();
     if (this.editor.mode.freePlacing) this.showFreePreview(cell);
     else {
       const preview = this.editor.mode.decoPreview(cell.cx, cell.cz);
@@ -2194,7 +2195,7 @@ export default class GameScene {
     const hoverSpan = mapMode === 'height' ? this.editor.mode.heightStampSpan : mapMode === 'zone' ? this.editor.mode.brushSpan : 1;
     const hoverSurfaceAt = (cx, cz) => this.cellSurfaceAt(cx, cz);
     const erasing = Boolean(this.editor.mode.eraseKind) || this.editor.erasing;
-    if (this.editor.mode.freePlacing) this.gridSystem.clearHoverCell();
+    if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush) this.gridSystem.clearHoverCell();
     else this.gridSystem.showHoverCell(cell.cx, cell.cz, hoverSurfaceAt, hoverSpan, erasing);
     this.editor.syncCreatureRadius(cell);
     if (this.editor.mapMode === 'floors' || this.editor.mode.undergroundView) {
@@ -2230,6 +2231,10 @@ export default class GameScene {
     if (spot) return spot;
     const { x, z } = cell.point;
     return { x, y: this.terrainSystem.walkHeightAt(x, z, level), z, deck: null };
+  }
+
+  editorPointerRay() {
+    return this.inputSystem.pointerRay();
   }
 
   buildingSpotOf(entry) {

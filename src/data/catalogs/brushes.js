@@ -617,6 +617,11 @@ export const BRUSHES = {
     rotate: true,
     deco: true,
   },
+  boardwalk: {
+    label: 'Dřevěné lávky',
+    note: 'Prkenné plošiny na kůlech. Tažením natáhneš novou (rohy skáčou po půl metru, tah začatý na lávce naváže v její výšce), klik lávku vybere, tah za okraj ji roztáhne, tah zevnitř posune. Q/E výška, T zábradlí, Delete smaže. Zábradlí, kůly a trámy se dopočítají samy.',
+    walkTool: true,
+  },
   plan_mark: {
     label: 'Značka pro Clauda',
     note: 'Vybarvi buňky, kam má něco přijít (stavba, cesta…), a Claudovi napiš, co tam chceš. Tažením přidáváš; tah začatý na značce maže, pravé tlačítko smaže jednu buňku. Značky se uloží s mapou, do hry se nekreslí.',

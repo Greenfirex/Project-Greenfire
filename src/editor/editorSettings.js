@@ -43,6 +43,14 @@ export const CROWN_VIEWS = [
 export const FREE_ERASE_REACH = 1;
 export const BUILDING_PICK_SLACK = 0.5;
 
+export const WALK_SNAP = 0.5;
+export const WALK_HEIGHT_STEP = 0.05;
+export const WALK_HEIGHT_BIG_STEP = 0.25;
+export const WALK_LIFT = 0.1;
+export const WALK_EDGE_GRAB = 0.35;
+export const WALK_START_DRAG = 0.3;
+export const WALK_TOUCH = 0.05;
+
 export const NO_BRUSH_HINT = 'Vyber štětec v paletě — teprve pak jde do mapy kreslit';
 
 export function clampLevel(level) {

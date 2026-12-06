@@ -1,7 +1,7 @@
 // Část staveb: patro — věnec z klád na stěnách přízemí, pevná dvouvrstvá prkenná podlaha na trámech, místnost z klád
 // na části patra (ustoupená dovnitř), zbytek otevřená pavlač se zábradlím a schůdky ven, a venkovní
 // schody: z mezipodesty na kůlech vedou tři ramena — nahoru k plošině u dveří patra, dolů do rohu zápraží a dolů
-// na zem. Schody a schůdky patří k vrstvě přízemí, aby nezmizely s patrem.
+// na zem. Stupně jsou z kulatin, nebo z prken (`treads`). Schody a schůdky patří k vrstvě přízemí, aby nezmizely s patrem.
 // Patří k BuildingSystem (sdílí jeho this).
 import { roughLog, placeAlongX, placeAlongZ, placeUpright } from '../../utils/buildingGeometry.js';
 
@@ -163,7 +163,12 @@ export default {
       const y = startY + ((endY - startY) * k) / (count + 1);
       const from = Math.min(near, far);
       const to = Math.max(near, far);
-      plan.walk.push(alongX ? { x0: from, x1: to, z0: a, z1: b, y } : { x0: a, x1: b, z0: from, z1: to, y });
+      const step = alongX ? { x0: from, x1: to, z0: a, z1: b, y } : { x0: a, x1: b, z0: from, z1: to, y };
+      plan.walk.push(step);
+      if (stairs.treads) {
+        this.plankField(plan, step, !alongX, stairs.treads, () => stairs.treads.moss);
+        continue;
+      }
       for (const lane of [0.3, 0.7]) {
         if (rng() < stairs.missing) continue;
         const radius = stairs.log * (0.85 + rng() * 0.3);

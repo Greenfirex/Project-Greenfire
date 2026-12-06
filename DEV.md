@@ -452,6 +452,13 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   políčka), proto se do pevniny přidává až po jejich úklidu. Vnitřek kusu, po kterém se chodí, je
   navíc „suchý“ (modrá složka mapy hloubek 0), jinak by vlny prosvítaly podlahou podpalubí.
   Suchá je i kajuta pod zadní nástavbou: je pod hladinou a nábytek by propadlinou nebyl vidět.
+- **Dřevěné lávky a molo** (`world/buildingBoardwalk.js`, `boardwalk` v katalogu, pirátský přístav −107…−75, 73…87):
+  plošiny, schody a pacholata jsou v **mapě** u záznamu stavby (`decks`, `stairs`, `bollards`), katalog drží jen vzhled,
+  aby je šlo kreslit štětcem v editoru (`editorWalks.js`, `mapWalks.js`). Souřadnice jsou metry od středu buňky `cx/cz`,
+  výška `y` je absolutní (kořen stavby leží v nule a neotáčí se). Zábradlí jen nad hloubkou `railDrop` a dotažené
+  k místu dosednutí, pod okraj neviditelná zarážka. Spoj bez zábradlí je jen mezi plošinami **téže** stavby: lávka
+  nakreslená jinde založí novou stavbu `boardwalk`, a když se pak dotkne jiné, na styku zůstane zábradlí.
+  Obsazené buňky (`buildingCells`) jsou jen buňky pod plošinami, jinak by stavba vypnula skalní obklad útesů.
 - Zbývá (v TODO): stavění po dílech v editoru, nábytek ze srubu převést na dekorace,
   stěny vrhající stín a blokující dohled.
 

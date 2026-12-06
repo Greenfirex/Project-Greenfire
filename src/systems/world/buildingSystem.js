@@ -35,6 +35,7 @@ import buildingHullCabinParts from './buildingHullCabin.js';
 import buildingHullWearParts from './buildingHullWear.js';
 import buildingRuinsParts from './buildingRuins.js';
 import buildingHutParts from './buildingHut.js';
+import buildingBoardwalkParts from './buildingBoardwalk.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -492,7 +493,8 @@ export default class BuildingSystem {
   buildingSpot(entry) {
     const def = getBuilding(entry && entry.key);
     const size = buildingSize(entry);
-    if (!def || !size || !(def.base || def.ruins || def.hull || def.hut || (def.floor && def.walls))) return null;
+    if (!def || !size || !(def.base || def.ruins || def.hull || def.hut || def.boardwalk || def.floor)) return null;
+    if (def.boardwalk) return { def, size, top: 0, yaw: 0, x: entry.cx * CELL_SIZE, z: entry.cz * CELL_SIZE };
     const half = CELL_SIZE / 2;
     const x0 = entry.cx * CELL_SIZE - half + (entry.offsetX || 0);
     const z0 = entry.cz * CELL_SIZE - half + (entry.offsetZ || 0);
@@ -542,7 +544,7 @@ export default class BuildingSystem {
       depth: def.depth * CELL_SIZE,
       rng: createRng(seed),
       paint: agePaint(def.age, seed),
-      walls: def.walls,
+      walls: def.walls || def.logs,
       growth: def.growth || null,
       netColors: def.props ? def.props.netColors : null,
       porchDepth: def.porch ? def.porch.depth : 0,
@@ -566,6 +568,7 @@ export default class BuildingSystem {
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
     if (def.floor) this.buildFloor(plan, def.floor);
+    if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [] });
     if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
     this.useLayer(plan, 'lower');
@@ -579,11 +582,11 @@ export default class BuildingSystem {
     if (def.furniture) this.buildFurniture(plan, def.furniture);
     if (def.growth) this.overgrow(plan, def.growth);
 
-    const planks = def.floor || (def.hull && def.hull.planks);
-    const logs = def.walls || (def.hull && def.hull.logs) || (def.hut && def.hut.sticks);
+    const planks = def.floor || (def.hull && def.hull.planks) || (def.boardwalk && def.boardwalk.floor);
+    const logs = plan.walls || (def.hull && def.hull.logs) || (def.hut && def.hut.sticks);
     const plankMat = planks ? this.texturedMaterial(`buildingPlankMat_${entry.key}`, planks.texture, null) : null;
     const logMat = logs ? this.texturedMaterial(`buildingLogMat_${entry.key}`, logs.texture, logs.normal) : null;
-    const endMat = def.walls ? this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, def.walls.ends), false) : null;
+    const endMat = plan.walls ? this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, plan.walls.ends), false) : null;
     const stone = def.base || def.ruins;
     const stoneMat = stone ? this.texturedMaterial(`buildingStoneMat_${entry.key}`, stone.texture, stone.normal) : null;
     const paintMat = this.paintMaterial(`buildingPaintMat_${entry.key}`);
@@ -618,7 +621,7 @@ export default class BuildingSystem {
       lowRoof: Boolean(def.hut),
     };
     this.decks.push(deck);
-    this.markFloorCells(deck, (def.base || def.ruins || def.hull || def.hut || def.floor).stepKey);
+    this.markFloorCells(deck, (def.base || def.ruins || def.hull || def.hut || def.floor || def.boardwalk.floor).stepKey);
   }
 
   markFloorCells(deck, stepKey) {
@@ -664,4 +667,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts);
+Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);

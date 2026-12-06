@@ -1,4 +1,4 @@
-// Šablona nábytku, drobností, ponku, lucerny a pochodně v zemi, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
+// Šablona nábytku, drobností, ponku, lucerny, pochodně v zemi, děla, pytlů, sušáku na sítě a rozcestníku, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
 // (mech a špína dole), každý kus se staví jednou. Sklíčka a plamínek lucerny jsou zvlášť (`…_glass`, `…_flame`), aby jim šlo svítit.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -13,7 +13,7 @@ import { agePaint } from './agePaint.js';
 import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
 import { pushBottle, pushMug, pushSpyglass, pushCompass, mapSheet, pushMapDagger } from './pirateTrinkets.js';
-import { treasureMapTexture, logPageTexture } from './pirateCloth.js';
+import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
 import { LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
@@ -46,7 +46,7 @@ function materialsFor(scene) {
   return set;
 }
 
-const SHEET_ART = { map: treasureMapTexture, page: logPageTexture };
+const SHEET_ART = { map: treasureMapTexture, page: logPageTexture, netRack: fishingNetTexture };
 
 function sheetMaterial(scene, materials, kind) {
   if (materials[kind]) return materials[kind];
@@ -272,6 +272,105 @@ function buildWorkbench(out, style, place) {
   }
 }
 
+function buildSack(out, style, piece) {
+  const tie = flatPaint(style.tie);
+  for (const sack of piece.sacks) {
+    const scale = sack.scale || 1;
+    const [x, z] = sack.at || [0, 0];
+    const place = { x, y: sack.lift || 0, z, yaw: out.rng() * Math.PI * 2, tilt: (out.rng() - 0.5) * 0.15 };
+    const r = style.radius * scale;
+    const h = style.height * scale;
+    pushCylinder(out.painted, place, [0, 0, 0], [0, h * 0.82, 0], r, shaded(out, style), { sides: 12, segments: 6, bulge: 0.3, taper: 0.35 });
+    pushCylinder(out.painted, place, [0, h * 0.8, 0], [0, h * 0.86, 0], style.neck * scale, tie, { sides: 8 });
+    pushCylinder(out.painted, place, [0, h * 0.86, 0], [0.02, h, 0], style.neck * 1.4 * scale, shaded(out, style), { sides: 8, taper: -0.4 });
+  }
+}
+
+function buildCannon(out, style, place) {
+  const wood = shaded(out, style);
+  const iron = flatPaint(style.iron);
+  const { rng } = out;
+  const [length, height, width] = style.carriage;
+  const axle = style.wheel;
+  for (const z of [-width / 2 + 0.05, width / 2 - 0.05]) {
+    pushPiece(out.planks, place, [0, axle + height / 2, z], [length, height, 0.08], wood, 1.2, rng);
+  }
+  pushPiece(out.planks, place, [0, axle - 0.02, 0], [length * 0.9, 0.08, width - 0.1], wood, 1.2, rng);
+  for (const x of [-length * 0.32, length * 0.32]) {
+    pushCylinder(out.painted, place, [x, axle, -width / 2 - 0.08], [x, axle, width / 2 + 0.08], 0.035, iron, { sides: 8 });
+    for (const z of [-width / 2 - 0.04, width / 2 + 0.04]) {
+      pushCylinder(out.planks, place, [x, axle, z - style.wheelWidth / 2], [x, axle, z + style.wheelWidth / 2], style.wheel, wood, { sides: 14 });
+    }
+  }
+  const [barrel, radius] = style.barrel;
+  const back = -length * 0.45;
+  const y = axle + height + radius * 0.55;
+  const front = [back + barrel, y + 0.07, 0];
+  pushCylinder(out.painted, place, [back, y, 0], front, radius, iron, { sides: 16, taper: 0.28 });
+  pushCylinder(out.painted, place, [front[0] - 0.08, front[1] - 0.006, 0], front, style.muzzle * 0.72, iron, { sides: 16 });
+  pushCylinder(out.painted, place, [back - 0.04, y, 0], [back + 0.06, y, 0], radius * 1.08, iron, { sides: 16 });
+  pushCylinder(out.painted, place, [back - 0.04 - style.knob * 2, y, 0], [back - 0.04, y, 0], style.knob * 0.4, iron, { sides: 8, segments: 4, bulge: 2 });
+}
+
+function buildShot(out, style, place) {
+  const iron = flatPaint(style.iron);
+  const r = style.radius;
+  for (let layer = 0; layer < style.layers; layer += 1) {
+    const count = style.layers - layer;
+    const y = r + layer * r * Math.SQRT2;
+    for (let i = 0; i < count; i += 1) {
+      for (let k = 0; k < count; k += 1) {
+        const x = (i - (count - 1) / 2) * r * 2;
+        const z = (k - (count - 1) / 2) * r * 2;
+        pushCylinder(out.painted, place, [x, y - r, z], [x, y + r, z], r * 0.25, iron, { sides: 8, segments: 4, bulge: 3 });
+      }
+    }
+  }
+}
+
+function buildNetRack(out, style, place) {
+  const { rng } = out;
+  const half = style.width / 2;
+  for (const x of [-half, half]) {
+    const pole = { from: -0.3, to: style.height, radius: style.post, startLift: 0, endLift: (rng() - 0.5) * 0.08, sag: 0, bow: 0.02, taper: 0.15, bulge: 0.04, bulgeWaves: 2, bulgePhase: rng(), segments: 4, sides: 8, shiftU: x, shiftV: 0 };
+    addLog(out, pole, placeUpright(x, 0), logShade(out, style), style, false, true);
+  }
+  const bar = { from: -half - 0.12, to: half + 0.12, radius: style.bar, startLift: style.height - 0.08, endLift: style.height - 0.1, sag: 0.03, bow: 0, taper: 0.1, bulge: 0.03, bulgeWaves: 1, bulgePhase: 0, segments: 5, sides: 8, shiftU: 0, shiftV: 0 };
+  addLog(out, bar, placeAlongX(0), logShade(out, style), style);
+  const top = style.height - 0.1;
+  out.sheet = createBuffer();
+  const white = (x, y, z, up) => out.paint([1, 1, 1], x, y, z, up);
+  for (const side of [-1, 1]) {
+    pushSheet(out.sheet, 14, 8, (u, v) => {
+      const x = -half + 0.1 + u * (style.width - 0.2);
+      const hang = style.sag * 4 * u * (1 - u) * v;
+      return [x, top - v * style.drop * (0.85 + 0.15 * Math.sin(u * 7)) - hang, side * (0.03 + v * style.sideDrop)];
+    }, white);
+  }
+}
+
+function buildSignpost(out, style, place) {
+  const { rng } = out;
+  const paint = shaded(out, style);
+  const pole = { from: -0.35, to: style.height, radius: style.pole, startLift: 0, endLift: 0.04, sag: 0, bow: 0.01, taper: 0.12, bulge: 0.04, bulgeWaves: 2, bulgePhase: 0.4, segments: 4, sides: 8, shiftU: 0, shiftV: 0 };
+  addLog(out, pole, placeUpright(0, 0), logShade(out, style), style, false, true);
+  const [width, thick] = style.board;
+  for (const [y, yaw, length] of style.boards) {
+    const turned = { ...place, yaw: (place.yaw || 0) + yaw };
+    pushPiece(out.planks, turned, [length / 2 - 0.05, y, 0], [length, width, thick], paint, style.tile, rng);
+  }
+}
+
+function buildOars(out, style, place) {
+  const paint = shaded(out, style);
+  const [blade, thick, wide] = style.blade;
+  for (const [yaw, dz] of [[0.1, -0.12], [-0.18, 0.14]]) {
+    const turned = { ...place, yaw: (place.yaw || 0) + yaw };
+    pushCylinder(out.planks, turned, [-style.length / 2, style.radius, dz], [style.length / 2 - blade, style.radius, dz], style.radius, paint, { sides: 8 });
+    pushPiece(out.planks, turned, [style.length / 2 - blade / 2, thick / 2 + 0.005, dz], [blade, thick, wide], paint, style.tile, out.rng);
+  }
+}
+
 function lanternParts(style) {
   const h = style.size[1];
   const foot = h * 0.06;
@@ -352,6 +451,13 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'anchor') buildAnchor(out, style, place);
   else if (piece.kind === 'boat') buildBoat(out, style, place);
   else if (piece.kind === 'bench') buildBench(out, style, place);
+  else if (piece.kind === 'keg') buildBarrel(out, style, piece);
+  else if (piece.kind === 'sack') buildSack(out, style, piece);
+  else if (piece.kind === 'cannon') buildCannon(out, style, place);
+  else if (piece.kind === 'shot') buildShot(out, style, place);
+  else if (piece.kind === 'netRack') buildNetRack(out, style, place);
+  else if (piece.kind === 'signpost') buildSignpost(out, style, place);
+  else if (piece.kind === 'oars') buildOars(out, style, place);
 }
 
 export function furnitureTemplate(scene, piece) {

@@ -37,6 +37,7 @@ export const HUD_TABS = [
     row: 0,
     sections: [
       { brushes: ['surface', 'trail'] },
+      { label: 'Stavby', brushes: ['boardwalk'] },
       { brushes: ['erase_path'] },
     ],
   },

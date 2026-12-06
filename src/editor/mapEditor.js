@@ -9,10 +9,12 @@ import FloorPanel from './floorPanel.js';
 import CreatureOverlay from './creatureOverlay.js';
 import HeightLabels from './heightLabels.js';
 import HeightHologram from './heightHologram.js';
+import WalkHologram from './walkHologram.js';
+import WalkPanel from './walkPanel.js';
 import LootPanel from './lootPanel.js';
 import { BRUSHES, brushShapesTerrain } from '../data/catalogs/brushes.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabBrushes, tabModes } from './hudTabs.js';
-import { NO_BRUSH_HINT, BUILDING_VIEWS, cellCount, creatureWord } from './editorSettings.js';
+import { NO_BRUSH_HINT, BUILDING_VIEWS, cellCount, creatureWord, WALK_HEIGHT_STEP } from './editorSettings.js';
 import mapFloorsParts from './mapFloors.js';
 import mapInputParts from './mapInput.js';
 import mapOverlaysParts from './mapOverlays.js';
@@ -23,6 +25,7 @@ import mapLakesParts from './mapLakes.js';
 import mapRiversParts from './mapRivers.js';
 import mapLootParts from './mapLoot.js';
 import mapPlansParts from './mapPlans.js';
+import mapWalksParts from './mapWalks.js';
 
 const SHAPING_MODES = ['height', 'area', 'floors'];
 
@@ -44,6 +47,12 @@ export default class MapEditor {
     this.lootPanel = new LootPanel();
     this.lootRef = null;
     this.heightHologram = new HeightHologram(this.s.s);
+    this.walkHologram = new WalkHologram(this.s.s);
+    this.walkPanel = new WalkPanel();
+    this.walkDrag = null;
+    this.walkPick = null;
+    this.walkHover = null;
+    this.walkNewRails = true;
     this.mapDirty = false;
     this.savedFingerprint = null;
     this.pendingDraftView = undefined;
@@ -182,6 +191,14 @@ export default class MapEditor {
     this.lootPanel.onReset = () => this.changeLoot(null);
     this.lootPanel.onUndo = () => this.undo();
     this.lootPanel.onClose = () => this.closeLootPanel();
+    this.walkPanel.onHeight = (steps) => this.raiseWalk(steps * WALK_HEIGHT_STEP);
+    this.walkPanel.onRails = () => this.toggleWalkRails();
+    this.walkPanel.onMatch = () => this.matchWalkHeight();
+    this.walkPanel.onDelete = () => this.deleteWalk();
+    this.walkPanel.onNewRails = (on) => this.setWalkNewRails(on);
+    this.walkPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
+    this.walkPanel.onUndo = () => this.undo();
+    this.walkPanel.onClose = () => this.cancelBrushDraft();
     this.brushPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.brushPanel.onUndo = () => this.undo();
     this.hud.onFloor = (level) => this.selectFloor(level);
@@ -300,6 +317,10 @@ export default class MapEditor {
     this.lootLabels.clear();
     this.closeLootPanel();
     this.heightHologram.clear();
+    this.walkHologram.clear();
+    this.walkDrag = null;
+    this.walkPick = null;
+    this.walkHover = null;
     const grid = this.s.gridSystem;
     grid.clearBrush();
     grid.clearHoverCell();
@@ -316,6 +337,7 @@ export default class MapEditor {
     this.areaPanel.hide();
     this.heightPanel.hide();
     this.floorPanel.hide();
+    this.walkPanel.hide();
     this.closeLootPanel();
   }
 
@@ -373,6 +395,7 @@ export default class MapEditor {
 
   syncPanels(mode) {
     this.syncFloorView();
+    if (!this.mode.isWalkBrush) this.walkPanel.hide();
     if (!this.mode.active) {
       this.hidePanels();
       return;
@@ -501,7 +524,8 @@ export default class MapEditor {
     this.hud.setErasing(this.mode.erasing);
     this.hud.refresh();
     this.brushPanel.setDraftMode(this.mode.draftMode);
-    this.hud.setReadout(on ? 'Mazat: zvýrazněná pole jdou smazat — přejeď je myší' : 'Mazání vypnuto');
+    const eraseNote = this.mode.isWalkBrush ? 'Mazat: klikni na lávku a zmizí' : 'Mazat: zvýrazněná pole jdou smazat — přejeď je myší';
+    this.hud.setReadout(on ? eraseNote : 'Mazání vypnuto');
     this.refreshUndoButton();
     this.refreshZoneOverlay();
     this.refreshCreatureMarks();
@@ -526,6 +550,10 @@ export default class MapEditor {
     }
     if (this.mode.isPlanBrush) {
       this.openPlanTool();
+      return;
+    }
+    if (this.mode.isWalkBrush) {
+      this.openWalkTool();
       return;
     }
     this.mode.beginDraft(brushKey);
@@ -634,6 +662,7 @@ export default class MapEditor {
     this.mode.clearFreeDraft();
     const undone = this.mode.undo();
     this.refreshRiverArrows();
+    this.refreshWalkOverlay();
     if (!undone) {
       this.refreshUndoButton();
       this.refreshCreatureMarks();
@@ -721,4 +750,4 @@ export default class MapEditor {
   }
 }
 
-Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts, mapPlansParts);
+Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts, mapPlansParts, mapWalksParts);

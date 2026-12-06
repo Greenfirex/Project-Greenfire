@@ -2,6 +2,7 @@
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
 import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
 import { LOG_END_COLORS } from './furniture.js';
+import { CELL_SIZE } from '../../utils/gridMath.js';
 
 const HUT_AGE = {
   moss: [0.32, 0.36, 0.2],
@@ -106,8 +107,106 @@ const RUIN_GROWTH = {
   fallen: { chance: 0.35, species: ['fern', 'cushion'], size: [0.7, 1.2] },
 };
 
+const CABIN_LOGS = {
+  texture: LOG_TEXTURE,
+  normal: LOG_NORMAL,
+  tile: 1.2,
+  log: 0.28,
+  logSpread: 0.18,
+  sag: 0.09,
+  bow: 0.08,
+  taper: 0.2,
+  bulge: 0.07,
+  lift: 0.05,
+  segments: 8,
+  logSides: 10,
+  shadeSpread: 0.22,
+  tint: [0.88, 0.86, 0.62],
+  weather: 1,
+  ends: LOG_END_COLORS,
+};
+
+const CABIN_FLOOR = {
+  texture: PLANKS_TEXTURE,
+  tile: 2,
+  texturePlanks: PLANKS_TEXTURE_PLANKS,
+  lift: 0.3,
+  tint: [0.5, 0.43, 0.36],
+  shadeSpread: 0.3,
+  plank: 0.24,
+  gap: 0.012,
+  thickness: 0.04,
+  warp: 0.012,
+  tilt: 0.02,
+  pieceMin: 1.4,
+  pieceMax: 3.4,
+  missing: 0.035,
+  broken: 0.08,
+  rotten: 0.08,
+  rotSag: 0.06,
+  joist: 0.09,
+  joistSpacing: 1.3,
+  post: 0.2,
+  postSpacing: 2,
+  postInset: 0.2,
+  postSink: 0.25,
+  postLean: 0.12,
+  stepKey: 'planks',
+};
+
+const HARBOR_AGE = {
+  moss: [0.46, 0.5, 0.3],
+  mossAmount: 0.3,
+  mossHeight: 0.7,
+  grime: 0.45,
+  noiseScale: 1.3,
+  bleach: [1.25, 1.2, 1.05],
+  bleachAmount: 0.8,
+  bleachScale: 1.1,
+  streak: 0.45,
+  streakScale: 4.5,
+};
+
+const HARBOR_FLOOR = { ...CABIN_FLOOR, missing: 0.012, broken: 0.03, rotten: 0.04, rotSag: 0.04 };
+
+const HARBOR_RAIL = { height: 0.95, low: 0.48, radius: 0.05, post: 0.085, lean: 0.07, spacing: 2, missing: 0.06, broken: 0.12, fallTo: 0.6 };
+
+const HARBOR_STAIRS = {
+  rise: 0.23, log: 0.075, missing: 0.02, broken: 0.06, brokenDrop: 0.08, postStep: 1.4, postSink: 0.25, rail: HARBOR_RAIL,
+  treads: { ...HARBOR_FLOOR, missing: 0, broken: 0.02, rotten: 0.03, thickness: 0.05, pieceMin: 3, pieceMax: 4, moss: 0.3 },
+};
+
+const HARBOR_BOARDWALK = {
+  floor: HARBOR_FLOOR,
+  rail: HARBOR_RAIL,
+  railDrop: 1.2,
+  railReach: 0.3,
+  stairStyle: HARBOR_STAIRS,
+  bollard: { radius: 0.14, height: 0.6, sink: 0.4, lean: 0.06 },
+};
+
+const HARBOR_WALLS = {
+  ...CABIN_LOGS,
+  sides: ['north', 'south', 'west', 'east'],
+  spacing: 0.84,
+  height: 0.5,
+  overhang: 0.34,
+  endSpread: 0.26,
+  brokenTop: 0,
+  cutSpread: 0.12,
+  ringSeat: 0.84,
+  insideCut: 1.1,
+  vineStep: 0.9,
+  vineChance: 0,
+  vineDrape: 0,
+  vineGap: 0.04,
+};
+
+const harborWalls = (openings) => ({ ...HARBOR_WALLS, openings: openings.map(([side, at, width]) => ({ side, at, width, bottom: 0, top: 2, kind: 'doorway' })) });
+
 const MAP_SITES = {
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
+  pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png' },
 };
 
 export const BUILDINGS = {
@@ -129,52 +228,14 @@ export const BUILDINGS = {
       streak: 0.6,
       streakScale: 4.5,
     },
-    floor: {
-      texture: PLANKS_TEXTURE,
-      tile: 2,
-      texturePlanks: PLANKS_TEXTURE_PLANKS,
-      lift: 0.3,
-      tint: [0.5, 0.43, 0.36],
-      shadeSpread: 0.3,
-      plank: 0.24,
-      gap: 0.012,
-      thickness: 0.04,
-      warp: 0.012,
-      tilt: 0.02,
-      pieceMin: 1.4,
-      pieceMax: 3.4,
-      missing: 0.035,
-      broken: 0.08,
-      rotten: 0.08,
-      rotSag: 0.06,
-      joist: 0.09,
-      joistSpacing: 1.3,
-      post: 0.2,
-      postSpacing: 2,
-      postInset: 0.2,
-      postSink: 0.25,
-      postLean: 0.12,
-      stepKey: 'planks',
-    },
+    floor: CABIN_FLOOR,
     walls: {
+      ...CABIN_LOGS,
       sides: ['north', 'south', 'west', 'east'],
-      texture: LOG_TEXTURE,
-      normal: LOG_NORMAL,
-      tile: 1.2,
-      log: 0.28,
-      logSpread: 0.18,
       spacing: 0.84,
       height: 2.5,
       overhang: 0.34,
       endSpread: 0.26,
-      sag: 0.09,
-      bow: 0.08,
-      taper: 0.2,
-      bulge: 0.07,
-      lift: 0.05,
-      segments: 8,
-      logSides: 10,
-      shadeSpread: 0.22,
       brokenTop: 0.35,
       cutSpread: 0.12,
       ringSeat: 0.84,
@@ -198,13 +259,10 @@ export const BUILDINGS = {
         swing: 1.75,
         seconds: 0.6,
       },
-      tint: [0.88, 0.86, 0.62],
-      weather: 1,
       vineStep: 0.9,
       vineChance: 0.7,
       vineDrape: 0.3,
       vineGap: 0.04,
-      ends: LOG_END_COLORS,
       outline: [[-4, -3], [4, -3], [4, 0.75], [2, 0.75], [2, 3], [-2, 3], [-2, 0.75], [-4, 0.75]],
       posts: { at: [[3.86, 2.86], [-3.86, 2.86]], radius: 0.13, sink: 0.25, lean: 0.06, above: 0.2 },
       openings: [
@@ -544,6 +602,52 @@ export const BUILDINGS = {
       ],
     },
     growth: { ...RUIN_GROWTH, nearWall: 0.5, open: 0.03 },
+  },
+  harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
+  boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
+  harbor_tavern: { displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, walls: harborWalls([['south', -1.5, 1.4], ['north', -4, 1]]) },
+  harbor_warehouse: { displayName: 'Sklad v přístavu', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, walls: harborWalls([['south', 0, 2.2]]) },
+  harbor_house: { displayName: 'Domek nad přístavem', mapSite: 'pirate_harbor', width: 3, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, walls: harborWalls([['south', 0.8, 1.1]]) },
+  harbor_lodge: { displayName: 'Srub za hospodou', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, walls: harborWalls([['south', -1, 1.1]]) },
+  harbor_graveyard: {
+    displayName: 'Pirátský hřbitov',
+    mapSite: 'pirate_harbor',
+    width: 5,
+    depth: 3,
+    age: { ...RUIN_AGE, mossAmount: 0.55, mossHeight: 0.6 },
+    ruins: {
+      ...RUIN_STONE,
+      levels: { floor: [0, 0] },
+      walls: [
+        { from: [-4.7, -2.7], to: [-1.45, -2.7], height: 1.05, thickness: 0.5, low: [[0.6, 1.5, 0.25]] },
+        { from: [1.45, -2.7], to: [4.7, -2.7], height: 0.95, thickness: 0.5, low: [[2.2, 3.2, 0.1]] },
+        { from: [-4.7, -2.4], to: [-4.7, 2.7], height: 1, thickness: 0.5, low: [[2.4, 3.6, 0.3]] },
+        { from: [4.7, -2.4], to: [4.7, 2.7], height: 0.9, thickness: 0.5, low: [[0.8, 1.6, 0.2]] },
+        { from: [-4.4, 2.7], to: [4.4, 2.7], height: 1.1, thickness: 0.5, low: [[5.2, 6.4, 0.15]] },
+      ],
+      arches: [{ at: [0, -2.7], alongX: true, span: 1.5, spring: 1.55, thickness: 0.5, cap: true }],
+      columns: [],
+      paving: [{ area: [-0.7, -2.6, 0.7, 0.4], missing: 0.35 }],
+      stairs: [],
+      altars: [
+        { at: [-3.3, 1.7], yaw: 0.05, lean: -0.12, tiers: [[0.6, 0.75, 0.16, 0.6]] },
+        { at: [-3.3, 0.75], yaw: 0, tiers: [[0.75, 0.14, 1.5, 0.5]] },
+        { at: [-1.7, 1.75], yaw: -0.08, tiers: [[0.55, 0.45, 0.15, 0.7]] },
+        { at: [1.6, 1.7], yaw: 0.1, lean: 0.2, tiers: [[0.6, 0.7, 0.16, 0.5]] },
+        { at: [1.6, 0.75], yaw: 0.05, tiers: [[0.75, 0.14, 1.5, 0.6]] },
+        { at: [3.3, 1.75], yaw: -0.05, tiers: [[0.5, 0.85, 0.16, 0.4], [0.32, 0.18, 0.12, 0.5]] },
+        { at: [-3.2, -1.1], yaw: 0.12, lean: 0.3, tiers: [[0.55, 0.6, 0.15, 0.6]] },
+        { at: [-1.9, -1.2], yaw: -0.1, tiers: [[0.5, 0.3, 0.14, 0.8]] },
+        { at: [2.1, -1.1], yaw: 0, tiers: [[0.6, 0.7, 0.16, 0.5]] },
+        { at: [3.5, -1.2], yaw: 0.2, lean: -0.25, tiers: [[0.5, 0.55, 0.15, 0.6]] },
+      ],
+      rubble: [
+        { at: [-4.2, 3.4], radius: 0.8, count: 4 },
+        { at: [2.8, -3.3], radius: 0.7, count: 4 },
+        { at: [5.2, 1.2], radius: 0.6, count: 3 },
+      ],
+    },
+    growth: { ...RUIN_GROWTH, nearWall: 0.7, open: 0.05 },
   },
   goblin_hut: GOBLIN_HUT,
   goblin_hut_b: {
@@ -898,9 +1002,27 @@ export function buildingCellKeys(entries) {
 export function buildingCells(entry) {
   const size = buildingSize(entry);
   if (!size) return [];
+  if (getBuilding(entry.key).boardwalk) return boardwalkCells(entry);
   const cells = [];
   for (let x = 0; x < size.width; x += 1) {
     for (let z = 0; z < size.depth; z += 1) cells.push([entry.cx + x, entry.cz + z]);
+  }
+  return cells;
+}
+
+function boardwalkCells(entry) {
+  const half = CELL_SIZE / 2;
+  const keys = new Set();
+  const cells = [];
+  for (const { area: [x0, z0, x1, z1] } of entry.decks || []) {
+    for (let dx = Math.floor((x0 - half) / CELL_SIZE) + 1; dx * CELL_SIZE - half < x1; dx += 1) {
+      for (let dz = Math.floor((z0 - half) / CELL_SIZE) + 1; dz * CELL_SIZE - half < z1; dz += 1) {
+        const key = `${dx},${dz}`;
+        if (keys.has(key)) continue;
+        keys.add(key);
+        cells.push([entry.cx + dx, entry.cz + dz]);
+      }
+    }
   }
   return cells;
 }

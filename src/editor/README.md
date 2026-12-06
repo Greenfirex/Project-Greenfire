@@ -77,7 +77,7 @@ s červeným okrajem. Které tlačítko leží ve které záložce, určuje jen 
 - **Terén** — nástroje **Výška** a **Herní plocha** (přerušovaný okraj; další klik
   vrátí štětce), Kopec, Prohlubeň, Útes, Pláž, Spojnice, Most a guma terénu,
 - **Voda** — hladina moře, Jezero a Řeka,
-- **Povrch** — Povrch, Cesta a guma cesty,
+- **Povrch** — Povrch, Cesta, Dřevěné lávky a guma cesty,
 - **Jeskyně** — otevře okno Patra,
 - **Rostliny** — stromy a podrost,
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
@@ -134,6 +134,20 @@ a kus zase bere obsah svého druhu z katalogu dekorací.
 co tam má být, se řekne Claudovi zvlášť. Tah myší přidává, tah začatý na značce maže,
 pravé tlačítko smaže jednu buňku; jde vrátit klávesou Z. Značky se ukládají s mapou
 (`plans`, buňky s patrem), do hry se nekreslí a jsou vidět jen s tímhle štětcem.
+
+Štětec **Dřevěné lávky** (záložka Povrch) kreslí prkenné plošiny na kůlech volně, ne po buňkách.
+Tah myší natáhne novou plošinu; rohy skáčou po půl metru, výška je kousek nad terénem pod prvním
+kliknutím, a když tah začne na jiné lávce, nová naváže v její výšce. Klik lávku vybere (modrá),
+tah za okraj vybrané ji roztáhne, tah zevnitř posune. **Q/E** mění výšku po 5 cm (se Shiftem po
+25 cm), **T** zapne a vypne zábradlí, **Delete** smaže, **Esc** nebo pravé tlačítko zruší výběr;
+s mazáním (**X**) klik lávku smaže (lávka pod myší zčervená). Změna platí hned (bez Aplikovat)
+a jde vrátit klávesou Z. Okénko štětce má nápovědu, tlačítka výšky, zábradlí, smazání, **Výška
+jako soused** (srovná vybranou s nejbližší výškou dotýkající se lávky) a volbu, zda nové lávky
+dostanou zábradlí.
+Zábradlí (jen nad hloubkou), kůly, trámy a spoje mezi dotýkajícími se plošinami dopočítá stavba.
+Plošiny se ukládají u stavby lávek v mapě (`buildings`, pole `decks`); lávka, která se žádné
+nedotýká, založí novou stavbu `boardwalk`. Schody a uvazovací kůly přístavu jsou zatím jen v mapě
+(`stairs`, `bollards`) a štětec je neupravuje.
 
 V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 (`brushAboveGroundOnly` v katalogu štětců): Tráva, Cesta, Kopec, Prohlubeň, Pláž,
