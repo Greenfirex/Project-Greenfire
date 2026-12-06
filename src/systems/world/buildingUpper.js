@@ -1,7 +1,8 @@
 // Část staveb: patro — věnec z klád na stěnách přízemí, pevná dvouvrstvá prkenná podlaha na trámech, místnost z klád
 // na části patra (ustoupená dovnitř), zbytek otevřená pavlač se zábradlím a schůdky ven, a venkovní
 // schody: z mezipodesty na kůlech vedou tři ramena — nahoru k plošině u dveří patra, dolů do rohu zápraží a dolů
-// na zem. Stupně jsou z kulatin, nebo z prken (`treads`). Schody a schůdky patří k vrstvě přízemí, aby nezmizely s patrem.
+// na zem; nebo jen rovné schody podél stěny s podestou na kůlech (`flight`). Stupně jsou z kulatin, nebo z prken (`treads`).
+// Schody a schůdky patří k vrstvě přízemí, aby nezmizely s patrem.
 // Patří k BuildingSystem (sdílí jeho this).
 import { roughLog, placeAlongX, placeAlongZ, placeUpright } from '../../utils/buildingGeometry.js';
 
@@ -30,6 +31,27 @@ export default {
     this.useLayer(plan, 'lower');
     if (upper.stairs) this.outerStairs(plan, upper.stairs, floor, top);
     if (upper.sideSteps) this.sideSteps(plan, upper.sideSteps, top);
+    if (upper.flight) this.straightStairs(plan, upper.flight, floor, top);
+  },
+
+  straightStairs(plan, flight, floor, top) {
+    const x0 = flight.x - flight.width / 2;
+    const x1 = flight.x + flight.width / 2;
+    const bottom = flight.top - flight.length;
+    const pad = { x0, x1: flight.wall, z0: flight.top, z1: flight.top + flight.landing, y: top };
+    this.plankField(plan, pad, false, { ...floor, ...flight.treads }, () => flight.treads.moss);
+    plan.walk.push(pad);
+    for (const z of [pad.z0 + 0.05, pad.z1 - 0.05]) this.joist(plan, floor, true, z, pad.x0 - 0.05, pad.x1, top);
+    for (const z of [pad.z0 + 0.08, pad.z1 - 0.08]) {
+      this.railPost(plan, { post: flight.padLog, lean: 0.04 }, x0 + 0.08, z, plan.groundAt(x0 + 0.08, z) - flight.postSink, top - floor.joist * 2);
+    }
+    this.stairFlight(plan, flight, { alongX: false, start: flight.top, end: bottom, across: [x0, x1], startY: top, endY: plan.groundAt(flight.x, bottom), rail: x0 - 0.05 });
+    const rail = flight.rail;
+    const railX = x0 - 0.05;
+    this.railPost(plan, rail, railX, pad.z1 - 0.05, top - 0.15, top + rail.height + 0.12);
+    this.railRun(plan, rail, placeAlongZ(railX), flight.top, pad.z1 - 0.05, top);
+    this.railRun(plan, rail, placeAlongX(pad.z1 - 0.05), railX, flight.wall, top);
+    plan.keepClear.push({ x0: x0 - 0.4, x1: flight.wall, z0: bottom - 0.6, z1: pad.z1 + 0.3 });
   },
 
   sideSteps(plan, steps, top) {

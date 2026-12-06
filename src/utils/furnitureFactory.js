@@ -1,4 +1,4 @@
-// Šablona nábytku, drobností, ponku, lucerny, pochodně v zemi, děla, pytlů, sušáku na sítě a rozcestníku, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
+// Šablona nábytku (i kulatého stolu, stoliček a výčepního pultu), drobností, ponku, lucerny, pochodně v zemi, děla, pytlů, sušáku na sítě a rozcestníku, složených z prken, válců a kvádrů. Dřevo má pevné opotřebení
 // (mech a špína dole), každý kus se staví jednou. Sklíčka a plamínek lucerny jsou zvlášť (`…_glass`, `…_flame`), aby jim šlo svítit.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -113,6 +113,81 @@ function buildTable(out, style, place) {
     pushPiece(out.planks, place, [x, (h - style.top) / 2, z], [style.leg, h - style.top, style.leg], paint, style.tile, rng);
   }
   for (const z of [-lz, lz]) pushPiece(out.planks, place, [0, style.rail, z], [w - style.inset * 2, style.leg * 0.7, style.leg * 0.5], paint, style.tile, rng);
+}
+
+function buildRoundTable(out, style, place) {
+  const paint = shaded(out, style);
+  const { rng } = out;
+  const { radius, height: h, top } = style;
+  const strips = Math.max(3, Math.round((radius * 2) / style.plank));
+  const pitch = (radius * 2) / strips;
+  for (let k = 0; k < strips; k += 1) {
+    const z = -radius + pitch * (k + 0.5);
+    const length = 2 * Math.sqrt(radius * radius - z * z);
+    pushPiece(out.planks, place, [(rng() - 0.5) * 0.02, h - top / 2 + (rng() - 0.5) * 0.006, z], [length, top, pitch - 0.008], paint, style.tile, rng);
+  }
+  const under = h - top;
+  for (const turn of [0, Math.PI / 2]) {
+    const turned = { ...place, yaw: (place.yaw || 0) + turn };
+    pushPiece(out.planks, turned, [0, under - style.batten / 2, 0], [radius * 1.5, style.batten, style.batten * 0.8], paint, style.tile, rng);
+    pushPiece(out.planks, turned, [0, style.foot / 2, 0], [radius * 1.6, style.foot, style.foot * 1.2], paint, style.tile, rng);
+  }
+  pushCylinder(out.planks, place, [0, style.foot, 0], [0, under - style.batten, 0], style.post, paint, { sides: 10 });
+}
+
+function buildStool(out, style, piece, place) {
+  const paint = shaded(out, style);
+  const seat = piece.tall ? style.tallSeat : style.seat;
+  const { radius, top, leg } = style;
+  pushCylinder(out.planks, place, [0, seat - top, 0], [0, seat, 0], radius, paint, { sides: 14 });
+  const legs = [];
+  for (let k = 0; k < 3; k += 1) {
+    const angle = (k / 3) * Math.PI * 2 + (out.rng() - 0.5) * 0.2;
+    const dirX = Math.cos(angle);
+    const dirZ = Math.sin(angle);
+    const head = [dirX * radius * 0.6, seat - top, dirZ * radius * 0.6];
+    const foot = [dirX * (radius * 0.6 + style.splay * seat), 0, dirZ * (radius * 0.6 + style.splay * seat)];
+    pushCylinder(out.planks, place, foot, head, leg, paint, { sides: 6 });
+    legs.push((share) => foot.map((value, axis) => value + (head[axis] - value) * share));
+  }
+  legs.forEach((along, k) => {
+    pushCylinder(out.planks, place, along(style.rung), legs[(k + 1) % legs.length](style.rung), leg * 0.6, paint, { sides: 5 });
+  });
+}
+
+function buildBar(out, style, place) {
+  const paint = shaded(out, style);
+  const { rng } = out;
+  const [w, h, d] = style.size;
+  const { top, board, post } = style;
+  const body = h - top;
+  const depth = d + style.overhang;
+  const rows = Math.max(2, Math.round(depth / style.plank));
+  for (let k = 0; k < rows; k += 1) {
+    const z = -d / 2 + (depth / rows) * (k + 0.5);
+    pushPiece(out.planks, place, [(rng() - 0.5) * 0.03, h - top / 2 + (rng() - 0.5) * 0.006, z], [w + 0.08, top, depth / rows - 0.008], paint, style.tile, rng);
+  }
+  const boards = Math.max(2, Math.round(w / style.plank));
+  for (let k = 0; k < boards; k += 1) {
+    const x = -w / 2 + (w / boards) * (k + 0.5);
+    pushPiece(out.planks, place, [x, body / 2, d / 2 - board / 2], [w / boards - 0.008, body, board], paint, style.tile, rng);
+  }
+  const sideBoards = Math.max(2, Math.round(d / style.plank));
+  for (const x of [-w / 2 + board / 2, w / 2 - board / 2]) {
+    for (let k = 0; k < sideBoards; k += 1) {
+      const z = -d / 2 + (d / sideBoards) * (k + 0.5);
+      pushPiece(out.planks, place, [x, body / 2, z], [board, body, d / sideBoards - 0.008], paint, style.tile, rng);
+    }
+  }
+  for (const x of [-w / 2 + post / 2 + board, 0, w / 2 - post / 2 - board]) {
+    pushPiece(out.planks, place, [x, body / 2, -d / 2 + post / 2], [post, body, post], paint, style.tile, rng);
+  }
+  pushPiece(out.planks, place, [0, style.shelf, 0], [w - board * 2, board, d - board * 2], paint, style.tile, rng);
+  const railZ = d / 2 + style.railOut;
+  pushCylinder(out.planks, place, [-w / 2 + 0.1, style.rail, railZ], [w / 2 - 0.1, style.rail, railZ], style.railRadius, paint, { sides: 8 });
+  for (const x of [-w / 2 + 0.25, 0, w / 2 - 0.25]) {
+    pushPiece(out.planks, place, [x, style.rail, d / 2 + style.railOut / 2], [0.045, 0.05, style.railOut], paint, style.tile, rng);
+  }
 }
 
 function buildChair(out, style, place) {
@@ -444,6 +519,9 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'torch') buildTorch(out, style, place);
   else if (piece.kind === 'workbench') buildWorkbench(out, style, place);
   else if (piece.kind === 'table') buildTable(out, style, place);
+  else if (piece.kind === 'roundTable') buildRoundTable(out, style, place);
+  else if (piece.kind === 'stool') buildStool(out, style, piece, place);
+  else if (piece.kind === 'bar') buildBar(out, style, place);
   else if (piece.kind === 'chair') buildChair(out, style, place);
   else if (piece.kind === 'chest') buildChest(out, style, place);
   else if (piece.kind === 'barrel') buildBarrel(out, style, piece);

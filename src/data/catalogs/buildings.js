@@ -167,7 +167,7 @@ const HARBOR_AGE = {
   streakScale: 4.5,
 };
 
-const HARBOR_FLOOR = { ...CABIN_FLOOR, missing: 0.012, broken: 0.03, rotten: 0.04, rotSag: 0.04 };
+const HARBOR_FLOOR = { ...CABIN_FLOOR, tint: [0.68, 0.56, 0.44], missing: 0.012, broken: 0.03, rotten: 0.04, rotSag: 0.04 };
 
 const HARBOR_RAIL = { height: 0.95, low: 0.48, radius: 0.05, post: 0.085, lean: 0.07, spacing: 2, missing: 0.06, broken: 0.12, fallTo: 0.6 };
 
@@ -185,11 +185,34 @@ const HARBOR_BOARDWALK = {
   bollard: { radius: 0.14, height: 0.6, sink: 0.4, lean: 0.06 },
 };
 
+const CABIN_ROOF = {
+  model: `${ASSET_DIRS.props}cabin_roof/cabin_roof.glb`,
+  length: 6.8,
+  width: 4.7,
+  over: [0.55, 0.5],
+  pitch: 0.78,
+  thatch: 0.35,
+  vineStep: 0.55,
+  vineChance: 0.5,
+};
+
+
+const HARBOR_ROOF = {
+  over: [0.45, 0.5],
+  slope: 0.6,
+  vineStep: 0.55,
+  vineChance: 0.15,
+  planks: {
+    ...HARBOR_FLOOR, tint: [0.7, 0.6, 0.49], plank: 0.26, gap: 0.018, thickness: 0.035, pieceMin: 1.4, pieceMax: 2.6,
+    missing: 0.025, broken: 0.05, sag: 0.03, moss: 0.55, rafter: 0.065, rafterSpacing: 1.1, ridge: 0.11,
+  },
+};
+
 const HARBOR_WALLS = {
   ...CABIN_LOGS,
   sides: ['north', 'south', 'west', 'east'],
   spacing: 0.84,
-  height: 0.5,
+  height: 2.3,
   overhang: 0.34,
   endSpread: 0.26,
   brokenTop: 0,
@@ -202,7 +225,16 @@ const HARBOR_WALLS = {
   vineGap: 0.04,
 };
 
-const harborWalls = (openings) => ({ ...HARBOR_WALLS, openings: openings.map(([side, at, width]) => ({ side, at, width, bottom: 0, top: 2, kind: 'doorway' })) });
+const HARBOR_OPENINGS = { doorway: { bottom: 0, top: 2 }, window: { bottom: 0.95, top: 1.7 }, hatch: { bottom: 2.45, top: 3.35 } };
+
+const harborOpenings = (openings) => openings.map(([side, at, width, kind = 'doorway']) => ({ side, at, width, ...HARBOR_OPENINGS[kind], kind }));
+
+const harborWalls = (openings, extra = {}) => ({ ...HARBOR_WALLS, ...extra, openings: harborOpenings(openings) });
+
+const PIRATE_SHELF = {
+  depth: 0.22, board: 0.035, bracket: 0.22, tint: [0.56, 0.47, 0.38],
+  colors: { jar: [0.55, 0.6, 0.5], lid: [0.3, 0.22, 0.15], candle: [0.88, 0.82, 0.68], wick: [0.1, 0.08, 0.07], gold: [0.85, 0.66, 0.22], iron: [0.2, 0.18, 0.16], paper: [0.8, 0.72, 0.55], tie: [0.45, 0.12, 0.1] },
+};
 
 const MAP_SITES = {
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
@@ -316,15 +348,7 @@ export const BUILDINGS = {
         rail: { height: 0.95, low: 0.48, radius: 0.05, post: 0.085, lean: 0.08, spacing: 1.5, missing: 0.15, broken: 0.35, fallTo: 0.6 },
       },
     },
-    roof: {
-      model: `${ASSET_DIRS.props}cabin_roof/cabin_roof.glb`,
-      length: 6.8,
-      width: 4.7,
-      pitch: 0.78,
-      thatch: 0.35,
-      vineStep: 0.55,
-      vineChance: 0.5,
-    },
+    roof: CABIN_ROOF,
     furniture: {
       styles: {
         hammock: {
@@ -332,10 +356,7 @@ export const BUILDINGS = {
           ropeTint: [0.62, 0.55, 0.4], blockFrom: 0.3, blockTo: 1.0, tint: [1, 1, 1], shadeSpread: 0,
         },
         wheel: { radius: 0.42, rim: 0.03, spokes: 8, spoke: 0.02, handle: 0.13, hub: 0.07, peg: 0.09, tint: [0.6, 0.48, 0.36] },
-        shelf: {
-          depth: 0.22, board: 0.035, bracket: 0.22, tint: [0.56, 0.47, 0.38],
-          colors: { jar: [0.55, 0.6, 0.5], lid: [0.3, 0.22, 0.15], candle: [0.88, 0.82, 0.68], wick: [0.1, 0.08, 0.07], gold: [0.85, 0.66, 0.22], iron: [0.2, 0.18, 0.16], paper: [0.8, 0.72, 0.55], tie: [0.45, 0.12, 0.1] },
-        },
+        shelf: PIRATE_SHELF,
         bookcase: {
           size: [1.7, 2.1, 0.42], board: 0.035, plinth: 0.08, rows: 4, cols: 3, tint: [0.56, 0.47, 0.38], shadeSpread: 0.1, tile: 1.2,
           motion: { seconds: 1.4, openHint: 'zatáhnout za páku', closeHint: 'zatáhnout za páku' },
@@ -605,10 +626,93 @@ export const BUILDINGS = {
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
-  harbor_tavern: { displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, walls: harborWalls([['south', -1.5, 1.4], ['north', -4, 1]]) },
-  harbor_warehouse: { displayName: 'Sklad v přístavu', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, walls: harborWalls([['south', 0, 2.2]]) },
-  harbor_house: { displayName: 'Domek nad přístavem', mapSite: 'pirate_harbor', width: 3, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, walls: harborWalls([['south', 0.8, 1.1]]) },
-  harbor_lodge: { displayName: 'Srub za hospodou', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, walls: harborWalls([['south', -1, 1.1]]) },
+  harbor_tavern: {
+    displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
+    walls: harborWalls(
+      [['south', -1.5, 1.4], ['north', -4, 1], ['south', -4.6, 1, 'window'], ['south', 1.6, 1, 'window'], ['north', -1, 1, 'window'], ['north', 1.8, 1, 'window'], ['west', -2.5, 1, 'window']],
+      {
+        outline: [[-6, -4], [6, -4], [6, 4], [-3.2, 4], [-3.2, 2.4], [-6, 2.4]],
+        posts: { at: [[-5.86, 3.86]], radius: 0.13, sink: 0.25, lean: 0.06, above: 0.2 },
+      },
+    ),
+    upper: {
+      room: [-5.7, 3.2, -3.7, 1.6],
+      height: 2.3,
+      sides: ['north', 'south', 'west', 'east'],
+      joistOut: 0.25,
+      moss: 0.15,
+      planks: { missing: 0, broken: 0.02, rotten: 0.05, rotSag: 0.02, gap: 0.008 },
+      subfloor: { missing: 0, broken: 0, rotten: 0, gap: 0.004 },
+      openings: harborOpenings([['south', -3, 0.9], ['east', -1, 0.9], ['north', -2, 0.8, 'window'], ['north', 1, 0.8, 'window'], ['west', -1.2, 0.8, 'window']]),
+      rail: HARBOR_RAIL,
+      rails: [
+        { alongX: true, at: 4, from: -6, to: 6 },
+        { alongX: false, at: 6, from: -4, to: -0.75 },
+        { alongX: false, at: 6, from: 0.75, to: 4 },
+        { alongX: true, at: -4, from: 3.2, to: 6 },
+        { alongX: false, at: -6, from: 1.6, to: 2.7 },
+        { alongX: false, at: -6, from: 3.7, to: 4 },
+      ],
+      flight: { ...HARBOR_STAIRS, x: -6.55, width: 1, top: 2.7, length: 3.4, landing: 1, wall: -6, padLog: 0.1 },
+    },
+    props: {
+      sign: {
+        at: [-4.6, 4], top: 2.36, size: [1.25, 0.5, 0.05], chain: 0.12,
+        text: ['U REZAVÉ', 'KOTVY'],
+        colors: { paint: '#d9c9a0', shade: '#8a3b24' },
+      },
+    },
+    furniture: {
+      styles: { shelf: PIRATE_SHELF },
+      items: [
+        {
+          kind: 'shelf', at: [5.75, -0.6], lift: 1.3, yaw: -1.5708, length: 1.8,
+          items: [
+            { kind: 'bottle', at: -0.75 },
+            { kind: 'bottle', at: -0.64, color: [0.3, 0.18, 0.08] },
+            { kind: 'bottle', at: -0.53 },
+            { kind: 'mug', at: -0.3, yaw: 0.4 },
+            { kind: 'mug', at: -0.18, yaw: -0.8 },
+            { kind: 'mug', at: -0.06, yaw: 1.9 },
+            { kind: 'jar', at: 0.2 },
+            { kind: 'bottle', at: 0.45, color: [0.12, 0.15, 0.3] },
+            { kind: 'bottle', at: 0.56, color: [0.3, 0.18, 0.08] },
+            { kind: 'candle', at: 0.75, height: 0.08 },
+          ],
+        },
+        {
+          kind: 'shelf', at: [5.75, -0.6], lift: 1.75, yaw: -1.5708, length: 1.8,
+          items: [
+            { kind: 'bottle', at: -0.7, color: [0.3, 0.18, 0.08] },
+            { kind: 'bottle', at: -0.58, color: [0.3, 0.18, 0.08] },
+            { kind: 'box', at: -0.3, size: [0.26, 0.14, 0.16] },
+            { kind: 'coins', at: 0.02, stacks: [[0, 0, 5], [0.05, 0.02, 3]] },
+            { kind: 'bottle', at: 0.3 },
+            { kind: 'bottle', at: 0.42 },
+            { kind: 'bottle', at: 0.54, color: [0.12, 0.15, 0.3] },
+            { kind: 'scroll', at: 0.75, length: 0.22 },
+          ],
+        },
+      ],
+    },
+  },
+  harbor_warehouse: {
+    displayName: 'Sklad v přístavu', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
+    walls: harborWalls([['south', 0, 2.2], ['north', -2, 0.9, 'window'], ['north', 2, 0.9, 'window'], ['east', 0, 0.8, 'window'], ['west', 0, 1, 'hatch']], { height: 3.5 }),
+    loft: {
+      x0: -4, x1: -1.6, height: 2.3, rail: HARBOR_RAIL, posts: [-1.4, 1.6], post: 0.1,
+      planks: { missing: 0.02, broken: 0.05, rotten: 0.05 },
+      ladder: { at: 0.35, width: 0.55, reach: 1, lean: 0.05, rung: 0.3, rail: 0.045, rungRadius: 0.025, above: 0.9 },
+    },
+  },
+  harbor_house: {
+    displayName: 'Domek nad přístavem', mapSite: 'pirate_harbor', width: 3, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, roof: HARBOR_ROOF,
+    walls: harborWalls([['south', 0.8, 1.1], ['north', -0.8, 0.9, 'window'], ['west', 0.5, 0.9, 'window']]),
+  },
+  harbor_lodge: {
+    displayName: 'Srub za hospodou', mapSite: 'pirate_harbor', width: 4, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, roof: HARBOR_ROOF,
+    walls: harborWalls([['south', -1, 1.1], ['south', 2, 0.9, 'window'], ['north', 0.5, 0.9, 'window'], ['west', 0, 0.9, 'window'], ['east', 0.6, 0.9, 'window']]),
+  },
   harbor_graveyard: {
     displayName: 'Pirátský hřbitov',
     mapSite: 'pirate_harbor',

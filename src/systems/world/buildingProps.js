@@ -1,11 +1,16 @@
-// Část staveb: pirátské věci na stavbě — roztrhaná vlajka s lebkou na nakloněné tyči a staré rybářské
-// sítě na stěnách (přízemí i místnost v patře). Patří k BuildingSystem (sdílí jeho this).
-import { createBuffer, pushSheet, roughLog, placeUpright } from '../../utils/buildingGeometry.js';
-import { pirateFlagTexture, fishingNetTexture } from '../../utils/pirateCloth.js';
+// Část staveb: pirátské věci na stavbě — roztrhaná vlajka s lebkou na nakloněné tyči, staré rybářské
+// sítě na stěnách (přízemí i místnost v patře) a vývěsní cedule z prken na řetízcích s namalovaným nápisem. Patří k BuildingSystem (sdílí jeho this).
+import { createBuffer, pushSheet, pushBox, pushCylinder, roughLog, placeUpright } from '../../utils/buildingGeometry.js';
+import { pirateFlagTexture, fishingNetTexture, tavernSignTexture } from '../../utils/pirateCloth.js';
+import { PLANKS_TEXTURE_PLANKS } from '../../data/catalogs/assetPaths.js';
+
+const SIGN_IRON = [0.2, 0.18, 0.16];
+const SIGN_WOOD = [0.5, 0.4, 0.31];
 
 export default {
   buildProps(plan, props) {
     if (props.flag) this.buildFlag(plan, props.flag);
+    if (props.sign) this.buildSign(plan, props.sign);
     for (const net of props.nets || []) {
       this.useLayer(plan, net.on === 'upper' ? 'upper' : 'lower');
       this.buildNet(plan, net, props.netColors);
@@ -37,6 +42,50 @@ export default {
       suffix: 'flag',
       buffer,
       material: this.drawnMaterial(`buildingFlagMat_${plan.key}`, () => pirateFlagTexture(this.s, `buildingFlag_${plan.key}`, flag.colors), true),
+    });
+  },
+
+  buildSign(plan, sign) {
+    const { rng } = plan;
+    const [x, z] = sign.at;
+    const [w, h, t] = sign.size;
+    const top = sign.top - sign.chain;
+    const origin = { x: 0, y: 0, z: 0, yaw: 0, tilt: 0 };
+    const iron = (px, py, pz, up) => plan.paint(SIGN_IRON, px, py, pz, up);
+    for (const side of [-1, 1]) {
+      const at = x + side * w * 0.38;
+      pushCylinder(plan.painted, origin, [at, sign.top + 0.08, z], [at, top - 0.03, z], 0.009, iron, { sides: 5 });
+    }
+    for (const lift of [0.25, 0.75]) {
+      const shade = 1 + (rng() - 0.5) * 0.15;
+      const base = SIGN_WOOD.map((value) => value * shade);
+      const slot = Math.floor(rng() * PLANKS_TEXTURE_PLANKS);
+      pushBox(plan.planks, {
+        center: [x + (rng() - 0.5) * 0.02, top - h * lift, z],
+        size: [w, h / 2 - 0.008, t],
+        tiltZ: (rng() - 0.5) * 0.02,
+        uvMap: (u, v, spanU, spanV) => {
+          const along = spanU >= spanV ? u : v;
+          const across = spanU >= spanV ? v / spanV : u / spanU;
+          return [(slot + 0.08 + 0.84 * across) / PLANKS_TEXTURE_PLANKS, along / 2];
+        },
+      }, (px, py, pz, up) => plan.paint(base, px, py, pz, up), 1);
+    }
+    const buffer = createBuffer();
+    const paint = (px, py, pz, up) => plan.paint([1, 1, 1], px, py, pz, up);
+    const margin = 0.02;
+    for (const face of [1, -1]) {
+      pushSheet(buffer, 4, 2, (u, v) => [
+        x + face * (w / 2 - margin - u * (w - margin * 2)),
+        top - margin - v * (h - margin * 2),
+        z + face * (t / 2 + 0.004),
+      ], paint);
+    }
+    plan.sheets.push({
+      suffix: 'sign',
+      buffer,
+      material: this.drawnMaterial(`buildingSignMat_${plan.key}`, () => tavernSignTexture(this.s, `buildingSign_${plan.key}`, sign), true),
+      part: plan.layer,
     });
   },
 

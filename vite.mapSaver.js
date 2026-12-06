@@ -22,7 +22,9 @@ export default function mapSaver() {
     async hotUpdate({ file, read, server }) {
       const path = slashes(file);
       if (!MAP_FILE.test(path)) return undefined;
-      if (written.get(path) === await read()) return [];
+      const saved = written.get(path);
+      const text = await read();
+      if (saved !== undefined && saved.startsWith(text)) return [];
       server.ws.send({ type: 'full-reload' });
       return [];
     },

@@ -1,5 +1,5 @@
 // Stavby ve světě — z mapy a katalogu staveb postaví kamennou základnu, zarostlé ruiny, lodní vrak, chýši z listí nebo podlahu na kůlech, stěny z klád s otvory,
-// patro s místností a pavlačí, střechu, terasu se schody a pirátské věci, a místa, kde stavbu
+// patro s místností a pavlačí, mezipatro se žebříkem, střechu, terasu se schody a pirátské věci, a místa, kde stavbu
 // porůstá tráva a liány. Stavba se skládá v neotočené poloze kolem svého středu
 // a celá se pak otočí podle mapy. Zná výšku podlah, po kterých se chodí, a stěny se zábradlím,
 // které postavu zastaví, a dveře, které jdou otevřít. Skládá se ve vrstvách (přízemí, patro, střecha); když je postava uvnitř,
@@ -21,6 +21,7 @@ import buildingFloorParts from './buildingFloor.js';
 import buildingWallsParts from './buildingWalls.js';
 import buildingPorchParts from './buildingPorch.js';
 import buildingUpperParts from './buildingUpper.js';
+import buildingLoftParts from './buildingLoft.js';
 import buildingPropsParts from './buildingProps.js';
 import buildingRoofParts from './buildingRoof.js';
 import buildingGrowthParts from './buildingGrowth.js';
@@ -87,7 +88,10 @@ export default class BuildingSystem {
   build(layout) {
     this.clear();
     this.seaLevel = layout ? layout.waterLevel : null;
-    for (const entry of (layout && layout.buildings) || []) this.buildOne(entry);
+    const entries = (layout && layout.buildings) || [];
+    const walks = (entry) => Boolean(getBuilding(entry.key) && getBuilding(entry.key).boardwalk);
+    for (const entry of entries.filter((entry) => !walks(entry))) this.buildOne(entry);
+    for (const entry of entries.filter(walks)) this.buildOne(entry);
   }
 
   insideAt(x, z) {
@@ -272,8 +276,9 @@ export default class BuildingSystem {
     if (inside) hide.add('roof');
     if (!inside || !eye) return hide;
     const view = Vector3.TransformCoordinates(eye, deck.inverse);
+    const wallLayer = deck.loft ? 'lower' : inside;
     for (const [key, part] of Object.entries(deck.parts)) {
-      if (part.layer !== inside || !part.side) continue;
+      if (part.layer !== wallLayer || !part.side) continue;
       const out = ((part.alongX ? view.z : view.x) - part.at) * part.outward;
       if (out > 0) hide.add(key);
     }
@@ -568,9 +573,10 @@ export default class BuildingSystem {
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
     if (def.floor) this.buildFloor(plan, def.floor);
-    if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [] });
+    if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
     if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
+    if (def.loft) this.buildLoft(plan, def.loft, def.floor);
     this.useLayer(plan, 'lower');
     if (def.porch) this.buildPorch(plan, def.porch, def.floor);
     if (def.roof) {
@@ -617,7 +623,8 @@ export default class BuildingSystem {
       exit: plan.exit || null,
       beds: plan.beds || [],
       upperTop: plan.upperTop,
-      room: plan.upperRoom || null,
+      room: plan.upperRoom || plan.loftRoom || null,
+      loft: Boolean(plan.loftRoom),
       lowRoof: Boolean(def.hut),
     };
     this.decks.push(deck);
@@ -667,4 +674,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);
+Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);

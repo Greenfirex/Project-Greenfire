@@ -67,6 +67,9 @@ export default {
       outline: plan.outline, base: 0, height: walls.height, sides: walls.sides, openings: walls.openings, brokenTop: false,
     });
     plan.lowerTop = lowerTop;
+    const xs = plan.outline.map(([x]) => x);
+    const zs = plan.outline.map(([, z]) => z);
+    plan.wallRoom = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), base: 0, height: walls.height };
     if (walls.posts) this.cornerPosts(plan, walls.posts, lowerTop);
   },
 

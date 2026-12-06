@@ -1,4 +1,4 @@
-// Katalog nábytku (stůl, židle, truhla, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, dělo s koulemi, sušák na sítě, rozcestník,
+// Katalog nábytku (stůl, kulatý stůl, židle, stoličky, výčepní pult, truhla, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, dělo s koulemi, sušák na sítě, rozcestník,
 // vesla, goblinský sušák a rožeň), drobností na něj a pracovních míst
 // (ponk, pochodeň v zemi). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní
 // místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
@@ -21,6 +21,12 @@ export const FURNITURE_WEAR = {
 
 export const FURNITURE_STYLES = {
   table: { size: [1.5, 0.78, 0.85], plank: 0.22, top: 0.05, leg: 0.07, inset: 0.1, rail: 0.18, tint: [0.66, 0.57, 0.47], shadeSpread: 0.15, tile: 1.2 },
+  roundTable: { radius: 0.48, height: 0.76, top: 0.05, plank: 0.16, post: 0.07, batten: 0.06, foot: 0.07, tint: [0.66, 0.57, 0.47], shadeSpread: 0.15, tile: 1.2 },
+  stool: { radius: 0.17, top: 0.045, seat: 0.46, tallSeat: 0.72, leg: 0.022, splay: 0.14, rung: 0.35, tint: [0.66, 0.57, 0.47], shadeSpread: 0.25, tile: 1.2 },
+  bar: {
+    size: [3, 1.05, 0.6], plank: 0.2, top: 0.06, overhang: 0.1, board: 0.03, post: 0.08, shelf: 0.45,
+    rail: 0.2, railOut: 0.22, railRadius: 0.032, tint: [0.58, 0.48, 0.38], shadeSpread: 0.12, tile: 1.2,
+  },
   chair: { size: [0.44, 0.95, 0.42], seat: 0.45, top: 0.04, leg: 0.045, slat: 0.07, slats: [0.45, 0.85], tint: [0.66, 0.57, 0.47], shadeSpread: 0.25, tile: 1.2 },
   chest: { size: [1.0, 0.58, 0.56], lid: 0.1, bands: [-0.32, 0.32], tint: [0.5, 0.38, 0.28], iron: [0.2, 0.18, 0.16] },
   barrel: {
@@ -90,6 +96,10 @@ export const FURNITURE_STYLES = {
 
 export const FURNITURE_PIECES = {
   furniture_table: { kind: 'table', displayName: 'Stůl', box: [0.75, 0.43], height: 0.78, surface: 0.78, seed: 11 },
+  furniture_table_round: { kind: 'roundTable', displayName: 'Kulatý stůl', box: [0.48, 0.48], height: 0.76, surface: 0.76, seed: 197 },
+  furniture_stool: { kind: 'stool', displayName: 'Stolička', box: [0.18, 0.18], height: 0.46, seed: 199 },
+  furniture_stool_tall: { kind: 'stool', tall: true, displayName: 'Barová stolička', box: [0.18, 0.18], height: 0.72, seed: 211 },
+  furniture_bar: { kind: 'bar', displayName: 'Výčepní pult', box: [1.5, 0.32], height: 1.05, surface: 1.05, seed: 223 },
   furniture_chair: { kind: 'chair', displayName: 'Židle', box: [0.22, 0.21], height: 0.95, seed: 23 },
   furniture_chair_tipped: { kind: 'chair', displayName: 'Převržená židle', tilt: -1.5708, lift: 0.21, seed: 29 },
   furniture_chest: { kind: 'chest', displayName: 'Okovaná truhla', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31 },

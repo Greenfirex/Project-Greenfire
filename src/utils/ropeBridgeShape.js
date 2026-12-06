@@ -1,5 +1,7 @@
 // Tvar dřevěného lanového mostu — prkna na dvou spodních lanech, zábradlí z lan a kůly na obou březích.
 // Most se uprostřed prohýbá a je zchátralý (chybějící a ulomená prkna, utržená lanka); chodí se po horní straně prken.
+// Konec může místo břehu navazovat na podlahu stavby (`plan.ends`): pak nemá kůl ani prkna přes podlahu, prkna začnou
+// na hraně a lana zábradlí se uvážou na krajní sloupky zábradlí podlahy (`rail` = jejich výška).
 import { createBuffer, pushBox, pushCylinder } from './buildingGeometry.js';
 import { createRng } from './rng.js';
 import { PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE_TILE } from '../data/catalogs/assetPaths.js';
@@ -36,6 +38,7 @@ export const ROPE_BRIDGE = {
   postLean: 0.16,
   hangerLost: 0.3,
   frayLength: [0.15, 0.4],
+  tieBack: 0.06,
 };
 
 const R = ROPE_BRIDGE;
@@ -49,6 +52,12 @@ export function ropeDeckAt(plan, u) {
   return plan.hA + (plan.hB - plan.hA) * t - plan.sag * Math.sin(Math.PI * t) + R.plankLift;
 }
 
+function endShape(plan, end) {
+  const floor = plan.ends && plan.ends[end];
+  if (!floor) return { land: R.land, back: R.postBack, post: true, rail: R.railHeight };
+  return { land: -R.plankWidth / 2, back: R.tieBack, post: false, rail: floor.rail };
+}
+
 export function buildRopeBridge(plan, seed) {
   const rng = createRng(seed);
   const alongX = plan.axis === 'x';
@@ -58,8 +67,9 @@ export function buildRopeBridge(plan, seed) {
   const tinted = (tint, shade) => (x, y, z, up) => tint.map((value) => value * shade * (up < -0.5 ? 0.65 : 1));
   const ropePaint = (x, y, z, up) => R.ropeTint.map((value) => value * (0.85 + 0.15 * up));
 
-  const from = plan.u0 - R.land;
-  const to = plan.u1 + R.land;
+  const ends = [endShape(plan, 0), endShape(plan, 1)];
+  const from = plan.u0 - ends[0].land;
+  const to = plan.u1 + ends[1].land;
   const count = Math.max(2, Math.round((to - from) / R.plankStep));
   let skipped = false;
   for (let i = 0; i <= count; i += 1) {
@@ -95,10 +105,11 @@ export function buildRopeBridge(plan, seed) {
     }, tinted(R.woodTint, 1 + (rng() - 0.5) * R.shadeSpread), R.plankTile);
   }
 
-  const postU = [plan.u0 - R.postBack, plan.u1 + R.postBack];
-  const postTop = [plan.hA + R.railHeight, plan.hB + R.railHeight];
+  const postU = [plan.u0 - ends[0].back, plan.u1 + ends[1].back];
+  const postTop = [plan.hA + ends[0].rail, plan.hB + ends[1].rail];
   const sides = [-1, 1];
   for (let end = 0; end < 2; end += 1) {
+    if (!ends[end].post) continue;
     const bank = end === 0 ? plan.hA : plan.hB;
     for (const side of sides) {
       const v = plan.vc + side * R.railSide;

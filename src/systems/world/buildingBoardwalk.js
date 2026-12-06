@@ -1,8 +1,16 @@
 // Část staveb: dřevěné lávky a molo na kůlech — plošiny z prken v pevné výšce, schody mezi nimi a na zem,
 // uvazovací kůly. Kde je pod okrajem hloubka, stojí zábradlí (dotažené až k místu, kde lávka dosedne na zem)
-// a pod okrajem neviditelná zarážka, aby se pod lávku nedalo vlézt. Patří k BuildingSystem (sdílí jeho this).
+// a pod okrajem neviditelná zarážka, aby se pod lávku nedalo vlézt. Lanový most (`ropes`) vypadá jako lanový most
+// v terénu a visí mezi plošinou a podlahou, na kterou navazuje (i jiné stavby: lávky se staví až po ostatních stavbách);
+// zábradlí plošiny v šířce mostu končí a lana mostu se uvážou na jeho krajní sloupky.
+// Patří k BuildingSystem (sdílí jeho this).
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { placeAlongX, placeAlongZ } from '../../utils/buildingGeometry.js';
 import { smoothstep } from '../../utils/noise.js';
+import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
+import { plankMaterial } from '../../utils/plankFactory.js';
+import { seedFor } from '../../utils/rng.js';
+import { ROPE_TEXTURE } from '../../data/catalogs/assetPaths.js';
 
 const EDGE_STEP = 0.25;
 const EDGE_PROBE = 0.2;
@@ -11,13 +19,19 @@ const SKIRT_DROP = 0.75;
 const SKIRT_DEPTH = 2.2;
 const SKIRT_GAP = 0.1;
 const MIN_RUN = 0.4;
+const ROPE_END_PROBE = 0.3;
+const ROPE_WALK_STEP = 0.25;
+const ROPE_BLOCK_BELOW = 0.1;
+const RAIL_POST_INSET = 0.05;
 
 export default {
   buildBoardwalk(plan, walk) {
     const floor = walk.floor;
+    plan.openings = [];
     const decks = walk.decks.map((deck) => ({ x0: deck.area[0], z0: deck.area[1], x1: deck.area[2], z1: deck.area[3], y: deck.y, rails: deck.rails !== false }));
     for (const deck of decks) this.boardwalkDeck(plan, floor, deck);
     for (const flight of walk.stairs || []) this.boardwalkStairs(plan, walk, flight);
+    (walk.ropes || []).forEach((rope, index) => this.boardwalkRope(plan, walk, rope, index));
     for (const deck of decks) this.boardwalkEdges(plan, walk, deck);
     for (const [x, z] of walk.bollards || []) this.boardwalkBollard(plan, walk.bollard, x, z);
   },
@@ -99,13 +113,72 @@ export default {
         else runs.push({ kind: sample.kind, from: sample.a - EDGE_STEP / 2, to: sample.a + EDGE_STEP / 2 });
       }
       const place = edge.alongX ? placeAlongX(edge.at) : placeAlongZ(edge.at);
-      for (const run of runs) {
+      for (const run of this.openedRuns(plan, edge, runs)) {
         if (!run.kind || run.to - run.from < MIN_RUN) continue;
         this.addBlock(plan, place, run.from, run.to, deck.y - SKIRT_DEPTH, deck.y - SKIRT_GAP, 0.05);
         if (run.kind !== 'rail') continue;
         const inset = edge.out * -0.06;
-        this.railedEdge(plan, walk.rail, { alongX: edge.alongX, at: edge.at + inset, from: run.from + 0.05, to: run.to - 0.05 }, deck.y);
+        this.railedEdge(plan, walk.rail, { alongX: edge.alongX, at: edge.at + inset, from: run.from + RAIL_POST_INSET, to: run.to - RAIL_POST_INSET }, deck.y);
       }
+    }
+  },
+
+  openedRuns(plan, edge, runs) {
+    const gaps = plan.openings.filter((gap) => gap.alongX === edge.alongX && Math.abs(gap.at - edge.at) < 0.05);
+    let pieces = runs;
+    for (const gap of gaps) {
+      pieces = pieces.flatMap((run) => {
+        if (!run.kind || gap.to <= run.from || gap.from >= run.to) return [run];
+        return [{ ...run, to: gap.from }, { ...run, from: gap.to }].filter((piece) => piece.to - piece.from > 0);
+      });
+    }
+    return pieces;
+  },
+
+  floorAt(plan, x, z) {
+    const own = plan.walk.reduce((best, rect) => (x >= rect.x0 && x <= rect.x1 && z >= rect.z0 && z <= rect.z1 ? Math.max(best, rect.y) : best), -Infinity);
+    if (Number.isFinite(own)) return { y: own, floor: true };
+    const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), plan.world);
+    const other = this.walkHeightAt(point.x, point.z);
+    return other === null ? { y: plan.groundAt(x, z), floor: false } : { y: other, floor: true };
+  },
+
+  boardwalkRope(plan, walk, rope, index) {
+    const R = ROPE_BRIDGE;
+    const u0 = Math.min(rope.from, rope.to);
+    const u1 = Math.max(rope.from, rope.to);
+    const spot = (u, v) => (rope.alongX ? [u, v] : [v, u]);
+    const ends = [this.floorAt(plan, ...spot(u0 - ROPE_END_PROBE, rope.at)), this.floorAt(plan, ...spot(u1 + ROPE_END_PROBE, rope.at))];
+    const bridge = {
+      axis: rope.alongX ? 'x' : 'z',
+      u0,
+      u1,
+      vc: rope.at,
+      hA: ends[0].y,
+      hB: ends[1].y,
+      ends: ends.map((end) => (end.floor ? { rail: walk.rail.height } : null)),
+      groundAt: plan.groundAt,
+    };
+    for (const u of [u0, u1]) plan.openings.push({ alongX: !rope.alongX, at: u, from: rope.at - R.railSide + RAIL_POST_INSET, to: rope.at + R.railSide - RAIL_POST_INSET });
+    bridge.sag = ropeSag(bridge);
+    const built = buildRopeBridge(bridge, seedFor(0, plan.key, index, 0));
+    plan.sheets.push(
+      { suffix: `ropeBridgeWood${index}`, buffer: built.wood, material: plankMaterial(this.s) },
+      { suffix: `ropeBridgeRope${index}`, buffer: built.rope, material: this.texturedMaterial('buildingRopeBridgeMat', ROPE_TEXTURE, null) },
+    );
+    const steps = Math.max(1, Math.ceil((u1 - u0) / ROPE_WALK_STEP));
+    for (let k = 0; k < steps; k += 1) {
+      const a = u0 + ((u1 - u0) * k) / steps;
+      const b = u0 + ((u1 - u0) * (k + 1)) / steps;
+      const y = ropeDeckAt(bridge, (a + b) / 2);
+      const [v0, v1] = [rope.at - R.walkHalf, rope.at + R.walkHalf];
+      plan.walk.push(rope.alongX ? { x0: a, x1: b, z0: v0, z1: v1, y } : { x0: v0, x1: v1, z0: a, z1: b, y });
+    }
+    const bottom = Math.min(bridge.hA, bridge.hB) - bridge.sag - ROPE_BLOCK_BELOW;
+    const top = Math.max(bridge.hA, bridge.hB) + R.railHeight;
+    for (const side of [-1, 1]) {
+      const v = rope.at + side * R.railSide;
+      this.addBlock(plan, rope.alongX ? placeAlongX(v) : placeAlongZ(v), u0, u1, bottom, top, 0.05);
     }
   },
 

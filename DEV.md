@@ -80,6 +80,8 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
 - Editor ukládá stav otevřené stránky. Když se mapa změní mimo hru, obnovit stránku (F5),
   jinak ji uložení vrátí (tak jednou zmizel vchod). Dev server stránku obnoví sám, jen když
   se soubor mapy liší od toho, co naposledy zapsal editor (`hotUpdate` ve `vite.mapSaver.js`).
+  Windows hlásí změnu i uprostřed zápisu (mapa má ~1,7 MB), takže napůl zapsaný soubor, který je
+  začátkem uloženého textu, se bere jako vlastní zápis; jinak uložení občas vyhodilo do menu.
 
 ## Kde co je
 
@@ -239,6 +241,9 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   neklesne pod moře ani pod vodu, do které ústí. `ground` je výška země před korytem, aby šlo
   koryto zasypat. Buňky řek jsou pro jezero zeď; změní-li se pak hladina jezera, vznikne schod.
 - Kde voda je, určuje maska v mapě hloubky; mimo své buňky smí voda nejvýš 0,75 m (`SHORE_SPILL`).
+  Okraj kolem řeky bere proud jen z buněk ve své výšce a nevzniká na buňkách o útes níž:
+  když konec řeky pod vodopádem spadne do moře, vypadne z řeky a okraj by jinak visel
+  ve výšce hrany nad mořem jako plachta vody.
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
 - **Ryby** a **krabi** jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
@@ -458,7 +463,18 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   výška `y` je absolutní (kořen stavby leží v nule a neotáčí se). Zábradlí jen nad hloubkou `railDrop` a dotažené
   k místu dosednutí, pod okraj neviditelná zarážka. Spoj bez zábradlí je jen mezi plošinami **téže** stavby: lávka
   nakreslená jinde založí novou stavbu `boardwalk`, a když se pak dotkne jiné, na styku zůstane zábradlí.
+  Lanový most (`ropes` v mapě, jen v souboru mapy, štětec ho nezná) bere tvar z `ropeBridgeShape.js` jako most v terénu;
+  výšky konců zjistí z podlahy za koncem, i z jiné stavby (lávky se proto staví až po ostatních). Chodí se po řadě úzkých
+  obdélníků podle průvěsu; zarážky jsou na lanech zábradlí, spodkem nad hlavou postavy na lávce pod mostem. Konec na
+  podlaze nemá kůl ani prkna přes podlahu: zábradlí plošiny má v šířce mostu mezeru (`openings`) a lana se uvážou na
+  její krajní sloupky. Prkna přístavu jsou světlejší než u srubu, kulatiny stejné.
   Obsazené buňky (`buildingCells`) jsou jen buňky pod plošinami, jinak by stavba vypnula skalní obklad útesů.
+- **Střecha bez patra:** stavba bez `upper` dostane střechu nad přízemím (`wallRoom` z obrysu stěn). Model střechy
+  ze srubu se natahuje na místnost i s přesahem `over`; `slope` mění sklon (výška modelu se dopočítá), srub vychází 1 : 1.
+  Přístav má střechy z prken (`roof.planks`, `plankRoof`) místo modelu.
+- **Mezipatro** (`loft`, `buildingLoft.js`, sklad): je ve vrstvě patra a nastaví `upperTop`, takže zmizí, když je postava
+  dole, a věci na něm mají `deck: 'upper'`. Nahoře se skrývají horní půlky stěn přízemí (`deck.loft` v `partsToHide`),
+  jinak by vysoké stěny zakryly pohled. Žebřík jsou strmé schody z úzkých obdélníků, leze se po nich chůzí.
 - Zbývá (v TODO): stavění po dílech v editoru, nábytek ze srubu převést na dekorace,
   stěny vrhající stín a blokující dohled.
 

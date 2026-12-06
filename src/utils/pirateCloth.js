@@ -1,5 +1,5 @@
 // Kreslené obrázky pirátských věcí na stavbách: vybledlá roztrhaná vlajka s lebkou a zkříženými
-// hnáty, stará rybářská síť s plováky, cárovitá lodní plachta, mapa pokladu s ostrovem a křížkem a popsaná stránka deníku. Kreslí se jednou v kódu, s průhlednými dírami.
+// hnáty, stará rybářská síť s plováky, cárovitá lodní plachta, mapa pokladu s ostrovem a křížkem a popsaná stránka deníku, vývěsní cedule hospody s kotvou a nápisem. Kreslí se jednou v kódu, s průhlednými dírami.
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { createRng } from './rng.js';
 
@@ -321,6 +321,81 @@ export function logPageTexture(scene, name, colors) {
   ctx.bezierCurveTo(width - 44, height - 34, width - 36, height - 12, width - 28, height - 24);
   ctx.bezierCurveTo(width - 24, height - 30, width - 20, height - 18, width - 14, height - 22);
   ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  texture.hasAlpha = true;
+  texture.update();
+  return texture;
+}
+
+function anchorGlyph(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = size * 0.11;
+  ctx.beginPath();
+  ctx.arc(0, -size * 0.42, size * 0.1, 0, Math.PI * 2);
+  ctx.moveTo(0, -size * 0.32);
+  ctx.lineTo(0, size * 0.42);
+  ctx.moveTo(-size * 0.24, -size * 0.18);
+  ctx.lineTo(size * 0.24, -size * 0.18);
+  ctx.moveTo(-size * 0.36, size * 0.12);
+  ctx.quadraticCurveTo(-size * 0.3, size * 0.46, 0, size * 0.44);
+  ctx.quadraticCurveTo(size * 0.3, size * 0.46, size * 0.36, size * 0.12);
+  ctx.stroke();
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * size * 0.36, size * 0.02);
+    ctx.lineTo(side * size * 0.44, size * 0.18);
+    ctx.lineTo(side * size * 0.27, size * 0.16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function tavernSignTexture(scene, name, sign) {
+  const width = 512;
+  const height = Math.round((width * sign.size[1]) / sign.size[0]);
+  const texture = new DynamicTexture(name, { width, height }, scene, true);
+  const ctx = texture.getContext();
+  const rng = createRng(2917);
+  const { colors, text } = sign;
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = colors.paint;
+  ctx.fillStyle = colors.paint;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, width - 24, height - 24);
+  anchorGlyph(ctx, height * 0.52, height * 0.5, height * 0.72);
+  const left = height * 0.98;
+  const room = width - left - 24;
+  const line = (height - 40) / text.length;
+  text.forEach((words, index) => {
+    const y = 20 + line * (index + 0.5);
+    let size = line * 0.78;
+    ctx.font = `bold ${size}px Georgia, serif`;
+    while (ctx.measureText(words).width > room && size > 10) {
+      size -= 2;
+      ctx.font = `bold ${size}px Georgia, serif`;
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = colors.shade;
+    ctx.fillText(words, left + room / 2 + 3, y + 3);
+    ctx.fillStyle = colors.paint;
+    ctx.fillText(words, left + room / 2, y);
+  });
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 220; i++) {
+    ctx.globalAlpha = 0.4 + rng() * 0.6;
+    ctx.lineWidth = 1 + rng() * 3;
+    const x = rng() * width;
+    const y = rng() * height;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 6 + rng() * 30, y + (rng() - 0.5) * 3);
+    ctx.stroke();
+  }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   texture.hasAlpha = true;

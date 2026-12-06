@@ -10,6 +10,7 @@ import { CELL_SIZE, cellKey } from '../../utils/gridMath.js';
 import { createWaterMaterial } from './waterShader.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, CLIFF_DEPTH_JUMP, LAKE_OPEN_DIST, LAKE_FOAM_DIR } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
+import { AUTO_CLIFF_STEP } from '../../utils/terrainField.js';
 
 const HALF = CELL_SIZE / 2;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -54,7 +55,7 @@ function levelAcrossStep(all, x, z, fallback) {
   return Number.isFinite(best) ? best : fallback;
 }
 
-function cellValues(cells) {
+function cellValues(cells, heightAt) {
   const own = new Map();
   for (const cell of cells) own.set(cellKey(cell.cx, cell.cz), [cell.level, cell.flowX || 0, cell.flowZ || 0, cell.rapids || 0]);
   const ring = new Map();
@@ -62,19 +63,23 @@ function cellValues(cells) {
     for (const [dx, dz] of AROUND) {
       const key = cellKey(cell.cx + dx, cell.cz + dz);
       if (own.has(key)) continue;
-      const sum = ring.get(key) || [Infinity, 0, 0, 0, 0, Infinity];
+      const entry = ring.get(key) || { low: Infinity, side: Infinity, from: [] };
       const values = own.get(cellKey(cell.cx, cell.cz));
-      sum[0] = Math.min(sum[0], values[0]);
-      if (dx === 0 || dz === 0) sum[VALUES + 1] = Math.min(sum[VALUES + 1], values[0]);
-      for (let k = 1; k < VALUES; k += 1) sum[k] += values[k];
-      sum[VALUES] += 1;
-      ring.set(key, sum);
+      entry.low = Math.min(entry.low, values[0]);
+      if (dx === 0 || dz === 0) entry.side = Math.min(entry.side, values[0]);
+      entry.from.push(values);
+      ring.set(key, entry);
     }
   }
   const all = new Map(own);
-  for (const [key, sum] of ring) {
-    const level = Number.isFinite(sum[VALUES + 1]) ? sum[VALUES + 1] : sum[0];
-    all.set(key, [level, ...sum.slice(1, VALUES).map((value) => value / sum[VALUES])]);
+  for (const [key, entry] of ring) {
+    const level = Number.isFinite(entry.side) ? entry.side : entry.low;
+    const [cx, cz] = key.split(',').map(Number);
+    if (heightAt(cx * CELL_SIZE, cz * CELL_SIZE) <= level - AUTO_CLIFF_STEP) continue;
+    const near = entry.from.filter((values) => Math.abs(values[0] - level) < FALL_BLEND_LIMIT);
+    const mean = [];
+    for (let k = 1; k < VALUES; k += 1) mean.push(near.reduce((total, values) => total + values[k], 0) / near.length);
+    all.set(key, [level, ...mean]);
   }
   return { own, all };
 }
@@ -155,7 +160,7 @@ export default {
   buildBody(body, heightAt, step, index) {
     const cells = body && Array.isArray(body.cells) ? body.cells.filter((cell) => Number.isFinite(cell.level)) : [];
     if (!cells.length) return null;
-    const { own, all } = cellValues(cells);
+    const { own, all } = cellValues(cells, heightAt);
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
