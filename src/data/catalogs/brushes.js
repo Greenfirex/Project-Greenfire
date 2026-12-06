@@ -379,6 +379,16 @@ export const BRUSHES = {
     cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.75, scaleMax: 1.3 },
     deco: true,
   },
+  elephantEars: {
+    label: 'Sloní ucho',
+    note: 'Rozhází sloní uši po ploše: zhruba na polovinu buněk, na buňku jedno nebo dvě, každé jinak natočené a jinak velké. Náhoda střídá dva tvary listů.',
+    shape: 'blob',
+    pool: ['elephant_ear_a', 'elephant_ear_b'],
+    options: [RANDOM_OPTION],
+    fill: 0.5,
+    cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.75, scaleMax: 1.3 },
+    deco: true,
+  },
   grass: {
     label: 'Tráva',
     note: 'Zaseje porost; Směs určí, co na ploše vyroste, a Automaticky se řídí půdou (louka, džungle) a polohou (písek, stromy, skvrny); na louce občas vyroste trs kopretin, v džungli bromélie nebo heliconia.',

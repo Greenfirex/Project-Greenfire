@@ -95,6 +95,7 @@ export default {
       })
       : filled;
     let changed = 0;
+    const palms = [];
     for (const cell of targets) {
       const { cx, cz } = cell;
       if (mode === 'remove') {
@@ -156,8 +157,7 @@ export default {
         if (lift) entry.liftY = lift;
         this.layout.decorations.push(entry);
         changed += 1;
-        if (painted.tree && this.brushOptionValue(brushKey, 'coconuts')) this.dropCoconuts(entry, painted, level);
-        if (painted.tree && this.brushOptionValue(brushKey, 'leaves')) this.dropPalmLeaves(entry, painted, level);
+        if (painted.tree) palms.push({ entry, painted });
         if (painted.nest) this.dropNestEggs(entry, painted.nest, level);
         continue;
       }
@@ -168,6 +168,12 @@ export default {
       if (shape === 'line') this.placePath(cx, cz);
       else this.placeEntry(key, cx, cz, 0, cell.liftY || 0, 'floor');
       changed += 1;
+    }
+    const coconuts = this.brushOptionValue(brushKey, 'coconuts');
+    const leaves = this.brushOptionValue(brushKey, 'leaves');
+    for (const { entry, painted } of palms) {
+      if (coconuts) this.dropCoconuts(entry, painted, level);
+      if (leaves) this.dropPalmLeaves(entry, painted, level);
     }
     this.draft.cells.clear();
     if (this.onDraftChange) this.onDraftChange(this.draft);
