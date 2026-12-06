@@ -62,12 +62,19 @@ export default {
     this.floatingNumbers.clear();
     this.bodyCache = null;
     this.terrainSystem.clear();
-    this.terrainSystem.create(this.mapKey, this.mapFile);
+    for (const step of this.terrainSystem.createSteps(this.mapKey, this.mapFile) || []) this.timed(step.kind, () => step.run());
     this.editor.mode.assignRealCells(this.terrainSystem.realCells);
     this.navigation.resetArea();
     this.creatureSystem.clearPathCache();
-    this.refreshShadowCasters();
-    this.renderWater();
+    this.timed('shadows', () => this.refreshShadowCasters());
+    this.timed('water', () => this.renderWater());
+  },
+
+  timed(label, run) {
+    const start = performance.now();
+    const result = run();
+    console.info(`[terén] ${label}: ${((performance.now() - start) / 1000).toFixed(2)} s`);
+    return result;
   },
 
   async setupTerrain() {
@@ -88,9 +95,7 @@ export default {
   async terrainStep(kind, run) {
     this.loader.terrainLabel(TERRAIN_STEP_LABELS[kind] || 'Chystám ostrov');
     await this.announceStage();
-    const start = performance.now();
-    run();
-    console.info(`[terén] ${kind}: ${((performance.now() - start) / 1000).toFixed(2)} s`);
+    this.timed(kind, run);
     this.loader.terrainProgress();
   },
 
@@ -348,6 +353,12 @@ export default {
   },
 
   async rebuildWorld(parts) {
+    const start = performance.now();
+    await this.rebuildWorldParts(parts);
+    console.info(`[terén] Aplikovat celkem: ${((performance.now() - start) / 1000).toFixed(2)} s`);
+  },
+
+  async rebuildWorldParts(parts) {
     this.adoptEditorMap();
     this.markMapDirty();
     const terrain = parts.has(PAINT_TERRAIN);
@@ -366,7 +377,7 @@ export default {
     if (this.decorShaping && (decorations || reseat)) {
       this.decorStale = decorations || this.decorStale === 'full' ? 'full' : 'reseat';
     } else if (decorations) await this.rebuildDecorations();
-    else if (reseat) this.reseatDecorations();
+    else if (reseat) this.timed('reseat', () => this.reseatDecorations());
     if (parts.has(PAINT_CREATURES)) {
       await this.refreshCreatures();
       this.handleHover(this.hoverCell);

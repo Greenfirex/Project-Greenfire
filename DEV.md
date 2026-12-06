@@ -106,7 +106,10 @@ Terén má **skutečnou hmotu**: buňka drží plné pruhy skály po 0,25 m, mez
 (`utils/terrainRuns.js`). Viditelný vršek je hladká plocha, hmota k ní dodá boky, stěny
 jeskyní a stropy (`terrainMass.js`, `runVolume.js`). Stavba je rozdělená na kroky
 (`createSteps`: pole, povrch každého patra, hmota, mřížka a výběr myší); povrch je rozdělený
-na čtverce (`SURFACE_CHUNK`).
+na čtverce (`SURFACE_CHUNK`). Při přestavbě si sítě hmoty (`volumePool`), kameny na útesech
+a tráva nechají čtverec, který vyšel stejně (`sameValues`). **Past:** `clear()` a `resetSurfaces()`
+sítě z `volumePool` nezahazují, zahodí je až `createVolumeMass`; nová cesta stavby bez hmoty je musí
+pustit sama (`dropVolumePool`). Čáry mřížky (G) se stavějí jen zapnuté.
 
 - **Přechody povrchů** (`weightsFor` v `createSurface`): váhy až tří sousedů v jednom obrázku
   (`packWeights`, R/G/B), přes práh vchodu se míchá i s podlahou v jiném patře (`thresholdKeys`).

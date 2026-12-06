@@ -100,6 +100,7 @@ export default class TerrainSystem {
     this.cliffBlendTextures = [];
     this.gridLines = null;
     this.gridVisible = false;
+    this.volumePool = new Map();
 
     this.field = null;
     this.floorKeys = new Map();
@@ -163,8 +164,9 @@ export default class TerrainSystem {
   }
 
   clear() {
+    const kept = this.volumeMeshes();
     for (const mesh of [this.ground, this.gridLines, ...this.surfaces]) {
-      if (mesh && !mesh.isDisposed()) mesh.dispose(false, false);
+      if (mesh && !mesh.isDisposed() && !kept.has(mesh)) mesh.dispose(false, false);
     }
     this.ground = null;
     this.surfaces = [];
@@ -177,8 +179,9 @@ export default class TerrainSystem {
   }
 
   resetSurfaces() {
+    const kept = this.volumeMeshes();
     for (const mesh of this.surfaces) {
-      if (mesh && !mesh.isDisposed()) mesh.dispose(false, false);
+      if (mesh && !mesh.isDisposed() && !kept.has(mesh)) mesh.dispose(false, false);
     }
     this.surfaces = [];
     this.surfaceChunks = [];
@@ -188,13 +191,6 @@ export default class TerrainSystem {
     this.shelfAnchors = [];
     this.bridges = [];
     this.surfaceEdge.clear();
-  }
-
-  create(mapKey, world = null) {
-    const steps = this.createSteps(mapKey, world);
-    if (!steps) return null;
-    for (const step of steps) step.run();
-    return this.surfaces;
   }
 
   createSteps(mapKey, world = null) {
@@ -222,6 +218,7 @@ export default class TerrainSystem {
         kind: 'field',
         run: () => {
           prepare();
+          this.dropVolumePool();
           const blocks = buildSolidBlockMesh(this, world, WALL_TILE);
           if (blocks) this.surfaces.push(blocks);
           this.createPicker(this.pickCells());
@@ -240,7 +237,7 @@ export default class TerrainSystem {
         this.createEdgeAnchors();
         if (this.urlFlag('corners')) this.surfaces.push(...buildCornerDebugMeshes(this));
         this.createPicker(this.pickCells());
-        this.gridLines = this.createGridLines(map, this.realCells);
+        this.refreshGridLines();
         finish();
       },
     });
@@ -534,14 +531,10 @@ export default class TerrainSystem {
       }
       return group;
     };
-    const slot = (group, x, z, px = x, pz = z, py = null, owner = null) => {
-      const id = owner ? `${x},${z}|${owner}` : `${x},${z}`;
-      const found = group.vertices.get(id);
-      if (found !== undefined) return found;
+    const addVertex = (group, vertexId, px, pz, py) => {
       const index = group.positions.length / 3;
-      group.vertices.set(id, index);
-      const y = py === null ? field.heightAt(px, pz) : py;
-      group.positions.push(px, y, pz);
+      group.vertices.set(vertexId, index);
+      group.positions.push(px, py, pz);
       group.uvs.push(px / group.tile, pz / group.tile);
       group.colors.push(tint.r, tint.g, tint.b, 1);
       return index;
@@ -679,11 +672,17 @@ export default class TerrainSystem {
         for (let j = 0; j <= SURFACE_SUB; j += 1) {
           const gx = x0 + i * step;
           const gz = z0 + j * step;
-          const point = { gx, gz };
-          const pos = positionOf(point);
           const id = pointId(gx, gz);
           const split = cliffPoints.has(id);
-          const weldedValue = weldedAt(id, cx, cz);
+          const vertexId = split ? `${gx},${gz}|${cx},${cz}` : `${gx},${gz}`;
+          const known = group.vertices.get(vertexId);
+          if (known !== undefined) {
+            row.push(known);
+            continue;
+          }
+          const point = { gx, gz };
+          const pos = split ? positionOf(point) : { px: gx, pz: gz };
+          const weldedValue = split ? weldedAt(id, cx, cz) : null;
           const edge = i === 0 || i === SURFACE_SUB || j === 0 || j === SURFACE_SUB;
           let py = weldedValue !== null
             ? weldedValue
@@ -706,7 +705,7 @@ export default class TerrainSystem {
             px = gx;
             pz = gz;
           }
-          row.push(slot(group, gx, gz, px, pz, py, split ? `${cx},${cz}` : null));
+          row.push(addVertex(group, vertexId, px, pz, py));
         }
         grid.push(row);
       }

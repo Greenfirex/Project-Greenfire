@@ -8,6 +8,7 @@ import { rockRoot } from '../../utils/rockFactory.js';
 import { rockModelUrl } from '../../data/catalogs/rocks.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
+import { sameValues } from '../../utils/sameValues.js';
 
 const PIECES = {
   stone: {
@@ -89,7 +90,6 @@ export default class CliffDressSystem {
   }
 
   create(faces, materialFor) {
-    this.disposeChunks();
     this.pieces = [];
     this.terraceAnchors = [];
     const placed = (faces || []).filter((face) => PIECES[face.style] && (face.lintel ? face.top > face.foot : face.top - face.foot >= MIN_WALL));
@@ -287,8 +287,23 @@ export default class CliffDressSystem {
         new Vector3(piece.x, piece.y, piece.z),
       ));
     }
-    for (const area of byArea.values()) {
+    const old = new Map(this.chunks.map((chunk) => [chunk.id, chunk]));
+    this.chunks = [];
+    for (const [id, area] of byArea) {
       const shape = this.shapeFor(area.key);
+      const buffer = new Float32Array(area.matrices.length * 16);
+      area.matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
+      const kept = old.get(id);
+      if (kept) {
+        old.delete(id);
+        if (!sameValues(buffer, kept.buffer)) {
+          kept.mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
+          kept.buffer = buffer;
+        }
+        kept.mesh.material = materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
+        this.chunks.push(kept);
+        continue;
+      }
       const mesh = shape.source.clone(`cliffDress_${area.key}_${area.mossy ? 'moss_' : ''}${area.wet ? 'wet_' : ''}${area.areaX}_${area.areaZ}`, null, false);
       mesh.makeGeometryUnique();
       mesh.parent = null;
@@ -296,12 +311,11 @@ export default class CliffDressSystem {
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.alwaysSelectAsActiveMesh = true;
-      const buffer = new Float32Array(area.matrices.length * 16);
-      area.matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
       mesh.setEnabled(true);
-      this.chunks.push({ mesh, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
+      this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
     }
+    for (const chunk of old.values()) chunk.mesh.dispose(false, false);
   }
 
   updateView(view) {
@@ -317,10 +331,5 @@ export default class CliffDressSystem {
       chunk.enabled = enabled;
       chunk.mesh.setEnabled(enabled);
     }
-  }
-
-  disposeChunks() {
-    for (const chunk of this.chunks) chunk.mesh.dispose(false, false);
-    this.chunks = [];
   }
 }

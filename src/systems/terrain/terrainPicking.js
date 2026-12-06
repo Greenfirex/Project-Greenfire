@@ -1,9 +1,10 @@
-// Část terénu: neviditelná vrstva pro klikání a čáry mřížky (klávesa G).
+// Část terénu: neviditelná vrstva pro klikání a čáry mřížky (klávesa G, stavějí se jen zapnuté).
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { getMap } from '../../data/catalogs/maps.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { color3 } from './terrainSettings.js';
 
@@ -57,6 +58,13 @@ export default {
     this.ground = ground;
   },
 
+  refreshGridLines() {
+    if (this.gridLines && !this.gridLines.isDisposed()) this.gridLines.dispose(false, false);
+    this.gridLines = null;
+    const map = getMap(this.mapKey);
+    if (this.gridVisible && map) this.gridLines = this.createGridLines(map, this.realCells);
+  },
+
   createGridLines(map, cells) {
     const edges = new Map();
     const add = (x1, z1, x2, z2) => {
@@ -85,18 +93,16 @@ export default {
       }
     }
 
-    if (this.gridLines && !this.gridLines.isDisposed()) this.gridLines.dispose(false, false);
     const lines = MeshBuilder.CreateLineSystem('terrainGridLines', { lines: [...edges.values()] }, this.s);
     lines.color = color3(map.colors.gridLine);
     lines.alpha = 0.22;
     lines.isPickable = false;
-    lines.setEnabled(this.gridVisible);
     return lines;
   },
 
   toggleGrid() {
     this.gridVisible = !this.gridVisible;
-    if (this.gridLines && !this.gridLines.isDisposed()) this.gridLines.setEnabled(this.gridVisible);
+    this.refreshGridLines();
     return this.gridVisible;
   },
 };

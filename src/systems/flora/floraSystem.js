@@ -10,6 +10,7 @@ import { CELL_SIZE, worldToCell } from '../../utils/gridMath.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { cellNoise, patchValue } from '../../utils/decoPlacement.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
+import { sameValues } from '../../utils/sameValues.js';
 import { createGrassMaterial, tickGrass } from './grassShader.js';
 import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
@@ -50,14 +51,6 @@ function neighbourCover(deco, cx, cz) {
     }
   }
   return false;
-}
-
-function sameValues(a, b) {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
 }
 
 function coverShape(height) {

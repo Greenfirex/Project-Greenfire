@@ -7,12 +7,17 @@ import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId } from './terrainSettings.js';
 import { REVEAL_CUT_ABOVE_FLOOR } from '../../utils/revealGlsl.js';
+import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
 const SURFACE_DEPTH = 1;
 const RING_KINDS = ['ringWall', 'ringCap'];
 const CAVE_ROCK_KINDS = ['cave', 'ceiling', 'ceilingStep', ...RING_KINDS];
 const SHADOW_ONLY_KINDS = ['ceilingStep'];
+
+function sameList(a, b) {
+  return (!a && !b) || sameValues(a, b);
+}
 
 function wallTint(x, y, z, t) {
   const grain = valueNoise(x * 0.37 + 4.1, z * 0.37 - 2.3);
@@ -50,46 +55,24 @@ export default {
       ringHeight: REVEAL_CUT_ABOVE_FLOOR,
       groundAt: (gx, gz) => this.heightAt(gx, gz, 0),
     });
+    const old = this.volumePool;
+    const next = new Map();
     for (const group of buckets) {
       if (!group.positions.length) continue;
-      const total = group.positions.length / 3;
-      const factor = Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1;
-      const colors = new Array(total * 4);
-      const mosses = group.kind === 'cliff' ? new Array(total) : null;
-      for (let i = 0; i < total; i += 1) {
-        const px = group.positions[i * 3];
-        const pz = group.positions[i * 3 + 2];
-        const grain = 0.94 + 0.12 * valueNoise(px * 0.55 + 7.3, pz * 0.55 - 3.9);
-        if (mosses) {
-          const tint = wallTint(px, group.positions[i * 3 + 1], pz, group.shades[i] || 0);
-          colors[i * 4] = tint.r * grain;
-          colors[i * 4 + 1] = tint.g * grain;
-          colors[i * 4 + 2] = tint.b * grain;
-          colors[i * 4 + 3] = 1;
-          mosses[i] = tint.moss;
-        } else {
-          colors[i * 4] = SURFACE_VERTEX_TINT[0] * factor * grain;
-          colors[i * 4 + 1] = SURFACE_VERTEX_TINT[1] * factor * grain;
-          colors[i * 4 + 2] = SURFACE_VERTEX_TINT[2] * factor * grain;
-          colors[i * 4 + 3] = 1;
-        }
+      const id = this.volumeMeshName(group);
+      const kept = old.get(id);
+      let mesh;
+      if (kept && sameList(kept.positions, group.positions) && sameList(kept.indices, group.indices)
+        && sameList(kept.uvs, group.uvs) && sameList(kept.shades, group.shades)) {
+        old.delete(id);
+        mesh = kept.mesh;
+      } else {
+        mesh = this.buildVolumeMesh(group, id, Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1);
       }
-      const mesh = new Mesh(this.volumeMeshName(group), this.s);
-      const data = new VertexData();
-      data.positions = group.positions;
-      data.indices = group.indices;
-      data.uvs = group.uvs;
-      data.colors = colors;
-      data.normals = [];
-      VertexData.ComputeNormals(group.positions, group.indices, data.normals);
-      if (group.kind === 'cave') for (let i = 0; i < data.normals.length; i += 1) data.normals[i] = -data.normals[i];
-      data.applyToMesh(mesh);
+      if (!next.has(id)) next.set(id, { mesh, positions: group.positions, indices: group.indices, uvs: group.uvs, shades: group.shades });
       if (group.kind === 'cliff') {
-        const style = group.name === 'dirt' ? 'dirt' : 'stone';
-        if (style === 'stone') mesh.setVerticesData('mossMask', new Float32Array(mosses), false, 1);
-        mesh.material = this.cliffMaterialFor(style);
+        mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
       } else if (CAVE_ROCK_KINDS.includes(group.kind)) {
-        mesh.setVerticesData('mossMask', new Float32Array(total), false, 1);
         mesh.material = RING_KINDS.includes(group.kind) ? this.caveRingMaterial() : this.caveRockMaterial(group.kind === 'ceiling');
       } else if (group.kind === 'soil') {
         mesh.material = this.bandMaterialFor(group.name, map);
@@ -113,6 +96,54 @@ export default {
       }
       this.surfaces.push(mesh);
     }
+    for (const entry of old.values()) entry.mesh.dispose(false, false);
+    this.volumePool = next;
+  },
+
+  buildVolumeMesh(group, name, factor) {
+    const total = group.positions.length / 3;
+    const colors = new Array(total * 4);
+    const mosses = group.kind === 'cliff' ? new Array(total) : null;
+    for (let i = 0; i < total; i += 1) {
+      const px = group.positions[i * 3];
+      const pz = group.positions[i * 3 + 2];
+      const grain = 0.94 + 0.12 * valueNoise(px * 0.55 + 7.3, pz * 0.55 - 3.9);
+      if (mosses) {
+        const tint = wallTint(px, group.positions[i * 3 + 1], pz, group.shades[i] || 0);
+        colors[i * 4] = tint.r * grain;
+        colors[i * 4 + 1] = tint.g * grain;
+        colors[i * 4 + 2] = tint.b * grain;
+        colors[i * 4 + 3] = 1;
+        mosses[i] = tint.moss;
+      } else {
+        colors[i * 4] = SURFACE_VERTEX_TINT[0] * factor * grain;
+        colors[i * 4 + 1] = SURFACE_VERTEX_TINT[1] * factor * grain;
+        colors[i * 4 + 2] = SURFACE_VERTEX_TINT[2] * factor * grain;
+        colors[i * 4 + 3] = 1;
+      }
+    }
+    const mesh = new Mesh(name, this.s);
+    const data = new VertexData();
+    data.positions = group.positions;
+    data.indices = group.indices;
+    data.uvs = group.uvs;
+    data.colors = colors;
+    data.normals = [];
+    VertexData.ComputeNormals(group.positions, group.indices, data.normals);
+    if (group.kind === 'cave') for (let i = 0; i < data.normals.length; i += 1) data.normals[i] = -data.normals[i];
+    data.applyToMesh(mesh);
+    if (mosses && group.name !== 'dirt') mesh.setVerticesData('mossMask', new Float32Array(mosses), false, 1);
+    else if (CAVE_ROCK_KINDS.includes(group.kind)) mesh.setVerticesData('mossMask', new Float32Array(total), false, 1);
+    return mesh;
+  },
+
+  volumeMeshes() {
+    return new Set([...this.volumePool.values()].map((entry) => entry.mesh));
+  },
+
+  dropVolumePool() {
+    for (const entry of this.volumePool.values()) entry.mesh.dispose(false, false);
+    this.volumePool = new Map();
   },
 
   volumeMeshName(group) {

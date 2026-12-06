@@ -838,7 +838,7 @@ export default class WaterSystem {
     }
   }
 
-  limitToOcean(cells, cellSet, { minX, maxX, minZ, maxZ }, level, heightAt, bodies, step) {
+  limitToOcean(cells, { minX, maxX, minZ, maxZ }, level, heightAt, bodies, step) {
     const width = maxX - minX + 1;
     const height = maxZ - minZ + 1;
     const total = width * height;
@@ -970,18 +970,15 @@ export default class WaterSystem {
     let maxX = -Infinity;
     let minZ = Infinity;
     let maxZ = -Infinity;
-    const cellSet = new Set();
     for (const [cx, cz] of cells) {
       minX = Math.min(minX, cx);
       maxX = Math.max(maxX, cx);
       minZ = Math.min(minZ, cz);
       maxZ = Math.max(maxZ, cz);
-      cellSet.add(`${cx},${cz}`);
     }
-    if (!cellSet.size) return null;
     this.buildFalls(falls);
     const seaLevel = Number.isFinite(level) ? level : -Infinity;
-    const seaHeightAt = this.limitToOcean(cells, cellSet, { minX, maxX, minZ, maxZ }, seaLevel, heightAt, bodies || [], step);
+    const seaHeightAt = this.limitToOcean(cells, { minX, maxX, minZ, maxZ }, seaLevel, heightAt, bodies || [], step);
     if (!Number.isFinite(level)) {
       this.applyColors();
       this.update(0);
@@ -1014,19 +1011,24 @@ export default class WaterSystem {
     const rows = Math.max(1, Math.ceil((z1 - z0) / step));
     const dx = (x1 - x0) / cols;
     const dz = (z1 - z0) / rows;
-    const cellAt = (x, z) => `${Math.floor((x + half) / CELL_SIZE)},${Math.floor((z + half) / CELL_SIZE)}`;
+    const cellsWide = maxX - minX + 1;
+    const present = new Uint8Array(cellsWide * (maxZ - minZ + 1));
+    for (const [cx, cz] of cells) present[(cz - minZ) * cellsWide + (cx - minX)] = 1;
     const inside = (i, j) => {
       if (i < 0 || j < 0 || i >= cols || j >= rows) return false;
-      return cellSet.has(cellAt(x0 + (i + 0.5) * dx, z0 + (j + 0.5) * dz));
+      const cx = Math.floor((x0 + (i + 0.5) * dx + half) / CELL_SIZE);
+      const cz = Math.floor((z0 + (j + 0.5) * dz + half) / CELL_SIZE);
+      return cx >= minX && cx <= maxX && cz >= minZ && cz <= maxZ && present[(cz - minZ) * cellsWide + (cx - minX)] === 1;
     };
     const surfaceY = level - WATER_SINK;
     this.surfaceY = surfaceY;
     this.depthMapFor(level, heightAt, x0, x1, z0, z1);
-    const positions = [];
-    const depths = [];
-    const waveDists = [];
-    const waveDirs = [];
-    const waveCliffs = [];
+    const vertexCount = (rows + 1) * (cols + 1);
+    const positions = new Float32Array(vertexCount * 3);
+    const depths = new Float32Array(vertexCount);
+    const waveDists = new Float32Array(vertexCount);
+    const waveDirs = new Float32Array(vertexCount * 2);
+    const waveCliffs = new Float32Array(vertexCount);
     const dir = { x: 0, z: -1 };
     let flowX = 0;
     let flowZ = 0;
@@ -1034,15 +1036,19 @@ export default class WaterSystem {
       const z = z0 + j * dz;
       for (let i = 0; i <= cols; i += 1) {
         const x = x0 + i * dx;
+        const v = j * (cols + 1) + i;
         const drop = level - heightAt(x, z);
         const depth = Math.max(0, drop);
-        positions.push(x, surfaceY, z);
-        depths.push(depth);
+        positions[v * 3] = x;
+        positions[v * 3 + 1] = surfaceY;
+        positions[v * 3 + 2] = z;
+        depths[v] = depth;
         const dist = this.waveDistAt(x, z);
-        waveDists.push(dist);
+        waveDists[v] = dist;
         this.waveDirAt(x, z, dir);
-        waveDirs.push(dir.x, dir.z);
-        waveCliffs.push(this.cliffAt(x, z));
+        waveDirs[v * 2] = dir.x;
+        waveDirs[v * 2 + 1] = dir.z;
+        waveCliffs[v] = this.cliffAt(x, z);
         if (depth > 0.2 && dist > 0.5) {
           flowX -= dir.x;
           flowZ -= dir.z;
@@ -1053,13 +1059,14 @@ export default class WaterSystem {
     this.foamDir = flowLength > 1e-4
       ? { x: flowX / flowLength, z: flowZ / flowLength }
       : { x: 0, z: -1 };
-    const included = new Set();
+    const included = new Uint8Array(rows * cols);
+    const isIncluded = (i, j) => i >= 0 && j >= 0 && i < cols && j < rows && included[j * cols + i] === 1;
     const indices = [];
     let wet = false;
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < cols; i += 1) {
         if (!inside(i, j)) continue;
-        included.add(`${i},${j}`);
+        included[j * cols + i] = 1;
         const a = j * (cols + 1) + i;
         const b = a + 1;
         const c = a + cols + 2;
@@ -1075,10 +1082,10 @@ export default class WaterSystem {
     data.positions = positions;
     data.indices = indices;
     data.applyToMesh(mesh);
-    mesh.setVerticesData('waveAmp', new Float32Array(depths.map((depth) => waveAmpFor(depth, WATER_MAX_DEPTH))), false, 1);
-    mesh.setVerticesData('waveDist', new Float32Array(waveDists), false, 1);
-    mesh.setVerticesData('waveDir', new Float32Array(waveDirs), false, 2);
-    mesh.setVerticesData('waveCliff', new Float32Array(waveCliffs), false, 1);
+    mesh.setVerticesData('waveAmp', depths.map((depth) => waveAmpFor(depth, WATER_MAX_DEPTH)), false, 1);
+    mesh.setVerticesData('waveDist', waveDists, false, 1);
+    mesh.setVerticesData('waveDir', waveDirs, false, 2);
+    mesh.setVerticesData('waveCliff', waveCliffs, false, 1);
     mesh.setVerticesData('waveFlow', new Float32Array(waveCliffs.length * 3), false, 3);
     mesh.isPickable = false;
     mesh.alphaIndex = 2;
@@ -1127,12 +1134,14 @@ export default class WaterSystem {
       sideDists.push(a.dist, a.dist, b.dist, b.dist);
       sideIndices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
     };
-    for (const key of included) {
-      const [i, j] = key.split(',').map(Number);
-      if (!included.has(`${i - 1},${j}`)) addSide(i, j, i, j + 1);
-      if (!included.has(`${i + 1},${j}`)) addSide(i + 1, j, i + 1, j + 1);
-      if (!included.has(`${i},${j - 1}`)) addSide(i, j, i + 1, j);
-      if (!included.has(`${i},${j + 1}`)) addSide(i, j + 1, i + 1, j + 1);
+    for (let j = 0; j < rows; j += 1) {
+      for (let i = 0; i < cols; i += 1) {
+        if (!isIncluded(i, j)) continue;
+        if (!isIncluded(i - 1, j)) addSide(i, j, i, j + 1);
+        if (!isIncluded(i + 1, j)) addSide(i + 1, j, i + 1, j + 1);
+        if (!isIncluded(i, j - 1)) addSide(i, j, i + 1, j);
+        if (!isIncluded(i, j + 1)) addSide(i, j + 1, i + 1, j + 1);
+      }
     }
     if (sidePositions.length) {
       const sides = new Mesh('waterSides', this.s);

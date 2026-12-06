@@ -18,11 +18,12 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
   | – voda | — | 6,8 s |
   | paměť v klidu / špička | 0,7 / 1,1 GB | 2,0 / 2,8 GB (strop Opery ~4 GB) |
 
-  Postup po krocích, každý změřit zvlášť:
-  1. **Dekorace jen pro změněné buňky** (střední úprava). Dnes `rebuildDecorations` (`sceneWorld.js`) zavolá `decoSystem.beginStages`, smaže všechny kusy a postaví je znovu po etapách. Místo toho porovnat starý a nový seznam dekorací a jen přidat a odebrat rozdíly; potom znovu napojit sběr, táboráky, stanice, kořist a trávu (`finishRebuild`), ideálně i ty jen pro dotčené místo.
-  2. **Terén jen kolem změny** (velká úprava, víc sezení). Povrch už je rozdělený na čtverce (`SURFACE_CHUNK`, `surfaceChunks` v `terrainSystem.js`), ale skalní stěny (krok `mass`), mřížka a místa pro klik (krok `grid`), voda (`renderWater`), jeskyně, skalní ozdoby, liány a rámy vchodů (`refreshCaveLighting`) dnes počítají s celým ostrovem. Hlídat švy mezi přestavěným a starým kusem. Do kroku 2 jít až podle čísel po kroku 1.
+  Změna výšky v editoru (Chrome, dnešní mapa, 6. 12. 2026): 4,1 s → 2,3 s. Časy kroků vypisuje konzole (`[terén] …`). Zbývá hlavně: výpočet skály 0,5 s, tvar povrchu 0,4 s, body hladiny vody 0,2 s, míchání povrchů 0,2 s, normály 0,2 s.
+
+  Zbývá:
+  - **Terén jen kolem změny** (velká úprava, víc sezení, odhad pod 1 s). Editor si zapamatuje změněné buňky a povrch, skála (`buildRunVolumeBuckets`), míchání a voda se přepočítají jen v jejich okolí. Sítě skály a kameny na útesech už nezměněné čtverce nechávají stát, ale výpočet pořád běží přes celý ostrov. Hlídat švy mezi přestavěným a starým kusem.
   - Další stopy z profilu načítání: `_markAllSubMeshesAsDirty` (7,5 %, knihovna Babylon; někdo opakovaně mění materiály během stavby) a `paintMap` v `src/ui/mapPainter.js` (5 %, kreslení mapy ostrova).
-  - Nevysvětleno: první měření mapy U viselo přes 10 minut, opakované už doběhlo. Nejspíš to způsobovalo kreslení celého světa mezi každými 30 dekoracemi (opraveno), jistota ale není; po kroku 1 pustit měření znovu.
+  - Nevysvětleno: první měření mapy U viselo přes 10 minut, opakované už doběhlo. Nejspíš to způsobovalo kreslení celého světa mezi každými 30 dekoracemi (opraveno), jistota ale není; pustit měření znovu.
   - Měřicí skripty z `tools/_temp/bigmap/` se ztratily; porovnává se zatím podle Aplikovat v editoru.
 
 ### Až později
