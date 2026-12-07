@@ -47,7 +47,7 @@ export default {
   async setupCreatures() {
     const system = this.creatureSystem;
     system.groundHeightAt = (x, z, level, fromY) => this.creatureGroundAt(x, z, level, fromY);
-    system.wallGapAt = (x, z, level, y) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, Number.isFinite(y) ? y : this.creatureGroundAt(x, z, 0)) : Infinity);
+    system.wallGapAt = (x, z, level, y, throughDoors) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, Number.isFinite(y) ? y : this.creatureGroundAt(x, z, 0), throughDoors) : Infinity);
     system.nearBuildingAt = (x, z) => this.buildingSystem.nearCell(x, z);
     system.insideBuildingAt = (x, z, level) => (level || 0) === 0 && this.buildingSystem.insideAt(x, z);
     system.buildingExitAt = (x, z, toX, toZ, level, outsideOnly) => ((level || 0) === 0 ? this.buildingSystem.exitToward(x, z, toX, toZ, outsideOnly) : null);
@@ -97,7 +97,7 @@ export default {
         spots.push({ kind: 'seat', key: `${fire.cx}|${fire.cz}|seat${i}`, x, z, facing: angle + Math.PI, centerX: fire.x, centerZ: fire.z });
       }
     }
-    spots.push(...this.furnitureSeats());
+    spots.push(...this.furnitureSeats(), ...this.furnitureBeds());
     const player = this.playerSeatKeys();
     return player.size ? spots.filter((spot) => !player.has(spot.key)) : spots;
   },
@@ -119,8 +119,27 @@ export default {
         const fire = this.campfireSystem.fires.find((item) => item.level === 0 && Math.hypot(item.x - at.x, item.z - at.z) <= SEAT_FIRE_REACH);
         if (fire && Math.cos(facing - Math.atan2(fire.x - at.x, fire.z - at.z)) < 0) return;
         const near = fire ? { centerX: fire.x, centerZ: fire.z } : {};
-        spots.push({ kind: fire ? 'seat' : 'chair', key: `${piece.id}|${index}`, x: at.x, z: at.z, facing, sit: true, ...near });
+        spots.push({ kind: fire ? 'seat' : 'chair', key: `${piece.id}|${index}`, x: at.x, y: at.y, z: at.z, facing, sit: true, ...near });
       });
+    }
+    return spots;
+  },
+
+  furnitureBeds() {
+    const spots = [];
+    for (const [node, piece] of this.bedPieces) {
+      if (node.isDisposed()) {
+        this.bedPieces.delete(node);
+        continue;
+      }
+      if (piece.level !== 0) continue;
+      node.computeWorldMatrix(true);
+      const world = node.getWorldMatrix();
+      const { at: [x, z], face, top } = piece.bedding;
+      const at = Vector3.TransformCoordinates(new Vector3(x, 0, z), world);
+      const look = Vector3.TransformNormal(new Vector3(Math.sin(face), 0, Math.cos(face)), world);
+      const mattress = Vector3.TransformCoordinates(new Vector3(x, top, z), world).y - at.y;
+      spots.push({ kind: 'bed', key: `${piece.id}|bed`, x: at.x, y: at.y, z: at.z, facing: Math.atan2(look.x, look.z), lie: true, top: mattress });
     }
     return spots;
   },

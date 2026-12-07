@@ -11,11 +11,14 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
+import { Ray } from '@babylonjs/core/Culling/ray';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { loadContainer } from '../../src/utils/assetLoader.js';
+import { loadContainer, instantiateModel } from '../../src/utils/assetLoader.js';
+import { decorationTemplate } from '../../src/utils/decoTemplate.js';
+import { getDecoration } from '../../src/data/catalogs/decorations.js';
 import {
   getCreatureType, getCreatureTier, creatureLength, creatureScale,
 } from '../../src/data/catalogs/creatures/index.js';
@@ -89,6 +92,7 @@ function placeModel(type, tier, container, held = {}) {
     holder,
     body: solid.reduce((best, mesh) => (mesh.getTotalVertices() > best.getTotalVertices() ? mesh : best)),
     rig,
+    skeleton,
     height: (bounds.max.y - bounds.min.y) * scale,
     length: spanZ * scale,
   };
@@ -139,6 +143,16 @@ function timeline(type, rig, options) {
   if (scenario === 'death') {
     return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false }) };
   }
+  if (scenario === 'bed') {
+    const clips = rig && rig.clips ? rig.clips : {};
+    const down = clips.lieDown ? clips.lieDown.duration : 0;
+    const sleep = options.sleep || 1;
+    const up = clips.wakeUp ? clips.wakeUp.duration : 0;
+    return {
+      seconds: options.seconds || down + sleep + up + 0.2,
+      info: (time) => ({ mode: time < down + sleep ? 'sleep' : 'idle', moving: false, engaged: false, bed: options.top }),
+    };
+  }
   if (options.mode) {
     return { seconds: options.seconds || 3, info: () => ({ mode: options.mode, moving: false, engaged: true }) };
   }
@@ -167,7 +181,8 @@ function shotTimes(rig, options, seconds) {
       .map((time) => ({ time, label: taps.includes(time) ? 'ťuk' : '' }));
   }
   const count = Math.max(1, options.frames || 8);
-  return Array.from({ length: count }, (_, index) => ({ time: (seconds * index) / Math.max(1, count - 1), label: '' }));
+  const from = Math.min(seconds, options.from || 0);
+  return Array.from({ length: count }, (_, index) => ({ time: from + ((seconds - from) * index) / Math.max(1, count - 1), label: '' }));
 }
 
 function freshPosition(node) {
@@ -200,6 +215,55 @@ function makeTracks(type, tier, model) {
       });
     },
   };
+}
+
+async function placeBed(key) {
+  const def = getDecoration(key);
+  if (!def || !def.bedding) return `postel ${key} nemá místo na lehnutí`;
+  const node = instantiateModel(scene, await decorationTemplate(scene, def), 'bed');
+  if (!node) return `model postele se nenačetl: ${key}`;
+  node.scaling.setAll(Number.isFinite(def.scale) ? def.scale : 1);
+  node.rotation.y = -def.bedding.face;
+  node.computeWorldMatrix(true);
+  const at = Vector3.TransformCoordinates(new Vector3(def.bedding.at[0], 0, def.bedding.at[1]), node.getWorldMatrix());
+  node.position.set(-at.x, 0, -at.z);
+  node.computeWorldMatrix(true);
+  return node.getChildMeshes().filter((mesh) => mesh.getTotalVertices() > 0);
+}
+
+const BED_PARTS = ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'Head', 'Spine02', 'Hips', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'];
+
+function bedSink(mesh, bed, skeleton) {
+  const data = mesh.getPositionData(true, true);
+  if (!data) return null;
+  const world = mesh.getWorldMatrix();
+  const bones = BED_PARTS.map((name) => {
+    const bone = skeleton && skeleton.bones.find((item) => item.name === name);
+    const node = bone && bone.getTransformNode ? bone.getTransformNode() : null;
+    return node ? { name, at: node.getAbsolutePosition().clone() } : null;
+  }).filter(Boolean);
+  const point = new Vector3();
+  const ray = new Ray(new Vector3(), new Vector3(0, -1, 0), 3);
+  const worst = {};
+  for (let index = 0; index < data.length; index += 9) {
+    Vector3.TransformCoordinatesFromFloatsToRef(data[index], data[index + 1], data[index + 2], world, point);
+    let near = null;
+    for (const bone of bones) {
+      const distance = Vector3.DistanceSquared(bone.at, point);
+      if (!near || distance < near.distance) near = { name: bone.name, distance };
+    }
+    if (!near) continue;
+    ray.origin.set(point.x, point.y + 1.5, point.z);
+    let top = null;
+    for (const part of bed) {
+      const hit = part.intersects(ray, false);
+      if (hit.hit && (top === null || hit.pickedPoint.y > top)) top = hit.pickedPoint.y;
+    }
+    if (top === null) continue;
+    const depth = top - point.y;
+    if (depth > 0.005 && depth < 0.4 && !(worst[near.name] > depth)) worst[near.name] = depth;
+  }
+  return Object.entries(worst).map(([name, depth]) => `${name} ${Math.round(depth * 100)}`).join(' ');
 }
 
 function aimCamera(model, options) {
@@ -249,6 +313,12 @@ async function run(options) {
   const model = placeModel(type, tier, container, held);
   const { rig } = model;
   if (!rig) return { error: 'tvor nemá rig' };
+  let bed = null;
+  if (options.scene === 'bed') {
+    bed = await placeBed(options.bed || 'furniture_cot');
+    options.top = getDecoration(options.bed || 'furniture_cot').bedding.top;
+    if (typeof bed === 'string') return { error: bed };
+  }
   aimCamera(model, options);
   await scene.whenReadyAsync();
   scene.render();
@@ -284,7 +354,7 @@ async function run(options) {
     const low = lowestPoints(model.body, model.length * FRONT_SHARE);
     frames.push({
       time: Number(shot.time.toFixed(2)),
-      label: tracks ? `${shot.label}stopy ${tracks.count} (nohy ${tracks.feet})` : shot.label,
+      label: tracks ? `${shot.label}stopy ${tracks.count} (nohy ${tracks.feet})` : bed ? bedSink(model.body, bed, model.skeleton) || '' : shot.label,
       lowest: rounded(low.all && low.all.y, 3),
       lowestAt: rounded(low.all && low.all.z, 2),
       front: rounded(low.front && low.front.y, 3),

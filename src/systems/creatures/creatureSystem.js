@@ -9,7 +9,7 @@ import '@babylonjs/core/Materials/PBR/pbrMaterial';
 import '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Rendering/outlineRenderer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -144,6 +144,8 @@ const SLEEP_HOME = 1.5;
 const SLEEP_MARK_SHARE = 0.4;
 const SLEEP_MARK_RISE = 0.12;
 const SLEEP_MARK_SPEED = 0.6;
+const SLEEP_MARK_ABOVE_HEAD = 0.35;
+const SLEEP_MARK_FRAME = new Matrix();
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
 const SPOT_BODY = 0.3;
@@ -210,6 +212,7 @@ export default class CreatureSystem {
     this.groundDistanceAt = null;
     this.walkableAt = null;
     this.wallGapAt = null;
+    this.planningDoors = false;
     this.nearBuildingAt = null;
     this.insideBuildingAt = null;
     this.buildingExitAt = null;
@@ -689,7 +692,7 @@ export default class CreatureSystem {
   }
 
   wallGap(x, z, level, y) {
-    return this.wallGapAt ? this.wallGapAt(x, z, level, y) : Infinity;
+    return this.wallGapAt ? this.wallGapAt(x, z, level, y, this.planningDoors) : Infinity;
   }
 
   crossesWall(fromX, fromZ, toX, toZ, level, y) {
@@ -795,9 +798,14 @@ export default class CreatureSystem {
   }
 
   buildPath(creature, targetX, targetZ, targetLevel = creature.level, targetY = null) {
-    const cells = this.searchRoute(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
-    if (!cells) return null;
-    return this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
+    this.planningDoors = Boolean(creature.type.npc);
+    try {
+      const cells = this.searchRoute(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
+      if (!cells) return null;
+      return this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
+    } finally {
+      this.planningDoors = false;
+    }
   }
 
   canWalkUpTo(creature, player, level, aggro) {
@@ -1222,7 +1230,7 @@ export default class CreatureSystem {
         this.nudge(first, -away.x * share * 0.5, -away.z * share * 0.5);
         this.nudge(second, away.x * share * 0.5, away.z * share * 0.5);
       }
-      if (!player || (first.type.npc && first.seated) || (first.level || 0) !== playerLevel || Math.abs(this.footY(first) - player.y) > LAYER_SPLIT) return;
+      if (!player || (first.type.npc && (first.seated || this.idleBusy(first))) || (first.level || 0) !== playerLevel || Math.abs(this.footY(first) - player.y) > LAYER_SPLIT) return;
       const away = this.overlapAway(first, player.x, player.z, (this.spacingOf(first) + this.playerRadius) * PLAYER_APART_REACH, index);
       if (away) this.nudge(first, away.x * playerShare, away.z * playerShare);
     });
@@ -1542,7 +1550,8 @@ export default class CreatureSystem {
 
     if (creature.mode === 'roam') {
       const speed = type.walkSpeed * creature.tier.speed * 0.6;
-      const arrived = this.moveTo(creature, creature.targetX, creature.targetZ, speed, dt, creature.homeLevel);
+      const floorY = creature.spot && Number.isFinite(creature.spot.y) ? creature.spot.y : null;
+      const arrived = this.moveTo(creature, creature.targetX, creature.targetZ, speed, dt, creature.homeLevel, floorY);
       const headingHome = Math.abs(creature.targetX - creature.homeX) < 0.01
         && Math.abs(creature.targetZ - creature.homeZ) < 0.01;
       const gaveUp = creature.timer <= 0 && (!headingHome || creature.timer < -HOME_PATIENCE);
@@ -1609,7 +1618,7 @@ export default class CreatureSystem {
       npc.mode = 'idle';
       if (npc.spot && !npc.seated) this.leaveSpot(npc);
     }
-    if (npc.seated) return;
+    if (npc.seated || this.idleBusy(npc)) return;
     const dx = npc.talkWith.x - npc.x;
     const dz = npc.talkWith.z - npc.z;
     if (Math.hypot(dx, dz) > 0.001) npc.facing = turnToward(npc.facing, Math.atan2(dx, dz), npc.type.turnRate * dt);
@@ -1691,10 +1700,31 @@ export default class CreatureSystem {
       }
       return;
     }
+    if (bed && bed.lie) this.placeAt(creature, bed.x, bed.z);
     creature.mode = 'sleep';
     creature.spot = bed;
     creature.restFacing = bed ? bed.facing : null;
     creature.disturbed = 0;
+  }
+
+  leaveBed(creature, leave) {
+    const frame = creature.rig && creature.rig.hips ? creature.rig.hips.parent : null;
+    if (!frame) return;
+    const world = frame.getWorldMatrix();
+    const step = Vector3.TransformNormal(new Vector3(leave.x, 0, leave.z), world);
+    const front = Vector3.TransformNormal(new Vector3(0, 0, 1), world);
+    const look = Vector3.TransformNormal(new Vector3(Math.sin(leave.yaw), 0, Math.cos(leave.yaw)), world);
+    const turn = Math.atan2(look.x, look.z) - Math.atan2(front.x, front.z);
+    creature.x += step.x;
+    creature.z += step.z;
+    creature.renderX += step.x;
+    creature.renderZ += step.z;
+    creature.poseX = creature.renderX;
+    creature.poseZ = creature.renderZ;
+    creature.facing += turn;
+    creature.renderFacing += turn;
+    creature.footRoot = null;
+    this.leaveSpot(creature);
   }
 
   pickSpot(creature) {
@@ -2231,6 +2261,7 @@ export default class CreatureSystem {
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
           sit: creature.seated && creature.mode === 'idle',
+          bed: creature.spot && creature.spot.lie ? creature.spot.top : null,
           talking: Boolean(creature.talkWith),
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
@@ -2240,6 +2271,7 @@ export default class CreatureSystem {
         : null;
       creature.hitPulse = false;
       if (pose && pose.sound) this.playSound(creature, pose.sound);
+      if (pose && pose.leave) this.leaveBed(creature, pose.leave);
       if (pose && pose.turn) {
         creature.facing = turnToward(creature.facing, creature.facing + pose.turn, Math.abs(pose.turn));
         creature.renderFacing += pose.turn;
@@ -2441,6 +2473,15 @@ export default class CreatureSystem {
       marker.material.emissiveColor = SLEEP_COLOR;
       const drift = (this.hoverTime * SLEEP_MARK_SPEED) % 1;
       marker.scaling.setAll(0.6 + 0.4 * drift);
+      const head = rig && rig.sleepHead && creature.rig ? rig.sleepHead(creature.rig) : null;
+      if (head && marker.parent) {
+        marker.parent.getWorldMatrix().invertToRef(SLEEP_MARK_FRAME);
+        Vector3.TransformCoordinatesToRef(head, SLEEP_MARK_FRAME, marker.position);
+        marker.position.y += SLEEP_MARK_ABOVE_HEAD + drift * SLEEP_MARK_RISE;
+        return;
+      }
+      marker.position.x = 0;
+      marker.position.z = 0;
       marker.position.y = creature.markHeight * SLEEP_MARK_SHARE + drift * SLEEP_MARK_RISE;
       return;
     }
@@ -2452,6 +2493,8 @@ export default class CreatureSystem {
     marker.material.emissiveColor = doubt || alert ? OUTLINE_GOLD : COMBAT_COLOR;
     const pulse = 1 + Math.sin(this.hoverTime * MARK_SPEED) * MARK_PULSE;
     marker.scaling.set(pulse, pulse, pulse);
+    marker.position.x = 0;
+    marker.position.z = 0;
     marker.position.y = creature.markHeight + Math.sin(this.hoverTime * MARK_SPEED * 0.7) * MARK_BOB;
   }
 

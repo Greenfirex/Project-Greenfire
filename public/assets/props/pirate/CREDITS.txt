@@ -28,3 +28,5 @@ Barová stolička — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Stool_202
 Převržená židle — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Chair_20261207_texture.glb), upraveno pro tento projekt.
 Rozcestník — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Crossroads_20261207_texture.glb), upraveno pro tento projekt.
 Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
+Dřevěná postel se slamníkem — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Straw_Cot_20261207_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

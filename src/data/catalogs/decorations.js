@@ -636,6 +636,7 @@ export const DECORATION_TYPES = {
     use: piece.use || null,
     lamp: piece.lamp || null,
     seating: piece.seating || null,
+    bedding: piece.bedding || null,
     blocks: Boolean(piece.box),
     castsShadow: true,
     noReflection: true,

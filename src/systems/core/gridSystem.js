@@ -1,9 +1,12 @@
 // Mřížka světa — náhled dekorací a zvýraznění buněk v editoru mapy.
-// Podlahu a linky buněk kreslí terrainSystem; tenhle systém řeší jen kurzor.
+// Podlahu a linky buněk kreslí terrainSystem; tenhle systém řeší jen kurzor a značky jako výseč u postele
+// (odkud a kam si postava lehá).
 import '@babylonjs/core/Meshes/Builders/groundBuilder';
 import '@babylonjs/core/Meshes/Builders/linesBuilder';
 import '@babylonjs/core/Meshes/Builders/discBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -35,6 +38,7 @@ const ARROW_HEAD = CELL_SIZE * 0.16;
 const ARROW_RING = CELL_SIZE * 0.4;
 const ARROW_RING_STEPS = 16;
 const SINGLE_ITEM = { offsetX: 0, offsetZ: 0, yaw: 0 };
+const BED_MARK = { radius: 0.7, spread: Math.PI / 2.5, steps: 12, lift: 0.04, alpha: 0.55, color: new Color3(1, 0.78, 0.3) };
 
 function speciesOf(def) {
   return def.bush || def.tree || def.rock || def.shell || def.coral || def.flower || def.model || 'kus';
@@ -76,13 +80,43 @@ export default class GridSystem {
     this.draftModels = [];
     this.draftModelMaterials = [];
     this.draftModelToken = 0;
+    this.bedMarkMaterial = null;
+  }
+
+  addBedMark(node, bedding) {
+    const { radius, spread, steps, lift, alpha, color } = BED_MARK;
+    const positions = [0, 0, 0];
+    for (let step = 0; step <= steps; step += 1) {
+      const angle = bedding.face - spread / 2 + (spread * step) / steps;
+      positions.push(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+    }
+    const indices = [];
+    for (let step = 1; step <= steps; step += 1) indices.push(0, step, step + 1);
+    const mark = new Mesh('bedMark', this.s);
+    const data = new VertexData();
+    data.positions = positions;
+    data.indices = indices;
+    data.applyToMesh(mark);
+    if (!this.bedMarkMaterial) {
+      const mat = new StandardMaterial('bedMarkMat', this.s);
+      mat.disableLighting = true;
+      mat.emissiveColor = color;
+      mat.alpha = alpha;
+      mat.backFaceCulling = false;
+      this.bedMarkMaterial = mat;
+    }
+    mark.material = this.bedMarkMaterial;
+    mark.isPickable = false;
+    mark.parent = node;
+    mark.position.set(bedding.at[0], lift, bedding.at[1]);
+    return mark;
   }
 
   showDecorPreview(def, items, cx, cz, topY, rotation = 0, decoKey = null) {
     if (!def) return;
     const list = Array.isArray(items) && items.length ? items : [SINGLE_ITEM];
     const key = `deco:${decoKey || speciesOf(def)}`;
-    if (this.hologramKey !== key) this.buildHologram(key, () => decorationTemplate(this.s, def), list);
+    if (this.hologramKey !== key) this.buildHologram(key, () => decorationTemplate(this.s, def), list, (node) => def.bedding && this.addBedMark(node, def.bedding));
     this.placeHologram(cx * CELL_SIZE, topY, cz * CELL_SIZE, (Math.PI / 2) * rotation, list);
     this.tintHologram(true);
   }
@@ -122,7 +156,7 @@ export default class GridSystem {
     }
   }
 
-  buildHologram(key, loadTemplate, items = null) {
+  buildHologram(key, loadTemplate, items = null, decorate = null) {
     this.hologramKey = key;
     this.hologramItems = items;
     this.disposeHologram();
@@ -133,6 +167,7 @@ export default class GridSystem {
       const node = instantiateModel(this.s, template, 'hologramModel');
       if (!node) return;
       this.hologramOwnMaterials = this.hologramMaterials(node);
+      if (decorate) decorate(node);
       this.hologramNodes = [node];
       this.arrangeHologram();
       this.tintHologram(this.hologramValid);

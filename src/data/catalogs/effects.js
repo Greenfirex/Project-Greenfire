@@ -1,4 +1,4 @@
-// Efekty na postavě (výhody a postihy) — jméno, ikona, popis, kdy platí a co mění.
+// Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví a energie a spotřeba energie během násobí, rána (v procentech) a útok se přičítají.
 // Hojení a otrava nemají práh: ukazují se, dokud běží léčení z jídla nebo jed (otrava zastaví obnovu zdraví).
 const EFFECT_MODS = {
@@ -12,7 +12,6 @@ const EFFECT_MODS = {
 export const EFFECTS = {
   well_fed: {
     label: 'Sytý',
-    icon: '😋',
     kind: 'buff',
     text: 'Plné břicho. Zdraví se obnovuje rychleji.',
     need: 'hunger',
@@ -21,7 +20,6 @@ export const EFFECTS = {
   },
   hungry: {
     label: 'Hladový',
-    icon: '🍽',
     kind: 'debuff',
     text: 'Kručí ti v břiše. Energie se obnovuje pomaleji a rány jsou slabší.',
     need: 'hunger',
@@ -30,7 +28,6 @@ export const EFFECTS = {
   },
   starving: {
     label: 'Vyhladovělý',
-    icon: '🦴',
     kind: 'debuff',
     text: 'Tělo už nemá z čeho brát. Zdraví ubývá, dokud se nenajíš.',
     need: 'hunger',
@@ -41,7 +38,6 @@ export const EFFECTS = {
   },
   thirsty: {
     label: 'Žíznivý',
-    icon: '💧',
     kind: 'debuff',
     text: 'Sucho v puse. Energie se obnovuje pomaleji a běh víc unavuje.',
     need: 'thirst',
@@ -50,7 +46,6 @@ export const EFFECTS = {
   },
   dehydrated: {
     label: 'Dehydratovaný',
-    icon: '🥵',
     kind: 'debuff',
     text: 'Bez vody to dlouho nepůjde. Zdraví ubývá, dokud se nenapiješ.',
     need: 'thirst',
@@ -61,13 +56,11 @@ export const EFFECTS = {
   },
   healing: {
     label: 'Hojení',
-    icon: '💚',
     kind: 'buff',
     text: 'Jídlo se tráví a postupně doplňuje zdraví.',
   },
   poisoned: {
     label: 'Otrávený',
-    icon: '🧪',
     kind: 'debuff',
     text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a samo se nedoplňuje; jídlo léčí dál.',
     mods: { healthRegen: 0 },

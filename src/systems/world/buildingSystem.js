@@ -345,13 +345,13 @@ export default class BuildingSystem {
     plan.part = key;
   }
 
-  wallGapAt(x, z, feetY) {
+  wallGapAt(x, z, feetY, throughDoors = false) {
     let best = Infinity;
     for (const deck of this.decks) {
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
       const feet = feetY - deck.top;
       for (const block of deck.blocks) {
-        if (block.door && block.door.kind === 'hinge' && block.door.goal > 0) continue;
+        if (block.door && block.door.kind === 'hinge' && (throughDoors || block.door.goal > 0)) continue;
         if (missesBody(block.bottom, block.top, feet)) continue;
         const shift = block.door ? this.doorShift(block.door) : 0;
         const along = (block.alongX ? p.x : p.z) - shift;

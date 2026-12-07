@@ -3,7 +3,7 @@
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
 const TALK_LEAVE = 4.5;
-const NPC_DOOR_REACH = 10;
+const NPC_DOOR_MARGIN = 1.2;
 
 export default {
   npcInReach(npc) {
@@ -83,18 +83,13 @@ export default {
     for (const npc of this.creatureSystem.npcs) {
       if (npc.mode !== 'roam' || (npc.level || 0) !== 0) continue;
       if (buildings.insideAt(npc.x, npc.z) === buildings.insideAt(npc.targetX, npc.targetZ)) continue;
-      let nearest = null;
-      let best = NPC_DOOR_REACH;
+      const pace = npc.type.walkSpeed * npc.tier.speed * this.simSystem.speed;
       for (const door of buildings.doors) {
         if (door.kind !== 'hinge' || door.goal > 0) continue;
-        const distance = Math.hypot(door.x - npc.x, door.z - npc.z);
-        if (distance >= best) continue;
-        nearest = door;
-        best = distance;
+        if (Math.hypot(door.x - npc.x, door.z - npc.z) > pace * door.style.seconds + NPC_DOOR_MARGIN || !buildings.toggleDoor(door)) continue;
+        const ear = this.listener();
+        this.audioSystem.play('doorOpen', { distance: Math.hypot(door.x - ear.x, door.z - ear.z) });
       }
-      if (!nearest || !buildings.toggleDoor(nearest)) continue;
-      const ear = this.listener();
-      this.audioSystem.play('doorOpen', { distance: Math.hypot(nearest.x - ear.x, nearest.z - ear.z) });
     }
   },
 };

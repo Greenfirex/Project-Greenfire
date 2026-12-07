@@ -1,12 +1,14 @@
-// Řada ikonek efektů na postavě (výhody zeleně, postihy červeně) nad proužky zdraví a energie.
+// Řada ikonek efektů na postavě nad proužky zdraví a energie: výhody zeleně vlevo od středu, postihy červeně vpravo.
 // Sám nic nepočítá — dostane seznam efektů a po najetí myší ukáže jméno a popis; u efektu na čas
 // přes ikonku ubíhá tmavá výseč podle toho, kolik ještě zbývá.
 import { dockArea } from './dock.js';
+import { EFFECT_ICONS } from './effectIcons.js';
 
 export default class EffectsBar {
 
   constructor() {
     this.root = null;
+    this.groups = null;
     this.tip = null;
     this.tipKey = null;
     this.signature = '';
@@ -19,6 +21,12 @@ export default class EffectsBar {
     if (this.root) return this.root;
     const root = document.createElement('div');
     root.className = 'hud-effects';
+    const buffs = document.createElement('div');
+    buffs.className = 'hud-effects__group is-buff';
+    const debuffs = document.createElement('div');
+    debuffs.className = 'hud-effects__group is-debuff';
+    root.append(buffs, debuffs);
+    this.groups = { buff: buffs, debuff: debuffs };
     const tip = document.createElement('div');
     tip.className = 'hud-effects__tip is-hidden';
     dockArea('center').prepend(root);
@@ -36,12 +44,13 @@ export default class EffectsBar {
     this.icons.clear();
     this.effects.clear();
     this.tipKey = null;
-    this.root.replaceChildren();
+    this.groups.buff.replaceChildren();
+    this.groups.debuff.replaceChildren();
     for (const effect of list) {
       const icon = this.icon(effect);
       this.icons.set(effect.key, icon);
       this.effects.set(effect.key, effect);
-      this.root.appendChild(icon);
+      this.groups[this.kind(effect)].appendChild(icon);
     }
   }
 
@@ -56,10 +65,15 @@ export default class EffectsBar {
     if (this.tipKey === key) this.showTip(icon, this.effects.get(key));
   }
 
+  kind(effect) {
+    return effect.kind === 'buff' ? 'buff' : 'debuff';
+  }
+
   icon(effect) {
     const icon = document.createElement('div');
-    icon.className = `hud-effects__icon is-${effect.kind === 'buff' ? 'buff' : 'debuff'}`;
-    icon.textContent = effect.icon || '•';
+    icon.className = `hud-effects__icon is-${this.kind(effect)}`;
+    if (EFFECT_ICONS[effect.key]) icon.innerHTML = EFFECT_ICONS[effect.key];
+    else icon.textContent = '•';
     icon.addEventListener('mouseenter', () => this.showTip(icon, effect));
     icon.addEventListener('mouseleave', () => {
       this.tipKey = null;

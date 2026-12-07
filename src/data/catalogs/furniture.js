@@ -1,5 +1,6 @@
-// Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, dělo s koulemi, sušáky, rozcestník, vesla, rožeň),
+// Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, postel, dělo s koulemi, sušáky, rozcestník, vesla, rožeň),
 // drobností na něj a pracovních míst (ponk, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
+// `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`),
 // `use` dělá z kusu pracovní místo na klik (výroba, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS } from './assetPaths.js';
 
@@ -103,6 +104,7 @@ export const FURNITURE_PIECES = {
   },
   furniture_bench_planks: { kind: 'bench', displayName: 'Lavice z prken', model: `${ASSET_DIRS.props}pirate/bench_planks.glb`, box: [0.63, 0.28], height: 0.45, seed: 75, seating: [-0.35, 0.35].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
   furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', model: `${ASSET_DIRS.props}pirate/bench.glb`, box: [0.67, 0.22], height: 0.45, seed: 71, seating: [-0.4, 0.4].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
+  furniture_cot: { kind: 'bed', displayName: 'Postel', model: `${ASSET_DIRS.props}pirate/cot.glb`, box: [0.95, 0.47], height: 0.59, seed: 229, bedding: { at: [0.15, 0.78], face: Math.PI, top: 0.48 } },
   furniture_hide_rack: { kind: 'rack', displayName: 'Sušák na kůže', model: `${ASSET_DIRS.props}goblin_camp/hide_rack.glb`, box: [0.85, 0.45], height: 1.54, seed: 127 },
   furniture_meat_spit: { kind: 'spit', displayName: 'Rožeň s masem', model: `${ASSET_DIRS.props}goblin_camp/meat_spit.glb`, height: 0.9, seed: 131 },
 };

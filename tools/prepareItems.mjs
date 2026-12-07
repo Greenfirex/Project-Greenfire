@@ -391,6 +391,14 @@ const ITEMS = {
     roughness: 0.85,
     credit: 'Lavice z prken s železným kováním',
   },
+  cot: {
+    source: '_sources/Meshy_AI_Rustic_Straw_Cot_20261207_texture.glb',
+    folder: 'pirate',
+    size: 1.95,
+    triangles: 3000,
+    roughness: 0.9,
+    credit: 'Dřevěná postel se slamníkem',
+  },
 };
 const ONLY = process.argv.slice(2);
 

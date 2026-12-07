@@ -115,9 +115,19 @@ export default {
     this.gatherSystem.ensureEntry(anchor);
     this.campfireSystem.add(entry, def, anchor.position);
     this.stationSystem.add(anchor, node, def, entry);
-    if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|') });
+    const pieceId = [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|');
+    if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: pieceId });
     this.lootSystem.add(entry, def, node, anchor.position);
     if (def.loot) this.syncLootHighlights();
+    if (def.bedding) {
+      const mark = this.gridSystem.addBedMark(node, def.bedding);
+      mark.setEnabled(this.editor.active);
+      this.bedPieces.set(node, { bedding: def.bedding, level: levelOfEntry(entry), id: pieceId, mark });
+    }
+  },
+
+  showBedMarks(on) {
+    for (const piece of this.bedPieces.values()) piece.mark.setEnabled(on);
   },
 
   underWaterLevel(position) {

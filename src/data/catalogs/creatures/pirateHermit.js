@@ -1,5 +1,6 @@
 // Starý pirát — první postava, se kterou se dá mluvit. Přes den sedí u táboráku před srubem, občas si sedne ke stolu
-// ve srubu a v noci spí uvnitř (domov je buňka v mapě). Nejde napadnout; rozhovor je `hermit` v katalogu rozhovorů.
+// ve srubu a v noci spí v posteli (bez postele na zemi doma, domov je buňka v mapě). Nejde napadnout; rozhovor je `hermit`.
+// Animace lehnutí se sama neotočí podél postele: `bed.turn` ji v daném úseku (`window`) dotočí a `slide` posune na matraci, `lift` zvedne na výšku matrace (v úseku `settle`, kdy si sedá); `rise` totéž při vstávání (otočka do místnosti a krok z postele).
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 
@@ -18,9 +19,19 @@ const RIG = createNpcRig({
     sitLoops: ['Sit_and_Drink', 'Sit_and_Doze_Off'],
     sleep: 'Sleep_Normally',
     cough: 'Cough_While_Sleeping',
+    lieDown: 'Lie_down',
+    wakeUp: 'Wake_up_from_bed',
     talks: ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'],
   },
   walkCycle: 1.5,
+  bed: {
+    turn: (75 * Math.PI) / 180,
+    window: [0.4, 0.75],
+    slide: [0.3, 0.4],
+    lift: 0.1,
+    settle: [0.22, 0.36],
+    rise: { turn: Math.PI / 2, window: [0.4, 0.7], slide: [-0.75, 0] },
+  },
 });
 
 export const PIRATE_HERMIT = {

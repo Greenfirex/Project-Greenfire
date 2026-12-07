@@ -36,7 +36,9 @@ stopy stejně jako ve hře; nejlépe s `--view top`, v popisku počet stop a noh
 s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany) a `front`
 (s červenou čarou země), `diag`, `top`. Dál `--frames`, `--seconds`, `--tier`, `--zoom`
 (výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--index 2` vybere útok ze seznamu `meleeAttacks`, `--mode knocked` (nebo jiný
-stav tvora) podrží tvora v tom stavu. Věci z `held` (foukačka) se načtou stejně jako ve hře.
+stav tvora) podrží tvora v tom stavu. `bed` (jen postavy z `npcRig`, např. `pirate_hermit`) postaví
+k tvorovi postel (`--bed` klíč nábytku, výchozí `furniture_cot`) a nechá ho lehnout, spát (`--sleep` s) a vstát;
+v popisku snímku je, o kolik cm se která část těla boří do postele. `--from` začne snímky až od daného času. Věci z `held` (foukačka) se načtou stejně jako ve hře.
 
 Výstup: mřížka snímků `tools/_temp/snimky-<tvor>-<scéna>-<pohled>.png` a do konzole
 ke každému snímku výška nejnižšího bodu těla a přední čtvrtiny (hlava) nad zemí;

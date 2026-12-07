@@ -3,6 +3,7 @@
 // Scény: idle, walk, tracks (chůze se stopami), attack (--attack peck|jump), hit, death, peck; jiný stav tvora přes --mode (např. knocked). Pohledy: side, side2 (z druhé strany), front, diag, top.
 // Postava: node tools/capture.cjs player drink --view diag --depth 0.02 --ahead 0.85 (pití, voda před postavou)
 // Postava: node tools/capture.cjs player idle --sheath saber --wear pirate_coat,pirate_pants --focus hip --zoom 1.3
+// Postel: node tools/capture.cjs pirate_hermit bed --view diag --from 2 --seconds 5 (lehnutí, spánek a vstávání; --bed jiná postel)
 // Portrét do bestiáře: node tools/capture.cjs gnaw_rat idle --portrait 1
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,7 +27,7 @@ function readOptions(argv) {
     const key = argv[index].replace(/^--/, '');
     const value = argv[index + 1];
     index += 1;
-    options[key] = ['frames', 'zoom', 'seconds', 'lead', 'kneel', 'lid', 'depth', 'ahead', 'turn'].includes(key) ? Number(value) : value;
+    options[key] = ['frames', 'zoom', 'seconds', 'lead', 'kneel', 'lid', 'depth', 'ahead', 'turn', 'from', 'sleep'].includes(key) ? Number(value) : value;
   }
   return options;
 }

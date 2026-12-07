@@ -37,7 +37,7 @@ const CREATURES = {
     skinTint: { bones: /Hand|ForeArm|^Head$|^neck$|Foot|Toe|Leg$/, hue: 50, saturation: 0.45 },
   },
   pirate_hermit: {
-    source: '_sources/Meshy_AI_Ragged_Hermit_20261206_animate.glb',
+    source: '_sources/Meshy_AI_Ragged_Hermit_20261206_animate (1).glb',
     movingBone: 'Hips',
     textureSize: 1024,
     credit: 'Starý pirát',

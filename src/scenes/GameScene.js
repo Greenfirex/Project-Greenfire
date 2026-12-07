@@ -215,6 +215,7 @@ export default class GameScene {
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
     this.seatPieces = new Map();
+    this.bedPieces = new Map();
     this.seatWanted = null;
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
@@ -554,7 +555,7 @@ export default class GameScene {
       this.hoverHint.follow(this.s.pointerX, this.s.pointerY);
       this.playerSystem.update(dt);
       this.updateDeath(dt);
-      this.creatureSystem.update(dt);
+      this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
       this.updateGathering(dt);
@@ -2037,11 +2038,13 @@ export default class GameScene {
   }
 
   holdGameForEditor() {
+    this.showBedMarks(true);
     if (this.paused) this.pauseScreen.hide();
     if (this.editor.hud) this.editor.hud.setPaused(this.paused);
   }
 
   releaseGameFromEditor() {
+    this.showBedMarks(false);
     const root = this.playerSystem.root;
     if (root) this.cameraSystem.snapTo(root.position.x, root.position.z, root.position.y);
     if (!this.paused) return;

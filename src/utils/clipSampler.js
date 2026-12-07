@@ -1,5 +1,6 @@
 // Hotové animace z modelu (Meshy) pro rigy tvorů: vytáhne z nich klíčové polohy kostí
 // a umí je v libovolném čase přečíst a smíchat, aby je rig mohl skládat s pohybem z kódu.
+// Vrstva smí celé tělo posunout a pootočit kolem svislé osy (`shift` s `yaw`), třeba když se postava v posteli dotáčí.
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 function keyTrack(animation) {
@@ -79,6 +80,7 @@ export function restPose(nodes) {
 
 const sampled = new Quaternion();
 const sampledPosition = new Vector3();
+const turnAround = new Quaternion();
 
 export function blendPose(rest, out, layers) {
   for (const [node, base] of rest) {
@@ -92,8 +94,13 @@ export function blendPose(rest, out, layers) {
     for (const [node, track] of layer.clip.tracks) {
       const pose = out.get(node);
       if (!pose || (layer.only && !layer.only.has(node))) continue;
+      const shift = layer.shift && layer.shift.node === node ? layer.shift : null;
       if (track.rotation) {
         sampleRotation(track.rotation, layer.time, sampled);
+        if (shift && shift.yaw) {
+          Quaternion.RotationYawPitchRollToRef(shift.yaw, 0, 0, turnAround);
+          turnAround.multiplyToRef(sampled, sampled);
+        }
         Quaternion.SlerpToRef(pose.rotation, sampled, weight, pose.rotation);
       }
       if (track.position) {
@@ -110,9 +117,16 @@ export function blendPose(rest, out, layers) {
           sampledPosition.y = base.y + (sampledPosition.y - base.y) * layer.riseShare;
         }
         if (layer.raise) sampledPosition.y += layer.raise;
-        if (layer.shift && layer.shift.node === node) {
-          sampledPosition.x += layer.shift.x;
-          sampledPosition.z += layer.shift.z;
+        if (shift) {
+          if (shift.yaw) {
+            const c = Math.cos(shift.yaw);
+            const s = Math.sin(shift.yaw);
+            const x = sampledPosition.x;
+            sampledPosition.x = x * c + sampledPosition.z * s;
+            sampledPosition.z = -x * s + sampledPosition.z * c;
+          }
+          sampledPosition.x += shift.x;
+          sampledPosition.z += shift.z;
         }
         Vector3.LerpToRef(pose.position, sampledPosition, weight, pose.position);
       }
