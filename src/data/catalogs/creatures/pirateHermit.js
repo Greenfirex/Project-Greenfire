@@ -1,0 +1,52 @@
+// Starý pirát — první postava, se kterou se dá mluvit. Přes den sedí u táboráku před srubem, občas si sedne ke stolu
+// ve srubu a v noci spí uvnitř (domov je buňka v mapě). Nejde napadnout; rozhovor je `hermit` v katalogu rozhovorů.
+import { ASSET_DIRS } from '../assetPaths.js';
+import { createNpcRig } from './npcRig.js';
+
+const HEIGHT = 1.85;
+const MODEL_HEIGHT = 1.9;
+const MODEL_DEPTH = 0.365;
+
+const RIG = createNpcRig({
+  kind: 'pirate_hermit',
+  clips: {
+    walk: 'Walking',
+    stand: 'Idle_3',
+    fidgets: ['Idle_4', 'Idle_7', 'Idle_9'],
+    sitDown: 'Stand_to_Sit_Transition_M',
+    standUp: 'Sit_to_Stand_Transition_M',
+    sitLoops: ['Sit_and_Drink', 'Sit_and_Doze_Off'],
+    sleep: 'Sleep_Normally',
+    cough: 'Cough_While_Sleeping',
+    talks: ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'],
+  },
+  walkCycle: 1.5,
+});
+
+export const PIRATE_HERMIT = {
+  label: 'Starý pirát',
+  npc: { dialogue: 'hermit' },
+  model: `${ASSET_DIRS.creatures}pirate_hermit/pirate_hermit.glb`,
+  rig: RIG,
+  yawOffset: Math.PI,
+  slopeTilt: 0,
+  length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
+  walkSpeed: 2,
+  turnRate: 4,
+  aggroRange: 0,
+  chargeRange: 0,
+  biteRange: 0,
+  biteWindup: 0,
+  biteCooldown: 0,
+  biteRecover: 0,
+  roamRadius: 3,
+  idleSeconds: [8, 16],
+  respawnDays: 1,
+  sleeps: { from: 0.9, to: 0.22, wakeRange: 0, wakeSeconds: Infinity, spread: 0.02 },
+  camp: { reach: 16, seat: 0.75, chair: 0.15, seatSeconds: [60, 150], sitReach: 0.46 },
+  footprint: { kind: 'human', scale: 0.9 },
+  defaultTier: 'adult',
+  tiers: {
+    adult: { label: 'Dospělý', health: 100, attack: 0, defense: 0, bite: [0, 0] },
+  },
+};

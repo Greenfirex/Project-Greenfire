@@ -27,6 +27,14 @@ export default {
     return null;
   },
 
+  questStage(key) {
+    const state = this.quests.quests.get(key);
+    if (!state) return 'new';
+    if (state.status === 'done') return 'done';
+    const step = this.quests.currentStep(key);
+    return step && step.type === 'talk' ? 'report' : 'active';
+  },
+
   readFind(key) {
     const reading = READINGS[key];
     if (!reading) return false;
@@ -68,6 +76,10 @@ export default {
         return Boolean(def && def.use && def.use.reading === step.target);
       });
       return entry ? { cx: entry.cx + (entry.offsetX || 0) / CELL_SIZE, cz: entry.cz + (entry.offsetZ || 0) / CELL_SIZE } : null;
+    }
+    if (step.type === 'talk') {
+      const npc = this.creatureSystem.npcs.find((item) => item.type.npc.dialogue === step.target);
+      return npc ? { cx: npc.homeX / CELL_SIZE, cz: npc.homeZ / CELL_SIZE } : null;
     }
     return null;
   },

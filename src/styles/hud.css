@@ -2962,6 +2962,176 @@
   font-size: 14px;
 }
 
+/* Okno rozhovoru s postavou — tmavý pruh dole uprostřed jako okna u ohně a ponku, jméno zlatě, odpovědi s čísly kláves. */
+.talk-window {
+  position: absolute;
+  left: 50%;
+  bottom: 160px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  width: min(92vw, 620px);
+  padding: 10px 18px 12px;
+  border: 15px solid transparent;
+  background: linear-gradient(180deg, rgba(14, 16, 12, 0.9), rgba(6, 7, 6, 0.92)) padding-box;
+  isolation: isolate;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 22;
+  user-select: none;
+}
+
+.talk-window::before {
+  content: '';
+  position: absolute;
+  inset: -15px;
+  z-index: -1;
+  border: 15px solid transparent;
+  border-image: var(--ui-frame) 170 / 32px stretch;
+  opacity: var(--panel-backdrop, 1);
+  pointer-events: none;
+}
+
+.talk-window.is-open {
+  display: flex;
+}
+
+.talk-window.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.talk-window__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px 7px 0;
+  border-bottom: 1px solid rgba(201, 162, 94, 0.35);
+}
+
+.talk-window__head::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--glow-warm);
+  box-shadow: 0 0 6px rgba(224, 164, 88, 0.7);
+}
+
+.talk-window__name {
+  font-family: var(--font-title);
+  font-size: 19px;
+  letter-spacing: 1px;
+  color: var(--title-gold);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
+}
+
+.talk-window__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: var(--ui-close) center / contain no-repeat;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.talk-window__close:hover {
+  filter: brightness(1.25) drop-shadow(0 0 4px rgba(63, 212, 131, 0.7));
+}
+
+.talk-window__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 2px 0;
+  cursor: default;
+}
+
+.talk-window__text p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: #f1e6c9;
+}
+
+.talk-window__text .is-unsaid {
+  visibility: hidden;
+}
+
+.talk-window.is-typing .talk-window__text {
+  cursor: pointer;
+}
+
+.talk-window__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid rgba(201, 162, 94, 0.18);
+  list-style: none;
+  transition: opacity 0.2s ease;
+}
+
+.talk-window.is-typing .talk-window__choices {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.talk-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 10px;
+  border: none;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--text-main);
+  font-family: var(--font-text);
+  font-size: 14px;
+  text-align: left;
+  text-shadow: 0 1px 2px #000;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.talk-choice:hover,
+.talk-choice:focus-visible {
+  outline: none;
+  border-left-color: var(--glow-warm);
+  background: linear-gradient(90deg, rgba(224, 164, 88, 0.16), rgba(224, 164, 88, 0));
+  color: #fff3d0;
+}
+
+.talk-choice__key {
+  min-width: 14px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  color: var(--title-gold);
+}
+
+.talk-choice.is-heard .talk-choice__text {
+  color: var(--text-dim);
+}
+
+.talk-choice.is-end .talk-choice__text {
+  font-style: italic;
+  color: var(--text-dim);
+}
+
+.talk-choice.is-heard:hover .talk-choice__text,
+.talk-choice.is-end:hover .talk-choice__text {
+  color: #fff3d0;
+}
+
 .bestiary-window.side-window {
   width: min(92vw, 940px);
   height: min(90vh, 780px);

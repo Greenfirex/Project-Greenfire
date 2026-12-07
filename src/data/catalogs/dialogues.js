@@ -1,0 +1,113 @@
+// Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
+// Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“.
+// `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. Klíče uzlů a zapamatovaných věcí jsou v savu.
+const HERMIT_TOPICS = [
+  { text: 'Kdo vlastně jsi?', next: 'who' },
+  { text: 'Co je tohle za ostrov?', next: 'island' },
+  { text: 'Ten srub je tvůj?', next: 'cabin' },
+  { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
+  { text: 'Potřebuješ s něčím pomoct?', next: 'rats', when: { quest: 'hermit_rats', stage: 'new' } },
+  { text: 'Ještě k těm krysám…', next: 'rats_wait', when: { quest: 'hermit_rats', stage: 'active' } },
+];
+
+const HERMIT_BACK = [...HERMIT_TOPICS, { text: 'Měj se.', end: true }];
+
+export const DIALOGUES = {
+  hermit: {
+    speaker: 'Starý pirát',
+    starts: [
+      { when: { not: 'hermit_met' }, node: 'first' },
+      { when: { quest: 'hermit_rats', stage: 'report' }, node: 'rats_done' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Ha! Živá duše. A po svých, ne vyplavená v pěně jako ti ostatní.',
+          'Neboj, nekoušu. Tady na ostrově koušou jiní.',
+        ],
+        set: 'hermit_met',
+        choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
+      },
+      again: {
+        text: ['Zase ty? Sedni si, oheň hřeje pro oba.'],
+        choices: HERMIT_BACK,
+      },
+      more: {
+        text: ['Ještě něco? Rum ti nedám, na to zapomeň.'],
+        choices: HERMIT_BACK,
+      },
+      who: {
+        text: [
+          'Kdo jsem? Ten, kdo tu zbyl. Jméno jsem dávno propil a nikdo se po něm neshání.',
+          'Plul jsem pod černou vlajkou, dokud nás moře nevyplivlo tady. Od tý doby hlídám oheň.',
+        ],
+        choices: [{ text: 'A ostatní z posádky?', next: 'crew' }, { text: 'Rozumím.', next: 'more' }],
+      },
+      crew: {
+        text: [
+          'Ostatní…',
+          'Některý vzalo moře, některý džungle. A pár jich odešlo hledat cestu domů. Žádnej se nevrátil.',
+        ],
+        choices: [{ text: 'To je mi líto.', next: 'more' }],
+      },
+      island: {
+        text: [
+          'Prokletej kus skály, to je. Moře tě sem pustí, ale ven už ne.',
+          'V džungli žijou goblini, v písku něco číhá a v noci… v noci radši seď u ohně.',
+        ],
+        set: 'hermit_island',
+        choices: [{ text: 'Budu si dávat pozor.', next: 'more' }],
+      },
+      cabin: {
+        text: [
+          'Srub patřil kapitánovi. Já tam jen spím, když prší, a na jeho věci nesahám.',
+          'Ty bys taky neměl… ale stejně sáhneš, že jo? Všichni sáhnou.',
+        ],
+        choices: [{ text: 'Uvidíme.', next: 'more' }],
+      },
+      leave: {
+        text: [
+          'Dostat se pryč? Hehe. Kapitán to zkoušel. Opravoval loď, pálil ohně na útesu…',
+          'Najdi jeho zápisky, jestli chceš vědět, jak to dopadlo. Já ti to říkat nebudu.',
+        ],
+        choices: [{ text: 'Tak je najdu.', next: 'more' }],
+      },
+      rats: {
+        text: [
+          'Pomoct? Hehe… no, když už se ptáš.',
+          'Kolem srubu se rozlezly hryzokrysy. Rozkousaly mi sušený maso a v noci mi lezou až k ohni.',
+          'Moje kolena už na honičky nejsou. Ale ty jsi mladej. Pět jich zaklepni a zbytek snad pochopí.',
+        ],
+        choices: [
+          { text: 'Postarám se o ně.', next: 'rats_yes', give: 'hermit_rats' },
+          { text: 'Teď na to nemám čas.', next: 'more' },
+        ],
+      },
+      rats_yes: {
+        text: [
+          'Tak to jo! Hryžou, ale chytrý nejsou. Hlavně se nenech obklíčit, chodí ve smečkách.',
+          'Až budeš hotovej, přijď. Něco dobrýho pro tebe najdu.',
+        ],
+        choices: [{ text: 'Jdu na to.', end: true }],
+      },
+      rats_wait: {
+        text: ['Pořád je slyším, jak šmejdí kolem srubu. Pět, říkal jsem. Pět!'],
+        choices: HERMIT_BACK,
+      },
+      rats_done: {
+        text: [
+          'Je ticho. Slyšíš to? Žádný škrábání pod podlahou.',
+          'Dobrá práce, kamaráde. Tady, vem si kus pečeně. Upekl jsem ji dřív, než ji ty bestie stihly sežrat.',
+        ],
+        report: true,
+        choices: [{ text: 'Díky.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+    },
+  },
+};
+
+export function getDialogue(key) {
+  return DIALOGUES[key] || null;
+}

@@ -1,0 +1,99 @@
+// Část herní scény: postavy, se kterými se dá mluvit — myš nad postavou, začátek a konec rozhovoru, odpovědi v okně
+// a dveře, které si postava cestou do stavby nebo ven sama otevře. Patří ke GameScene (sdílí její this).
+const TALK_REACH = 2.6;
+const TALK_HEIGHT = 1.2;
+const TALK_LEAVE = 4.5;
+const NPC_DOOR_REACH = 10;
+
+export default {
+  npcInReach(npc) {
+    const root = this.playerSystem.root;
+    if (!root || !npc || (npc.level || 0) !== (this.playerSystem.level || 0)) return false;
+    const feet = this.creatureSystem.footY(npc);
+    return Math.hypot(npc.x - root.position.x, npc.z - root.position.z) <= TALK_REACH && Math.abs(feet - root.position.y) <= TALK_HEIGHT;
+  },
+
+  npcHint(npc) {
+    return this.creatureSystem.asleep(npc) ? 'Spí' : 'Mluvit';
+  },
+
+  hoverNpc(npc) {
+    const target = { id: 'npc', ref: npc, detail: this.npcHint(npc), inReach: this.npcInReach(npc) };
+    this.pointerAction = target.inReach ? { kind: 'target', left: target.detail } : null;
+    this.decoHighlight.setHover(null);
+    this.crabSystem.clearHover();
+    this.creatureTooltipOn = true;
+    this.tooltipPanel.show(npc.type.label, this.creatureSystem.asleep(npc) ? 'Spí' : 'Kliknutím promluvíš');
+    this.setHoverHint(target);
+    this.gameCursor.setState('default');
+  },
+
+  talkTo(npc) {
+    if (!npc || (this.talk && this.talk.npc === npc)) return true;
+    if (this.creatureSystem.asleep(npc)) {
+      this.log.add(`${npc.type.label} spí. Teď ho nevzbudíš.`, 'info');
+      return true;
+    }
+    this.endTalk();
+    const root = this.playerSystem.root;
+    const view = this.dialogues.start(npc.type.npc.dialogue);
+    if (!view || !root || !this.creatureSystem.beginTalk(npc, root.position)) {
+      this.dialogues.end();
+      return false;
+    }
+    this.playerSystem.faceTo(npc.x, npc.z);
+    this.talk = { npc };
+    this.dialogueWindow.show(view);
+    this.audioSystem.play('windowOpen');
+    return true;
+  },
+
+  chooseTalk(index) {
+    if (!this.talk) return;
+    const result = this.dialogues.choose(index);
+    if (!result) return;
+    if (result.ended) {
+      this.endTalk();
+      return;
+    }
+    this.dialogueWindow.show(result.view);
+  },
+
+  endTalk() {
+    const talk = this.talk;
+    if (!talk) return;
+    this.talk = null;
+    this.dialogues.end();
+    this.creatureSystem.endTalk(talk.npc);
+    if (this.dialogueWindow.open) this.dialogueWindow.close();
+  },
+
+  tickTalk() {
+    this.openDoorsForNpcs();
+    const talk = this.talk;
+    if (!talk) return;
+    const root = this.playerSystem.root;
+    const gone = !root || this.editor.active || this.dying || !this.creatureSystem.npcs.includes(talk.npc);
+    if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > TALK_LEAVE) this.endTalk();
+  },
+
+  openDoorsForNpcs() {
+    const buildings = this.buildingSystem;
+    for (const npc of this.creatureSystem.npcs) {
+      if (npc.mode !== 'roam' || (npc.level || 0) !== 0) continue;
+      if (buildings.insideAt(npc.x, npc.z) === buildings.insideAt(npc.targetX, npc.targetZ)) continue;
+      let nearest = null;
+      let best = NPC_DOOR_REACH;
+      for (const door of buildings.doors) {
+        if (door.kind !== 'hinge' || door.goal > 0) continue;
+        const distance = Math.hypot(door.x - npc.x, door.z - npc.z);
+        if (distance >= best) continue;
+        nearest = door;
+        best = distance;
+      }
+      if (!nearest || !buildings.toggleDoor(nearest)) continue;
+      const ear = this.listener();
+      this.audioSystem.play('doorOpen', { distance: Math.hypot(nearest.x - ear.x, nearest.z - ear.z) });
+    }
+  },
+};

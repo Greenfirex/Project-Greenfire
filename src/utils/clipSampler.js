@@ -110,6 +110,10 @@ export function blendPose(rest, out, layers) {
           sampledPosition.y = base.y + (sampledPosition.y - base.y) * layer.riseShare;
         }
         if (layer.raise) sampledPosition.y += layer.raise;
+        if (layer.shift && layer.shift.node === node) {
+          sampledPosition.x += layer.shift.x;
+          sampledPosition.z += layer.shift.z;
+        }
         Vector3.LerpToRef(pose.position, sampledPosition, weight, pose.position);
       }
     }

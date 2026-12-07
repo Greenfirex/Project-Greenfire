@@ -634,6 +634,7 @@ export const DECORATION_TYPES = {
     height: piece.height || 0,
     surface: piece.surface || 0,
     use: piece.use || null,
+    seating: piece.seating || null,
     blocks: Boolean(piece.box),
     castsShadow: true,
     noReflection: true,

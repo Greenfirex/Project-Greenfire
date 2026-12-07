@@ -203,7 +203,7 @@ export default {
     if (!this.inputSystem.leftDown || this.editor.active) return false;
     if (this.campfireSystem.pending) return false;
     if (this.attackHeld) return false;
-    if (this.creatureSystem.hovered || this.creatureSystem.hoveredCorpse) return false;
+    if (this.creatureSystem.hovered || this.creatureSystem.hoveredNpc || this.creatureSystem.hoveredCorpse) return false;
     const gather = this.gatherSystem;
     if (!gather.target || gather.cooldown > 0 || gather.pending) return false;
     return this.strikeGather();

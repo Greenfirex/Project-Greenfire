@@ -1,0 +1,111 @@
+// Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
+// O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
+// a přes questStage / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala.
+import { getDialogue } from '../../data/catalogs/dialogues.js';
+
+function asList(value) {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+export default class DialogueSystem {
+
+  constructor() {
+    this.flags = new Set();
+    this.heard = new Set();
+    this.current = null;
+    this.questStage = null;
+    this.onGive = null;
+    this.onReport = null;
+  }
+
+  passes(when) {
+    if (!when) return true;
+    if (when.has && !this.flags.has(when.has)) return false;
+    if (when.not && this.flags.has(when.not)) return false;
+    if (when.quest && (this.questStage ? this.questStage(when.quest) : 'new') !== when.stage) return false;
+    return true;
+  }
+
+  act(key, part) {
+    if (part.give && this.onGive) this.onGive(part.give);
+    if (part.report && this.onReport) this.onReport(key);
+  }
+
+  remember(set) {
+    for (const flag of asList(set)) this.flags.add(flag);
+  }
+
+  start(key) {
+    const talk = getDialogue(key);
+    if (!talk) return null;
+    const start = talk.starts.find((entry) => this.passes(entry.when));
+    return start ? this.enter(key, start.node) : null;
+  }
+
+  enter(key, node) {
+    const def = getDialogue(key).nodes[node];
+    if (!def) {
+      this.current = null;
+      return null;
+    }
+    this.current = { key, node };
+    this.heard.add(`${key}:${node}`);
+    this.remember(def.set);
+    this.act(key, def);
+    return this.view();
+  }
+
+  choices() {
+    if (!this.current) return [];
+    const def = getDialogue(this.current.key).nodes[this.current.node];
+    return (def.choices || []).filter((choice) => this.passes(choice.when));
+  }
+
+  view() {
+    if (!this.current) return null;
+    const { key, node } = this.current;
+    const talk = getDialogue(key);
+    return {
+      speaker: talk.speaker,
+      text: talk.nodes[node].text || [],
+      choices: this.choices().map((choice) => ({
+        text: choice.text,
+        end: !choice.next,
+        heard: Boolean(choice.next) && this.heard.has(`${key}:${choice.next}`),
+      })),
+    };
+  }
+
+  choose(index) {
+    const choice = this.choices()[index];
+    if (!choice) return null;
+    this.remember(choice.set);
+    this.act(this.current.key, choice);
+    if (!choice.next) {
+      this.current = null;
+      return { ended: true };
+    }
+    const view = this.enter(this.current.key, choice.next);
+    return view ? { view } : { ended: true };
+  }
+
+  end() {
+    this.current = null;
+  }
+
+  serialize() {
+    return { flags: [...this.flags], heard: [...this.heard] };
+  }
+
+  defaultState() {
+    return { flags: [], heard: [] };
+  }
+
+  apply(data) {
+    const strings = (key) => (data && Array.isArray(data[key]) ? data[key].filter((item) => typeof item === 'string') : []);
+    this.flags = new Set(strings('flags'));
+    this.heard = new Set(strings('heard'));
+    this.current = null;
+  }
+}

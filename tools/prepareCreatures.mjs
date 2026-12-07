@@ -36,6 +36,13 @@ const CREATURES = {
     credit: 'Goblin šaman',
     skinTint: { bones: /Hand|ForeArm|^Head$|^neck$|Foot|Toe|Leg$/, hue: 50, saturation: 0.45 },
   },
+  pirate_hermit: {
+    source: '_sources/Meshy_AI_Ragged_Hermit_20261206_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Starý pirát',
+    dropAnimations: ['Running'],
+  },
 };
 const SKIN_SHARE = 0.6;
 const SKIN_GREY = { from: 0.28, span: 0.1 };

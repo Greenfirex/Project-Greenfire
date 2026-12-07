@@ -1,6 +1,6 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
-// Krok má type (kill, have, craft, visit, read), target (klíč tvora, předmětu, receptu, místa na mapě nebo nálezu z readings.js), count, text a note (zápis po splnění).
-// Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; bez after ho hráč má od začátku hry.
+// Krok má type (kill, have, craft, visit, read, talk), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
+// Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru).
 export const QUESTS = {
   castaway: {
     kind: 'main',
@@ -69,6 +69,22 @@ export const QUESTS = {
       { type: 'kill', target: 'sand_devil', count: 3, text: 'Ulov písečné běsy' },
     ],
     reward: { xp: 40, items: { herb: 2 } },
+  },
+  hermit_rats: {
+    kind: 'side',
+    giver: 'hermit',
+    title: 'Krysy u srubu',
+    text: 'Starý pirát u ohně si stěžuje na hryzokrysy. Rozkousaly mu zásoby a v noci mu lezou až k ohništi. Slíbil jsem, že je trochu prořídím.',
+    steps: [
+      { type: 'kill', target: 'gnaw_rat', count: 5, text: 'Zabij hryzokrysy' },
+      {
+        type: 'talk',
+        target: 'hermit',
+        text: 'Vrať se za starým pirátem',
+        note: 'Pirát byl spokojený. Prý teď konečně vyspí celou noc, a dal mi kus pečeně ze svých zásob.',
+      },
+    ],
+    reward: { xp: 40, items: { cooked_meat: 2 } },
   },
 };
 

@@ -34,6 +34,7 @@ const AIM_ASSIST_REACH = 0.4;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
 const BITE_ARC_ALPHA = 0.1;
 const FOCUS_LINGER = 3;
+const SEAT_FIRE_REACH = 3.5;
 
 export default {
   creatureGroundAt(x, z, level = 0, fromY = null) {
@@ -95,6 +96,30 @@ export default {
         const z = fire.z + Math.cos(angle) * seats.radius;
         spots.push({ kind: 'seat', key: `${fire.cx}|${fire.cz}|seat${i}`, x, z, facing: angle + Math.PI, centerX: fire.x, centerZ: fire.z });
       }
+    }
+    spots.push(...this.furnitureSeats());
+    return spots;
+  },
+
+  furnitureSeats() {
+    const spots = [];
+    for (const [node, piece] of this.seatPieces) {
+      if (node.isDisposed()) {
+        this.seatPieces.delete(node);
+        continue;
+      }
+      if (piece.level !== 0) continue;
+      node.computeWorldMatrix(true);
+      const world = node.getWorldMatrix();
+      piece.seating.forEach((seat, index) => {
+        const at = Vector3.TransformCoordinates(new Vector3(seat.at[0], 0, seat.at[1]), world);
+        const look = Vector3.TransformNormal(new Vector3(Math.sin(seat.face), 0, Math.cos(seat.face)), world);
+        const facing = Math.atan2(look.x, look.z);
+        const fire = this.campfireSystem.fires.find((item) => item.level === 0 && Math.hypot(item.x - at.x, item.z - at.z) <= SEAT_FIRE_REACH);
+        if (fire && Math.cos(facing - Math.atan2(fire.x - at.x, fire.z - at.z)) < 0) return;
+        const near = fire ? { centerX: fire.x, centerZ: fire.z } : {};
+        spots.push({ kind: fire ? 'seat' : 'chair', key: `${piece.id}|${index}`, x: at.x, z: at.z, facing, sit: true, ...near });
+      });
     }
     return spots;
   },
@@ -311,7 +336,7 @@ export default {
   },
 
   bestiaryEntries() {
-    return CREATURE_KEYS.map((kind) => {
+    return CREATURE_KEYS.filter((kind) => !CREATURE_TYPES[kind].npc).map((kind) => {
       const type = CREATURE_TYPES[kind];
       const kills = this.bestiary.killsOf(kind);
       if (!this.bestiary.known(kind)) return { key: kind, known: false };
@@ -670,7 +695,7 @@ export default {
     const watching = Boolean(root) && !this.editor.active && sight.active;
     const eye = watching ? new Vector3(root.position.x, root.position.y + PLAYER_EYE_HEIGHT, root.position.z) : null;
     const meshes = new Set(system.bodies().flatMap((body) => body.meshes || []));
-    for (const creature of system.creatures) {
+    for (const creature of [...system.creatures, ...system.npcs]) {
       if (!watching || system.inFight(creature)) {
         system.setSeen(creature, true);
         continue;

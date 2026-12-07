@@ -1,5 +1,5 @@
 // Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
-// Kroky jdou po sobě. Zabití a výrobu počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
+// Kroky jdou po sobě. Zabití, výrobu a rozhovor počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
 // Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
 import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
 import { READINGS } from '../../data/catalogs/readings.js';
@@ -80,16 +80,27 @@ export default class QuestSystem {
   unlock(changes) {
     let started = false;
     for (const key of QUEST_KEYS) {
-      if (this.quests.has(key)) continue;
+      if (this.quests.has(key) || QUESTS[key].giver) continue;
       const after = QUESTS[key].after || [];
       if (!after.every((need) => this.isDone(need))) continue;
-      this.order += 1;
-      this.quests.set(key, { status: 'active', step: 0, count: 0, at: this.order });
-      this.unseen.add(key);
-      changes.push({ key, kind: 'start' });
+      this.begin(key, changes);
       started = true;
     }
     return started;
+  }
+
+  give(key) {
+    const changes = [];
+    if (!QUESTS[key] || this.quests.has(key)) return changes;
+    this.begin(key, changes);
+    return this.settle(changes);
+  }
+
+  begin(key, changes) {
+    this.order += 1;
+    this.quests.set(key, { status: 'active', step: 0, count: 0, at: this.order });
+    this.unseen.add(key);
+    changes.push({ key, kind: 'start' });
   }
 
   isDone(key) {

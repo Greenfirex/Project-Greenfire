@@ -1,5 +1,6 @@
 // Tvorové ve světě — načte model, rozhoduje v pevném tiku a plynule ho hýbe; umí kousat i střílet
 // šipky na dálku. Nedrží žádný jiný systém; výšku terénu, průchodnost, zdi staveb a hráče dostane od scény.
+// Postavy (`npc` u druhu) chodí a sedají stejně, ale mají vlastní seznam: boj o nich neví a dá se s nimi mluvit.
 import { loadContainer } from '../../utils/assetLoader.js';
 import { guardedNest } from '../../utils/nestGuard.js';
 import '@babylonjs/core/Meshes/mesh';
@@ -146,6 +147,8 @@ const SLEEP_MARK_SPEED = 0.6;
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
 const SPOT_BODY = 0.3;
+const SIT_BODY = 0.18;
+const TALK_RESUME = [3, 6];
 const SPOT_MODES = ['idle', 'roam', 'sleep'];
 const NOISE_WAKE_RANGE = 12;
 const BAD_SPOT_SECONDS = 120;
@@ -195,6 +198,8 @@ export default class CreatureSystem {
   constructor(scene) {
     this.s = scene;
     this.creatures = [];
+    this.npcs = [];
+    this.hoveredNpc = null;
     this.corpses = [];
     this.meshes = [];
     this.pickMeshes = [];
@@ -313,6 +318,8 @@ export default class CreatureSystem {
     }
     this.slots.clear();
     this.creatures = [];
+    this.npcs = [];
+    this.hoveredNpc = null;
     this.hovered = null;
     this.selected = null;
     this.hoveredCorpse = null;
@@ -357,7 +364,7 @@ export default class CreatureSystem {
     if (!creature) return;
     creature.slotKey = key;
     slot.creature = creature;
-    this.creatures.push(creature);
+    this.rosterOf(type).push(creature);
     if (record) this.applyLive(creature, record);
   }
 
@@ -497,7 +504,7 @@ export default class CreatureSystem {
       ? cellToWorldCoords(entry.cx, entry.cz)
       : { x: Number(entry.x) || 0, z: Number(entry.z) || 0 };
     const spawnLevel = Number.isFinite(entry.level) ? entry.level : 0;
-    const spot = this.nearestSpot(world.x, world.z, spawnLevel);
+    const spot = this.nearestSpot(world.x, world.z, spawnLevel, Boolean(type.npc));
     const facing = Math.random() * Math.PI * 2;
 
     const boneSummary = type.rig ? type.rig.summary(rig) : 'bez kostry';
@@ -1027,10 +1034,10 @@ export default class CreatureSystem {
     return best ? { x: best.farX, z: best.farZ, level: targetLevel, y: null } : null;
   }
 
-  nearestSpot(x, z, level = 0) {
+  nearestSpot(x, z, level = 0, indoors = false) {
     const limit = this.stepLimit();
     const referenceY = this.groundAt(x, z, level);
-    const walledIn = (px, pz) => (this.insideBuildingAt && this.insideBuildingAt(px, pz, level))
+    const walledIn = (px, pz) => (!indoors && this.insideBuildingAt && this.insideBuildingAt(px, pz, level))
       || this.wallGap(px, pz, level, this.groundAt(px, pz, level)) < BUILDING_WALL_CLEAR;
     const trapped = walledIn(x, z);
     const fits = (px, pz) => {
@@ -1086,6 +1093,7 @@ export default class CreatureSystem {
       this.regenerate(creature, dt);
       this.packWatch(creature, player);
     }
+    for (const npc of this.npcs) this.thinkNpc(npc, dt);
     this.wakeByNoise();
     this.keepApart(dt, player);
     this.respawnDue(this.now, player);
@@ -1204,7 +1212,7 @@ export default class CreatureSystem {
   keepApart(dt, player) {
     const share = Math.min(1, dt * APART_SPEED);
     const playerShare = Math.min(1, dt * PLAYER_APART_SPEED);
-    const bodies = this.creatures.filter((creature) => !creature.dead && !creature.buried && !HIDDEN_MODES.includes(creature.mode));
+    const bodies = [...this.creatures, ...this.npcs].filter((creature) => !creature.dead && !creature.buried && !HIDDEN_MODES.includes(creature.mode));
     const playerLevel = player && this.playerLevel ? this.playerLevel() : 0;
     bodies.forEach((first, index) => {
       for (const second of bodies.slice(index + 1)) {
@@ -1214,7 +1222,7 @@ export default class CreatureSystem {
         this.nudge(first, -away.x * share * 0.5, -away.z * share * 0.5);
         this.nudge(second, away.x * share * 0.5, away.z * share * 0.5);
       }
-      if (!player || (first.level || 0) !== playerLevel || Math.abs(this.footY(first) - player.y) > LAYER_SPLIT) return;
+      if (!player || (first.type.npc && first.seated) || (first.level || 0) !== playerLevel || Math.abs(this.footY(first) - player.y) > LAYER_SPLIT) return;
       const away = this.overlapAway(first, player.x, player.z, (this.spacingOf(first) + this.playerRadius) * PLAYER_APART_REACH, index);
       if (away) this.nudge(first, away.x * playerShare, away.z * playerShare);
     });
@@ -1269,7 +1277,7 @@ export default class CreatureSystem {
       creature.slotKey = slot.key;
       slot.creature = creature;
       slot.deadAt = null;
-      this.creatures.push(creature);
+      this.rosterOf(slot.type).push(creature);
       if (this.onRosterChange) this.onRosterChange();
     }
   }
@@ -1568,6 +1576,7 @@ export default class CreatureSystem {
       creature.spot = spot;
       creature.restFacing = spot.facing;
       creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
+      if (spot.sit) this.reachSpot(creature, true);
       return;
     }
     if (spot) {
@@ -1584,6 +1593,55 @@ export default class CreatureSystem {
 
   asleep(creature) {
     return Boolean(creature) && creature.mode === 'sleep';
+  }
+
+  rosterOf(type) {
+    return type && type.npc ? this.npcs : this.creatures;
+  }
+
+  thinkNpc(npc, dt) {
+    if (!npc.talkWith) {
+      this.think(npc, dt, null);
+      return;
+    }
+    npc.walking = false;
+    if (npc.mode === 'roam') {
+      npc.mode = 'idle';
+      if (npc.spot && !npc.seated) this.leaveSpot(npc);
+    }
+    if (npc.seated) return;
+    const dx = npc.talkWith.x - npc.x;
+    const dz = npc.talkWith.z - npc.z;
+    if (Math.hypot(dx, dz) > 0.001) npc.facing = turnToward(npc.facing, Math.atan2(dx, dz), npc.type.turnRate * dt);
+  }
+
+  beginTalk(npc, listener) {
+    if (!npc || !this.npcs.includes(npc) || npc.mode === 'sleep' || !listener) return false;
+    npc.talkWith = listener;
+    return true;
+  }
+
+  endTalk(npc) {
+    if (!npc || !npc.talkWith) return;
+    npc.talkWith = null;
+    npc.timer = Math.max(npc.timer, randomBetween(TALK_RESUME[0], TALK_RESUME[1]));
+  }
+
+  npcAt(x, y) {
+    if (!this.npcs.length || !Number.isFinite(x) || !Number.isFinite(y)) {
+      this.hoveredNpc = null;
+      return null;
+    }
+    const mesh = this.visibleMeshAt(x, y);
+    const owner = mesh ? this.pickOwner.get(mesh) || this.npcs.find((npc) => npc.meshes.includes(mesh)) : null;
+    this.hoveredNpc = owner && this.npcs.includes(owner) && !owner.unseen ? owner : null;
+    return this.hoveredNpc;
+  }
+
+  sitPlace(creature, spot) {
+    const reach = spot.sit && creature.type.camp ? creature.type.camp.sitReach || 0 : 0;
+    if (!reach) return spot;
+    return { ...spot, x: spot.x + Math.sin(spot.facing) * reach, z: spot.z + Math.cos(spot.facing) * reach };
   }
 
   leaveSpot(creature) {
@@ -1616,7 +1674,7 @@ export default class CreatureSystem {
       return;
     }
     creature.restFacing = spot.facing;
-    if (spot.kind !== 'seat') return;
+    if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     const camp = creature.type.camp;
     creature.seated = true;
     creature.timer = randomBetween(camp.seatSeconds[0], camp.seatSeconds[1]);
@@ -1645,7 +1703,8 @@ export default class CreatureSystem {
     if (!camp) return null;
     const roll = Math.random();
     if (roll < camp.seat) return this.freeSpot(creature, 'seat');
-    if (roll < camp.seat + camp.visit) return this.freeSpot(creature, 'door');
+    if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
+    if (roll < camp.seat + (camp.visit || 0) + (camp.chair || 0)) return this.freeSpot(creature, 'chair');
     return null;
   }
 
@@ -1666,15 +1725,15 @@ export default class CreatureSystem {
   freeSpot(creature, kind) {
     const camp = creature.type.camp;
     if (!camp || !this.campSpots || creature.homeLevel !== 0) return null;
-    const taken = new Set(this.creatures.filter((other) => other !== creature && other.spot && other.health > 0).map((other) => other.spot.key));
+    const taken = new Set([...this.creatures, ...this.npcs].filter((other) => other !== creature && other.spot && other.health > 0).map((other) => other.spot.key));
     const bad = creature.badSpot && this.now < creature.badSpot.until ? creature.badSpot.key : null;
     const reach = (spot) => Math.hypot(spot.x - creature.postX, spot.z - creature.postZ);
-    const options = this.campSpots().filter((spot) => spot.kind === kind
+    const options = this.campSpots().map((spot) => this.sitPlace(creature, spot)).filter((spot) => spot.kind === kind
       && spot.key !== bad
       && !taken.has(spot.key)
       && reach(spot) <= camp.reach
       && this.canStand(spot.x, spot.z, 0)
-      && !(this.objectInWay && this.objectInWay(spot.x, spot.z, SPOT_BODY, 0)));
+      && !(this.objectInWay && this.objectInWay(spot.x, spot.z, spot.sit ? SIT_BODY : SPOT_BODY, 0)));
     if (!options.length) return null;
     if (kind === 'bed') return options.reduce((best, spot) => (reach(spot) < reach(best) ? spot : best));
     return options[Math.floor(Math.random() * options.length)];
@@ -2142,11 +2201,11 @@ export default class CreatureSystem {
   }
 
   update(dt) {
-    if (!this.creatures.length && !this.corpses.length && !this.shots.length) return;
+    if (!this.creatures.length && !this.npcs.length && !this.corpses.length && !this.shots.length) return;
     const seconds = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
     this.hoverTime += seconds;
-    for (const creature of this.creatures) {
+    for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;
       creature.renderZ += (creature.z - creature.renderZ) * blend;
       const turnSpeed = creature.mode === 'emerging' ? EMERGE_TURN_SPEED : TURN_SPEED;
@@ -2168,6 +2227,7 @@ export default class CreatureSystem {
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
           sit: creature.seated && creature.mode === 'idle',
+          talking: Boolean(creature.talkWith),
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,
@@ -2197,10 +2257,10 @@ export default class CreatureSystem {
       const hidden = creature.buried && !rising;
       const alert = creature.mode === 'alert' || creature.mode === 'rally';
       const combat = rising || ATTACK_MODES.includes(creature.mode);
-      const hovered = creature === this.hovered;
+      const hovered = creature === this.hovered || creature === this.hoveredNpc;
       const selected = creature === this.selected;
       const calm = !alert && !combat;
-      const color = selected && calm ? OUTLINE_CALM : alert && !combat ? OUTLINE_GOLD : COMBAT_COLOR;
+      const color = (selected || creature.type.npc) && calm ? OUTLINE_CALM : alert && !combat ? OUTLINE_GOLD : COMBAT_COLOR;
       const goal = hidden ? 0 : alert || combat || hovered || selected ? 1 : 0;
       const fade = OUTLINE_FADE_SPEED * seconds;
       creature.outlineLevel += Math.max(-fade, Math.min(fade, goal - creature.outlineLevel));
@@ -2289,7 +2349,7 @@ export default class CreatureSystem {
     if (!this.pickMeshes.includes(mesh) && !this.meshes.includes(mesh)) return false;
     const level = this.pointerLevel ? this.pointerLevel() : null;
     if (level === null) return true;
-    const owner = this.pickOwner.get(mesh) || this.creatures.find((item) => item.meshes.includes(mesh));
+    const owner = this.pickOwner.get(mesh) || [...this.creatures, ...this.npcs].find((item) => item.meshes.includes(mesh));
     return !owner || (owner.level || 0) === level;
   }
 
@@ -2317,6 +2377,7 @@ export default class CreatureSystem {
 
   clearHover() {
     this.hovered = null;
+    this.hoveredNpc = null;
     this.hoveredCorpse = null;
   }
 
@@ -2426,7 +2487,7 @@ export default class CreatureSystem {
   }
 
   bodies() {
-    return [...this.creatures, ...this.corpses.map((entry) => entry.creature).filter(Boolean)];
+    return [...this.creatures, ...this.npcs, ...this.corpses.map((entry) => entry.creature).filter(Boolean)];
   }
 
   meshesBelowGround() {
@@ -2611,6 +2672,8 @@ export default class CreatureSystem {
       if (!proxy.isDisposed()) proxy.dispose();
     }
     this.creatures = this.creatures.filter((item) => item !== creature);
+    this.npcs = this.npcs.filter((item) => item !== creature);
+    if (this.hoveredNpc === creature) this.hoveredNpc = null;
     this.meshes = this.meshes.filter((mesh) => !gone.includes(mesh));
     if (this.hovered === creature) this.hovered = null;
     const slot = creature.slotKey ? this.slots.get(creature.slotKey) : null;
@@ -2696,7 +2759,7 @@ export default class CreatureSystem {
     if (Number.isFinite(saved.level)) creature.level = saved.level;
     if (Number.isFinite(saved.homeLevel)) creature.homeLevel = saved.homeLevel;
     if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) {
-      const spot = this.nearestSpot(saved.x, saved.z, creature.level);
+      const spot = this.nearestSpot(saved.x, saved.z, creature.level, Boolean(creature.type.npc));
       creature.x = spot.x;
       creature.z = spot.z;
       creature.y = this.savedFootY(spot.x, spot.z, creature.level, saved.y);

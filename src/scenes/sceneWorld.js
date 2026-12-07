@@ -12,6 +12,7 @@ import { fillLakes } from '../utils/lakeFill.js';
 import { riverCells, riverFalls } from '../utils/riverPlan.js';
 import { cellKey, worldToCellCoords } from '../utils/gridMath.js';
 import { nestSpots } from '../utils/nestGuard.js';
+import { levelOfEntry } from '../data/maps/areaShape.js';
 
 const BUNDLED_MAPS = import.meta.glob('../data/maps/*/map.json', { query: '?url', import: 'default', eager: true });
 const WORLD_BATCH = 30;
@@ -114,6 +115,7 @@ export default {
     this.gatherSystem.ensureEntry(anchor);
     this.campfireSystem.add(entry, def, anchor.position);
     this.stationSystem.add(anchor, node, def, entry);
+    if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|') });
     this.lootSystem.add(entry, def, node, anchor.position);
     if (def.loot) this.syncLootHighlights();
   },

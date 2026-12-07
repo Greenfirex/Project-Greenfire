@@ -1,7 +1,6 @@
-// Katalog nábytku (stůl, kulatý stůl, židle, stoličky, výčepní pult, truhla, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, dělo s koulemi, sušák na sítě, rozcestník,
-// vesla, goblinský sušák a rožeň), drobností na něj a pracovních míst
-// (ponk, pochodeň v zemi). Vzhled a kusy pro editor; `surface` je výška desky pro drobnosti, `use` dělá z kusu pracovní
-// místo na klik (výroba u ponku, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
+// Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, dělo s koulemi, sušáky, rozcestník, vesla, rožeň),
+// drobností na něj a pracovních míst (ponk, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
+// `use` dělá z kusu pracovní místo na klik (výroba, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS, PLANKS_TEXTURE_PLANKS } from './assetPaths.js';
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
@@ -106,7 +105,7 @@ export const FURNITURE_PIECES = {
   furniture_stool: { kind: 'stool', displayName: 'Stolička', box: [0.18, 0.18], height: 0.46, seed: 199 },
   furniture_stool_tall: { kind: 'stool', tall: true, displayName: 'Barová stolička', box: [0.18, 0.18], height: 0.72, seed: 211 },
   furniture_bar: { kind: 'bar', displayName: 'Výčepní pult', box: [1.5, 0.32], height: 1.05, surface: 1.05, seed: 223 },
-  furniture_chair: { kind: 'chair', displayName: 'Židle', box: [0.22, 0.21], height: 0.95, seed: 23 },
+  furniture_chair: { kind: 'chair', displayName: 'Židle', box: [0.22, 0.21], height: 0.95, seed: 23, seating: [{ at: [0, 0], face: 0 }] },
   furniture_chair_tipped: { kind: 'chair', displayName: 'Převržená židle', tilt: -1.5708, lift: 0.21, seed: 29 },
   furniture_chest: { kind: 'chest', displayName: 'Okovaná truhla', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31 },
   furniture_barrel: { kind: 'barrel', displayName: 'Sud', box: [0.32, 0.32], height: 0.95, surface: 0.95, seed: 37 },
@@ -130,7 +129,7 @@ export const FURNITURE_PIECES = {
     kind: 'chest', displayName: 'Kapitánova truhla', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 149,
     use: { kind: 'read', reading: 'log_lighthouse', hint: 'otevřít kapitánovu truhlu' },
   },
-  furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', box: [0.85, 0.18], height: 0.45, seed: 71 },
+  furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', box: [0.85, 0.18], height: 0.45, seed: 71, seating: [-0.4, 0.4].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
   furniture_hide_rack: { kind: 'rack', displayName: 'Sušák na kůže', model: `${ASSET_DIRS.props}goblin_camp/hide_rack.glb`, box: [0.85, 0.45], height: 1.54, seed: 127 },
   furniture_meat_spit: { kind: 'spit', displayName: 'Rožeň s masem', model: `${ASSET_DIRS.props}goblin_camp/meat_spit.glb`, height: 0.9, seed: 131 },
 };

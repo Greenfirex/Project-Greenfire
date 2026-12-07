@@ -7,6 +7,7 @@ import { GNAW_RAT } from './gnawRat.js';
 import { GOBLIN_HUNTRESS } from './goblinHuntress.js';
 import { GOBLIN_WARRIOR } from './goblinWarrior.js';
 import { GOBLIN_SHAMAN } from './goblinShaman.js';
+import { PIRATE_HERMIT } from './pirateHermit.js';
 import { zeroResistances } from '../damage.js';
 
 export const CREATURE_TYPES = {
@@ -17,6 +18,7 @@ export const CREATURE_TYPES = {
   goblin_huntress: GOBLIN_HUNTRESS,
   goblin_warrior: GOBLIN_WARRIOR,
   goblin_shaman: GOBLIN_SHAMAN,
+  pirate_hermit: PIRATE_HERMIT,
 };
 
 export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);

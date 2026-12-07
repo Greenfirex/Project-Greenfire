@@ -55,6 +55,7 @@ import SandBurstSystem from '../systems/creatures/sandBurstSystem.js';
 import InventorySystem from '../systems/player/inventorySystem.js';
 import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
 import QuestSystem from '../systems/player/questSystem.js';
+import DialogueSystem from '../systems/player/dialogueSystem.js';
 import HeldItemSystem from '../systems/player/heldItemSystem.js';
 import PortraitSystem from '../systems/player/portraitSystem.js';
 import WaveSpraySystem from '../systems/water/waveSpraySystem.js';
@@ -88,6 +89,7 @@ import BestiaryWindow from '../ui/bestiaryWindow.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
 import ReadingWindow from '../ui/readingWindow.js';
+import DialogueWindow from '../ui/dialogueWindow.js';
 import MapWindow from '../ui/mapWindow.js';
 import CompassBar from '../ui/compassBar.js';
 import ExplorationSystem from '../systems/world/explorationSystem.js';
@@ -122,6 +124,7 @@ import sceneReloadParts from './sceneReload.js';
 import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
+import sceneTalkParts from './sceneTalk.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -210,6 +213,7 @@ export default class GameScene {
     this.caveDressSystem = new CliffDressSystem(scene);
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
+    this.seatPieces = new Map();
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
     this.stationSystem.roomBoxOf = (room) => this.buildingSystem.roomBox(room);
@@ -314,6 +318,12 @@ export default class GameScene {
     this.questGoalDirty = true;
     this.questGoalLayout = null;
     this.readingWindow = new ReadingWindow();
+    this.dialogues = new DialogueSystem();
+    this.dialogues.questStage = (key) => this.questStage(key);
+    this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
+    this.dialogues.onReport = (key) => this.questEvent('talk', key);
+    this.dialogueWindow = new DialogueWindow();
+    this.talk = null;
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
     this.mapWindow = new MapWindow();
     this.compassBar = new CompassBar();
@@ -737,6 +747,11 @@ export default class GameScene {
     }
     if (moved || now - this.creaturePickAt > 250) {
       this.creaturePickAt = now;
+      const npc = this.editor.active ? null : this.creatureSystem.npcAt(this.s.pointerX, this.s.pointerY);
+      if (npc) {
+        this.hoverNpc(npc);
+        return;
+      }
       const creature = this.pointedCreature(this.s.pointerX, this.s.pointerY);
       if (creature) {
         this.pointerAction = { kind: 'creature' };
@@ -887,6 +902,15 @@ export default class GameScene {
   }
 
   registerInteractions() {
+    this.interaction.register('npc', {
+      priority: 110,
+      pick: ({ pointerX, pointerY }) => {
+        const npc = this.creatureSystem.npcAt(pointerX, pointerY);
+        if (!npc) return null;
+        return { ref: npc, detail: this.npcHint(npc), inReach: this.npcInReach(npc) };
+      },
+      act: (target) => this.talkTo(target.ref),
+    });
     this.interaction.register('creature', {
       priority: 100,
       pick: ({ pointerX, pointerY }) => {
@@ -1387,6 +1411,7 @@ export default class GameScene {
     this.simSystem.subscribe((tick) => {
       this.updateHarvestRespawns();
       this.creatureSystem.tick(tick, this.simSystem.time);
+      this.tickTalk();
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
       this.tickExploration();
@@ -1638,6 +1663,11 @@ export default class GameScene {
       this.audioSystem.play('windowClose');
     };
     this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
+    this.dialogueWindow.onChoose = (index) => this.chooseTalk(index);
+    this.dialogueWindow.onClose = () => {
+      this.audioSystem.play('windowClose');
+      this.endTalk();
+    };
     this.bestiaryWindow.onRevealAll = (on) => this.setBestiaryRevealAll(on);
     this.bestiaryWindow.onClose = () => {
       this.bestiaryButton.setActive(false);
@@ -1732,6 +1762,10 @@ export default class GameScene {
     }
     if (this.readingWindow.open) {
       this.readingWindow.close();
+      closed = true;
+    }
+    if (this.talk) {
+      this.endTalk();
       closed = true;
     }
     if (this.mapWindow.open) {
@@ -1885,6 +1919,7 @@ export default class GameScene {
       order: 19,
     });
     this.registerSavedState(this.dayNightSystem, 'dayNight', 20);
+    this.registerSavedState(this.dialogues, 'dialogues', 21);
     this.registerSavedState(this.simSystem, 'sim', 25);
     this.saveSystem.register('inventory', {
       serialize: () => this.inventorySystem.serialize(),
@@ -2041,6 +2076,10 @@ export default class GameScene {
     if (this.paused) {
       evt.preventDefault();
       if (evt.key === 'Escape' && !evt.repeat) this.togglePause();
+      return;
+    }
+    if (this.dialogueWindow.handleKey(evt)) {
+      evt.preventDefault();
       return;
     }
     if (evt.key === 'Escape') {
@@ -2409,4 +2448,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts);

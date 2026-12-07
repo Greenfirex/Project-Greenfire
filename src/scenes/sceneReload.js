@@ -88,6 +88,7 @@ export default {
       const meta = anchor.metadata;
       if (meta.def && meta.def.loot) this.decoHighlight.add(meta.entry, meta.model, meta.def);
     }
+    this.endTalk();
     this.creatureSystem.clearAll();
   },
 

@@ -15,6 +15,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ## Postava
 
 - [ ] Zvážit zmenšení 2K textur nebo celého GLB, pokud bude start hry pomalý.
+- [ ] Update animací hráče: knihovna Meshy má spoustu nových animací, které hráč nemá. Projít je a vybrat nové nebo lepší (až po prvním NPC, pirátovi).
 
 ## Voda
 
