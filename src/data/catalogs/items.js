@@ -247,6 +247,15 @@ export const ITEM_TYPES = {
     kind: 'product',
     food: { heal: 12, perSecond: 1.5, hunger: 20, thirst: 3, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
   },
+  rum: {
+    displayName: 'Rum',
+    description: 'Zelená láhev, na dně ještě pár loků. Zahřeje a trochu spraví náladu.',
+    icon: '🍾',
+    stackSize: 10,
+    weight: 0.6,
+    kind: 'product',
+    food: { heal: 8, perSecond: 1, thirst: 5, sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.033, neck: 0.61, twist: -1.78, tilt: [-0.72, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.48, 0.51, 0.43, 0.11], ahead: 0.22, above: 0.19 } },
+  },
   coconut_bowl: {
     displayName: 'Kokosová miska',
     description: 'Půlka kokosu bez kokosu. Teď se do ní dá něco dát.',

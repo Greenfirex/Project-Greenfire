@@ -264,11 +264,13 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 
 ## Postava
 
-Model `characters/castaway/castaway.glb`; bojové animace v `castaway_combat.glb`
-a `castaway_double.glb`, pití v `castaway_drink.glb` (`PLAYER_ANIMS` v `modelCatalog.js`).
-Další animace stejné postavy stačí přidat do `PLAYER_ANIMS`; přenášejí se **podle pořadí kostí**
-(`sameBoneNodes`), protože soubor z Meshy v pojmenování „mixamo" má jiná jména. Nové pohyby
-se dělají v Meshy, kódem se jen dolaďují. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
+Model `characters/castaway/castaway.glb` je bez animací. Pohyby jsou v knihovně
+`animations/humanoid/` po tématech (`HUMANOID_ANIMS` v `modelCatalog.js`, hráč načítá `PLAYER_ANIMS`):
+jen kostra a stopy, žádné tělo. Skládá ji `tools/prepareAnimations.mjs` ze zdrojů v `_sources/castaway/`
+(seznam animací a témat je nahoře v nástroji). Nástroj dá kostem jména kostry trosečníka; export
+s jinými jmény (Meshy občas pojmenuje kosti „mixamorig:…") přejmenuje **podle pořadí kostí**, hra pak
+páruje jen podle jména. Jméno animace smí být v knihovně jen jednou. Nové pohyby se dělají v Meshy
+na téže postavě, kódem se jen dolaďují. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
 
 - Staty, úrovně a vlastnosti: `playerStatsSystem.js`, čísla v `catalogs/player.js`
   (`PLAYER_BASE`, `PLAYER_ATTRIBUTES`, `PLAYER_LEVELS`). Hlad a žízeň `survivalSystem.js`,
@@ -292,6 +294,14 @@ se dělají v Meshy, kódem se jen dolaďují. Ladí se ve fotoateliéru: `node 
 - Údery se hrají jednou, ne ve smyčce. Kdy je zásah: `STRIKE_IMPACT_SHARE` (nejrychlejší pohyb ruky).
 - `restoreBones` na začátku snímku vrátí kosti, které animace nepřepsala, jinak `aimBone`
   měří minulé natočení a paže kmitají.
+- Časovač `pickupTimer` sdílí sbírání, pití z vody (`drink`) a lok z láhve (`swig`), rozliší je
+  `pickupKey`. Ohnutí k zemi (`reachDown`) a vstávání po sebrání patří jen ke `pickup`, jinak
+  se postava při pití shrbí.
+- Lok z láhve (`food.swig`): tělo a hlavu hraje animace, levou ruku k puse vede kód (`swigLift`),
+  protože animace drží láhev za dno vysoko nad hlavou. Láhev drží za hrdlo, mimo lok visí svisle.
+  Prsty se zastaví o skutečný tvar láhve (`neck`: kde začíná hrdlo, `spread`: smí se roztáhnout
+  i za rovnou polohu); modely mají počátek u dna, ne uprostřed, proto ne podle válečku kolem úchopu.
+  Ruční `fingers` (z ladičky `tools/capture/grip.html`) hledání sevření přeskočí, `spread` pak nic nedělá.
 - Výpad kopím (`PLAYER_ANIM_PLANTED`) přenese jen část otočení pánve do páteře: celé zalomí
   trup, žádné nechá kopí bodat do strany.
 - Zkoušené a vyřazené: `Charged_Axe_Chop` (úder jediný snímek), `Axe_Spin_Attack` jako

@@ -5,9 +5,11 @@ Společná pravidla projektu (platí pro Cline i Claude Code) jsou v `.clinerule
 Navíc jen pro Claude Code:
 - Smíš si mezi sezeními pamatovat, co ti uživatel řekl o sobě a o způsobu práce.
 - Dočasné soubory, které mají zůstat u projektu, patří do `tools/_temp/`.
-- Vizuálně ověřuje jen uživatel. Snímky ze hry ani vlastní skripty se skrytým
+- Vizuálně ověřuje hlavně uživatel. Snímky ze hry ani vlastní skripty se skrytým
   prohlížečem nedělej (trvají moc dlouho): proveď změnu, řekni, co se změnilo,
-  a napiš uživateli, kde a na co se má ve hře podívat. Bez snímků smíš dál:
+  a napiš uživateli, kde a na co se má ve hře podívat. Výjimka: ateliér
+  (`node tools/capture.cjs`, viz `tools/README.md`) si smíš pustit bez ptaní,
+  kdykoli uznáš za vhodné ověřit pohyb nebo vzhled postavy či tvora. Bez snímků smíš dál:
   `node --check`, `npm run build`, `node tools/checkConsole.cjs` (podle
   `.clinerules`) a výpočty čísel přímo z kódu nebo dat. Dev server nespouštěj.
 - Modely a obrázky z `_sources/` a `public/assets/` si smíš bez ptaní prohlížet

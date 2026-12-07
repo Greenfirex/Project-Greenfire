@@ -115,12 +115,10 @@ const IGNITE_PLAY = 0.22;
 const IGNITE_HOLD = 0.35;
 const IGNITE_FALLBACK = 0.75;
 const PICKUP_SHARE = 1;
-const RISE_BLEND = 0.035;
 const DRINK_RISE_BLEND = 0.02;
 const PICKUP_HOLD = 0.12;
 const PICKUP_FALLBACK = 0.75;
 const FLINCH_FALLBACK = 0.5;
-const FLINCH_PLAY = 0.5;
 const DEATH_OVERLAY_FALLBACK = 0.8;
 const STEP_DISTANCE = 1.5;
 const FOOT_SIDES = ['left', 'right'];
@@ -295,6 +293,7 @@ export default class PlayerSystem {
     this.strikeTimer = 0;
     this.strikeAnim = 'punch';
     this.flinchTimer = 0;
+    this.flinchKey = 'flinch';
     this.dodgeTimer = 0;
     this.dodgeWait = 0;
     this.dodgeX = 0;
@@ -313,6 +312,7 @@ export default class PlayerSystem {
     this.igniteTimer = 0;
     this.igniteImpactAt = 0;
     this.pickupTimer = 0;
+    this.riseTimer = 0;
     this.pickupImpactAt = 0;
     this.eatTimer = 0;
     this.eatClock = 0;
@@ -327,6 +327,7 @@ export default class PlayerSystem {
     this.mealPalmAt = null;
     this.torchHidden = false;
     this.mealStage = null;
+    this.mealSwig = false;
     this.mealStowed = false;
     this.useTimer = 0;
     this.useAt = null;
@@ -376,7 +377,7 @@ export default class PlayerSystem {
       this.homeZ = this.root.position.z;
     }
 
-    this.loadAnimations(result, loaded.slice(1));
+    this.loadAnimations(loaded.slice(1));
     this.cacheFootBones();
     this.reportProgress(this.progressTotal);
     await this.attachToolNode();
@@ -899,7 +900,7 @@ export default class PlayerSystem {
 
   reachDown(dt) {
     if (!this.armNodes || !this.idleNodes || !this.root) return;
-    const reaching = this.pickupTimer > 0 && !this.drinkState;
+    const reaching = this.pickupTimer > 0 && this.pickupKey === 'pickup';
     this.reach = Math.max(0, Math.min(1, this.reach + (reaching ? dt : -dt) / REACH_FADE));
     if (!this.reach) {
       if (this.pickupTimer <= 0) this.reachTarget = null;
@@ -1384,13 +1385,15 @@ export default class PlayerSystem {
     return true;
   }
 
-  flinch() {
+  flinch(crit = false) {
     if (!this.ready || this.dead || this.lying) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
-    if (!this.anims.flinch) return 0;
+    const key = crit ? 'flinchCrit' : 'flinch';
+    if (!this.anims[key]) return 0;
     this.stopEating();
-    this.flinchTimer = Math.max(0.2, this.animLength('flinch', FLINCH_FALLBACK) * FLINCH_PLAY);
-    this.play('flinch', true, false);
+    this.flinchKey = key;
+    this.flinchTimer = Math.max(0.2, this.animLength(key, FLINCH_FALLBACK));
+    this.play(key, true, false);
     return this.flinchTimer;
   }
 
@@ -1457,7 +1460,7 @@ export default class PlayerSystem {
     return null;
   }
 
-  loadAnimations(modelResult, sources) {
+  loadAnimations(sources) {
     const skeleton = this.mesh && this.mesh.skeleton;
     if (!skeleton) return;
     const nodeByName = new Map();
@@ -1469,17 +1472,11 @@ export default class PlayerSystem {
     this.hipsRest = hips ? hips.getRestPose().getTranslation() : null;
     this.settledRoots = new WeakSet();
 
-    const embedded = modelResult && Array.isArray(modelResult.animationGroups)
-      ? modelResult.animationGroups
-      : [];
-    const external = [];
+    const all = [];
     for (const result of sources || []) {
-      if (result && Array.isArray(result.animationGroups)) external.push(...result.animationGroups);
+      if (result && Array.isArray(result.animationGroups)) all.push(...result.animationGroups);
     }
-    const all = [...embedded, ...external];
-    const embeddedSet = new Set(embedded);
-    const sameBones = this.sameBoneNodes(skeleton, sources);
-    const ownNode = (target) => nodeByName.get(target.name) || sameBones.get(target) || null;
+    const ownNode = (target) => nodeByName.get(target.name) || null;
 
     const pick = (key) => {
       const name = PLAYER_ANIM_NAMES[key];
@@ -1499,14 +1496,8 @@ export default class PlayerSystem {
     for (const key of Object.keys(PLAYER_ANIM_NAMES)) {
       const source = pick(key);
       if (!source) continue;
-      let group = source;
-      const alreadyUsed = Object.values(this.anims).includes(source);
-      if (!embeddedSet.has(source) || alreadyUsed) {
-        source.stop();
-        group = source.clone(`player_${key}`, ownNode);
-      } else {
-        group.stop();
-      }
+      source.stop();
+      const group = source.clone(`player_${key}`, ownNode);
       if (!group) continue;
       group.weight = 1;
       group.enableBlending = true;
@@ -1518,27 +1509,6 @@ export default class PlayerSystem {
     }
 
     for (const group of all) group.stop();
-    for (const result of sources || []) {
-      for (const mesh of result.meshes || []) {
-        if (!mesh.getTotalVertices || mesh.getTotalVertices() === 0) continue;
-        mesh.setEnabled(false);
-      }
-    }
-  }
-
-  sameBoneNodes(skeleton, sources) {
-    const map = new Map();
-    for (const result of sources || []) {
-      for (const other of (result && result.skeletons) || []) {
-        if (other.bones.length !== skeleton.bones.length) continue;
-        other.bones.forEach((bone, index) => {
-          const from = bone.getTransformNode();
-          const to = skeleton.bones[index].getTransformNode();
-          if (from && to) map.set(from, to);
-        });
-      }
-    }
-    return map;
   }
 
   prepareAnimation(key, group) {
@@ -1779,6 +1749,7 @@ export default class PlayerSystem {
     this.wakeTimer = 0;
     this.strikeTimer = 0;
     this.pickupTimer = 0;
+    this.riseTimer = 0;
     this.igniteTimer = 0;
     this.flinchTimer = 0;
     this.useTimer = 0;
@@ -1820,6 +1791,7 @@ export default class PlayerSystem {
     this.wakeTimer = 0;
     this.strikeTimer = 0;
     this.pickupTimer = 0;
+    this.riseTimer = 0;
     this.igniteTimer = 0;
     this.igniteImpactAt = 0;
     this.flinchTimer = 0;
@@ -1986,7 +1958,7 @@ export default class PlayerSystem {
     }
     if (this.flinchTimer > 0) {
       this.flinchTimer = Math.max(0, this.flinchTimer - dt);
-      this.play('flinch');
+      this.play(this.flinchKey);
       if (this.flinchTimer > 0) return;
     }
     this.ensurePlaying();
@@ -2015,8 +1987,20 @@ export default class PlayerSystem {
       const finished = this.anims[this.pickupKey];
       if (finished) finished.pause();
       this.pickupImpactAt = 0;
-      this.nextBlend = this.pickupKey === 'drink' ? DRINK_RISE_BLEND : RISE_BLEND;
+      const ended = this.pickupKey;
       this.pickupKey = 'pickup';
+      if (ended === 'drink') this.nextBlend = DRINK_RISE_BLEND;
+      else if (ended === 'pickup' && this.anims.pickupRise && !this.wantsMove()) {
+        this.riseTimer = this.animLength('pickupRise', 0);
+        this.play('pickupRise', true, false);
+      }
+    }
+    if (this.riseTimer > 0) {
+      if (this.currentKey !== 'pickupRise' || this.wantsMove()) this.riseTimer = 0;
+      else {
+        this.riseTimer -= dt;
+        if (this.riseTimer > 0) return;
+      }
     }
     if (this.igniteTimer > 0) {
       this.igniteTimer -= dt;

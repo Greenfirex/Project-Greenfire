@@ -791,7 +791,7 @@ export default {
     if (this.options.cameraShake && crit) this.cameraSystem.shake(0.28, 0.32);
     if (this.options.damageFlash) this.vitalsBar.flash();
     if (this.playerStats.health <= 0) this.onPlayerDeath(fromBehind);
-    else this.playerSystem.flinch();
+    else this.playerSystem.flinch(crit);
     return dealt;
   },
 

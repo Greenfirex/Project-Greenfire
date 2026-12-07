@@ -1,5 +1,5 @@
-// Část hratelné postavy: drobné pohyby rukou nad animací — jídlo k puse (pochodeň mezitím k boku), máchnutí při použití věci
-// a pití z dlaní, při kterém ruce sáhnou až na hladinu.
+// Část hratelné postavy: drobné pohyby rukou nad animací — jídlo k puse (pochodeň mezitím k boku), lok z láhve
+// (tělo hraje animace, kód drží láhev za hrdlo a při loku dovede ruku k puse), máchnutí při použití věci a pití z dlaní až na hladinu.
 // Patří k PlayerSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { getDecoration } from '../../data/catalogs/decorations.js';
@@ -37,13 +37,33 @@ const DRINK_ELBOW_OUT = 0.6;
 const DRINK_CURL = 0.4;
 const DRINK_DIP = 0.03;
 const DRINK_LEAN = 0.6;
+const SWIG_SIP_AT = 1.9;
+const SWIG_LIFT = [0.3, 1.0, 3.0, 3.6];
+const SWIG_AHEAD = 0.12;
+const SWIG_ABOVE = 0.2;
+
+export const MEAL_HOLD_DEFAULTS = {
+  grip: MEAL_GRIP,
+  thickness: MEAL_THICKNESS,
+  curl: WRAP_CURL,
+  spread: 0,
+  twist: 0,
+  tilt: [0, 0],
+  at: PALM_AT,
+  turn: 0,
+  thumbward: 0,
+  ahead: SWIG_AHEAD,
+  above: SWIG_ABOVE,
+  wrist: [0, 0, 0],
+};
 
 function mealModel(hold) {
   if (!hold) return null;
   const grip = Number.isFinite(hold.grip) ? hold.grip : MEAL_GRIP;
-  if (hold.model) return { model: hold.model, scale: hold.scale || 1, grip };
+  const neck = Number.isFinite(hold.neck) ? hold.neck : null;
+  if (hold.model) return { model: hold.model, scale: hold.scale || 1, grip, neck };
   const deco = getDecoration(hold.decoration);
-  return deco && deco.model ? { model: deco.model, scale: (deco.scale || 1) * (hold.scale || 1), grip } : null;
+  return deco && deco.model ? { model: deco.model, scale: (deco.scale || 1) * (hold.scale || 1), grip, neck } : null;
 }
 
 function clamp01(value) {
@@ -51,7 +71,7 @@ function clamp01(value) {
 }
 
 export default {
-  eat(hold = null) {
+  eat(hold = null, swig = false) {
     if (!this.ready || this.dead || this.lying || !this.leftArm) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
     if (this.dodgeTimer > 0 || this.flinchTimer > 0 || this.mealStage || this.leftSwap) return 0;
@@ -61,21 +81,39 @@ export default {
     this.mealTurn = hold && Number.isFinite(hold.turn) ? hold.turn : 0;
     this.mealPalmAt = hold && Number.isFinite(hold.at) ? hold.at : PALM_AT;
     this.mealThumbward = hold && Number.isFinite(hold.thumbward) ? hold.thumbward : 0;
+    this.mealSpread = hold && Number.isFinite(hold.spread) ? hold.spread : 0;
+    this.mealFingers = hold && Array.isArray(hold.fingers) ? hold.fingers : null;
+    this.mealTwist = hold && Number.isFinite(hold.twist) ? hold.twist : 0;
+    this.mealTilt = hold && Array.isArray(hold.tilt) ? hold.tilt : null;
+    this.mealAhead = hold && Number.isFinite(hold.ahead) ? hold.ahead : SWIG_AHEAD;
+    this.mealAbove = hold && Number.isFinite(hold.above) ? hold.above : SWIG_ABOVE;
+    this.mealWrist = hold && Array.isArray(hold.wrist) ? hold.wrist : null;
+    this.mealSwig = swig && Boolean(this.anims.swig);
+    const bite = this.mealSwig ? SWIG_SIP_AT / (this.anims.swig.speedRatio || 1) : EAT_BITE_AT;
     const stow = this.torchHidden ? null : this.offHandStow();
     this.mealStage = stow ? 'stow' : 'bite';
     this.showMeal(hold);
     if (!stow) {
       this.beginBite();
-      return EAT_BITE_AT;
+      return bite;
     }
-    return this.startPocket(stow, () => this.stowForMeal(true), () => this.beginBite()) + EAT_BITE_AT;
+    return this.startPocket(stow, () => this.stowForMeal(true), () => this.beginBite()) + bite;
   },
 
   beginBite() {
     if (this.mealStage !== 'stow' && this.mealStage !== 'bite') return;
     this.mealStage = 'bite';
-    this.eatTimer = EAT_SECONDS;
     this.eatClock = 0;
+    if (!this.mealSwig) {
+      this.eatTimer = EAT_SECONDS;
+      return;
+    }
+    const length = this.animLength('swig', 0);
+    this.eatTimer = length;
+    this.pickupKey = 'swig';
+    this.pickupTimer = length;
+    this.pickupImpactAt = 0;
+    this.play('swig', true, false);
   },
 
   eating() {
@@ -90,6 +128,7 @@ export default {
 
   stopEating() {
     this.eatTimer = 0;
+    if (this.pickupKey === 'swig' && this.pickupTimer > 0) this.pickupTimer = Math.min(this.pickupTimer, 1e-4);
     this.dropMeal();
     if (this.leftSwap && this.leftSwap.onSwap) this.leftSwap = null;
     this.mealStage = null;
@@ -114,6 +153,10 @@ export default {
     if (this.useTimer > 0) this.useTimer = Math.max(0, this.useTimer - dt);
     this.tickDrink(dt);
     if (this.eatTimer <= 0) return;
+    if (this.mealSwig && this.wantsMove()) {
+      this.stopEating();
+      return;
+    }
     this.eatClock += dt;
     this.eatTimer -= dt;
     if (this.eatTimer <= 0) this.finishBite();
@@ -150,6 +193,8 @@ export default {
         below: meal.grip * size.y,
         above: (1 - meal.grip) * size.y,
         radius: Math.min(size.x, size.y, size.z) * 0.5,
+        neck: meal.neck,
+        grip: meal.grip,
         center: bounds.min.add(bounds.max).scale(0.5 * local),
         half: size.scale(0.5 * local),
       };
@@ -200,11 +245,34 @@ export default {
     const mouth = this.headSlot.getAbsolutePosition()
       .add(up.scale(size * MOUTH_UP))
       .add(ahead.scale(size * MOUTH_AHEAD));
-    const fist = mouth.add(ahead.scale(size * HAND_AHEAD));
     const pole = Vector3.Down().add(this.weaponSideOut(forward).scale(-EAT_ELBOW_OUT));
+    if (this.mealSwig) {
+      const lift = this.swigLift() * this.eatBlend;
+      this.swigTilt = lift;
+      if (lift > 0) {
+        const neck = mouth.add(ahead.scale(size * this.mealAhead)).add(up.scale(size * this.mealAbove));
+        this.reachPoint(this.leftArm, neck, pole, { curl: this.mealCurl ?? EAT_CURL }, null, lift);
+        this.turnWrist(forward, lift);
+      }
+      this.placeMeal(eating ? mouth : null);
+      return;
+    }
+    const fist = mouth.add(ahead.scale(size * HAND_AHEAD));
     this.reachPoint(this.leftArm, fist, pole, { curl: this.mealCurl ?? EAT_CURL }, null, this.eatBlend);
     this.aimMealFist(mouth, this.eatBlend);
+    this.turnWrist(forward, this.eatBlend);
     this.placeMeal(eating && this.eatClock < EAT_BITE_AT ? mouth : null);
+  },
+
+  swigLift() {
+    const [start, full, hold, end] = SWIG_LIFT;
+    const group = this.anims.swig;
+    const time = this.eatClock * ((group && group.speedRatio) || 1);
+    if (this.eatTimer <= 0 || time <= start || time >= end) return 0;
+    const ease = (value) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(value));
+    if (time < full) return ease((time - start) / (full - start));
+    if (time <= hold) return 1;
+    return ease((end - time) / (end - hold));
   },
 
   mealToward(mouth) {
@@ -226,6 +294,19 @@ export default {
     if (axis.lengthSquared() < 1e-8) return;
     const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(now, wanted))));
     this.turnBone(arm.hand, axis.normalize(), angle * weight);
+  },
+
+  turnWrist(forward, weight) {
+    const wrist = this.mealWrist;
+    const { fore, hand } = this.leftArm;
+    if (!wrist || !weight || !fore || !hand) return;
+    fore.computeWorldMatrix(true);
+    hand.computeWorldMatrix(true);
+    const twist = hand.getAbsolutePosition().subtract(fore.getAbsolutePosition()).normalize();
+    const right = Vector3.Cross(Vector3.Up(), forward);
+    const bend = right.subtract(twist.scale(Vector3.Dot(right, twist))).normalize();
+    const side = Vector3.Cross(twist, bend).normalize();
+    [twist, bend, side].forEach((axis, index) => this.turnBone(hand, axis, (wrist[index] || 0) * weight));
   },
 
   placeMeal(mouth) {
@@ -260,24 +341,65 @@ export default {
   },
 
   placeInFist(node, hand, mouth) {
-    const along = this.mealAxis(mouth);
     const channel = Vector3.Lerp(hand.wrist, hand.knuckle, FIST_AT).add(hand.palm.scale(this.mealThickness + PALM_DEPTH));
+    const along = this.mealSwig
+      ? Vector3.Lerp(Vector3.Up(), mouth.subtract(channel).normalize(), this.swigTilt || 0).normalize()
+      : this.mealAxis(mouth);
+    this.tiltInFist(along, hand);
     const face = mouth.subtract(channel);
     face.subtractInPlace(along.scale(Vector3.Dot(face, along)));
+    if (this.mealTwist) face.rotateByQuaternionToRef(Quaternion.RotationAxis(along, this.mealTwist), face);
     if (face.lengthSquared() < 1e-8) Quaternion.FromUnitVectorsToRef(Vector3.Up(), along, node.rotationQuaternion);
     else {
       face.normalize();
       Quaternion.RotationQuaternionFromAxisToRef(Vector3.Cross(along, face), along, face, node.rotationQuaternion);
     }
-    node.setAbsolutePosition(channel.add(along.scale(node.metadata ? node.metadata.lift : 0)));
     const reach = this.mealThickness + FINGER_PAD;
     const shape = node.metadata || {};
+    if (Number.isFinite(shape.neck) && shape.half) {
+      node.setAbsolutePosition(channel);
+      node.computeWorldMatrix(true);
+      const held = new Vector3(shape.center.x, shape.center.y + (shape.grip * 2 - 1) * shape.half.y, shape.center.z);
+      node.setAbsolutePosition(channel.scale(2).subtract(Vector3.TransformCoordinates(held, node.getWorldMatrix())));
+      this.wrapFingers(this.bottleTouch(node, shape));
+      return;
+    }
+    node.setAbsolutePosition(channel.add(along.scale(shape.lift || 0)));
     this.wrapFingers((point) => {
       const offset = point.subtract(channel);
       const height = Vector3.Dot(offset, along);
       if (height < -(shape.below ?? Infinity) || height > (shape.above ?? Infinity)) return false;
       return offset.subtract(along.scale(height)).length() < reach;
     });
+  },
+
+  tiltInFist(along, hand) {
+    const tilt = this.mealTilt;
+    if (!tilt) return;
+    const palm = hand.palm.normalizeToNew();
+    const across = Vector3.Cross(along, palm);
+    if (across.lengthSquared() < 1e-8) return;
+    along.rotateByQuaternionToRef(Quaternion.RotationAxis(palm, tilt[0] || 0), along);
+    along.rotateByQuaternionToRef(Quaternion.RotationAxis(across.normalize(), tilt[1] || 0), along);
+    along.normalize();
+  },
+
+  bottleTouch(node, shape) {
+    node.computeWorldMatrix(true);
+    const toLocal = Matrix.Invert(node.getWorldMatrix());
+    const unit = 1 / (node.scaling.x || 1);
+    const { center, half } = shape;
+    const bottom = center.y - half.y;
+    const neckFrom = bottom + shape.neck * half.y * 2;
+    const body = Math.min(half.x, half.z);
+    const neck = this.mealThickness * unit;
+    const pad = FINGER_PAD * unit;
+    return (point) => {
+      const local = Vector3.TransformCoordinates(point, toLocal);
+      if (local.y < bottom - pad || local.y > center.y + half.y + pad) return false;
+      const radius = local.y < neckFrom ? body : neck;
+      return Math.hypot(local.x - center.x, local.z - center.z) < radius + pad;
+    };
   },
 
   placeInPalm(node, hand) {
@@ -312,6 +434,10 @@ export default {
     const arm = this.leftArm;
     if (arm.fingers.length % FINGER_JOINTS) return;
     const side = Vector3.TransformNormal(Vector3.Right(), arm.hand.getWorldMatrix()).normalize();
+    if (this.mealFingers) {
+      this.poseFingers(arm, side);
+      return;
+    }
     const curl = (this.mealCurl ?? EAT_CURL) * (arm.curlSign || 1) * this.eatBlend;
     for (let start = 0; start < arm.fingers.length; start += FINGER_JOINTS) {
       const bones = arm.fingers.slice(start, start + FINGER_JOINTS);
@@ -331,7 +457,7 @@ export default {
         return [...joints.slice(1), tip].some(touches);
       };
       if (!blocked(1)) continue;
-      let open = 0;
+      let open = -(this.mealSpread || 0);
       let shut = 1;
       for (let step = 0; step < FINGER_STEPS; step++) {
         const mid = (open + shut) / 2;
@@ -339,6 +465,19 @@ export default {
         else open = mid;
       }
       pose(open);
+    }
+  },
+
+  poseFingers(arm, side) {
+    const sign = -(arm.curlSign || 1) * this.eatBlend;
+    for (let start = 0; start < arm.fingers.length; start += FINGER_JOINTS) {
+      const close = Number(this.mealFingers[start / FINGER_JOINTS]) || 0;
+      for (const bone of arm.fingers.slice(start, start + FINGER_JOINTS)) {
+        const rest = arm.fingerRest.get(bone);
+        if (rest) bone.rotationQuaternion.copyFrom(rest);
+        this.turnBone(bone, side, close * sign);
+        bone.computeWorldMatrix(true);
+      }
     }
   },
 

@@ -9,6 +9,7 @@ export const ASSET_DIRS = {
   textures: 'assets/nature/textures/',
   props: 'assets/props/',
   characters: 'assets/characters/',
+  animations: 'assets/animations/',
   creatures: 'assets/creatures/',
   fish: 'assets/fish/',
   audio: 'assets/audio/',

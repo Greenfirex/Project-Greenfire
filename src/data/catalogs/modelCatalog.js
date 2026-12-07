@@ -10,8 +10,18 @@ import { grassStartupUrls } from './grass.js';
 
 const CHARACTER_DIR = `${ASSET_DIRS.characters}castaway/`;
 
+const HUMANOID_ANIM_DIR = `${ASSET_DIRS.animations}humanoid/`;
+
+export const HUMANOID_ANIMS = {
+  move: `${HUMANOID_ANIM_DIR}move.glb`,
+  combat: `${HUMANOID_ANIM_DIR}combat.glb`,
+  everyday: `${HUMANOID_ANIM_DIR}everyday.glb`,
+  sit: `${HUMANOID_ANIM_DIR}sit.glb`,
+  bow: `${HUMANOID_ANIM_DIR}bow.glb`,
+};
+
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [`${CHARACTER_DIR}castaway_combat.glb`, `${CHARACTER_DIR}castaway_double.glb`, `${CHARACTER_DIR}castaway_drink.glb`, `${CHARACTER_DIR}castaway_crouch.glb`];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -69,6 +79,7 @@ const PLAYER_ANIM_LIBRARY = {
   collectObject: 'Collect_Object',
   combatStance: 'Combat_Stance',
   facePunch: 'Face_Punch_Reaction',
+  hitReaction: 'Hit_Reaction_1',
   hammerSwing: 'Heavy_Hammer_Swing',
   idle11: 'Idle_11',
   leftSlash: 'Left_Slash',
@@ -81,7 +92,7 @@ const PLAYER_ANIM_LIBRARY = {
   kick: 'Boxing_Guard_Right_Straight_Kick',
   rollDodge: 'Roll_Dodge_2',
   standUp1: 'Stand_Up1',
-  drink: 'Stand_and_Drink',
+  bottleDrink: 'Stand_and_Drink',
   scoopWater: 'Scoop_Water',
   dyingBackwards: 'dying_backwards',
   crouchWalk: 'Cautious_Crouch_Walk_Forward_inplace',
@@ -110,10 +121,13 @@ export const PLAYER_ANIM_NAMES = {
   holdTool: PLAYER_ANIM_LIBRARY.idle11,
   ignite: PLAYER_ANIM_LIBRARY.collectObject,
   pickup: PLAYER_ANIM_LIBRARY.collectObject,
+  pickupRise: PLAYER_ANIM_LIBRARY.collectObject,
   drink: PLAYER_ANIM_LIBRARY.scoopWater,
+  swig: PLAYER_ANIM_LIBRARY.bottleDrink,
   combatStance: PLAYER_ANIM_LIBRARY.combatStance,
   getUp: PLAYER_ANIM_LIBRARY.standUp1,
-  flinch: PLAYER_ANIM_LIBRARY.facePunch,
+  flinch: PLAYER_ANIM_LIBRARY.hitReaction,
+  flinchCrit: PLAYER_ANIM_LIBRARY.facePunch,
   dieFall: PLAYER_ANIM_LIBRARY.dyingBackwards,
   dieShot: PLAYER_ANIM_LIBRARY.shotInBack,
 };
@@ -135,8 +149,11 @@ export const PLAYER_ANIM_SPEEDS = {
   heavyKick: 0.9,
   ignite: 2.5,
   pickup: 2.0,
+  pickupRise: 2.0,
+  swig: 1.3,
   getUp: 1,
-  flinch: 2,
+  flinch: 1.6,
+  flinchCrit: 1.8,
 };
 
 export const PLAYER_ANIM_RANGES = {
@@ -150,9 +167,12 @@ export const PLAYER_ANIM_RANGES = {
   thrust: { start: 0.0, end: 1.0 },
   spin: { start: 0.1, end: 1.6 },
   roll: { start: 0.4, end: 1.8 },
-  pickup: { start: 0, end: 1.05 },
+  pickup: { start: 0, end: 1.2 },
+  pickupRise: { start: 3.45, end: 4.6 },
   drink: { start: 0, end: 4.0 },
-  flinch: { start: 0.0, end: 1.0 },
+  swig: { start: 1.8, end: 5.8 },
+  flinch: { start: 0, end: 0.8 },
+  flinchCrit: { start: 0, end: 1.0 },
 };
 
 export const PLAYER_ANIM_SWING_ALONG = {
@@ -190,6 +210,8 @@ export const PLAYER_ANIM_FALLBACKS = {
   ignite: ['ignite', 'pickup', 'punch', 'idle'],
   pickup: ['pickup', 'ignite', 'punch', 'idle'],
   getUp: ['getUp'],
+  flinch: ['flinch', 'flinchCrit'],
+  flinchCrit: ['flinchCrit', 'flinch'],
   dieFall: ['dieFall', 'dieShot'],
   dieShot: ['dieShot', 'dieFall'],
 };

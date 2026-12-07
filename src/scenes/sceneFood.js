@@ -1,5 +1,5 @@
-// Část herní scény: jídlo — postava zvedne jídlo k puse (jde to i za chůze) a ve chvíli prvního kousnutí ho sní,
-// začne se léčit a zažene hlad nebo žízeň.
+// Část herní scény: jídlo a pití — postava zvedne jídlo k puse (jde to i za chůze) nebo se vestoje napije z láhve
+// a ve chvíli kousnutí či loku ho spotřebuje, začne se léčit a zažene hlad nebo žízeň.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemFood } from '../data/catalogs/items.js';
 
@@ -9,7 +9,7 @@ export default {
     const food = itemFood(itemKey);
     if (this.meal || this.drink || !food || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
-    const bite = this.playerSystem.eat(food.hold || null);
+    const bite = this.playerSystem.eat(food.hold || null, Boolean(food.swig));
     if (!bite) return false;
     this.meal = { itemKey, left: bite };
     return true;
@@ -31,7 +31,7 @@ export default {
     this.playerStats.healOverTime(food.heal, food.perSecond);
     this.survival.feed(food.hunger, food.thirst);
     const def = ITEM_TYPES[meal.itemKey];
-    this.log.add(`Snědeno: ${def.displayName}`, 'action');
+    this.log.add(`${food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
     if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);
     this.refreshInventory();
   },

@@ -1,0 +1,7 @@
+Knihovna animací lidských postav
+
+Všechny animace jsou vygenerované v Meshy AI pro postavu „CASTAWAY“ (hráč) a jejími jmény kostí
+uložené bez těla a textur nástrojem tools/prepareAnimations.mjs.
+Zdroje: Meshy_AI_CASTAWAY_All_Animations (2).glb, pozdější exporty bojových animací, pití (Scoop_Water)
+a Meshy_AI_CASTAWAY_20261102_animate.glb (přikrčení, otočky, zastavení, sezení, luk).
+Licence a podmínky použití: podle licence účtu Meshy, na kterém byly animace vytvořeny.

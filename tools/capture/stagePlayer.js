@@ -160,8 +160,9 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     },
     pickup: () => player.pickUp(),
     eat: () => {
-      player.eat(mealHold);
-      return EAT_LENGTH;
+      const swig = Boolean(foodDef.food.swig);
+      player.eat(mealHold, swig);
+      return swig ? player.eatTimer + 0.3 : EAT_LENGTH;
     },
     use: () => {
       player.useToward(0.4, 2);
