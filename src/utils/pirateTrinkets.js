@@ -1,6 +1,6 @@
-// Tvary pirátských drobností — láhev od rumu (i rozbitá), cínový hrnek, dalekohled, kompas a mapa s dýkou.
+// Tvary pirátských drobností — láhev od rumu (i rozbitá), cínový hrnek a mapa s dýkou.
 // Používají je dekorace i police a knihovna ve srubu, aby každá drobnost vypadala všude stejně.
-import { createBuffer, pushSheet, turnPoint, pushCylinder, pushPlacedBox, pushHoop, flatPaint } from './buildingGeometry.js';
+import { createBuffer, pushSheet, turnPoint, pushCylinder, pushPlacedBox, flatPaint } from './buildingGeometry.js';
 
 export function pushBottle(buffer, style, place, color, broken = false) {
   const glass = flatPaint(color || style.colors[0]);
@@ -28,23 +28,7 @@ export function pushMug(buffer, style, place) {
   for (const y of [0.25, 0.85]) pushPlacedBox(buffer, place, [style.radius + 0.01, style.height * y, 0], [0.026, 0.012, 0.014], pewter);
 }
 
-export function pushSpyglass(buffer, style, place) {
-  const brass = flatPaint(style.brass);
-  const lift = style.tubes[0][1];
-  let along = 0;
-  for (const [length, radius] of style.tubes) {
-    pushCylinder(buffer, place, [along, lift, 0], [along + length, lift, 0], radius, brass, { sides: 12 });
-    along += length;
-  }
-  pushHoop(buffer, place, [0.004, lift, 0], style.tubes[0][1], 0.006, 'yz', brass, 10);
-}
 
-export function pushCompass(buffer, style, place) {
-  const brass = flatPaint(style.brass);
-  pushCylinder(buffer, place, [0, 0, 0], [0, style.height, 0], style.radius, brass, { sides: 14 });
-  pushCylinder(buffer, place, [0, style.height, 0], [0, style.height + 0.002, 0], style.radius * 0.84, flatPaint(style.face), { sides: 14 });
-  pushPlacedBox(buffer, place, [0, style.height + 0.004, 0], [0.006, 0.003, style.radius * 1.4], flatPaint(style.needle));
-}
 
 export function mapSheet(style, place) {
   const sheet = createBuffer();

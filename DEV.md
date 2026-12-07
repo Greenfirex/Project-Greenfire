@@ -406,7 +406,8 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   (`MAP_SITES`, zatím přístav) řídí lampář podle `dayness`, každá má práh podle polohy;
   hráčův klik platí jen do dalšího přechodu a neukládá se. Plameny pracovních míst sdílejí jeden
   obrázek částic, proto `dispose(false)`, jinak jedna přestavěná lucerna zhasne všechny plameny.
-  Sklo lucerny je neosvětlené (jen vlastní záře), jinak by ho vlastní světlo zezadu zbělilo.
+  Lucerna je model z Meshy (sklo je s rámem jeden kus, nesvítí); výšku plamínku a světla dává `lamp`
+  v katalogu, protože ji z modelu nejde vyčíst. Nábytek s `model` staví `tools/prepareItems.mjs`.
   Dvě shodné dekorace mají stejné id a druhá první rozbije; editor kopie maže při Aplikovat
   u volného pokládání a při uložení (`dropDecorationTwins`). Odkud se vzaly, se nezjistilo.
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;

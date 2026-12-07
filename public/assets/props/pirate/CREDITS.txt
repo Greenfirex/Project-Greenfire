@@ -1,0 +1,30 @@
+Zelená láhev od rumu — zdroj: Meshy AI (_sources/Meshy_AI_Old_Rum_Bottle_20261207_texture.glb), upraveno pro tento projekt.
+Hnědá láhev se zátkou (textura zesvětlená) — zdroj: Meshy AI (_sources/Meshy_AI_Corked_Amber_Bottle_20261207_texture.glb), upraveno pro tento projekt.
+Rozbitá láhev s ulomeným hrdlem — zdroj: Meshy AI (_sources/Meshy_AI_Shattered_Captain_s_Grog_20261207_texture.glb), upraveno pro tento projekt.
+Láhev v pletené slámě — zdroj: Meshy AI (_sources/Meshy_AI_Wickerbound_Potion_Bottle_20261207_texture.glb), upraveno pro tento projekt.
+Hliněný džbán — zdroj: Meshy AI (_sources/Meshy_AI_Weathered_Earthenware_Pitcher_20261207_texture.glb), upraveno pro tento projekt.
+Dalekohled — zdroj: Meshy AI (_sources/Meshy_AI_Weathered_Spyglass_20261207_texture.glb), upraveno pro tento projekt.
+Kompas s odklopeným víčkem — zdroj: Meshy AI (_sources/Meshy_AI_Antique_Compass_20261207_texture.glb), upraveno pro tento projekt.
+Lucerna se svíčkou — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Candle_Lantern_20261207_texture.glb), upraveno pro tento projekt.
+Pyramida dělových koulí (textura zesvětlená) — zdroj: Meshy AI (_sources/Meshy_AI_Obsidian_Cluster_20261207_texture.glb), upraveno pro tento projekt.
+Lavička z kulatiny — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Log_Bench_20261207_texture.glb), upraveno pro tento projekt.
+Kulatý stůl — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Round_Wooden_Table_20261207_texture.glb), upraveno pro tento projekt.
+Soudek na rum — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Barrel_20261207_texture.glb), upraveno pro tento projekt.
+Povalený soudek na rum — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Barrel_20261207_texture.glb), upraveno pro tento projekt.
+Sud — zdroj: Meshy AI (_sources/Meshy_AI_Ironbound_Wooden_Barrel_20261207_texture.glb), upraveno pro tento projekt.
+Povalený sud — zdroj: Meshy AI (_sources/Meshy_AI_Ironbound_Wooden_Barrel_20261207_texture.glb), upraveno pro tento projekt.
+Bedna — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Crate_20261207_texture.glb), upraveno pro tento projekt.
+Dělo na lafetě — zdroj: Meshy AI (_sources/Meshy_AI_Ironclad_Cannon_20261207_texture.glb), upraveno pro tento projekt.
+Dvě bedny na sobě — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Crate_20261207_texture.glb), upraveno pro tento projekt.
+Otevřená bedna s víkem vedle — zdroj: Meshy AI (_sources/Meshy_AI_Open_Wooden_Crate_20261207_texture.glb), upraveno pro tento projekt.
+Zavázaný pytel — zdroj: Meshy AI (_sources/Meshy_AI_Tied_Burlap_Sack_20261207_texture.glb), upraveno pro tento projekt.
+Hromádka zavázaných pytlů — zdroj: Meshy AI (_sources/Meshy_AI_Tied_Burlap_Sack_20261207_texture.glb), upraveno pro tento projekt.
+Otevřený pytel obilí — zdroj: Meshy AI (_sources/Meshy_AI_Sack_of_Grain_20261207_texture.glb), upraveno pro tento projekt.
+Rezavá kotva (opřená, nakloněná) — zdroj: Meshy AI (_sources/Meshy_AI_Rusty_Anchor_20261207_texture.glb), upraveno pro tento projekt.
+Lavice z prken s železným kováním — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Floating_Bench_20261207_texture.glb), upraveno pro tento projekt.
+Stolička — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Stool_20261207_texture (1).glb), upraveno pro tento projekt.
+Barová stolička — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Stool_20261207_texture.glb), upraveno pro tento projekt.
+Židle — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Chair_20261207_texture.glb), upraveno pro tento projekt.
+Převržená židle — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Chair_20261207_texture.glb), upraveno pro tento projekt.
+Rozcestník — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Crossroads_20261207_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

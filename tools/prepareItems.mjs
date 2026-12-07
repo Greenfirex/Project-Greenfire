@@ -2,16 +2,21 @@
 // se středem v nule (size: šířka, height: výška) a zmenší texturu na 1024 px WebP. Nástroje do ruky (hold) staví vestoje jako ostatní
 // zbraně: rukojeť dole na ose, délka 1. Jména předmětů za příkazem připraví jen ty, bez nich všechny.
 // Předmět s `glow` dostane svítící místa: z textury se vyberou jasně oranžové pixely (žhnoucí krystal).
+// `triangles` zjednoduší model na tolik trojúhelníků, `tone` zesvětlí tmavou texturu, `lean` model nakloní, `pole` postaví
+// na střed sloup (průměr bodů ve spodní části výšky, třeba 0.15) místo středu celého modelu,
+// `copies` přidá další kusy téhož modelu (posun a výška v metrech), třeba bednu na bednu nebo hromádku pytlů.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
-import { getBounds, prune, textureCompress, transformMesh } from '@gltf-transform/functions';
+import { getBounds, prune, simplify, textureCompress, transformMesh, weld } from '@gltf-transform/functions';
 
 const TURNS = {
   side: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
   flat: [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+  back: [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1],
 };
 const HANDLE_SPAN = 0.3;
 
@@ -162,6 +167,230 @@ const ITEMS = {
     roughness: 0.9,
     credit: 'Goblinské ohniště',
   },
+  bottle_green: {
+    source: '_sources/Meshy_AI_Old_Rum_Bottle_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.31,
+    roughness: 0.35,
+    credit: 'Zelená láhev od rumu',
+  },
+  bottle_brown: {
+    source: '_sources/Meshy_AI_Corked_Amber_Bottle_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.28,
+    roughness: 0.35,
+    tone: 1.5,
+    credit: 'Hnědá láhev se zátkou (textura zesvětlená)',
+  },
+  bottle_broken: {
+    source: '_sources/Meshy_AI_Shattered_Captain_s_Grog_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.2,
+    roughness: 0.35,
+    credit: 'Rozbitá láhev s ulomeným hrdlem',
+  },
+  bottle_wicker: {
+    source: '_sources/Meshy_AI_Wickerbound_Potion_Bottle_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.28,
+    triangles: 2000,
+    roughness: 0.8,
+    credit: 'Láhev v pletené slámě',
+  },
+  pitcher: {
+    source: '_sources/Meshy_AI_Weathered_Earthenware_Pitcher_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.25,
+    triangles: 2000,
+    roughness: 0.6,
+    credit: 'Hliněný džbán',
+  },
+  spyglass: {
+    source: '_sources/Meshy_AI_Weathered_Spyglass_20261207_texture.glb',
+    folder: 'pirate',
+    size: 0.45,
+    triangles: 2000,
+    roughness: 0.5,
+    credit: 'Dalekohled',
+  },
+  compass: {
+    source: '_sources/Meshy_AI_Antique_Compass_20261207_texture.glb',
+    folder: 'pirate',
+    size: 0.22,
+    triangles: 2000,
+    roughness: 0.5,
+    credit: 'Kompas s odklopeným víčkem',
+  },
+  lantern: {
+    source: '_sources/Meshy_AI_Rustic_Candle_Lantern_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.42,
+    roughness: 0.7,
+    credit: 'Lucerna se svíčkou',
+  },
+  cannonballs: {
+    source: '_sources/Meshy_AI_Obsidian_Cluster_20261207_texture.glb',
+    folder: 'pirate',
+    size: 0.49,
+    roughness: 0.6,
+    tone: 1.6,
+    credit: 'Pyramida dělových koulí (textura zesvětlená)',
+  },
+  cannon: {
+    source: '_sources/Meshy_AI_Ironclad_Cannon_20261207_texture.glb',
+    folder: 'pirate',
+    turn: 'back',
+    size: 1.6,
+    roughness: 0.75,
+    credit: 'Dělo na lafetě',
+  },
+  bench: {
+    source: '_sources/Meshy_AI_Rustic_Log_Bench_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.45,
+    roughness: 0.85,
+    credit: 'Lavička z kulatiny',
+  },
+  table_round: {
+    source: '_sources/Meshy_AI_Rustic_Round_Wooden_Table_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.76,
+    roughness: 0.8,
+    credit: 'Kulatý stůl',
+  },
+  keg: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Barrel_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.55,
+    roughness: 0.8,
+    credit: 'Soudek na rum',
+  },
+  keg_lying: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Barrel_20261207_texture.glb',
+    folder: 'pirate',
+    turn: 'side',
+    size: 0.55,
+    roughness: 0.8,
+    credit: 'Povalený soudek na rum',
+  },
+  barrel: {
+    source: '_sources/Meshy_AI_Ironbound_Wooden_Barrel_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.95,
+    roughness: 0.8,
+    credit: 'Sud',
+  },
+  barrel_lying: {
+    source: '_sources/Meshy_AI_Ironbound_Wooden_Barrel_20261207_texture.glb',
+    folder: 'pirate',
+    turn: 'side',
+    size: 0.95,
+    roughness: 0.8,
+    credit: 'Povalený sud',
+  },
+  crate: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Crate_20261207_texture.glb',
+    folder: 'pirate',
+    size: 0.6,
+    roughness: 0.85,
+    credit: 'Bedna',
+  },
+  crate_stack: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Crate_20261207_texture.glb',
+    folder: 'pirate',
+    size: 0.6,
+    roughness: 0.85,
+    copies: [{ lift: 0.49, yaw: 0.4, scale: 0.6, at: [0.02, 0] }],
+    credit: 'Dvě bedny na sobě',
+  },
+  crate_open: {
+    source: '_sources/Meshy_AI_Open_Wooden_Crate_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.5,
+    roughness: 0.85,
+    credit: 'Otevřená bedna s víkem vedle',
+  },
+  sack: {
+    source: '_sources/Meshy_AI_Tied_Burlap_Sack_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.55,
+    triangles: 2500,
+    roughness: 0.95,
+    credit: 'Zavázaný pytel',
+  },
+  sacks: {
+    source: '_sources/Meshy_AI_Tied_Burlap_Sack_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.55,
+    triangles: 2000,
+    roughness: 0.95,
+    copies: [{ at: [0.42, 0.08], scale: 0.9, yaw: 1.3 }, { at: [0.2, 0.05], lift: 0.42, scale: 0.85, yaw: 2.6 }],
+    credit: 'Hromádka zavázaných pytlů',
+  },
+  sack_grain: {
+    source: '_sources/Meshy_AI_Sack_of_Grain_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.5,
+    triangles: 3000,
+    roughness: 0.95,
+    credit: 'Otevřený pytel obilí',
+  },
+  anchor: {
+    source: '_sources/Meshy_AI_Rusty_Anchor_20261207_texture.glb',
+    folder: 'pirate',
+    lean: -0.25,
+    height: 1.3,
+    roughness: 0.8,
+    credit: 'Rezavá kotva (opřená, nakloněná)',
+  },
+  stool: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Stool_20261207_texture (1).glb',
+    folder: 'pirate',
+    height: 0.46,
+    roughness: 0.85,
+    triangles: 2000,
+    credit: 'Stolička',
+  },
+  stool_tall: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Stool_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.72,
+    roughness: 0.85,
+    triangles: 2000,
+    credit: 'Barová stolička',
+  },
+  chair: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Chair_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.95,
+    roughness: 0.85,
+    triangles: 2500,
+    credit: 'Židle',
+  },
+  chair_tipped: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Chair_20261207_texture.glb',
+    folder: 'pirate',
+    turn: 'flat',
+    size: 0.95,
+    roughness: 0.85,
+    triangles: 2500,
+    credit: 'Převržená židle',
+  },
+  signpost: {
+    source: '_sources/Meshy_AI_Rustic_Crossroads_20261207_texture.glb',
+    folder: 'pirate',
+    pole: 0.15,
+    height: 1.9,
+    roughness: 0.85,
+    credit: 'Rozcestník',
+  },
+  bench_planks: {
+    source: '_sources/Meshy_AI_Rustic_Floating_Bench_20261207_texture.glb',
+    folder: 'pirate',
+    height: 0.45,
+    roughness: 0.85,
+    credit: 'Lavice z prken s železným kováním',
+  },
 };
 const ONLY = process.argv.slice(2);
 
@@ -189,6 +418,40 @@ async function addGlow(doc, strength) {
 }
 const sceneOf = (root) => root.getDefaultScene() || root.listScenes()[0];
 
+function countTriangles(root) {
+  let total = 0;
+  for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const indices = prim.getIndices();
+    total += (indices ? indices.getCount() : prim.getAttribute('POSITION').getCount()) / 3;
+  }
+  return total;
+}
+
+function addCopies(doc, copies) {
+  const scene = sceneOf(doc.getRoot());
+  const originals = doc.getRoot().listMeshes();
+  for (const { at = [0, 0], lift = 0, yaw = 0, scale = 1 } of copies) {
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const place = [c * scale, 0, -s * scale, 0, 0, scale, 0, 0, s * scale, 0, c * scale, 0, at[0], lift, at[1], 1];
+    for (const mesh of originals) {
+      const copy = doc.createMesh('copy');
+      for (const prim of mesh.listPrimitives()) {
+        const part = prim.clone();
+        for (const semantic of prim.listSemantics()) part.setAttribute(semantic, prim.getAttribute(semantic).clone());
+        if (prim.getIndices()) part.setIndices(prim.getIndices().clone());
+        copy.addPrimitive(part);
+      }
+      transformMesh(copy, place);
+      scene.addChild(doc.createNode('copy').setMesh(copy));
+    }
+  }
+}
+
+function leanMatrix(angle) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1];
+}
+
 function handleAxis(root, below) {
   let x = 0;
   let z = 0;
@@ -212,16 +475,22 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
   fs.mkdirSync(targetDir, { recursive: true });
   const doc = await io.read(item.source);
   const root = doc.getRoot();
+  if (item.triangles) {
+    await MeshoptSimplifier.ready;
+    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, item.triangles / countTriangles(root)), error: 0.01 }));
+  }
   if (item.turn) for (const mesh of root.listMeshes()) transformMesh(mesh, TURNS[item.turn]);
+  if (item.lean) for (const mesh of root.listMeshes()) transformMesh(mesh, leanMatrix(item.lean));
   const bounds = getBounds(sceneOf(root));
   const height = bounds.max[1] - bounds.min[1];
   const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]);
   const scale = item.hold ? 1 / height : item.height ? item.height / height : item.size / span;
-  const [cx, cz] = item.hold
-    ? handleAxis(root, bounds.min[1] + height * HANDLE_SPAN)
+  const [cx, cz] = item.hold || item.pole
+    ? handleAxis(root, bounds.min[1] + height * (item.hold ? HANDLE_SPAN : item.pole))
     : [(bounds.min[0] + bounds.max[0]) * 0.5, (bounds.min[2] + bounds.max[2]) * 0.5];
   const fit = [scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, scale, 0, -cx * scale, -bounds.min[1] * scale, -cz * scale, 1];
   for (const mesh of root.listMeshes()) transformMesh(mesh, fit);
+  if (item.copies) addCopies(doc, item.copies);
   for (const material of root.listMaterials()) {
     material.setMetallicFactor(0).setRoughnessFactor(item.roughness).setMetallicRoughnessTexture(null).setNormalTexture(null);
   }
@@ -230,11 +499,17 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
     prune(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 85, resize: [1024, 1024] }),
   );
+  if (item.tone) for (const material of root.listMaterials()) {
+    const texture = material.getBaseColorTexture();
+    if (!texture) continue;
+    const image = await sharp(Buffer.from(texture.getImage())).linear(item.tone, 0).webp({ quality: 85 }).toBuffer();
+    texture.setImage(new Uint8Array(image));
+  }
   const target = path.join(targetDir, `${name}.glb`);
   await io.write(target, doc);
   const check = getBounds(sceneOf((await io.read(target)).getRoot()));
   const size = check.max.map((value, index) => (value - check.min[index]).toFixed(3)).join(' × ');
-  console.log(`hotovo: ${target} | ${size} | ${(fs.statSync(target).size / 1024).toFixed(0)} kB`);
+  console.log(`hotovo: ${target} | ${size} | ${countTriangles(root)} trojúhelníků |${(fs.statSync(target).size / 1024).toFixed(0)} kB`);
   const credits = path.join(targetDir, 'CREDITS.txt');
   const licence = 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.';
   const others = item.folder && fs.existsSync(credits)

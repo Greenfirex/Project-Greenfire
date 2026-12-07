@@ -47,28 +47,18 @@ export default class StationSystem {
       mesh.isPickable = true;
       mesh.metadata = { ...(mesh.metadata || {}), station };
       station.meshes.push(mesh);
-      if (!mesh.name.endsWith('_glass') && !mesh.name.endsWith('_flame')) station.outline.push(mesh);
+      station.outline.push(mesh);
     }
-    if (def.use.kind === 'lamp') this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern');
+    if (def.use.kind === 'lamp') this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
     this.place(station);
     this.stations.push(station);
   }
 
-  addLamp(station, node, kind) {
+  addLamp(station, node, kind, height) {
     const style = FURNITURE_STYLES[kind];
-    const lift = lampLift(kind);
+    const lift = height || lampLift(kind);
     const scale = node.scaling.y || 1;
-    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), materials: [], lift: lift.light * scale, flameLift: lift.flame * scale, fire: null, lighter: undefined, wanted: false };
-    for (const mesh of station.meshes) {
-      const part = mesh.name.endsWith('_glass') ? 'glass' : mesh.name.endsWith('_flame') ? 'flame' : null;
-      if (!part || !mesh.material) continue;
-      mesh.material = mesh.material.clone(`${mesh.material.name}_${station.id}`);
-      lamp.materials.push(mesh.material);
-      lamp[part] = mesh.material;
-    }
-    if (style.glassGlow) lamp.glassGlow = Color3.FromArray(style.glassGlow);
-    if (style.glass) lamp.glassDay = Color3.FromArray(style.glass);
-    if (style.flameGlow) lamp.flameGlow = Color3.FromArray(style.flameGlow);
+    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), lift: lift.light * scale, flameLift: lift.flame * scale, fire: null, lighter: undefined, wanted: false };
     if (style.fire) lamp.fire = this.makeFire(station, 'stationFlame', (name, emitter, texture) => torchFlameLayers(this.s, name, emitter, texture));
     if (style.candleFlame) {
       const cfg = style.candleFlame;
@@ -123,7 +113,6 @@ export default class StationSystem {
   drop(station) {
     if (station.lamp) {
       if (this.onLightSource) this.onLightSource(station.lamp.source, false);
-      for (const material of station.lamp.materials) material.dispose();
       for (const fire of this.flamesOf(station.lamp)) {
         for (const layer of fire.layers) layer.dispose(false);
         fire.emitter.dispose();
@@ -246,11 +235,6 @@ export default class StationSystem {
     const flicker = stepFlicker(lamp.flicker, dt);
     const night = station.level < 0 ? 1 : 1 - this.dayness;
     lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker;    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
-    if (lamp.flame) lamp.flameGlow.scaleToRef(lamp.glow * flicker, lamp.flame.emissiveColor);
-    if (lamp.glass) {
-      lamp.glassGlow.scaleToRef(lamp.glow * (0.4 + 0.6 * night) * flicker, lamp.glass.emissiveColor);
-      lamp.glassDay.scaleAndAddToRef(1 - night, lamp.glass.emissiveColor);
-    }
   }
 
   serialize() {
