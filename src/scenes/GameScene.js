@@ -125,6 +125,7 @@ import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneTalkParts from './sceneTalk.js';
+import sceneSeatsParts from './sceneSeats.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -214,6 +215,7 @@ export default class GameScene {
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
     this.seatPieces = new Map();
+    this.seatWanted = null;
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
     this.stationSystem.roomBoxOf = (room) => this.buildingSystem.roomBox(room);
@@ -799,7 +801,7 @@ export default class GameScene {
   }
 
   hintTarget(cell) {
-    for (const id of ['gather', 'loot', 'door', 'station', 'campfire', 'drink']) {
+    for (const id of ['gather', 'loot', 'door', 'station', 'seat', 'campfire', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -881,6 +883,11 @@ export default class GameScene {
       return;
     }
     const target = this.interactionTarget();
+    if (this.playerSystem.seat) {
+      if (target && target.id === 'npc' && target.inReach) this.interaction.act(target);
+      else if (target) this.playerSystem.standUp();
+      return;
+    }
     if (this.playerSystem.weaponDrawn && (!target || target.id === 'creature')) {
       this.attackToward(target ? target.ref : null);
       return;
@@ -994,6 +1001,11 @@ export default class GameScene {
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
       },
+    });
+    this.interaction.register('seat', {
+      priority: 42,
+      pick: () => this.seatTarget(),
+      act: (target) => this.goSit(target.ref),
     });
     this.interaction.register('loot', {
       priority: 45,
@@ -2448,4 +2460,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts);

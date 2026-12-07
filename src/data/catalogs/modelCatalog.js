@@ -17,11 +17,12 @@ export const HUMANOID_ANIMS = {
   combat: `${HUMANOID_ANIM_DIR}combat.glb`,
   everyday: `${HUMANOID_ANIM_DIR}everyday.glb`,
   sit: `${HUMANOID_ANIM_DIR}sit.glb`,
+  talk: `${HUMANOID_ANIM_DIR}talk.glb`,
   bow: `${HUMANOID_ANIM_DIR}bow.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -82,7 +83,6 @@ const PLAYER_ANIM_LIBRARY = {
   hitReaction: 'Hit_Reaction_1',
   hammerSwing: 'Heavy_Hammer_Swing',
   idle11: 'Idle_11',
-  leftSlash: 'Left_Slash',
   swordSlash: 'Right_Hand_Sword_Slash',
   tripleCombo: 'Triple_Combo_Attack',
   thrustSlash: 'Thrust_Slash',
@@ -97,6 +97,12 @@ const PLAYER_ANIM_LIBRARY = {
   dyingBackwards: 'dying_backwards',
   crouchWalk: 'Cautious_Crouch_Walk_Forward_inplace',
   crouchIdle: 'CrouchLookAroundBow',
+  standDodge: 'Stand_Dodge',
+  talkHandsOpen: 'Talk_with_Hands_Open',
+  talkRightHand: 'Talk_with_Right_Hand_Open',
+  sitDown: 'Stand_to_Sit_Transition_M',
+  sitIdle: 'Chair_Sit_Idle_M',
+  sitUp: 'Sit_to_Stand_Transition_M',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -130,6 +136,12 @@ export const PLAYER_ANIM_NAMES = {
   flinchCrit: PLAYER_ANIM_LIBRARY.facePunch,
   dieFall: PLAYER_ANIM_LIBRARY.dyingBackwards,
   dieShot: PLAYER_ANIM_LIBRARY.shotInBack,
+  evade: PLAYER_ANIM_LIBRARY.standDodge,
+  sitDown: PLAYER_ANIM_LIBRARY.sitDown,
+  sitIdle: PLAYER_ANIM_LIBRARY.sitIdle,
+  sitUp: PLAYER_ANIM_LIBRARY.sitUp,
+  talkA: PLAYER_ANIM_LIBRARY.talkHandsOpen,
+  talkB: PLAYER_ANIM_LIBRARY.talkRightHand,
 };
 
 export const PLAYER_ANIM_SPEEDS = {
@@ -151,8 +163,11 @@ export const PLAYER_ANIM_SPEEDS = {
   pickup: 2.0,
   pickupRise: 2.0,
   swig: 1.3,
+  evade: 2.2,
+  sitDown: 1.3,
+  sitUp: 1.4,
   getUp: 1,
-  flinch: 1.6,
+  flinch: 2.2,
   flinchCrit: 1.8,
 };
 
@@ -173,6 +188,11 @@ export const PLAYER_ANIM_RANGES = {
   swig: { start: 1.8, end: 5.8 },
   flinch: { start: 0, end: 0.8 },
   flinchCrit: { start: 0, end: 1.0 },
+  evade: { start: 0.25, end: 1.2 },
+  sitDown: { start: 1.2, end: 4.2 },
+  talkA: { start: 0, end: 2.9 },
+  talkB: { start: 0, end: 2.9 },
+  sitUp: { start: 1.2, end: 4.0 },
 };
 
 export const PLAYER_ANIM_SWING_ALONG = {
@@ -184,6 +204,7 @@ export const PLAYER_ANIM_SWING_ALONG = {
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 } };
 
 export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin'];
+export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 
 export const PLAYER_ANIM_PLANTED = { thrust: { hips: 0.5, legs: 0.5 } };
 

@@ -41,6 +41,7 @@ const SWIG_SIP_AT = 1.9;
 const SWIG_LIFT = [0.3, 1.0, 3.0, 3.6];
 const SWIG_AHEAD = 0.12;
 const SWIG_ABOVE = 0.2;
+const TALK_FROM = ['idle', 'holdTool', 'combatStance'];
 
 export const MEAL_HOLD_DEFAULTS = {
   grip: MEAL_GRIP,
@@ -124,6 +125,29 @@ export default {
     this.eatTimer = 0;
     this.dropMeal();
     this.mealStage = this.mealStowed ? 'draw' : null;
+  },
+
+  gesture() {
+    if (!this.ready || this.dead || this.lying || this.talkTimer > 0) return 0;
+    if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0 || this.flinchTimer > 0 || this.dodgeTimer > 0) return 0;
+    if (this.mealStage || this.drinkState || this.useTimer > 0) return 0;
+    if (this.seat || !TALK_FROM.includes(this.currentKey)) return 0;
+    const key = this.talkKey === 'talkA' && this.anims.talkB ? 'talkB' : 'talkA';
+    if (!this.anims[key]) return 0;
+    this.talkKey = key;
+    this.talkTimer = this.animLength(key, 0);
+    this.play(key, true, false);
+    return this.talkTimer;
+  },
+
+  stepTalk(dt) {
+    this.talkTimer = Math.max(0, this.talkTimer - dt);
+    if (this.talkTimer > 0 && !this.seat && !this.wantsMove() && !this.autoWalk) {
+      this.play(this.talkKey);
+      return true;
+    }
+    this.talkTimer = 0;
+    return false;
   },
 
   stopEating() {

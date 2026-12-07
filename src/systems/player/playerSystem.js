@@ -47,6 +47,7 @@ import {
   PLAYER_ANIM_FALLBACKS,
   PLAYER_ANIM_RANGES,
   PLAYER_ANIM_ROOTLESS,
+  PLAYER_ANIM_SEATED,
   PLAYER_ANIM_PLANTED,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
@@ -56,6 +57,7 @@ import TorchFire from '../../effects/torchFire.js';
 import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
+import playerSeat from './playerSeat.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -148,6 +150,8 @@ const POCKET_SHARE = 0.45;
 const GUARD_FADE = 0.25;
 const STANCE_UPRIGHT = -0.13;
 const STANCE_FADE = 0.3;
+const SIT_UPRIGHT = -0.12;
+const SIT_UPRIGHT_FADE = 0.6;
 const BODY_RADIUS = 0.3;
 const BODY_MARGIN = 0.08;
 export const PLAYER_BODY = { radius: BODY_RADIUS, margin: BODY_MARGIN };
@@ -193,8 +197,19 @@ function rollEdgeToward(rotation, edge, target) {
   return Quaternion.RotationAxis(axis, angle).multiply(rotation);
 }
 
+const EVADE_FROM = ['idle', 'holdTool', 'combatStance', 'crouchIdle', 'walk', 'crouchWalk'];
+
 function isHips(name) {
   return name === 'Hips' || String(name).endsWith(':Hips');
+}
+
+function hipsTravel(group) {
+  const item = (group.targetedAnimations || []).find((entry) => entry.animation && entry.animation.targetProperty === 'position' && entry.target && isHips(entry.target.name));
+  const keys = item ? item.animation.getKeys() : null;
+  if (!keys || keys.length < 2 || !keys[0].value) return null;
+  const first = keys[0].value;
+  const last = keys[keys.length - 1].value;
+  return { x: last.x - first.x, z: last.z - first.z };
 }
 
 function restRotation(bone) {
@@ -286,6 +301,7 @@ export default class PlayerSystem {
     this.strikeTotal = 0;
     this.swingHold = 0;
     this.stanceBlend = 0;
+    this.sitBlend = 0;
     this.hipWeight = 0;
     this.reach = 0;
     this.idleNodes = null;
@@ -294,6 +310,7 @@ export default class PlayerSystem {
     this.strikeAnim = 'punch';
     this.flinchTimer = 0;
     this.flinchKey = 'flinch';
+    this.talkKey = 'talkA';
     this.dodgeTimer = 0;
     this.dodgeWait = 0;
     this.dodgeX = 0;
@@ -313,6 +330,8 @@ export default class PlayerSystem {
     this.igniteImpactAt = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
+    this.seat = null;
+    this.talkTimer = 0;
     this.pickupImpactAt = 0;
     this.eatTimer = 0;
     this.eatClock = 0;
@@ -1004,10 +1023,13 @@ export default class PlayerSystem {
   standTaller(dt) {
     const stance = this.currentKey === 'combatStance' && this.strikeTimer <= 0 && this.pickupTimer <= 0;
     this.stanceBlend = Math.max(0, Math.min(1, this.stanceBlend + (stance ? dt : -dt) / STANCE_FADE));
-    if (!this.stanceBlend || !this.idleNodes) return;
+    const seated = this.currentKey === 'sitIdle';
+    this.sitBlend = Math.max(0, Math.min(1, this.sitBlend + (seated ? dt : -dt) / SIT_UPRIGHT_FADE));
+    if ((!this.stanceBlend && !this.sitBlend) || !this.idleNodes) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const right = new Vector3(forward.z, 0, -forward.x);
-    for (const node of this.idleNodes.spine) this.turnBone(node, right, STANCE_UPRIGHT * this.stanceBlend);
+    const lean = STANCE_UPRIGHT * this.stanceBlend + SIT_UPRIGHT * this.sitBlend;
+    for (const node of this.idleNodes.spine) this.turnBone(node, right, lean);
   }
 
   holdGuard(dt) {
@@ -1387,6 +1409,10 @@ export default class PlayerSystem {
 
   flinch(crit = false) {
     if (!this.ready || this.dead || this.lying) return 0;
+    if (this.seat) {
+      this.standUp();
+      return 0;
+    }
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
     const key = crit ? 'flinchCrit' : 'flinch';
     if (!this.anims[key]) return 0;
@@ -1397,8 +1423,19 @@ export default class PlayerSystem {
     return this.flinchTimer;
   }
 
+  evade() {
+    if (!this.anims.evade || !this.ready || this.dead || this.lying || this.seat) return 0;
+    if (!EVADE_FROM.includes(this.currentKey) || this.flinchTimer > 0 || this.dodgeTimer > 0) return 0;
+    if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0 || this.riseTimer > 0 || this.useTimer > 0) return 0;
+    if (this.mealStage || this.drinkState || this.toolSwapLeft > 0) return 0;
+    this.flinchKey = 'evade';
+    this.flinchTimer = this.animLength('evade', 0);
+    this.play('evade', true, false);
+    return this.flinchTimer;
+  }
+
   faceTo(x, z, maxDistance) {
-    if (!this.root || this.root.isDisposed()) return;
+    if (!this.root || this.root.isDisposed() || this.seat) return;
     const dx = x - this.root.position.x;
     const dz = z - this.root.position.z;
     const distSq = dx * dx + dz * dz;
@@ -1470,6 +1507,8 @@ export default class PlayerSystem {
     }
     const hips = skeleton.bones.find((bone) => isHips(bone.name));
     this.hipsRest = hips ? hips.getRestPose().getTranslation() : null;
+    this.hipsNode = hips ? nodeByName.get(hips.name) || null : null;
+    this.seatShift = null;
     this.settledRoots = new WeakSet();
 
     const all = [];
@@ -1513,7 +1552,8 @@ export default class PlayerSystem {
 
   prepareAnimation(key, group) {
     if (!group) return;
-    this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key));
+    if (key === 'sitDown') this.seatShift = hipsTravel(group);
+    this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : null);
     const range = PLAYER_ANIM_RANGES[key];
     if (!range) return;
     const first = group.targetedAnimations && group.targetedAnimations[0];
@@ -1561,7 +1601,7 @@ export default class PlayerSystem {
     }
   }
 
-  settleRoot(group, flatten) {
+  settleRoot(group, flatten, offset = null) {
     const list = group.targetedAnimations;
     if (!list || !this.hipsRest) return;
     for (const item of list) {
@@ -1572,8 +1612,8 @@ export default class PlayerSystem {
       this.settledRoots.add(animation);
       const keys = animation.getKeys();
       if (!keys || !keys.length || !keys[0].value) continue;
-      const shiftX = this.hipsRest.x - keys[0].value.x;
-      const shiftZ = this.hipsRest.z - keys[0].value.z;
+      const shiftX = this.hipsRest.x - keys[0].value.x + (offset ? offset.x : 0);
+      const shiftZ = this.hipsRest.z - keys[0].value.z + (offset ? offset.z : 0);
       for (const key of keys) {
         if (!key.value) continue;
         key.value.x = flatten ? this.hipsRest.x : key.value.x + shiftX;
@@ -1623,7 +1663,7 @@ export default class PlayerSystem {
 
   canDodge() {
     if (!this.ready || !this.root || this.dead || this.lying) return false;
-    if (this.dodgeTimer > 0 || this.dodgeWait > 0 || this.flinchTimer > 0) return false;
+    if (this.dodgeTimer > 0 || this.dodgeWait > 0 || this.flinchTimer > 0 || this.seat) return false;
     return this.pickupTimer <= 0 && this.igniteTimer <= 0;
   }
 
@@ -1750,6 +1790,8 @@ export default class PlayerSystem {
     this.strikeTimer = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
+    this.seat = null;
+    this.talkTimer = 0;
     this.igniteTimer = 0;
     this.flinchTimer = 0;
     this.useTimer = 0;
@@ -1792,6 +1834,8 @@ export default class PlayerSystem {
     this.strikeTimer = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
+    this.seat = null;
+    this.talkTimer = 0;
     this.igniteTimer = 0;
     this.igniteImpactAt = 0;
     this.flinchTimer = 0;
@@ -1803,6 +1847,7 @@ export default class PlayerSystem {
   ensurePlaying() {
     const group = this.current;
     if (!group || group.isStarted || this.pickupTimer > 0 || this.strikeTimer > 0) return;
+    if (this.seat && this.seat.phase !== 'sit') return;
     group.restart();
   }
 
@@ -1961,6 +2006,7 @@ export default class PlayerSystem {
       this.play(this.flinchKey);
       if (this.flinchTimer > 0) return;
     }
+    if (this.talkTimer > 0 && this.stepTalk(dt)) return;
     this.ensurePlaying();
     if (this.dodgeWait > 0 && this.dodgeTimer <= 0) this.dodgeWait = Math.max(0, this.dodgeWait - dt);
     if (this.dodgeTimer > 0) {
@@ -2014,6 +2060,7 @@ export default class PlayerSystem {
       this.igniteImpactAt = 0;
     }
 
+    if (this.seat && this.updateSeat(dt)) return;
     this.crouching = Boolean(this.crouchAt && this.crouchAt(this.root.position) && this.anims.crouchWalk);
     if (this.autoWalk && this.stepAutoWalk(dt)) return;
 
@@ -2205,4 +2252,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat);

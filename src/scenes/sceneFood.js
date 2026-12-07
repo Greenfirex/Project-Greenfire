@@ -9,6 +9,10 @@ export default {
     const food = itemFood(itemKey);
     if (this.meal || this.drink || !food || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
+    if (this.playerSystem.seat) {
+      this.playerSystem.standUp();
+      return false;
+    }
     const bite = this.playerSystem.eat(food.hold || null, Boolean(food.swig));
     if (!bite) return false;
     this.meal = { itemKey, left: bite };

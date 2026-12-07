@@ -270,7 +270,12 @@ jen kostra a stopy, žádné tělo. Skládá ji `tools/prepareAnimations.mjs` ze
 (seznam animací a témat je nahoře v nástroji). Nástroj dá kostem jména kostry trosečníka; export
 s jinými jmény (Meshy občas pojmenuje kosti „mixamorig:…") přejmenuje **podle pořadí kostí**, hra pak
 páruje jen podle jména. Jméno animace smí být v knihovně jen jednou. Nové pohyby se dělají v Meshy
-na téže postavě, kódem se jen dolaďují. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
+na téže postavě, kódem se jen dolaďují.
+**Animace jiných postav z Meshy (pirát…) hráči jdou použít.** Kosti se jmenují stejně a postavy v klidu
+stojí stejně (směry kostí mezi klouby sedí na pár stupňů), liší se jen natočení os uvnitř kostí, takže
+přímá kopie stop nefunguje, ale převod přes klidovou pózu ano (otočení kosti vůči klidu ve světě se
+přenese na klid hráče; v `prepareAnimations.mjs` zdroj s `{ retarget: true }`, tak je vzaté téma `talk`). Neplatí jen pro postavu, která v klidu stojí jinak (ruce do T místo šikmo dolů).
+Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liší až o 180° i u stejně stojících postav. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
 
 - Staty, úrovně a vlastnosti: `playerStatsSystem.js`, čísla v `catalogs/player.js`
   (`PLAYER_BASE`, `PLAYER_ATTRIBUTES`, `PLAYER_LEVELS`). Hlad a žízeň `survivalSystem.js`,
@@ -297,6 +302,10 @@ na téže postavě, kódem se jen dolaďují. Ladí se ve fotoateliéru: `node t
 - Časovač `pickupTimer` sdílí sbírání, pití z vody (`drink`) a lok z láhve (`swig`), rozliší je
   `pickupKey`. Ohnutí k zemi (`reachDown`) a vstávání po sebrání patří jen ke `pickup`, jinak
   se postava při pití shrbí.
+- Sezení (`playerSeat.js`, `sceneSeats.js`): hráč se postaví před sedátko o tolik, o kolik animace sednutí
+  posune pánev dozadu, a kořen postavy stojí pořád tam. Sezení a vstávání (`PLAYER_ANIM_SEATED`) mají pánev
+  posunutou o stejný kus, jinak by postava při přechodu poskočila. Místo, kde hráč sedí nebo kam jde, scéna
+  vyřadí z míst pro NPC (`campSpots`); obsazené NPC hlídá `creatureSystem.spotTaken`.
 - Lok z láhve (`food.swig`): tělo a hlavu hraje animace, levou ruku k puse vede kód (`swigLift`),
   protože animace drží láhev za dno vysoko nad hlavou. Láhev drží za hrdlo, mimo lok visí svisle.
   Prsty se zastaví o skutečný tvar láhve (`neck`: kde začíná hrdlo, `spread`: smí se roztáhnout

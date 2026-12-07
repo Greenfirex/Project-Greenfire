@@ -1722,6 +1722,10 @@ export default class CreatureSystem {
     return { kind: 'post', key: `post|${creature.slotKey}`, x: creature.postX, z: creature.postZ, facing };
   }
 
+  spotTaken(key) {
+    return [...this.creatures, ...this.npcs].some((other) => other.spot && other.health > 0 && other.spot.key === key);
+  }
+
   freeSpot(creature, kind) {
     const camp = creature.type.camp;
     if (!camp || !this.campSpots || creature.homeLevel !== 0) return null;

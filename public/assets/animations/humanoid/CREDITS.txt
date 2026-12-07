@@ -4,4 +4,6 @@ Všechny animace jsou vygenerované v Meshy AI pro postavu „CASTAWAY“ (hrá�
 uložené bez těla a textur nástrojem tools/prepareAnimations.mjs.
 Zdroje: Meshy_AI_CASTAWAY_All_Animations (2).glb, pozdější exporty bojových animací, pití (Scoop_Water)
 a Meshy_AI_CASTAWAY_20261102_animate.glb (přikrčení, otočky, zastavení, sezení, luk).
+Téma talk (gesta při mluvení) je převzaté od postavy „pirate_hermit“ (také Meshy AI)
+a převedené na kostru trosečníka.
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly animace vytvořeny.

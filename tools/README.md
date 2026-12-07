@@ -63,7 +63,7 @@ node tools/capture.cjs player idle --tool torch --view side2 --focus hand --zoom
 
 Scény: `idle`, `walk`, `run`, `strike` (úder první animací primární rány zbraně, jinak `--anim` s klíčem
 animace, např. `double1`, `triple3` nebo `smash`), `dodge` (kotoul dopředu),
-`pickup`, `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
+`pickup`, `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
 postoje, `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i přechod tam a zpět),
@@ -494,7 +494,7 @@ Převedou stažené modely z `_sources/` do podoby pro hru. Kameny a zjednoduše
 ```
 node tools/prepareBasket.mjs    # goblinský koš s víkem do public/assets/props/goblin_camp (koš a víko jsou dva soubory z Meshy, zjednodušené remeshem v Meshy; víko zploští a posadí na okraj jako samostatný kus basket_lid)
 node tools/prepareCrab.mjs      # krab do public/assets/nature/crab
-node tools/prepareAnimations.mjs   # knihovna animací lidských postav do public/assets/animations/humanoid (témata a seznam animací nahoře v nástroji, zdroje v _sources/castaway) a model trosečníka bez animací
+node tools/prepareAnimations.mjs   # knihovna animací lidských postav do public/assets/animations/humanoid (témata a seznam animací nahoře v nástroji, zdroje v _sources/castaway; u zdroje jiné postavy z Meshy { retarget: true } převede pohyby přes klidovou pózu) a model trosečníka bez animací
 node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka, válečník) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen; nepoužité animace vyřadí `dropAnimations` u druhu)
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks

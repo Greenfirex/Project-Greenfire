@@ -10,8 +10,10 @@ const TOOL_WAIT_MS = 15000;
 const LID_AHEAD = 0.65;
 const HIP_LENGTH = 0.8;
 const TRACKS_START = -1.6;
-const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink'];
+const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk'];
 const EAT_LENGTH = 1.6;
+const SIT_HOLD = 1.5;
+const STAGE_SEAT = { x: 0, z: 0, facing: 0, key: 'stage' };
 const USE_LENGTH = 0.7;
 const DRINK_RISE = 1;
 const DRINK_AHEAD = 0.85;
@@ -159,6 +161,15 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       return player.dodgeTimer;
     },
     pickup: () => player.pickUp(),
+    evade: () => player.evade() + 0.3,
+    talk: () => {
+      player.talkKey = options.talk === 'B' ? 'talkA' : 'talkB';
+      return player.gesture() + 0.3;
+    },
+    sit: () => {
+      player.sitOn(STAGE_SEAT);
+      return player.animLength('sitDown', 0) + SIT_HOLD + player.animLength('sitUp', 0) + 0.3;
+    },
     eat: () => {
       const swig = Boolean(foodDef.food.swig);
       player.eat(mealHold, swig);
@@ -216,6 +227,9 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     player.stopEating();
     player.stopDrinking();
     player.useTimer = 0;
+    player.seat = null;
+    player.flinchTimer = 0;
+    player.talkTimer = 0;
     player.play(player.idleAnim(), true);
     seconds = options.seconds || lead + length + (lead ? 0.5 : 0.2);
   }
@@ -241,6 +255,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
         started = true;
       }
       player.kneeling = Boolean(options.kneel) && clock < lead + options.kneel;
+      if (scenario === 'sit' && player.seat && player.seat.phase === 'sit' && clock >= lead + player.animLength('sitDown', 0) + SIT_HOLD) player.standUp();
       if (tracks) tracks.step();
       else if (!moving) player.update(STEP);
       aimFocus();

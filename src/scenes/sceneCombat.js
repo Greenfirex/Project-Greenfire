@@ -98,7 +98,8 @@ export default {
       }
     }
     spots.push(...this.furnitureSeats());
-    return spots;
+    const player = this.playerSeatKeys();
+    return player.size ? spots.filter((spot) => !player.has(spot.key)) : spots;
   },
 
   furnitureSeats() {
@@ -165,6 +166,10 @@ export default {
 
   attackToward(creature = null, kind = 'primary') {
     if (kind === 'primary') this.attackHeld = true;
+    if (this.playerSystem.seat) {
+      this.playerSystem.standUp();
+      return false;
+    }
     const attack = this.playerAttackSystem;
     if (this.drawStrike || !attack.canSwing()) return false;
     const blow = attack.blow(kind);
@@ -828,6 +833,7 @@ export default {
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     const who = creature && creature.type ? creature.type.label : 'Útok';
     this.audioSystem.play('miss');
+    if (!dodged) this.playerSystem.evade();
     this.log.combat(dodged ? `${who} — uhnul jsi` : `${who} — útok minul`, 'info');
     this.showFloatingTextOverPlayer(dodged ? 'Uhnul' : 'Minul', 'miss');
   },

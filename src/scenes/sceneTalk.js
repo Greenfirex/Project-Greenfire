@@ -52,6 +52,7 @@ export default {
     if (!this.talk) return;
     const result = this.dialogues.choose(index);
     if (!result) return;
+    this.playerSystem.gesture();
     if (result.ended) {
       this.endTalk();
       return;
