@@ -58,6 +58,7 @@ import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
+import playerTurns from './playerTurns.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -197,7 +198,7 @@ function rollEdgeToward(rotation, edge, target) {
   return Quaternion.RotationAxis(axis, angle).multiply(rotation);
 }
 
-const EVADE_FROM = ['idle', 'holdTool', 'combatStance', 'crouchIdle', 'walk', 'crouchWalk'];
+const EVADE_FROM = ['idle', 'holdTool', 'combatStance', 'crouchIdle', 'walk', 'crouchWalk', 'turnLeft', 'turnRight'];
 
 function isHips(name) {
   return name === 'Hips' || String(name).endsWith(':Hips');
@@ -331,6 +332,8 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.rootMotion = {};
+    this.turn = null;
     this.talkTimer = 0;
     this.pickupImpactAt = 0;
     this.eatTimer = 0;
@@ -1451,6 +1454,7 @@ export default class PlayerSystem {
   }
 
   turnBody(dt) {
+    if (this.turning()) return;
     const speed = this.dodgeTimer > 0 ? DODGE_TURN_SPEED : BODY_TURN_SPEED;
     this.bodyFacing = turnToward(this.bodyFacing, this.facing, speed * dt);
     this.root.rotation.y = this.bodyFacing + MODEL_YAW;
@@ -1510,6 +1514,7 @@ export default class PlayerSystem {
     this.hipsNode = hips ? nodeByName.get(hips.name) || null : null;
     this.seatShift = null;
     this.settledRoots = new WeakSet();
+    this.rootMotion = {};
 
     const all = [];
     for (const result of sources || []) {
@@ -1554,6 +1559,7 @@ export default class PlayerSystem {
     if (!group) return;
     if (key === 'sitDown') this.seatShift = hipsTravel(group);
     this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : null);
+    this.takeRootMotion(key, group);
     const range = PLAYER_ANIM_RANGES[key];
     if (!range) return;
     const first = group.targetedAnimations && group.targetedAnimations[0];
@@ -1848,6 +1854,7 @@ export default class PlayerSystem {
     const group = this.current;
     if (!group || group.isStarted || this.pickupTimer > 0 || this.strikeTimer > 0) return;
     if (this.seat && this.seat.phase !== 'sit') return;
+    if (this.turning()) return;
     group.restart();
   }
 
@@ -2070,6 +2077,7 @@ export default class PlayerSystem {
 
     const move = this.inputDirection();
     if (!move) {
+      if (this.turnInPlace(dt)) return;
       this.flushFootprints();
       this.footInitialized = false;
       this.play(this.idleAnim());
@@ -2256,4 +2264,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerTurns);

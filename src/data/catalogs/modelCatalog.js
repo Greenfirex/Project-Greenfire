@@ -103,6 +103,8 @@ const PLAYER_ANIM_LIBRARY = {
   sitDown: 'Stand_to_Sit_Transition_M',
   sitIdle: 'Chair_Sit_Idle_M',
   sitUp: 'Sit_to_Stand_Transition_M',
+  idleTurnLeft: 'Idle_Turn_Left',
+  idleTurnRight: 'Idle_Turn_Right',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -142,6 +144,8 @@ export const PLAYER_ANIM_NAMES = {
   sitUp: PLAYER_ANIM_LIBRARY.sitUp,
   talkA: PLAYER_ANIM_LIBRARY.talkHandsOpen,
   talkB: PLAYER_ANIM_LIBRARY.talkRightHand,
+  turnLeft: PLAYER_ANIM_LIBRARY.idleTurnLeft,
+  turnRight: PLAYER_ANIM_LIBRARY.idleTurnRight,
 };
 
 export const PLAYER_ANIM_SPEEDS = {
@@ -169,6 +173,8 @@ export const PLAYER_ANIM_SPEEDS = {
   getUp: 1,
   flinch: 2.2,
   flinchCrit: 1.8,
+  turnLeft: 2.5,
+  turnRight: 2.5,
 };
 
 export const PLAYER_ANIM_RANGES = {
@@ -205,6 +211,8 @@ export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1
 
 export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
+
+export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
 
 export const PLAYER_ANIM_PLANTED = { thrust: { hips: 0.5, legs: 0.5 } };
 

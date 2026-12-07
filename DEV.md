@@ -311,6 +311,11 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
   Prsty se zastaví o skutečný tvar láhve (`neck`: kde začíná hrdlo, `spread`: smí se roztáhnout
   i za rovnou polohu); modely mají počátek u dna, ne uprostřed, proto ne podle válečku kolem úchopu.
   Ruční `fingers` (z ladičky `tools/capture/grip.html`) hledání sevření přeskočí, `spread` pak nic nedělá.
+- Otočka na místě (`playerTurns.js`, `PLAYER_TURNS`): když se stojící postava má natočit o víc než ~70°,
+  hraje animace otočky. Otočení a posun pánve se z animace při načtení vyjme (`takeRootMotion`) a dělá je
+  kořen postavy, otočení přeškálované na skutečný úhel; jinak by nohy klouzaly. V boji a v dřepu ne.
+  Otočky v chůzi a běhu (`Walk_Turn_*`, `Run_Sharp_Turn_*`) a přechod z běhu do chůze byly zkoušené
+  a vyřazené: zdržují ovládání a vypadají divně, hráč musí reagovat hned.
 - Výpad kopím (`PLAYER_ANIM_PLANTED`) přenese jen část otočení pánve do páteře: celé zalomí
   trup, žádné nechá kopí bodat do strany.
 - Zkoušené a vyřazené: `Charged_Axe_Chop` (úder jediný snímek), `Axe_Spin_Attack` jako
