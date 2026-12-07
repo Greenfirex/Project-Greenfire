@@ -1,6 +1,7 @@
 // Část herní scény: sezení hráče na lavičkách a židlích — klik vybere nejbližší volné místo na kusu nábytku,
 // hráč k němu dojde a sedne si. Hlídá, aby si na jedno místo nesedl hráč i pirát zároveň.
 const SEAT_ARRIVE = 0.5;
+const SEAT_APPROACH = 0.25;
 
 export default {
   seatPieceOf(mesh) {
@@ -38,7 +39,7 @@ export default {
       this.audioSystem.play('denied');
       return false;
     }
-    const reach = player.seatReach();
+    const reach = player.seatReach() + SEAT_APPROACH;
     const stand = { x: spot.x + Math.sin(spot.facing) * reach, z: spot.z + Math.cos(spot.facing) * reach };
     this.seatWanted = spot;
     player.walkTo(stand.x, stand.z, () => this.arriveAtSeat(spot, stand));

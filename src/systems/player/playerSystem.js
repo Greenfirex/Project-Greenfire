@@ -1938,8 +1938,12 @@ export default class PlayerSystem {
     return true;
   }
 
+  bodyOverlaps() {
+    return Boolean(this.decoSystem) && this.decoSystem.overlaps(this.root.position.x, this.root.position.z, BODY_RADIUS + BODY_MARGIN, this.level, this.root.position.y);
+  }
+
   tryMove(x, z, dirX, dirZ, step) {
-    if (this.decoSystem && this.decoSystem.overlaps(this.root.position.x, this.root.position.z, BODY_RADIUS + BODY_MARGIN, this.level, this.root.position.y)) this.pushOut();
+    if (this.bodyOverlaps()) this.pushOut();
     if (this.commit(x, z)) return true;
     const startX = this.root.position.x;
     const startZ = this.root.position.z;
