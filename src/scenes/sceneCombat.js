@@ -193,6 +193,10 @@ export default {
     const attack = this.playerAttackSystem;
     if (this.drawStrike || !attack.canSwing()) return false;
     const blow = attack.blow(kind);
+    if (!blow) {
+      this.tellNoTechnique();
+      return false;
+    }
     if (!this.playerStats.canSpend(blow.cost)) return false;
     if (!this.hasAmmo()) {
       this.attackHeld = false;
@@ -225,7 +229,8 @@ export default {
     const root = player.root;
     const dodge = PLAYER_BASE.dodge || {};
     if (!root || !player.canDodge() || this.playerAttackSystem.pending) return false;
-    if (!this.playerStats.canSpend(dodge.cost)) return false;
+    const cost = this.dodgeCost();
+    if (!this.playerStats.canSpend(cost)) return false;
     let direction = player.inputDirection();
     if (!direction) {
       const point = this.pointerGroundPoint();
@@ -236,7 +241,7 @@ export default {
     }
     if (!player.dodge(direction.x, direction.z)) return false;
     this.drawStrike = null;
-    this.playerStats.spendStamina(dodge.cost);
+    this.playerStats.spendStamina(cost);
     this.playerStats.protect(dodge.immunity);
     this.audioSystem.play('dodgeRoll');
     return true;

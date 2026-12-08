@@ -42,7 +42,7 @@ export function attributeBonus(attributes) {
 }
 
 export const PLAYER_BASE = {
-  startItems: { rusty_saber: 1, rum: 5, stone_pick: 1, roast_mushroom: 5, scroll_magic_armor: 5, bow: 1, arrow: 30 },
+  startItems: { gold: 25, rusty_saber: 1, rum: 5, stone_pick: 1, roast_mushroom: 5, scroll_magic_armor: 5, bow: 1, arrow: 30 },
   maxHealth: 500,
   attack: 12,
   defense: 10,
@@ -56,12 +56,13 @@ export const PLAYER_BASE = {
     heightLimit: 1,
   },
   punch: {
+    skill: 'brawl',
     damage: [10, 30],
     damageType: 'blunt',
     hitSound: 'hitPunch',
     heightLimit: 0.9,
     primary: { reach: 1.4, arc: 50, cooldown: 1.0, anim: 'punch' },
-    secondary: { reach: 1.6, arc: 50, cooldown: 1.5, cost: 16, anim: 'heavyKick' },
+    secondary: { reach: 1.6, arc: 50, cooldown: 1.5, anim: 'heavyKick' },
   },
   dodge: {
     distance: 3.0,

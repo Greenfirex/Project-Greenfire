@@ -77,7 +77,7 @@ export default class DialogueWindow {
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `talk-choice${choice.heard ? ' is-heard' : ''}${choice.end ? ' is-end' : ''}`;
+      button.className = `talk-choice${choice.heard ? ' is-heard' : ''}${choice.end ? ' is-end' : ''}${choice.off ? ' is-off' : ''}`;
       const key = document.createElement('span');
       key.className = 'talk-choice__key';
       key.textContent = index < MAX_KEYS ? String(index + 1) : '';

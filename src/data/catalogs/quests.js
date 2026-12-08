@@ -84,7 +84,7 @@ export const QUESTS = {
         note: 'Pirát byl spokojený. Prý teď konečně vyspí celou noc, a dal mi kus pečeně ze svých zásob.',
       },
     ],
-    reward: { xp: 40, items: { cooked_meat: 2 } },
+    reward: { xp: 40, items: { cooked_meat: 2, gold: 40 } },
   },
 };
 

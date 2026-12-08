@@ -1,0 +1,229 @@
+/* Okno dovedností — stejná kniha jako deník (rám, záhyb, řádky seznamu); tady jen souhrn bodů, stupně, technika a učitelé. */
+.skills-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 8px;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.25);
+}
+
+.skills-summary__part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 15px;
+  color: var(--text-bright);
+}
+
+.skills-summary__label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.skills-summary__part.is-fresh strong {
+  color: var(--glow-accent);
+  text-shadow: 0 0 6px rgba(var(--glow-accent-rgb), 0.5), 0 1px 2px #000;
+}
+
+.skills-row.is-untrained .journal-row__name {
+  color: var(--text-dim);
+}
+
+.skills-row.is-untrained .journal-row__icon {
+  opacity: 0.6;
+}
+
+.skills-pips {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.skills-pips i {
+  width: 22px;
+  height: 3px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.skills-pips i.is-on {
+  background: var(--gold-bright);
+  box-shadow: 0 0 4px var(--gold-bright);
+}
+
+.skills-row__stage {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.skills-hero {
+  width: 64px;
+  height: 64px;
+  padding: 15px;
+  border: 1px solid var(--gold-bright);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgba(var(--gold-bright-rgb), 0.18), rgba(0, 0, 0, 0.35));
+  color: var(--gold-bright);
+  box-shadow: 0 0 10px rgba(var(--gold-bright-rgb), 0.3);
+}
+
+.skills-hero svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skills-technique {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(var(--gold-rgb), 0.35);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.skills-technique__key {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--text-dim);
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.skills-technique__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.skills-technique__name {
+  font-size: 14px;
+  color: var(--text-bright);
+}
+
+.skills-technique__desc {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.skills-technique__state {
+  font-size: 11px;
+  color: var(--bad);
+}
+
+.skills-technique.is-known .skills-technique__state {
+  color: var(--ok);
+}
+
+.skills-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skills-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--gold-rgb), 0.15);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.skills-stage__name {
+  flex: 0 0 84px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.skills-stage__text {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.skills-stage__side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.skills-stage.is-done {
+  border-color: rgba(143, 201, 122, 0.35);
+}
+
+.skills-stage.is-done .skills-stage__name,
+.skills-stage.is-done .skills-stage__state {
+  color: var(--ok);
+}
+
+.skills-stage.is-next {
+  border-color: rgba(var(--gold-bright-rgb), 0.6);
+  background: rgba(var(--gold-bright-rgb), 0.06);
+}
+
+.skills-stage.is-next .skills-stage__name,
+.skills-stage.is-next .skills-stage__state {
+  color: var(--gold-bright);
+}
+
+.skills-teacher {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+
+.skills-teacher__name {
+  color: var(--text-bright);
+}
+
+.skills-teacher__limit {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.skills-teacher.is-done {
+  opacity: 0.55;
+}
+
+.skills-next {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 8px 6px 0;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.25);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.skills-next strong {
+  color: var(--bad);
+}
+
+.skills-next.is-ready strong {
+  color: var(--glow-accent);
+}
+
+.skills-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  font-style: italic;
+  text-align: center;
+  color: var(--text-dim);
+}

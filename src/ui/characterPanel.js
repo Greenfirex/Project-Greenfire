@@ -606,6 +606,7 @@ export default class CharacterPanel {
     const base = data.baseDamage;
     const total = Math.round(((Number(data.damageScale) || 1) - 1) * 100);
     const strength = Math.round(attributeBonus(data.attributes).damage || 0);
+    const skill = Math.round(Number(data.skillDamage) || 0);
     const other = total - strength;
     const sign = (value) => (value < 0 ? '−' : '+');
     const added = (share) => {
@@ -617,9 +618,10 @@ export default class CharacterPanel {
     this.detailHeading('Jak se počítá');
     this.detailRow(data.weaponName || 'Pěsti', damageText(base));
     this.detailRow(`Síla ${sign(strength)}${Math.abs(strength)} %`, added(strength));
+    if (skill) this.detailRow(`Dovednost ${sign(skill)}${Math.abs(skill)} %`, added(skill));
     if (other) this.detailRow(`Efekty ${sign(other)}${Math.abs(other)} %`, added(other));
     this.detailRow('Výsledná rána', damageText(data.damage));
-    this.detailNote('Každý bod síly nad průměr přidá k ráně zbraně procenta. Kritický zásah ránu zdvojnásobí, škrábnutí ji zmenší na polovinu; pak ji ještě sníží odolnost a zbroj cíle.');
+    this.detailNote('Každý bod síly nad průměr přidá k ráně zbraně procenta, další přidá stupeň dovednosti se zbraní. Kritický zásah ránu zdvojnásobí, škrábnutí ji zmenší na polovinu; pak ji ještě sníží odolnost a zbroj cíle.');
   }
 
   armorRows(data) {

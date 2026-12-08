@@ -161,3 +161,9 @@
 .talk-choice.is-end:hover .talk-choice__text {
   color: var(--text-hover);
 }
+
+.talk-choice.is-off .talk-choice__text,
+.talk-choice.is-off:hover .talk-choice__text {
+  color: var(--text-dim);
+  opacity: 0.6;
+}

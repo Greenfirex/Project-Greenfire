@@ -402,7 +402,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Zbraň je v políčku Zbraň (`weapon`), lišta je pro nástroje. Zbraň se tasí (útok ji tasí
   sám) a zandává klávesou X; co je v které ruce, rozhoduje jen `refreshHands`.
 - Rána míří ke kurzoru a zasáhne všechny ve výseči (dosah k okraji těla, úhel); poškození
-  se mezi ně dělí. Primární a sekundární rána (`utils/weaponBlows.js`, sekundární ×1,5).
+  se mezi ně dělí. Rána zbraně a technika na pravé tlačítko (`utils/weaponBlows.js`): pohyb techniky
+  (dosah, úhel, animace) je u zbraně v `secondary`, sílu a cenu dává dovednost zbraně (`weapon.skill`).
+  Bez naučené dovednosti technika není (`blow('secondary')` vrací null).
 - Útok proti obraně rozhodne kvalitu (`rollQuality` v `combatRoll.js`): kritická, běžná,
   škrábnutí, minutí. Poškození: los → kritický násobek → odolnost → zbroj → nejméně 1
   (`damageBreakdown` v `damage.js`). Záporná odolnost je slabina.
@@ -421,6 +423,16 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   natažená paže sahá až do tvora těsně u postavy a šíp z pěsti ho míjel. Modely luku a šípu z Meshy se nenatáčí ručně,
   úchop, konce ramen a hrot se změří z bodů modelu (`utils/modelPoints.js`); tětivu kreslí kód.
 - Otevřené: sekyra a krumpáč jako zbraně (odloženo).
+
+## Dovednosti
+
+Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sceneSkills.js`, okno `ui/skillsWindow.js` (K).
+
+- Stupeň dovednosti udává, co dává **celkem**, ne přírůstek. Zbraňové přidávají útok a % rány jen zbraním
+  své dovednosti (`playerAttackSystem.skillOf`), tělesné sčítá `bodyEffects` do zdraví, energie, nosnosti a úskoku.
+- Body učení jsou oddělené od bodů vlastností. Učí se jen v rozhovoru: uzel s `teach: true` nabídne,
+  co postava učí podle `teachers` u dovednosti (`upTo` = nejvyšší stupeň, který naučí). Platí se zlaťáky (`MONEY_ITEM`).
+- Ukládá se před staty postavy (pořadí 7), jinak by načtení oříznulo zdraví na maximum bez Houževnatosti.
 
 ## Stavby
 

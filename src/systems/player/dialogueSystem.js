@@ -1,6 +1,7 @@
 // Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
 // a přes questStage / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala.
+// Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
 import { getDialogue } from '../../data/catalogs/dialogues.js';
 
 function asList(value) {
@@ -17,6 +18,8 @@ export default class DialogueSystem {
     this.questStage = null;
     this.onGive = null;
     this.onReport = null;
+    this.teachOffers = null;
+    this.onTeach = null;
   }
 
   passes(when) {
@@ -59,7 +62,8 @@ export default class DialogueSystem {
   choices() {
     if (!this.current) return [];
     const def = getDialogue(this.current.key).nodes[this.current.node];
-    return (def.choices || []).filter((choice) => this.passes(choice.when));
+    const offers = def.teach && this.teachOffers ? this.teachOffers(this.current.key) : [];
+    return [...offers, ...(def.choices || []).filter((choice) => this.passes(choice.when))];
   }
 
   view() {
@@ -71,7 +75,8 @@ export default class DialogueSystem {
       text: talk.nodes[node].text || [],
       choices: this.choices().map((choice) => ({
         text: choice.text,
-        end: !choice.next,
+        end: !choice.next && !choice.teach,
+        off: Boolean(choice.off),
         heard: Boolean(choice.next) && this.heard.has(`${key}:${choice.next}`),
       })),
     };
@@ -80,6 +85,10 @@ export default class DialogueSystem {
   choose(index) {
     const choice = this.choices()[index];
     if (!choice) return null;
+    if (choice.teach) {
+      if (this.onTeach) this.onTeach(this.current.key, choice.teach);
+      return { view: this.view() };
+    }
     this.remember(choice.set);
     this.act(this.current.key, choice);
     if (!choice.next) {

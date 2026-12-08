@@ -1,6 +1,7 @@
 // Hráčův útok nablízko — kdy máchne, kdy je dopad a koho rána zasáhne.
 // Rána míří do výseče: dopadne na všechny tvory v ní a poškození se mezi ně rozdělí.
-// Každá zbraň (i pěst) má primární a sekundární ránu; kostka u každého tvora rozhodne, jestli sedla, škrábla, nebo minula.
+// Každá zbraň (i pěst) má ránu a techniku z naučené dovednosti (útok a sílu přidá stupeň dovednosti);
+// kostka u každého tvora rozhodne, jestli rána sedla, škrábla, nebo minula.
 // Luk nemá výseč: ve chvíli dopadu jen pustí šíp (onLoose) a kostku hodí scéna, až šíp do tvora narazí.
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { creatureStat, creatureLength, creatureResistances } from '../../data/catalogs/creatures/index.js';
@@ -18,6 +19,7 @@ export default class PlayerAttackSystem {
     this.baseAttack = this.number(PLAYER_BASE.attack);
     this.attack = this.baseAttack;
     this.damageScale = 1;
+    this.skillOf = null;
     this.tool = null;
     this.heightLimit = this.number(punch.heightLimit);
     this.setWeapon(null);
@@ -56,8 +58,10 @@ export default class PlayerAttackSystem {
     this.setWeapon(this.tool);
   }
 
-  scaledDamage(range) {
-    return scaleDamage(range, this.damageScale);
+  skillFor(tool) {
+    const source = (tool && tool.weapon) || PLAYER_BASE.punch || {};
+    const skill = this.skillOf && source.skill ? this.skillOf(source.skill) : null;
+    return { key: source.skill || null, attack: 0, damage: 0, technique: null, ...skill };
   }
 
   setWeapon(tool) {
@@ -67,23 +71,31 @@ export default class PlayerAttackSystem {
     const source = weapon || PLAYER_BASE.punch || {};
     this.hitSound = source.hitSound || (PLAYER_BASE.punch || {}).hitSound || null;
     this.damageType = source.damageType || null;
+    this.skill = this.skillFor(tool);
     this.attack = this.weaponStats(tool).attack;
-    const blows = weaponBlows(weapon);
-    const inRadians = (blow) => ({ ...blow, damage: this.scaledDamage(blow.damage), arc: blow.arc * Math.PI / 180 });
+    const scale = this.skillScale(this.skill);
+    const blows = weaponBlows(weapon, this.skill.technique);
+    const inRadians = (blow) => (blow ? { ...blow, damage: scaleDamage(blow.damage, scale), arc: blow.arc * Math.PI / 180 } : null);
     this.blows = { primary: inRadians(blows.primary), secondary: inRadians(blows.secondary) };
     this.reach = this.blows.primary.reach;
   }
 
+  skillScale(skill) {
+    return Math.max(0, this.damageScale + (Number(skill && skill.damage) || 0) / 100);
+  }
+
   blow(kind) {
-    return this.blows[kind] || this.blows.primary;
+    return this.blows[kind] || null;
   }
 
   weaponStats(tool) {
     const weapon = tool && tool.weapon ? tool.weapon : null;
     const punch = PLAYER_BASE.punch || {};
+    const skill = this.skillFor(tool);
     return {
-      attack: this.baseAttack + this.number(weapon ? weapon.attack : 0),
-      damage: this.scaledDamage(weapon ? weapon.damage : punch.damage),
+      attack: this.baseAttack + this.number(weapon ? weapon.attack : 0) + skill.attack,
+      damage: scaleDamage(weapon ? weapon.damage : punch.damage, this.skillScale(skill)),
+      skillDamage: skill.damage,
     };
   }
 
@@ -124,6 +136,7 @@ export default class PlayerAttackSystem {
   swingAt(x, z, player, kind = 'primary', creature = null) {
     if (!this.canSwing() || !player) return false;
     const blow = this.blow(kind);
+    if (!blow) return false;
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
     player.strike(this.pickAnim(kind, blow.anim));

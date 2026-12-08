@@ -1,9 +1,7 @@
-// Primární a sekundární rána zbraně (bez zbraně pěsti) — dosah, úhel výseče, prodleva, cena v energii a poškození.
-// Sekundární rána je vždy o stejný násobek silnější; co v ní zbraň neurčí, převezme z primární.
+// Rána zbraně (bez zbraně pěsti) a technika na pravé tlačítko — dosah, úhel výseče, prodleva, cena v energii a poškození.
+// Pohyb techniky (dosah, úhel, animace) patří zbrani; sílu a cenu dává naučená dovednost. Bez ní technika není.
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { normalizeRange } from './combatRoll.js';
-
-const SECONDARY_DAMAGE_SCALE = 1.5;
 
 function amount(value, fallback) {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -17,16 +15,17 @@ function blowOf(data, damage, cost, base) {
     reach: amount(source.reach, base ? base.reach : 0),
     arc: amount(source.arc, base ? base.arc : 0),
     cooldown: amount(source.cooldown, base ? base.cooldown : 0),
-    cost: amount(source.cost, cost),
+    cost,
   };
 }
 
-export function weaponBlows(weapon) {
+export function weaponBlows(weapon, technique = null) {
   const source = weapon || PLAYER_BASE.punch || {};
   const [low, high] = normalizeRange(source.damage);
   const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
   const primary = blowOf(source.primary, [low, high], attackCost, null);
-  const strong = [Math.round(low * SECONDARY_DAMAGE_SCALE), Math.round(high * SECONDARY_DAMAGE_SCALE)];
-  const secondary = blowOf(source.secondary, strong, primary.cost, primary);
-  return { primary, secondary };
+  if (!technique) return { primary, secondary: null };
+  const scale = amount(technique.damage, 1);
+  const strong = [Math.round(low * scale), Math.round(high * scale)];
+  return { primary, secondary: { ...blowOf(source.secondary, strong, amount(technique.cost, 0), primary), label: technique.label } };
 }

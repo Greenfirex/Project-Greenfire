@@ -20,7 +20,10 @@ export const ITEM_TAG_LABELS = {
   food: 'Jídlo',
   scroll: 'Svitek',
   quest: 'Úkolový předmět',
+  money: 'Peníze',
 };
+
+export const MONEY_ITEM = 'gold';
 
 export const BAG_FILTERS = [
   { key: 'all', label: 'Vše' },
@@ -32,6 +35,14 @@ export const BAG_FILTERS = [
 ];
 
 export const ITEM_TYPES = {
+  gold: {
+    displayName: 'Zlaťák',
+    description: 'Pirátská mince, ohlazená tisíci prsty. Učitelé ji berou rádi.',
+    icon: '🪙',
+    stackSize: 9999,
+    weight: 0,
+    kind: 'money',
+  },
   lighthouse_key: {
     displayName: 'Kapitánův klíč',
     description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',
@@ -441,9 +452,9 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06 },
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     weapon: {
-      damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+      skill: 'blade', damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, cost: 22, anim: 'smash' },
+      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },
   saber: {
@@ -455,9 +466,9 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     weapon: {
-      damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
       primary: { reach: 1.8, arc: 80, cooldown: 0.85, anim: ['slash', 'double1', 'triple3'] },
-      secondary: { reach: 1.9, arc: 50, cooldown: 1.5, cost: 22, anim: 'smash' },
+      secondary: { reach: 1.9, arc: 50, cooldown: 1.5, anim: 'smash' },
     },
   },
   spear: {
@@ -469,9 +480,9 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     weapon: {
-      damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+      skill: 'spear', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
-      secondary: { reach: 2.2, arc: 180, cooldown: 2.0, cost: 30, anim: 'spinLunge' },
+      secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
     },
   },
   bow: {
@@ -481,9 +492,9 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}bow/bow.glb`,
     bow: { ammo: 'arrow', speed: 24, spread: 1.5, keep: 0.6 },
     weapon: {
-      damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+      skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 22, arc: 4, cooldown: 1.7, anim: 'bowShot' },
-      secondary: { reach: 22, arc: 4, cooldown: 2.4, cost: 22, anim: 'bowShot' },
+      secondary: { reach: 22, arc: 4, cooldown: 2.4, anim: 'bowShot' },
     },
   },
   stone_axe: {
@@ -496,9 +507,9 @@ export const TOOL_TYPES = {
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     harvest: { kinds: ['tree'], cooldown: 0.8 },
     weapon: {
-      damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, cost: 22, anim: 'smash' },
+      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },
   stone_pick: {
@@ -511,9 +522,9 @@ export const TOOL_TYPES = {
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
     harvest: { kinds: ['rock'], cooldown: 1.4 },
     weapon: {
-      damage: [40, 60], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, cost: 22, anim: 'smash' },
+      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },
 };

@@ -2,11 +2,13 @@
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. Klíče uzlů a zapamatovaných věcí jsou v savu.
+// `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
 const HERMIT_TOPICS = [
   { text: 'Kdo vlastně jsi?', next: 'who' },
   { text: 'Co je tohle za ostrov?', next: 'island' },
   { text: 'Ten srub je tvůj?', next: 'cabin' },
   { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
+  { text: 'Můžeš mě něco naučit?', next: 'teach' },
   { text: 'Potřebuješ s něčím pomoct?', next: 'rats', when: { quest: 'hermit_rats', stage: 'new' } },
   { text: 'Ještě k těm krysám…', next: 'rats_wait', when: { quest: 'hermit_rats', stage: 'active' } },
 ];
@@ -73,6 +75,14 @@ export const DIALOGUES = {
           'Najdi jeho zápisky, jestli chceš vědět, jak to dopadlo. Já ti to říkat nebudu.',
         ],
         choices: [{ text: 'Tak je najdu.', next: 'more' }],
+      },
+      teach: {
+        text: [
+          'Naučit? Hehe. Dvacet let jsem sekal šavlí a rval se po hospodách od Tortugy po tenhle šutr.',
+          'Něco ti ukážu. Ale zadarmo nic, kamaráde. Jen co pochopíš, to tvoje hlava unese.',
+        ],
+        teach: true,
+        choices: [{ text: 'Možná jindy.', next: 'more' }],
       },
       rats: {
         text: [

@@ -7,6 +7,8 @@ import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
 import { damageText, scaleDamage } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
+import { PLAYER_BASE } from '../data/catalogs/player.js';
+import { SKILLS } from '../data/catalogs/skills.js';
 
 export function decimal(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
@@ -58,11 +60,13 @@ function blowLines(blow, scale) {
 }
 
 export function blowSections(weapon, scale = 1) {
-  const { primary, secondary } = weaponBlows(weapon);
-  return [
-    { heading: 'Primární rána · levé tlačítko', lines: blowLines(primary, scale) },
-    { heading: 'Sekundární rána · pravé tlačítko', lines: blowLines(secondary, scale) },
-  ];
+  const { primary } = weaponBlows(weapon);
+  const skill = SKILLS[(weapon || PLAYER_BASE.punch || {}).skill];
+  const lines = blowLines(primary, scale);
+  if (skill && skill.technique) {
+    lines.push({ note: `Pravé tlačítko: technika ${skill.technique.label} z dovednosti ${skill.label}. Naučí ji učitel; sílu a cenu určuje stupeň dovednosti (okno Dovednosti, K).` });
+  }
+  return [{ heading: 'Rána · levé tlačítko', lines }];
 }
 
 export function itemStatSections(key, scale = 1) {
@@ -77,6 +81,7 @@ export function itemStatSections(key, scale = 1) {
     const lines = [];
     if (type) lines.push({ label: 'Typ poškození', value: type.short });
     lines.push({ label: 'Útok', value: `+${Number(weapon.attack) || 0}` });
+    if (SKILLS[weapon.skill]) lines.push({ label: 'Dovednost', value: SKILLS[weapon.skill].label });
     sections.push({ heading: ITEM_TAG_LABELS.weapon, lines }, ...blowSections(weapon, scale));
   }
   const def = ITEM_TYPES[key];

@@ -1,5 +1,5 @@
 // Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení a otrava na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
-// Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
+// Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti, dovednosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
 import { getSpell, playerSpellSeconds } from '../../data/catalogs/spells.js';
@@ -12,6 +12,7 @@ export default class PlayerStatsSystem {
     this.xp = 0;
     this.points = 0;
     this.gear = {};
+    this.skillBonus = {};
     this.maxHealth = 0;
     this.maxStamina = 0;
     this.health = 0;
@@ -49,11 +50,14 @@ export default class PlayerStatsSystem {
     const stamina = PLAYER_BASE.stamina || {};
     const oldHealth = this.maxHealth;
     const oldStamina = this.maxStamina;
-    this.maxHealth = Math.max(1, this.amount(PLAYER_BASE.maxHealth, 100, 1) + (bonus.health || 0));
-    this.maxStamina = Math.max(1, this.amount(stamina.max, 100, 1) + (bonus.stamina || 0));
+    const skill = this.skillBonus;
+    this.maxHealth = Math.max(1, this.amount(PLAYER_BASE.maxHealth, 100, 1) + (bonus.health || 0) + (skill.health || 0));
+    this.maxStamina = Math.max(1, this.amount(stamina.max, 100, 1) + (bonus.stamina || 0) + (skill.stamina || 0));
+    this.skillRegen = Math.max(0, 1 + (skill.staminaRegen || 0) / 100);
+    this.skillSprint = Math.max(0, 1 - (skill.sprintCost || 0) / 100);
     this.baseDefense = Math.max(0, this.amount(PLAYER_BASE.defense, 0, 0) + (bonus.defense || 0));
     this.baseArmor = this.amount(PLAYER_BASE.armor, 0, 0);
-    this.carryWeight = Math.max(0, this.amount(PLAYER_BASE.carryWeight, 0, 0) + (bonus.carry || 0));
+    this.carryWeight = Math.max(0, this.amount(PLAYER_BASE.carryWeight, 0, 0) + (bonus.carry || 0) + (skill.carry || 0));
     this.resistances = this.readResistances(PLAYER_BASE.resistances, bonus.magicResist || 0);
     this.attributeCombat = { attack: bonus.attack || 0, damage: bonus.damage || 0 };
     this.refreshCombatBonus();
@@ -61,6 +65,13 @@ export default class PlayerStatsSystem {
     this.setGear(this.gear);
     if (this.health > 0) this.health = Math.max(1, Math.min(this.maxHealth, this.health + this.maxHealth - oldHealth));
     this.stamina = Math.max(0, Math.min(this.maxStamina, this.stamina + this.maxStamina - oldStamina));
+  }
+
+  setSkillBonus(bonus) {
+    this.skillBonus = bonus || {};
+    this.applyAttributes();
+    if (this.onChange) this.onChange(this.health, this.maxHealth);
+    this.notifyStamina();
   }
 
   setModifiers(mods) {
@@ -227,7 +238,7 @@ export default class PlayerStatsSystem {
   drainSprint(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.sprintDrainPerSecond <= 0 || this.stamina <= 0) return;
-    this.stamina = Math.max(0, this.stamina - this.sprintDrainPerSecond * this.mods.sprintCost * dt);
+    this.stamina = Math.max(0, this.stamina - this.sprintDrainPerSecond * this.mods.sprintCost * this.skillSprint * dt);
     this.sinceEffort = 0;
     this.refreshSprintLock();
     this.notifyStamina();
@@ -245,7 +256,7 @@ export default class PlayerStatsSystem {
     this.sinceEffort += dt;
     if (this.sinceEffort < this.staminaRegenDelay) return;
     if (this.staminaRegenPerSecond <= 0) return;
-    const next = Math.min(this.maxStamina, this.stamina + this.staminaRegenPerSecond * this.mods.staminaRegen * dt);
+    const next = Math.min(this.maxStamina, this.stamina + this.staminaRegenPerSecond * this.mods.staminaRegen * this.skillRegen * dt);
     if (next === this.stamina) return;
     this.stamina = next;
     this.refreshSprintLock();

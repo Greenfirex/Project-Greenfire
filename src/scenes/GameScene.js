@@ -88,6 +88,8 @@ import TooltipPanel from '../ui/tooltipPanel.js';
 import CreaturePanel from '../ui/creaturePanel.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
+import SkillsWindow from '../ui/skillsWindow.js';
+import SkillSystem from '../systems/player/skillSystem.js';
 import ReadingWindow from '../ui/readingWindow.js';
 import DialogueWindow from '../ui/dialogueWindow.js';
 import MapWindow from '../ui/mapWindow.js';
@@ -128,6 +130,7 @@ import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneArcheryParts from './sceneArchery.js';
+import sceneSkillsParts from './sceneSkills.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -281,6 +284,8 @@ export default class GameScene {
     this.playerAttackSystem = new PlayerAttackSystem();
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);
     this.playerAttackSystem.candidates = () => this.attackCandidates();
+    this.skills = new SkillSystem();
+    this.playerAttackSystem.skillOf = (key) => this.weaponSkill(key);
     this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
     this.playerAttackSystem.onMiss = (creature) => this.missCreature(creature);
@@ -315,6 +320,8 @@ export default class GameScene {
     this.bestiaryButton = new DockButton({ icon: PANEL_ICONS.bestiary, label: 'Bestiář', key: 'B', slot: 'bestiary' });
     this.journalButton = new DockButton({ icon: PANEL_ICONS.journal, label: 'Deník', key: 'J', slot: 'journal' });
     this.journalWindow = new JournalWindow();
+    this.skillsButton = new DockButton({ icon: PANEL_ICONS.skills, label: 'Dovednosti', key: 'K', slot: 'skills' });
+    this.skillsWindow = new SkillsWindow();
     this.quests = new QuestSystem();
     this.quests.stateOf = (step) => this.questStepState(step);
     this.questSites = null;
@@ -327,6 +334,8 @@ export default class GameScene {
     this.dialogues.questStage = (key) => this.questStage(key);
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
     this.dialogues.onReport = (key) => this.questEvent('talk', key);
+    this.dialogues.teachOffers = (npc) => this.teachOffers(npc);
+    this.dialogues.onTeach = (npc, skill) => this.teachSkill(npc, skill);
     this.dialogueWindow = new DialogueWindow();
     this.talk = null;
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
@@ -839,12 +848,13 @@ export default class GameScene {
       const bow = Boolean(drawn && drawn.tool.bow);
       const ammo = this.hasAmmo();
       const blow = (kind, label, glyph) => {
-        const cost = attack.blow(kind).cost;
-        return { label, item: weapon, glyph, cost, off: !ammo || !this.playerStats.canSpend(cost) };
+        const move = attack.blow(kind);
+        if (!move) return { label, item: weapon, glyph, off: true };
+        return { label, item: weapon, glyph, cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
       };
       this.actionSlots.set({
         left: blow('primary', bow ? 'Výstřel' : weapon ? 'Rána' : 'Pěst', 'fist'),
-        right: blow('secondary', bow ? 'Silný výstřel' : weapon ? 'Silná rána' : 'Kop', 'kick'),
+        right: blow('secondary', this.techniqueLabel(), 'kick'),
         offhand,
       });
       const share = attack.cooldownShare();
@@ -1674,6 +1684,7 @@ export default class GameScene {
     this.bagButton.onClick = () => this.toggleCharacterPanel();
     this.bestiaryButton.onClick = () => this.toggleJournalWindow('bestiary');
     this.journalButton.onClick = () => this.toggleJournalWindow();
+    this.skillsButton.onClick = () => this.toggleSkillsWindow();
     this.mapButton.onClick = () => this.toggleMapWindow();
     this.craftButton.onClick = () => this.toggleCraftingWindow();
     this.craftingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
@@ -1684,6 +1695,7 @@ export default class GameScene {
     this.bagButton.mount();
     this.bestiaryButton.mount();
     this.journalButton.mount();
+    this.skillsButton.mount();
     this.mapButton.mount();
     this.craftButton.mount();
     this.refreshJournal();
@@ -1702,6 +1714,10 @@ export default class GameScene {
       this.audioSystem.play('windowClose');
     };
     this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
+    this.skillsWindow.onClose = () => {
+      this.skillsButton.setActive(false);
+      this.audioSystem.play('windowClose');
+    };
     this.dialogueWindow.onChoose = (index) => this.chooseTalk(index);
     this.dialogueWindow.onClose = () => {
       this.audioSystem.play('windowClose');
@@ -1788,6 +1804,10 @@ export default class GameScene {
     }
     if (this.journalWindow.open) {
       this.journalWindow.close();
+      closed = true;
+    }
+    if (this.skillsWindow.open) {
+      this.skillsWindow.close();
       closed = true;
     }
     if (this.readingWindow.open) {
@@ -1883,6 +1903,7 @@ export default class GameScene {
     this.hotbar.setAvailable((key) => this.ownsBarItem(key));
     if (this.heldItemSystem.key && !this.ownsTool(this.heldItemSystem.key)) this.heldItemSystem.set(null);
     if (this.characterPanel.open) this.refreshCharacterPanel();
+    this.refreshSkillsWindow();
     this.refreshCrafting();
     this.settleQuests();
   }
@@ -1927,6 +1948,15 @@ export default class GameScene {
     this.playerSystem.walkableCells = () => this.terrainSystem.realCells || [];
     this.registerSavedState(this.playerSystem, 'player', 5);
     this.registerSavedState(this.heldItemSystem, 'heldItem', 7);
+    this.saveSystem.register('skills', {
+      serialize: () => this.skills.serialize(),
+      apply: (data) => {
+        this.skills.apply(data);
+        this.refreshSkills();
+      },
+      defaults: () => this.skills.defaultState(),
+      order: 7,
+    });
     this.registerSavedState(this.playerStats, 'playerStats', 8);
     this.registerSavedState(this.survival, 'survival', 9);
     this.registerSavedState(this.buildingSystem, 'doors', 11);
@@ -2164,6 +2194,12 @@ export default class GameScene {
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       evt.preventDefault();
       this.toggleJournalWindow();
+      return;
+    }
+    if ((evt.key === 'k' || evt.key === 'K') && !typing) {
+      if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
+      evt.preventDefault();
+      this.toggleSkillsWindow();
       return;
     }
     if ((evt.key === 'm' || evt.key === 'M') && !typing) {
@@ -2487,4 +2523,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts);
