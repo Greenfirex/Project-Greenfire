@@ -9,6 +9,8 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
 - [ ] Toulec vyzkoušet ve hře (nová hra: je v batohu, nasadit do políčka Doplněk): šípy v toulci ubývají se zásobou (nejvýš 6), kratší pauza luku (`bowReload` u předmětu), popisky, recept u ponku. Ověřit, jestli ho převezme dvojník v knize. Toulec visí na zádech křížem s lukem a drží ho provaz kolem hrudníku, který se při nasazení přimkne k tělu postavy. Poloha a provaz jsou `wear.back` u předmětu (ateliér: `--wear quiver --arrows 2 --view back`).
+- [ ] Doladit držení luku v ruce v ladičce luku (`tools/capture/bow.html` na běžícím dev serveru): pěst má luk opravdu obejmout a nošení při stání, chůzi a běhu má vypadat přirozeně; ověřit i výstřel. Výsledek z ladičky přenést do `grip` a `carry` u luku v `TOOL_TYPES`.
+- [ ] Tasení luku ze zad animací `bowDrawBack2` (sáhne přes rameno kolem 0,5–1,5 s, luk přejde do ruky asi v 1 s); `bowDrawBack` je druhá varianta.
 - [ ] Míření s podrženým pravým tlačítkem a chůze s namířeným lukem (`bowWalk`, `bowBack` už jsou v knihovně); bojový postoj s lukem (dnes pěstní `combatStance`).
 - [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
 
