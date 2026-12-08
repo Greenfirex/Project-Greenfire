@@ -1,4 +1,4 @@
-// Část herní scény: přežití — hlad, žízeň, léčení a otrava jako efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití — hlad, žízeň, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
@@ -32,7 +32,12 @@ export default {
   },
 
   updateTimedEffects() {
-    const timed = { healing: this.playerStats.healState(), poisoned: this.playerStats.poisonState() };
+    const seat = this.playerSystem.seat;
+    const timed = {
+      healing: this.playerStats.healState(),
+      resting: Boolean(seat && seat.phase === 'sit'),
+      poisoned: this.playerStats.poisonState(),
+    };
     const keys = Object.keys(timed).filter((key) => timed[key]);
     if (keys.join('|') !== this.timedEffects.join('|')) {
       this.timedEffects = keys;

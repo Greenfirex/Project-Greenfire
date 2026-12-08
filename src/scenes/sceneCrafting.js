@@ -119,7 +119,7 @@ export default {
   craftRecipe(key, count = 1) {
     const recipe = RECIPES[key];
     const limit = this.craftLimit(key);
-    if (this.craftJob || !recipe || !limit) return false;
+    if (this.craftJob || (this.meal && this.meal.medicine) || !recipe || !limit) return false;
     this.craftJob = { key, elapsed: 0, total: Math.max(0.1, recipe.time || 0), count: Math.max(1, Math.min(limit, Math.floor(count) || 1)), done: 0 };
     const station = RECIPE_STATIONS[recipe.station];
     if (station && station.sound) this.audioSystem.play(station.sound);

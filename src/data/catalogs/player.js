@@ -7,7 +7,7 @@ export const PLAYER_ATTRIBUTES = {
   list: [
     { key: 'strength', start: 10, effects: { damage: 5, carry: 3 } },
     { key: 'agility', start: 10, effects: { attack: 1, defense: 1 } },
-    { key: 'endurance', start: 10, effects: { health: 5, stamina: 5 } },
+    { key: 'endurance', start: 10, effects: { health: 25, stamina: 5 } },
     { key: 'intelligence', start: 10, effects: { magicResist: 2 } },
   ],
 };
@@ -43,20 +43,20 @@ export function attributeBonus(attributes) {
 
 export const PLAYER_BASE = {
   startItems: { rusty_saber: 1, rum: 5, stone_pick: 1, roast_mushroom: 5 },
-  maxHealth: 100,
+  maxHealth: 500,
   attack: 12,
   defense: 10,
   armor: 0,
   carryWeight: 60,
   resistances: zeroResistances(),
-  regenPerSecond: 0.2,
+  regenPauseAfterHitSeconds: 8,
   reviveImmunitySeconds: 2,
   handReach: {
     distance: 2.6,
     heightLimit: 1,
   },
   punch: {
-    damage: [1, 3],
+    damage: [10, 30],
     damageType: 'blunt',
     hitSound: 'hitPunch',
     heightLimit: 0.9,
@@ -81,6 +81,7 @@ export const PLAYER_BASE = {
   },
   survival: {
     max: 100,
+    hungerOverfill: 150,
     hungerPerSecond: 0.11,
     thirstPerSecond: 0.17,
     sprintFactor: 1.5,

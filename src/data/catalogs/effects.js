@@ -1,7 +1,8 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
-// Úpravy: obnova zdraví a energie a spotřeba energie během násobí, rána (v procentech) a útok se přičítají.
-// Hojení a otrava nemají práh: ukazují se, dokud běží léčení z jídla nebo jed (otrava zastaví obnovu zdraví).
+// Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
+// Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
 const EFFECT_MODS = {
+  regen: 'add',
   healthRegen: 'multiply',
   staminaRegen: 'multiply',
   sprintCost: 'multiply',
@@ -13,10 +14,16 @@ export const EFFECTS = {
   well_fed: {
     label: 'Sytý',
     kind: 'buff',
-    text: 'Plné břicho. Zdraví se obnovuje rychleji.',
+    text: 'Plné břicho. Zdraví se pomalu obnovuje (ne hned po zásahu).',
     need: 'hunger',
     above: 80,
-    mods: { healthRegen: 2 },
+    mods: { regen: 1 },
+  },
+  resting: {
+    label: 'Odpočinek',
+    kind: 'buff',
+    text: 'Vsedě si postava odpočine a zdraví se obnovuje rychleji (ne hned po zásahu).',
+    mods: { regen: 3 },
   },
   hungry: {
     label: 'Hladový',
@@ -34,7 +41,7 @@ export const EFFECTS = {
     below: 0,
     replaces: 'hungry',
     mods: { staminaRegen: 0.5, damage: -25, healthRegen: 0 },
-    drainPerSecond: 0.3,
+    drainPerSecond: 1.5,
   },
   thirsty: {
     label: 'Žíznivý',
@@ -52,7 +59,7 @@ export const EFFECTS = {
     below: 0,
     replaces: 'thirsty',
     mods: { staminaRegen: 0.5, sprintCost: 1.5, healthRegen: 0 },
-    drainPerSecond: 0.5,
+    drainPerSecond: 2.5,
   },
   healing: {
     label: 'Hojení',
@@ -62,7 +69,7 @@ export const EFFECTS = {
   poisoned: {
     label: 'Otrávený',
     kind: 'debuff',
-    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a samo se nedoplňuje; jídlo léčí dál.',
+    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní; jídlo léčí dál.',
     mods: { healthRegen: 0 },
   },
 };

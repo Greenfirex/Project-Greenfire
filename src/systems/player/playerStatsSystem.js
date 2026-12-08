@@ -19,7 +19,8 @@ export default class PlayerStatsSystem {
     this.immunity = 0;
     this.heals = [];
     this.poison = null;
-    this.mods = { healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, damage: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, damage: 0 };
+    this.sinceHurt = Infinity;
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
     this.gatherCost = this.amount(stamina.gatherCost, 0, 0);
@@ -65,6 +66,7 @@ export default class PlayerStatsSystem {
     const factor = (value) => (Number.isFinite(value) && value >= 0 ? value : 1);
     const extra = (value) => (Number.isFinite(value) ? value : 0);
     this.mods = {
+      regen: Math.max(0, extra(source.regen)),
       healthRegen: factor(source.healthRegen),
       staminaRegen: factor(source.staminaRegen),
       sprintCost: factor(source.sprintCost),
@@ -212,6 +214,7 @@ export default class PlayerStatsSystem {
     const dealt = this.lastHit.dealt;
     this.health = Math.max(0, this.health - dealt);
     this.sinceEffort = 0;
+    this.sinceHurt = 0;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     return dealt;
   }
@@ -291,6 +294,7 @@ export default class PlayerStatsSystem {
   tick(dt, sprinting) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.immunity > 0) this.immunity = Math.max(0, this.immunity - dt);
+    this.sinceHurt += dt;
     this.tickStamina(dt, sprinting);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
     const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
@@ -303,12 +307,17 @@ export default class PlayerStatsSystem {
       this.poison = null;
     }
     if (this.health >= this.maxHealth) return;
-    const rate = this.amount(PLAYER_BASE.regenPerSecond, 0, 0) * this.mods.healthRegen;
+    const rate = this.regenRate();
     if (rate <= 0 && healed <= 0) return;
     const next = Math.min(this.maxHealth, this.health + rate * dt + healed);
     if (next === this.health) return;
     this.health = next;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
+  }
+
+  regenRate() {
+    if (this.sinceHurt < this.amount(PLAYER_BASE.regenPauseAfterHitSeconds, 0, 0)) return 0;
+    return this.mods.regen * this.mods.healthRegen;
   }
 
   serialize() {

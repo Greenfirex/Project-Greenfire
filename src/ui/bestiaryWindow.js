@@ -3,6 +3,7 @@
 // Ve vývojové verzi má přepínač, který odemkne vše a obarví každou fázi odemčení.
 import WindowFrame from './windowFrame.js';
 import { UNLOCK_STAGES } from '../systems/creatures/bestiarySystem.js';
+import { STAT_ICONS } from './statIcons.js';
 
 const DEBUG = import.meta.env.DEV;
 
@@ -209,8 +210,10 @@ export default class BestiaryWindow {
       return box;
     }
     for (const resist of part.value) {
-      const chip = element('span', resist.value > 0 ? 'bestiary-chip is-strong' : 'bestiary-chip is-weak',
-        `${resist.icon} ${resist.label} ${resist.value > 0 ? '+' : '−'}${Math.abs(resist.value)} %`);
+      const chip = element('span', resist.value > 0 ? 'bestiary-chip is-strong' : 'bestiary-chip is-weak');
+      const icon = element('span', 'bestiary-chip__icon');
+      icon.innerHTML = STAT_ICONS[resist.key] || '';
+      chip.append(icon, `${resist.label} ${resist.value > 0 ? '+' : '−'}${Math.abs(resist.value)} %`);
       chip.title = resist.value > 0 ? 'Tohle poškození mu ubližuje méně' : 'Tohle poškození mu ubližuje víc';
       box.appendChild(chip);
     }

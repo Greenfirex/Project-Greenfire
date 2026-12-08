@@ -2,15 +2,19 @@
 // Jen zobrazuje a hlásí callbacky; co hráč nese a má na sobě, drží systémy scény.
 import WindowFrame from './windowFrame.js';
 import { EQUIP_SLOTS, ITEM_TYPES, ITEM_TAG_LABELS, BAG_FILTERS, bagFilterOf, itemFood, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
-import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
+import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR, damageBreakdown } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS } from '../data/catalogs/player.js';
-import { damageText, scaleDamage } from '../utils/combatRoll.js';
+import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS, attributeBonus } from '../data/catalogs/player.js';
+import { STAT_ICONS } from './statIcons.js';
+import { damageText, scaleDamage, strikeChances } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
 import { wearDragType, SLOT_DRAG_TYPE, BAG_DRAG_TYPE, HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
 
 const COMPARED_STATS = ['attack', 'defense', 'armor', 'damage'];
+const EXAMPLE_HITS = [30, 60, 100];
+const EXAMPLE_DEFENSES = [6, 10, 15];
+const EXAMPLE_ATTACKS = [9, 14, 20];
 const COMBAT_ROWS = ['attack', 'defense', 'damage', 'armor'];
 const DETAIL_LINGER_MS = 450;
 
@@ -495,6 +499,10 @@ export default class CharacterPanel {
       if (food.hunger > 0) this.detailRow('Sytost', `+${decimal(food.hunger)}`);
       if (food.thirst > 0) this.detailRow('Voda', `+${decimal(food.thirst)}`);
       if (food.poison) this.detailRow('Jed', `−${decimal(food.poison.damage)} zdraví za ${decimal(food.poison.seconds)} s`);
+      if (food.medicine) {
+        this.detailRow('Přikládání', `${decimal(food.medicine.seconds)} s`);
+        this.detailNote('Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.');
+      }
     }
     const weapon = itemWeapon(key);
     if (weapon) {
@@ -550,8 +558,8 @@ export default class CharacterPanel {
     if (this.hoverStat || !this.detailEl) return;
     this.detailEl.innerHTML = '';
     const icon = document.createElement('div');
-    icon.className = 'inv-detail__icon';
-    icon.textContent = '✊';
+    icon.className = 'inv-detail__icon inv-detail__icon--glyph';
+    icon.innerHTML = STAT_ICONS.unarmed;
     const name = document.createElement('div');
     name.className = 'inv-detail__name';
     name.textContent = 'Bez zbraně';
@@ -600,8 +608,8 @@ export default class CharacterPanel {
     if (!info) return;
     this.detailEl.innerHTML = '';
     const icon = document.createElement('div');
-    icon.className = 'inv-detail__icon';
-    icon.textContent = info.icon || '◆';
+    icon.className = 'inv-detail__icon inv-detail__icon--glyph';
+    icon.innerHTML = STAT_ICONS[key] || '';
     const name = document.createElement('div');
     name.className = 'inv-detail__name';
     name.textContent = info.label;
@@ -614,6 +622,56 @@ export default class CharacterPanel {
     this.detailEl.append(icon, name, value, description);
     const attribute = PLAYER_ATTRIBUTES.list.find((entry) => entry.key === key);
     if (attribute) this.attributeRows(attribute);
+    this.combatExamples(key);
+  }
+
+  combatExamples(key) {
+    const data = this.characterData || {};
+    const percent = (value) => `${Math.round(value * 100)} %`;
+    const odds = (chances) => `${percent(chances.hit)} (krit. ${percent(chances.crit * chances.hit)})`;
+    if (key === 'attack' && Number.isFinite(data.attack)) {
+      this.detailHeading('Tvůj zásah proti obraně tvora');
+      for (const defense of EXAMPLE_DEFENSES) this.detailRow(`Obrana ${defense}`, odds(strikeChances(data.attack, defense)));
+      this.detailNote('Šance = útok² ÷ (útok² + obrana²). Část minutí je jen škrábnutí za půl rány; kritický zásah dává dvojnásobek.');
+    }
+    if (key === 'defense' && Number.isFinite(data.defense)) {
+      this.detailHeading('Šance, že tě tvor trefí');
+      for (const attack of EXAMPLE_ATTACKS) this.detailRow(`Útok tvora ${attack}`, odds(strikeChances(attack, data.defense)));
+      this.detailNote('Stejné pravidlo jako u tvého útoku, jen obráceně. Přesná čísla tvora ukáže informační panel při najetí myší.');
+    }
+    if (key === 'damage' && data.baseDamage) this.damageRows(data);
+    if (key === 'armor' && Number.isFinite(data.armor)) {
+      this.detailHeading('Co projde fyzickou ranou');
+      for (const hit of EXAMPLE_HITS) this.detailRow(`Rána ${hit}`, String(damageBreakdown(hit, 'blunt', null, data.armor).dealt));
+      this.detailNote(`Zbroj odečte pevné číslo až po odolnosti, ale vždy projde aspoň ${percent(ARMOR_FLOOR)} rány. Na oheň, led a blesk zbroj nepůsobí.`);
+    }
+  }
+
+  damageRows(data) {
+    const base = data.baseDamage;
+    const total = Math.round(((Number(data.damageScale) || 1) - 1) * 100);
+    const strength = Math.round(attributeBonus(data.attributes).damage || 0);
+    const other = total - strength;
+    const sign = (value) => (value < 0 ? '−' : '+');
+    const added = (share) => {
+      const [low, high] = scaleDamage(base, 1 + share / 100);
+      const [baseLow, baseHigh] = scaleDamage(base, 1);
+      const [from, to] = [Math.abs(low - baseLow), Math.abs(high - baseHigh)].sort((a, b) => a - b);
+      return `${sign(share)}${from === to ? from : `${from}–${to}`}`;
+    };
+    this.detailHeading('Jak se počítá');
+    this.detailRow(data.weaponName || 'Pěsti', damageText(base));
+    this.detailRow(`Síla ${sign(strength)}${Math.abs(strength)} %`, added(strength));
+    if (other) this.detailRow(`Efekty ${sign(other)}${Math.abs(other)} %`, added(other));
+    this.detailRow('Výsledná rána', damageText(data.damage));
+    this.detailNote('Každý bod síly nad průměr přidá k ráně zbraně procenta. Kritický zásah ránu zdvojnásobí, škrábnutí ji zmenší na polovinu; pak ji ještě sníží odolnost a zbroj cíle.');
+  }
+
+  detailNote(text) {
+    const note = document.createElement('div');
+    note.className = 'inv-detail__description';
+    note.textContent = text;
+    this.detailEl.appendChild(note);
   }
 
   attributeRows(attribute) {
@@ -901,7 +959,14 @@ export default class CharacterPanel {
       const now = data[key];
       const next = preview[key];
       const change = next === undefined || now === undefined ? 0 : Math.sign(statScore(next) - statScore(now));
-      el.textContent = statText(change ? next : now);
+      if (change) {
+        const before = document.createElement('span');
+        before.className = 'character-panel__was';
+        before.textContent = `${statText(now)} → `;
+        el.replaceChildren(before, statText(next));
+      } else {
+        el.textContent = statText(now);
+      }
       el.classList.toggle('is-up', change > 0);
       el.classList.toggle('is-down', change < 0);
     }
@@ -911,8 +976,10 @@ export default class CharacterPanel {
     if (!fill || !valueEl) return;
     const top = Number.isFinite(max) && max > 0 ? max : 1;
     const current = Number.isFinite(value) ? Math.max(0, Math.min(top, value)) : 0;
+    const over = Number.isFinite(value) && value > top;
     fill.style.width = `${(current / top) * 100}%`;
-    valueEl.textContent = `${Math.ceil(current)} / ${Math.round(top)}`;
+    fill.classList.toggle('is-over', over);
+    valueEl.textContent = `${Math.ceil(over ? value : current)} / ${Math.round(top)}`;
   }
 
   setValue(key, value) {

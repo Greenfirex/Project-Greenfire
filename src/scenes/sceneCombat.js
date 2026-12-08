@@ -11,7 +11,7 @@ import { smoothstep } from '../utils/noise.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootRules } from '../data/catalogs/creatures/index.js';
-import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
+import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
@@ -381,7 +381,7 @@ export default {
           rows: this.creatureStatRows(kind, type, tier, String(tier.health ?? '—')).filter((row) => row.stat !== 'resistances'),
           resistances: part('resistances', DAMAGE_TYPE_KEYS
             .filter((key) => Math.round(resistances[key]) !== 0)
-            .map((key) => ({ label: DAMAGE_TYPES[key].short, icon: DAMAGE_TYPES[key].icon, value: Math.round(resistances[key]) }))),
+            .map((key) => ({ key, label: DAMAGE_TYPES[key].short, value: Math.round(resistances[key]) }))),
         };
       });
       return {
@@ -657,7 +657,8 @@ export default {
     if (detail.resistance > 0) steps.push(`odolnost na ${typeName} −${detail.resistance} % = ${number(detail.afterResist)}`);
     else if (detail.resistance < 0) steps.push(`slabina na ${typeName} +${-detail.resistance} % = ${number(detail.afterResist)}`);
     else steps.push(`${typeName}, bez odolnosti`);
-    if (detail.armor > 0) steps.push(`zbroj −${number(detail.armor)} = ${number(detail.afterResist - detail.armor)}`);
+    if (detail.floored) steps.push(`zbroj ${number(detail.armor)}, ale aspoň ${Math.round(ARMOR_FLOOR * 100)} % projde = ${number(detail.afterResist * ARMOR_FLOOR)}`);
+    else if (detail.armor > 0) steps.push(`zbroj −${number(detail.armor)} = ${number(detail.afterResist - detail.armor)}`);
     steps.push(`zaokrouhleno ${detail.dealt}`);
     return steps.join(' · ');
   },
@@ -811,6 +812,7 @@ export default {
     const dealt = this.playerStats.hurt(amount, damageType);
     if (!dealt) return 0;
     this.playerSystem.stopDrinking();
+    this.interruptMedicine('přikládání přerušil zásah');
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');
     if (this.playerStats.health > 0) this.audioSystem.play('playerHurt');
     if (this.options.cameraShake && crit) this.cameraSystem.shake(0.28, 0.32);

@@ -1,4 +1,5 @@
 // Proužky stavu postavy — zdraví a energie, pod nimi sytost a voda nad lištou nástrojů, mezi nimi úroveň, a červené bliknutí při zásahu.
+// Sytost nad plnou hodnotou ukáže zlatá vrstva přes proužek (jak velká část zásoby nad plnou hodnotou je plná) a číslo „100 +30“.
 // Sám nic nepočítá — dostane hodnoty s maximem, nebo pokyn bliknout.
 import { dockArea } from './dock.js';
 
@@ -51,11 +52,11 @@ export default class VitalsBar {
     this.staminaValue = root.querySelector('.hud-vitals__value--stamina');
     this.levelEl = root.querySelector('.hud-vitals__level');
     for (const key of ['hunger', 'thirst']) {
-      this.needs[key] = {
-        fill: root.querySelector(`.hud-vitals__fill--${key}`),
-        value: root.querySelector(`.hud-vitals__value--${key}`),
-        text: '',
-      };
+      const fill = root.querySelector(`.hud-vitals__fill--${key}`);
+      const over = document.createElement('div');
+      over.className = 'hud-vitals__over';
+      fill.parentElement.appendChild(over);
+      this.needs[key] = { fill, over, value: root.querySelector(`.hud-vitals__value--${key}`), text: '' };
     }
     const flash = document.createElement('div');
     flash.className = 'hud-damage-flash';
@@ -86,16 +87,22 @@ export default class VitalsBar {
     this.staminaValue.textContent = text;
   }
 
-  setNeeds(hunger, thirst, max) {
+  setNeeds(hunger, thirst, max, hungerTop = max) {
     this.mount();
-    this.setNeed(this.needs.hunger, hunger, max);
-    this.setNeed(this.needs.thirst, thirst, max);
+    this.setNeed(this.needs.hunger, hunger, max, hungerTop);
+    this.setNeed(this.needs.thirst, thirst, max, max);
   }
 
-  setNeed(need, amount, max) {
+  setNeed(need, amount, max, overTop) {
     const { value, top } = this.measure(amount, max);
+    const extra = Number.isFinite(amount) ? Math.max(0, amount - top) : 0;
+    const room = Number.isFinite(overTop) && overTop > top ? overTop - top : 0;
+    const over = extra > 0 && room > 0;
     need.fill.style.width = `${((value / top) * 100).toFixed(1)}%`;
-    const text = `${Math.ceil(value)} / ${Math.round(top)}`;
+    need.fill.classList.toggle('is-over', over);
+    need.over.style.width = over ? `${((Math.min(extra, room) / room) * 100).toFixed(1)}%` : '0%';
+    need.value.classList.toggle('is-over', over);
+    const text = over ? `${Math.round(top)} +${Math.ceil(extra)}` : `${Math.ceil(value)} / ${Math.round(top)}`;
     if (text === need.text) return;
     need.text = text;
     need.value.textContent = text;

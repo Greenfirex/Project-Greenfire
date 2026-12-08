@@ -1,5 +1,7 @@
 // Část herní scény: jídlo a pití — postava zvedne jídlo k puse (jde to i za chůze) nebo se vestoje napije z láhve
 // a ve chvíli kousnutí či loku ho spotřebuje, začne se léčit a zažene hlad nebo žízeň.
+// Od plné sytosti postava jídlo odmítne; léky (medicine) a jídlo, které zažene i žízeň, když má žízeň, sní vždy.
+// Lék si postava chvíli přikládá rukama na místě (medicine.seconds); pohyb nebo zásah přikládání přeruší a lék zůstane v batohu.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemFood } from '../data/catalogs/items.js';
 
@@ -9,33 +11,66 @@ export default {
     const food = itemFood(itemKey);
     if (this.meal || this.drink || !food || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
+    if (this.tooFullFor(food)) {
+      this.log.add('Jsi plný, víc už do sebe nedostaneš', 'warn');
+      return false;
+    }
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();
       return false;
     }
+    if (food.medicine) return this.applyMedicine(itemKey, food.medicine);
     const bite = this.playerSystem.eat(food.hold || null, Boolean(food.swig));
     if (!bite) return false;
     this.meal = { itemKey, left: bite };
     return true;
   },
 
+  applyMedicine(itemKey, medicine) {
+    if (this.craftJob) return false;
+    if (this.playerSystem.weaponDrawn) this.sheathWeapon();
+    if (!this.playerSystem.startCraftPose('hand')) return false;
+    this.meal = { itemKey, left: Math.max(0.1, Number(medicine.seconds) || 0), medicine: true };
+    this.log.add(`Přikládáš: ${ITEM_TYPES[itemKey].displayName} (pohyb nebo zásah to přeruší)`, 'action');
+    return true;
+  },
+
+  interruptMedicine(reason) {
+    const meal = this.meal;
+    if (!meal || !meal.medicine) return;
+    this.meal = null;
+    this.playerSystem.endCraftPose();
+    this.log.add(`${ITEM_TYPES[meal.itemKey].displayName}: ${reason}`, 'warn');
+  },
+
+  tooFullFor(food) {
+    const survival = this.survival;
+    if (food.medicine || !(food.hunger > 0) || survival.hunger < survival.max) return false;
+    return !(food.thirst > 0 && survival.thirst < survival.max);
+  },
+
   updateMeal(dt) {
     const meal = this.meal;
     if (!meal) return;
-    if (!this.playerSystem.eating() || this.dying) {
+    if (meal.medicine && !this.playerSystem.craftPose && !this.dying) {
+      this.interruptMedicine('přikládání přerušeno');
+      return;
+    }
+    if ((!meal.medicine && !this.playerSystem.eating()) || this.dying) {
       this.meal = null;
       return;
     }
     meal.left -= dt;
     if (meal.left > 0) return;
     this.meal = null;
+    if (meal.medicine) this.playerSystem.endCraftPose();
     const food = itemFood(meal.itemKey);
     if (!food || !this.inventorySystem.remove(meal.itemKey, 1)) return;
     if (food.sound) this.audioSystem.play(food.sound);
     this.playerStats.healOverTime(food.heal, food.perSecond);
     this.survival.feed(food.hunger, food.thirst);
     const def = ITEM_TYPES[meal.itemKey];
-    this.log.add(`${food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
+    this.log.add(`${meal.medicine ? 'Přiloženo' : food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
     if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);
     this.refreshInventory();
   },

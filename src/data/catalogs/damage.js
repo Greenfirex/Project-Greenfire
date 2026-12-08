@@ -1,50 +1,46 @@
 // Typy poškození a odolností — jediné místo, které zná jejich klíče, názvy a skupiny.
 // Výchozí odolnost je nula; strop (MAX_RESISTANCE) a odečtení zbroje platí stejně pro hráče i tvory.
 // Záporná odolnost je slabina: rána se zvětší, nejvýš na dvojnásobek (MIN_RESISTANCE).
+// Zbroj nesmí ránu spolknout celou: vždy projde aspoň ARMOR_FLOOR (podíl) z toho, co zbylo po odolnosti.
 const MAX_RESISTANCE = 75;
 const MIN_RESISTANCE = -100;
+export const ARMOR_FLOOR = 0.15;
 
 export const DAMAGE_TYPES = {
   blunt: {
     label: 'Tupé poškození',
     short: 'Tupé',
     group: 'physical',
-    icon: '🔨',
     description: 'Snižuje tupé poškození, třeba z klacku nebo pěsti.',
   },
   slashing: {
     label: 'Sečné poškození',
     short: 'Sečné',
     group: 'physical',
-    icon: '🗡',
     description: 'Snižuje sečné poškození, třeba z drápů a čepelí.',
   },
   piercing: {
     label: 'Bodné poškození',
     short: 'Bodné',
     group: 'physical',
-    icon: '🏹',
     description: 'Snižuje bodné poškození, třeba z kousnutí a šípů.',
   },
   fire: {
     label: 'Oheň',
     short: 'Oheň',
     group: 'magic',
-    icon: '🔥',
     description: `Snižuje ohnivé poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   ice: {
     label: 'Led',
     short: 'Led',
     group: 'magic',
-    icon: '❄',
     description: `Snižuje ledové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   lightning: {
     label: 'Blesk',
     short: 'Blesk',
     group: 'magic',
-    icon: '⚡',
     description: `Snižuje bleskové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
 };
@@ -74,6 +70,8 @@ export function damageBreakdown(points, damageType, resistances, armor) {
   const resistance = type && resistances ? clampResistance(resistances[damageType]) : 0;
   const afterResist = damage * (1 - resistance / 100);
   const flat = type && type.group === 'physical' && Number.isFinite(armor) && armor > 0 ? armor : 0;
-  const dealt = Math.max(1, Math.round(afterResist - flat));
-  return { damage, resistance, afterResist, armor: flat, dealt, damageType };
+  const floor = afterResist * ARMOR_FLOOR;
+  const floored = flat > 0 && afterResist - flat < floor;
+  const dealt = Math.max(1, Math.round(floored ? floor : afterResist - flat));
+  return { damage, resistance, afterResist, armor: flat, floored, dealt, damageType };
 }

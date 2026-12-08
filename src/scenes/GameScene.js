@@ -65,7 +65,7 @@ import LootWindow from '../ui/lootWindow.js';
 import LogPanel from '../ui/logPanel.js';
 import ToastNotices from '../ui/toastNotices.js';
 import FloatingNumbers from '../ui/floatingNumbers.js';
-import { itemIcon } from '../ui/itemIcons.js';
+import { PLAYER_BASE } from '../data/catalogs/player.js';
 import Hud from '../ui/hud.js';
 import GameCursor from '../ui/gameCursor.js';
 import Hotbar from '../ui/hotbar.js';
@@ -409,7 +409,7 @@ export default class GameScene {
     this.playerStats.onStamina = (stamina, maxStamina) => this.vitalsBar.setStamina(stamina, maxStamina);
     this.playerStats.onExhausted = () => this.audioSystem.play('outOfBreath');
     this.playerStats.onProgress = () => this.refreshProgress();
-    this.survival.onNeeds = (hunger, thirst, max) => this.vitalsBar.setNeeds(hunger, thirst, max);
+    this.survival.onNeeds = (hunger, thirst, max) => this.vitalsBar.setNeeds(hunger, thirst, max, this.survival.hungerTop);
     this.survival.onEffects = () => this.applyEffects();
     this.playerSystem.onDrinkSip = () => this.sipWater();
     this.playerSystem.onDrinkScoop = () => this.splashDrink();
@@ -1727,7 +1727,7 @@ export default class GameScene {
     this.characterPanel.onSpendPoint = (key) => this.spendAttributePoint(key);
     this.vitalsBar.setHealth(this.playerStats.health, this.playerStats.maxHealth);
     this.vitalsBar.setStamina(this.playerStats.stamina, this.playerStats.maxStamina);
-    this.vitalsBar.setNeeds(this.survival.hunger, this.survival.thirst, this.survival.max);
+    this.vitalsBar.setNeeds(this.survival.hunger, this.survival.thirst, this.survival.max, this.survival.hungerTop);
     this.applyEffects();
     this.creatureHealthBar.mount();
     this.log.mount();
@@ -1816,6 +1816,8 @@ export default class GameScene {
       thirst: this.survival.thirst,
       maxNeed: this.survival.max,
       ...this.playerAttackSystem.weaponStats(weapon ? weapon.tool : null),
+      baseDamage: weapon ? weapon.tool.weapon.damage : PLAYER_BASE.punch.damage,
+      weaponName: weapon ? weapon.tool.displayName : null,
       defense: this.playerStats.defense,
       armor: this.playerStats.armor,
       level: this.playerStats.level,
@@ -1845,7 +1847,7 @@ export default class GameScene {
   logGain(yields) {
     for (const { itemKey, amount } of yields) {
       const def = ITEM_TYPES[itemKey];
-      this.log.add(`+${amount} ${itemIcon(itemKey)} ${def ? def.displayName : itemKey}`, 'gain');
+      this.log.add(`+${amount} ${def ? def.displayName : itemKey}`, 'gain');
     }
   }
 

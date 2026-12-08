@@ -1740,9 +1740,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid rgba(201, 162, 94, 0.16);
-  background: var(--ui-divider) center top / auto 22px no-repeat;
 }
 
 .character-panel__row {
@@ -1991,6 +1990,12 @@
   color: rgb(230, 92, 80);
 }
 
+/* Při porovnání předmětu zůstane vidět i dnešní hodnota (šedě), za šipkou nová barevně. */
+.character-panel__was {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
 .resist-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2196,6 +2201,17 @@
   height: 88%;
   object-fit: contain;
   display: block;
+}
+
+/* Ikona statu nebo pěsti — kresba linkou ve zlaté barvě nadpisů místo emoji. */
+.inv-detail__icon--glyph {
+  color: var(--title-gold);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.inv-detail__icon--glyph svg {
+  width: 40%;
+  height: 40%;
 }
 
 .inv-detail__name {
@@ -3987,9 +4003,18 @@
 }
 
 .bestiary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 1px 8px;
   border-radius: 10px;
   border: 1px solid currentColor;
+}
+
+.bestiary-chip__icon svg {
+  display: block;
+  width: 13px;
+  height: 13px;
 }
 
 .bestiary-chip.is-strong {
@@ -4268,6 +4293,34 @@ body.has-custom-cursor * {
 
 .hud-vitals__group:not(.is-left) .hud-vitals__fill--hunger {
   background: linear-gradient(to left, #7a5a2a, #d8a95e);
+}
+
+/* Sytost nad plnou hodnotou (zásoba) — přes plný proužek se natáhne zlatá zářící vrstva podle toho, jak velká je zásoba,
+   a číslo zezlátne. V okně postavy je jen proužek zlatý. */
+.hud-vitals__over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: repeating-linear-gradient(135deg, #ffe7a8 0 3px, #f2c463 3px 6px);
+  box-shadow: 0 0 6px rgba(255, 214, 140, 0.85);
+  pointer-events: none;
+  transition: width 0.3s ease-out;
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__over {
+  left: auto;
+  right: 0;
+}
+
+.hud-vitals__group--need .hud-vitals__value.is-over {
+  color: #ffd98a;
+}
+
+.stat-bar--hunger .stat-bar__fill.is-over {
+  background: linear-gradient(to right, #c8923e, #ffe2a0);
+  box-shadow: 0 0 6px rgba(255, 214, 140, 0.7);
 }
 
 .hud-vitals__fill--thirst {
