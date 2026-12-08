@@ -539,6 +539,7 @@ export default {
     this.playerAttackSystem.update(active ? dt : 0);
     if (active) {
       this.updateDrawStrike(dt);
+      this.updateWeaponSwap();
     }
     this.updateAttackArc(dt, active);
     this.updateBiteArcs(dt, active);

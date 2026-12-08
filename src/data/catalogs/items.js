@@ -271,6 +271,7 @@ export const ITEM_TYPES = {
     displayName: 'Rum',
     description: 'Zelená láhev, na dně ještě pár loků. Zahřeje a trochu spraví náladu.',
     icon: '🍾',
+    image: `${ASSET_DIRS.itemIcons}rum.png`,
     stackSize: 10,
     weight: 0.6,
     kind: 'product',
@@ -495,11 +496,11 @@ export function itemFood(itemKey) {
 }
 
 export function barItem(key) {
-  return hotbarTool(key) || Boolean(itemFood(key));
+  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key));
 }
 
 export function barEntry(key) {
-  if (hotbarTool(key)) return getTool(key);
+  if (TOOL_TYPES[key]) return getTool(key);
   if (!itemFood(key)) return null;
   const def = ITEM_TYPES[key];
   return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food: def.food };

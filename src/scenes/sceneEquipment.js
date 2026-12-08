@@ -114,6 +114,7 @@ export default {
   drawWeapon(how = 'hip') {
     if (this.playerSystem.weaponDrawn) return false;
     this.playerSystem.weaponDrawn = true;
+    this.weaponSwap = null;
     this.refreshHands(how);
     if (how !== 'instant' && this.equippedWeapon()) this.audioSystem.play('weaponDraw');
     return true;
@@ -123,6 +124,7 @@ export default {
     if (!this.playerSystem.weaponDrawn) return false;
     this.playerSystem.weaponDrawn = false;
     this.drawStrike = null;
+    this.weaponSwap = null;
     this.refreshHands(how);
     if (how !== 'instant' && this.equippedWeapon()) this.audioSystem.play('weaponSheathe');
     return true;
@@ -131,6 +133,39 @@ export default {
   toggleWeapon() {
     if (this.dying || this.editor.active) return;
     if (!this.sheathWeapon()) this.drawWeapon();
+  },
+
+  readyWeapon(toolKey) {
+    const tool = getTool(toolKey);
+    if (!tool || !tool.weapon || this.dying || this.editor.active) return;
+    if (this.weaponSwap) {
+      this.weaponSwap.item = tool.item;
+      return;
+    }
+    if (this.equipmentSystem.get('weapon') === tool.item) {
+      this.toggleWeapon();
+      return;
+    }
+    if (this.playerSystem.weaponDrawn) {
+      this.sheathWeapon();
+      this.weaponSwap = { item: tool.item };
+      return;
+    }
+    if (this.equipItem(tool.item, 'weapon')) this.drawWeapon();
+  },
+
+  updateWeaponSwap() {
+    const swap = this.weaponSwap;
+    if (!swap || this.playerSystem.hipSwap) return;
+    this.weaponSwap = null;
+    if (this.equipmentSystem.get('weapon') !== swap.item && !this.equipItem(swap.item, 'weapon')) return;
+    this.drawWeapon();
+  },
+
+  activeBarKey() {
+    const weapon = this.equippedWeapon();
+    if (weapon && this.playerSystem.weaponDrawn) return weapon.toolKey;
+    return this.heldItemSystem.key;
   },
 
   refreshHands(how = null) {
@@ -144,6 +179,7 @@ export default {
     this.playerSystem.setOffHandTool(offHand, how === 'instant');
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.gatherSystem.setTool(this.harvestTool());
+    this.hotbar.setSelected(this.activeBarKey());
     if (this.characterPanel.open) this.refreshCharacterPanel();
   },
 

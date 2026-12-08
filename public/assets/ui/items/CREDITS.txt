@@ -4,6 +4,7 @@ meat.png a cooked_meat.png jsou vyrenderované v Babylon.js z modelů z Meshy AI
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png, herb_paste.png, herb_mash.png a plank.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z modelů z Meshy AI (public/assets/props/<předmět>).
 stone_pick.png a roast_mushroom.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z modelů z Meshy AI (public/assets/props/<předmět>); opečené houby natočené o 40° kvůli místu v políčku.
 mushroom_red.png, mushroom_tan.png a mushroom_glow.png jsou vyrenderované v Blenderu (tools/bl_icon.py, pitch 14) z modelů houby v public/assets/nature/plants.
+rum.png je vyrenderovaný v Blenderu (tools/bl_icon.py) z modelu z Meshy AI (public/assets/props/pirate/bottle_green.glb).
 Formát: čtvercové PNG 256 × 256, průhledné pozadí, bez textu a rámečku.
 
 Očekávané názvy souborů:
@@ -11,4 +12,4 @@ wood.png, stone.png, shell.png, mushroom_red.png, mushroom_tan.png, mushroom_glo
 stick.png, torch.png, meat.png, turtle_shell.png, pirate_hat.png, rusty_saber.png, spear.png,
 pirate_coat.png, pirate_pants.png, pirate_boots.png, koa_egg.png, palm_leaf.png, cooked_meat.png,
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png,
-herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png
+herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, rum.png

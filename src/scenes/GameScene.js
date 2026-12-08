@@ -97,7 +97,7 @@ import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP, SEA_DIRECTION } from '../utils/waterWaves.js';
-import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, itemFood, toolForItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, toolForItem } from '../data/catalogs/items.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { DEFAULT_MAP, getMap } from '../data/catalogs/maps.js';
 import { collectStartupUrls, CREATURE_MODEL_URLS, PLAYER_ASSET_URLS } from '../data/catalogs/modelCatalog.js';
@@ -596,7 +596,7 @@ export default class GameScene {
     this.engine.runRenderLoop(() => {
       if (this.shouldDrawFrame()) this.s.render();
     });
-    this.hotbar.setSelected(this.heldItemSystem.key);
+    this.hotbar.setSelected(this.activeBarKey());
     this.refreshInventory();
     await this.prepareGame();
   }
@@ -1660,7 +1660,7 @@ export default class GameScene {
     this.hotbar.onClear = (index) => this.heldItemSystem.clear(index);
     this.hotbar.onGrab = () => this.audioSystem.play('itemGrab');
     this.hotbar.setSlots(this.heldItemSystem.bar);
-    this.hotbar.setSelected(this.heldItemSystem.key);
+    this.hotbar.setSelected(this.activeBarKey());
     this.bagButton.onClick = () => this.toggleCharacterPanel();
     this.bestiaryButton.onClick = () => this.toggleBestiaryWindow();
     this.journalButton.onClick = () => this.toggleJournalWindow();
@@ -1856,12 +1856,16 @@ export default class GameScene {
 
   ownsBarItem(key) {
     const entry = barEntry(key);
-    return Boolean(entry) && this.inventorySystem.count(entry.item) > 0;
+    return Boolean(entry) && this.ownedItemKeys().includes(entry.item);
   }
 
   selectTool(key) {
     if (itemFood(key)) this.eatItem(key);
-    else if (this.ownsTool(key)) this.heldItemSystem.set(key);
+    else if (!hotbarTool(key)) this.readyWeapon(key);
+    else if (this.ownsTool(key)) {
+      if (this.playerSystem.weaponDrawn) this.sheathWeapon();
+      this.heldItemSystem.set(key);
+    }
   }
 
   refreshInventory() {
@@ -1875,7 +1879,6 @@ export default class GameScene {
   }
 
   onHeldItemChange() {
-    this.hotbar.setSelected(this.heldItemSystem.key);
     this.refreshHands();
     this.gridSystem.hideHologram();
     this.setPointerCursorState();

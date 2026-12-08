@@ -1,4 +1,4 @@
-// Hotbar dole uprostřed — sloty pro předměty v ruce a jídlo, plní se přetažením z batohu.
+// Hotbar dole uprostřed — sloty pro nástroje, zbraně a jídlo, plní se přetažením z batohu nebo z postavy.
 // Kliknutí a přetahování jen hlásí callbacky; sedí uprostřed dolní lišty pod ukazateli zdraví a energie.
 import { barEntry, HOTBAR_SLOTS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
@@ -136,7 +136,7 @@ export default class Hotbar {
         btn.innerHTML = `<span class="hotbar__key">${slotKey(index)}</span><span class="hotbar__icon">·</span><span class="hotbar__name">—</span>`;
         return;
       }
-      const action = tool.food ? 'klik sní' : 'klik vezme do ruky';
+      const action = tool.food ? 'klik sní' : tool.kind === 'weapon' ? 'klik nasadí a tasí, další klik schová' : 'klik vezme do ruky';
       btn.title = locked
         ? `${tool.displayName} — zatím nemáš (pravé tlačítko odebere)`
         : `${tool.displayName} (${slotKey(index)}) — ${action}, pravé tlačítko odebere z lišty`;

@@ -660,45 +660,62 @@
   display: block;
 }
 
-/* Log vlevo dole — poslední události ve hře, nejnovější nahoře. */
+/* Log vlevo dole — poslední události ve hře, nejnovější dole. Na širokém okně se roztáhne až k liště nástrojů
+   (50 % mínus polovina plné lišty a mezera); nadpis a filtry jsou v jednom řádku, ať zbyde místo na zprávy. */
 .hud-log {
   display: flex;
   flex-direction: column;
   bottom: 12px;
   left: 12px;
-  width: 300px;
-  max-width: 300px;
+  width: clamp(300px, calc(50% - 420px), 440px);
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(201, 162, 94, 0.35);
 }
 
 .hud-log h2 {
   font-size: 18px;
-  line-height: 1.5;
+  line-height: 1.2;
   letter-spacing: 0;
-  margin-bottom: 2px;
+  margin: 0;
 }
 
 .log-filters {
   display: flex;
-  gap: 12px;
+  gap: 4px;
 }
 
 .log-filter {
-  padding: 0;
-  border: none;
-  background: none;
+  padding: 1px 10px;
+  border: 1px solid rgba(201, 162, 94, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
   color: var(--text-dim);
-  font-family: inherit;
-  font-size: 14px;
+  font-family: var(--font-title);
+  font-size: 12px;
   line-height: 1.5;
   text-shadow: 0 1px 2px #000;
-  opacity: 0.6;
   cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
 
-.log-filter:hover,
-.log-filter.is-active {
+.log-filter:hover {
   color: var(--text-main);
-  opacity: 1;
+  border-color: rgba(201, 162, 94, 0.5);
+}
+
+.log-filter.is-active {
+  color: var(--title-gold);
+  border-color: rgba(236, 201, 130, 0.7);
+  background: rgba(201, 162, 94, 0.16);
+  box-shadow: 0 0 6px rgba(236, 201, 130, 0.25);
 }
 
 .inv-filters {
@@ -744,7 +761,6 @@
   color: var(--text-dim);
 }
 
-.log-filters,
 .hud-tooltip__target {
   padding-bottom: 8px;
   margin-bottom: 6px;
@@ -999,8 +1015,8 @@
 
 .craft-pane {
   position: absolute;
-  bottom: 160px;
-  height: min(640px, calc(100% - 240px));
+  bottom: 236px;
+  height: min(640px, calc(100% - 284px));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1010,8 +1026,8 @@
 }
 
 .craft-pane--list {
-  left: max(12px, calc(50% - 620px));
-  width: 300px;
+  left: max(12px, calc(50% - 660px));
+  width: 340px;
   animation: craft-in-left 0.24s ease-out;
 }
 

@@ -1,5 +1,5 @@
 // Log dole vlevo — poslední události ve hře jako chat: nejnovější dole, starší kolečkem myši.
-// Záznam může mít pod sebou šedý řádek s podrobnostmi (výpočet zásahu); filtry nahoře ukážou vše, nebo jen bitvu.
+// Záznam může mít pod sebou šedý řádek s podrobnostmi (výpočet zásahu); filtry vedle nadpisu ukážou vše, nebo jen bitvu.
 // Do hry nijak nezasahuje.
 const MEMORY = 100;
 const BOTTOM_SLACK = 4;
@@ -23,7 +23,7 @@ export default class LogPanel {
     const root = document.createElement('div');
     root.className = 'hud-panel hud-log';
     root.id = 'hud-log';
-    root.innerHTML = '<h2>Log</h2><div class="log-filters"></div><div class="log-list"></div>';
+    root.innerHTML = '<div class="log-head"><h2>Log</h2><div class="log-filters"></div></div><div class="log-list"></div>';
     this.listEl = root.querySelector('.log-list');
     const filtersEl = root.querySelector('.log-filters');
     this.filterEls = FILTERS.map((filter) => {

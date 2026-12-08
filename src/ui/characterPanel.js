@@ -335,6 +335,8 @@ export default class CharacterPanel {
       }
       if (this.onGrab) this.onGrab();
       evt.dataTransfer.setData(SLOT_DRAG_TYPE, slot.key);
+      const tool = toolForItem(this.equipped[slot.key]);
+      if (tool) evt.dataTransfer.setData(HAND_DRAG_TYPE, tool);
       evt.dataTransfer.effectAllowed = 'move';
     });
   }
@@ -671,6 +673,7 @@ export default class CharacterPanel {
   }
 
   usageHint(key, def) {
+    if (def && def.slot === 'weapon') return 'Pravý klik nebo dvojklik nasadí, jde i přetáhnout na postavu nebo na lištu dole.';
     if (def && def.slot) return 'Pravý klik nebo dvojklik nasadí, jde i přetáhnout na postavu.';
     if (itemFood(key)) return 'Pravý klik nebo dvojklik sní, přetažením jde dát na lištu dole.';
     if (toolForItem(key)) return 'Pravý klik nebo dvojklik dá na lištu dole (nebo z ní sundá), jde i přetáhnout.';
