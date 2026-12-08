@@ -265,7 +265,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.25,
     kind: 'product',
-    food: { heal: 14, perSecond: 1.5, hunger: 22, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 1, grip: 0.15, thickness: 0.012 } },
+    food: { heal: 14, perSecond: 1.5, hunger: 22, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 0.8, grip: 0.35, thickness: 0.012, tilt: [0.27, -0.13] } },
   },
   rum: {
     displayName: 'Rum',
@@ -464,7 +464,7 @@ export const TOOL_TYPES = {
     grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
     guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
-    harvest: { kinds: ['rock'], cooldown: 1.0 },
+    harvest: { kinds: ['rock'], cooldown: 1.4 },
     weapon: {
       damage: [4, 6], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },

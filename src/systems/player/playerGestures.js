@@ -5,9 +5,9 @@ import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { getDecoration } from '../../data/catalogs/decorations.js';
 import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
 
-const EAT_SECONDS = 1.1;
+const EAT_SECONDS = 1.2;
 const EAT_FADE = 0.4;
-const EAT_BITE_AT = 0.6;
+const EAT_BITE_AT = 0.9;
 const MOUTH_UP = 0.25;
 const MOUTH_AHEAD = 0.6;
 const HAND_AHEAD = 0.45;
@@ -213,7 +213,7 @@ export default {
       const size = bounds.max.subtract(bounds.min);
       const local = 1 / (node.scaling.x || 1);
       node.metadata = {
-        lift: (0.5 - meal.grip) * size.y,
+        lift: (0.5 - meal.grip) * size.y - ((bounds.min.y + bounds.max.y) * 0.5 - node.getAbsolutePosition().y),
         below: meal.grip * size.y,
         above: (1 - meal.grip) * size.y,
         radius: Math.min(size.x, size.y, size.z) * 0.5,

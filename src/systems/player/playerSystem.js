@@ -64,7 +64,7 @@ import playerTurns from './playerTurns.js';
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
   chop: 0.74,
-  mine: 0.41,
+  mine: 1,
   punch: 1,
   kick: 1,
   heavyKick: 1,
@@ -77,7 +77,7 @@ const STRIKE_PLAY_SHARE = {
 };
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
-  mine: 0.45,
+  mine: 0.745,
   punch: 0.4,
   kick: 0.3,
   heavyKick: 0.3,

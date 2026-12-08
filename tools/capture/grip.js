@@ -59,7 +59,7 @@ sky.intensity = 0.9;
 sky.groundColor = new Color3(0.35, 0.33, 0.3);
 const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), scene);
 sun.intensity = 1.4;
-const camera = new ArcRotateCamera('camera', -Math.PI / 2, 1.3, 0.9, new Vector3(0, 1.3, 0), scene);
+const camera = new ArcRotateCamera('camera', Math.PI / 2 - 0.6, 1.3, 0.9, new Vector3(0, 1.3, 0), scene);
 camera.minZ = 0.01;
 camera.lowerRadiusLimit = 0.1;
 camera.wheelDeltaPercentage = 0.02;
@@ -71,7 +71,7 @@ groundMaterial.diffuseColor = new Color3(0.24, 0.22, 0.18);
 groundMaterial.specularColor = new Color3(0, 0, 0);
 ground.material = groundMaterial;
 
-const state = { key: null, hold: null, original: null, swig: false, clock: 0, total: EAT_LENGTH, playing: false, live: false };
+const state = { key: null, hold: null, original: null, swig: false, bite: 0, time: 0, clock: 0, total: EAT_LENGTH, playing: false, live: false };
 let player = null;
 
 const round = (value) => Number(Number(value).toFixed(3));
@@ -97,20 +97,22 @@ function restart() {
   player.swigTilt = 0;
   player.play(player.idleAnim(), true);
   state.clock = 0;
-  if (!player.eat(state.hold, state.swig)) status.textContent = 'Postava teď nemůže jíst — zkus to znovu.';
+  state.bite = player.eat(state.hold, state.swig);
+  if (!state.bite) status.textContent = 'Postava teď nemůže jíst — zkus to znovu.';
 }
 
 function showAt(time) {
+  state.time = time;
   restart();
   while (state.clock + STEP <= time + 1e-9) stepOnce();
-  timeSlider.value = String(state.clock);
-  timeValue.textContent = state.clock.toFixed(2);
+  timeSlider.value = String(time);
+  timeValue.textContent = time.toFixed(2);
 }
 
 function refresh() {
   writeOut();
   if (state.playing) restart();
-  else showAt(Number(timeSlider.value));
+  else showAt(state.time);
 }
 
 function writeOut() {
@@ -152,7 +154,7 @@ function angleGroup(title, key, names) {
   paramsBox.append(heading(title));
   names.forEach((name, index) => {
     const values = state.hold[key] || MEAL_HOLD_DEFAULTS[key];
-    paramsBox.append(slider(name, values[index] || 0, -1.6, 1.6, 0.01, (next) => {
+    paramsBox.append(slider(name, values[index] || 0, -3.14, 3.14, 0.01, (next) => {
       if (!Array.isArray(state.hold[key])) state.hold[key] = names.map(() => 0);
       state.hold[key][index] = next;
       refresh();
@@ -204,7 +206,8 @@ async function chooseItem(key) {
   status.textContent = `${ITEM_TYPES[key].displayName}${state.swig ? ' — lok z láhve' : ''}`;
   buildParams();
   writeOut();
-  showAt(state.total * 0.55);
+  restart();
+  showAt(state.swig ? state.total * 0.55 : state.bite * 0.9);
 }
 
 function aimAt(node, radius) {
@@ -241,6 +244,7 @@ async function start() {
     state.playing = !state.playing;
     playButton.textContent = state.playing ? '⏸ Zastavit' : '▶ Přehrát';
     if (state.playing) restart();
+    else state.time = state.clock;
   });
   document.getElementById('toHand').addEventListener('click', () => aimAt(player.leftSlot, 0.6));
   document.getElementById('toHead').addEventListener('click', () => aimAt(player.idleNodes && player.idleNodes.head, 0.9));

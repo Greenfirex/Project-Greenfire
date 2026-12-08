@@ -164,7 +164,7 @@ export const PLAYER_ANIM_SPEEDS = {
   run: 1.15,
   crouchWalk: 1,
   chop: 1.35,
-  mine: 1.1,
+  mine: 1.2,
   punch: 1.8,
   kick: 1.4,
   triple3: 0.95,
@@ -190,6 +190,7 @@ export const PLAYER_ANIM_SPEEDS = {
 
 export const PLAYER_ANIM_RANGES = {
   punch: { start: 1.1, end: 2.7 },
+  mine: { start: 0.62, end: 2.0 },
   kick: { start: 0.36, end: 1.0 },
   heavyKick: { start: 0.36, end: 1.0 },
   triple3: { start: 1.85, end: 2.7 },
@@ -225,7 +226,7 @@ export const PLAYER_ANIM_SWING_ALONG = {
   smash: { share: 1, from: 0.43, full: 0.534, grab: 0.15, pitch: [165, -25], limit: 3 },
 };
 
-export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 } };
+export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
 
 export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
