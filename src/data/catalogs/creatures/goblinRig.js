@@ -55,6 +55,7 @@ const SNORE = { first: 1, gap: [3, 4.5] };
 const DOZE_AFTER = 0.6;
 const LANDING = { knock: 0.93, dead: 1.12 };
 const ACTION_FADE = 0.8;
+const LOOP_SEAM = 0.8;
 const ATTACK_SETTLE = 0.6;
 const TRAIL_WINDOW = [-0.2, 0.12];
 const HIT_DURING_ATTACK = 0.5;
@@ -72,7 +73,7 @@ export const GOBLIN_BASE = {
   yawOffset: YAW_OFFSET,
   knockdown: goblinKnockdown(),
   sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5, wakeSeconds: 2.5, spread: 0.04 },
-  camp: { reach: 14, seat: 0.45, visit: 0.3, seatSeconds: [35, 80] },
+  camp: { reach: 14, seat: 0.1, visit: 0.3, seatSeconds: [35, 80] },
   slopeTilt: 0,
   confusedSeconds: 7,
   roamRadius: 3,
@@ -624,8 +625,21 @@ function actionLayers(rig) {
   const standing = action.time > standFrom ? smoothStep((action.time - standFrom) / KNOCK.cross) : 0;
   rig.sitWeight = rig.actionWeight * (1 - standing);
   return [
-    { clip: clips.sit, time: loop(clips.sit, action.time), weight: rig.actionWeight * (1 - standing), inPlace: true },
+    ...seamlessLoop(clips.sit, action.time, rig.actionWeight * (1 - standing)),
     { clip: clips.standUp, time: fromSit + Math.max(0, action.time - standFrom), weight: rig.actionWeight * standing, inPlace: true },
+  ];
+}
+
+function seamlessLoop(clip, time, weight) {
+  const length = clip.duration;
+  const overlap = Math.min(LOOP_SEAM, length / 3);
+  if (time < length - overlap) return [{ clip, time, weight, inPlace: true }];
+  const cycle = (time - (length - overlap)) % (length - overlap);
+  if (cycle >= overlap) return [{ clip, time: cycle, weight, inPlace: true }];
+  const share = smoothStep(cycle / overlap);
+  return [
+    { clip, time: length - overlap + cycle, weight, inPlace: true },
+    { clip, time: cycle, weight: weight * share, inPlace: true },
   ];
 }
 
@@ -769,7 +783,7 @@ function pose(rig, dt, info) {
     }
     if (mode === 'windup' && rig.attack === 'shot' && spec.cast) rig.castTime = -spec.cast.windup;
     if (mode === 'recover' && rig.lastMode === 'windup' && rig.attack === 'shot') rig.puffAge = 0;
-    if (mode === 'alert') rig.alertTime = 0;
+    if (mode === 'alert' || mode === 'ward') rig.alertTime = 0;
     if (knocked) rig.knockTime = 0;
     if (mode === 'flip') rig.flipTime = 0;
     if (rig.lastMode === 'sleep') {
@@ -811,7 +825,7 @@ function pose(rig, dt, info) {
   rig.swing = approach(rig.swing, !dead && !knocked && melee && !spec.attacks ? 1 : 0, seconds, FAST_BLEND);
   rig.attackWeight = approach(rig.attackWeight, !dead && !knocked && melee && spec.attacks ? 1 : 0, seconds, FAST_BLEND);
   rig.castWeight = approach(rig.castWeight, !dead && !knocked && casting ? 1 : 0, seconds, FAST_BLEND);
-  rig.alertWeight = approach(rig.alertWeight, mode === 'alert' ? 1 - smoothStep((rig.alertTime - spec.shout.to + spec.shout.from) / 0.5) : 0, seconds, BLEND);
+  rig.alertWeight = approach(rig.alertWeight, mode === 'alert' || mode === 'ward' ? 1 - smoothStep((rig.alertTime - spec.shout.to + spec.shout.from) / 0.5) : 0, seconds, BLEND);
   const searching = mode === 'confused' && !moving;
   rig.lookWeight = approach(rig.lookWeight, searching ? 1 : 0, seconds, BLEND);
   const lookBefore = rig.lookTime;
@@ -872,8 +886,7 @@ function pose(rig, dt, info) {
   rig.dropped = staff && (dead || knocked);
   updateCarry(rig, seconds, rig.dropped ? 'ground' : dead || knocked ? rig.carried : want);
   if (rig.carried !== 'ground') rig.lastCarry = rig.carried;
-  const grounded = rig.carried === 'ground' ? 1 : 0;
-  rig.groundShare = grounded > rig.groundShare ? Math.min(1, rig.groundShare + seconds / GROUND_BLEND) : Math.max(0, rig.groundShare - seconds / GROUND_BLEND);
+  rig.groundShare = rig.carried === 'ground' ? Math.min(1, rig.groundShare + seconds / GROUND_BLEND) : Math.max(0, rig.groundShare - seconds / GROUND_BLEND);
   const holding = rig.lastCarry;
   const frame = frameNow(rig);
   if (blowgun) {
@@ -968,11 +981,16 @@ function busy(rig) {
   return Boolean(rig && rig.action && rig.action.kind !== 'rest');
 }
 
+function sitting(rig) {
+  return Boolean(rig && rig.action && rig.action.kind === 'sit');
+}
+
 export function createGoblinRig(spec) {
   return {
     build: (mesh, skeleton, animationGroups, held = {}) => build(spec, mesh, skeleton, animationGroups, held),
     pose,
     busy,
+    sitting,
     dozing,
     muzzle,
     summary(rig) {

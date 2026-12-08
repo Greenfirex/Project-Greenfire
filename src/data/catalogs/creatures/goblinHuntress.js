@@ -36,7 +36,7 @@ const RIG = createGoblinRig({
   flip: FLIP,
   sleepRaise: 0.14,
   idleActions: [
-    { kind: 'sit', upTo: 0.15, seconds: [14, 26] },
+    { kind: 'sit', upTo: 0.05, seconds: [14, 26] },
     { kind: 'look', upTo: 0.4 },
     { kind: 'fidget', upTo: 0.7, seconds: [5, 9] },
   ],

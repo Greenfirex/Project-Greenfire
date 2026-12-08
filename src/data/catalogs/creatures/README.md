@@ -90,7 +90,8 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
 | `sleeps` | `{ from, to, wakeRange, wakeSeconds, spread }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí na pelechu v chýši (s `camp`), jinak doma; každý kus si posune začátek i konec spánku o náhodnou část dne až do `spread` (aby nezalehli všichni naráz); probudí ho hráč, který je `wakeSeconds` sekund blíž než `wakeRange` (tak jde spáče překvapit; rána do spícího je vždy kritická), rána, poplach smečky nebo hluk boje do 12 m (varování, útok nebo smrt jiného tvora; vzbuzený jde zjistit, co se děje) | nespí |
-| `camp` | `{ reach, seat, visit, seatSeconds }`: život v kempu. Místa, která jsou do `reach` metrů od jeho buňky v mapě: sedátka kolem ohně s `seats` (katalog dekorací), pelechy v chýších a místa před jejich vchody. Když ho přestane bavit stát, s šancí `seat` si sedne k ohni (čelem k ohni, na `seatSeconds`), s šancí `visit` dojde ke vchodu některé chýše, jinak se toulá jako dřív. Každé místo zabere jen jeden tvor; nedosažitelné místo chvíli vynechává | žije bez kempu |
+| `camp` | `{ reach, seat, visit, seatSeconds }`: život v kempu. Místa, která jsou do `reach` metrů od jeho buňky v mapě: sedátka kolem ohně s `seats` (katalog dekorací), pelechy v chýších a místa před jejich vchody. Když ho přestane bavit stát, s šancí `seat` si sedne k ohni (čelem k ohni, na `seatSeconds`; po vstání se jde vždy projít, jinak by si hned sedl zpátky a vypadalo to jako škubnutí), s šancí `visit` dojde ke vchodu některé chýše, jinak se toulá jako dřív. Každé místo zabere jen jeden tvor; nedosažitelné místo chvíli vynechává | žije bez kempu |
+| `ward` | `{ spell, windup, recover, fightPause, calmPause }`: ochranné kouzlo na sebe (`spell` = klíč v `catalogs/spells.js`, odtud zbroj, doba, jméno a zvuky kouzla). Zvuk tvora `wardCast` zazní při samostatném vyvolání. V boji ho vyvolá při varování (za `windup` s) nebo jako samostatné kouzlo (mód `ward`: `windup` + `recover`, zbroj naskočí po `windup`), znovu za `fightPause` s po zhasnutí. Mimo boj ho obnoví za `calmPause` s po zhasnutí, kdykoli nesedí (v klidu, na procházce i při hledání; klidovou akci přeruší, sezení ne, to rig hlásí funkcí `sitting`). Kritická rána kouzlo přeruší, obyčejná ne. Stav se neukládá. Vzhled je `effects/arcaneWard.js` | nemá |
 | `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
 
 ## Střelba na dálku (`ranged`)
@@ -151,6 +152,7 @@ rig.pose(stav, dt, info)           // -> { bob }  (jen svislé zhoupnutí); nepo
 rig.summary(stav)                  // -> řetězec do konzole („6 nohou, 2 chapadla“)
 rig.busy(stav)                     // nepovinné: true, dokud rig dodělává klidovou akci;
                                    //    tvor do té doby neodejde na procházku
+rig.sitting(stav)                  // nepovinné: true, dokud sedí (i na zemi); tvor pak nekouzlí
 rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud vyletí střela
                                    // pose smí vrátit i { turn }: o kolik radiánů má systém tvora pootočit (otáčení dokola)
 ```
@@ -172,7 +174,7 @@ rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud 
 | `emergeProgress` | 0 = úplně v zemi, 1 = venku; dorazí o snímek starší |
 
 Módy, které rig musí snést: `buried`, `emerging`, `burying`, `windup`, `recover`,
-`alert`, `confused`, `chase`, `roam`, `idle`, `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; „Zz“ nad hlavou se ukáže, až si lehne: rig to řekne funkcí `dozing`) a `dead`. Mrtvola se animuje taky —
+`alert`, `confused`, `chase`, `roam`, `idle`, `ward` (vyvolává Magickou zbroj, jen s `ward`; goblin hraje animaci křiku), `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; „Zz“ nad hlavou se ukáže, až si lehne: rig to řekne funkcí `dozing`) a `dead`. Mrtvola se animuje taky —
 `pose` dostane `mode: 'dead'` a podle toho tělo složí.
 
 Rig nikdy nehýbe s pozicí ani otočením těla; to patří systému. Rig sahá jen na kosti

@@ -1,5 +1,6 @@
 // Goblin šaman — pomalý goblin s holí, který z dálky sesílá ohnivé šípy a zblízka máchne holí.
 // Ze země vstává pomaleji než ostatní (delší animace) a když hráče ztratí, otočí se čtyřikrát o čtvrt kola (celý kruh) a pak to vzdá.
+// Průběžně si drží Magickou zbroj: v boji ji obnoví krátce po zhasnutí, mimo boj s dlouhou pauzou.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { GOBLIN_BASE, createGoblinRig, goblinKnockdown, goblinLength } from './goblinRig.js';
 
@@ -8,6 +9,7 @@ const MODEL_HEIGHT = 1.9;
 const STAND_UP = { length: 4, fromSit: 1.5, rate: 1, wakeRate: 1.1 };
 const LOOK = { seconds: 2.8, times: 4, settle: 0.4 };
 const CAST = { clip: 'cast', from: 0.05, strike: 0.6, to: 1.7, windup: 0.6, recover: 0.75 };
+const WARD = { spell: 'magic_armor', windup: 1.7, recover: 0.9, fightPause: 6, calmPause: 15 };
 const SWIPE = { clip: 'cast', from: 0.3, strike: 0.72, to: 1.35, windup: 0.28, recover: 0.3, arc: 120, lunge: 0.2 };
 
 const RIG = createGoblinRig({
@@ -40,7 +42,7 @@ const RIG = createGoblinRig({
   cast: CAST,
   sleepRaise: 0.04,
   idleActions: [
-    { kind: 'sit', upTo: 0.15, seconds: [14, 26] },
+    { kind: 'sit', upTo: 0.05, seconds: [14, 26] },
     { kind: 'look', upTo: 0.35 },
     { kind: 'fidget', upTo: 0.65, seconds: [6, 10] },
   ],
@@ -82,6 +84,7 @@ export const GOBLIN_SHAMAN = {
     snore: 'goblinShamanSnore',
     eat: 'goblinShamanEat',
     fall: 'goblinBodyfall',
+    wardCast: 'goblinShamanWardCast',
   },
   idleCallSeconds: [9, 20],
   length: goblinLength(HEIGHT, 0.712, MODEL_HEIGHT),
@@ -116,11 +119,12 @@ export const GOBLIN_SHAMAN = {
     damage: [50, 80],
     damageType: 'fire',
   },
+  ward: WARD,
   loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 } },
   bestiary: {
     summary: 'Starý goblin s holí ozdobenou lebkou a peřím. Není hbitý, ale umí vyvolat oheň.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',
-    notes: 'Z dálky sesílá rychlé ohnivé šípy; letí tam, kde hráč stál při výstřelu, takže se jim dá uhnout. Zblízka máchne holí, ale občas vystřelí i zblízka. Je pomalý a po sražení se dlouho zvedá ze země, to je chvíle na útok.',
+    notes: 'Z dálky sesílá rychlé ohnivé šípy; letí tam, kde hráč stál při výstřelu, takže se jim dá uhnout. Zblízka máchne holí, ale občas vystřelí i zblízka. Je pomalý a po sražení se dlouho zvedá ze země, to je chvíle na útok. Obaluje se Magickou zbrojí z kroužících světélek, která tlumí rány. Když zhasne, chvíli trvá, než ji obnoví, a kritická rána ho při vyvolávání zastaví.',
   },
   tiers: {
     adult: {

@@ -26,11 +26,13 @@ import {
   PACK_CALL_RANGE,
   rollLoot,
 } from '../../data/catalogs/creatures/index.js';
+import { getSpell } from '../../data/catalogs/spells.js';
 import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.js';
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { createDart } from '../../effects/dartShot.js';
 import { createFireBolt } from '../../effects/fireBolt.js';
+import { createArcaneWard } from '../../effects/arcaneWard.js';
 import SwingTrail from '../../effects/swingTrail.js';
 import { findCellPath } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
@@ -102,7 +104,7 @@ const COMBAT_MARK_SECONDS = 1;
 const ALERT_SECONDS = [5, 6];
 const ALERT_CALL_SHARE = 0.5;
 const PACK_ANGER_SECONDS = 8;
-const PACK_ANSWER_MODES = ['idle', 'roam', 'confused', 'buried', 'sleep'];
+const PACK_ANSWER_MODES = ['idle', 'roam', 'confused', 'buried', 'sleep', 'ward'];
 const PACK_GATHER_REACH = 1.2;
 const PACK_RALLY_SECONDS = 10;
 const PACK_WAIT_SECONDS = 3;
@@ -247,6 +249,7 @@ export default class CreatureSystem {
     this.nests = [];
     this.nestsVersion = 0;
     this.shots = [];
+    this.wardFades = [];
     this.campSpots = null;
     this.noises = [];
   }
@@ -315,6 +318,8 @@ export default class CreatureSystem {
     for (const corpse of [...this.corpses]) this.disposeCorpse(corpse);
     for (const shot of this.shots) this.dropShot(shot);
     this.shots = [];
+    for (const fade of this.wardFades) fade.dispose();
+    this.wardFades = [];
     this.noises = [];
     for (const slot of this.slots.values()) {
       if (slot.creature) this.despawn(slot.creature);
@@ -579,6 +584,12 @@ export default class CreatureSystem {
       retreatStuck: 0,
       knockLeft: 0,
       knockDir: 0,
+      wardUntil: null,
+      wardAt: 0,
+      wardCast: false,
+      wardHit: false,
+      wardShown: false,
+      wardEffect: null,
     };
     this.placeHolder(creature);
     this.pickMeshes.push(pickProxy);
@@ -1414,6 +1425,24 @@ export default class CreatureSystem {
       return;
     }
 
+    if (creature.mode === 'ward') {
+      if (creature.engaged && player && gap > 0.001) {
+        creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
+      }
+      if (!creature.wardCast && creature.timer <= type.ward.recover) {
+        creature.wardCast = true;
+        this.raiseWard(creature);
+      }
+      if (creature.timer > 0) return;
+      if (creature.engaged) {
+        creature.mode = 'chase';
+        return;
+      }
+      creature.mode = 'idle';
+      creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
+      return;
+    }
+
     if (creature.mode === 'windup') {
       if (player && gap > 0.001 && creature.timer > BITE_AIM_LOCK) {
         creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
@@ -1449,6 +1478,10 @@ export default class CreatureSystem {
         this.beginAggro(creature, alertSeconds, this.canGetTo(creature, player, playerFloor, heightGap, aggro));
         return;
       }
+      if (this.calmWardDue(creature)) {
+        this.beginWard(creature, null, Infinity);
+        return;
+      }
       if (creature.searching) {
         const speed = type.walkSpeed * creature.tier.speed;
         const arrived = this.moveTo(creature, creature.searchX, creature.searchZ, speed, dt);
@@ -1478,6 +1511,10 @@ export default class CreatureSystem {
         const look = Math.atan2(player.x - creature.x, player.z - creature.z);
         creature.facing = turnToward(creature.facing, look, type.turnRate * dt * 0.7);
       }
+      if (creature.wardAt > 0 && this.now >= creature.wardAt) {
+        creature.wardAt = 0;
+        this.raiseWard(creature);
+      }
       if (creature.alertCallAt > 0 && creature.timer <= creature.alertCallAt) {
         creature.alertCallAt = 0;
         this.playSound(creature, 'alert');
@@ -1504,6 +1541,10 @@ export default class CreatureSystem {
           this.beginAggro(creature, alertSeconds, reachable);
           return;
         }
+      }
+      if (sameFloor && this.wardReady(creature, true)) {
+        this.beginWard(creature, player, gap);
+        return;
       }
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
         const closeShot = sameFloor && type.ranged && Math.random() < (type.ranged.closeShare || 0);
@@ -1549,6 +1590,10 @@ export default class CreatureSystem {
     }
 
     if (creature.mode === 'roam') {
+      if (this.calmWardDue(creature)) {
+        this.beginWard(creature, null, Infinity);
+        return;
+      }
       const speed = type.walkSpeed * creature.tier.speed * 0.6;
       const floorY = creature.spot && Number.isFinite(creature.spot.y) ? creature.spot.y : null;
       const arrived = this.moveTo(creature, creature.targetX, creature.targetZ, speed, dt, creature.homeLevel, floorY);
@@ -1577,10 +1622,16 @@ export default class CreatureSystem {
       return;
     }
 
+    if (creature.mode === 'idle' && this.calmWardDue(creature)) {
+      this.beginWard(creature, null, Infinity);
+      return;
+    }
+
     if (creature.timer > 0) return;
     creature.seated = false;
     if (this.idleBusy(creature)) return;
-    const spot = this.pickSpot(creature);
+    const rested = Boolean(creature.spot) && (creature.spot.kind === 'seat' || creature.spot.kind === 'chair');
+    const spot = rested ? null : this.pickSpot(creature);
     if (spot && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE) {
       creature.spot = spot;
       creature.restFacing = spot.facing;
@@ -1848,8 +1899,88 @@ export default class CreatureSystem {
     creature.mode = 'alert';
     creature.timer = randomBetween(seconds[0], seconds[1]);
     creature.alertCallAt = creature.timer * ALERT_CALL_SHARE;
+    creature.wardAt = this.wardReady(creature, true) ? this.now + creature.type.ward.windup : 0;
     this.playSound(creature, creature.type.sounds && creature.type.sounds[call] ? call : 'alert');
     this.makeNoise(creature);
+  }
+
+  wardReady(creature, fighting) {
+    const ward = creature.type.ward;
+    if (!this.wardSpell(creature)) return false;
+    if (creature.wardUntil === null) {
+      if (fighting) return true;
+      creature.wardUntil = this.now - Math.random() * ward.calmPause;
+    }
+    return this.now >= creature.wardUntil + (fighting ? ward.fightPause : ward.calmPause);
+  }
+
+  calmWardDue(creature) {
+    if (creature.engaged || creature.leashed || creature.seated) return false;
+    const rig = creature.type.rig;
+    if (rig && rig.sitting && creature.rig && rig.sitting(creature.rig)) return false;
+    return this.wardReady(creature, false);
+  }
+
+  wardSpell(creature) {
+    const ward = creature && creature.type.ward;
+    return ward ? getSpell(ward.spell) : null;
+  }
+
+  wardActive(creature) {
+    return Boolean(this.wardSpell(creature)) && creature.wardUntil !== null && this.now < creature.wardUntil;
+  }
+
+  armorOf(creature) {
+    const base = creatureStat(creature.type, creature.tier, 'armor');
+    return this.wardActive(creature) ? base + this.wardSpell(creature).armor : base;
+  }
+
+  beginWard(creature, player, gap) {
+    creature.mode = 'ward';
+    creature.attackKind = null;
+    creature.wardCast = false;
+    creature.timer = creature.type.ward.windup + creature.type.ward.recover;
+    if (player && gap > 0.001) creature.facing = Math.atan2(player.x - creature.x, player.z - creature.z);
+    this.playSound(creature, 'wardCast');
+  }
+
+  raiseWard(creature) {
+    const spell = this.wardSpell(creature);
+    creature.wardUntil = this.now + spell.seconds;
+    this.spellSound(creature, spell, 'up');
+  }
+
+  spellSound(creature, spell, kind) {
+    const key = spell && spell.sounds ? spell.sounds[kind] : null;
+    if (key && this.onSound) this.onSound(key, creature);
+  }
+
+  updateWard(creature, seconds) {
+    const spell = this.wardSpell(creature);
+    if (!spell) return;
+    const on = this.wardActive(creature);
+    if (creature.wardShown && !on) this.spellSound(creature, spell, 'fade');
+    creature.wardShown = on;
+    if (!creature.wardEffect) {
+      if (!on) return;
+      creature.wardEffect = createArcaneWard(creature.holder, creature.markHeight - MARK_HEIGHT);
+    }
+    if (creature.wardHit) {
+      creature.wardEffect.flash();
+      this.spellSound(creature, spell, 'hit');
+    }
+    creature.wardHit = false;
+    creature.wardEffect.update(seconds, on);
+  }
+
+  updateWardFades(seconds) {
+    if (!this.wardFades.length) return;
+    this.wardFades = this.wardFades.filter((fade) => {
+      fade.update(seconds, false);
+      if (!fade.done()) return true;
+      fade.dispose();
+      return false;
+    });
   }
 
   beginAggro(creature, seconds, reachable = true) {
@@ -1871,14 +2002,17 @@ export default class CreatureSystem {
   }
 
   beginCharge(creature) {
-    creature.rallyLeader = null;
-    if (!creature.engaged) {
-      creature.engaged = true;
-      creature.markTimer = COMBAT_MARK_SECONDS;
-      this.playSound(creature, 'charge');
-      this.makeNoise(creature);
-    }
+    this.engage(creature);
     creature.mode = 'chase';
+  }
+
+  engage(creature) {
+    creature.rallyLeader = null;
+    if (creature.engaged) return;
+    creature.engaged = true;
+    creature.markTimer = COMBAT_MARK_SECONDS;
+    this.playSound(creature, 'charge');
+    this.makeNoise(creature);
   }
 
   biteReaches(creature, player) {
@@ -2288,11 +2422,12 @@ export default class CreatureSystem {
       const bob = pose && Number.isFinite(pose.bob) ? pose.bob : 0;
       this.placeHolder(creature, bob, seconds);
       this.trackFeet(creature, seconds);
+      this.updateWard(creature, seconds);
       this.measureOutline(creature);
       const rising = creature.mode === 'emerging';
       const hidden = creature.buried && !rising;
       const alert = creature.mode === 'alert' || creature.mode === 'rally';
-      const combat = rising || ATTACK_MODES.includes(creature.mode);
+      const combat = rising || ATTACK_MODES.includes(creature.mode) || (creature.mode === 'ward' && creature.engaged);
       const hovered = creature === this.hovered || creature === this.hoveredNpc;
       const selected = creature === this.selected;
       const calm = !alert && !combat;
@@ -2307,6 +2442,7 @@ export default class CreatureSystem {
     }
     this.updateCorpses(seconds);
     this.updateShots(seconds);
+    this.updateWardFades(seconds);
   }
 
   trackFeet(creature, seconds) {
@@ -2365,7 +2501,7 @@ export default class CreatureSystem {
   }
 
   isHostile(creature) {
-    return Boolean(creature) && HOSTILE_MODES.includes(creature.mode);
+    return Boolean(creature) && (HOSTILE_MODES.includes(creature.mode) || (creature.mode === 'ward' && creature.engaged));
   }
 
   isPlayerInCombat(player) {
@@ -2503,12 +2639,14 @@ export default class CreatureSystem {
     if (creature.health <= 0) return false;
     creature.health = Math.max(0, creature.health - amount);
     creature.hitPulse = true;
+    if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = true;
     const knocks = creature.health > 0 && Boolean(blow && blow.crit && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
     this.playSound(creature, knocks && creature.type.sounds && creature.type.sounds.knock ? 'knock' : 'hit');
     if (creature.health > 0) {
       creature.giveUpUntil = 0;
       if (creature.mode === 'knocked' || creature.leashed) return false;
       if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
+      else if (creature.mode === 'ward') this.engage(creature);
       else if (creature.mode !== 'windup' && creature.mode !== 'flip') this.beginCharge(creature);
       return false;
     }
@@ -2519,6 +2657,13 @@ export default class CreatureSystem {
     if (!creature.trail) return;
     creature.trail.dispose();
     creature.trail = null;
+  }
+
+  burstWard(creature) {
+    if (!creature.wardEffect) return;
+    creature.wardEffect.burst();
+    this.wardFades.push(creature.wardEffect);
+    creature.wardEffect = null;
   }
 
   kill(creature, now) {
@@ -2548,6 +2693,7 @@ export default class CreatureSystem {
   makeCorpse(creature) {
     if (!creature || creature.dead) return;
     this.dropTrail(creature);
+    this.burstWard(creature);
     creature.dead = true;
     creature.mode = 'dead';
     creature.walking = false;
@@ -2726,6 +2872,8 @@ export default class CreatureSystem {
     const slot = creature.slotKey ? this.slots.get(creature.slotKey) : null;
     if (slot && slot.creature === creature) slot.creature = null;
     this.dropTrail(creature);
+    if (creature.wardEffect) creature.wardEffect.dispose();
+    creature.wardEffect = null;
     const markMaterial = creature.marker ? creature.marker.material : null;
     if (creature.holder && !creature.holder.isDisposed()) creature.holder.dispose();
     for (const material of creature.tintMaterials || []) material.dispose();

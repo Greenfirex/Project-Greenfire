@@ -40,7 +40,7 @@ const RIG = createGoblinRig({
   sleepRaiseRamp: [1, 3.5],
   groundAfter: 2,
   idleActions: [
-    { kind: 'sit', upTo: 0.12, seconds: [14, 26] },
+    { kind: 'sit', upTo: 0.05, seconds: [14, 26] },
     { kind: 'look', upTo: 0.35 },
     { kind: 'fidget', upTo: 0.55, seconds: [4.3, 4.3] },
   ],

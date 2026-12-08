@@ -123,6 +123,7 @@ function printCreature(result) {
     const all = `${String(frame.lowest).padStart(7)} na ${String(frame.lowestAt).padStart(5)}`;
     console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(4)} tělo ${all}   přední část ${String(frame.front).padStart(7)}`);
   });
+  for (const line of result.trace || []) console.log(line);
 }
 
 function printPlayer(result) {

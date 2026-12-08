@@ -32,6 +32,7 @@ export default class PlayerAttackSystem {
     this.onMiss = null;
     this.onStruck = null;
     this.surprised = null;
+    this.armorOf = null;
     this.lastAnims = {};
   }
 
@@ -167,7 +168,7 @@ export default class PlayerAttackSystem {
       const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
       const roll = rollDamage(pending.blow.damage);
       const raw = roll * scale * share;
-      const armor = creatureStat(creature.type, creature.tier, 'armor');
+      const armor = this.armorOf ? this.armorOf(creature) : creatureStat(creature.type, creature.tier, 'armor');
       const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor);
       const absorbed = Math.round(raw) - result.dealt;
       const detail = { ...result, roll, scale, share };

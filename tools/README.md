@@ -31,6 +31,9 @@ node tools/capture.cjs sand_devil walk --tier young --zoom 2.5
 ```
 
 Scény: `idle`, `walk`, `attack` (`--attack peck|jump` vynutí druh útoku), `hit`, `death`,
+`sit` (goblin si sedne na zem a jí; do konzole vypíše pro každou ruku rychlost, kolik procent snímků
+dlaň obrací směr a jestli kosti paže kmitají už z animace, nebo až po úpravách kódem; `--from 3` počítá až
+po usednutí),
 `peck` (zobání Koa'tiki, snímky kolem každého ťuknutí), `tracks` (tvor jde po písku a dělá
 stopy stejně jako ve hře; nejlépe s `--view top`, v popisku počet stop a nohou; umí i `player`,
 s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany) a `front`

@@ -13,6 +13,7 @@ import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootRules } from '../data/catalogs/creatures/index.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { getSpell } from '../data/catalogs/spells.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { strikeChances, damageText } from '../utils/combatRoll.js';
@@ -78,6 +79,7 @@ export default {
     system.campSpots = () => this.campSpots();
     this.playerAttackSystem.onStruck = (struck) => this.focusCreature(struck[0]);
     this.playerAttackSystem.surprised = (creature) => this.creatureSystem.asleep(creature);
+    this.playerAttackSystem.armorOf = (creature) => this.creatureSystem.armorOf(creature);
     system.setNests(nestSpots(this.mapLayout));
     await system.create(this.mapLayout);
     this.creatureLayoutKey = this.creatureLayoutSignature();
@@ -332,12 +334,13 @@ export default {
     const bite = tier.bite ?? type.bite;
     const biteText = bite === undefined ? '—' : `${damageText(bite)}${damageType ? ` ${damageType.short.toLocaleLowerCase('cs')}` : ''}`;
     const resistances = creatureResistances(type, tier);
+    const ward = type.ward ? getSpell(type.ward.spell) : null;
     return [
       row('health', 'Životy', healthText),
       row('attack', 'Útok', String(tier.attack ?? '—')),
       row('defense', 'Obrana', String(tier.defense ?? '—')),
       row('damage', 'Poškození', biteText),
-      row('armor', 'Zbroj', String(creatureStat(type, tier, 'armor'))),
+      row('armor', 'Zbroj', `${creatureStat(type, tier, 'armor')}${ward ? ` (+${ward.armor} ${ward.label})` : ''}`),
       ...DAMAGE_TYPE_KEYS.map((key) => ({ ...row('resistances', DAMAGE_TYPES[key].short, `${Math.round(resistances[key])} %`), icon: key })),
       row('sight', 'Dohled', formatMeters(sight)),
       row('speed', 'Rychlost', `${String(Math.round(speed * 10) / 10).replace('.', ',')} m/s`),
@@ -625,7 +628,7 @@ export default {
   damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
-    const blow = from ? { crit, fromX: from.x, fromZ: from.z } : null;
+    const blow = from ? { crit, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0 } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     this.audioSystem.play(this.playerAttackSystem.hitSound);
     if (crit) this.audioSystem.play('hitCrit');

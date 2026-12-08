@@ -62,6 +62,10 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   ui/       level_up_1–2, recipe_learn_1–3, area_discover_1–2; loot/basket_open_1–2, basket_close_1–2;
             food/cook_sizzle_1–2; combat/hit_crit_1–3, hit_spear_1–3 (ticho oříznuté 40 dB pod špičkou na
             začátku i konci, špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
+  creatures/goblin/  goblin_shaman_ward_cast_1–2 (zaříkávání šamana při Magické zbroji);
+  spells/   magic_armor_up_1–2, magic_armor_hit_1–3, magic_armor_fade_1–2 (Magická zbroj: naskočení, rána
+            do štítu, zhasnutí); originály v _sources/elevenlabs, ticho oříznuté 40 dB pod špičkou na začátku
+            i konci, špička −1 dB, mono
 Originální mp3 soubory jsou v _sources/elevenlabs, goblinské a novější v _sources/Eleven Labs.
 
 Smyčky vody (ambient/river.ogg a ambient/waterfall.ogg) jsou z balíčku Free Fantasy

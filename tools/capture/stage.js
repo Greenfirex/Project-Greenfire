@@ -153,6 +153,9 @@ function timeline(type, rig, options) {
       info: (time) => ({ mode: time < down + sleep ? 'sleep' : 'idle', moving: false, engaged: false, bed: options.top }),
     };
   }
+  if (scenario === 'sit') {
+    return { seconds: options.seconds || 20, info: () => ({ ...idle, sit: true }) };
+  }
   if (options.mode) {
     return { seconds: options.seconds || 3, info: () => ({ mode: options.mode, moving: false, engaged: true }) };
   }
@@ -330,6 +333,7 @@ async function run(options) {
   const tracks = options.scene === 'tracks' ? makeTracks(type, tier, model) : null;
   const shots = options.portrait ? [{ time: 1, label: '' }] : shotTimes(rig, options, plan.seconds);
   const frames = [];
+  const hands = options.scene === 'sit' ? handTrace(rig, options.from || 0) : null;
   let clock = 0;
   const stepTo = (time) => {
     while (clock + TICK <= time + 1e-9) {
@@ -338,6 +342,7 @@ async function run(options) {
       clock += TICK;
       model.holder.position.y = posed && Number.isFinite(posed.bob) ? posed.bob : 0;
       if (tracks) tracks.step(plan.speed);
+      if (hands) hands.step(clock);
     }
   };
   for (const shot of shots) {
@@ -366,7 +371,66 @@ async function run(options) {
     length: Number(model.length.toFixed(2)),
     height: Number(model.height.toFixed(2)),
     groundLine: options.view === 'side' || options.view === 'front' ? groundLine() : null,
+    trace: hands ? [...hands.report(), ...hands.zigReport()] : null,
     frames,
+  };
+}
+
+function handTrace(rig, from) {
+  const arms = [['ruka ve hře vlevo', rig.near], ['ruka ve hře vpravo', rig.far]].filter(([, arm]) => arm);
+  const last = new Map();
+  const jumps = arms.map(() => []);
+  const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * 180 / Math.PI;
+  const zigBones = arms.flatMap(([label, arm]) => [['rameno', arm.upper.parent], ['paže', arm.upper], ['předloktí', arm.lower], ['dlaň', arm.hand]].map(([part, node]) => ({ label: `${label} ${part}`, node, anim: [], final: [], zigAnim: 0, zigFinal: 0, count: 0 })));
+  const zigStep = (time) => {
+    for (const bone of zigBones) {
+      const posed = rig.pose.get(bone.node);
+      if (!posed || !bone.node.rotationQuaternion) continue;
+      bone.anim.push(posed.rotation.clone());
+      bone.final.push(bone.node.rotationQuaternion.clone());
+      if (bone.anim.length > 3) { bone.anim.shift(); bone.final.shift(); }
+      if (bone.anim.length < 3 || time < from) continue;
+      bone.count += 1;
+      const zig = (list) => { const near = angle(list[2], list[1]); return near > 0.02 && angle(list[2], list[0]) < near * 0.5; };
+      if (zig(bone.anim)) bone.zigAnim += 1;
+      if (zig(bone.final)) bone.zigFinal += 1;
+    }
+  };
+  return {
+    zigReport() {
+      return zigBones.map((bone) => `${bone.label}: kmitá z animace ${Math.round((100 * bone.zigAnim) / Math.max(1, bone.count))} %, po úpravách kódem ${Math.round((100 * bone.zigFinal) / Math.max(1, bone.count))} %`);
+    },
+    step(time) {
+      zigStep(time);
+      arms.forEach(([, arm], index) => {
+        for (const [part, node] of [['dlaň', arm.hand], ['loket', arm.lower]]) {
+          const at = freshPosition(node).clone();
+          const key = `${index}${part}`;
+          const before = last.get(key);
+          last.set(key, at);
+          if (!before) continue;
+          const turn = node.rotationQuaternion ? node.rotationQuaternion.clone() : null;
+          const turnBefore = last.get(`${key}r`);
+          last.set(`${key}r`, turn);
+          const spin = turn && turnBefore ? 2 * Math.acos(Math.min(1, Math.abs(turn.x * turnBefore.x + turn.y * turnBefore.y + turn.z * turnBefore.z + turn.w * turnBefore.w))) * 180 / Math.PI : 0;
+          const delta = at.subtract(before);
+          const lastDelta = last.get(`${key}d`);
+          last.set(`${key}d`, delta);
+          const back = Boolean(lastDelta) && Vector3.Dot(delta, lastDelta) < 0;
+          jumps[index].push({ time, part, move: delta.length() / TICK, spin: spin / TICK, back });
+        }
+      });
+    },
+    report() {
+      return arms.map(([label], index) => {
+        const list = jumps[index];
+        const median = (key) => [...list].map((item) => item[key]).sort((a, b) => a - b)[Math.floor(list.length / 2)] || 0;
+        const top = [...list].filter((item) => item.time >= from).sort((a, b) => b.spin - a.spin).slice(0, 8);
+        const settled = list.filter((item) => item.time >= from && item.part === 'dlaň');
+        const backs = settled.filter((item) => item.back).length;
+        return `${label}: obvykle ${median('move').toFixed(2)} m/s a ${median('spin').toFixed(0)}°/s; dlaň obrací směr v ${Math.round((100 * backs) / Math.max(1, settled.length))} % snímků; největší skoky: ${top.map((item) => `${item.time.toFixed(2)} s ${item.part} ${item.move.toFixed(2)} m/s ${item.spin.toFixed(0)}°/s`).join(', ')}`;
+      });
+    },
   };
 }
 
