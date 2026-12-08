@@ -1,5 +1,7 @@
 // Okno rozhovoru dole uprostřed — jméno postavy, její věty (vypisují se postupně, klik nebo mezerník je dopíše)
 // a očíslované odpovědi (klik nebo klávesy 1–9). Co odpověď udělá, rozhodne scéna přes onChoose; zavření hlásí onClose.
+import { CRAFT_ICONS } from './craftIcons.js';
+
 const LETTERS_PER_SECOND = 60;
 const MAX_KEYS = 9;
 
@@ -25,7 +27,7 @@ export default class DialogueWindow {
     root.innerHTML = `
       <div class="talk-window__head">
         <span class="talk-window__name"></span>
-        <button type="button" class="talk-window__close" title="Odejít (Esc)">×</button>
+        <button type="button" class="talk-window__close" title="Odejít (Esc)">${CRAFT_ICONS.close}</button>
       </div>
       <div class="talk-window__text"></div>
       <ol class="talk-window__choices"></ol>

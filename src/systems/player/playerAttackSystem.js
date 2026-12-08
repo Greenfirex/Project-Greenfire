@@ -21,6 +21,7 @@ export default class PlayerAttackSystem {
     this.heightLimit = this.number(punch.heightLimit);
     this.setWeapon(null);
     this.cooldown = 0;
+    this.cooldownTotal = 0;
     this.pending = null;
     this.impactTimer = 0;
     this.impactDelay = 0;
@@ -125,7 +126,12 @@ export default class PlayerAttackSystem {
     this.impactTimer = 0;
     this.impactDelay = player.strikeImpactTime();
     this.cooldown = blow.cooldown;
+    this.cooldownTotal = blow.cooldown;
     return true;
+  }
+
+  cooldownShare() {
+    return this.cooldownTotal > 0 ? Math.max(0, this.cooldown) / this.cooldownTotal : 0;
   }
 
   pickAnim(kind, anim) {

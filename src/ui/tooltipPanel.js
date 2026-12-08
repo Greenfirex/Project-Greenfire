@@ -1,6 +1,6 @@
 // Panel v pravém dolním rohu — nahoře na co hráč míří myší (jméno a údaje pod sebou),
-// pod tím co teď udělá levé, pravé a prostřední tlačítko a pár kláves. Sám nic nehledá, jen kreslí, co dostane.
-const BUTTONS = ['left', 'right', 'middle'];
+// pod tím co teď udělá prostřední tlačítko a pár kláves (levé a pravé ukazují sloty u lišty). Sám nic nehledá, jen kreslí, co dostane.
+const BUTTONS = ['middle'];
 const LINE_SEPARATOR = ' · ';
 
 export default class TooltipPanel {

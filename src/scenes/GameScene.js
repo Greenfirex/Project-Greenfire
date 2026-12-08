@@ -72,6 +72,7 @@ import Hotbar from '../ui/hotbar.js';
 import VitalsBar from '../ui/vitalsBar.js';
 import EffectsBar from '../ui/effectsBar.js';
 import XpBar from '../ui/xpBar.js';
+import ActionSlots from '../ui/actionSlots.js';
 import HoverHint from '../ui/hoverHint.js';
 import CreatureHealthBar from '../ui/creatureHealthBar.js';
 import PlayerOverheadBars from '../ui/playerOverheadBars.js';
@@ -351,6 +352,7 @@ export default class GameScene {
     this.effectsBar = new EffectsBar();
     this.timedEffects = [];
     this.xpBar = new XpBar();
+    this.actionSlots = new ActionSlots();
     this.hoverHint = new HoverHint();
     this.creatureHealthBar = new CreatureHealthBar();
     this.playerOverheadBars = new PlayerOverheadBars();
@@ -788,7 +790,7 @@ export default class GameScene {
       this.hideCreatureTooltip();
       this.setPointerCursorState();
       const target = this.hintTarget(this.inputSystem.cellAtPointer());
-      this.pointerAction = target && target.inReach ? { kind: 'target', left: leftAction(target.detail) } : null;
+      this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, left: leftAction(target.detail) } : null;
       this.setHoverHint(target);
     }
     if (!moved) return;
@@ -813,35 +815,42 @@ export default class GameScene {
   refreshMouseHint() {
     if (!this.loaded || this.editor.active || this.dying || this.paused) {
       this.tooltipPanel.setMouse(null);
+      this.actionSlots.set(null);
       return;
     }
     const action = this.pointerAction || null;
     const stance = this.playerSystem.weaponDrawn;
     const pin = action && action.kind === 'creature' ? { text: 'Připnout tvora' } : null;
+    const held = getTool(this.playerSystem.heldToolKey);
+    const offHand = getTool(this.playerSystem.offHandKey);
+    const offhand = offHand ? offHand.item : null;
+    const attack = this.playerAttackSystem;
+    const armed = Boolean(this.equipmentSystem.get('weapon'));
     if (stance) {
-      const attack = this.playerAttackSystem;
-      const blow = (kind, name) => {
+      const weapon = held && held.weapon ? held.item : null;
+      const blow = (kind, label, glyph) => {
         const cost = attack.blow(kind).cost;
-        return { text: `${name} · ${Math.round(cost)} energie`, off: !this.playerStats.canSpend(cost) };
+        return { label, item: weapon, glyph, cost, off: !this.playerStats.canSpend(cost) };
       };
-      this.tooltipPanel.setMouse({
-        left: blow('primary', 'Rána'),
-        right: blow('secondary', 'Silná rána'),
-        middle: pin,
-        keys: [['Mezerník', 'úskok'], ['X', 'zandat']],
+      this.actionSlots.set({
+        left: blow('primary', weapon ? 'Rána' : 'Pěst', 'fist'),
+        right: blow('secondary', weapon ? 'Silná rána' : 'Kop', 'kick'),
+        offhand,
       });
+      const share = attack.cooldownShare();
+      this.actionSlots.setCooldown('left', share);
+      this.actionSlots.setCooldown('right', share);
+      this.tooltipPanel.setMouse({ middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
     }
+    const gathering = action && action.id === 'gather';
     const left = !action ? null
-      : action.kind === 'creature' ? { text: 'Útok' }
-        : action.left ? { text: action.left } : null;
-    const armed = Boolean(this.equipmentSystem.get('weapon'));
-    this.tooltipPanel.setMouse({
-      left,
-      right: null,
-      middle: pin,
-      keys: [['X', armed ? 'tasit zbraň' : 'bojový postoj']],
-    });
+      : action.kind === 'creature' ? { label: 'Útok', item: held && held.weapon ? held.item : null, glyph: 'fist' }
+        : action.left ? { label: action.left, item: gathering && held ? held.item : null, glyph: 'hand' } : null;
+    this.actionSlots.set({ left, right: null, offhand });
+    this.actionSlots.setCooldown('left', Math.max(attack.cooldownShare(), this.gatherSystem.cooldownShare()));
+    this.actionSlots.setCooldown('right', 0);
+    this.tooltipPanel.setMouse({ middle: pin, keys: [['X', armed ? 'tasit zbraň' : 'bojový postoj']] });
   }
 
   setHoverHint(target) {
@@ -1395,7 +1404,7 @@ export default class GameScene {
 
   applyUiOptions() {
     this.hotbar.setVisibleSlots(fitHud((Number(this.options.uiScale) || 100) / 100));
-    document.documentElement.style.setProperty('--panel-backdrop', String(1 - (Number(this.options.panelTransparency) || 0) / 100));
+    document.documentElement.style.setProperty('--panel-backdrop', String((Number(this.options.panelBackdrop) || 0) / 100));
   }
 
   autoTune(dt) {
@@ -1638,7 +1647,7 @@ export default class GameScene {
       if (this.loaded && !this.dying) this.togglePause();
     };
     this.hud.mount();
-    this.hotbar.mount();
+    this.actionSlots.mount(this.hotbar.mount());
     this.hotbar.onSelect = (key) => this.selectTool(key);
     this.hotbar.onAssign = (index, toolKey) => {
       this.heldItemSystem.assign(index, toolKey);

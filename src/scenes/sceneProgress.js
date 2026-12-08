@@ -26,6 +26,7 @@ export default {
     const stats = this.playerStats;
     this.playerAttackSystem.setAttributeBonus(stats.combatBonus);
     this.xpBar.set(stats.level, stats.xp, stats.xpNeeded(), stats.points);
+    this.vitalsBar.setLevel(stats.level, stats.points);
     if (this.characterPanel.open) this.refreshCharacterPanel();
   },
 };

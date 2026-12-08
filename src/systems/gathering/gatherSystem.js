@@ -24,6 +24,7 @@ export default class GatherSystem {
     this.playerPos = null;
     this.player = null;
     this.cooldown = 0;
+    this.cooldownTotal = 0;
     this.hitCooldown = BARE_COOLDOWN;
     this.pending = null;
     this.swayTime = 0;
@@ -211,7 +212,12 @@ export default class GatherSystem {
       : this.player && this.player.strike ? this.player.strike() : 0;
     const duration = Number.isFinite(swing) && swing > 0 ? swing : FALLBACK_DURATION;
     this.cooldown = Math.max(this.hitCooldown, duration);
+    this.cooldownTotal = this.cooldown;
     return duration;
+  }
+
+  cooldownShare() {
+    return this.cooldownTotal > 0 ? Math.max(0, this.cooldown) / this.cooldownTotal : 0;
   }
 
   impactSound(withTool) {

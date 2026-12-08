@@ -65,7 +65,7 @@ const ITEMS = [
   { kind: 'volume', key: 'musicVolume', tab: 'sound', label: 'Hudba', note: 'Ostrovní hudba na pozadí. Skladby se střídají náhodně.' },
   { kind: 'choice', key: 'uiScale', tab: 'game', label: 'Velikost rozhraní', note: 'Zvětší nebo zmenší okna, lištu, log a nápisy. Na úzkém okně se rozhraní samo zmenší (až na 60 %) a lišta ukáže méně slotů, aby se vešlo.', options: UI_SCALE_OPTIONS, numeric: true },
   { kind: 'choice', key: 'playerBars', tab: 'game', label: 'Zdraví a energie', note: 'Kde se ukazují proužky zdraví a energie tvé postavy.', options: PLAYER_BAR_PLACES },
-  { kind: 'volume', key: 'panelTransparency', tab: 'game', label: 'Průhlednost panelů', note: 'Log, panel vpravo dole, hodiny, lišta nástrojů a tlačítka oken: jak moc je vidět hra skrz pozadí a rámeček. Text zůstává plně čitelný.' },
+  { kind: 'volume', key: 'panelBackdrop', tab: 'game', label: 'Pozadí panelů', max: 150, note: 'Log, panel vpravo dole, hodiny, rozhovor a výroba: jak tmavé je pozadí pod textem. Méně = víc je vidět hra.' },
   { kind: 'toggle', key: 'highlights', tab: 'game', label: 'Obrys pod myší', note: 'Světlý obrys věci, na kterou míříš myší (strom, houba, truhla…).' },
   { kind: 'toggle', key: 'pickupSparkles', tab: 'game', label: 'Třpyt věcí k sebrání', note: 'Nad věcmi, které jde poblíž sebrat rukou (mušle, klacek, truhla, mrtvola…), se třpytí jiskřičky.' },
   { kind: 'toggle', key: 'customCursor', tab: 'game', label: 'Vlastní kurzor', note: 'Fantasy ruka a nástroje místo systémové šipky. Vypnutím vrátíš šipku Windows.' },
@@ -75,10 +75,10 @@ const ITEMS = [
   { kind: 'toggle', key: 'combatDetails', tab: 'game', label: 'Výpočet zásahů v logu', note: 'Pod každý zásah napíše, jak se rána spočítala: hod, kritický zásah, odolnost a zbroj.' },
 ];
 
-function clampPercent(value) {
+function clampPercent(value, max = 100) {
   const number = Number(value);
   if (!Number.isFinite(number)) return 0;
-  return Math.max(0, Math.min(100, Math.round(number)));
+  return Math.max(0, Math.min(max, Math.round(number)));
 }
 
 export default class OptionsPanel {
@@ -222,7 +222,7 @@ export default class OptionsPanel {
         <span class="options-panel__label">${item.label}</span>
         <span class="options-panel__volume-value" data-value="${item.key}"></span>
       </span>
-      <input type="range" min="0" max="100" step="5" data-volume="${item.key}">
+      <input type="range" min="0" max="${item.max || 100}" step="5" data-volume="${item.key}">
       <small class="options-panel__sound-note">${item.note}</small>
     `;
     const input = row.querySelector('input');
@@ -305,9 +305,10 @@ export default class OptionsPanel {
         continue;
       }
       for (const input of this.root.querySelectorAll(`[data-volume="${item.key}"]`)) {
-        const value = clampPercent(this.values[item.key]);
+        const max = item.max || 100;
+        const value = clampPercent(this.values[item.key], max);
         input.value = String(value);
-        input.style.setProperty('--fill', `${value}%`);
+        input.style.setProperty('--fill', `${(value / max) * 100}%`);
         const label = this.root.querySelector(`[data-value="${item.key}"]`);
         if (label) label.textContent = `${value} %`;
       }

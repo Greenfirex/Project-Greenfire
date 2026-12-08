@@ -1,6 +1,20 @@
-// Proužky stavu postavy — zdraví a energie, pod nimi sytost a voda nad lištou nástrojů, a červené bliknutí při zásahu.
+// Proužky stavu postavy — zdraví a energie, pod nimi sytost a voda nad lištou nástrojů, mezi nimi úroveň, a červené bliknutí při zásahu.
 // Sám nic nepočítá — dostane hodnoty s maximem, nebo pokyn bliknout.
 import { dockArea } from './dock.js';
+
+const VITALS = [
+  { key: 'health', title: 'Zdraví', side: 'left' },
+  { key: 'stamina', title: 'Energie', side: 'right' },
+  { key: 'hunger', title: 'Sytost', side: 'left', need: true },
+  { key: 'thirst', title: 'Voda', side: 'right', need: true },
+];
+
+const VITAL_ICONS = {
+  health: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 4.8 6.6 4.8c2.2 0 3.6 1.3 5.4 3.3 1.8-2 3.2-3.3 5.4-3.3 3.4 0 5.5 3.6 4.1 6.9C19.5 16.4 12 21 12 21z"/></svg>',
+  stamina: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>',
+  hunger: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5c3.3 0 6 2.7 6 6 0 3.6-3.2 6.4-7.2 6.1l-2.6 2.6.6.6a2 2 0 1 1-2.8 2.8l-.4-.4-.4.4a2 2 0 1 1-2.8-2.8l.4-.4-.4-.4a2 2 0 1 1 2.8-2.8l.6.6 2.6-2.6C9.6 5.7 12.2 2.5 15.5 2.5z"/></svg>',
+  thirst: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z"/></svg>',
+};
 
 export default class VitalsBar {
 
@@ -11,6 +25,7 @@ export default class VitalsBar {
     this.staminaFill = null;
     this.staminaValue = null;
     this.flashEl = null;
+    this.levelEl = null;
     this.lastHealthText = '';
     this.lastStaminaText = '';
     this.needs = {};
@@ -21,42 +36,20 @@ export default class VitalsBar {
     const layer = document.getElementById('hud-layer') || document.body;
     const root = document.createElement('div');
     root.className = 'hud-vitals';
-    root.innerHTML = `
-      <div class="hud-vitals__group" title="Zdraví">
-        <span class="hud-vitals__icon">♥</span>
-        <div class="hud-vitals__bar">
-          <div class="hud-vitals__fill hud-vitals__fill--health"></div>
-          <span class="hud-vitals__value hud-vitals__value--health"></span>
-        </div>
+    root.innerHTML = `<span class="hud-vitals__level"></span>${VITALS.map(({ key, title, side, need }) => `
+      <div class="hud-vitals__group${need ? ' hud-vitals__group--need' : ''}${side === 'left' ? ' is-left' : ''}" title="${title}">
+        <span class="hud-vitals__icon hud-vitals__icon--${key}">${VITAL_ICONS[key]}</span>
+        <div class="hud-vitals__bar"><div class="hud-vitals__fill hud-vitals__fill--${key}"></div></div>
+        <span class="hud-vitals__value hud-vitals__value--${key}"></span>
       </div>
-      <div class="hud-vitals__group" title="Energie">
-        <span class="hud-vitals__icon hud-vitals__icon--stamina">⚡</span>
-        <div class="hud-vitals__bar">
-          <div class="hud-vitals__fill hud-vitals__fill--stamina"></div>
-          <span class="hud-vitals__value hud-vitals__value--stamina"></span>
-        </div>
-      </div>
-      <div class="hud-vitals__group hud-vitals__group--need" title="Sytost">
-        <span class="hud-vitals__icon hud-vitals__icon--hunger">🍖</span>
-        <div class="hud-vitals__bar">
-          <div class="hud-vitals__fill hud-vitals__fill--hunger"></div>
-          <span class="hud-vitals__value hud-vitals__value--hunger"></span>
-        </div>
-      </div>
-      <div class="hud-vitals__group hud-vitals__group--need" title="Voda">
-        <span class="hud-vitals__icon hud-vitals__icon--thirst">💧</span>
-        <div class="hud-vitals__bar">
-          <div class="hud-vitals__fill hud-vitals__fill--thirst"></div>
-          <span class="hud-vitals__value hud-vitals__value--thirst"></span>
-        </div>
-      </div>
-    `;
+    `).join('')}`;
     dockArea('center').prepend(root);
     this.root = root;
     this.healthFill = root.querySelector('.hud-vitals__fill--health');
     this.healthValue = root.querySelector('.hud-vitals__value--health');
     this.staminaFill = root.querySelector('.hud-vitals__fill--stamina');
     this.staminaValue = root.querySelector('.hud-vitals__value--stamina');
+    this.levelEl = root.querySelector('.hud-vitals__level');
     for (const key of ['hunger', 'thirst']) {
       this.needs[key] = {
         fill: root.querySelector(`.hud-vitals__fill--${key}`),
@@ -106,6 +99,13 @@ export default class VitalsBar {
     if (text === need.text) return;
     need.text = text;
     need.value.textContent = text;
+  }
+
+  setLevel(level, points) {
+    this.mount();
+    this.levelEl.textContent = String(level);
+    this.levelEl.classList.toggle('has-points', points > 0);
+    this.levelEl.title = points > 0 ? `Úroveň ${level} · body k rozdělení: ${points} (okno postavy)` : `Úroveň ${level}`;
   }
 
   setVisible(visible) {
