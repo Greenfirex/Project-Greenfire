@@ -1,0 +1,87 @@
+/* Hodiny vpravo nahoře — herní čas, fáze dne a rychlost simulace. */
+#hud-clock {
+  top: 12px;
+  right: 12px;
+  min-width: 110px;
+  text-align: center;
+  padding: 0 6px 2px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.hud-clock__time {
+  font-family: var(--font-title);
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--title-gold);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
+  line-height: 1.2;
+}
+
+.hud-clock__meta {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+#hud-clock-speed {
+  color: var(--glow-warm);
+  font-weight: 600;
+}
+
+#hud-clock.is-paused .hud-clock__time {
+  color: var(--text-dim);
+}
+
+#hud-clock.is-paused #hud-clock-speed {
+  color: var(--glow-accent);
+}
+
+.hud-clock__speeds {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.hud-clock__speeds button {
+  min-width: 24px;
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-glow);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.hud-clock__speeds button:hover {
+  border-color: var(--glow-warm);
+  color: var(--text-main);
+}
+
+.hud-clock__speeds button.is-active {
+  border-color: var(--glow-warm);
+  background: rgba(var(--glow-warm-rgb), 0.18);
+  color: var(--text-main);
+}
+
+.hud-clock__flash {
+  max-height: 0;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--glow-warm);
+  opacity: 0;
+  transition: max-height 0.2s ease, opacity 0.2s ease, margin-top 0.2s ease;
+}
+
+#hud-clock.is-flashing .hud-clock__flash {
+  max-height: 18px;
+  margin-top: 2px;
+  opacity: 1;
+}

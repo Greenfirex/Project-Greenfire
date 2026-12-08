@@ -5,6 +5,8 @@ import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { READINGS } from '../data/catalogs/readings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
+import { getBuilding, getMapSite } from '../data/catalogs/buildings.js';
+import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 
 export default {
@@ -161,10 +163,12 @@ export default {
     for (const [key, state] of this.quests.quests) {
       const quest = QUESTS[key];
       const done = state.status === 'done';
+      let progress = null;
       const steps = quest.steps.slice(0, done ? quest.steps.length : state.step + 1).map((step, index) => {
         const current = !done && index === state.step;
         const need = questStepNeed(step);
         const have = current ? Math.min(need, this.quests.progress(key)) : need;
+        if (current && need > 1) progress = have / need;
         return {
           text: step.text,
           done: !current,
@@ -172,6 +176,8 @@ export default {
           note: !current && step.note ? step.note : '',
         };
       });
+      const currentStep = done ? null : quest.steps[state.step];
+      const xp = quest.reward && Number.isFinite(quest.reward.xp) ? quest.reward.xp : 0;
       entries.push({
         key,
         main: quest.kind === 'main',
@@ -181,7 +187,12 @@ export default {
         done,
         fresh: this.quests.unseen.has(key),
         steps,
-        reward: this.questRewardText(quest),
+        progress,
+        goal: currentStep ? this.questGoalPicture(currentStep) : null,
+        reward: {
+          xp,
+          items: this.questRewardItems(quest).map(({ itemKey, amount }) => ({ key: itemKey, amount, name: ITEM_TYPES[itemKey].displayName })),
+        },
         at: state.at,
       });
     }
@@ -198,11 +209,23 @@ export default {
         done: false,
         fresh: this.quests.unseen.has(`read:${key}`),
         steps: [],
-        reward: '',
+        progress: null,
+        goal: null,
+        reward: null,
         at,
       });
     }
     return entries.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
+  },
+
+  questGoalPicture(step) {
+    if ((step.type === 'have' || step.type === 'craft') && ITEM_TYPES[step.target]) return { item: step.target };
+    if (step.type === 'kill') return { src: `${ASSET_DIRS.bestiary}${step.target}.png`, portrait: true, icon: 'kill' };
+    if (step.type === 'visit') {
+      const place = getMapSite(step.target) || getBuilding(step.target);
+      if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
+    }
+    return { icon: step.type };
   },
 
   refreshJournal() {

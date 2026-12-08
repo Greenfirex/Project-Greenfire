@@ -20,7 +20,7 @@ src/
   effects/         oheň, výseč rány, vítr za zbraní
   ui/              DOM HUD nad plátnem
   utils/           mřížka, šum, načítání modelů, sdílené výpočty
-  styles/          global.css, hud.css, editor.css
+  styles/          global.css (barvy, písma), hud.css (jen pořadí), hud/ (styl po panelech), editor.css
 ```
 
 - Systém je třída, dostane scénu (`this.s`). Velké soubory jsou rozdělené na **části**
@@ -575,7 +575,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Stav se dorovnává (`settleQuests`) po každé změně batohu a objevení místa, **ne během načítání**
   (`loaded`, `reloadingSave`): batoh se nanáší dřív než úkoly a odměny by se vyplatily podruhé.
 - Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po
-  splnění objeví v deníku.
+  splnění objeví v deníku. Ze stejného důvodu deník neukazuje celkový postup úkolu (kolik kroků
+  zbývá), kruh a proužek jen postup kroku s `count`.
 - Klíče úkolů a čísla kroků jsou v savu: přejmenovaný úkol začne znovu, vložený krok posune rozpracované.
 - Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
@@ -589,6 +590,13 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Velikost rozhraní (`uiScale`) přes CSS `zoom` celé vrstvy `#hud-layer`; `hudFit.js` ji na
   úzkém okně sníží. Věci umístěné podle bodu na obrazovce mají zoom vrácený, tažení oken ho přepočítá.
 - Esc nejdřív zavře okna, teprve pak pauzuje. Možnosti z pauzy pauzu schovají a vrátí.
+- Panely se postupně převádějí z kamenného rámu (`side-window`) na tmavý materiál okna výroby.
+  Společné kousky mají třídy `pane-*` (nadpis, filtr, popisek oddílu, kroužky, velký obrázek,
+  tlačítko) a `ui/progressRing.js`; materiál se přidává do výčtu u `.craft-pane::before` v `styles/hud/base.css`.
+- Styly rozhraní: každý panel má svůj soubor v `styles/hud/`, `hud.css` je jen načte. Na pořadí
+  záleží (stejně silné pravidlo vyhraje pozdější), proto `base` a `panes` jsou první. Barvy patří
+  do proměnných v `global.css`, průhledné varianty přes `rgba(var(--gold-rgb), 0.4)`. Hotové:
+  výroba (dvě křídla kolem postavy), deník (kniha uprostřed).
 - Mapa ostrova (`sceneMap.js`, `mapPainter.js`): sever je +Z. Kreslí se z mřížky jen při její
   změně; útes je jen tam, kde terén hranu nevyhlazuje (`hardEdgeAt`). Odkrytí drží
   `explorationSystem.js` (base64 bajty v savu).

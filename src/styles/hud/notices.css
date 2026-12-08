@@ -1,0 +1,59 @@
+/* Hlášky uprostřed hry — co je nablízku ke sběru a zlaté oznámení (nová úroveň, nové recepty). */
+.gather-prompt {
+  position: absolute;
+  bottom: 176px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  padding: 4px 12px;
+  background: rgba(10, 18, 13, 0.82);
+  border: 1px solid rgba(var(--gold-rgb), 0.55);
+  border-radius: 5px;
+  color: var(--title-gold);
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gather-prompt.is-open {
+  display: block;
+}
+
+#hud-layer > .hud-toast {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  z-index: 30;
+  min-width: 260px;
+  max-width: 520px;
+  padding: 14px 48px 16px;
+  transform: translate(-50%, -8px) scale(0.96);
+  background: radial-gradient(ellipse at center, rgba(12, 9, 4, 0.72) 0%, rgba(12, 9, 4, 0.45) 55%, rgba(12, 9, 4, 0) 75%);
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#hud-layer > .hud-toast.is-on {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hud-toast__title {
+  font-family: var(--font-title);
+  font-size: 30px;
+  color: var(--title-gold);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 14px rgba(227, 194, 122, 0.35);
+}
+
+.hud-toast__text {
+  margin-top: 4px;
+  font-family: var(--font-title);
+  font-size: 17px;
+  color: #f1dfb0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}

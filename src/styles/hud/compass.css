@@ -1,0 +1,86 @@
+/* Kompas nahoře uprostřed — pás se světovými stranami pod pevnou ryskou. */
+#hud-layer > .hud-compass {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 300px;
+  height: 30px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(20, 15, 10, 0.55), rgba(20, 15, 10, 0.3));
+  border-top: 1px solid rgba(227, 194, 122, 0.45);
+  border-bottom: 1px solid rgba(227, 194, 122, 0.45);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  z-index: 11;
+}
+
+.hud-compass.is-hidden {
+  display: none;
+}
+
+.hud-compass__track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+}
+
+.hud-compass__point,
+.hud-compass__tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.hud-compass__point {
+  top: 7px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-dim);
+  text-shadow: 0 1px 2px #000;
+}
+
+.hud-compass__point.is-main {
+  top: 5px;
+  font-size: 17px;
+  color: #f1dfb0;
+}
+
+.hud-compass__point.is-north {
+  color: #ff7a5c;
+}
+
+.hud-compass__tick {
+  top: 12px;
+  width: 1px;
+  height: 6px;
+  background: rgba(241, 223, 176, 0.45);
+}
+
+.hud-compass__goal {
+  position: absolute;
+  top: 20px;
+  width: 7px;
+  height: 7px;
+  background: #f0c45c;
+  box-shadow: 0 0 4px #000;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.hud-compass__goal.is-hidden {
+  display: none;
+}
+
+.hud-compass__needle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--title-gold);
+}

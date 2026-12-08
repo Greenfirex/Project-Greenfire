@@ -5,10 +5,7 @@ import { BAG_FILTERS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_FILTER_ICONS, CRAFT_ICONS, CRAFT_STATION_ICONS } from './craftIcons.js';
 import { appendStatSections, itemStatSections } from './itemStats.js';
-
-const RING_RADIUS = 42;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-const RING_TICKS = 24;
+import { ringSvg, setRingProgress } from './progressRing.js';
 
 function element(tag, className, html) {
   const node = document.createElement(tag);
@@ -19,16 +16,6 @@ function element(tag, className, html) {
 
 function plainText(text) {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
-function ringSvg() {
-  const ticks = Array.from({ length: RING_TICKS }, (_, i) => {
-    const angle = (i / RING_TICKS) * Math.PI * 2;
-    const at = (r) => `${46 + Math.cos(angle) * r} ${46 + Math.sin(angle) * r}`;
-    return `<path class="craft-ring__tick" d="M${at(45)}L${at(46.5)}"/>`;
-  }).join('');
-  return `<svg class="craft-ring" viewBox="0 0 92 92" aria-hidden="true"><circle class="craft-ring__track" cx="46" cy="46" r="${RING_RADIUS}"/>${ticks}`
-    + `<circle class="craft-ring__fill" cx="46" cy="46" r="${RING_RADIUS}" stroke-dasharray="${RING_LENGTH}" stroke-dashoffset="${RING_LENGTH}"/></svg>`;
 }
 
 export default class CraftingWindow {
@@ -60,16 +47,16 @@ export default class CraftingWindow {
     root.id = this.id;
     root.innerHTML = `
       <div class="craft-pane craft-pane--list">
-        <div class="craft-title"><span class="craft-title__gem"></span><span class="craft-title__text"></span><span class="craft-title__gem"></span></div>
+        <div class="pane-title"><span class="pane-title__gem"></span><span class="pane-title__text"></span><span class="pane-title__gem"></span></div>
         <div class="craft-filters"></div>
         <label class="craft-search">${CRAFT_ICONS.search}<input type="text" placeholder="Hledat recept…" spellcheck="false"></label>
         <div class="craft-list"></div>
       </div>
       <div class="craft-pane craft-pane--detail">
-        <button type="button" class="craft-close" title="${this.closeTitle}">${CRAFT_ICONS.close}</button>
+        <button type="button" class="pane-close" title="${this.closeTitle}">${CRAFT_ICONS.close}</button>
         <div class="craft-detail"></div>
       </div>`;
-    this.titleEl = root.querySelector('.craft-title__text');
+    this.titleEl = root.querySelector('.pane-title__text');
     this.titleEl.textContent = this.title;
     this.filtersEl = root.querySelector('.craft-filters');
     this.listEl = root.querySelector('.craft-list');
@@ -79,7 +66,7 @@ export default class CraftingWindow {
       this.query = this.searchEl.value;
       this.renderList();
     });
-    root.querySelector('.craft-close').addEventListener('click', () => this.close());
+    root.querySelector('.pane-close').addEventListener('click', () => this.close());
     const layer = document.getElementById('hud-layer') || document.body;
     layer.appendChild(root);
     this.root = root;
@@ -124,8 +111,7 @@ export default class CraftingWindow {
     const bar = this.listEl.querySelector(`[data-key="${key}"] .craft-row__busy i`);
     if (bar) bar.style.width = `${Math.round(all * 100)}%`;
     if (this.selected !== key) return;
-    const fill = this.detailEl.querySelector('.craft-ring__fill');
-    if (fill) fill.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - progress)));
+    setRingProgress(this.detailEl, progress);
   }
 
   render() {
@@ -147,7 +133,7 @@ export default class CraftingWindow {
     this.filtersEl.replaceChildren();
     if (kinds.length > 2) {
       for (const filter of kinds) {
-        const button = element('button', `craft-chip${this.filter === filter.key ? ' is-on' : ''}`, CRAFT_FILTER_ICONS[filter.key] || filter.label);
+        const button = element('button', `pane-chip${this.filter === filter.key ? ' is-on' : ''}`, CRAFT_FILTER_ICONS[filter.key] || filter.label);
         button.type = 'button';
         button.title = filter.label;
         button.addEventListener('click', () => {
@@ -157,7 +143,7 @@ export default class CraftingWindow {
         this.filtersEl.appendChild(button);
       }
     }
-    const ready = element('button', `craft-chip craft-chip--ready${this.onlyReady ? ' is-on' : ''}`, CRAFT_ICONS.ok);
+    const ready = element('button', `pane-chip pane-chip--ready${this.onlyReady ? ' is-on' : ''}`, CRAFT_ICONS.ok);
     ready.type = 'button';
     ready.title = 'Jen co jde vyrobit';
     ready.addEventListener('click', () => {
@@ -220,9 +206,9 @@ export default class CraftingWindow {
     const detail = document.createDocumentFragment();
 
     const top = element('div', 'craft-top');
-    const hero = element('div', `craft-hero${recipe.busy ? ' is-busy' : ''}`, ringSvg());
-    hero.appendChild(itemIconElement(recipe.key, 'craft-hero__pic'));
-    if (recipe.amount > 1) hero.appendChild(element('span', 'craft-hero__amount', `×${recipe.amount}`));
+    const hero = element('div', `pane-hero${recipe.busy ? ' is-busy' : ''}`, ringSvg());
+    hero.appendChild(itemIconElement(recipe.key, 'pane-hero__pic'));
+    if (recipe.amount > 1) hero.appendChild(element('span', 'pane-hero__amount', `×${recipe.amount}`));
     top.appendChild(hero);
     top.appendChild(element('div', 'craft-name', recipe.name));
     if (recipe.description) top.appendChild(element('div', 'craft-desc')).textContent = recipe.description;
@@ -233,17 +219,17 @@ export default class CraftingWindow {
     const sections = itemStatSections(recipe.key, this.damageScale);
     if (sections.length) appendStatSections(detail.appendChild(element('div', 'craft-stats')), sections);
 
-    const costs = element('div', 'craft-section');
-    costs.appendChild(element('div', 'craft-section__label', `Potřebné suroviny${qty > 1 ? ` <span>na ${qty} ks</span>` : ''}`));
-    const costParts = element('div', 'craft-parts');
+    const costs = element('div', 'pane-section');
+    costs.appendChild(element('div', 'pane-label', `Potřebné suroviny${qty > 1 ? ` <span>na ${qty} ks</span>` : ''}`));
+    const costParts = element('div', 'pane-parts');
     for (const part of recipe.cost) costParts.appendChild(this.costPart(part, part.need * qty));
     costs.appendChild(costParts);
     detail.appendChild(costs);
 
     if (recipe.tools.length) {
-      const tools = element('div', 'craft-section');
-      tools.appendChild(element('div', 'craft-section__label', 'Potřebné nástroje'));
-      const toolParts = element('div', 'craft-parts');
+      const tools = element('div', 'pane-section');
+      tools.appendChild(element('div', 'pane-label', 'Potřebné nástroje'));
+      const toolParts = element('div', 'pane-parts');
       for (const tool of recipe.tools) toolParts.appendChild(this.toolPart(tool));
       tools.appendChild(toolParts);
       detail.appendChild(tools);
@@ -255,7 +241,7 @@ export default class CraftingWindow {
     } else if (free && recipe.max > 1) {
       foot.appendChild(this.qtyRow(recipe, qty));
     }
-    const button = element('button', `craft-make${recipe.busy ? ' is-stop' : ''}`);
+    const button = element('button', `pane-button${recipe.busy ? ' is-stop' : ''}`);
     button.type = 'button';
     button.textContent = recipe.busy ? 'Přestat' : `${this.verb}${qty > 1 ? ` ${qty}×` : ''}`;
     button.disabled = !recipe.busy && (!free || !recipe.max);
@@ -281,25 +267,25 @@ export default class CraftingWindow {
   }
 
   costPart(part, need) {
-    const node = element('div', `craft-part${part.have >= need ? '' : ' is-missing'}`);
+    const node = element('div', `pane-part${part.have >= need ? '' : ' is-missing'}`);
     node.title = part.name;
-    const orb = element('div', 'craft-part__orb');
-    orb.appendChild(itemIconElement(part.key, 'craft-part__icon'));
+    const orb = element('div', 'pane-part__orb');
+    orb.appendChild(itemIconElement(part.key, 'pane-part__icon'));
     node.appendChild(orb);
-    node.appendChild(element('span', 'craft-part__count', `${part.have}/${need}`));
-    node.appendChild(element('span', 'craft-part__label')).textContent = part.name;
+    node.appendChild(element('span', 'pane-part__count', `${part.have}/${need}`));
+    node.appendChild(element('span', 'pane-part__label')).textContent = part.name;
     return node;
   }
 
   toolPart(tool) {
-    const node = element('div', `craft-part craft-part--tool${tool.station ? ' craft-part--station' : ''}${tool.ok ? '' : ' is-missing'}`);
+    const node = element('div', `pane-part pane-part--tool${tool.station ? ' pane-part--station' : ''}${tool.ok ? '' : ' is-missing'}`);
     node.title = tool.name;
-    const orb = element('div', 'craft-part__orb');
-    if (tool.station) orb.appendChild(element('span', 'craft-part__icon', CRAFT_STATION_ICONS[tool.key] || ''));
-    else orb.appendChild(itemIconElement(tool.key, 'craft-part__icon'));
-    orb.appendChild(element('span', `craft-part__mark ${tool.ok ? 'is-ok' : 'is-no'}`, tool.ok ? CRAFT_ICONS.ok : CRAFT_ICONS.no));
+    const orb = element('div', 'pane-part__orb');
+    if (tool.station) orb.appendChild(element('span', 'pane-part__icon', CRAFT_STATION_ICONS[tool.key] || ''));
+    else orb.appendChild(itemIconElement(tool.key, 'pane-part__icon'));
+    orb.appendChild(element('span', `pane-part__mark ${tool.ok ? 'is-ok' : 'is-no'}`, tool.ok ? CRAFT_ICONS.ok : CRAFT_ICONS.no));
     node.appendChild(orb);
-    node.appendChild(element('span', 'craft-part__label')).textContent = tool.name;
+    node.appendChild(element('span', 'pane-part__label')).textContent = tool.name;
     return node;
   }
 

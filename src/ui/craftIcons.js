@@ -25,3 +25,5 @@ export const CRAFT_ICONS = {
   minus: icon('<path d="M6 12h12"/>', 2.2),
   plus: icon('<path d="M6 12h12M12 6v12"/>', 2.2),
 };
+
+export { icon as lineIcon };

@@ -10,6 +10,17 @@
   --title-gold: #e3c27a;
   --text-main: #ece3cc;
   --text-dim: #a69d86;
+  --text-bright: #f2e4c0;
+  --text-hover: #fff3d0;
+  --gold-rgb: 201, 162, 94;
+  --gold-bright: #ecc982;
+  --gold-bright-rgb: 236, 201, 130;
+  --gold-soft: #d9bf85;
+  --glow-accent-rgb: 63, 212, 131;
+  --glow-warm-rgb: 224, 164, 88;
+  --ok: #8fc97a;
+  --bad: #e0634f;
+  --bad-rgb: 224, 99, 79;
   --editor-height: #d9a441;
   --font-title: 'Marcellus SC', serif;
   --font-text: 'Nunito Sans', sans-serif;

@@ -1,0 +1,117 @@
+/* Log vlevo dole — poslední události ve hře s filtry, nejnovější dole. Na širokém okně se roztáhne
+   až k liště nástrojů; nadpis a filtry jsou v jednom řádku, ať zbyde místo na zprávy. */
+.hud-log {
+  display: flex;
+  flex-direction: column;
+  bottom: 12px;
+  left: 12px;
+  width: clamp(300px, calc(50% - 420px), 440px);
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.35);
+}
+
+.hud-log h2 {
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.log-filters {
+  display: flex;
+  gap: 4px;
+}
+
+.log-filter {
+  padding: 1px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-dim);
+  font-family: var(--font-title);
+  font-size: 12px;
+  line-height: 1.5;
+  text-shadow: 0 1px 2px #000;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.log-filter:hover {
+  color: var(--text-main);
+  border-color: rgba(var(--gold-rgb), 0.5);
+}
+
+.log-filter.is-active {
+  color: var(--title-gold);
+  border-color: rgba(var(--gold-bright-rgb), 0.7);
+  background: rgba(var(--gold-rgb), 0.16);
+  box-shadow: 0 0 6px rgba(var(--gold-bright-rgb), 0.25);
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 220, 190, 0.35) transparent;
+  mask-image: linear-gradient(to bottom, transparent, #000 16px);
+}
+
+.log-list > * {
+  flex-shrink: 0;
+}
+
+.log-list > :first-child {
+  margin-top: auto;
+}
+
+.log-row {
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+
+.log-row--gain {
+  color: var(--glow-accent);
+}
+
+.log-row--action {
+  color: var(--text-main);
+}
+
+.log-row--warn {
+  color: var(--glow-warm);
+}
+
+.log-row--hurt {
+  color: #ff7a6b;
+}
+
+.log-row--detail {
+  padding-left: 10px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--text-dim);
+  white-space: normal;
+}
+
+.log-empty {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-dim);
+}

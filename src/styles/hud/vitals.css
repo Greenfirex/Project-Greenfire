@@ -1,0 +1,534 @@
+/* Proužky stavu (zdraví, sytost, žízeň, výdrž), efekty, zkušenosti, létající čísla
+   a proužky nad hlavami tvorů a hráče. Sytost nad plnou hodnotou (zásoba) přetáhne přes proužek zlatou vrstvu. */
+.hud-vitals {
+  position: relative;
+  order: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5px 40px;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.hud-vitals.is-hidden {
+  display: none;
+}
+
+.hud-vitals__level {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--title-gold);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 2px #000;
+  isolation: isolate;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.hud-vitals__level::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  transform: rotate(45deg);
+  border: 1px solid rgba(var(--gold-rgb), 0.85);
+  background: rgba(10, 10, 8, 0.92);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.hud-vitals__level.has-points {
+  color: rgb(63, 212, 131);
+}
+
+.hud-vitals__level.has-points::before {
+  border-color: rgba(var(--glow-accent-rgb), 0.85);
+}
+
+.hud-vitals:not(.is-hidden) ~ .hud-xp .hud-xp__level {
+  display: none;
+}
+
+.hud-vitals__group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hud-vitals__group:not(.is-left) {
+  flex-direction: row-reverse;
+}
+
+.hud-vitals__icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: #d8534a;
+  filter: drop-shadow(0 1px 1px #000);
+}
+
+.hud-vitals__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-vitals__icon--stamina {
+  color: var(--glow-warm);
+}
+
+.hud-vitals__icon--hunger {
+  color: #c89a52;
+}
+
+.hud-vitals__icon--thirst {
+  color: #5aa6dc;
+}
+
+.hud-vitals__group--need .hud-vitals__icon {
+  width: 12px;
+  height: 12px;
+}
+
+.hud-vitals__bar {
+  position: relative;
+  flex: 1;
+  display: flex;
+  height: 10px;
+  background: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.55));
+  border: 1px solid rgba(var(--gold-rgb), 0.5);
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.hud-vitals__group--need .hud-vitals__bar {
+  height: 6px;
+}
+
+.hud-vitals__bar::before {
+  content: '◆';
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  transform: translateY(-50%);
+  color: rgba(var(--gold-rgb), 0.9);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__bar::before {
+  left: auto;
+  right: -10px;
+}
+
+.hud-vitals__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.45) calc(10% - 1px) 10%);
+  pointer-events: none;
+}
+
+.hud-vitals__fill {
+  width: 100%;
+  height: 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transition: width 160ms linear, opacity 200ms ease;
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__fill {
+  margin-left: auto;
+}
+
+.hud-vitals__fill--health {
+  background: linear-gradient(to right, #8e2a25, #e0645a);
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__fill--health {
+  background: linear-gradient(to left, #8e2a25, #e0645a);
+}
+
+.hud-vitals__fill--stamina {
+  background: linear-gradient(to right, #9a6a2c, #f0b868);
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__fill--stamina {
+  background: linear-gradient(to left, #9a6a2c, #f0b868);
+}
+
+.hud-vitals__fill--hunger {
+  background: linear-gradient(to right, #7a5a2a, #d8a95e);
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__fill--hunger {
+  background: linear-gradient(to left, #7a5a2a, #d8a95e);
+}
+
+.hud-vitals__over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: repeating-linear-gradient(135deg, #ffe7a8 0 3px, #f2c463 3px 6px);
+  box-shadow: 0 0 6px rgba(255, 214, 140, 0.85);
+  pointer-events: none;
+  transition: width 0.3s ease-out;
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__over {
+  left: auto;
+  right: 0;
+}
+
+.hud-vitals__group--need .hud-vitals__value.is-over {
+  color: #ffd98a;
+}
+
+.hud-vitals__fill--thirst {
+  background: linear-gradient(to right, #2a5f8a, #7cc0ea);
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__fill--thirst {
+  background: linear-gradient(to left, #2a5f8a, #7cc0ea);
+}
+
+.hud-effects {
+  order: -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 18px;
+  min-height: 26px;
+  padding: 0 14px;
+  pointer-events: auto;
+}
+
+.hud-effects__group {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-effects__group.is-buff {
+  justify-content: flex-end;
+}
+
+.hud-effects__group.is-debuff {
+  justify-content: flex-start;
+}
+
+.hud-effects__icon {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(var(--gold-rgb), 0.35);
+  border-radius: 4px;
+  cursor: default;
+}
+
+.hud-effects__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.hud-effects__icon.is-buff {
+  color: #3fd483;
+}
+
+.hud-effects__icon.is-debuff {
+  color: #e05a50;
+}
+
+.hud-effects__icon.is-timed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: conic-gradient(rgba(0, 0, 0, 0.7) calc(var(--spent, 0) * 1turn), transparent 0);
+  pointer-events: none;
+}
+
+.hud-effects__detail {
+  display: block;
+  margin-top: 3px;
+  color: #9fe0b5;
+}
+
+.hud-effects__tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  width: 200px;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  background: rgba(16, 14, 12, 0.94);
+  border: 1px solid rgba(var(--gold-rgb), 0.55);
+  border-radius: 4px;
+  color: #f1e6cf;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.hud-effects__tip.is-hidden {
+  display: none;
+}
+
+.hud-effects__tip strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--title-gold);
+}
+
+.hud-vitals.is-low-health .hud-vitals__fill--health {
+  animation: vitals-pulse 1s ease-in-out infinite;
+}
+
+.hud-vitals.is-empty-stamina .hud-vitals__fill--stamina {
+  opacity: 0.35;
+}
+
+@keyframes vitals-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.hud-vitals__value {
+  flex: 0 0 46px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+
+.hud-vitals__group:not(.is-left) .hud-vitals__value {
+  text-align: right;
+}
+
+.hud-vitals__group--need .hud-vitals__value {
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.hud-xp {
+  order: 3;
+  align-self: center;
+  width: 70%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.hud-xp__level {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--title-gold);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 2px #000;
+}
+
+.hud-xp__level::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  transform: rotate(45deg);
+  border: 1px solid rgba(var(--gold-rgb), 0.8);
+  background: rgba(10, 10, 8, 0.9);
+}
+
+.hud-xp.has-points .hud-xp__level {
+  color: rgb(63, 212, 131);
+}
+
+.hud-xp.has-points .hud-xp__level::before {
+  border-color: rgba(var(--glow-accent-rgb), 0.85);
+}
+
+.hud-xp__bar {
+  flex: 1;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hud-xp__fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(to right, rgba(243, 213, 138, 0.25), #f3d58a);
+  box-shadow: 0 0 6px rgba(243, 213, 138, 0.7);
+  transition: width 300ms ease-out;
+}
+
+.hud-damage-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(190, 30, 20, 0) 34%, rgba(190, 30, 20, 0.8) 100%);
+}
+
+#hud-layer > .hud-vitals,
+#hud-layer > .hud-damage-flash {
+  pointer-events: none;
+}
+
+.hud-float {
+  position: absolute;
+  z-index: 22;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.9);
+  will-change: transform, opacity;
+}
+
+.hud-float--hurt {
+  color: #ff8f7a;
+}
+
+.hud-float--crit {
+  font-size: 30px;
+  font-weight: 900;
+  color: #ffd000;
+  text-shadow: 0 0 8px rgba(255, 190, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--graze {
+  font-size: 16px;
+  font-weight: 500;
+  color: #9a9a9a;
+}
+
+.hud-float__note {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #9fb4c4;
+}
+
+.hud-float--xp {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--title-gold);
+  text-shadow: 0 0 6px rgba(227, 194, 122, 0.45), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--miss {
+  font-size: 18px;
+  color: #d8d2c4;
+  font-weight: 600;
+}
+
+#hud-layer > .hud-float {
+  pointer-events: none;
+}
+
+.hud-creature-health {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 7px;
+  padding: 1px;
+  box-sizing: border-box;
+  background: rgba(8, 12, 10, 0.72);
+  border: 1px solid rgba(160, 220, 190, 0.28);
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  z-index: 21;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hud-creature-health__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--glow-accent);
+  transition: width 140ms linear, background 160ms ease;
+}
+
+.hud-creature-health.is-hurt .hud-creature-health__fill {
+  background: #e0a43c;
+}
+
+.hud-creature-health.is-low .hud-creature-health__fill {
+  background: #d8534a;
+}
+
+.hud-player-bars {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 64px;
+  z-index: 21;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hud-player-bars__bar {
+  height: 6px;
+  padding: 1px;
+  box-sizing: border-box;
+  background: rgba(8, 12, 10, 0.72);
+  border: 1px solid rgba(var(--gold-rgb), 0.35);
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.hud-player-bars__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 140ms linear;
+}
+
+.hud-player-bars__fill--health {
+  background: #d8534a;
+}
+
+.hud-player-bars__fill--stamina {
+  background: var(--glow-warm);
+}
+
+#hud-layer > .hud-player-bars,
+#hud-layer > .hud-creature-health {
+  pointer-events: none;
+}
