@@ -54,7 +54,8 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
   - Postava: kručení v břiše (hlad), suché polknutí (žízeň), tlukot srdce při málo zdraví, zakašlání při otravě, zavrzání při sednutí a vstání, ulehnutí do postele.
   - Plný batoh: vlastní zvuk místo obecného `denied`.
 
-- [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání pěti skladeb z Pixabay; nové skladby z ElevenLabs Music (menu už hraje dvě vlastní).
+- [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání skladeb; nové skladby z ElevenLabs Music (menu, přístav a hospoda už mají vlastní, ve hře přibyla jedna).
+- [ ] Přístav a hospoda: projít ve hře přepínání hudby (dosah přístavu 8 buněk), smyčky přístavu (den a noc) a hospody a její občasné zvuky (korbel, kostky, mince, smích). Chybí říhnutí.
 - [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě); prompt `water_enter_1–3` je hotový.
 - [ ] Postupně nahradit zvuky ze stažených balíčků vlastními z ElevenLabs (seznam podle `public/assets/audio/CREDITS.txt`): kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, pochodeň a oheň (TomMusic); příboj, jeskyně, řeka a vodopád (smyčky TomMusic); písečný běs a trhání trávy (Darkworld; po nahrazení odpadá kontrola jeho licence); švihnutí při minutí (`miss_1–6`, stažené bez licenčních údajů).
 

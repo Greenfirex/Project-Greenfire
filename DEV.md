@@ -99,6 +99,10 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
   Hudba má sady skladeb (menu, hra) a prolínání řídí vlastní smyčkou snímků, protože v hlavním
   menu herní smyčka ještě neběží. Prohlížeč pustí hudbu až po prvním kliknutí nebo klávese.
   Hlavní téma hraje i během načítání; na herní hudbu se přepne až po skrytí načítací obrazovky.
+  Místo se zvukem (`sound: { place }` u stavby nebo u `MAP_SITES` s `reach` v buňkách) přepne herní
+  sadu na sadu stejného jména; stavba vyhrává nad okolím. Hospoda má i vrstvu `tavern` a `LIFE_CALLS`
+  s `place`; přístav vrstvy `harbor_day/night` místo lesa a džungle, slyšet i z hospody
+  (`PLACE_SURROUNDINGS`). Sada menu místo nepřebije, takže v menu hraje vždy téma.
 - Editor: `src/editor/`, rozpis v `src/editor/README.md`. Štětce: `data/catalogs/brushes.js`.
 - Mapa: `src/data/maps/glade/map.json`.
 

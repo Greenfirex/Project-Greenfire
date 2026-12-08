@@ -3,6 +3,8 @@
 // a občasné hlasy zvířat v pozadí.
 // Venkovní zvuky jdou přes společný filtr, který je v úkrytu (stavba) ztiší a ztlumí jako přes zeď.
 // V džungli les vystřídají dvě smyčky džungle najednou; jejich poměr se pomalu přelévá, aby opakování nebylo slyšet.
+// Místo (přístav, hospoda) přepne hudbu na vlastní skladbu; přístav vystřídá les vlastní smyčkou, hospoda přidá
+// svou kulisu a občasné zvuky.
 import { randomIn } from '../../utils/rng.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 
@@ -141,7 +143,7 @@ const CLIPS = {
   areaDiscover: ['ui/area_discover_1.ogg', 'ui/area_discover_2.ogg'],
   birdDay: ['ambient/life/bird_day_1.ogg', 'ambient/life/bird_day_2.ogg', 'ambient/life/bird_day_3.ogg', 'ambient/life/bird_day_4.ogg', 'ambient/life/bird_day_5.ogg'],
   cicadaDay: ['ambient/life/cicada_day_1.ogg', 'ambient/life/cicada_day_2.ogg'],
-  cricketNight: ['ambient/life/cricket_night_1.ogg', 'ambient/life/cricket_night_2.ogg'],
+  cricketNight: ['ambient/life/cricket_night_2.ogg'],
   frogNight: ['ambient/life/frog_1.ogg', 'ambient/life/frog_2.ogg', 'ambient/life/frog_3.ogg'],
   caveDrip: ['ambient/life/cave_drip_1.ogg', 'ambient/life/cave_drip_2.ogg', 'ambient/life/cave_drip_3.ogg'],
   cavePebble: ['ambient/life/cave_pebble_1.ogg', 'ambient/life/cave_pebble_2.ogg'],
@@ -157,6 +159,10 @@ const CLIPS = {
   branchCrack: ['ambient/life/branch_crack_1.ogg', 'ambient/life/branch_crack_2.ogg'],
   jungleNightBird: ['ambient/life/jungle_nightbird_1.ogg', 'ambient/life/jungle_nightbird_2.ogg'],
   undergrowth: ['ambient/life/undergrowth_1.ogg', 'ambient/life/undergrowth_2.ogg'],
+  tavernTankard: ['ambient/life/tavern_tankard_1.ogg', 'ambient/life/tavern_tankard_2.ogg'],
+  tavernDice: ['ambient/life/tavern_dice_1.ogg', 'ambient/life/tavern_dice_2.ogg'],
+  tavernCoins: ['ambient/life/tavern_coins_1.ogg', 'ambient/life/tavern_coins_2.ogg'],
+  tavernLaugh: ['ambient/life/tavern_laugh_1.ogg', 'ambient/life/tavern_laugh_2.ogg', 'ambient/life/tavern_laugh_3.ogg'],
   doorOpen: ['building/door_open_1.ogg', 'building/door_open_2.ogg'],
   doorClose: ['building/door_close_1.ogg', 'building/door_close_2.ogg', 'building/door_close_3.ogg'],
   plankCreak: ['building/plank_creak_1.ogg', 'building/plank_creak_2.ogg', 'building/plank_creak_3.ogg'],
@@ -314,6 +320,10 @@ const VOICES = {
   branchCrack: { volume: 0.21, voices: 2, pitch: 0.08 },
   jungleNightBird: { volume: 0.12, voices: 2, pitch: 0.05 },
   undergrowth: { volume: 0.58, voices: 2, pitch: 0.08 },
+  tavernTankard: { volume: 0.13, voices: 2, pitch: 0.06 },
+  tavernDice: { volume: 0.28, voices: 2, pitch: 0.06 },
+  tavernCoins: { volume: 0.28, voices: 2, pitch: 0.06 },
+  tavernLaugh: { volume: 0.15, voices: 3, pitch: 0.05 },
   doorOpen: { volume: 0.6, voices: 2, pitch: 0.05 },
   doorClose: { volume: 0.28, voices: 2, pitch: 0.05 },
   plankCreak: { volume: 0.04, voices: 3, pitch: 0.1, chance: 0.16 },
@@ -323,15 +333,16 @@ const VOICES = {
 const DEFAULT_HEARING = 22;
 const SILENT_GAIN = 0.02;
 
-const AMBIENT_LAYERS = ['forest_day', 'forest_night', 'cave', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b'];
+const AMBIENT_LAYERS = ['forest_day', 'forest_night', 'cave', 'tavern', 'harbor_day', 'harbor_night', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b'];
 const AMBIENT_FOLDER = 'ambient/';
 const AMBIENT_FADE_SECONDS = 2;
 const AMBIENT_LEVEL = 0.25;
-const OUTDOOR_LAYERS = new Set(['forest_day', 'forest_night', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b']);
+const OUTDOOR_LAYERS = new Set(['forest_day', 'forest_night', 'harbor_day', 'harbor_night', 'jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b']);
 const LAYER_START_SHIFT = { jungle_day_b: 0.5, jungle_night_b: 0.5 };
 const JUNGLE_LAYERS = ['jungle_day_a', 'jungle_day_b', 'jungle_night_a', 'jungle_night_b'];
 const LAYER_BOOST = Object.fromEntries(JUNGLE_LAYERS.map((key) => [key, 1.3]));
-const LAYER_WATER_DUCK = Object.fromEntries(JUNGLE_LAYERS.map((key) => [key, 0.25]));
+const LAYER_WATER_DUCK = Object.fromEntries([...JUNGLE_LAYERS, 'harbor_day', 'harbor_night'].map((key) => [key, 0.25]));
+const PLACE_SURROUNDINGS = { tavern: 'harbor' };
 const TWIN_DRIFT_SECONDS = [47, 83];
 const OPEN_CUTOFF = 20000;
 const SHELTER_CUTOFF = 1600;
@@ -354,31 +365,37 @@ const WATER_FADE_SECONDS = 0.6;
 const FOREST_DUCK = 0.7;
 
 const LIFE_CALLS = [
-  { key: 'birdDay', when: 'day', every: [6, 16] },
+  { key: 'birdDay', when: 'day', every: [4.5, 12] },
   { key: 'cicadaDay', when: 'day', every: [20, 45] },
   { key: 'cricketNight', when: 'night', every: [8, 20] },
   { key: 'frogNight', when: 'night', every: [5, 14], freshWater: 0.15 },
   { key: 'caveDrip', when: 'cave', every: [3, 9] },
   { key: 'cavePebble', when: 'cave', every: [14, 35] },
-  { key: 'toucan', when: 'day', every: [25, 60] },
+  { key: 'toucan', when: 'day', every: [19, 45] },
   { key: 'insectFlyby', when: 'day', every: [30, 75] },
   { key: 'palmRustle', when: ['day', 'night'], every: [15, 40] },
-  { key: 'owlNight', when: 'night', every: [18, 45] },
-  { key: 'nightBird', when: 'night', every: [25, 60] },
+  { key: 'owlNight', when: 'night', every: [14, 34] },
+  { key: 'nightBird', when: 'night', every: [19, 45] },
   { key: 'treeFrog', when: 'night', every: [10, 25] },
   { key: 'surfRocks', when: ['day', 'night'], every: [8, 20], sea: 0.2 },
   { key: 'timberCreak', when: 'shelter', every: [12, 30] },
-  { key: 'jungleBird', when: 'day', every: [8, 20], jungle: 0.4 },
-  { key: 'parrot', when: 'day', every: [20, 50], jungle: 0.4 },
+  { key: 'jungleBird', when: 'day', every: [6, 15], jungle: 0.4 },
+  { key: 'parrot', when: 'day', every: [15, 38], jungle: 0.4 },
   { key: 'branchCrack', when: ['day', 'night'], every: [30, 80], jungle: 0.4 },
-  { key: 'jungleNightBird', when: 'night', every: [20, 50], jungle: 0.4 },
+  { key: 'jungleNightBird', when: 'night', every: [15, 38], jungle: 0.4 },
   { key: 'undergrowth', when: ['day', 'night'], every: [40, 100], jungle: 0.6 },
+  { key: 'tavernTankard', place: 'tavern', every: [12, 30] },
+  { key: 'tavernDice', place: 'tavern', every: [20, 50] },
+  { key: 'tavernCoins', place: 'tavern', every: [25, 60] },
+  { key: 'tavernLaugh', place: 'tavern', every: [40, 100] },
 ];
 const LIFE_PAN = 0.7;
 
 const MUSIC_SETS = {
   menu: { tracks: ['music/menu_theme_1', 'music/menu_theme_2'], shuffle: false },
-  game: { tracks: ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story'], shuffle: true },
+  game: { tracks: ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story', 'music/island_lost_theme'], shuffle: true },
+  harbor: { tracks: ['music/harbor_song'], shuffle: false },
+  tavern: { tracks: ['music/tavern_last_round'], shuffle: false },
 };
 const MUSIC_FADE_SECONDS = 3;
 const MUSIC_MAX_STEP = 0.1;
@@ -413,6 +430,8 @@ export default class AudioSystem {
     this.musicMix = 0;
     this.musicTrack = -1;
     this.musicSet = 'menu';
+    this.musicPlaying = 'menu';
+    this.place = null;
     this.musicSwitching = false;
     this.musicHushed = false;
     this.musicFrame = 0;
@@ -687,8 +706,23 @@ export default class AudioSystem {
   }
 
   setMusicSet(name) {
-    if (!MUSIC_SETS[name] || name === this.musicSet) return;
+    if (!MUSIC_SETS[name]) return;
     this.musicSet = name;
+    this.switchMusic();
+  }
+
+  setPlace(place) {
+    const next = place || null;
+    if (next === this.place) return;
+    this.place = next;
+    this.ambientTarget = this.ambientTargets();
+    this.switchMusic();
+  }
+
+  switchMusic() {
+    const name = this.musicSet === 'game' && MUSIC_SETS[this.place] ? this.place : this.musicSet;
+    if (name === this.musicPlaying) return;
+    this.musicPlaying = name;
     this.musicTrack = -1;
     if (!this.music) return;
     if (this.music.paused || this.musicMix <= 0.002) this.playNextTrack();
@@ -697,7 +731,7 @@ export default class AudioSystem {
 
   playNextTrack() {
     const element = this.music;
-    const { tracks } = MUSIC_SETS[this.musicSet];
+    const { tracks } = MUSIC_SETS[this.musicPlaying];
     if (!element || !tracks.length) return;
     const next = this.pickTrack();
     this.musicTrack = next;
@@ -710,7 +744,7 @@ export default class AudioSystem {
   }
 
   pickTrack() {
-    const { tracks, shuffle } = MUSIC_SETS[this.musicSet];
+    const { tracks, shuffle } = MUSIC_SETS[this.musicPlaying];
     if (tracks.length < 2) return 0;
     if (!shuffle) return (this.musicTrack + 1) % tracks.length;
     let index = Math.floor(Math.random() * tracks.length);
@@ -818,16 +852,22 @@ export default class AudioSystem {
     const angle = Math.max(0, Math.min(1, sway)) * Math.PI / 2;
     const first = Math.cos(angle);
     const second = Math.sin(angle);
+    const harbor = (PLACE_SURROUNDINGS[this.place] || this.place) === 'harbor' ? 1 : 0;
     const day = t * out;
     const night = (1 - t) * out;
+    const wildDay = day * (1 - harbor);
+    const wildNight = night * (1 - harbor);
     return {
-      forest_day: day * (1 - jungle),
-      forest_night: night * (1 - jungle),
+      forest_day: wildDay * (1 - jungle),
+      forest_night: wildNight * (1 - jungle),
       cave: this.indoor,
-      jungle_day_a: day * jungle * first,
-      jungle_day_b: day * jungle * second,
-      jungle_night_a: night * jungle * first,
-      jungle_night_b: night * jungle * second,
+      tavern: this.place === 'tavern' ? 1 : 0,
+      harbor_day: day * harbor,
+      harbor_night: night * harbor,
+      jungle_day_a: wildDay * jungle * first,
+      jungle_day_b: wildDay * jungle * second,
+      jungle_night_a: wildNight * jungle * first,
+      jungle_night_b: wildNight * jungle * second,
     };
   }
 
@@ -878,8 +918,8 @@ export default class AudioSystem {
       this.lifeTimers[index] -= dt;
       if (this.lifeTimers[index] > 0) return;
       this.lifeTimers[index] = randomIn(call.every);
-      const inside = call.when === 'shelter';
-      if (inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
+      const inside = call.when === 'shelter' || Boolean(call.place);
+      if (call.place ? call.place !== this.place : inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
       const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;
       if (water < (call.freshWater || call.sea || 0)) return;
       if (call.jungle && this.jungle < call.jungle) return;

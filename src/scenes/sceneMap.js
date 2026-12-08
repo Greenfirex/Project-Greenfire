@@ -1,5 +1,5 @@
 // Část herní scény: kompas a mapa — kreslí ostrov shora, odkrývá místa, kudy hráč chodí, ohlašuje objevené jeskyně a stavby, hlídá křížky
-// a ukazuje, kam vede úkol.
+// a ukazuje, kam vede úkol. Podle místa (přístav, hospoda) hlásí zvukům, jakou hudbu a kulisu pustit.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
@@ -19,8 +19,30 @@ const MAP_FOUND_TITLE = 'Objeveno';
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
 const COMPASS_GOAL_NEAR = 3;
+const PLACE_SOUND_SECONDS = 0.5;
 
 export default {
+  updatePlaceSound(dt) {
+    this.placeSoundClock = (this.placeSoundClock || 0) + dt;
+    if (this.placeSoundClock < PLACE_SOUND_SECONDS) return;
+    this.placeSoundClock = 0;
+    this.audioSystem.setPlace(this.soundPlaceAt());
+  },
+
+  soundPlaceAt() {
+    const root = this.playerSystem.root;
+    if (!root || this.editor.active || (this.playerSystem.level || 0) !== 0) return null;
+    const room = getBuilding(this.buildingSystem.shelterKeyAt(root.position));
+    if (room && room.sound) return room.sound.place;
+    const { cx, cz } = worldToCellCoords(root.position.x, root.position.z);
+    for (const site of this.siteBoxes(this.mapLayout || {})) {
+      const sound = site.group ? getMapSite(site.group).sound : null;
+      if (!sound) continue;
+      if (cx >= site.minCx - sound.reach && cx <= site.maxCx + sound.reach && cz >= site.minCz - sound.reach && cz <= site.maxCz + sound.reach) return sound.place;
+    }
+    return null;
+  },
+
   prepareMap() {
     const surface = new Map();
     let minCx = Infinity;

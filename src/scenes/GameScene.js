@@ -584,6 +584,7 @@ export default class GameScene {
       this.updateWaterCaustics();
       this.updateFireSound();
       this.updateWaterSound(dt);
+      this.updatePlaceSound(dt);
       if (root) {
         if (this.editor.active) this.updateEditorCamera(dt);
         else this.cameraSystem.follow(root.position.x, root.position.z, root.position.y, dt);

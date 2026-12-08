@@ -260,7 +260,7 @@ const PIRATE_SHELF = {
 
 const MAP_SITES = {
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
-  pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 } },
+  pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
 
 export const BUILDINGS = {
@@ -631,7 +631,7 @@ export const BUILDINGS = {
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   harbor_tavern: {
-    displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
+    displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', sound: { place: 'tavern' }, width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
     walls: harborWalls(
       [['south', -1.5, 1.4], ['north', -4, 1], ['south', -4.6, 1, 'window'], ['south', 1.6, 1, 'window'], ['north', -1, 1, 'window'], ['north', 1.8, 1, 'window'], ['west', -2.5, 1, 'window']],
       {

@@ -24,7 +24,7 @@ export const GROUPS = {
     'recipeLearn', 'areaDiscover'],
   prostredi: ['birdDay', 'cicadaDay', 'cricketNight', 'frogNight', 'caveDrip', 'cavePebble', 'toucan', 'insectFlyby',
     'palmRustle', 'owlNight', 'nightBird', 'treeFrog', 'surfRocks', 'jungleBird', 'parrot', 'branchCrack',
-    'jungleNightBird', 'undergrowth', 'timberCreak'],
+    'jungleNightBird', 'undergrowth', 'timberCreak', 'tavernTankard', 'tavernDice', 'tavernCoins', 'tavernLaugh'],
   tvorVolani: ['turtleAlert', 'turtleCharge', 'turtleHit', 'turtlePain', 'turtleDeath', 'devilHit', 'devilDeath',
     'devilGrowl', 'koaAlert', 'koaGrowl', 'koaHit', 'koaDeath', 'ratAlert', 'ratCharge', 'ratHit', 'ratDeath',
     'goblinWarriorAlert', 'goblinWarriorCharge', 'goblinWarriorHit', 'goblinWarriorKnock', 'goblinWarriorDeath',

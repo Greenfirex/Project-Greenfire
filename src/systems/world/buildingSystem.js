@@ -288,7 +288,12 @@ export default class BuildingSystem {
   }
 
   shelterAt(position) {
-    return this.decks.some((deck) => this.storeyInside(deck, position) !== null);
+    return this.shelterKeyAt(position) !== null;
+  }
+
+  shelterKeyAt(position) {
+    const deck = this.decks.find((item) => this.storeyInside(item, position) !== null);
+    return deck ? deck.key : null;
   }
 
   partsToHide(deck, position, eye, storey = null) {
@@ -634,6 +639,7 @@ export default class BuildingSystem {
 
     const deck = {
       name,
+      key: entry.key,
       inverse: world.clone().invert(),
       world,
       top,

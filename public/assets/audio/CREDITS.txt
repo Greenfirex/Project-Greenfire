@@ -36,7 +36,7 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   loot/     chest_open_1–2, chest_close_1–2, rummage_1–3
   ui/       window_open, window_close, item_grab, item_drop, equip_cloth_1–2,
             craft_1–2, denied (výroba a „nejde to“ zatím ve hře nejsou zapojené)
-  ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_1–2, frog_1–3, cave_drip_1–3,
+  ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_2, frog_1–3, cave_drip_1–3,
             cave_pebble_1–2, toucan_1–2, insect_flyby_1–2, palm_rustle_1–3, owl_night_1–2,
             nightbird_1–2, treefrog_night_1–2, surf_rocks_1–2, jungle_bird_1–2, parrot_1–3,
             branch_crack_1–2, jungle_nightbird_1–2, undergrowth_1–2 (ticho ořezané od 40 dB pod
@@ -97,6 +97,17 @@ ElevenLabs Music (https://elevenlabs.io). Originály jsou v _sources jako
 "Lost_Island_Theme_2026-12-04T212258.mp3" a "... (1).mp3". Do ogg je převedl ffmpeg
 (libvorbis q4, stereo) a hlasitost srovnal s ostatní hudbou (průměr −16 dB, zesíleno
 o 1,3–1,4 dB s omezením špiček).
+Další hudba z ElevenLabs Music (originály v _sources, ffmpeg libvorbis q4, stereo, průměr −16 dB):
+  music/harbor_song.ogg       — přístav ("harbor song.mp3", zesíleno o 1,9 dB s omezením špiček)
+  music/tavern_last_round.ogg — hospoda ("Last_Round_At_The_Dock_2026-12-08T192435.mp3")
+  music/island_lost_theme.ogg — hra ("Lost_Island_Theme_2026-12-08T192749.mp3")
+Hospoda z ElevenLabs Sound Effects (originály v _sources, stejné podmínky jako výše):
+  ambient/tavern.ogg (pubambience.mp3; smyčka 30 s, stereo, bez ořezu, zesíleno o 9 dB)
+  ambient/harbor_day.ogg a harbor_night.ogg (dockambience.mp3 a dockambiencenight.mp3; smyčky 30 s,
+            stereo, bez ořezu, hlasité okamžiky ztlumené kompresorem, průměr srovnaný s forest_day)
+  ambient/life/  tavern_tankard_1–2, tavern_dice_1–2, tavern_coins_1–2, tavern_laugh_1–3 (tankard, dice,
+            coins, piratelaugh; ticho oříznuté 40 dB pod špičkou na začátku i konci, špička −1 dB, mono,
+            varianty srovnané nástrojem tools/soundLevels.mjs)
 Tón smrti (player/death_sting_1.ogg) je ze skladby ElevenLabs Music
 "Tide_of_Mourning_2026-12-04T210329.mp3" v _sources: úsek 0,55–7,5 s, posledních
 1,75 s plynule ztišeno, ffmpeg libvorbis q4.
