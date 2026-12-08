@@ -1,5 +1,5 @@
 // Doplněk materiálu rostliny — srovná barvu listí a přidá společné doladění všech rostlin.
-// Listí pozná podle toho, že je zelenější než okolí; kůra a plody zůstanou bez korekce listí.
+// Listí pozná podle toho, že je zelenější než okolí; zbytek (kůra, plody) dostane vlastní korekci kůry.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { FLORA_GRADE } from '../../data/catalogs/floraColor.js';
 
@@ -10,7 +10,7 @@ const gradeCode = (read, write) => `
 {
   vec3 floraColor = ${read};
   float floraLeaf = clamp((floraColor.g - max(floraColor.r, floraColor.b)) * ${LEAF_MASK_GAIN}, 0.0, 1.0);
-  floraColor *= mix(vec3(1.0), FLORA_LEAF_TINT, floraLeaf);
+  floraColor *= mix(FLORA_BARK_TINT, FLORA_LEAF_TINT, floraLeaf);
   floraColor = mix(vec3(dot(floraColor, ${LUMA})), floraColor, FLORA_SATURATION);
   floraColor *= FLORA_GRADE_GAIN;
   floraColor = mix(vec3(dot(floraColor, ${LUMA})), floraColor, FLORA_GRADE_SATURATION);
@@ -27,11 +27,13 @@ export default class FloraColorPlugin extends MaterialPluginBase {
   constructor(material, setup = {}) {
     super(material, 'FloraColor', 150, {
       FLORA_LEAF_TINT: 'vec3(1.0)',
+      FLORA_BARK_TINT: 'vec3(1.0)',
       FLORA_SATURATION: '1.000',
       FLORA_GRADE_GAIN: 'vec3(1.0)',
       FLORA_GRADE_SATURATION: '1.000',
     }, true, true);
     this.leafTint = setup.leafTint || [1, 1, 1];
+    this.barkTint = setup.barkTint || [1, 1, 1];
     this.saturation = Number.isFinite(setup.saturation) ? setup.saturation : 1;
     this.pbr = material.getClassName() === 'PBRMaterial';
   }
@@ -43,6 +45,7 @@ export default class FloraColorPlugin extends MaterialPluginBase {
   prepareDefines(defines) {
     const { brightness, warmth, saturation } = FLORA_GRADE;
     defines.FLORA_LEAF_TINT = vec3(this.leafTint);
+    defines.FLORA_BARK_TINT = vec3(this.barkTint);
     defines.FLORA_SATURATION = this.saturation.toFixed(3);
     defines.FLORA_GRADE_GAIN = vec3([brightness * (1 + warmth * 0.5), brightness, brightness * (1 - warmth)]);
     defines.FLORA_GRADE_SATURATION = saturation.toFixed(3);

@@ -89,6 +89,7 @@ export default class CliffVineSystem {
     mesh.isPickable = false;
     mesh.receiveShadows = false;
     mesh.alwaysSelectAsActiveMesh = true;
+    mesh.metadata = { ...(mesh.metadata || {}), noReflection: true };
     mesh.setEnabled(false);
     return {
       mesh,

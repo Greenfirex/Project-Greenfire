@@ -771,7 +771,7 @@ export default class WaterSystem {
       for (const body of this.bodies) hide(body.mesh);
       for (const mesh of this.fallMeshes()) hide(mesh);
       for (const mesh of this.s.meshes) {
-        if (mesh.getClassName() === 'LinesMesh') hide(mesh);
+        if (mesh.getClassName() === 'LinesMesh' || (mesh.metadata && mesh.metadata.noReflection)) hide(mesh);
       }
       for (const mesh of this.reflectionExclusions) hide(mesh);
       return;

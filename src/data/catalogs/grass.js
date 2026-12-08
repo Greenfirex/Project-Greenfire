@@ -80,7 +80,7 @@ export const GRASS_CLUMP_SIZE = {
 
 export const GRASS_COVER = {
   height: 0.28,
-  perCell: { low: 60, medium: 150, high: 250 },
+  perCell: { low: 50, medium: 115, high: 190 },
   tint: [0.52, 0.72, 0.4],
 };
 
