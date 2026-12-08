@@ -422,7 +422,7 @@ export const ITEM_TYPES = {
     bowReload: 0.8,
     wear: {
       model: `${ASSET_DIRS.props}quiver/quiver.glb`,
-      back: { out: 0.12, drop: -0.08, side: 0, tilt: -0.4, hang: 0.6, strap: { width: 0.26, depth: 0.22, tilt: -0.8, drop: -0.24, radius: 0.011, color: [0.42, 0.33, 0.22] } },
+      back: { out: 0.175, drop: -0.08, side: 0, tilt: -0.4, lean: 0.07, hang: 0.6, strap: { width: 0.26, depth: 0.22, tilt: -0.8, drop: -0.24, radius: 0.011, color: [0.42, 0.33, 0.22] } },
       ammo: 'arrow',
       arrows: 6,
     },
@@ -514,7 +514,11 @@ export const TOOL_TYPES = {
     kind: 'weapon',
     model: 'bow',
     file: `${ASSET_DIRS.props}bow/bow.glb`,
-    bow: { ammo: 'arrow', speed: 24, spread: 1.5, keep: 0.6 },
+    bow: {
+      ammo: 'arrow', speed: 24, spread: 1.5, keep: 0.6,
+      grip: { curl: 1.25, slide: 0, twist: 0 },
+      carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
+    },
     weapon: {
       skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 22, arc: 4, cooldown: 1.7, anim: 'bowShot' },

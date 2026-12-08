@@ -10,10 +10,9 @@ import { createArrow, ARROW_LENGTH } from '../../effects/arrowShot.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../data/catalogs/items.js';
 import { angleGap } from '../../utils/angles.js';
 
-const BOW_CURL = 1.0;
 const DRAW_CURL = 0.7;
 const NOCK_SHARE = 0.45;
-const BACK = { out: 0.14, aside: -0.08, tilt: 0.35, drop: -0.28, turn: 0.05 };
+const BACK = { out: 0.17, aside: -0.08, tilt: 0.35, drop: -0.28, turn: 0.05 };
 const AIM_LEARN = 0.5;
 const ARM_STRAIGHT = 0.25;
 const HANG = { from: 0.5, full: 0.85 };
@@ -35,6 +34,8 @@ export default {
     if (tool && tool.bow) {
       const ammo = ITEM_TYPES[tool.bow.ammo];
       this.bowModelUrl = tool.file || null;
+      this.bowCarrySpec = tool.bow.carry || null;
+      this.bowGripSpec = tool.bow.grip || {};
       this.arrowModelUrl = ammo ? ammo.model || null : null;
     }
     if (!next) {
@@ -108,25 +109,79 @@ export default {
     this.steerBow(dt);
     const bow = this.bowModel;
     if (!bow || !this.bowState || !this.root) return;
-    if (this.bowState === 'hand') this.holdBowInHand(bow);
-    else this.carryBowOnBack(bow);
+    if (this.bowState === 'hand') {
+      this.carryBowLow(dt);
+      this.holdBowInHand(bow);
+    } else this.carryBowOnBack(bow);
+  },
+
+  carryBowLow(dt) {
+    const spec = this.bowCarrySpec;
+    const arm = this.leftArm;
+    const shooting = this.strikeAnim === 'bowShot' && this.strikeTimer > 0;
+    const calm = Boolean(spec) && !shooting && this.pickupTimer <= 0 && !this.lying && !this.dead && !this.seat;
+    const step = dt / ((spec && spec.fade) || 0.2);
+    this.bowCarry = Math.max(0, Math.min(1, (this.bowCarry || 0) + (calm ? step : -step)));
+    if (!this.bowCarry || !spec || !arm || !arm.upper) return;
+    refresh(arm.hand);
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const out = this.armNodes && this.armNodes.upper
+      ? arm.upper.getAbsolutePosition().subtract(this.armNodes.upper.getAbsolutePosition())
+      : new Vector3(-forward.z, 0, forward.x);
+    out.y = 0;
+    out.subtractInPlace(forward.scale(Vector3.Dot(out, forward))).normalize();
+    const [side, down, ahead] = spec.hand;
+    const point = arm.upper.getAbsolutePosition()
+      .add(out.scale(side))
+      .add(Vector3.Up().scale(down))
+      .add(forward.scale(ahead));
+    const pole = forward.scale(-1).add(out.scale(spec.elbowOut || 0));
+    this.reachPoint(arm, point, pole, { curl: this.bowGripSpec.curl || 0 }, null, (spec.hold || 1) * this.bowCarry);
+    this.turnFistToBow(arm, this.carriedBowUp(forward), this.bowCarry);
+  },
+
+  carriedBowUp(forward) {
+    const lean = (this.bowCarrySpec && this.bowCarrySpec.lean) || 0;
+    return Vector3.Up().scale(Math.cos(lean)).add(forward.scale(Math.sin(lean)));
+  },
+
+  turnFistToBow(arm, wanted, weight) {
+    if (!arm.gripFront || !arm.gripBack) return;
+    refresh(arm.gripFront);
+    refresh(arm.gripBack);
+    const tube = arm.gripFront.getAbsolutePosition().subtract(arm.gripBack.getAbsolutePosition()).normalize();
+    if (Vector3.Dot(tube, wanted) < 0) tube.scaleInPlace(-1);
+    const axis = Vector3.Cross(tube, wanted);
+    if (axis.lengthSquared() < 1e-8) return;
+    const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(tube, wanted))));
+    this.turnBone(arm.hand, axis.normalize(), angle * weight);
+    refresh(arm.hand);
   },
 
   holdBowInHand(bow) {
     const arm = this.leftArm;
-    if (!arm || !arm.fore || !arm.hand) return;
+    if (!arm || !arm.upper || !arm.hand) return;
     refresh(arm.hand);
-    const grip = this.closeFist(BOW_CURL, arm) || arm.hand.getAbsolutePosition().clone();
-    const along = arm.hand.getAbsolutePosition().subtract(arm.fore.getAbsolutePosition()).normalize();
+    const hold = this.bowGripSpec || {};
+    const grip = this.closeFist(hold.curl || 0, arm) || arm.hand.getAbsolutePosition().clone();
+    const nock = this.bowDrawing() && this.armNodes ? this.closeFist(DRAW_CURL, this.armNodes) : null;
+    const line = nock ? grip.subtract(nock) : grip.subtract(arm.upper.getAbsolutePosition());
+    const along = line.lengthSquared() > 1e-6 ? line.normalize() : arm.hand.getAbsolutePosition().subtract(arm.upper.getAbsolutePosition()).normalize();
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const hang = smoothstep(HANG.from, HANG.full, Math.abs(along.y));
     const across = Vector3.Up().subtract(along.scale(along.y));
     if (across.lengthSquared() < 0.04) across.copyFrom(Vector3.Up());
-    const up = Vector3.Lerp(across.normalize(), Vector3.Up(), hang).normalize();
-    const ahead = Vector3.Lerp(along, forward, hang);
-    bow.place(grip, up, ahead);
+    let up = Vector3.Lerp(across.normalize(), Vector3.Up(), hang).normalize();
+    let ahead = Vector3.Lerp(along, forward, hang);
+    if (this.bowCarry > 0) {
+      const carryUp = this.carriedBowUp(forward);
+      const belly = forward.subtract(carryUp.scale(Vector3.Dot(forward, carryUp))).normalize();
+      up = Vector3.Lerp(up, carryUp, this.bowCarry).normalize();
+      ahead = Vector3.Lerp(ahead, belly, this.bowCarry);
+    }
+    if (hold.twist) ahead = ahead.scale(Math.cos(hold.twist)).add(Vector3.Cross(up, ahead).scale(Math.sin(hold.twist)));
+    bow.place(grip.add(up.scale(hold.slide || 0)), up, ahead);
     this.bowGripAt = grip.clone();
-    const nock = this.bowDrawing() && this.armNodes ? this.closeFist(DRAW_CURL, this.armNodes) : null;
     bow.pull(nock);
     this.placeNockedArrow(nock, grip);
   },

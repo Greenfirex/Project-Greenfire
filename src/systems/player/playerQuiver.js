@@ -140,7 +140,7 @@ export default {
       .subtract(rise.scale(back.drop || 0))
       .add(right.scale(back.side || 0));
     const tilt = back.tilt || 0;
-    const along = rise.scale(Math.cos(tilt)).add(right.scale(Math.sin(tilt)));
+    const along = rise.scale(Math.cos(tilt)).add(right.scale(Math.sin(tilt))).subtract(ahead.scale(back.lean || 0)).normalize();
     const toChest = chest.getWorldMatrix().clone().invert();
     const toLocal = (world) => Vector3.TransformNormal(world, toChest).normalize();
     const axis = toLocal(along);

@@ -293,6 +293,9 @@ export default class PlayerSystem {
     this.bowAim = null;
     this.bowSide = 0;
     this.bowHold = 0;
+    this.bowCarry = 0;
+    this.bowCarrySpec = null;
+    this.bowGripSpec = {};
     this.bowModelUrl = null;
     this.arrowModelUrl = null;
     this.quiver = null;

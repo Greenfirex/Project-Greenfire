@@ -50,6 +50,7 @@ const LIBRARY = {
   ],
   bow: [
     ['castaway_2026-12-07.glb', ['Archery_Aim_with_Lateral_Scan', 'Archery_Shot_1', 'Hit_Reaction_with_Bow', 'Walk_Forward_with_Bow_Aimed', 'Walk_Backward_with_Bow_Aimed', 'Walk_Backward_with_Bow_inplace']],
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Draw_and_Shoot_from_Back', 'Draw_and_Shoot_from_Back_2']],
   ],
 };
 

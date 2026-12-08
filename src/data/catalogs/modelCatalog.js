@@ -119,6 +119,8 @@ const PLAYER_ANIM_LIBRARY = {
   archeryHit: 'Hit_Reaction_with_Bow',
   archeryWalk: 'Walk_Forward_with_Bow_Aimed',
   archeryBack: 'Walk_Backward_with_Bow_inplace',
+  archeryDrawBack: 'Draw_and_Shoot_from_Back',
+  archeryDrawBack2: 'Draw_and_Shoot_from_Back_2',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -177,6 +179,8 @@ export const PLAYER_ANIM_NAMES = {
   bowFlinch: PLAYER_ANIM_LIBRARY.archeryHit,
   bowWalk: PLAYER_ANIM_LIBRARY.archeryWalk,
   bowBack: PLAYER_ANIM_LIBRARY.archeryBack,
+  bowDrawBack: PLAYER_ANIM_LIBRARY.archeryDrawBack,
+  bowDrawBack2: PLAYER_ANIM_LIBRARY.archeryDrawBack2,
 };
 
 export const PLAYER_ANIM_SPEEDS = {

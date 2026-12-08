@@ -88,6 +88,11 @@ nebo láhev z katalogu předmětů; posuvníky mění položku `food.hold` (polo
 u lahví i místo ruky před pusou), časový posuvník zastaví pohyb v libovolné chvíli a kamerou jde volně
 otáčet. Výsledek dole se zkopíruje a přenese do `src/data/catalogs/items.js`. Do katalogu sama nezapisuje.
 
+### Ladička luku (`capture/bow.html`)
+Při běžícím dev serveru otevři `http://localhost:5174/tools/capture/bow.html`. Postava drží luk v ruce
+a stojí, jde, běží nebo střílí; posuvníky mění `grip` a `carry` u luku v `TOOL_TYPES` (kde je ruka, loket,
+náklon luku, sevření prstů, posun a pootočení luku v pěsti). Výsledek dole se zkopíruje do `src/data/catalogs/items.js`.
+
 ## glb_measure.mjs
 
 Změří GLB modely (rozměry, pivot, rozložení geometrie po dlaždici) a vypíše ASCII
