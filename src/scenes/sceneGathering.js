@@ -55,7 +55,7 @@ export default {
     this.beginLootPickup(middle.x, middle.z, () => {
       this.lootSystem.swing(box);
       this.showLoot({ kind: 'box', ref: box, x: box.x, z: box.z, title: box.def.displayName });
-    }, this.lootSystem.reachPoint(box), this.boxSound(box, 'open'));
+    }, this.boxSound(box, 'open'));
     return true;
   },
 
@@ -142,12 +142,11 @@ export default {
     if (away || this.dying || this.editor.active || !this.lootContents(source).length) this.closeLoot();
   },
 
-  beginLootPickup(x, z, onImpact, reach, sound) {
+  beginLootPickup(x, z, onImpact, sound) {
     if (this.lootPickup) this.finishLootPickup();
     this.sheathWeapon('instant');
     this.playerSystem.faceTo(x, z);
-    this.playerSystem.pickUp();
-    this.playerSystem.reachTarget = reach;
+    this.playerSystem.pickUp('lootDown');
     this.lootPickup = { left: this.playerSystem.pickupImpactTime(), onImpact, sound };
   },
 

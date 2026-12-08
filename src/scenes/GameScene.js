@@ -96,7 +96,7 @@ import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP, SEA_DIRECTION } from '../utils/waterWaves.js';
-import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, toolForItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { DEFAULT_MAP, getMap } from '../data/catalogs/maps.js';
 import { collectStartupUrls, CREATURE_MODEL_URLS, PLAYER_ASSET_URLS } from '../data/catalogs/modelCatalog.js';
@@ -126,6 +126,7 @@ import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
+import sceneSpellsParts from './sceneSpells.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -349,6 +350,9 @@ export default class GameScene {
     this.vitalsBar = new VitalsBar();
     this.effectsBar = new EffectsBar();
     this.timedEffects = [];
+    this.playerWard = null;
+    this.scrollRead = null;
+    this.castFades = [];
     this.xpBar = new XpBar();
     this.actionSlots = new ActionSlots();
     this.hoverHint = new HoverHint();
@@ -562,6 +566,8 @@ export default class GameScene {
       this.updateGathering(dt);
       this.updateMeal(dt);
       this.updateTimedEffects();
+      this.updateScrollRead(dt);
+      this.updatePlayerWard(dt);
       this.updateDrink();
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
@@ -1813,6 +1819,7 @@ export default class GameScene {
       weaponName: weapon ? weapon.tool.displayName : null,
       defense: this.playerStats.defense,
       armor: this.playerStats.armor,
+      armorSources: this.armorSources(),
       level: this.playerStats.level,
       xp: this.playerStats.xp,
       xpNeeded: this.playerStats.xpNeeded(),
@@ -1856,6 +1863,7 @@ export default class GameScene {
 
   selectTool(key) {
     if (itemFood(key)) this.eatItem(key);
+    else if (itemSpell(key)) this.readScroll(key);
     else if (!hotbarTool(key)) this.readyWeapon(key);
     else if (this.ownsTool(key)) {
       if (this.playerSystem.weaponDrawn) this.sheathWeapon();
@@ -2473,4 +2481,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts);

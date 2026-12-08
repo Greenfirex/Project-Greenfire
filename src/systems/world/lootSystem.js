@@ -13,7 +13,6 @@ const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const OPEN_SECONDS = 0.7;
 const CLOSE_SECONDS = 0.5;
 const OPEN_ANGLE = 1.9;
-const REACH_INSIDE = 0.4;
 const LEAN_OVER = 0.15;
 const LEAN_TOUCH = 0.95;
 const LEAN_MIN = 0.15;
@@ -55,7 +54,7 @@ export default class LootSystem {
   shapeOf(node, hinge) {
     const { min, max } = node.getHierarchyBoundingVectors(true);
     const center = min.add(max).scale(0.5);
-    const shape = { front: null, center, halfDepth: Math.max(max.x - min.x, max.z - min.z) / 2, top: max.y };
+    const shape = { front: null, center, halfDepth: Math.max(max.x - min.x, max.z - min.z) / 2 };
     if (!hinge || !hinge.parent) return shape;
     hinge.parent.computeWorldMatrix(true);
     const front = Vector3.TransformNormal(new Vector3(0, 0, 1), hinge.parent.getWorldMatrix());
@@ -77,14 +76,6 @@ export default class LootSystem {
     }
     const distance = Math.max(box.front ? box.halfDepth : 0, box.def.radius || 0) + gap;
     return box.center.add(side.scale(distance));
-  }
-
-  reachPoint(box) {
-    if (!box || !box.center) return null;
-    if (!box.front) return box.center.clone();
-    const edge = box.center.add(box.front.scale(box.halfDepth * REACH_INSIDE));
-    edge.y = box.top;
-    return edge;
   }
 
   hingeFor(node, lidName) {

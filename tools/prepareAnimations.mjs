@@ -3,6 +3,7 @@
 // Pohyby jiné postavy z Meshy (`retarget`) převede přes klidovou pózu, protože osy jejích kostí jsou natočené jinak.
 // Se jmény témat v příkazu (`node tools/prepareAnimations.mjs craft`) sestaví jen ta. Chybí-li zdroj v _sources, vezme pohyby
 // z hotového souboru tématu ve hře (už mají kostru trosečníka) a kostru z modelu ve hře.
+// Pohyb jde při převzetí přejmenovat (`['Collect_Object', 'Loot_Kneel']`), když se jméno tluče s jiným v knihovně.
 // `COMPOSED` složí nový pohyb z horní půlky jednoho a dolní půlky (boky a nohy, držené v jedné chvíli) jiného: vaření vkleče.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +26,7 @@ const LIBRARY = {
     ['castaway.glb', ['Attack', 'Boxing_Guard_Prep_Straight_Punch', 'Boxing_Guard_Right_Straight_Kick', 'Combat_Stance', 'Face_Punch_Reaction', 'Heavy_Hammer_Swing', 'Right_Hand_Sword_Slash', 'Shot_in_the_Back_and_Fall', 'dying_backwards']],
     ['castaway_combat.glb', ['Axe_Spin_Attack', 'Hit_Reaction_1', 'Roll_Dodge_2', 'Stand_Dodge', 'Thrust_Slash', 'Triple_Combo_Attack']],
     ['castaway_double.glb', ['Double_Combo_Attack']],
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Skill_03']],
   ],
   everyday: [
     ['castaway.glb', ['Collect_Object', 'Stand_Up1', 'Stand_and_Drink']],
@@ -39,6 +41,12 @@ const LIBRARY = {
   ],
   craft: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (1).glb', ['Outdoor_crafting', 'Working_Workbench', 'Cooking_on_campfire']],
+  ],
+  magic: [
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Read_Magic_Scroll']],
+  ],
+  loot: [
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', [['Collect_Object', 'Loot_Kneel']]],
   ],
   bow: [
     ['castaway_2026-12-07.glb', ['Archery_Aim_with_Lateral_Scan', 'Archery_Shot_1', 'Hit_Reaction_with_Bow', 'Walk_Forward_with_Bow_Aimed', 'Walk_Backward_with_Bow_Aimed', 'Walk_Backward_with_Bow_inplace']],
@@ -116,7 +124,7 @@ function skeletonOf(doc, names) {
   return { parent, byName, restWorld: (node) => worldOf(node) };
 }
 
-function retargetClip(target, source, clip, file) {
+function retargetClip(target, source, clip, file, name = clip) {
   const from = source.getRoot().listAnimations().find((animation) => animation.getName() === clip);
   if (!from) throw new Error(`${file}: chybí animace ${clip}`);
   const src = skeletonOf(source, jointNames(source));
@@ -168,7 +176,7 @@ function retargetClip(target, source, clip, file) {
   }
   const buffer = target.getRoot().listBuffers()[0];
   const input = target.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
-  const animation = target.createAnimation(clip);
+  const animation = target.createAnimation(name);
   const add = (node, pathName, type, values) => {
     const output = target.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
     const sampler = target.createAnimationSampler().setInterpolation('LINEAR').setInput(input).setOutput(output);
@@ -232,12 +240,12 @@ function copyAccessor(target, buffer, accessor) {
     .setBuffer(buffer);
 }
 
-function copyClip(target, source, clip, file) {
+function copyClip(target, source, clip, file, name = clip) {
   const from = source.getRoot().listAnimations().find((animation) => animation.getName() === clip);
   if (!from) throw new Error(`${file}: chybí animace ${clip}`);
   const nodes = new Map(target.getRoot().listNodes().map((node) => [node.getName(), node]));
   const buffer = target.getRoot().listBuffers()[0];
-  const animation = target.createAnimation(clip);
+  const animation = target.createAnimation(name);
   const samplers = new Map();
   let skipped = 0;
   for (const channel of from.listChannels()) {
@@ -266,6 +274,10 @@ function copyClip(target, source, clip, file) {
 const only = process.argv.slice(2);
 const skeletonSource = fs.existsSync(MODEL_SOURCE) ? MODEL_SOURCE : MODEL_TARGET;
 if (only.length && only.some((theme) => !LIBRARY[theme])) throw new Error(`neznámé téma: ${only.filter((theme) => !LIBRARY[theme]).join(', ')}`);
+
+function clipNames(entry) {
+  return Array.isArray(entry) ? entry : [entry, entry];
+}
 
 function sourcePath(file) {
   return file.includes('/') ? file : path.join(SOURCE_DIR, file);
@@ -328,7 +340,7 @@ fs.mkdirSync(LIBRARY_DIR, { recursive: true });
 
 for (const [theme, parts] of Object.entries(LIBRARY)) {
   if (only.length && !only.includes(theme)) {
-    for (const [, clips] of parts) for (const clip of clips) seen.set(clip, theme);
+    for (const [, clips] of parts) for (const clip of clips) seen.set(clipNames(clip)[1], theme);
     continue;
   }
   const built = `${LIBRARY_DIR}/${theme}.glb`;
@@ -339,11 +351,13 @@ for (const [theme, parts] of Object.entries(LIBRARY)) {
     const file = missing ? built : wanted;
     if (missing) console.log(`  ${wanted} chybí, pohyby ${clips.join(', ')} beru z ${built}`);
     if (!sources.has(file)) sources.set(file, missing ? await io.read(file) : await readSource(file, reference));
-    for (const clip of clips) {
-      if (seen.has(clip)) throw new Error(`animace ${clip} je v knihovně dvakrát (${seen.get(clip)} a ${theme})`);
-      seen.set(clip, theme);
-      if (how.retarget && !missing) retargetClip(doc, sources.get(file), clip, file);
-      else copyClip(doc, sources.get(file), clip, file);
+    for (const entry of clips) {
+      const [original, name] = clipNames(entry);
+      const clip = missing ? name : original;
+      if (seen.has(name)) throw new Error(`animace ${name} je v knihovně dvakrát (${seen.get(name)} a ${theme})`);
+      seen.set(name, theme);
+      if (how.retarget && !missing) retargetClip(doc, sources.get(file), clip, file, name);
+      else copyClip(doc, sources.get(file), clip, file, name);
     }
   }
   for (const recipe of COMPOSED[theme] || []) {

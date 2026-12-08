@@ -1,0 +1,2 @@
+Svitek (čistý pergamen, kresba kouzla se kreslí ve hře) — zdroj: Meshy AI (_sources/Meshy_AI_Ancient_Blank_Scroll_20261208_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

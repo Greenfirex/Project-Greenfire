@@ -454,15 +454,15 @@ export default {
     });
   },
 
-  wrapFingers(touches) {
+  wrapFingers(touches, grip = null) {
     const arm = this.leftArm;
     if (arm.fingers.length % FINGER_JOINTS) return;
     const side = Vector3.TransformNormal(Vector3.Right(), arm.hand.getWorldMatrix()).normalize();
-    if (this.mealFingers) {
+    if (this.mealFingers && !grip) {
       this.poseFingers(arm, side);
       return;
     }
-    const curl = (this.mealCurl ?? EAT_CURL) * (arm.curlSign || 1) * this.eatBlend;
+    const curl = (grip ? WRAP_CURL : (this.mealCurl ?? EAT_CURL) * this.eatBlend) * (arm.curlSign || 1);
     for (let start = 0; start < arm.fingers.length; start += FINGER_JOINTS) {
       const bones = arm.fingers.slice(start, start + FINGER_JOINTS);
       const pose = (share) => {
@@ -481,7 +481,7 @@ export default {
         return [...joints.slice(1), tip].some(touches);
       };
       if (!blocked(1)) continue;
-      let open = -(this.mealSpread || 0);
+      let open = grip ? 0 : -(this.mealSpread || 0);
       let shut = 1;
       for (let step = 0; step < FINGER_STEPS; step++) {
         const mid = (open + shut) / 2;

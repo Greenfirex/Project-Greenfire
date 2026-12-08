@@ -4,13 +4,13 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import PlayerSystem, { WALK_SPEED, MOVE_SPEED } from '../../src/systems/player/playerSystem.js';
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../src/data/catalogs/items.js';
+import { warmScrollInk } from '../../src/effects/scrollInk.js';
 
 const STEP = 1 / 60;
 const TOOL_WAIT_MS = 15000;
-const LID_AHEAD = 0.65;
 const HIP_LENGTH = 0.8;
 const TRACKS_START = -1.6;
-const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft'];
+const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft', 'read', 'loot'];
 const EAT_LENGTH = 1.6;
 const SIT_HOLD = 1.5;
 const CRAFT_KEYS = { hand: ['craftIn', 'craftWork'], bench: ['benchIn', 'benchWork'], fire: [null, 'cookWork'] };
@@ -177,6 +177,18 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       craftEnd = (enter ? player.animLength(enter, 0) : 0) + player.animLength(work, 0) * craftLoops;
       return craftEnd + player.animLength(work.replace('Work', 'Out'), 1.2) + 0.4;
     },
+    loot: () => {
+      player.pickUp('lootDown');
+      craftEnd = player.animLength('lootDown', 0) + (options.kneel ?? 2.5);
+      return craftEnd + player.animLength('lootUp', 0) + 0.3;
+    },
+    read: () => {
+      const read = ITEM_TYPES.scroll_magic_armor.read;
+      player.startCraftPose('scroll');
+      player.holdScroll(read.hold, 'magic_armor');
+      craftEnd = read.seconds;
+      return read.seconds + 0.5;
+    },
     sit: () => {
       player.sitOn(STAGE_SEAT);
       return player.animLength('sitDown', 0) + SIT_HOLD + player.animLength('sitUp', 0) + 0.3;
@@ -220,8 +232,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     scene.render();
     player.setOffHandTool(null, true);
   }
-  if (scenario === 'eat') {
-    const warm = await player.itemWarmup({ meals: mealHold ? [mealHold] : [] });
+  if (scenario === 'eat' || scenario === 'read') {
+    const hold = scenario === 'read' ? ITEM_TYPES.scroll_magic_armor.read.hold : mealHold;
+    if (scenario === 'read') await warmScrollInk(scene, 'magic_armor');
+    const warm = await player.itemWarmup({ meals: hold ? [hold] : [] });
     const meshes = warm.meshes.filter((mesh) => mesh.material && !mesh.isDisposed());
     await Promise.all(meshes.map((mesh) => mesh.material.forceCompilationAsync(mesh).catch(() => null)));
     warm.dispose();
@@ -263,11 +277,14 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     while (clock + STEP <= time + 1e-9) {
       if (!started && clock >= lead - 1e-9) {
         action();
-        if (options.lid) player.reachTarget = new Vector3(0, options.lid, LID_AHEAD);
         started = true;
       }
-      player.kneeling = Boolean(options.kneel) && clock < lead + options.kneel;
+      player.kneeling = scenario === 'loot' && clock < lead + craftEnd;
       if (scenario === 'craft' && player.craftPose && player.craftPose.phase === 'work' && clock >= lead + craftEnd) player.endCraftPose();
+      if (scenario === 'read' && player.craftPose && clock >= lead + craftEnd) {
+        player.endCraftPose();
+        player.dropScroll();
+      }
       if (scenario === 'sit' && player.seat && player.seat.phase === 'sit' && clock >= lead + player.animLength('sitDown', 0) + SIT_HOLD) player.standUp();
       if (tracks) tracks.step();
       else if (!moving) player.update(STEP);

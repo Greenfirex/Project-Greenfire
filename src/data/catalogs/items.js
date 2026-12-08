@@ -18,6 +18,7 @@ export const ITEM_TAG_LABELS = {
   weapon: 'Zbraň',
   wear: 'Oblečení',
   food: 'Jídlo',
+  scroll: 'Svitek',
   quest: 'Úkolový předmět',
 };
 
@@ -306,6 +307,17 @@ export const ITEM_TYPES = {
     kind: 'product',
     food: { heal: 225, perSecond: 12.5, hunger: 15, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
+  scroll_magic_armor: {
+    displayName: 'Svitek magické zbroje',
+    description: 'Ohmataný goblinský svitek plný klikyháků. Stačí je přečíst nahlas a kolem těla se roztočí světélka.',
+    icon: '📜',
+    image: `${ASSET_DIRS.itemIcons}scroll_magic_armor.png`,
+    stackSize: 10,
+    weight: 0.05,
+    kind: 'scroll',
+    spell: 'magic_armor',
+    read: { seconds: 3.3, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
+  },
   turtle_shell: {
     displayName: 'Krunýř',
     description: 'Bývalý majitel už ho nepotřebuje.',
@@ -439,7 +451,7 @@ export const TOOL_TYPES = {
     weapon: {
       damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
-      secondary: { reach: 2.2, arc: 360, cooldown: 2.0, cost: 30, anim: 'spin' },
+      secondary: { reach: 2.2, arc: 180, cooldown: 2.0, cost: 30, anim: 'spinLunge' },
     },
   },
   stone_axe: {
@@ -496,15 +508,22 @@ export function itemFood(itemKey) {
   return food && (gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
 }
 
+export function itemSpell(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  return def && def.spell ? def.spell : null;
+}
+
 export function barItem(key) {
-  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key));
+  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key)) || Boolean(itemSpell(key));
 }
 
 export function barEntry(key) {
   if (TOOL_TYPES[key]) return getTool(key);
-  if (!itemFood(key)) return null;
+  const food = itemFood(key);
+  const spell = itemSpell(key);
+  if (!food && !spell) return null;
   const def = ITEM_TYPES[key];
-  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food: def.food };
+  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food, spell };
 }
 
 export function toolForItem(itemKey) {
@@ -551,6 +570,6 @@ export function bagFilterOf(itemKey) {
   if (def.slot === 'weapon') return 'weapon';
   if (def.slot) return 'wear';
   if (itemFood(itemKey)) return 'food';
-  if (toolForItem(itemKey)) return 'tool';
+  if (toolForItem(itemKey) || itemSpell(itemKey)) return 'tool';
   return 'raw';
 }

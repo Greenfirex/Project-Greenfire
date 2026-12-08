@@ -107,6 +107,12 @@ const ITEMS = {
     roughness: 0.6,
     credit: 'Bylinková pasta v mušli',
   },
+  scroll: {
+    source: '_sources/Meshy_AI_Ancient_Blank_Scroll_20261208_texture.glb',
+    size: 0.22,
+    roughness: 0.9,
+    credit: 'Svitek (čistý pergamen, kresba kouzla se kreslí ve hře)',
+  },
   herb_mash: {
     source: '_sources/Meshy_AI_Coconut_Swamp_Bowl_20261202_texture.glb',
     size: 0.14,

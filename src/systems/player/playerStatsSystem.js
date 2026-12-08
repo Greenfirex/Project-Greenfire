@@ -1,7 +1,8 @@
-// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení a otrava na čas), obrana, zbroj, resistity a energie hráče.
+// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení a otrava na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
 // Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
+import { getSpell, playerSpellSeconds } from '../../data/catalogs/spells.js';
 
 export default class PlayerStatsSystem {
 
@@ -19,6 +20,7 @@ export default class PlayerStatsSystem {
     this.immunity = 0;
     this.heals = [];
     this.poison = null;
+    this.spells = {};
     this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0 };
     this.sinceHurt = Infinity;
     const stamina = PLAYER_BASE.stamina || {};
@@ -120,7 +122,7 @@ export default class PlayerStatsSystem {
     const extra = bonus || {};
     return {
       defense: Math.max(0, this.baseDefense + (Number(extra.defense) || 0) + (this.mods.defense || 0)),
-      armor: Math.max(0, this.baseArmor + (Number(extra.armor) || 0)),
+      armor: Math.max(0, this.baseArmor + (Number(extra.armor) || 0) + this.spellArmor()),
     };
   }
 
@@ -129,6 +131,47 @@ export default class PlayerStatsSystem {
     const stats = this.gearStats(this.gear);
     this.defense = stats.defense;
     this.armor = stats.armor;
+  }
+
+  castSpell(key) {
+    const spell = getSpell(key);
+    const seconds = playerSpellSeconds(spell);
+    if (!(seconds > 0)) return false;
+    this.spells[key] = { left: seconds, total: seconds };
+    this.setGear(this.gear);
+    return true;
+  }
+
+  spellStates() {
+    return Object.entries(this.spells).map(([key, spell]) => ({ key, ...spell }));
+  }
+
+  spellArmor() {
+    let armor = 0;
+    for (const key of Object.keys(this.spells || {})) armor += Number(getSpell(key).armor) || 0;
+    return armor;
+  }
+
+  tickSpells(dt) {
+    let ended = false;
+    for (const [key, spell] of Object.entries(this.spells)) {
+      spell.left -= dt;
+      if (spell.left > 0) continue;
+      delete this.spells[key];
+      ended = true;
+    }
+    if (ended) this.setGear(this.gear);
+  }
+
+  readSpells(saved) {
+    const spells = {};
+    for (const entry of Array.isArray(saved) ? saved : []) {
+      const spell = entry ? getSpell(entry.key) : null;
+      const seconds = playerSpellSeconds(spell);
+      if (!(seconds > 0) || !(entry.left > 0)) continue;
+      spells[entry.key] = { left: Math.min(entry.left, seconds), total: seconds };
+    }
+    return spells;
   }
 
   readResistances(source, magicBonus) {
@@ -290,6 +333,8 @@ export default class PlayerStatsSystem {
   resurrect() {
     this.poison = null;
     this.heals = [];
+    this.spells = {};
+    this.setGear(this.gear);
     this.health = this.maxHealth;
     this.stamina = this.maxStamina;
     this.sinceEffort = 0;
@@ -303,6 +348,7 @@ export default class PlayerStatsSystem {
     if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.immunity > 0) this.immunity = Math.max(0, this.immunity - dt);
     this.sinceHurt += dt;
+    this.tickSpells(dt);
     this.tickStamina(dt, sprinting);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
     const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
@@ -338,6 +384,7 @@ export default class PlayerStatsSystem {
       attributes: { ...this.attributes },
       poison: this.poison ? { ...this.poison } : null,
       heals: this.heals.map((heal) => ({ ...heal })),
+      spells: this.spellStates().map(({ key, left }) => ({ key, left })),
     };
   }
 
@@ -362,6 +409,7 @@ export default class PlayerStatsSystem {
   }
 
   apply(data) {
+    this.spells = this.readSpells(data && data.spells);
     this.applyProgress(data);
     const saved = data && Number.isFinite(data.health) ? data.health : this.maxHealth;
     const clamped = Math.max(0, Math.min(this.maxHealth, saved));

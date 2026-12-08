@@ -1,6 +1,7 @@
-// Co předmět dělá (jídlo, lék, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
+// Co předmět dělá (jídlo, lék, svitek s kouzlem, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
 // Stejný výpis ukazuje detail v inventáři i okno výroby, aby se popisy nerozcházely.
-import { ITEM_TYPES, ITEM_TAG_LABELS, itemFood, itemWeapon } from '../data/catalogs/items.js';
+import { ITEM_TYPES, ITEM_TAG_LABELS, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
+import { getSpell, playerSpellSeconds } from '../data/catalogs/spells.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
@@ -37,6 +38,15 @@ function foodSection(food) {
   return { heading: 'Efekt', lines };
 }
 
+function spellSection(spell, readSeconds) {
+  const lines = [];
+  if (readSeconds > 0) lines.push({ label: 'Čtení', value: `${decimal(readSeconds)} s` });
+  if (spell.armor > 0) lines.push({ label: 'Zbroj', value: `+${decimal(spell.armor)}`, tone: 'buff' });
+  lines.push({ label: 'Trvá', value: `${decimal(playerSpellSeconds(spell))} s` });
+  lines.push({ note: `${spell.text} Čtení přeruší pohyb nebo zásah a svitek pak zůstane v batohu. Dočtený svitek se spotřebuje; další svitek kouzlo obnoví na plný čas.` });
+  return { heading: `Kouzlo · ${spell.label}`, lines };
+}
+
 function blowLines(blow, scale) {
   return [
     { label: 'Poškození', value: damageText(scaleDamage(blow.damage, scale)) },
@@ -59,6 +69,8 @@ export function itemStatSections(key, scale = 1) {
   const sections = [];
   const food = itemFood(key);
   if (food) sections.push(foodSection(food));
+  const spell = getSpell(itemSpell(key));
+  if (spell) sections.push(spellSection(spell, ITEM_TYPES[key].read ? ITEM_TYPES[key].read.seconds : 0));
   const weapon = itemWeapon(key);
   if (weapon) {
     const type = weapon.damageType ? DAMAGE_TYPES[weapon.damageType] : null;

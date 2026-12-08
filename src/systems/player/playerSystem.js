@@ -60,6 +60,7 @@ import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
+import playerScroll from './playerScroll.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -74,6 +75,7 @@ const STRIKE_PLAY_SHARE = {
   smash: 1,
   thrust: 1,
   spin: 1,
+  spinLunge: 1,
 };
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
@@ -87,6 +89,7 @@ const STRIKE_IMPACT_SHARE = {
   smash: 0.512,
   thrust: 0.86,
   spin: 0.63,
+  spinLunge: 0.76,
 };
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
@@ -97,14 +100,9 @@ const IDLE_ARM_IN = 0.12;
 const IDLE_ELBOW = 0.3;
 const IDLE_FADE = 0.35;
 const REACH_BEND = 0.4;
-const REACH_LID_BEND = -0.15;
 const REACH_AHEAD = 0.3;
 const REACH_LIFT = 0.08;
 const REACH_FADE = 0.3;
-const REACH_SPREAD = 0.7;
-const RUMMAGE_FADE = 0.4;
-const RUMMAGE_REACH = [0.14, 0.1, 0.1];
-const RUMMAGE_PACE = [4.3, 6.1, 3.7];
 const AUTO_WALK_DONE = 0.06;
 const AUTO_WALK_LIMIT = 2;
 const AUTO_WALK_STUCK = 0.2;
@@ -278,6 +276,9 @@ export default class PlayerSystem {
     this.swingTrail = null;
     this.handSlot = null;
     this.headSlot = null;
+    this.scrollNode = null;
+    this.scrollToken = null;
+    this.scrollInk = [];
     this.headTop = 0;
     this.worn = {};
     this.wornNode = null;
@@ -290,12 +291,9 @@ export default class PlayerSystem {
     this.wristLock = 0;
     this.nextBlend = 0;
     this.kneeling = false;
-    this.reachTarget = null;
     this.drinkState = null;
     this.onDrinkSip = null;
     this.onDrinkScoop = null;
-    this.rummage = 0;
-    this.rummageTime = 0;
     this.autoWalk = null;
     this.idleRelax = 0;
     this.guardBlend = 0;
@@ -332,6 +330,7 @@ export default class PlayerSystem {
     this.igniteImpactAt = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
+    this.riseKey = null;
     this.seat = null;
     this.craftPose = null;
     this.rootMotion = {};
@@ -790,6 +789,7 @@ export default class PlayerSystem {
     this.holdInFist(dt);
     this.holdOffHand();
     this.feedMouth(dt);
+    this.placeScroll();
     this.updateSwingTrail(dt);
     if (this.torchFire) this.torchFire.update(dt);
   }
@@ -926,31 +926,20 @@ export default class PlayerSystem {
     if (!this.armNodes || !this.idleNodes || !this.root) return;
     const reaching = this.pickupTimer > 0 && this.pickupKey === 'pickup';
     this.reach = Math.max(0, Math.min(1, this.reach + (reaching ? dt : -dt) / REACH_FADE));
-    if (!this.reach) {
-      if (this.pickupTimer <= 0) this.reachTarget = null;
-      return;
-    }
+    if (!this.reach) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const right = new Vector3(forward.z, 0, -forward.x);
-    const rummaging = this.kneeling && this.reachTarget;
-    this.rummage = Math.max(0, Math.min(1, this.rummage + (rummaging ? dt : -dt) / RUMMAGE_FADE));
-    this.rummageTime += dt;
-    const up = Vector3.Up();
-    const bend = this.reachTarget ? REACH_LID_BEND : REACH_BEND;
-    for (const node of this.idleNodes.spine) this.turnBone(node, right, bend * this.reach);
+    for (const node of this.idleNodes.spine) this.turnBone(node, right, REACH_BEND * this.reach);
     const ground = this.root.position.y + REACH_LIFT;
     const arms = [
       [this.idleNodes.leftUpper, this.idleNodes.leftFore, this.idleNodes.leftHand],
       [this.armNodes.upper, this.armNodes.fore, this.armNodes.hand],
     ];
-    arms.forEach(([upper, fore, hand], index) => {
+    arms.forEach(([upper, fore, hand]) => {
       if (!upper || !fore || !hand) return;
       refreshChain(hand);
       const shoulder = upper.getAbsolutePosition();
-      const target = this.reachTarget
-        ? this.reachTarget.add(right.scale(Vector3.Dot(shoulder.subtract(this.root.position), right) * REACH_SPREAD))
-        : new Vector3(shoulder.x + forward.x * REACH_AHEAD, ground, shoulder.z + forward.z * REACH_AHEAD);
-      if (this.rummage) target.addInPlace(this.rummageOffset(index * Math.PI, [right, up, forward]));
+      const target = new Vector3(shoulder.x + forward.x * REACH_AHEAD, ground, shoulder.z + forward.z * REACH_AHEAD);
       this.aimBone(upper, hand, target);
       refreshChain(hand);
       this.aimBone(fore, hand, target);
@@ -1128,15 +1117,6 @@ export default class PlayerSystem {
       this.toolSwapLeft = 0;
       this.refreshToolNode();
     }
-  }
-
-  rummageOffset(phase, axes) {
-    const offset = Vector3.Zero();
-    axes.forEach((axis, index) => {
-      const wave = Math.sin(this.rummageTime * RUMMAGE_PACE[index] + phase + index);
-      offset.addInPlace(axis.scale(wave * RUMMAGE_REACH[index] * this.rummage));
-    });
-    return offset;
   }
 
   aimBone(node, tip, target, weight = this.reach) {
@@ -1336,7 +1316,7 @@ export default class PlayerSystem {
     return this.igniteTimer;
   }
 
-  pickUp() {
+  pickUp(key = 'pickup') {
     this.finishHipSwap();
     this.finishPocket();
     this.stopEating();
@@ -1344,11 +1324,11 @@ export default class PlayerSystem {
     this.useTimer = 0;
     this.strikeTimer = 0;
     this.flinchTimer = 0;
-    this.pickupKey = 'pickup';
-    const length = this.animLength('pickup', PICKUP_FALLBACK);
+    this.pickupKey = this.anims[key] ? key : 'pickup';
+    const length = this.animLength(this.pickupKey, PICKUP_FALLBACK);
     this.pickupTimer = Math.max(0.18, length + PICKUP_HOLD);
     this.pickupImpactAt = Math.max(0.12, length * PICKUP_SHARE);
-    this.play('pickup', true, false);
+    this.play(this.pickupKey, true, false);
     return this.pickupTimer;
   }
 
@@ -1513,6 +1493,7 @@ export default class PlayerSystem {
     }
     const hips = skeleton.bones.find((bone) => isHips(bone.name));
     this.hipsRest = hips ? hips.getRestPose().getTranslation() : null;
+    this.hipsRestTurn = hips ? Quaternion.FromRotationMatrix(hips.getRestPose().getRotationMatrix()) : null;
     this.hipsNode = hips ? nodeByName.get(hips.name) || null : null;
     this.seatShift = null;
     this.settledRoots = new WeakSet();
@@ -1563,15 +1544,17 @@ export default class PlayerSystem {
     this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : null);
     this.takeRootMotion(key, group);
     const range = PLAYER_ANIM_RANGES[key];
-    if (!range) return;
-    const first = group.targetedAnimations && group.targetedAnimations[0];
-    const fps = first && first.animation && first.animation.framePerSecond
-      ? first.animation.framePerSecond
-      : 30;
-    const from = group.from;
-    group.from = from + range.start * fps;
-    group.to = from + range.end * fps;
-    if (PLAYER_ANIM_PLANTED[key]) this.plantLegs(group, PLAYER_ANIM_PLANTED[key]);
+    if (range) {
+      const first = group.targetedAnimations && group.targetedAnimations[0];
+      const fps = first && first.animation && first.animation.framePerSecond
+        ? first.animation.framePerSecond
+        : 30;
+      const from = group.from;
+      group.from = from + range.start * fps;
+      group.to = from + range.end * fps;
+      if (PLAYER_ANIM_PLANTED[key]) this.plantLegs(group, PLAYER_ANIM_PLANTED[key]);
+    }
+    this.faceBack(key, group);
   }
 
   plantLegs(group, plant) {
@@ -2043,7 +2026,8 @@ export default class PlayerSystem {
       this.pickupTimer = stay ? Math.max(this.pickupTimer - dt, dt) : this.pickupTimer - dt;
       this.pickupImpactAt -= dt;
       if (this.pickupTimer > 0) {
-        this.play(this.pickupKey);
+        const searching = stay && this.pickupKey === 'lootDown' && this.pickupImpactAt <= 0 && this.anims.lootSearch;
+        this.play(searching ? 'lootSearch' : this.pickupKey);
         return;
       }
       const finished = this.anims[this.pickupKey];
@@ -2052,13 +2036,17 @@ export default class PlayerSystem {
       const ended = this.pickupKey;
       this.pickupKey = 'pickup';
       if (ended === 'drink') this.nextBlend = DRINK_RISE_BLEND;
-      else if (ended === 'pickup' && this.anims.pickupRise && !this.wantsMove()) {
-        this.riseTimer = this.animLength('pickupRise', 0);
-        this.play('pickupRise', true, false);
+      else {
+        const rise = { pickup: 'pickupRise', lootDown: 'lootUp' }[ended];
+        if (rise && this.anims[rise] && !this.wantsMove()) {
+          this.riseKey = rise;
+          this.riseTimer = this.animLength(rise, 0);
+          this.play(rise, true, false);
+        }
       }
     }
     if (this.riseTimer > 0) {
-      if (this.currentKey !== 'pickupRise' || this.wantsMove()) this.riseTimer = 0;
+      if (this.currentKey !== this.riseKey || this.wantsMove()) this.riseTimer = 0;
       else {
         this.riseTimer -= dt;
         if (this.riseTimer > 0) return;
@@ -2270,4 +2258,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll);

@@ -1,10 +1,11 @@
-// Práce rukama při výrobě a vaření: postava dojde k ponku nebo ohni na dosah rukou, natočí se, dostane se do pozice (u ohně si klekne), pracuje dokola
+// Práce rukama při výrobě a vaření (a čtení svitku): postava dojde k ponku nebo ohni na dosah rukou, natočí se, dostane se do pozice (u ohně si klekne), pracuje dokola
 // a po konci se vrátí do postoje; pochodeň v levé ruce mezitím schová. Pohne-li se hráč, práce končí hned.
 // Patří k PlayerSystem (sdílí jeho this); kdy se pracuje, řídí scéna.
 const CRAFT_POSES = {
   hand: { in: 'craftIn', work: 'craftWork', out: 'craftOut' },
   bench: { in: 'benchIn', work: 'benchWork', out: 'benchOut', near: 0.85 },
   fire: { work: 'cookWork', settle: 0.025, rise: 0.02, near: 1.1 },
+  scroll: { work: 'readScroll' },
 };
 const APPROACH_SPEED = 1.2;
 const APPROACH_SLACK = 0.05;

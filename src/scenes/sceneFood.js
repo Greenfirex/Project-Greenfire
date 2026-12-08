@@ -10,7 +10,7 @@ export default {
   eatItem(itemKey) {
     if (!this.loaded || this.dying || this.paused || this.editor.active) return false;
     const food = itemFood(itemKey);
-    if (this.meal || this.drink || !food || this.inventorySystem.count(itemKey) <= 0) return false;
+    if (this.meal || this.drink || this.scrollRead || !food || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
     if (this.tooFullFor(food)) {
       this.log.add('Jsi plný, víc už do sebe nedostaneš', 'warn');

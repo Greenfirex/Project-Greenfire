@@ -136,7 +136,7 @@ export default class Hotbar {
         btn.innerHTML = `<span class="hotbar__key">${slotKey(index)}</span><span class="hotbar__icon">·</span><span class="hotbar__name">—</span>`;
         return;
       }
-      const action = tool.food ? 'klik sní' : tool.kind === 'weapon' ? 'klik nasadí a tasí, další klik schová' : 'klik vezme do ruky';
+      const action = tool.food ? 'klik sní' : tool.spell ? 'klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'klik nasadí a tasí, další klik schová' : 'klik vezme do ruky';
       btn.title = locked
         ? `${tool.displayName} — zatím nemáš (pravé tlačítko odebere)`
         : `${tool.displayName} (${slotKey(index)}) — ${action}, pravé tlačítko odebere z lišty`;

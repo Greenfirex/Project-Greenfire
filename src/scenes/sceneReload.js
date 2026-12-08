@@ -63,7 +63,6 @@ export default {
     this.deathTimer = 0;
     this.deathScreen.hide();
     this.playerSystem.resetActions();
-    this.playerSystem.reachTarget = null;
     this.playerAttackSystem.reset();
     this.attackHeld = false;
     this.lootPickup = null;

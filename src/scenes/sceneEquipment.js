@@ -1,7 +1,9 @@
 // Část herní scény: vybavení — nasazení a sundání předmětů, model na postavě, staty, tasení zbraně a co má postava v ruce.
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, itemFood, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
+import { getSpell } from '../data/catalogs/spells.js';
+import { warmScrollInk } from '../effects/scrollInk.js';
+import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
 
 export default {
   ownedItemKeys() {
@@ -38,8 +40,9 @@ export default {
     const warm = await this.playerSystem.itemWarmup({
       tools: tool ? [tool] : [],
       wears: def.wear ? [def.wear] : [],
-      meals: food && food.hold ? [food.hold] : [],
+      meals: [food && food.hold, def.read && def.read.hold].filter(Boolean),
     });
+    if (def.spell && def.read) await warmScrollInk(this.s, def.spell);
     this.revealSystem.attachPending();
     this.lighting.fitNewMaterials();
     const meshes = warm.meshes.filter((mesh) => mesh.material && !mesh.isDisposed());
@@ -64,6 +67,7 @@ export default {
     if (!def) return false;
     if (def.slot) return this.equipItem(itemKey, def.slot);
     if (itemFood(itemKey)) return this.eatItem(itemKey);
+    if (itemSpell(itemKey)) return this.readScroll(itemKey);
     const toolKey = toolForItem(itemKey);
     if (!toolKey || !hotbarTool(toolKey)) return false;
     const bar = this.heldItemSystem.bar;
@@ -197,6 +201,21 @@ export default {
       return this.playerStats.gearStats(gearBonus(Object.values(slots)));
     }
     return null;
+  },
+
+  armorSources() {
+    const stats = this.playerStats;
+    const sources = [{ label: 'Základ postavy', value: stats.baseArmor }];
+    for (const itemKey of Object.values(this.equipmentSystem.slots)) {
+      const def = ITEM_TYPES[itemKey];
+      const armor = def && def.bonus ? Number(def.bonus.armor) || 0 : 0;
+      if (armor) sources.push({ label: def.displayName, value: armor });
+    }
+    for (const state of stats.spellStates()) {
+      const spell = getSpell(state.key);
+      if (spell.armor) sources.push({ label: spell.label, value: spell.armor, timed: true });
+    }
+    return sources;
   },
 
   carriedLoad() {

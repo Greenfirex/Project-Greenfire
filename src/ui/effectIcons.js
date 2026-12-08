@@ -1,5 +1,7 @@
 // Ikony efektů na postavě — kresba jednou linkou jako ikony oken; barvu (výhoda zeleně, postih červeně) bere z lišty efektů.
 // Horší stupeň téhož problému má stejný tvar s prasklinou.
+import { SPELLS } from '../data/catalogs/spells.js';
+
 export const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 export const BOWL = '<path d="M3.5 12h17a8.5 6.5 0 0 1-17 0z"/><path d="M9.5 20.5h5"/>';
@@ -17,6 +19,7 @@ export const EFFECT_ICONS = {
   meal_mending: icon(`${BOWL}<path d="M9 3.5c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3M15 3.5c-.8 1 .8 2 0 3"/>`),
   drink_light: icon('<path d="M19.5 4.5c-6 0-11 4-12.5 11.5"/><path d="M19.5 4.5C18 11 13.5 15 7 16"/><path d="M7 16l-2.5 3.5"/>'),
   drink_courage: icon('<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/><path d="M8.5 13h7"/>'),
+  magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

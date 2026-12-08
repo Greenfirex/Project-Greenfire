@@ -29,7 +29,6 @@ const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
 const CREATURE_EYE_SHARE = 0.6;
 const CORPSE_STAND = 0.9;
-const CORPSE_REACH_LIFT = 0.2;
 const AIM_ASSIST = 20 * Math.PI / 180;
 const AIM_ASSIST_REACH = 0.4;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
@@ -534,8 +533,6 @@ export default {
     this.tooltipPanel.hide();
     this.decoHighlight.setHover(null);
     const title = corpse.type ? corpse.type.label : 'Tvor';
-    const ground = corpse.holder && !corpse.holder.isDisposed() ? corpse.holder.getAbsolutePosition().y : this.playerSystem.root.position.y;
-    const reach = new Vector3(corpse.x, ground + CORPSE_REACH_LIFT, corpse.z);
     this.approachLoot(corpse.x, corpse.z, CORPSE_STAND, () => {
       if (this.lootSource && this.lootSource.ref === corpse) return;
       this.beginLootPickup(corpse.x, corpse.z, () => {
@@ -546,7 +543,7 @@ export default {
           return;
         }
         this.showLoot({ kind: 'corpse', ref: corpse, x: corpse.x, z: corpse.z, title });
-      }, reach, this.lootSound({ kind: 'corpse' }));
+      }, this.lootSound({ kind: 'corpse' }));
     });
     return true;
   },
@@ -828,8 +825,10 @@ export default {
     if (!this.loaded || this.paused || this.dying) return 0;
     const dealt = this.playerStats.hurt(amount, damageType);
     if (!dealt) return 0;
+    if (this.playerStats.lastHit && this.playerStats.lastHit.armor > 0) this.wardStruck();
     this.playerSystem.stopDrinking();
     this.interruptMedicine('přikládání přerušil zásah');
+    this.interruptScroll('čtení přerušil zásah');
     if (this.craftJob) this.stopCrafting(true);
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');
     if (this.playerStats.health > 0) this.audioSystem.play('playerHurt');

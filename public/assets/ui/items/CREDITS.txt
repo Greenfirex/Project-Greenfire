@@ -12,4 +12,5 @@ wood.png, stone.png, shell.png, mushroom_red.png, mushroom_tan.png, mushroom_glo
 stick.png, torch.png, meat.png, turtle_shell.png, pirate_hat.png, rusty_saber.png, spear.png,
 pirate_coat.png, pirate_pants.png, pirate_boots.png, koa_egg.png, palm_leaf.png, cooked_meat.png,
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png,
-herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, rum.png
+herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, rum.png,
+scroll_magic_armor.png (prázdný svitek z Meshy, znak kouzla nakreslený nástrojem tools/scrollIcons.mjs)

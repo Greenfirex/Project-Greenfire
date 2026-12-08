@@ -2,7 +2,7 @@
 // a postava přešlápne po dráze, kterou animace ušla. Patří k PlayerSystem (sdílí jeho this).
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { angleGap } from '../../utils/angles.js';
-import { PLAYER_TURNS } from '../../data/catalogs/modelCatalog.js';
+import { PLAYER_TURNS, PLAYER_ANIM_FACE_BACK } from '../../data/catalogs/modelCatalog.js';
 
 const TURN_FROM = 1.2;
 const TURN_SWING_MIN = 0.3;
@@ -61,6 +61,34 @@ export default {
       item.value.z = this.hipsRest.z;
     }
     this.rootMotion[key] = motion;
+  },
+
+  faceBack(key, group) {
+    const plan = PLAYER_ANIM_FACE_BACK[key];
+    if (!plan || !this.hipsNode || !this.hipsRestTurn) return;
+    const spin = (group.targetedAnimations || []).find((item) => item && item.target === this.hipsNode
+      && item.animation && item.animation.targetProperty === 'rotationQuaternion');
+    if (!spin || this.settledRoots.has(spin.animation)) return;
+    this.settledRoots.add(spin.animation);
+    const yaw = (turn) => {
+      const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(turn);
+      return Math.atan2(ahead.x, ahead.z);
+    };
+    const rest = yaw(this.hipsRestTurn);
+    const up = Vector3.Up();
+    const offset = angleGap(rest, yaw(spin.animation.evaluate(group.from))) + (plan.turn || 0) * Math.PI / 180;
+    for (const item of spin.animation.getKeys()) {
+      if (item.value) item.value = Quaternion.RotationAxis(up, -offset).multiply(item.value);
+    }
+    const drift = angleGap(rest, yaw(spin.animation.evaluate(group.to)));
+    const from = group.from + (group.to - group.from) * plan.from;
+    const span = Math.max(1, group.to - from);
+    for (const item of spin.animation.getKeys()) {
+      if (!item.value || item.frame <= from) continue;
+      const share = Math.min(1, (item.frame - from) / span);
+      const ease = share * share * (3 - 2 * share);
+      item.value = Quaternion.RotationAxis(up, -drift * ease).multiply(item.value);
+    }
   },
 
   hipsFrame() {

@@ -1,8 +1,9 @@
-// Část herní scény: přežití — hlad, žízeň, efekt z jídla, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití — hlad, žízeň, efekt z jídla, kouzlo, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { EFFECTS, combineEffects, effectSummary } from '../data/catalogs/effects.js';
+import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
 
 const DRINK_REACH = 8;
@@ -29,7 +30,7 @@ export default {
   applyEffects() {
     const keys = [...this.survival.effects, ...this.timedEffects];
     this.playerStats.setModifiers(combineEffects(keys));
-    this.effectsBar.set(keys.map((key) => ({ key, ...EFFECTS[key] })));
+    this.effectsBar.set(keys.map((key) => ({ key, ...(EFFECTS[key] || spellEffect(key)) })));
     this.refreshProgress();
   },
 
@@ -40,7 +41,8 @@ export default {
       resting: Boolean(seat && seat.phase === 'sit'),
       poisoned: this.playerStats.poisonState(),
     };
-    const keys = Object.keys(timed).filter((key) => timed[key]);
+    const spells = this.playerStats.spellStates();
+    const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key)];
     if (keys.join('|') !== this.timedEffects.join('|')) {
       this.timedEffects = keys;
       this.applyEffects();
@@ -50,6 +52,9 @@ export default {
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
+    }
+    for (const spell of spells) {
+      this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.key)} · ještě ${durationText(spell.left)}`);
     }
   },
 

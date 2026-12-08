@@ -20,10 +20,12 @@ export const HUMANOID_ANIMS = {
   talk: `${HUMANOID_ANIM_DIR}talk.glb`,
   bow: `${HUMANOID_ANIM_DIR}bow.glb`,
   craft: `${HUMANOID_ANIM_DIR}craft.glb`,
+  magic: `${HUMANOID_ANIM_DIR}magic.glb`,
+  loot: `${HUMANOID_ANIM_DIR}loot.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -109,6 +111,9 @@ const PLAYER_ANIM_LIBRARY = {
   outdoorCrafting: 'Outdoor_crafting',
   workbench: 'Working_Workbench',
   campfireKneel: 'Cooking_kneel',
+  readMagicScroll: 'Read_Magic_Scroll',
+  spinLunge: 'Skill_03',
+  lootKneel: 'Loot_Kneel',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -128,6 +133,7 @@ export const PLAYER_ANIM_NAMES = {
   double1: PLAYER_ANIM_LIBRARY.doubleCombo,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
   spin: PLAYER_ANIM_LIBRARY.axeSpin,
+  spinLunge: PLAYER_ANIM_LIBRARY.spinLunge,
   roll: PLAYER_ANIM_LIBRARY.rollDodge,
   heavyKick: PLAYER_ANIM_LIBRARY.kick,
   holdTool: PLAYER_ANIM_LIBRARY.idle11,
@@ -157,6 +163,10 @@ export const PLAYER_ANIM_NAMES = {
   benchWork: PLAYER_ANIM_LIBRARY.workbench,
   benchOut: PLAYER_ANIM_LIBRARY.workbench,
   cookWork: PLAYER_ANIM_LIBRARY.campfireKneel,
+  readScroll: PLAYER_ANIM_LIBRARY.readMagicScroll,
+  lootDown: PLAYER_ANIM_LIBRARY.lootKneel,
+  lootSearch: PLAYER_ANIM_LIBRARY.lootKneel,
+  lootUp: PLAYER_ANIM_LIBRARY.lootKneel,
 };
 
 export const PLAYER_ANIM_SPEEDS = {
@@ -202,6 +212,9 @@ export const PLAYER_ANIM_RANGES = {
   roll: { start: 0.4, end: 1.8 },
   pickup: { start: 0, end: 1.2 },
   pickupRise: { start: 3.45, end: 4.6 },
+  lootDown: { start: 0, end: 1.3 },
+  lootSearch: { start: 1.3, end: 3.5 },
+  lootUp: { start: 3.5, end: 5.4 },
   drink: { start: 0, end: 4.0 },
   swig: { start: 1.8, end: 5.8 },
   flinch: { start: 0, end: 0.8 },
@@ -228,10 +241,11 @@ export const PLAYER_ANIM_SWING_ALONG = {
 
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin', 'spinLunge'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
+export const PLAYER_ANIM_FACE_BACK = { spinLunge: { turn: -45, from: 0.85 } };
 
 export const PLAYER_ANIM_PLANTED = { thrust: { hips: 0.5, legs: 0.5 } };
 
@@ -253,6 +267,7 @@ export const PLAYER_ANIM_FALLBACKS = {
   double1: ['double1', 'chop'],
   thrust: ['thrust', 'slash', 'chop'],
   spin: ['spin', 'smash', 'chop'],
+  spinLunge: ['spinLunge', 'spin', 'smash'],
   heavyKick: ['heavyKick', 'kick', 'punch'],
   holdTool: ['holdTool', 'idle'],
   ignite: ['ignite', 'pickup', 'punch', 'idle'],

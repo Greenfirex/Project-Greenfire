@@ -68,14 +68,13 @@ node tools/capture.cjs player idle --tool torch --view side2 --focus hand --zoom
 
 Scény: `idle`, `walk`, `run`, `strike` (úder první animací primární rány zbraně, jinak `--anim` s klíčem
 animace, např. `double1`, `triple3` nebo `smash`), `dodge` (kotoul dopředu),
-`pickup`, `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
+`pickup`, `read` (čtení svitku magické zbroje se svitkem v levé ruce), `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
 postoje, `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i přechod tam a zpět),
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
-podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, `--kneel 2` nechá postavu po sbírání
-v dřepu 2 s (jako při otevřené truhle), `--lid 0.55` při tom natáhne ruce k víku
-v této výšce kousek před postavou. Nástroj drží pravá ruka, ta je vidět
+podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání
+truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nechá postavu přehrabovat 4 s, jinak 2,5 s). Nástroj drží pravá ruka, ta je vidět
 z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
@@ -522,6 +521,9 @@ Ikona předmětu z hotového modelu: `bl_icon.py` vyrenderuje šikmý pohled na 
 pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 `blender --background --factory-startup --python tools/bl_icon.py -- '{"src": ..., "out": ..., "size": 512}'`
 (volitelně `yaw` a `pitch` ve stupních).
+Svitky kouzel: `node tools/scrollIcons.mjs` vyfotí prázdný svitek (model z `read.hold` předmětu) a do listu
+nakreslí znak a barvu inkoustu kouzla (`ink` ve `spells.js`); udělá ikonu každému předmětu s `kind: 'scroll'`.
+Nový svitek tak potřebuje jen záznam v katalogu a `image` s názvem předmětu. Blender bere z proměnné `BLENDER`.
 
 Obrázek prken (`public/assets/nature/textures/planks_meshy.jpg`, podlahy, paluby, most, nábytek, dřevěné cesty)
 se skládá z modelů prken z Meshy: `bl_topview.py` vyfotí každý model přesně shora jen s barvou do

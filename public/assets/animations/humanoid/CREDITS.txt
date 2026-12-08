@@ -6,4 +6,6 @@ Zdroje: Meshy_AI_CASTAWAY_All_Animations (2).glb, pozdější exporty bojových 
 a Meshy_AI_CASTAWAY_20261102_animate.glb (přikrčení, otočky, zastavení, sezení, luk).
 Téma talk (gesta při mluvení) je převzaté od postavy „pirate_hermit“ (také Meshy AI)
 a převedené na kostru trosečníka.
+Témata magic (čtení svitku) a loot (sbírání v dřepu, převzaté jako Loot_Kneel) jsou
+z Meshy_AI_CASTAWAY_20261102_animate (2).glb.
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly animace vytvořeny.

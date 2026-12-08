@@ -1,7 +1,7 @@
 // Okno postavy a batohu — výbava a staty vlevo, batoh uprostřed, detail předmětu vpravo.
 // Jen zobrazuje a hlásí callbacky; co hráč nese a má na sobě, drží systémy scény.
 import WindowFrame from './windowFrame.js';
-import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, bagFilterOf, itemFood, itemTags, itemWeight, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, bagFilterOf, itemFood, itemSpell, itemTags, itemWeight, toolForItem } from '../data/catalogs/items.js';
 import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR, damageBreakdown } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS, attributeBonus } from '../data/catalogs/player.js';
@@ -485,7 +485,7 @@ export default class CharacterPanel {
       description.textContent = def.description;
       this.detailEl.appendChild(description);
     }
-    const food = itemFood(key);
+    const usable = Boolean(itemFood(key) || itemSpell(key));
     appendStatSections(this.detailEl, itemStatSections(key, this.damageScale()));
     const weight = itemWeight(key);
     if (worn) {
@@ -500,7 +500,7 @@ export default class CharacterPanel {
       }
       this.detailRow('Váha', amount > 1 ? `${kilos(weight)} kg / ks · ${kilos(weight * amount)} kg` : `${kilos(weight)} kg`);
     }
-    if (food && !worn) {
+    if (usable && !worn) {
       const use = document.createElement('button');
       use.type = 'button';
       use.className = 'inv-detail__use';
@@ -595,6 +595,7 @@ export default class CharacterPanel {
     }
     if (key === 'damage' && data.baseDamage) this.damageRows(data);
     if (key === 'armor' && Number.isFinite(data.armor)) {
+      this.armorRows(data);
       this.detailHeading('Co projde fyzickou ranou');
       for (const hit of EXAMPLE_HITS) this.detailRow(`Rána ${hit}`, String(damageBreakdown(hit, 'blunt', null, data.armor).dealt));
       this.detailNote(`Zbroj odečte pevné číslo až po odolnosti, ale vždy projde aspoň ${percent(ARMOR_FLOOR)} rány. Na oheň, led a blesk zbroj nepůsobí.`);
@@ -619,6 +620,15 @@ export default class CharacterPanel {
     if (other) this.detailRow(`Efekty ${sign(other)}${Math.abs(other)} %`, added(other));
     this.detailRow('Výsledná rána', damageText(data.damage));
     this.detailNote('Každý bod síly nad průměr přidá k ráně zbraně procenta. Kritický zásah ránu zdvojnásobí, škrábnutí ji zmenší na polovinu; pak ji ještě sníží odolnost a zbroj cíle.');
+  }
+
+  armorRows(data) {
+    const signed = (value) => `${value < 0 ? '−' : '+'}${decimal(Math.abs(value))}`;
+    this.detailHeading('Jak se počítá');
+    for (const source of data.armorSources || []) {
+      this.detailRow(source.timed ? `${source.label} (na čas)` : source.label, signed(source.value), source.timed ? 'buff' : '');
+    }
+    this.detailRow('Výsledná zbroj', decimal(data.armor));
   }
 
   detailNote(text) {
@@ -685,6 +695,7 @@ export default class CharacterPanel {
     if (def && def.slot === 'weapon') return 'Pravý klik nebo dvojklik nasadí, jde i přetáhnout na postavu nebo na lištu dole.';
     if (def && def.slot) return 'Pravý klik nebo dvojklik nasadí, jde i přetáhnout na postavu.';
     if (itemFood(key)) return 'Pravý klik nebo dvojklik sní, přetažením jde dát na lištu dole.';
+    if (itemSpell(key)) return 'Pravý klik nebo dvojklik přečte a vyvolá kouzlo, přetažením jde dát na lištu dole.';
     if (toolForItem(key)) return 'Pravý klik nebo dvojklik dá na lištu dole (nebo z ní sundá), jde i přetáhnout.';
     return 'Přetáhni na jiné políčko pro přesun.';
   }
@@ -767,10 +778,12 @@ export default class CharacterPanel {
     cell.addEventListener('dblclick', use);
     const slot = def ? def.slot : null;
     const food = itemFood(key);
-    const tool = toolForItem(key) || (food ? key : null);
+    const spell = itemSpell(key);
+    const tool = toolForItem(key) || (food || spell ? key : null);
     cell.title = `${label} × ${amount}`;
     if (slot) cell.title = `${label} — pravý klik nebo dvojklik nasadí`;
     else if (food) cell.title = `${label} — pravý klik nebo dvojklik sní`;
+    else if (spell) cell.title = `${label} — pravý klik nebo dvojklik přečte`;
     else if (tool) cell.title = `${label} — pravý klik nebo dvojklik dá na lištu (nebo z ní sundá)`;
     cell.addEventListener('dragstart', (evt) => {
       if (this.onGrab) this.onGrab();
