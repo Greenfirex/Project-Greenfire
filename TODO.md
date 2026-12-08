@@ -4,7 +4,11 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Luk a šípy
 - [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
-- [ ] Modely luku a šípu jsou ve hře (`prepareItems.mjs bow arrow`). Zbývá: ikony obou předmětů (`bl_icon.py`), případně toulec na záda.
+- [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
+  - **Druhá ruka**: štít (z krunýře, už v seznamu výbavy). Chrání jen při volné levé ruce: s pochodní nebo lukem se pověsí na záda a nechrání; popisek to řekne.
+  - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec (vyráběný u ponku, model z Meshy, visí u pravého boku): zkrátí nabíjení luku. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
+  - **Záda**: plášť. **Prsten**: zatím bez nápadu.
+- [ ] Luk přes záda (`sheath` u `bow`, usadit v ateliéru), aby byl vidět na postavě i na dvojníkovi; tasení luku sahá za záda.
 - [ ] Míření s podrženým pravým tlačítkem a chůze s namířeným lukem (`bowWalk`, `bowBack` už jsou v knihovně); bojový postoj s lukem (dnes pěstní `combatStance`).
 - [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
 

@@ -14,3 +14,4 @@ pirate_coat.png, pirate_pants.png, pirate_boots.png, koa_egg.png, palm_leaf.png,
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png,
 herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, rum.png,
 scroll_magic_armor.png (prázdný svitek z Meshy, znak kouzla nakreslený nástrojem tools/scrollIcons.mjs)
+bow.png, arrow.png (z modelů luku a šípu v public/assets/props, tools/bl_icon.py)

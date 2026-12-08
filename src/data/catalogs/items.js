@@ -9,6 +9,10 @@ export const EQUIP_SLOTS = [
   { key: 'hands', label: 'Ruce', icon: '🧤', image: `${ASSET_DIRS.equipIcons}hands.png` },
   { key: 'feet', label: 'Boty', icon: '🥾', image: `${ASSET_DIRS.equipIcons}feet.png` },
   { key: 'weapon', label: 'Zbraň', icon: '⚔', image: `${ASSET_DIRS.equipIcons}weapon.png` },
+  { key: 'offhand', label: 'Druhá ruka', icon: '🛡', image: `${ASSET_DIRS.equipIcons}offhand.png` },
+  { key: 'back', label: 'Záda', icon: '🧥', image: `${ASSET_DIRS.equipIcons}back.png` },
+  { key: 'ring', label: 'Prsten', icon: '💍', image: `${ASSET_DIRS.equipIcons}ring.png` },
+  { key: 'accessory', label: 'Doplněk', icon: '👝', image: `${ASSET_DIRS.equipIcons}accessory.png` },
 ];
 
 export const ITEM_TAG_LABELS = {
@@ -206,6 +210,7 @@ export const ITEM_TYPES = {
     displayName: 'Luk',
     description: 'Ohnutá větev, která se pořád chce narovnat. Šíp jí v tom pomůže.',
     icon: '🏹',
+    image: `${ASSET_DIRS.itemIcons}bow.png`,
     stackSize: 1,
     weight: 0.9,
     kind: 'product',
@@ -215,6 +220,7 @@ export const ITEM_TYPES = {
     displayName: 'Šíp',
     description: 'Rovný klacek s kamenem vpředu. Vrací se, jen když ho dojdeš sebrat.',
     icon: '➶',
+    image: `${ASSET_DIRS.itemIcons}arrow.png`,
     model: `${ASSET_DIRS.props}arrow/arrow.glb`,
     stackSize: 50,
     weight: 0.05,

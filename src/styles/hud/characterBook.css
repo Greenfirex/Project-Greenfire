@@ -41,7 +41,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 60px 1fr 60px;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 6px;
 }
 
@@ -82,8 +82,15 @@
 
 .char-slots--right {
   grid-column: 3;
+}
+
+.char-slots--bottom {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex-direction: row;
   justify-content: center;
-  gap: 40px;
+  gap: 36px;
+  padding-bottom: 18px;
 }
 
 .equip-slot {
