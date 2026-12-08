@@ -153,6 +153,20 @@ export default class StationSystem {
       && (!this.roomOf || this.roomOf(station) === this.roomOf(position));
   }
 
+  nearestUse(kind, position) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const station of this.stations) {
+      if (station.use.kind !== kind || !this.inReach(station, position)) continue;
+      const dist = Math.hypot(position.x - station.x, position.z - station.z);
+      if (dist < bestDist) {
+        best = station;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
   hint(station) {
     if (!station.lamp) return station.use.hint;
     return station.lamp.lit ? station.use.offHint : station.use.onHint;

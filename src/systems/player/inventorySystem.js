@@ -59,7 +59,7 @@ export default class InventorySystem {
     const recipe = RECIPES[recipeKey];
     if (!recipe || !this.canCraft(recipeKey)) return false;
     for (const [key, amount] of Object.entries(recipe.cost)) this.remove(key, amount);
-    this.add(recipeKey, 1);
+    this.add(recipeKey, recipe.amount || 1);
     return true;
   }
 

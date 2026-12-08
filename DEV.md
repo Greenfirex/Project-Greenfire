@@ -430,6 +430,15 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   (`MAP_SITES`, zatím přístav) řídí lampář podle `dayness`, každá má práh podle polohy;
   hráčův klik platí jen do dalšího přechodu a neukládá se. Plameny pracovních míst sdílejí jeden
   obrázek částic, proto `dispose(false)`, jinak jedna přestavěná lucerna zhasne všechny plameny.
+- **Výroba** (`scenes/sceneCrafting.js`, `ui/craftingWindow.js`): recept (`RECIPES`) má `cost`
+  (spotřebuje se), `tools` (nespotřebují se; stačí je vlastnit, i nasazené na sobě), `station`
+  (`workbench` = ponk v dosahu, `fire` = hořící oheň) a `amount` (kolik kusů dá). Dávka víc kusů
+  běží kus po kuse a každý kus odebere suroviny až na konci, takže přerušení nic nespolkne.
+  Postava při tom pracuje (`player/playerCraft.js`): u ponku a ohně nejdřív dojde na dosah rukou
+  (`near`), práce je smyčka vystřižená z animace Meshy (`craftWork`, `benchWork`, `cookWork` v
+  `PLAYER_ANIM_RANGES`, místa smyčky hledána podle nejpodobnější pózy). Rozejití výrobu přeruší.
+  Okno jsou dva panely vedle pruhu životů v obalu přes celou plochu; `#hud-layer > *` dává všem
+  oknům chytání myši, obal ho proto musí vracet na `none`, jinak zablokuje klikání do hry.
   Lucerna je model z Meshy (sklo je s rámem jeden kus, nesvítí); výšku plamínku a světla dává `lamp`
   v katalogu, protože ji z modelu nejde vyčíst. Nábytek s `model` staví `tools/prepareItems.mjs`.
   Dvě shodné dekorace mají stejné id a druhá první rozbije; editor kopie maže při Aplikovat

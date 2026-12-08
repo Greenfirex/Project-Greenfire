@@ -256,7 +256,7 @@ export default {
   feedMouth(dt) {
     const eating = this.eatTimer > 0;
     this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
-    this.hideTorchForMeal(this.mealStowed || this.eatBlend > 0);
+    this.hideTorchForMeal(this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
     if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
     if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));

@@ -200,6 +200,16 @@ export const ITEM_TYPES = {
     kind: 'product',
     slot: 'weapon',
   },
+  stone_pick: {
+    displayName: 'Kamenný krumpáč',
+    description: 'Balvany si myslely, že mají klid.',
+    icon: '⛏',
+    image: `${ASSET_DIRS.itemIcons}stone_pick.png`,
+    stackSize: 1,
+    weight: 1.6,
+    kind: 'product',
+    slot: 'weapon',
+  },
   torch: {
     displayName: 'Pochodeň',
     description: 'Svítí, hřeje a občas zapálí víc, než chceš.',
@@ -246,6 +256,16 @@ export const ITEM_TYPES = {
     weight: 0.35,
     kind: 'product',
     food: { heal: 12, perSecond: 1.5, hunger: 20, thirst: 3, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
+  },
+  roast_mushroom: {
+    displayName: 'Opečené houby',
+    description: 'Na klacku nad ohněm. Voní líp, než chutnají.',
+    icon: '🍢',
+    image: `${ASSET_DIRS.itemIcons}roast_mushroom.png`,
+    stackSize: 10,
+    weight: 0.25,
+    kind: 'product',
+    food: { heal: 14, perSecond: 1.5, hunger: 22, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 1, grip: 0.15, thickness: 0.012 } },
   },
   rum: {
     displayName: 'Rum',
@@ -347,18 +367,24 @@ export const ITEM_TYPES = {
 export const RECIPES = {
   twine: { cost: { palm_leaf: 2 }, time: 2 },
   rope: { cost: { twine: 3 }, time: 3 },
-  spear: { cost: { stick: 1, shell: 2 }, time: 4 },
   sharp_stone: { cost: { stone: 2 }, time: 3 },
+  stick: { cost: { wood: 1 }, tools: ['sharp_stone'], amount: 3, time: 3 },
+  spear: { cost: { stick: 1, shell: 2 }, time: 4 },
   stone_axe: { cost: { stick: 1, sharp_stone: 1, twine: 2 }, time: 5 },
+  torch: { cost: { stick: 1, palm_leaf: 1, twine: 1 }, time: 3 },
+  coconut_bowl: { cost: { coconut: 1 }, tools: ['sharp_stone'], time: 3 },
+  herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },
+  plank: { cost: { wood: 2 }, tools: ['stone_axe'], amount: 2, station: 'workbench', time: 6 },
+  stone_pick: { cost: { stick: 1, stone: 3, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
   cooked_meat: { cost: { meat: 1 }, station: 'fire', time: 6 },
   cooked_egg: { cost: { koa_egg: 1 }, station: 'fire', time: 5 },
-  coconut_bowl: { cost: { coconut: 1, sharp_stone: 1 }, time: 3 },
-  herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },
   herb_mash: { cost: { coconut_bowl: 1, herb: 3 }, station: 'fire', time: 8 },
+  roast_mushroom: { cost: { mushroom_tan: 2, stick: 1 }, station: 'fire', time: 4 },
 };
 
 export const RECIPE_STATIONS = {
-  fire: { title: 'Vaření', verb: 'Upéct', busyVerb: 'Peču…', done: 'Upečeno', stopped: 'Pečení přerušeno', sound: 'cookSizzle' },
+  fire: { title: 'Vaření', label: 'Oheň', where: 'u ohně', verb: 'Upéct', done: 'Upečeno', stopped: 'Pečení přerušeno', sound: 'cookSizzle' },
+  workbench: { title: 'Ponk', label: 'Ponk', where: 'u ponku', done: 'Vyrobeno', stopped: 'Výroba přerušena' },
 };
 
 export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key]);
@@ -426,6 +452,21 @@ export const TOOL_TYPES = {
     harvest: { kinds: ['tree'], cooldown: 0.8 },
     weapon: {
       damage: [4, 6], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+      primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
+      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, cost: 22, anim: 'smash' },
+    },
+  },
+  stone_pick: {
+    item: 'stone_pick',
+    kind: 'weapon',
+    model: 'stone_pick',
+    file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
+    grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
+    sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
+    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    harvest: { kinds: ['rock'], cooldown: 1.0 },
+    weapon: {
+      damage: [4, 6], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
       secondary: { reach: 1.9, arc: 40, cooldown: 1.6, cost: 22, anim: 'smash' },
     },

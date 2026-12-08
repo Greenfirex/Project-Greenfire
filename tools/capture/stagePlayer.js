@@ -10,9 +10,10 @@ const TOOL_WAIT_MS = 15000;
 const LID_AHEAD = 0.65;
 const HIP_LENGTH = 0.8;
 const TRACKS_START = -1.6;
-const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk'];
+const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft'];
 const EAT_LENGTH = 1.6;
 const SIT_HOLD = 1.5;
+const CRAFT_KEYS = { hand: ['craftIn', 'craftWork'], bench: ['benchIn', 'benchWork'], fire: [null, 'cookWork'] };
 const STAGE_SEAT = { x: 0, z: 0, facing: 0, key: 'stage' };
 const USE_LENGTH = 0.7;
 const DRINK_RISE = 1;
@@ -154,6 +155,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const mealHold = foodDef && foodDef.food ? foodDef.food.hold || null : null;
   const weaponAnim = tool && tool.weapon && tool.weapon.primary ? tool.weapon.primary.anim : undefined;
   const anim = options.anim || (Array.isArray(weaponAnim) ? weaponAnim[0] : weaponAnim);
+  const craftKind = options.craft || 'hand';
+  const craftLoops = options.loops || 1.5;
+  let craftEnd = 0;
+  if (scenario === 'craft' && !CRAFT_KEYS[craftKind]) return { error: 'výroba potřebuje --craft hand|bench|fire' };
   const actions = {
     strike: () => player.strike(anim),
     dodge: () => {
@@ -165,6 +170,12 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     talk: () => {
       player.talkKey = options.talk === 'B' ? 'talkA' : 'talkB';
       return player.gesture() + 0.3;
+    },
+    craft: () => {
+      const [enter, work] = CRAFT_KEYS[craftKind];
+      player.startCraftPose(craftKind, { x: 0, z: 1 });
+      craftEnd = (enter ? player.animLength(enter, 0) : 0) + player.animLength(work, 0) * craftLoops;
+      return craftEnd + player.animLength(work.replace('Work', 'Out'), 1.2) + 0.4;
     },
     sit: () => {
       player.sitOn(STAGE_SEAT);
@@ -228,6 +239,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     player.stopDrinking();
     player.useTimer = 0;
     player.seat = null;
+    player.craftPose = null;
     player.flinchTimer = 0;
     player.talkTimer = 0;
     player.play(player.idleAnim(), true);
@@ -255,6 +267,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
         started = true;
       }
       player.kneeling = Boolean(options.kneel) && clock < lead + options.kneel;
+      if (scenario === 'craft' && player.craftPose && player.craftPose.phase === 'work' && clock >= lead + craftEnd) player.endCraftPose();
       if (scenario === 'sit' && player.seat && player.seat.phase === 'sit' && clock >= lead + player.animLength('sitDown', 0) + SIT_HOLD) player.standUp();
       if (tracks) tracks.step();
       else if (!moving) player.update(STEP);

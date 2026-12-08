@@ -335,8 +335,9 @@ export default class GameScene {
     this.mapFogVersion = -1;
     this.craftButton = new DockButton({ icon: PANEL_ICONS.craft, label: 'Výroba', key: 'V', slot: 'craft' });
     this.craftingWindow = new CraftingWindow();
-    this.cookingWindow = new CraftingWindow({ id: 'hud-cooking', closeTitle: 'Zavřít', look: 'station-window', ...RECIPE_STATIONS.fire });
+    this.cookingWindow = new CraftingWindow({ id: 'hud-cooking', closeTitle: 'Zavřít', title: RECIPE_STATIONS.fire.title, verb: RECIPE_STATIONS.fire.verb });
     this.craftJob = null;
+    this.craftAtBench = false;
     this.log = new LogPanel();
     this.toasts = new ToastNotices();
     this.characterPanel = new CharacterPanel();
@@ -1656,8 +1657,10 @@ export default class GameScene {
     this.journalButton.onClick = () => this.toggleJournalWindow();
     this.mapButton.onClick = () => this.toggleMapWindow();
     this.craftButton.onClick = () => this.toggleCraftingWindow();
-    this.craftingWindow.onCraft = (key) => this.craftRecipe(key);
-    this.cookingWindow.onCraft = (key) => this.craftRecipe(key);
+    this.craftingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
+    this.cookingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
+    this.craftingWindow.onStop = () => this.stopCrafting();
+    this.cookingWindow.onStop = () => this.stopCrafting();
     this.cookingWindow.onClose = () => this.audioSystem.play('windowClose');
     this.bagButton.mount();
     this.bestiaryButton.mount();
@@ -1745,8 +1748,8 @@ export default class GameScene {
       this.craftingWindow.close();
       return;
     }
-    this.craftingWindow.setRecipes(this.craftingRecipes());
     this.craftingWindow.show();
+    this.refreshCrafting();
     this.audioSystem.play('windowOpen');
     this.craftButton.setActive(true);
   }

@@ -19,10 +19,11 @@ export const HUMANOID_ANIMS = {
   sit: `${HUMANOID_ANIM_DIR}sit.glb`,
   talk: `${HUMANOID_ANIM_DIR}talk.glb`,
   bow: `${HUMANOID_ANIM_DIR}bow.glb`,
+  craft: `${HUMANOID_ANIM_DIR}craft.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -105,6 +106,9 @@ const PLAYER_ANIM_LIBRARY = {
   sitUp: 'Sit_to_Stand_Transition_M',
   idleTurnLeft: 'Idle_Turn_Left',
   idleTurnRight: 'Idle_Turn_Right',
+  outdoorCrafting: 'Outdoor_crafting',
+  workbench: 'Working_Workbench',
+  campfireKneel: 'Cooking_kneel',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -146,6 +150,13 @@ export const PLAYER_ANIM_NAMES = {
   talkB: PLAYER_ANIM_LIBRARY.talkRightHand,
   turnLeft: PLAYER_ANIM_LIBRARY.idleTurnLeft,
   turnRight: PLAYER_ANIM_LIBRARY.idleTurnRight,
+  craftIn: PLAYER_ANIM_LIBRARY.outdoorCrafting,
+  craftWork: PLAYER_ANIM_LIBRARY.outdoorCrafting,
+  craftOut: PLAYER_ANIM_LIBRARY.outdoorCrafting,
+  benchIn: PLAYER_ANIM_LIBRARY.workbench,
+  benchWork: PLAYER_ANIM_LIBRARY.workbench,
+  benchOut: PLAYER_ANIM_LIBRARY.workbench,
+  cookWork: PLAYER_ANIM_LIBRARY.campfireKneel,
 };
 
 export const PLAYER_ANIM_SPEEDS = {
@@ -199,6 +210,13 @@ export const PLAYER_ANIM_RANGES = {
   talkA: { start: 0, end: 2.9 },
   talkB: { start: 0, end: 2.9 },
   sitUp: { start: 1.2, end: 4.0 },
+  craftIn: { start: 0, end: 0.8 },
+  craftWork: { start: 0.8, end: 4.4 },
+  craftOut: { start: 5.8, end: 6.97 },
+  benchIn: { start: 0, end: 1.07 },
+  benchWork: { start: 1.07, end: 4.93 },
+  benchOut: { start: 5.0, end: 6.47 },
+  cookWork: { start: 0.53, end: 2.07 },
 };
 
 export const PLAYER_ANIM_SWING_ALONG = {

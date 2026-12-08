@@ -1,6 +1,9 @@
 // Skládá knihovnu animací lidských postav z exportů Meshy: z každého zdroje vezme jen vyjmenované pohyby,
 // kostem dá jména kostry trosečníka a uloží je po tématech bez těla a textur. Model trosečníka uloží bez animací.
 // Pohyby jiné postavy z Meshy (`retarget`) převede přes klidovou pózu, protože osy jejích kostí jsou natočené jinak.
+// Se jmény témat v příkazu (`node tools/prepareAnimations.mjs craft`) sestaví jen ta. Chybí-li zdroj v _sources, vezme pohyby
+// z hotového souboru tématu ve hře (už mají kostru trosečníka) a kostru z modelu ve hře.
+// `COMPOSED` složí nový pohyb z horní půlky jednoho a dolní půlky (boky a nohy, držené v jedné chvíli) jiného: vaření vkleče.
 import fs from 'node:fs';
 import path from 'node:path';
 import { NodeIO, PropertyType } from '@gltf-transform/core';
@@ -34,10 +37,21 @@ const LIBRARY = {
   talk: [
     ['public/assets/creatures/pirate_hermit/pirate_hermit.glb', ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'], { retarget: true }],
   ],
+  craft: [
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (1).glb', ['Outdoor_crafting', 'Working_Workbench', 'Cooking_on_campfire']],
+  ],
   bow: [
     ['castaway_2026-12-07.glb', ['Archery_Aim_with_Lateral_Scan', 'Archery_Shot_1', 'Hit_Reaction_with_Bow', 'Walk_Forward_with_Bow_Aimed', 'Walk_Backward_with_Bow_Aimed', 'Walk_Backward_with_Bow_inplace']],
   ],
 };
+
+const COMPOSED = {
+  craft: [
+    { name: 'Cooking_kneel', upper: 'Cooking_on_campfire', lower: ['everyday', 'Scoop_Water', 2.4], dropUpper: true },
+  ],
+};
+
+const LOWER_BODY = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'LeftToe_end', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'RightToe_end'];
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
@@ -200,7 +214,7 @@ function stripBody(doc) {
 }
 
 async function readSource(file, reference) {
-  const doc = await io.read(file.includes('/') ? file : path.join(SOURCE_DIR, file));
+  const doc = await io.read(sourcePath(file));
   const names = jointNames(doc);
   const known = new Set(reference);
   if (!names.every((name) => known.has(name))) {
@@ -249,36 +263,105 @@ function copyClip(target, source, clip, file) {
   if (skipped) console.warn(`  ${clip}: vynecháno ${skipped} stop mimo kostru`);
 }
 
+const only = process.argv.slice(2);
+const skeletonSource = fs.existsSync(MODEL_SOURCE) ? MODEL_SOURCE : MODEL_TARGET;
+if (only.length && only.some((theme) => !LIBRARY[theme])) throw new Error(`neznámé téma: ${only.filter((theme) => !LIBRARY[theme]).join(', ')}`);
+
+function sourcePath(file) {
+  return file.includes('/') ? file : path.join(SOURCE_DIR, file);
+}
+
+function composeClip(target, recipe, lowerDoc) {
+  const root = target.getRoot();
+  const upper = root.listAnimations().find((animation) => animation.getName() === recipe.upper);
+  const [, lowerName, at] = recipe.lower;
+  const lower = lowerDoc.getRoot().listAnimations().find((animation) => animation.getName() === lowerName);
+  if (!upper || !lower) throw new Error(`${recipe.name}: chybí ${upper ? lowerName : recipe.upper}`);
+  const nodes = new Map(root.listNodes().map((node) => [node.getName(), node]));
+  const buffer = root.listBuffers()[0];
+  const animation = target.createAnimation(recipe.name);
+  let start = Infinity;
+  let end = -Infinity;
+  for (const channel of upper.listChannels()) {
+    const input = channel.getSampler().getInput().getArray();
+    start = Math.min(start, input[0]);
+    end = Math.max(end, input[input.length - 1]);
+    if (LOWER_BODY.includes(channel.getTargetNode().getName())) continue;
+    const original = channel.getSampler();
+    const sampler = target.createAnimationSampler()
+      .setInterpolation(original.getInterpolation())
+      .setInput(copyAccessor(target, buffer, original.getInput()))
+      .setOutput(copyAccessor(target, buffer, original.getOutput()));
+    animation.addSampler(sampler);
+    animation.addChannel(target.createAnimationChannel().setTargetNode(channel.getTargetNode()).setTargetPath(channel.getTargetPath()).setSampler(sampler));
+  }
+  for (const channel of lower.listChannels()) {
+    const node = nodes.get(channel.getTargetNode().getName());
+    if (!node || !LOWER_BODY.includes(node.getName())) continue;
+    const value = sampleAt(channel.getSampler(), at);
+    if (channel.getTargetPath() === 'rotation') {
+      const length = Math.hypot(...value);
+      for (let index = 0; index < value.length; index += 1) value[index] /= length;
+    }
+    const type = value.length === 4 ? 'VEC4' : 'VEC3';
+    const sampler = target.createAnimationSampler()
+      .setInterpolation('LINEAR')
+      .setInput(target.createAccessor().setType('SCALAR').setArray(new Float32Array([start, end])).setBuffer(buffer))
+      .setOutput(target.createAccessor().setType(type).setArray(new Float32Array([...value, ...value])).setBuffer(buffer));
+    animation.addSampler(sampler);
+    animation.addChannel(target.createAnimationChannel().setTargetNode(node).setTargetPath(channel.getTargetPath()).setSampler(sampler));
+  }
+  if (recipe.dropUpper) disposeAnimation(upper);
+}
+
 async function bareSkeleton() {
-  const doc = await io.read(MODEL_SOURCE);
+  const doc = await io.read(skeletonSource);
   for (const animation of doc.getRoot().listAnimations()) disposeAnimation(animation);
   stripBody(doc);
   return doc;
 }
 
-const reference = jointNames(await io.read(MODEL_SOURCE));
+const reference = jointNames(await io.read(skeletonSource));
 const sources = new Map();
 const seen = new Map();
 fs.mkdirSync(LIBRARY_DIR, { recursive: true });
 
 for (const [theme, parts] of Object.entries(LIBRARY)) {
+  if (only.length && !only.includes(theme)) {
+    for (const [, clips] of parts) for (const clip of clips) seen.set(clip, theme);
+    continue;
+  }
+  const built = `${LIBRARY_DIR}/${theme}.glb`;
   const doc = await bareSkeleton();
-  for (const [file, clips, how = {}] of parts) {
-    if (!sources.has(file)) sources.set(file, await readSource(file, reference));
+  for (const [wanted, clips, how = {}] of parts) {
+    const missing = !fs.existsSync(sourcePath(wanted));
+    if (missing && !fs.existsSync(built)) throw new Error(`chybí ${sourcePath(wanted)} i hotový ${built}`);
+    const file = missing ? built : wanted;
+    if (missing) console.log(`  ${wanted} chybí, pohyby ${clips.join(', ')} beru z ${built}`);
+    if (!sources.has(file)) sources.set(file, missing ? await io.read(file) : await readSource(file, reference));
     for (const clip of clips) {
       if (seen.has(clip)) throw new Error(`animace ${clip} je v knihovně dvakrát (${seen.get(clip)} a ${theme})`);
       seen.set(clip, theme);
-      if (how.retarget) retargetClip(doc, sources.get(file), clip, file);
+      if (how.retarget && !missing) retargetClip(doc, sources.get(file), clip, file);
       else copyClip(doc, sources.get(file), clip, file);
     }
   }
+  for (const recipe of COMPOSED[theme] || []) {
+    const [lowerTheme, lowerClip] = recipe.lower;
+    if (LIBRARY[lowerTheme] && !seen.has(lowerClip)) throw new Error(`${recipe.name}: ${lowerClip} není v knihovně`);
+    composeClip(doc, recipe, await io.read(`${LIBRARY_DIR}/${lowerTheme}.glb`));
+  }
   await doc.transform(dedup({ propertyTypes: [PropertyType.ACCESSOR] }), prune({ keepLeaves: true }));
-  const target = path.join(LIBRARY_DIR, `${theme}.glb`);
-  await io.write(target, doc);
+  await io.write(built, doc);
   const names = doc.getRoot().listAnimations().map((animation) => animation.getName()).join(', ');
-  console.log(`hotovo: ${target} | ${(fs.statSync(target).size / 1024).toFixed(0)} kB | ${names}`);
+  console.log(`hotovo: ${built} | ${(fs.statSync(built).size / 1024).toFixed(0)} kB | ${names}`);
 }
 
+if (only.length) process.exit(0);
+if (!fs.existsSync(MODEL_SOURCE)) {
+  console.log(`model trosečníka nechávám beze změny (chybí ${MODEL_SOURCE})`);
+  process.exit(0);
+}
 const model = await io.read(MODEL_SOURCE);
 for (const animation of model.getRoot().listAnimations()) disposeAnimation(animation);
 await model.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepLeaves: true, keepAttributes: true, keepIndices: true }));

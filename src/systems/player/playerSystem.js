@@ -58,6 +58,7 @@ import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
+import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 
 const ANIM_BLEND = 0.1;
@@ -332,6 +333,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.craftPose = null;
     this.rootMotion = {};
     this.turn = null;
     this.talkTimer = 0;
@@ -1797,6 +1799,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.craftPose = null;
     this.talkTimer = 0;
     this.igniteTimer = 0;
     this.flinchTimer = 0;
@@ -1841,6 +1844,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.craftPose = null;
     this.talkTimer = 0;
     this.igniteTimer = 0;
     this.igniteImpactAt = 0;
@@ -1854,6 +1858,7 @@ export default class PlayerSystem {
     const group = this.current;
     if (!group || group.isStarted || this.pickupTimer > 0 || this.strikeTimer > 0) return;
     if (this.seat && this.seat.phase !== 'sit') return;
+    if (this.craftPose && this.craftPose.phase !== 'work') return;
     if (this.turning()) return;
     group.restart();
   }
@@ -2071,6 +2076,7 @@ export default class PlayerSystem {
       this.igniteImpactAt = 0;
     }
 
+    if (this.craftPose && this.updateCraftPose(dt)) return;
     if (this.seat && this.updateSeat(dt)) return;
     this.crouching = Boolean(this.crouchAt && this.crouchAt(this.root.position) && this.anims.crouchWalk);
     if (this.autoWalk && this.stepAutoWalk(dt)) return;
@@ -2264,4 +2270,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerTurns);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns);

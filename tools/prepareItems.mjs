@@ -66,6 +66,21 @@ const ITEMS = {
     roughness: 0.8,
     credit: 'Kamenná sekera',
   },
+  stone_pick: {
+    source: '_sources/Meshy_AI_Stonebound_Hammer_20261207_texture.glb',
+    turn: 'side',
+    hold: true,
+    triangles: 2000,
+    roughness: 0.8,
+    credit: 'Kamenný krumpáč',
+  },
+  roast_mushroom: {
+    source: '_sources/Meshy_AI_Mushroom_Skewer_on_Purple_20261207_texture.glb',
+    height: 0.34,
+    triangles: 2000,
+    roughness: 0.7,
+    credit: 'Opečené houby na klacku',
+  },
   blowgun: {
     source: '_sources/Meshy_AI_Feathered_Spirit_Staff_20261130_texture.glb',
     turn: 'side',

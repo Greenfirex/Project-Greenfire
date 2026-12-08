@@ -10,7 +10,7 @@ const SEAT_STEP_OUT_MAX = 0.5;
 
 export default {
   canSit() {
-    if (!this.ready || !this.root || this.dead || this.lying || this.seat) return false;
+    if (!this.ready || !this.root || this.dead || this.lying || this.seat || this.craftPose) return false;
     if (!this.anims.sitDown || !this.anims.sitIdle || !this.anims.sitUp || !this.seatShift) return false;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return false;
     return this.dodgeTimer <= 0 && this.flinchTimer <= 0 && !this.mealStage && !this.drinkState;

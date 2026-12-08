@@ -1,114 +1,336 @@
-// Okno s recepty — seznam receptů s cenou v surovinách a tlačítkem na výrobu; u právě vyráběného receptu běží ukazatel postupu.
-// Stejné okno slouží pro Výrobu (klávesa V) i pro Vaření u ohně; liší se jen nadpisem a slovem na tlačítku.
-// Co se vyrobí, řeší scéna přes onCraft.
-import WindowFrame from './windowFrame.js';
+// Okno výroby a vaření — vlevo seznam receptů s filtrem a hledáním, vpravo detail vybraného receptu
+// (suroviny, potřebné nástroje a místo, počet kusů, tlačítko a kruh postupu). Oba panely se k postavě rozplývají do hry.
+// Stejné okno slouží pro Výrobu (klávesa V, u ponku s nadpisem Ponk) i pro Vaření u ohně; co se vyrobí, řeší scéna přes onCraft.
+import { BAG_FILTERS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
+import { CRAFT_FILTER_ICONS, CRAFT_ICONS, CRAFT_STATION_ICONS } from './craftIcons.js';
+
+const RING_RADIUS = 42;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const RING_TICKS = 24;
+
+function element(tag, className, html) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (html !== undefined) node.innerHTML = html;
+  return node;
+}
+
+function plainText(text) {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function ringSvg() {
+  const ticks = Array.from({ length: RING_TICKS }, (_, i) => {
+    const angle = (i / RING_TICKS) * Math.PI * 2;
+    const at = (r) => `${46 + Math.cos(angle) * r} ${46 + Math.sin(angle) * r}`;
+    return `<path class="craft-ring__tick" d="M${at(45)}L${at(46.5)}"/>`;
+  }).join('');
+  return `<svg class="craft-ring" viewBox="0 0 92 92" aria-hidden="true"><circle class="craft-ring__track" cx="46" cy="46" r="${RING_RADIUS}"/>${ticks}`
+    + `<circle class="craft-ring__fill" cx="46" cy="46" r="${RING_RADIUS}" stroke-dasharray="${RING_LENGTH}" stroke-dashoffset="${RING_LENGTH}"/></svg>`;
+}
 
 export default class CraftingWindow {
 
-  constructor({ id = 'hud-crafting', title = 'Výroba', closeTitle = 'Zavřít (V)', verb = 'Vyrobit', busyVerb = 'Vyrábím…', look = '' } = {}) {
-    this.frame = new WindowFrame({
-      id,
-      className: look ? `craft-window ${look}` : 'craft-window',
-      title,
-      closeTitle,
-    });
+  constructor({ id = 'hud-crafting', title = 'Výroba', closeTitle = 'Zavřít (V)', verb = 'Vyrobit' } = {}) {
+    this.id = id;
+    this.title = title;
+    this.closeTitle = closeTitle;
     this.verb = verb;
-    this.busyVerb = busyVerb;
     this.recipes = [];
-    this.bars = new Map();
+    this.working = false;
+    this.selected = null;
+    this.filter = 'all';
+    this.onlyReady = false;
+    this.query = '';
+    this.qty = 1;
+    this.shownKey = null;
+    this.open = false;
+    this.root = null;
     this.onClose = null;
     this.onCraft = null;
-    this.frame.onClose = () => {
-      if (this.onClose) this.onClose();
-    };
-  }
-
-  get open() {
-    return this.frame.open;
+    this.onStop = null;
   }
 
   mount() {
-    return this.frame.mount();
+    if (this.root) return this.root;
+    const root = element('div', 'craft-panes');
+    root.id = this.id;
+    root.innerHTML = `
+      <div class="craft-pane craft-pane--list">
+        <div class="craft-title"><span class="craft-title__gem"></span><span class="craft-title__text"></span><span class="craft-title__gem"></span></div>
+        <div class="craft-filters"></div>
+        <label class="craft-search">${CRAFT_ICONS.search}<input type="text" placeholder="Hledat recept…" spellcheck="false"></label>
+        <div class="craft-list"></div>
+      </div>
+      <div class="craft-pane craft-pane--detail">
+        <button type="button" class="craft-close" title="${this.closeTitle}">${CRAFT_ICONS.close}</button>
+        <div class="craft-detail"></div>
+      </div>`;
+    this.titleEl = root.querySelector('.craft-title__text');
+    this.titleEl.textContent = this.title;
+    this.filtersEl = root.querySelector('.craft-filters');
+    this.listEl = root.querySelector('.craft-list');
+    this.detailEl = root.querySelector('.craft-detail');
+    this.searchEl = root.querySelector('.craft-search input');
+    this.searchEl.addEventListener('input', () => {
+      this.query = this.searchEl.value;
+      this.renderList();
+    });
+    root.querySelector('.craft-close').addEventListener('click', () => this.close());
+    const layer = document.getElementById('hud-layer') || document.body;
+    layer.appendChild(root);
+    this.root = root;
+    return root;
+  }
+
+  setTitle(title) {
+    this.title = title;
+    if (this.titleEl) this.titleEl.textContent = title;
   }
 
   show() {
     this.mount();
-    this.render();
-    this.frame.show();
+    this.selected = null;
+    this.shownKey = null;
+    this.qty = 1;
+    this.query = '';
+    this.searchEl.value = '';
+    this.recipes = [];
+    this.open = true;
+    this.root.classList.add('is-open');
   }
 
   close() {
-    this.frame.close();
+    if (!this.root || !this.open) return;
+    this.open = false;
+    this.root.classList.remove('is-open');
+    if (this.root.contains(document.activeElement)) document.activeElement.blur();
+    if (this.onClose) this.onClose();
   }
 
-  setRecipes(recipes) {
+  setRecipes(recipes, working = false) {
     this.recipes = recipes || [];
-    if (this.frame.body) this.render();
+    this.working = working;
+    if (this.open) this.render();
   }
 
-  setProgress(key, progress) {
-    const fill = this.bars.get(key);
-    if (fill) fill.style.width = `${Math.round(progress * 100)}%`;
+  setProgress(key, progress, done = 0, count = 1) {
+    if (!this.open) return;
+    const all = Math.min(1, (done + progress) / Math.max(1, count));
+    const bar = this.listEl.querySelector(`[data-key="${key}"] .craft-row__busy i`);
+    if (bar) bar.style.width = `${Math.round(all * 100)}%`;
+    if (this.selected !== key) return;
+    const fill = this.detailEl.querySelector('.craft-ring__fill');
+    if (fill) fill.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - progress)));
   }
 
   render() {
-    const body = this.frame.body;
-    this.bars.clear();
+    if (!this.root) return;
+    const visible = this.recipes;
+    if (!visible.some((recipe) => recipe.key === this.selected)) {
+      const pick = visible.find((recipe) => recipe.busy) || visible.find((recipe) => recipe.max > 0) || visible[0];
+      this.selected = pick ? pick.key : null;
+      this.qty = 1;
+    }
+    this.renderFilters();
+    this.renderList();
+    this.renderDetail();
+  }
+
+  renderFilters() {
+    const kinds = BAG_FILTERS.filter((filter) => filter.key === 'all' || this.recipes.some((recipe) => recipe.filter === filter.key));
+    if (!kinds.some((filter) => filter.key === this.filter)) this.filter = 'all';
+    this.filtersEl.replaceChildren();
+    if (kinds.length > 2) {
+      for (const filter of kinds) {
+        const button = element('button', `craft-chip${this.filter === filter.key ? ' is-on' : ''}`, CRAFT_FILTER_ICONS[filter.key] || filter.label);
+        button.type = 'button';
+        button.title = filter.label;
+        button.addEventListener('click', () => {
+          this.filter = filter.key;
+          this.render();
+        });
+        this.filtersEl.appendChild(button);
+      }
+    }
+    const ready = element('button', `craft-chip craft-chip--ready${this.onlyReady ? ' is-on' : ''}`, CRAFT_ICONS.ok);
+    ready.type = 'button';
+    ready.title = 'Jen co jde vyrobit';
+    ready.addEventListener('click', () => {
+      this.onlyReady = !this.onlyReady;
+      this.render();
+    });
+    this.filtersEl.appendChild(ready);
+  }
+
+  passes(recipe) {
+    if (this.filter !== 'all' && recipe.filter !== this.filter) return false;
+    if (this.onlyReady && !recipe.max && !recipe.busy) return false;
+    if (this.query && !plainText(recipe.name).includes(plainText(this.query))) return false;
+    return true;
+  }
+
+  renderList() {
     if (!this.recipes.length) {
-      const empty = document.createElement('div');
-      empty.className = 'craft-empty';
-      empty.textContent = 'Zatím neznáš žádný recept. Objeví se, až najdeš suroviny.';
-      body.replaceChildren(empty);
+      this.listEl.replaceChildren(element('div', 'craft-empty', 'Zatím neznáš žádný recept. Objeví se, až najdeš suroviny.'));
       return;
     }
-    body.replaceChildren(...this.recipes.map((recipe) => this.recipeRow(recipe)));
+    const shown = this.recipes.filter((recipe) => this.passes(recipe));
+    if (!shown.length) {
+      this.listEl.replaceChildren(element('div', 'craft-empty', 'Nic tomu neodpovídá.'));
+      return;
+    }
+    this.listEl.replaceChildren(...shown.map((recipe) => this.recipeRow(recipe)));
   }
 
   recipeRow(recipe) {
-    const row = document.createElement('div');
-    row.className = 'craft-recipe';
-    const head = document.createElement('div');
-    head.className = 'craft-recipe__head';
-    head.appendChild(itemIconElement(recipe.key, 'craft-recipe__icon'));
-    const name = document.createElement('span');
-    name.className = 'craft-recipe__name';
-    name.textContent = recipe.name;
-    head.appendChild(name);
-    row.appendChild(head);
-    const cost = document.createElement('div');
-    cost.className = 'craft-recipe__cost';
-    for (const part of recipe.cost) {
-      const item = document.createElement('span');
-      item.className = `craft-cost${part.have >= part.need ? '' : ' is-missing'}`;
-      item.title = part.name;
-      item.appendChild(itemIconElement(part.key, 'craft-cost__icon'));
-      const count = document.createElement('span');
-      count.textContent = `${part.have}/${part.need}`;
-      item.appendChild(count);
-      cost.appendChild(item);
-    }
-    row.appendChild(cost);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'craft-recipe__make';
-    button.textContent = recipe.busy ? this.busyVerb : this.verb;
-    button.disabled = !recipe.ready;
-    button.addEventListener('click', () => {
-      if (recipe.ready && this.onCraft) this.onCraft(recipe.key);
-    });
-    row.appendChild(button);
+    const row = element('div', 'craft-row');
+    row.dataset.key = recipe.key;
+    if (recipe.key === this.selected) row.classList.add('is-selected');
+    if (!recipe.max && !recipe.busy) row.classList.add('is-off');
+    const icon = itemIconElement(recipe.key, 'craft-row__icon');
+    if (recipe.amount > 1) icon.appendChild(element('span', 'craft-row__amount', String(recipe.amount)));
+    row.appendChild(icon);
+    row.appendChild(element('span', 'craft-row__name', recipe.name));
     if (recipe.busy) {
-      row.classList.add('is-busy');
-      const bar = document.createElement('div');
-      bar.className = 'craft-recipe__bar';
-      const fill = document.createElement('div');
-      fill.className = 'craft-recipe__fill';
-      fill.style.width = `${Math.round(recipe.progress * 100)}%`;
-      bar.appendChild(fill);
-      row.appendChild(bar);
-      this.bars.set(recipe.key, fill);
+      const all = Math.min(1, (recipe.done + recipe.progress) / Math.max(1, recipe.count));
+      row.appendChild(element('div', 'craft-row__busy', `<i style="width:${Math.round(all * 100)}%"></i>`));
     }
+    row.addEventListener('click', () => {
+      if (this.selected === recipe.key) return;
+      this.selected = recipe.key;
+      this.qty = 1;
+      this.render();
+    });
     return row;
+  }
+
+  renderDetail() {
+    const recipe = this.recipes.find((entry) => entry.key === this.selected);
+    if (!recipe) {
+      this.detailEl.replaceChildren();
+      return;
+    }
+    const free = !this.working;
+    const qty = recipe.busy ? recipe.count - recipe.done : Math.max(1, Math.min(this.qty, recipe.max || 1));
+    const detail = document.createDocumentFragment();
+
+    const top = element('div', 'craft-top');
+    const hero = element('div', `craft-hero${recipe.busy ? ' is-busy' : ''}`, ringSvg());
+    hero.appendChild(itemIconElement(recipe.key, 'craft-hero__pic'));
+    if (recipe.amount > 1) hero.appendChild(element('span', 'craft-hero__amount', `×${recipe.amount}`));
+    top.appendChild(hero);
+    top.appendChild(element('div', 'craft-name', recipe.name));
+    if (recipe.description) top.appendChild(element('div', 'craft-desc')).textContent = recipe.description;
+    const total = qty > 1 ? ` · celkem ${recipe.time * qty} s` : '';
+    top.appendChild(element('div', 'craft-meta', `${CRAFT_ICONS.clock}<span>${recipe.time} s${total}</span>`));
+    detail.appendChild(top);
+
+    const costs = element('div', 'craft-section');
+    costs.appendChild(element('div', 'craft-section__label', `Potřebné suroviny${qty > 1 ? ` <span>na ${qty} ks</span>` : ''}`));
+    const costParts = element('div', 'craft-parts');
+    for (const part of recipe.cost) costParts.appendChild(this.costPart(part, part.need * qty));
+    costs.appendChild(costParts);
+    detail.appendChild(costs);
+
+    if (recipe.tools.length) {
+      const tools = element('div', 'craft-section');
+      tools.appendChild(element('div', 'craft-section__label', 'Potřebné nástroje'));
+      const toolParts = element('div', 'craft-parts');
+      for (const tool of recipe.tools) toolParts.appendChild(this.toolPart(tool));
+      tools.appendChild(toolParts);
+      detail.appendChild(tools);
+    }
+
+    const foot = element('div', 'craft-foot');
+    if (recipe.busy) {
+      foot.appendChild(element('div', 'craft-qty', `<span class="craft-qty__done">${recipe.done + 1}. z ${recipe.count}</span>`));
+    } else if (free && recipe.max > 1) {
+      foot.appendChild(this.qtyRow(recipe, qty));
+    }
+    const button = element('button', `craft-make${recipe.busy ? ' is-stop' : ''}`);
+    button.type = 'button';
+    button.textContent = recipe.busy ? 'Přestat' : `${this.verb}${qty > 1 ? ` ${qty}×` : ''}`;
+    button.disabled = !recipe.busy && (!free || !recipe.max);
+    button.addEventListener('click', () => {
+      if (recipe.busy) {
+        if (this.onStop) this.onStop();
+      } else if (this.onCraft) {
+        this.onCraft(recipe.key, qty);
+      }
+    });
+    foot.appendChild(button);
+    foot.appendChild(element('div', 'craft-why')).textContent = recipe.busy ? '' : free ? this.problems(recipe).join(' · ') : 'Už něco vyrábíš';
+    detail.appendChild(foot);
+
+    this.detailEl.replaceChildren(detail);
+    if (this.shownKey !== recipe.key) {
+      this.shownKey = recipe.key;
+      this.detailEl.classList.remove('is-fresh');
+      void this.detailEl.offsetWidth;
+      this.detailEl.classList.add('is-fresh');
+    }
+    if (recipe.busy) this.setProgress(recipe.key, recipe.progress, recipe.done, recipe.count);
+  }
+
+  costPart(part, need) {
+    const node = element('div', `craft-part${part.have >= need ? '' : ' is-missing'}`);
+    node.title = part.name;
+    const orb = element('div', 'craft-part__orb');
+    orb.appendChild(itemIconElement(part.key, 'craft-part__icon'));
+    node.appendChild(orb);
+    node.appendChild(element('span', 'craft-part__count', `${part.have}/${need}`));
+    node.appendChild(element('span', 'craft-part__label')).textContent = part.name;
+    return node;
+  }
+
+  toolPart(tool) {
+    const node = element('div', `craft-part craft-part--tool${tool.station ? ' craft-part--station' : ''}${tool.ok ? '' : ' is-missing'}`);
+    node.title = tool.name;
+    const orb = element('div', 'craft-part__orb');
+    if (tool.station) orb.appendChild(element('span', 'craft-part__icon', CRAFT_STATION_ICONS[tool.key] || ''));
+    else orb.appendChild(itemIconElement(tool.key, 'craft-part__icon'));
+    orb.appendChild(element('span', `craft-part__mark ${tool.ok ? 'is-ok' : 'is-no'}`, tool.ok ? CRAFT_ICONS.ok : CRAFT_ICONS.no));
+    node.appendChild(orb);
+    node.appendChild(element('span', 'craft-part__label')).textContent = tool.name;
+    return node;
+  }
+
+  qtyRow(recipe, qty) {
+    const row = element('div', 'craft-qty');
+    const step = (delta, icon, off) => {
+      const button = element('button', 'craft-qty__step', icon);
+      button.type = 'button';
+      button.disabled = off;
+      button.addEventListener('click', () => {
+        this.qty = Math.max(1, Math.min(recipe.max, qty + delta));
+        this.renderDetail();
+      });
+      return button;
+    };
+    row.appendChild(step(-1, CRAFT_ICONS.minus, qty <= 1));
+    row.appendChild(element('span', 'craft-qty__value', String(qty)));
+    row.appendChild(step(1, CRAFT_ICONS.plus, qty >= recipe.max));
+    const all = element('button', `craft-qty__all${qty === recipe.max ? ' is-on' : ''}`, `Vše (${recipe.max})`);
+    all.type = 'button';
+    all.addEventListener('click', () => {
+      this.qty = recipe.max;
+      this.renderDetail();
+    });
+    row.appendChild(all);
+    return row;
+  }
+
+  problems(recipe) {
+    const out = [];
+    for (const tool of recipe.tools) {
+      if (!tool.ok && tool.station) out.push(`Jen ${tool.where}`);
+    }
+    const tools = recipe.tools.filter((tool) => !tool.ok && !tool.station).map((tool) => tool.name);
+    if (tools.length) out.push(`Chybí nástroj ${tools.join(', ')}`);
+    const missing = recipe.cost.filter((part) => part.have < part.need).map((part) => `${part.need - part.have}× ${part.name}`);
+    if (missing.length) out.push(`Chybí ${missing.join(', ')}`);
+    return out;
   }
 }
