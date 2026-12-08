@@ -64,6 +64,7 @@ export default {
     this.deathScreen.hide();
     this.playerSystem.resetActions();
     this.playerAttackSystem.reset();
+    this.arrowSystem.clear();
     this.attackHeld = false;
     this.lootPickup = null;
     this.unpinCreature();

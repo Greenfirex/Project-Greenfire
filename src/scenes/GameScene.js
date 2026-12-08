@@ -127,6 +127,7 @@ import sceneQuestsParts from './sceneQuests.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
+import sceneArcheryParts from './sceneArchery.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -283,6 +284,7 @@ export default class GameScene {
     this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
     this.playerAttackSystem.onMiss = (creature) => this.missCreature(creature);
+    this.setupArchery();
     this.interaction = new InteractionSystem(scene);
     this.gatherSystem = new GatherSystem(scene);
     this.gatherSystem.decoSystem = this.decoSystem;
@@ -831,14 +833,17 @@ export default class GameScene {
     const attack = this.playerAttackSystem;
     const armed = Boolean(this.equipmentSystem.get('weapon'));
     if (stance) {
-      const weapon = held && held.weapon ? held.item : null;
+      const drawn = this.equippedWeapon();
+      const weapon = drawn ? drawn.tool.item : null;
+      const bow = Boolean(drawn && drawn.tool.bow);
+      const ammo = this.hasAmmo();
       const blow = (kind, label, glyph) => {
         const cost = attack.blow(kind).cost;
-        return { label, item: weapon, glyph, cost, off: !this.playerStats.canSpend(cost) };
+        return { label, item: weapon, glyph, cost, off: !ammo || !this.playerStats.canSpend(cost) };
       };
       this.actionSlots.set({
-        left: blow('primary', weapon ? 'Rána' : 'Pěst', 'fist'),
-        right: blow('secondary', weapon ? 'Silná rána' : 'Kop', 'kick'),
+        left: blow('primary', bow ? 'Výstřel' : weapon ? 'Rána' : 'Pěst', 'fist'),
+        right: blow('secondary', bow ? 'Silný výstřel' : weapon ? 'Silná rána' : 'Kop', 'kick'),
         offhand,
       });
       const share = attack.cooldownShare();
@@ -2481,4 +2486,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts);

@@ -2,6 +2,12 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Luk a šípy
+- [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
+- [ ] Modely luku a šípu jsou ve hře (`prepareItems.mjs bow arrow`). Zbývá: ikony obou předmětů (`bl_icon.py`), případně toulec na záda.
+- [ ] Míření s podrženým pravým tlačítkem a chůze s namířeným lukem (`bowWalk`, `bowBack` už jsou v knihovně); bojový postoj s lukem (dnes pěstní `combatStance`).
+- [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
+
 ### Bestiář
 - [ ] Bestiář: projít ve hře záložku Bestiář v deníku, texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
 - [ ] Odolnosti tvorů (jedna silná, jedna slabá) vyzkoušet v boji a doladit. Zbroj má zatím jen kajmanka; pozor, odečítá se od každé rány a hráč dnes dává 1–7.

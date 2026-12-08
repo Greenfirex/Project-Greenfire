@@ -2653,6 +2653,13 @@ export default class CreatureSystem {
     return this.kill(creature, now);
   }
 
+  lodge(creature, itemKey) {
+    if (!creature || !itemKey) return;
+    const corpse = this.corpses.find((item) => item.creature === creature);
+    const into = corpse ? (corpse.looted ? null : corpse.remaining) : (creature.lodged = creature.lodged || {});
+    if (into) into[itemKey] = (into[itemKey] || 0) + 1;
+  }
+
   dropTrail(creature) {
     if (!creature.trail) return;
     creature.trail.dispose();
@@ -2713,6 +2720,8 @@ export default class CreatureSystem {
       holder.setEnabled(true);
     }
     const remaining = rollLoot(creature.type);
+    for (const [itemKey, amount] of Object.entries(creature.lodged || {})) remaining[itemKey] = (remaining[itemKey] || 0) + amount;
+    creature.lodged = null;
     this.corpses.push({
       creature,
       age: 0,

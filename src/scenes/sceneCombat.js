@@ -194,6 +194,11 @@ export default {
     if (this.drawStrike || !attack.canSwing()) return false;
     const blow = attack.blow(kind);
     if (!this.playerStats.canSpend(blow.cost)) return false;
+    if (!this.hasAmmo()) {
+      this.attackHeld = false;
+      this.tellNoAmmo();
+      return false;
+    }
     const aim = this.aimPoint(creature, blow);
     if (!aim) return false;
     if (this.drawWeapon()) {
@@ -201,7 +206,7 @@ export default {
       this.drawStrike = { creature, kind, left: this.playerSystem.toolSwapLeft };
       return true;
     }
-    const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, kind);
+    const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, kind, aim.creature || null);
     if (swung) {
       if (this.attackArc) this.attackArc.pulse();
       this.playerStats.spendStamina(blow.cost);
@@ -250,7 +255,7 @@ export default {
   aimPoint(creature, blow = this.playerAttackSystem.blow('primary')) {
     const root = this.playerSystem.root;
     if (!root) return null;
-    if (creature) return { x: creature.x, z: creature.z };
+    if (creature) return { x: creature.x, z: creature.z, creature };
     const point = this.pointerGroundPoint();
     if (!point) return null;
     const aim = Math.atan2(point.x - root.position.x, point.z - root.position.z);
@@ -266,7 +271,7 @@ export default {
       best = candidate;
       bestTurn = turn;
     }
-    return best ? { x: best.x, z: best.z } : point;
+    return best ? { x: best.x, z: best.z, creature: best } : point;
   },
 
   assistCreatureAtPointer() {
@@ -551,6 +556,7 @@ export default {
   updatePlayerAttack(dt) {
     const active = this.loaded && !this.editor.active && !this.dying;
     this.playerAttackSystem.update(active ? dt : 0);
+    this.updateArrows(active ? dt : 0);
     if (active) {
       this.updateDrawStrike(dt);
       this.updateWeaponSwap();
@@ -567,7 +573,7 @@ export default {
   updateAttackArc(dt, active) {
     if (!this.attackArc) this.attackArc = new AttackArc(this.s);
     const root = this.playerSystem.root;
-    if (!active || !root || !this.playerSystem.weaponDrawn) {
+    if (!active || !root || !this.playerSystem.weaponDrawn || this.playerAttackSystem.ranged) {
       this.attackArc.update(dt, null);
       return;
     }

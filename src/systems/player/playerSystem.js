@@ -61,6 +61,7 @@ import playerSeat from './playerSeat.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 import playerScroll from './playerScroll.js';
+import playerBow from './playerBow.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -76,6 +77,7 @@ const STRIKE_PLAY_SHARE = {
   thrust: 1,
   spin: 1,
   spinLunge: 1,
+  bowShot: 1,
 };
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
@@ -90,6 +92,7 @@ const STRIKE_IMPACT_SHARE = {
   thrust: 0.86,
   spin: 0.63,
   spinLunge: 0.76,
+  bowShot: 0.9,
 };
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
@@ -279,6 +282,17 @@ export default class PlayerSystem {
     this.scrollNode = null;
     this.scrollToken = null;
     this.scrollInk = [];
+    this.bowState = null;
+    this.bowModel = null;
+    this.nockArrow = null;
+    this.bowYawValue = null;
+    this.bowLoosed = false;
+    this.bowGripAt = null;
+    this.bowAim = null;
+    this.bowSide = 0;
+    this.bowHold = 0;
+    this.bowModelUrl = null;
+    this.arrowModelUrl = null;
     this.headTop = 0;
     this.worn = {};
     this.wornNode = null;
@@ -437,12 +451,13 @@ export default class PlayerSystem {
     return this.toolLoading[tool.model];
   }
 
-  async itemWarmup({ tools = [], wears = [], meals = [] }) {
+  async itemWarmup({ tools = [], wears = [], meals = [], models = [] }) {
     const meshes = [];
     const temporary = [];
     const templates = await Promise.all([
       ...tools.map((key) => this.prefetchTool(key)),
       ...meals.map((hold) => this.prefetchMeal(hold)),
+      ...models.map((url) => loadModel(this.s, url)),
     ]);
     for (const template of templates) {
       if (template) meshes.push(...template.getChildMeshes());
@@ -790,6 +805,7 @@ export default class PlayerSystem {
     this.holdOffHand();
     this.feedMouth(dt);
     this.placeScroll();
+    this.placeBow(dt);
     this.updateSwingTrail(dt);
     if (this.torchFire) this.torchFire.update(dt);
   }
@@ -1399,7 +1415,7 @@ export default class PlayerSystem {
       return 0;
     }
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
-    const key = crit ? 'flinchCrit' : 'flinch';
+    const key = crit ? 'flinchCrit' : this.bowState === 'hand' && this.anims.bowFlinch ? 'bowFlinch' : 'flinch';
     if (!this.anims[key]) return 0;
     this.stopEating();
     this.flinchKey = key;
@@ -2258,4 +2274,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll, playerBow);

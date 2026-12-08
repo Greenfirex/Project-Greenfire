@@ -41,6 +41,7 @@ export default {
       tools: tool ? [tool] : [],
       wears: def.wear ? [def.wear] : [],
       meals: [food && food.hold, def.read && def.read.hold].filter(Boolean),
+      models: def.model ? [def.model] : [],
     });
     if (def.spell && def.read) await warmScrollInk(this.s, def.spell);
     this.revealSystem.attachPending();
@@ -175,10 +176,12 @@ export default {
   refreshHands(how = null) {
     const weapon = this.equippedWeapon();
     const drawn = Boolean(weapon) && this.playerSystem.weaponDrawn;
-    this.playerSystem.setSheathedTool(weapon ? weapon.toolKey : null);
+    const bow = Boolean(weapon && weapon.tool.bow);
+    this.playerSystem.setSheathedTool(weapon && !bow ? weapon.toolKey : null);
+    this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null);
     const held = this.heldItemSystem.tool();
-    const offHand = held && held.offHand ? this.heldItemSystem.key : null;
-    const right = drawn ? weapon.toolKey : offHand ? null : this.heldItemSystem.key;
+    const offHand = held && held.offHand && !(drawn && bow) ? this.heldItemSystem.key : null;
+    const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
     this.playerSystem.setOffHandTool(offHand, how === 'instant');
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);

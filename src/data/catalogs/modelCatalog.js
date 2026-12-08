@@ -25,7 +25,7 @@ export const HUMANOID_ANIMS = {
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.bow];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -114,6 +114,11 @@ const PLAYER_ANIM_LIBRARY = {
   readMagicScroll: 'Read_Magic_Scroll',
   spinLunge: 'Skill_03',
   lootKneel: 'Loot_Kneel',
+  archeryAim: 'Archery_Aim_with_Lateral_Scan',
+  archeryShot: 'Archery_Shot_1',
+  archeryHit: 'Hit_Reaction_with_Bow',
+  archeryWalk: 'Walk_Forward_with_Bow_Aimed',
+  archeryBack: 'Walk_Backward_with_Bow_inplace',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -167,6 +172,11 @@ export const PLAYER_ANIM_NAMES = {
   lootDown: PLAYER_ANIM_LIBRARY.lootKneel,
   lootSearch: PLAYER_ANIM_LIBRARY.lootKneel,
   lootUp: PLAYER_ANIM_LIBRARY.lootKneel,
+  bowAim: PLAYER_ANIM_LIBRARY.archeryAim,
+  bowShot: PLAYER_ANIM_LIBRARY.archeryShot,
+  bowFlinch: PLAYER_ANIM_LIBRARY.archeryHit,
+  bowWalk: PLAYER_ANIM_LIBRARY.archeryWalk,
+  bowBack: PLAYER_ANIM_LIBRARY.archeryBack,
 };
 
 export const PLAYER_ANIM_SPEEDS = {
@@ -196,6 +206,8 @@ export const PLAYER_ANIM_SPEEDS = {
   flinchCrit: 1.8,
   turnLeft: 2.5,
   turnRight: 2.5,
+  bowShot: 1,
+  bowFlinch: 2.2,
 };
 
 export const PLAYER_ANIM_RANGES = {
@@ -231,6 +243,7 @@ export const PLAYER_ANIM_RANGES = {
   benchWork: { start: 1.07, end: 4.93 },
   benchOut: { start: 5.0, end: 6.47 },
   cookWork: { start: 0.53, end: 2.07 },
+  bowFlinch: { start: 0, end: 1.0 },
 };
 
 export const PLAYER_ANIM_SWING_ALONG = {

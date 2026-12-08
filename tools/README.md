@@ -75,7 +75,7 @@ postoje, `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i p�
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
 podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání
 truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nechá postavu přehrabovat 4 s, jinak 2,5 s). Nástroj drží pravá ruka, ta je vidět
-z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
+z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
 a vršku a odstup úchopu od kosti ruky. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.

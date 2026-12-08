@@ -420,6 +420,18 @@ const ITEMS = {
     roughness: 0.9,
     credit: 'Dřevěná postel se slamníkem',
   },
+  bow: {
+    source: '_sources/Meshy_AI_Curved_Wooden_Bow_20261208_texture.glb',
+    height: 1,
+    roughness: 0.8,
+    credit: 'Luk (bez tětivy, tu kreslí hra)',
+  },
+  arrow: {
+    source: '_sources/Meshy_AI_Flint_Feather_Arrow_20261208_texture.glb',
+    size: 1,
+    roughness: 0.75,
+    credit: 'Šíp',
+  },
 };
 const ONLY = process.argv.slice(2);
 

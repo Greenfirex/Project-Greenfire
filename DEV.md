@@ -401,6 +401,15 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   jde sprintem nebo úskokem (kotoul, `PLAYER_BASE.dodge`).
 - Výseče patří v rentgenu mezi vlastní modely (`attackArcMeshes`); zařazení mezi překryvy
   vyvolalo chybu „same sampler location".
+- **Luk** (`tool.bow` v katalogu, `playerBow.js`, `arrowSystem.js`, `sceneArchery.js`): drží ho levá ruka, nejde přes
+  `heldToolKey` (pravá ruka) ani bok, proto ho `refreshHands` řídí zvlášť (`setBow`: ruka / záda) a pochodeň s taseným lukem
+  schová. Animace z Meshy střílí bokem: luk míří do strany od směru postavy. Ten úhel (`bowYaw`) se odhadne z ramen
+  a při každém puštění tětivy změří na levé paži; natočit postavu ke kurzoru jde jen přes `aimBowAt`, ne `faceTo`.
+  Šíp vyletí v `STRIKE_IMPACT_SHARE.bowShot` (animace končí v plném natažení, puštění v ní není). Kostka se hází až
+  při nárazu šípu (`strikeCreature`); „minul“ znamená, že šíp letí dál. Část šípů zůstane v tvorovi (`keep`,
+  `creatureSystem.lodge` → kořist mrtvoly). Zapíchnuté šípy se neukládají. Dráha šípu začíná v těle ve výšce pěsti:
+  natažená paže sahá až do tvora těsně u postavy a šíp z pěsti ho míjel. Modely luku a šípu z Meshy se nenatáčí ručně,
+  úchop, konce ramen a hrot se změří z bodů modelu (`utils/modelPoints.js`); tětivu kreslí kód.
 - Otevřené: sekyra a krumpáč jako zbraně (odloženo).
 
 ## Stavby
