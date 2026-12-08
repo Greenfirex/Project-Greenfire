@@ -26,8 +26,8 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **Tažení pravým tlačítkem** | Rotace kamery (i v editoru); v editoru pravé kliknutí bez tažení odebírá buňku |
 | **Kolečko** | Zoom (v editoru jde oddálit víc než ve hře) |
 | **1–9, 0** | Výběr předmětu v ruce z lišty dole, jídlo na liště sní; na lištu se věci přetahují z batohu, pravé tlačítko je z ní sundá |
-| **Pravý klik nebo dvojklik v batohu** | Chytré použití: výbavu nasadí (místo ní vrátí do batohu to, co bylo nasazené), nástroj dá na lištu dole, nebo z ní sundá, jídlo sní (u jídla je v detailu i tlačítko Použít); na nasazené věci ji sundá do batohu |
-| **I / C / B / J / K / V** | Postava a batoh (obojí I i C) / bestiář / deník / dovednosti / výroba — velká okna uprostřed obrazovky, jde s nimi tahat (také malými tlačítky vpravo od lišty); deník drží hlavní příběh, úkoly a přečtené nálezy, bestiář je jeho druhá záložka (B otevře deník rovnou na ní; blikající tečka = novinka); kam úkol vede, ukazuje zlatý kosočtverec v kompasu a kroužek na mapě. Velké sloty vlevo a vpravo od lišty ukazují, co teď udělá levé a pravé tlačítko myši (s cenou energie a odpočtem do další rány); prostřední tlačítko a klávesy jsou v panelu vpravo dole |
+| **Pravý klik nebo dvojklik v batohu** | Chytré použití: výbavu nasadí (místo ní vrátí do batohu to, co bylo nasazené), nástroj dá na lištu dole, nebo z ní sundá, jídlo sní; na nasazené věci ji sundá do batohu. Po najetí na věc vyskočí popisek, u zbraní a oblečení s porovnáním s tím, co máš na sobě |
+| **I / C / B / J / K / V** | Kniha postavy na záložce Výbava (I), Postava (C) nebo Dovednosti (K) / bestiář / deník / výroba — velká okna uprostřed obrazovky, jde s nimi tahat (také malými tlačítky vpravo od lišty); deník drží hlavní příběh, úkoly a přečtené nálezy, bestiář je jeho druhá záložka (B otevře deník rovnou na ní; blikající tečka = novinka); kam úkol vede, ukazuje zlatý kosočtverec v kompasu a kroužek na mapě. Velké sloty vlevo a vpravo od lišty ukazují, co teď udělá levé a pravé tlačítko myši (s cenou energie a odpočtem do další rány); prostřední tlačítko a klávesy jsou v panelu vpravo dole |
 | **M** | Mapa — ukazuje jen místa, kde už jsi byl. Kolečkem přiblížíš, tažením posuneš, pravým tlačítkem dáš nebo sebereš vlastní křížek. Nahoře uprostřed je kompas, který se točí s kamerou |
 | **Levé tlačítko u houby / kokosu / klacku** | Sebrání (podržet = opakovat) |
 | **Levé tlačítko u truhly / kostry / táboráku** | Otevřít / prohledat / zapálit (stačí stát u nich) |
@@ -35,7 +35,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy (tasená = bojový postoj; bez zbraně postoj s pěstmi; pochodeň je vždy v levé ruce). Sama se zandá jen při prohledávání truhly nebo těla |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
 | **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory ve výseči před postavou a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí |
-| **Pravé kliknutí v bojovém postoji** | Technika zbraně ke kurzoru (šavlí Drtivá rána, kopím otočka, lukem mířený výstřel, bez zbraně kop): o polovinu silnější, pomalejší a stojí víc energie. Funguje jen naučená: techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky, přehled je v okně Dovednosti (K). Kop umí postava od začátku |
+| **Pravé kliknutí v bojovém postoji** | Technika zbraně ke kurzoru (šavlí Drtivá rána, kopím otočka, lukem mířený výstřel, bez zbraně kop): o polovinu silnější, pomalejší a stojí víc energie. Funguje jen naučená: techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky, přehled je na záložce Dovednosti (K). Kop umí postava od začátku |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
 | **E** | V otevřené truhle vzít vše |
 | **G** | Zobrazit / skrýt mřížku |
@@ -62,7 +62,7 @@ pochodeň nebo táborák je jediné světlo.
 pod kurzorem, držené tlačítko akci opakuje. Do ruky si bereš věci z lišty dole
 (klávesy 1–9 a 0): klacek, kterým se dá bít, nebo pochodeň, kterou najdeš v truhle.
 Sekera a krumpáč na kácení a těžení přibudou později. Nasbírané věci se ukládají
-do batohu (I), kde si je můžeš přeskládat, a postava má vlastní okno se staty (C).
+do batohu (I), kde si je můžeš přeskládat, a vlastnosti a boj má postava na vedlejší záložce (C).
 
 **Oheň.** Táborák se zapálí kliknutím u připraveného místa, svítí do okolí a v noci
 zahřívá. Pochodeň v ruce svítí, kam jdeš.

@@ -1,0 +1,146 @@
+// Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
+// u zbraní i to, jestli umí jejich techniku; u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
+import { EQUIP_SLOTS, ITEM_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
+import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
+import { PLAYER_BASE } from '../data/catalogs/player.js';
+import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { damageText, normalizeRange } from '../utils/combatRoll.js';
+import { weaponBlows } from '../utils/weaponBlows.js';
+import { decimal, itemStatSections } from './itemStats.js';
+import { fillIcon, itemIconElement } from './itemIcons.js';
+import { STAT_ICONS } from './statIcons.js';
+
+function kilos(value) {
+  return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 });
+}
+
+function middle(value) {
+  const [low, high] = normalizeRange(value);
+  return (low + high) / 2;
+}
+
+function glyph(svg) {
+  const node = document.createElement('span');
+  node.className = 'item-tip__glyph';
+  node.innerHTML = svg;
+  return node;
+}
+
+function usageHint(key, def) {
+  if (def && def.slot) return 'Pravý klik nasadí';
+  if (itemFood(key)) return 'Pravý klik sní';
+  if (itemSpell(key)) return 'Pravý klik přečte';
+  if (toolForItem(key)) return 'Pravý klik dá na lištu';
+  return 'Přetažením přesuneš';
+}
+
+function weightText(key, amount) {
+  const weight = itemWeight(key);
+  if (!weight) return '';
+  return amount > 1 ? `${kilos(weight)} kg/ks · ${kilos(weight * amount)} kg` : `${kilos(weight)} kg`;
+}
+
+function row(label, now, was, better) {
+  if (was === null || was === undefined) return { label, now, was: '', change: 0 };
+  const change = Math.sign(better);
+  return { label, now, was: change ? was : '', change };
+}
+
+function skillNote(weapon, skills) {
+  const skill = skills && weapon ? skills[weapon.skill] : null;
+  if (!skill || !skill.technique) return {};
+  const { technique } = skill;
+  if (skill.level < 1) {
+    return { warn: `${skill.label}: ${skill.stageName.toLowerCase()}. Techniku ${technique.label} (pravé tlačítko) zatím neumíš, nauč se ji u učitele.` };
+  }
+  return { good: `${skill.label}: ${skill.stageName}. Pravé tlačítko: ${technique.label}, rána ×${decimal(technique.damage)} za ${technique.cost} energie.` };
+}
+
+function weaponRows(weapon, stats, other, otherStats) {
+  const blow = weaponBlows(weapon).primary;
+  const before = other === undefined ? null : weaponBlows(other).primary;
+  const pick = (value) => (before ? value : null);
+  return [
+    row('Rána', damageText(stats.damage), pick(damageText(otherStats.damage)), before ? middle(stats.damage) - middle(otherStats.damage) : 0),
+    row('Útok', decimal(stats.attack), pick(decimal(otherStats.attack)), before ? stats.attack - otherStats.attack : 0),
+    row('Dosah', `${decimal(blow.reach)} m`, pick(before && `${decimal(before.reach)} m`), before ? blow.reach - before.reach : 0),
+    row('Úhel rány', `${Math.round(blow.arc)}°`, pick(before && `${Math.round(before.arc)}°`), before ? blow.arc - before.arc : 0),
+    row('Prodleva', `${decimal(blow.cooldown)} s`, pick(before && `${decimal(before.cooldown)} s`), before ? before.cooldown - blow.cooldown : 0),
+  ];
+}
+
+function weaponView(key, ctx) {
+  const weapon = itemWeapon(key);
+  const type = DAMAGE_TYPES[weapon.damageType];
+  const data = ctx.data || {};
+  const current = ctx.equipped.weapon;
+  const view = {
+    tag: type ? `Zbraň · ${type.short.toLowerCase()} poškození` : 'Zbraň',
+    ...skillNote(weapon, data.skills),
+  };
+  if (ctx.worn || !ctx.preview) {
+    view.rows = weaponRows(weapon, { damage: data.damage, attack: data.attack });
+    return view;
+  }
+  const other = current ? itemWeapon(current) : null;
+  view.rowsLabel = `Proti: ${current ? ITEM_TYPES[current].displayName : 'pěstem'}`;
+  view.rows = weaponRows(weapon, ctx.preview, other, { damage: data.damage, attack: data.attack });
+  return view;
+}
+
+function wearView(def, ctx) {
+  const slot = EQUIP_SLOTS.find((entry) => entry.key === def.slot);
+  const current = ctx.worn ? null : ctx.equipped[def.slot];
+  const otherDef = current ? ITEM_TYPES[current] : null;
+  const mine = def.bonus || {};
+  const theirs = (otherDef && otherDef.bonus) || {};
+  const stats = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])];
+  const view = { tag: `Oblečení · ${slot ? slot.label.toLowerCase() : ''}` };
+  view.rows = stats.map((stat) => {
+    const info = PLAYER_STAT_INFO[stat];
+    const now = Number(mine[stat]) || 0;
+    const was = Number(theirs[stat]) || 0;
+    return row(info ? info.label : stat, `+${decimal(now)}`, ctx.worn ? null : `+${decimal(was)}`, now - was);
+  });
+  if (!ctx.worn) view.rowsLabel = otherDef ? `Proti: ${otherDef.displayName}` : 'Políčko je prázdné';
+  return view;
+}
+
+export function itemTipView(key, ctx) {
+  const def = ITEM_TYPES[key];
+  if (!def) return null;
+  const amount = ctx.amount || 1;
+  const tags = itemTags(key).map((tag) => tag.label);
+  let view;
+  if (def.slot === 'weapon' && itemWeapon(key)) view = weaponView(key, ctx);
+  else if (def.slot) view = wearView(def, ctx);
+  else view = { tag: tags[0] || 'Předmět', sections: itemStatSections(key) };
+  if (amount > 1) view.tag = `${view.tag} · ${amount} ks`;
+  return {
+    icon: itemIconElement(key, 'item-tip__icon'),
+    name: def.displayName,
+    description: def.description,
+    hint: ctx.worn ? 'Pravý klik sundá' : usageHint(key, def),
+    weight: weightText(key, amount),
+    ...view,
+  };
+}
+
+export function emptySlotTipView(slot, data) {
+  if (slot.key !== 'weapon') {
+    const icon = document.createElement('span');
+    icon.className = 'item-tip__icon';
+    fillIcon(icon, slot.image, slot.icon);
+    return { icon, name: slot.label, tag: 'Prázdné políčko', hint: 'Přetáhni sem věc z batohu' };
+  }
+  const source = data || {};
+  return {
+    icon: glyph(STAT_ICONS.unarmed),
+    name: 'Pěsti',
+    tag: 'Bez zbraně',
+    description: 'Bez nasazené zbraně se bojuje pěstmi a kopy.',
+    rows: weaponRows(null, { damage: source.damage || PLAYER_BASE.punch.damage, attack: Number(source.attack) || 0 }),
+    ...skillNote(PLAYER_BASE.punch, source.skills),
+    hint: 'Přetáhni sem zbraň z batohu',
+  };
+}

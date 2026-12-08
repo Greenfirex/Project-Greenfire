@@ -65,7 +65,6 @@ import LootWindow from '../ui/lootWindow.js';
 import LogPanel from '../ui/logPanel.js';
 import ToastNotices from '../ui/toastNotices.js';
 import FloatingNumbers from '../ui/floatingNumbers.js';
-import { PLAYER_BASE } from '../data/catalogs/player.js';
 import Hud from '../ui/hud.js';
 import GameCursor from '../ui/gameCursor.js';
 import Hotbar from '../ui/hotbar.js';
@@ -88,7 +87,6 @@ import TooltipPanel from '../ui/tooltipPanel.js';
 import CreaturePanel from '../ui/creaturePanel.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
-import SkillsWindow from '../ui/skillsWindow.js';
 import SkillSystem from '../systems/player/skillSystem.js';
 import ReadingWindow from '../ui/readingWindow.js';
 import DialogueWindow from '../ui/dialogueWindow.js';
@@ -131,6 +129,7 @@ import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
+import sceneCharacterParts from './sceneCharacter.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -321,7 +320,6 @@ export default class GameScene {
     this.journalButton = new DockButton({ icon: PANEL_ICONS.journal, label: 'Deník', key: 'J', slot: 'journal' });
     this.journalWindow = new JournalWindow();
     this.skillsButton = new DockButton({ icon: PANEL_ICONS.skills, label: 'Dovednosti', key: 'K', slot: 'skills' });
-    this.skillsWindow = new SkillsWindow();
     this.quests = new QuestSystem();
     this.quests.stateOf = (step) => this.questStepState(step);
     this.questSites = null;
@@ -1681,10 +1679,10 @@ export default class GameScene {
     this.hotbar.onGrab = () => this.audioSystem.play('itemGrab');
     this.hotbar.setSlots(this.heldItemSystem.bar);
     this.hotbar.setSelected(this.activeBarKey());
-    this.bagButton.onClick = () => this.toggleCharacterPanel();
+    this.bagButton.onClick = () => this.toggleCharacterPanel('gear');
     this.bestiaryButton.onClick = () => this.toggleJournalWindow('bestiary');
     this.journalButton.onClick = () => this.toggleJournalWindow();
-    this.skillsButton.onClick = () => this.toggleSkillsWindow();
+    this.skillsButton.onClick = () => this.toggleCharacterPanel('skills');
     this.mapButton.onClick = () => this.toggleMapWindow();
     this.craftButton.onClick = () => this.toggleCraftingWindow();
     this.craftingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
@@ -1714,10 +1712,6 @@ export default class GameScene {
       this.audioSystem.play('windowClose');
     };
     this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
-    this.skillsWindow.onClose = () => {
-      this.skillsButton.setActive(false);
-      this.audioSystem.play('windowClose');
-    };
     this.dialogueWindow.onChoose = (index) => this.chooseTalk(index);
     this.dialogueWindow.onClose = () => {
       this.audioSystem.play('windowClose');
@@ -1728,10 +1722,11 @@ export default class GameScene {
       this.audioSystem.play('windowClose');
     };
     this.characterPanel.onClose = () => {
-      this.portraitSystem.hide();
       this.audioSystem.play('windowClose');
-      this.bagButton.setActive(false);
+      this.syncCharacterTab();
     };
+    this.characterPanel.onTab = () => this.syncCharacterTab();
+    this.characterPanel.onTurn = (angle) => this.portraitSystem.rotate(angle);
     this.characterPanel.onUnequip = (slot) => this.unequipSlot(slot);
     this.characterPanel.onMove = (from, to) => {
       if (!this.inventorySystem.move(from, to)) return;
@@ -1749,7 +1744,7 @@ export default class GameScene {
     this.characterPanel.onEquip = (itemKey, slot) => this.equipItem(itemKey, slot);
     this.characterPanel.onUse = (itemKey) => this.useBagItem(itemKey);
     this.characterPanel.onPreview = (itemKey) => this.previewStats(itemKey);
-    this.characterPanel.onSpendPoint = (key) => this.spendAttributePoint(key);
+    this.characterPanel.onSpendPoints = (pending) => this.spendAttributePoints(pending);
     this.vitalsBar.setHealth(this.playerStats.health, this.playerStats.maxHealth);
     this.vitalsBar.setStamina(this.playerStats.stamina, this.playerStats.maxStamina);
     this.vitalsBar.setNeeds(this.survival.hunger, this.survival.thirst, this.survival.max, this.survival.hungerTop);
@@ -1762,19 +1757,6 @@ export default class GameScene {
     this.deathScreen.mount();
     this.refreshInventory();
     this.refreshClock();
-  }
-
-  toggleCharacterPanel() {
-    if (this.characterPanel.open) {
-      this.characterPanel.close();
-      return;
-    }
-    this.refreshInventory();
-    this.refreshCharacterPanel();
-    this.characterPanel.show();
-    this.audioSystem.play('windowOpen');
-    this.portraitSystem.show(this.characterPanel.portraitCanvas);
-    this.bagButton.setActive(true);
   }
 
   toggleCraftingWindow() {
@@ -1806,10 +1788,6 @@ export default class GameScene {
       this.journalWindow.close();
       closed = true;
     }
-    if (this.skillsWindow.open) {
-      this.skillsWindow.close();
-      closed = true;
-    }
     if (this.readingWindow.open) {
       this.readingWindow.close();
       closed = true;
@@ -1828,32 +1806,6 @@ export default class GameScene {
     }
     if (this.dismissCreaturePanel()) closed = true;
     return closed;
-  }
-
-  refreshCharacterPanel() {
-    const weapon = this.equippedWeapon();
-    this.characterPanel.updateCharacter({
-      health: this.playerStats.health,
-      maxHealth: this.playerStats.maxHealth,
-      stamina: this.playerStats.stamina,
-      maxStamina: this.playerStats.maxStamina,
-      hunger: this.survival.hunger,
-      thirst: this.survival.thirst,
-      maxNeed: this.survival.max,
-      ...this.playerAttackSystem.weaponStats(weapon ? weapon.tool : null),
-      baseDamage: weapon ? weapon.tool.weapon.damage : PLAYER_BASE.punch.damage,
-      weaponName: weapon ? weapon.tool.displayName : null,
-      defense: this.playerStats.defense,
-      armor: this.playerStats.armor,
-      armorSources: this.armorSources(),
-      level: this.playerStats.level,
-      xp: this.playerStats.xp,
-      xpNeeded: this.playerStats.xpNeeded(),
-      points: this.playerStats.points,
-      attributes: this.playerStats.attributes,
-      resistances: this.playerStats.resistances,
-      damageScale: this.playerAttackSystem.damageScale,
-    });
   }
 
   receiveItems(yields) {
@@ -1903,7 +1855,7 @@ export default class GameScene {
     this.hotbar.setAvailable((key) => this.ownsBarItem(key));
     if (this.heldItemSystem.key && !this.ownsTool(this.heldItemSystem.key)) this.heldItemSystem.set(null);
     if (this.characterPanel.open) this.refreshCharacterPanel();
-    this.refreshSkillsWindow();
+    this.refreshSkillsPage();
     this.refreshCrafting();
     this.settleQuests();
   }
@@ -2175,13 +2127,13 @@ export default class GameScene {
     if ((evt.key === 'i' || evt.key === 'I') && !typing) {
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       evt.preventDefault();
-      this.toggleCharacterPanel();
+      this.toggleCharacterPanel('gear');
       return;
     }
     if ((evt.key === 'c' || evt.key === 'C') && !typing) {
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       evt.preventDefault();
-      this.toggleCharacterPanel();
+      this.toggleCharacterPanel('stats');
       return;
     }
     if ((evt.key === 'b' || evt.key === 'B') && !typing) {
@@ -2199,7 +2151,7 @@ export default class GameScene {
     if ((evt.key === 'k' || evt.key === 'K') && !typing) {
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       evt.preventDefault();
-      this.toggleSkillsWindow();
+      this.toggleCharacterPanel('skills');
       return;
     }
     if ((evt.key === 'm' || evt.key === 'M') && !typing) {
@@ -2523,4 +2475,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts);

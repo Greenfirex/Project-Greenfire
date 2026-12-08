@@ -426,7 +426,7 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 
 ## Dovednosti
 
-Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sceneSkills.js`, okno `ui/skillsWindow.js` (K).
+Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sceneSkills.js`, záložka knihy postavy `ui/skillsPages.js` (K).
 
 - Stupeň dovednosti udává, co dává **celkem**, ne přírůstek. Zbraňové přidávají útok a % rány jen zbraním
   své dovednosti (`playerAttackSystem.skillOf`), tělesné sčítá `bodyEffects` do zdraví, energie, nosnosti a úskoku.
@@ -630,7 +630,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Styly rozhraní: každý panel má svůj soubor v `styles/hud/`, `hud.css` je jen načte. Na pořadí
   záleží (stejně silné pravidlo vyhraje pozdější), proto `base` a `panes` jsou první. Barvy patří
   do proměnných v `global.css`, průhledné varianty přes `rgba(var(--gold-rgb), 0.4)`. Hotové:
-  výroba (dvě křídla kolem postavy), deník (kniha uprostřed).
+  výroba (dvě křídla kolem postavy), deník (kniha uprostřed), kniha postavy (záložky I výbava, C postava,
+  K dovednosti; `characterPanel.js`, napojení `scenes/sceneCharacter.js`). Dvojník postavy se kreslí jen na
+  záložce Výbava (portrét měří plátno každý snímek, skryté plátno má nulovou velikost). Body do vlastností
+  se nejdřív jen rozdělí v `characterStats.js` a scéně se pošlou až po Potvrdit; zavření okna je zahodí.
+  Popisek předmětu (`itemTooltip.js`, obsah `itemTipViews.js`) se staví do knihy, pozici dělí zoomem.
 - Mapa ostrova (`sceneMap.js`, `mapPainter.js`): sever je +Z. Kreslí se z mřížky jen při její
   změně; útes je jen tam, kde terén hranu nevyhlazuje (`hardEdgeAt`). Odkrytí drží
   `explorationSystem.js` (base64 bajty v savu).

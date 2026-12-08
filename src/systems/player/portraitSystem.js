@@ -1,6 +1,8 @@
 // Živá postava v okně postavy — dvojník hráče v klidové póze, kterého vidí jen kamera okna, zkopírovaný do rámečku.
-// Dvojník sdílí model i textury s hráčem; kreslí se jen při otevřeném okně a hlavní kamera ho nevidí.
+// Dvojník sdílí model i textury s hráčem; kreslí se jen při otevřeném okně a hlavní kamera ho nevidí. Hráč ho tažením otáčí.
+// Když se změní, co postava nese (i výměna zbraně za jinou), dvojník se postaví znovu.
 // Nemá mlhu a světlo mu na dobu kreslení nastaví scéna (onLightOn/onLightOff), aby nebyl tmavý v noci ani v jeskyni.
+// Kreslí se před hlavní kamerou, která pak jeho stopu na hlavním plátně přemaluje (okna jsou průsvitná).
 import '@babylonjs/core/Cameras/targetCamera';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
@@ -30,6 +32,7 @@ export default class PortraitSystem {
     this.baseCandidates = null;
     this.drawing = false;
     this.double = null;
+    this.turn = 0;
     this.onLightOn = null;
     this.onLightOff = null;
   }
@@ -47,6 +50,7 @@ export default class PortraitSystem {
     camera.viewport = new Viewport(0, 0, 0, 0);
     this.s.onBeforeCameraRenderObservable.add((cam) => {
       if (cam !== camera) return;
+      this.s.renderTargetsEnabled = false;
       this.clearRegion();
       if (this.onLightOn) this.onLightOn();
     });
@@ -54,6 +58,7 @@ export default class PortraitSystem {
       if (cam !== camera) return;
       if (this.onLightOff) this.onLightOff();
       this.copyRegion();
+      this.s.renderTargetsEnabled = true;
     });
     this.camera = camera;
   }
@@ -66,7 +71,12 @@ export default class PortraitSystem {
     this.main = this.s.activeCamera;
   }
 
+  rotate(angle) {
+    this.turn += angle;
+  }
+
   hide() {
+    this.turn = 0;
     this.setDrawing(false);
     this.canvas = null;
     this.context = null;
@@ -81,14 +91,14 @@ export default class PortraitSystem {
     const p = root.position;
     const body = this.double.root;
     body.position.copyFrom(p);
-    body.rotation.y = 0;
+    body.rotation.y = this.turn;
     const distance = (FRAME_HEIGHT / 2) / Math.tan(FOV / 2);
     this.camera.position.set(p.x, p.y + LOOK_HEIGHT, p.z + distance);
     this.camera.setTarget(this.look.set(p.x, p.y + LOOK_HEIGHT, p.z));
   }
 
   ensureDouble(root, idle, skip) {
-    const signature = root.getChildMeshes(false).length;
+    const signature = root.getChildMeshes(false).map((mesh) => `${mesh.uniqueId}:${mesh.isEnabled(false) ? 1 : 0}`).join(',');
     const current = this.double;
     if (current && current.source === root && current.signature === signature && current.idle === idle) return;
     this.disposeDouble();
@@ -191,7 +201,7 @@ export default class PortraitSystem {
       if (!this.baseCandidates) this.baseCandidates = this.s.getActiveMeshCandidates;
       const base = this.baseCandidates;
       this.s.getActiveMeshCandidates = () => (this.s.activeCamera === this.camera ? this.candidates : base());
-      this.s.activeCameras = [this.main, this.camera];
+      this.s.activeCameras = [this.camera, this.main];
       return;
     }
     this.s.activeCameras = [];

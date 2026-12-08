@@ -1,6 +1,5 @@
-// Okno dovedností (K) jako rozevřená kniha ve stylu deníku: vlevo dovednosti se stupni, body učení a zlaťáky,
+// Záložka Dovednosti v knize postavy (K): vlevo dovednosti se stupni, body učení a zlaťáky,
 // vpravo vybraná dovednost — technika na pravé tlačítko, co dává který stupeň a kdo ji učí. Učí se jen v rozhovoru s učitelem.
-import { CRAFT_ICONS } from './craftIcons.js';
 import { SKILL_ICONS } from './skillIcons.js';
 
 const STATE_TEXT = { done: 'naučeno', next: 'k naučení', locked: 'zamčeno' };
@@ -18,55 +17,20 @@ function iconElement(className, svg) {
   return node;
 }
 
-export default class SkillsWindow {
+export default class SkillsPages {
 
-  constructor() {
-    this.root = null;
+  constructor(left, right) {
+    left.innerHTML = `
+      <div class="pane-title"><span class="pane-title__gem"></span><span>Dovednosti</span><span class="pane-title__gem"></span></div>
+      <div class="skills-summary"></div>
+      <div class="journal-index"></div>`;
+    right.innerHTML = '<div class="journal-page"></div>';
+    this.summaryEl = left.querySelector('.skills-summary');
+    this.listEl = left.querySelector('.journal-index');
+    this.pageEl = right.querySelector('.journal-page');
     this.view = null;
     this.selected = null;
     this.lastSignature = '';
-    this.open = false;
-    this.onClose = null;
-  }
-
-  mount() {
-    if (this.root) return this.root;
-    const root = element('div', 'journal-panes skills-panes');
-    root.id = 'hud-skills';
-    root.innerHTML = `
-      <div class="journal-book">
-        <div class="journal-pane journal-pane--index">
-          <div class="pane-title"><span class="pane-title__gem"></span><span>Dovednosti</span><span class="pane-title__gem"></span></div>
-          <div class="skills-summary"></div>
-          <div class="journal-index"></div>
-        </div>
-        <div class="journal-spine"></div>
-        <div class="journal-pane journal-pane--page">
-          <button type="button" class="pane-close" title="Zavřít (Esc)">${CRAFT_ICONS.close}</button>
-          <div class="journal-page"></div>
-        </div>
-      </div>`;
-    this.summaryEl = root.querySelector('.skills-summary');
-    this.listEl = root.querySelector('.journal-index');
-    this.pageEl = root.querySelector('.journal-page');
-    root.querySelector('.pane-close').addEventListener('click', () => this.close());
-    (document.getElementById('hud-layer') || document.body).appendChild(root);
-    this.root = root;
-    return root;
-  }
-
-  show() {
-    this.mount();
-    this.open = true;
-    this.root.classList.add('is-open');
-  }
-
-  close() {
-    if (!this.root || !this.open) return;
-    this.open = false;
-    this.root.classList.remove('is-open');
-    if (this.root.contains(document.activeElement)) document.activeElement.blur();
-    if (this.onClose) this.onClose();
   }
 
   update(view) {
@@ -82,7 +46,6 @@ export default class SkillsWindow {
 
   refresh() {
     if (!this.view) return;
-    this.mount();
     const signature = JSON.stringify([this.view, this.selected]);
     if (signature === this.lastSignature) return;
     this.lastSignature = signature;

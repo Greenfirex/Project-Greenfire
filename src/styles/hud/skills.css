@@ -1,4 +1,4 @@
-/* Okno dovedností — stejná kniha jako deník (rám, záhyb, řádky seznamu); tady jen souhrn bodů, stupně, technika a učitelé. */
+/* Záložka Dovednosti v knize postavy — souhrn bodů, stupně, technika a učitelé; rám, záhyb a řádky seznamu jsou z deníku. */
 .skills-summary {
   display: flex;
   justify-content: space-between;

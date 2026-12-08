@@ -19,12 +19,14 @@ export default {
     return gained;
   },
 
-  spendAttributePoint(key) {
-    if (!this.playerStats.spendPoint(key)) return false;
-    const info = PLAYER_STAT_INFO[key];
-    this.log.add(`${info ? info.label : key} zvýšena na ${this.playerStats.attributes[key]}`, 'action');
+  spendAttributePoints(pending) {
+    for (const [key, count] of Object.entries(pending || {})) {
+      let spent = 0;
+      while (spent < count && this.playerStats.spendPoint(key)) spent += 1;
+      const info = PLAYER_STAT_INFO[key];
+      if (spent) this.log.add(`${info ? info.label : key} zvýšena na ${this.playerStats.attributes[key]}`, 'action');
+    }
     this.refreshInventory();
-    return true;
   },
 
   refreshProgress() {

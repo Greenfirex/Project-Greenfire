@@ -32,7 +32,6 @@
 
 .hud-bar__btn,
 .loot-take-all,
-.inv-detail__use,
 .confirm-card__btn,
 .pause-card__resume,
 .main-menu__btn,
@@ -56,7 +55,6 @@
 .hud-bar__btn:hover,
 .hud-bar__btn.is-open,
 .loot-take-all:hover,
-.inv-detail__use:hover,
 .confirm-card__btn:hover,
 .pause-card__resume:hover,
 .main-menu__btn:hover,

@@ -1,4 +1,4 @@
-// Část herní scény: dovednosti — učení u postav za body učení a zlaťáky, co dovednosti dávají postavě a zbrani a okno dovedností (K).
+// Část herní scény: dovednosti — učení u postav za body učení a zlaťáky, co dovednosti dávají postavě a zbrani a záložka Dovednosti (K) v knize postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL_MAX_LEVEL, skillStage, skillTechnique, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
 import { MONEY_ITEM } from '../data/catalogs/items.js';
@@ -47,7 +47,7 @@ export default {
     const weapon = this.equippedWeapon();
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.skillsButton.setBadge(this.skills.points > 0);
-    this.refreshSkillsWindow();
+    this.refreshSkillsPage();
     if (this.characterPanel.open) this.refreshCharacterPanel();
   },
 
@@ -85,7 +85,7 @@ export default {
     if (cost.gold > 0 && !this.inventorySystem.remove(MONEY_ITEM, cost.gold)) return false;
     this.skills.learn(key);
     const level = this.skills.levelOf(key);
-    const technique = level === 1 && skill.technique ? `Nová technika na pravé tlačítko: ${skill.technique.label}` : 'Okno dovedností (K)';
+    const technique = level === 1 && skill.technique ? `Nová technika na pravé tlačítko: ${skill.technique.label}` : 'Dovednosti (K)';
     this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
     this.toasts.push(`${skill.label}: ${SKILL_STAGE_NAMES[level]}`, technique);
     this.audioSystem.play('levelUp');
@@ -143,18 +143,8 @@ export default {
     };
   },
 
-  refreshSkillsWindow() {
-    if (this.skillsWindow.open) this.skillsWindow.update(this.skillsView());
-    this.skillsButton.setActive(this.skillsWindow.open);
-  },
-
-  toggleSkillsWindow() {
-    if (this.skillsWindow.open) {
-      this.skillsWindow.close();
-      return;
-    }
-    this.skillsWindow.show();
-    this.refreshSkillsWindow();
-    this.audioSystem.play('windowOpen');
+  refreshSkillsPage() {
+    const { open, tab } = this.characterPanel;
+    if (open && tab === 'skills') this.characterPanel.updateSkills(this.skillsView());
   },
 };
