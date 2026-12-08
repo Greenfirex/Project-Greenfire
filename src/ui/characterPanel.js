@@ -1,14 +1,13 @@
 // Okno postavy a batohu — výbava a staty vlevo, batoh uprostřed, detail předmětu vpravo.
 // Jen zobrazuje a hlásí callbacky; co hráč nese a má na sobě, drží systémy scény.
 import WindowFrame from './windowFrame.js';
-import { EQUIP_SLOTS, ITEM_TYPES, ITEM_TAG_LABELS, BAG_FILTERS, bagFilterOf, itemFood, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, bagFilterOf, itemFood, itemTags, itemWeight, toolForItem } from '../data/catalogs/items.js';
 import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR, damageBreakdown } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
 import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS, attributeBonus } from '../data/catalogs/player.js';
 import { STAT_ICONS } from './statIcons.js';
 import { damageText, scaleDamage, strikeChances } from '../utils/combatRoll.js';
-import { weaponBlows } from '../utils/weaponBlows.js';
+import { appendStatSections, blowSections, decimal, itemStatSections, statHeading, statNote, statRow } from './itemStats.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
 import { wearDragType, SLOT_DRAG_TYPE, BAG_DRAG_TYPE, HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
 
@@ -31,10 +30,6 @@ function statText(value) {
 
 function kilos(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 });
-}
-
-function decimal(value) {
-  return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
 }
 
 export default class CharacterPanel {
@@ -491,46 +486,7 @@ export default class CharacterPanel {
       this.detailEl.appendChild(description);
     }
     const food = itemFood(key);
-    if (food) {
-      this.detailHeading('Efekt');
-      if (food.heal > 0) {
-        const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
-        this.detailRow('Zdraví', `+${decimal(food.heal)}`);
-        this.detailRow('Rychlost', `${decimal(perSecond)} zdraví / s`);
-        this.detailRow('Trvá', `${decimal(food.heal / perSecond)} s`);
-      }
-      if (food.hunger > 0) this.detailRow('Sytost', `+${decimal(food.hunger)}`);
-      if (food.thirst > 0) this.detailRow('Voda', `+${decimal(food.thirst)}`);
-      if (food.poison) this.detailRow('Jed', `−${decimal(food.poison.damage)} zdraví za ${decimal(food.poison.seconds)} s`);
-      const buff = food.buff ? EFFECTS[food.buff] : null;
-      if (buff) {
-        this.detailRow(`${buff.label} na ${decimal(buff.seconds / 60)} min`, effectSummary(food.buff));
-        this.detailNote(buff.meal === 'drink'
-          ? 'Efekt z pití. Najednou platí jeden z jídla a jeden z pití; další pití s efektem tenhle nahradí.'
-          : 'Efekt z jídla. Najednou platí jeden z jídla a jeden z pití; další jídlo s efektem tenhle nahradí.');
-      }
-      if (food.medicine) {
-        if (food.medicine.curesPoison) this.detailRow('Otrava', 'zastaví');
-        this.detailRow('Přikládání', `${decimal(food.medicine.seconds)} s`);
-        this.detailNote('Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.');
-      }
-    }
-    const weapon = itemWeapon(key);
-    if (weapon) {
-      this.detailHeading(ITEM_TAG_LABELS.weapon);
-      const type = weapon.damageType ? DAMAGE_TYPES[weapon.damageType] : null;
-      if (type) this.detailRow('Typ poškození', type.short);
-      this.detailRow('Útok', `+${Number(weapon.attack) || 0}`);
-      this.blowSections(weapon);
-    }
-    const bonus = Object.entries((def && def.bonus) || {}).filter(([, value]) => Number.isFinite(value) && value !== 0);
-    if (bonus.length) {
-      this.detailHeading(ITEM_TAG_LABELS[def.kind] || 'Výbava');
-      for (const [stat, value] of bonus) {
-        const info = PLAYER_STAT_INFO[stat];
-        this.detailRow(info ? info.label : stat, `${value > 0 ? '+' : ''}${value}`);
-      }
-    }
+    appendStatSections(this.detailEl, itemStatSections(key, this.damageScale()));
     const weight = itemWeight(key);
     if (worn) {
       this.detailHeading('Nasazeno');
@@ -578,28 +534,15 @@ export default class CharacterPanel {
     description.className = 'inv-detail__description';
     description.textContent = 'Bez nasazené zbraně se bojuje pěstmi a kopy.';
     this.detailEl.append(icon, name, description);
-    this.blowSections(null);
+    appendStatSections(this.detailEl, blowSections(null, this.damageScale()));
     const hint = document.createElement('div');
     hint.className = 'inv-detail__actions';
     hint.textContent = 'Přetáhni sem zbraň z batohu pro nasazení.';
     this.detailEl.appendChild(hint);
   }
 
-  blowSections(weapon) {
-    const { primary, secondary } = weaponBlows(weapon);
-    this.detailHeading('Primární rána · levé tlačítko');
-    this.blowRows(primary);
-    this.detailHeading('Sekundární rána · pravé tlačítko');
-    this.blowRows(secondary);
-  }
-
-  blowRows(blow) {
-    const scale = Number.isFinite(this.characterData && this.characterData.damageScale) ? this.characterData.damageScale : 1;
-    this.detailRow('Poškození', damageText(scaleDamage(blow.damage, scale)));
-    this.detailRow('Dosah', `${decimal(blow.reach)} m`);
-    this.detailRow('Úhel', `${Math.round(blow.arc)}°`);
-    this.detailRow('Prodleva', `${decimal(blow.cooldown)} s`);
-    this.detailRow('Energie', String(Math.round(blow.cost)));
+  damageScale() {
+    return Number.isFinite(this.characterData && this.characterData.damageScale) ? this.characterData.damageScale : 1;
   }
 
   showStatDetail(key) {
@@ -679,10 +622,7 @@ export default class CharacterPanel {
   }
 
   detailNote(text) {
-    const note = document.createElement('div');
-    note.className = 'inv-detail__description';
-    note.textContent = text;
-    this.detailEl.appendChild(note);
+    this.detailEl.appendChild(statNote(text));
   }
 
   attributeRows(attribute) {
@@ -763,21 +703,11 @@ export default class CharacterPanel {
   }
 
   detailHeading(text) {
-    const heading = document.createElement('div');
-    heading.className = 'inv-detail__heading';
-    heading.textContent = text;
-    this.detailEl.appendChild(heading);
+    this.detailEl.appendChild(statHeading(text));
   }
 
-  detailRow(label, value) {
-    const row = document.createElement('div');
-    row.className = 'inv-detail__row';
-    const left = document.createElement('span');
-    left.textContent = label;
-    const right = document.createElement('strong');
-    right.textContent = value;
-    row.append(left, right);
-    this.detailEl.appendChild(row);
+  detailRow(label, value, tone = '') {
+    this.detailEl.appendChild(statRow(label, value, tone));
   }
 
   renderHint() {

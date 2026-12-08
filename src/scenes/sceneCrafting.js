@@ -104,9 +104,9 @@ export default {
     if (this.craftingWindow.open) {
       this.craftAtBench = this.stationReady('workbench');
       this.craftingWindow.setTitle(this.craftAtBench ? RECIPE_STATIONS.workbench.title : 'Výroba');
-      this.craftingWindow.setRecipes(this.craftingRecipes(), Boolean(this.craftJob));
+      this.craftingWindow.setRecipes(this.craftingRecipes(), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
     }
-    if (this.cookingWindow.open) this.cookingWindow.setRecipes(this.craftingRecipes(true), Boolean(this.craftJob));
+    if (this.cookingWindow.open) this.cookingWindow.setRecipes(this.craftingRecipes(true), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
   },
 
   openCookingWindow() {

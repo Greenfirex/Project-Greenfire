@@ -4,6 +4,7 @@
 import { BAG_FILTERS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_FILTER_ICONS, CRAFT_ICONS, CRAFT_STATION_ICONS } from './craftIcons.js';
+import { appendStatSections, itemStatSections } from './itemStats.js';
 
 const RING_RADIUS = 42;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -39,6 +40,7 @@ export default class CraftingWindow {
     this.verb = verb;
     this.recipes = [];
     this.working = false;
+    this.damageScale = 1;
     this.selected = null;
     this.filter = 'all';
     this.onlyReady = false;
@@ -109,9 +111,10 @@ export default class CraftingWindow {
     if (this.onClose) this.onClose();
   }
 
-  setRecipes(recipes, working = false) {
+  setRecipes(recipes, working = false, damageScale = 1) {
     this.recipes = recipes || [];
     this.working = working;
+    this.damageScale = damageScale;
     if (this.open) this.render();
   }
 
@@ -226,6 +229,9 @@ export default class CraftingWindow {
     const total = qty > 1 ? ` · celkem ${recipe.time * qty} s` : '';
     top.appendChild(element('div', 'craft-meta', `${CRAFT_ICONS.clock}<span>${recipe.time} s${total}</span>`));
     detail.appendChild(top);
+
+    const sections = itemStatSections(recipe.key, this.damageScale);
+    if (sections.length) appendStatSections(detail.appendChild(element('div', 'craft-stats')), sections);
 
     const costs = element('div', 'craft-section');
     costs.appendChild(element('div', 'craft-section__label', `Potřebné suroviny${qty > 1 ? ` <span>na ${qty} ks</span>` : ''}`));

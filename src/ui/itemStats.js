@@ -1,0 +1,116 @@
+// Co předmět dělá (jídlo, lék, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
+// Stejný výpis ukazuje detail v inventáři i okno výroby, aby se popisy nerozcházely.
+import { ITEM_TYPES, ITEM_TAG_LABELS, itemFood, itemWeapon } from '../data/catalogs/items.js';
+import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
+import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
+import { damageText, scaleDamage } from '../utils/combatRoll.js';
+import { weaponBlows } from '../utils/weaponBlows.js';
+
+export function decimal(value) {
+  return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
+}
+
+function foodSection(food) {
+  const lines = [];
+  if (food.heal > 0) {
+    const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
+    lines.push({ label: 'Zdraví', value: `+${decimal(food.heal)}`, tone: 'health' });
+    lines.push({ label: 'Rychlost', value: `${decimal(perSecond)} zdraví / s`, tone: 'health' });
+    lines.push({ label: 'Trvá', value: `${decimal(food.heal / perSecond)} s` });
+  }
+  if (food.hunger > 0) lines.push({ label: 'Sytost', value: `+${decimal(food.hunger)}`, tone: 'hunger' });
+  if (food.thirst > 0) lines.push({ label: 'Voda', value: `+${decimal(food.thirst)}`, tone: 'thirst' });
+  if (food.poison) lines.push({ label: 'Jed', value: `−${decimal(food.poison.damage)} zdraví za ${decimal(food.poison.seconds)} s`, tone: 'poison' });
+  const buff = food.buff ? EFFECTS[food.buff] : null;
+  if (buff) {
+    lines.push({ label: `${buff.label} na ${decimal(buff.seconds / 60)} min`, value: effectSummary(food.buff), tone: 'buff' });
+    lines.push({ note: buff.meal === 'drink'
+      ? 'Efekt z pití. Najednou platí jeden z jídla a jeden z pití; další pití s efektem tenhle nahradí.'
+      : 'Efekt z jídla. Najednou platí jeden z jídla a jeden z pití; další jídlo s efektem tenhle nahradí.' });
+  }
+  if (food.medicine) {
+    if (food.medicine.curesPoison) lines.push({ label: 'Otrava', value: 'zastaví', tone: 'buff' });
+    lines.push({ label: 'Přikládání', value: `${decimal(food.medicine.seconds)} s` });
+    lines.push({ note: 'Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.' });
+  }
+  return { heading: 'Efekt', lines };
+}
+
+function blowLines(blow, scale) {
+  return [
+    { label: 'Poškození', value: damageText(scaleDamage(blow.damage, scale)) },
+    { label: 'Dosah', value: `${decimal(blow.reach)} m` },
+    { label: 'Úhel', value: `${Math.round(blow.arc)}°` },
+    { label: 'Prodleva', value: `${decimal(blow.cooldown)} s` },
+    { label: 'Energie', value: String(Math.round(blow.cost)) },
+  ];
+}
+
+export function blowSections(weapon, scale = 1) {
+  const { primary, secondary } = weaponBlows(weapon);
+  return [
+    { heading: 'Primární rána · levé tlačítko', lines: blowLines(primary, scale) },
+    { heading: 'Sekundární rána · pravé tlačítko', lines: blowLines(secondary, scale) },
+  ];
+}
+
+export function itemStatSections(key, scale = 1) {
+  const sections = [];
+  const food = itemFood(key);
+  if (food) sections.push(foodSection(food));
+  const weapon = itemWeapon(key);
+  if (weapon) {
+    const type = weapon.damageType ? DAMAGE_TYPES[weapon.damageType] : null;
+    const lines = [];
+    if (type) lines.push({ label: 'Typ poškození', value: type.short });
+    lines.push({ label: 'Útok', value: `+${Number(weapon.attack) || 0}` });
+    sections.push({ heading: ITEM_TAG_LABELS.weapon, lines }, ...blowSections(weapon, scale));
+  }
+  const def = ITEM_TYPES[key];
+  const bonus = Object.entries((def && def.bonus) || {}).filter(([, value]) => Number.isFinite(value) && value !== 0);
+  if (bonus.length) {
+    sections.push({
+      heading: ITEM_TAG_LABELS[def.kind] || 'Výbava',
+      lines: bonus.map(([stat, value]) => {
+        const info = PLAYER_STAT_INFO[stat];
+        return { label: info ? info.label : stat, value: `${value > 0 ? '+' : ''}${value}` };
+      }),
+    });
+  }
+  return sections;
+}
+
+export function statHeading(text) {
+  const heading = document.createElement('div');
+  heading.className = 'inv-detail__heading';
+  heading.textContent = text;
+  return heading;
+}
+
+export function statRow(label, value, tone = '') {
+  const row = document.createElement('div');
+  row.className = tone ? `inv-detail__row inv-detail__row--${tone}` : 'inv-detail__row';
+  const left = document.createElement('span');
+  left.textContent = label;
+  const right = document.createElement('strong');
+  right.textContent = value;
+  row.append(left, right);
+  return row;
+}
+
+export function statNote(text) {
+  const note = document.createElement('div');
+  note.className = 'inv-detail__description';
+  note.textContent = text;
+  return note;
+}
+
+export function appendStatSections(container, sections) {
+  for (const section of sections) {
+    container.appendChild(statHeading(section.heading));
+    for (const line of section.lines) {
+      container.appendChild(line.note ? statNote(line.note) : statRow(line.label, line.value, line.tone));
+    }
+  }
+}

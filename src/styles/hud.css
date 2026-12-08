@@ -1016,7 +1016,7 @@
 .craft-pane {
   position: absolute;
   bottom: 236px;
-  height: min(640px, calc(100% - 284px));
+  height: min(780px, calc(100% - 270px));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1418,6 +1418,13 @@
   font-size: 12.5px;
   font-style: italic;
   color: var(--text-dim);
+}
+
+.craft-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .craft-meta {
@@ -2280,6 +2287,26 @@
   color: var(--text-main);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.inv-detail__row--health strong {
+  color: #e2695c;
+}
+
+.inv-detail__row--hunger strong {
+  color: #d8a95e;
+}
+
+.inv-detail__row--thirst strong {
+  color: #7cc0ea;
+}
+
+.inv-detail__row--poison strong {
+  color: #a9c14a;
+}
+
+.inv-detail__row--buff strong {
+  color: #3fd483;
 }
 
 .inv-detail__stack {
