@@ -13,7 +13,7 @@ import { angleGap } from '../../utils/angles.js';
 const BOW_CURL = 1.0;
 const DRAW_CURL = 0.7;
 const NOCK_SHARE = 0.45;
-const BACK = { out: 0.16, tilt: 0.55, drop: 0.05 };
+const BACK = { out: 0.16, tilt: 0.35, drop: -0.22 };
 const AIM_LEARN = 0.5;
 const ARM_STRAIGHT = 0.25;
 const HANG = { from: 0.5, full: 0.85 };
@@ -141,7 +141,8 @@ export default {
     const up = Vector3.Up().scale(Math.cos(BACK.tilt)).add(right.scale(Math.sin(BACK.tilt)));
     const at = chest.getAbsolutePosition().subtract(forward.scale(BACK.out));
     at.y -= BACK.drop;
-    bow.place(at, up, forward.scale(-1));
+    const across = Vector3.Cross(forward, up).normalize();
+    bow.place(at, up, across);
     bow.pull(null);
     this.placeNockedArrow(null, null);
   },

@@ -201,6 +201,7 @@ function rollEdgeToward(rotation, edge, target) {
 }
 
 const EVADE_FROM = ['idle', 'holdTool', 'combatStance', 'crouchIdle', 'walk', 'crouchWalk', 'turnLeft', 'turnRight'];
+const PORTRAIT_STILL_SKIP = ['walk', 'run', 'crouchWalk', 'bowWalk', 'bowBack', 'roll', 'evade', 'turnLeft', 'turnRight', 'dieFall', 'dieShot', 'getUp'];
 
 function isHips(name) {
   return name === 'Hips' || String(name).endsWith(':Hips');
@@ -1726,6 +1727,16 @@ export default class PlayerSystem {
   endStrike() {
     this.strikeTimer = 0;
     this.play(this.idleAnim());
+  }
+
+  portraitView() {
+    const still = !this.dead && !PORTRAIT_STILL_SKIP.includes(this.currentKey) && this.strikeTimer <= 0 && this.dodgeTimer <= 0;
+    const extras = [this.bowModel && this.bowModel.root, this.mealNode, this.scrollNode].filter((node) => node && !node.isDisposed() && node.isEnabled());
+    const spine = this.idleNodes ? this.idleNodes.spine : [];
+    const gesture = this.eatBlend > 0 || this.useTimer > 0;
+    const calm = still && !gesture && this.idleRelax >= 1;
+    const busy = gesture || (this.currentKey !== 'idle' && this.currentKey !== 'holdTool');
+    return { mirror: still && (calm || busy), calm, extras, anchor: spine[spine.length - 1] || null };
   }
 
   idleAnim() {

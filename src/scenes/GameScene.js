@@ -532,7 +532,8 @@ export default class GameScene {
       this.refreshPinnedCreature();
       this.refreshMouseHint();
       this.updateMapHud();
-      this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot);
+      const portraitView = this.characterPanel.open ? this.playerSystem.portraitView() : null;
+      this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot, portraitView);
       this.updateReveal(dt);
       this.updateBuildingInside(dt);
       const fireFocus = this.fireFocus();

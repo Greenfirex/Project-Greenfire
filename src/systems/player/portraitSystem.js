@@ -3,11 +3,14 @@
 // Když se změní, co postava nese (i výměna zbraně za jinou), dvojník se postaví znovu.
 // Nemá mlhu a světlo mu na dobu kreslení nastaví scéna (onLightOn/onLightOff), aby nebyl tmavý v noci ani v jeskyni.
 // Kreslí se před hlavní kamerou, která pak jeho stopu na hlavním plátně přemaluje (okna jsou průsvitná).
+// Když postava stojí na místě (jí, pije, čte, léčí se), dvojník kopíruje její pózu kost po kosti; při chůzi a boji jen dýchá v klidové póze s rukama, jak je měla postava naposledy ve stoje.
+// Věci, které postava nese mimo kostru (luk, jídlo, svitek), se na dobu kreslení dvojníka přesunou k němu a pak zpátky.
 import '@babylonjs/core/Cameras/targetCamera';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+import { AnimationPropertiesOverride } from '@babylonjs/core/Animations/animationPropertiesOverride';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 
 const PORTRAIT_LAYER = 0x10000000;
@@ -17,6 +20,16 @@ const FOV = 0.42;
 const FRAME_HEIGHT = 2.45;
 const LOOK_HEIGHT = 1.08;
 const TRANSPARENT = new Color4(0, 0, 0, 0);
+const MIRROR_AFTER_MS = 300;
+const BLEND_SECONDS = 0.3;
+const STILL_DISTANCE = 0.002;
+const NO_BLENDING = Object.assign(new AnimationPropertiesOverride(), { enableBlending: false });
+
+function refreshChain(node) {
+  const chain = [];
+  for (let item = node; item; item = item.parent) chain.unshift(item);
+  for (const item of chain) item.computeWorldMatrix(true);
+}
 
 export default class PortraitSystem {
 
@@ -29,6 +42,16 @@ export default class PortraitSystem {
     this.region = { x: 0, y: 0, w: 0, h: 0 };
     this.look = new Vector3(0, 0, 0);
     this.candidates = { data: [], length: 0 };
+    this.frame = { data: [], length: 0 };
+    this.source = null;
+    this.view = null;
+    this.weight = 0;
+    this.lastUpdate = 0;
+    this.stillSince = null;
+    this.lastSpot = new Vector3();
+    this.opened = false;
+    this.moved = [];
+    this.offsets = new Map();
     this.baseCandidates = null;
     this.drawing = false;
     this.double = null;
@@ -51,6 +74,8 @@ export default class PortraitSystem {
     this.s.onBeforeCameraRenderObservable.add((cam) => {
       if (cam !== camera) return;
       this.s.renderTargetsEnabled = false;
+      this.mirrorPose();
+      this.borrowExtras();
       this.clearRegion();
       if (this.onLightOn) this.onLightOn();
     });
@@ -58,6 +83,7 @@ export default class PortraitSystem {
       if (cam !== camera) return;
       if (this.onLightOff) this.onLightOff();
       this.copyRegion();
+      this.returnExtras();
       this.s.renderTargetsEnabled = true;
     });
     this.camera = camera;
@@ -82,8 +108,10 @@ export default class PortraitSystem {
     this.context = null;
   }
 
-  update(root, idle, skip) {
+  update(root, idle, skip, view = null) {
     if (!this.canvas) return;
+    this.source = root;
+    this.view = view;
     if (root && idle) this.ensureDouble(root, idle, skip);
     const ready = Boolean(this.double && this.main && this.measure());
     this.setDrawing(ready);
@@ -92,15 +120,28 @@ export default class PortraitSystem {
     const body = this.double.root;
     body.position.copyFrom(p);
     body.rotation.y = this.turn;
+    const now = performance.now();
+    const dt = this.lastUpdate ? Math.min(0.1, (now - this.lastUpdate) / 1000) : 0;
+    this.lastUpdate = now;
+    const walked = !this.opened && Vector3.DistanceSquared(this.lastSpot, p) > STILL_DISTANCE * STILL_DISTANCE;
+    this.lastSpot.copyFrom(p);
+    if (!view || !view.mirror || walked) this.stillSince = null;
+    else if (this.stillSince === null) this.stillSince = this.opened ? now - MIRROR_AFTER_MS : now;
+    const wanted = this.stillSince !== null && now - this.stillSince >= MIRROR_AFTER_MS ? 1 : 0;
+    const step = this.opened ? 1 : dt / BLEND_SECONDS;
+    this.weight = wanted ? Math.min(1, this.weight + step) : 0;
+    this.opened = false;
+    if (this.weight > 0) this.followIdle(idle);
     const distance = (FRAME_HEIGHT / 2) / Math.tan(FOV / 2);
     this.camera.position.set(p.x, p.y + LOOK_HEIGHT, p.z + distance);
     this.camera.setTarget(this.look.set(p.x, p.y + LOOK_HEIGHT, p.z));
   }
 
   ensureDouble(root, idle, skip) {
-    const signature = root.getChildMeshes(false).map((mesh) => `${mesh.uniqueId}:${mesh.isEnabled(false) ? 1 : 0}`).join(',');
+    const signature = root.getChildMeshes(false).map((mesh) => mesh.uniqueId).join(',');
     const current = this.double;
     if (current && current.source === root && current.signature === signature && current.idle === idle) return;
+    if (!current || current.source !== root) this.offsets.clear();
     this.disposeDouble();
     const nodes = new Map();
     const body = root.instantiateHierarchy(null, { doNotInstantiate: true }, (source, copy) => nodes.set(source, copy));
@@ -120,15 +161,104 @@ export default class PortraitSystem {
       mesh.skeleton = skeletons.get(skeleton);
     }
     const group = new AnimationGroup('portraitIdle', this.s);
+    const turned = new Map();
     for (const { animation, target } of idle.targetedAnimations) {
       const copy = nodes.get(target);
-      if (copy) group.addTargetedAnimation(animation, copy);
+      if (!copy) continue;
+      copy.animationPropertiesOverride = NO_BLENDING;
+      group.addTargetedAnimation(animation, copy);
+      if (animation.targetProperty === 'rotationQuaternion') turned.set(copy, new Quaternion());
     }
     this.candidates.data = meshes;
     this.candidates.length = meshes.length;
-    this.double = { root: body, source: root, signature, idle, group, skeletons: [...skeletons.values()] };
+    const pairs = [...nodes].filter(([source, copy]) => source !== root && !copy.isDisposed());
+    this.double = { root: body, source: root, signature, idle, group, pairs, turned, copies: nodes, skeletons: [...skeletons.values()] };
     body.setEnabled(this.drawing);
     if (this.drawing) this.startIdle();
+  }
+
+  mirrorPose() {
+    if (!this.double) return;
+    const weight = this.weight;
+    const calm = weight >= 1 && this.view && this.view.calm;
+    const { turned } = this.double;
+    for (const [source, copy] of this.double.pairs) {
+      if (copy.isDisposed()) continue;
+      const shown = source.isEnabled(false);
+      if (copy.isEnabled(false) !== shown) copy.setEnabled(shown);
+      const applied = turned.get(copy);
+      if (weight <= 0) {
+        this.relaxCopy(source, copy, applied);
+        continue;
+      }
+      if (calm && applied && source.rotationQuaternion && copy.rotationQuaternion) {
+        if (!this.offsets.has(source)) this.offsets.set(source, new Quaternion());
+        source.rotationQuaternion.multiplyToRef(Quaternion.Inverse(copy.rotationQuaternion), this.offsets.get(source));
+      }
+      Vector3.LerpToRef(copy.position, source.position, weight, copy.position);
+      Vector3.LerpToRef(copy.scaling, source.scaling, weight, copy.scaling);
+      if (source.rotationQuaternion && copy.rotationQuaternion) {
+        Quaternion.SlerpToRef(copy.rotationQuaternion, source.rotationQuaternion, weight, copy.rotationQuaternion);
+      } else if (source.rotationQuaternion) {
+        if (weight >= 0.5) copy.rotationQuaternion = source.rotationQuaternion.clone();
+      } else {
+        Vector3.LerpToRef(copy.rotation, source.rotation, weight, copy.rotation);
+      }
+    }
+  }
+
+  borrowExtras() {
+    const double = this.double;
+    const extras = this.view ? this.view.extras : [];
+    const meshes = this.candidates.data.slice();
+    this.moved.length = 0;
+    if (double && this.source && extras.length) {
+      refreshChain(this.source);
+      refreshChain(double.root);
+      const shift = this.source.getWorldMatrix().clone().invert().multiply(double.root.getWorldMatrix());
+      const anchor = this.view.anchor;
+      const copy = anchor ? double.copies.get(anchor) : null;
+      if (copy && !copy.isDisposed()) {
+        refreshChain(anchor);
+        refreshChain(copy);
+        const moved = Vector3.TransformCoordinates(anchor.getAbsolutePosition(), shift);
+        shift.addTranslationFromFloats(...copy.getAbsolutePosition().subtract(moved).asArray());
+      }
+      for (const node of extras) {
+        if (node.parent || node.isDisposed()) continue;
+        node.computeWorldMatrix(true);
+        const saved = { node, position: node.position.clone(), rotation: node.rotationQuaternion ? node.rotationQuaternion.clone() : null, scaling: node.scaling.clone(), masks: [] };
+        const scaling = new Vector3();
+        const rotation = new Quaternion();
+        const position = new Vector3();
+        node.getWorldMatrix().multiply(shift).decompose(scaling, rotation, position);
+        node.position.copyFrom(position);
+        node.scaling.copyFrom(scaling);
+        node.rotationQuaternion = rotation;
+        node.computeWorldMatrix(true);
+        for (const mesh of node.getChildMeshes(false)) {
+          saved.masks.push([mesh, mesh.layerMask]);
+          mesh.layerMask |= PORTRAIT_LAYER;
+          meshes.push(mesh);
+        }
+        this.moved.push(saved);
+      }
+    }
+    this.frame.data = meshes;
+    this.frame.length = meshes.length;
+  }
+
+  returnExtras() {
+    for (const saved of this.moved) {
+      const { node } = saved;
+      if (node.isDisposed()) continue;
+      node.position.copyFrom(saved.position);
+      node.scaling.copyFrom(saved.scaling);
+      node.rotationQuaternion = saved.rotation;
+      node.computeWorldMatrix(true);
+      for (const [mesh, mask] of saved.masks) mesh.layerMask = mask;
+    }
+    this.moved.length = 0;
   }
 
   copySkeleton(skeleton, nodes) {
@@ -139,6 +269,19 @@ export default class PortraitSystem {
       if (target) copy.bones[index].linkTransformNode(target);
     });
     return copy;
+  }
+
+  relaxCopy(source, copy, applied) {
+    const offset = applied ? this.offsets.get(source) : null;
+    const rotation = copy.rotationQuaternion;
+    if (!offset || !rotation || rotation.equalsWithEpsilon(applied, 1e-6)) return;
+    offset.multiplyToRef(rotation, rotation);
+    applied.copyFrom(rotation);
+  }
+
+  followIdle(idle) {
+    const playing = idle && idle.isPlaying ? idle.animatables[0] : null;
+    if (playing) this.double.group.goToFrame(playing.masterFrame);
   }
 
   startIdle() {
@@ -192,6 +335,7 @@ export default class PortraitSystem {
   setDrawing(on) {
     if (on === this.drawing) return;
     this.drawing = on;
+    this.opened = on;
     if (this.double) {
       this.double.root.setEnabled(on);
       if (on) this.startIdle();
@@ -200,7 +344,7 @@ export default class PortraitSystem {
     if (on) {
       if (!this.baseCandidates) this.baseCandidates = this.s.getActiveMeshCandidates;
       const base = this.baseCandidates;
-      this.s.getActiveMeshCandidates = () => (this.s.activeCamera === this.camera ? this.candidates : base());
+      this.s.getActiveMeshCandidates = () => (this.s.activeCamera === this.camera ? this.frame : base());
       this.s.activeCameras = [this.camera, this.main];
       return;
     }
