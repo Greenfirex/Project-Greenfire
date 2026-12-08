@@ -146,6 +146,7 @@ export function createArrow(scene, { trail: withTrail = true, x = 0, y = 0, z = 
   }
   const look = new Vector3();
   return {
+    root,
     place(x, y, z, dirX, dirY, dirZ) {
       root.position.set(x, y, z);
       look.set(x + dirX, y + dirY, z + dirZ);

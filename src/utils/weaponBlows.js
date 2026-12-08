@@ -19,13 +19,15 @@ function blowOf(data, damage, cost, base) {
   };
 }
 
-export function weaponBlows(weapon, technique = null) {
+export function weaponBlows(weapon, technique = null, reload = 1) {
   const source = weapon || PLAYER_BASE.punch || {};
   const [low, high] = normalizeRange(source.damage);
   const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
   const primary = blowOf(source.primary, [low, high], attackCost, null);
-  if (!technique) return { primary, secondary: null };
+  const timed = (blow) => ({ ...blow, cooldown: blow.cooldown * amount(reload, 1) });
+  if (!technique) return { primary: timed(primary), secondary: null };
   const scale = amount(technique.damage, 1);
   const strong = [Math.round(low * scale), Math.round(high * scale)];
-  return { primary, secondary: { ...blowOf(source.secondary, strong, amount(technique.cost, 0), primary), label: technique.label } };
+  const secondary = blowOf(source.secondary, strong, amount(technique.cost, 0), primary);
+  return { primary: timed(primary), secondary: { ...timed(secondary), label: technique.label } };
 }

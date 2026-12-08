@@ -1853,6 +1853,7 @@ export default class GameScene {
   refreshInventory() {
     this.warmOwnedItems();
     this.characterPanel.updateInventory(this.inventorySystem, this.carriedLoad());
+    this.refreshQuiverArrows();
     this.hotbar.setAvailable((key) => this.ownsBarItem(key));
     if (this.heldItemSystem.key && !this.ownsTool(this.heldItemSystem.key)) this.heldItemSystem.set(null);
     if (this.characterPanel.open) this.refreshCharacterPanel();

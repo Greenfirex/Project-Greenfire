@@ -62,6 +62,7 @@ import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
+import playerQuiver from './playerQuiver.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -294,6 +295,8 @@ export default class PlayerSystem {
     this.bowHold = 0;
     this.bowModelUrl = null;
     this.arrowModelUrl = null;
+    this.quiver = null;
+    this.quiverArrows = 0;
     this.headTop = 0;
     this.worn = {};
     this.wornNode = null;
@@ -538,6 +541,7 @@ export default class PlayerSystem {
     this.refreshToolNode();
     this.measureHips(skeleton);
     this.refreshSheathNode();
+    this.refreshQuiver(true);
   }
 
   makeHandSlot(name, hand) {
@@ -2285,4 +2289,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll, playerBow);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll, playerBow, playerQuiver);

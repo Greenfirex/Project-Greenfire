@@ -3,7 +3,7 @@
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { getSpell } from '../data/catalogs/spells.js';
 import { warmScrollInk } from '../effects/scrollInk.js';
-import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
+import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
 
 export default {
   ownedItemKeys() {
@@ -93,6 +93,7 @@ export default {
 
   refreshEquipment() {
     this.playerStats.setGear(gearBonus(Object.values(this.equipmentSystem.slots)));
+    this.playerAttackSystem.setReload(gearBowReload(Object.values(this.equipmentSystem.slots)));
     this.refreshInventory();
     this.characterPanel.setEquipment(this.equipmentSystem.slots);
     for (const { key } of EQUIP_SLOTS) {
@@ -100,7 +101,13 @@ export default {
       const def = itemKey ? ITEM_TYPES[itemKey] : null;
       this.playerSystem.wear(key, def ? def.wear || null : null);
     }
+    this.refreshQuiverArrows();
     this.refreshHands('instant');
+  },
+
+  refreshQuiverArrows() {
+    const wear = this.playerSystem.quiverWear();
+    this.playerSystem.setQuiverArrows(wear ? this.inventorySystem.count(wear.ammo) : 0);
   },
 
   equippedWeapon() {

@@ -432,6 +432,13 @@ const ITEMS = {
     roughness: 0.75,
     credit: 'Šíp',
   },
+  quiver: {
+    source: '_sources/Meshy_AI_Woven_Bamboo_Quiver_20261208_texture.glb',
+    pole: 0.1,
+    height: 0.62,
+    roughness: 0.85,
+    credit: 'Toulec (prázdný, šípy do něj dává hra podle zásoby)',
+  },
 };
 const ONLY = process.argv.slice(2);
 

@@ -6,13 +6,9 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
   - **Druhá ruka**: štít (z krunýře, už v seznamu výbavy). Chrání jen při volné levé ruce: s pochodní nebo lukem se pověsí na záda a nechrání; popisek to řekne.
-  - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec (úkol níže). Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
+  - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
-- [ ] Toulec (první doplněk), postup:
-  1. Model z Meshy do `public/assets/props/quiver/quiver.glb`. Zadání: *Simple quiver for arrows woven from dried palm leaves, tied with plant fiber twine, hanging from a short twine strap, a few wooden arrows with grey feather fletching sticking out of the top, crude handmade island survival style*. Šípy jsou součástí modelu, jejich počet se podle zásoby nemění.
-  2. Předmět `quiver` v `catalogs/items.js` se slotem `accessory` a recept u ponku ze surovin, které už ve hře jsou (návrh: 3× palmový list, 1× provázek). Ikona z modelu přes `tools/bl_icon.py`.
-  3. Účinek na jednom místě u předmětu (např. `bowReload: 0.8`): s toulcem se násobí `cooldown` luku, tedy pauza mezi výstřely o pětinu kratší. Číslo doladit ve hře. Řádek v popisku předmětu i v porovnání u luku.
-  4. Toulec visí u pravého boku (šavle a ostatní zbraně visí u levého, viz `sheath` v `TOOL_TYPES`). Usadit v ateliéru (`--bow back`), aby nekolidoval s lukem na zádech. Dvojník v knize ho má převzít sám; ověřit.
+- [ ] Toulec vyzkoušet ve hře (nová hra: je v batohu, nasadit do políčka Doplněk): šípy v toulci ubývají se zásobou (nejvýš 6), kratší pauza luku (`bowReload` u předmětu), popisky, recept u ponku. Ověřit, jestli ho převezme dvojník v knize. Toulec visí na zádech křížem s lukem a drží ho provaz kolem hrudníku, který se při nasazení přimkne k tělu postavy. Poloha a provaz jsou `wear.back` u předmětu (ateliér: `--wear quiver --arrows 2 --view back`).
 - [ ] Míření s podrženým pravým tlačítkem a chůze s namířeným lukem (`bowWalk`, `bowBack` už jsou v knihovně); bojový postoj s lukem (dnes pěstní `combatStance`).
 - [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
 

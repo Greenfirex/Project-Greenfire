@@ -21,6 +21,7 @@ export default class PlayerAttackSystem {
     this.damageScale = 1;
     this.skillOf = null;
     this.tool = null;
+    this.reload = 1;
     this.heightLimit = this.number(punch.heightLimit);
     this.setWeapon(null);
     this.cooldown = 0;
@@ -58,6 +59,11 @@ export default class PlayerAttackSystem {
     this.setWeapon(this.tool);
   }
 
+  setReload(scale) {
+    this.reload = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    this.setWeapon(this.tool);
+  }
+
   skillFor(tool) {
     const source = (tool && tool.weapon) || PLAYER_BASE.punch || {};
     const skill = this.skillOf && source.skill ? this.skillOf(source.skill) : null;
@@ -74,7 +80,7 @@ export default class PlayerAttackSystem {
     this.skill = this.skillFor(tool);
     this.attack = this.weaponStats(tool).attack;
     const scale = this.skillScale(this.skill);
-    const blows = weaponBlows(weapon, this.skill.technique);
+    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1);
     const inRadians = (blow) => (blow ? { ...blow, damage: scaleDamage(blow.damage, scale), arc: blow.arc * Math.PI / 180 } : null);
     this.blows = { primary: inRadians(blows.primary), secondary: inRadians(blows.secondary) };
     this.reach = this.blows.primary.reach;

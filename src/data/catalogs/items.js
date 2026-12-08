@@ -410,6 +410,23 @@ export const ITEM_TYPES = {
     bonus: { defense: 1, armor: 1 },
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_boots.glb` },
   },
+  quiver: {
+    displayName: 'Toulec',
+    description: 'Pletený z palmových vláken a tenkého bambusu. Šíp je po ruce dřív, než na něj pomyslíš.',
+    icon: '🏹',
+    image: `${ASSET_DIRS.itemIcons}quiver.png`,
+    stackSize: 1,
+    weight: 0.4,
+    kind: 'wear',
+    slot: 'accessory',
+    bowReload: 0.8,
+    wear: {
+      model: `${ASSET_DIRS.props}quiver/quiver.glb`,
+      back: { out: 0.12, drop: -0.08, side: 0, tilt: -0.4, hang: 0.6, strap: { width: 0.26, depth: 0.22, tilt: -0.8, drop: -0.24, radius: 0.011, color: [0.42, 0.33, 0.22] } },
+      ammo: 'arrow',
+      arrows: 6,
+    },
+  },
 };
 
 export const RECIPES = {
@@ -421,6 +438,7 @@ export const RECIPES = {
   stone_axe: { cost: { stick: 1, sharp_stone: 1, twine: 2 }, time: 5 },
   bow: { cost: { stick: 2, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
   arrow: { cost: { stick: 1, sharp_stone: 1, twine: 1 }, amount: 5, time: 5 },
+  quiver: { cost: { palm_leaf: 3, twine: 1 }, station: 'workbench', time: 6 },
   torch: { cost: { stick: 1, palm_leaf: 1, twine: 1 }, time: 3 },
   coconut_bowl: { cost: { coconut: 1 }, tools: ['sharp_stone'], time: 3 },
   herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },
@@ -599,6 +617,15 @@ export function gearBonus(itemKeys) {
     }
   }
   return total;
+}
+
+export function gearBowReload(itemKeys) {
+  let scale = 1;
+  for (const itemKey of itemKeys) {
+    const value = (ITEM_TYPES[itemKey] || {}).bowReload;
+    if (Number.isFinite(value) && value > 0) scale *= value;
+  }
+  return scale;
 }
 
 export function itemTags(itemKey) {

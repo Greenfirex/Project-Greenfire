@@ -60,6 +60,7 @@ export default {
       attributes: { ...this.playerStats.attributes },
       resistances: { ...this.playerStats.resistances },
       damageScale: this.playerAttackSystem.damageScale,
+      bowReload: this.playerAttackSystem.reload,
     });
   },
 

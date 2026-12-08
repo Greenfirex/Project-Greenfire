@@ -32,6 +32,7 @@ const VIEWS = {
   side: { alpha: 0, beta: Math.PI / 2 },
   side2: { alpha: Math.PI, beta: Math.PI / 2 },
   front: { alpha: Math.PI / 2, beta: Math.PI / 2 },
+  back: { alpha: -Math.PI / 2, beta: Math.PI / 2 },
   diag: { alpha: Math.PI / 4, beta: Math.PI / 3 },
   top: { alpha: 0, beta: 0.01 },
   portrait: { alpha: Math.PI / 3, beta: 1.2 },

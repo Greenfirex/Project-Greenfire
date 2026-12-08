@@ -112,6 +112,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     if (!def || !def.slot || !def.wear) return { error: `neznámé oblečení: ${itemKey}` };
     player.wear(def.slot, def.wear);
     if (def.wear.fitted && !(await waitFor(() => player.fittedShown[def.slot]))) return { error: `oblečení se nenačetlo: ${itemKey}` };
+    if (def.wear.back) {
+      player.setQuiverArrows(options.arrows === undefined ? def.wear.arrows : Number(options.arrows));
+      if (!(await waitFor(() => player.quiver && player.quiver.node))) return { error: `toulec se nenačetl: ${itemKey}` };
+    }
   }
   const offHandKey = options.offhand || null;
   if (offHandKey) {

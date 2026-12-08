@@ -36,7 +36,7 @@ dlaň obrací směr a jestli kosti paže kmitají už z animace, nebo až po úp
 po usednutí),
 `peck` (zobání Koa'tiki, snímky kolem každého ťuknutí), `tracks` (tvor jde po písku a dělá
 stopy stejně jako ve hře; nejlépe s `--view top`, v popisku počet stop a nohou; umí i `player`,
-s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany) a `front`
+s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany), `front`, `back`
 (s červenou čarou země), `diag`, `top`. Dál `--frames`, `--seconds`, `--tier`, `--zoom`
 (výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--index 2` vybere útok ze seznamu `meleeAttacks`, `--mode knocked` (nebo jiný
 stav tvora) podrží tvora v tom stavu. `bed` (jen postavy z `npcRig`, např. `pirate_hermit`) postaví
@@ -75,7 +75,7 @@ postoje, `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i p�
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
 podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání
 truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nechá postavu přehrabovat 4 s, jinak 2,5 s). Nástroj drží pravá ruka, ta je vidět
-z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
+z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--wear quiver` pověsí toulec na záda, `--arrows 2` nechá v něm dva šípy (jinak plný). `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
 a vršku a odstup úchopu od kosti ruky. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.

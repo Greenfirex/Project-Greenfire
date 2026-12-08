@@ -1,6 +1,6 @@
 // Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
 // u zbraní i to, jestli umí jejich techniku; u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
-import { EQUIP_SLOTS, ITEM_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
@@ -57,8 +57,8 @@ function skillNote(weapon, skills) {
 }
 
 function weaponRows(weapon, stats, other, otherStats) {
-  const blow = weaponBlows(weapon).primary;
-  const before = other === undefined ? null : weaponBlows(other).primary;
+  const blow = weaponBlows(weapon, null, stats.reload).primary;
+  const before = other === undefined ? null : weaponBlows(other, null, otherStats.reload).primary;
   const pick = (value) => (before ? value : null);
   return [
     row('Rána', damageText(stats.damage), pick(damageText(otherStats.damage)), before ? middle(stats.damage) - middle(otherStats.damage) : 0),
@@ -74,18 +74,23 @@ function weaponView(key, ctx) {
   const type = DAMAGE_TYPES[weapon.damageType];
   const data = ctx.data || {};
   const current = ctx.equipped.weapon;
+  const reload = (itemKey) => (itemKey && (TOOL_TYPES[toolForItem(itemKey)] || {}).bow ? Number(data.bowReload) || 1 : 1);
   const view = {
     tag: type ? `Zbraň · ${type.short.toLowerCase()} poškození` : 'Zbraň',
     ...skillNote(weapon, data.skills),
   };
   if (ctx.worn || !ctx.preview) {
-    view.rows = weaponRows(weapon, { damage: data.damage, attack: data.attack });
+    view.rows = weaponRows(weapon, { damage: data.damage, attack: data.attack, reload: reload(key) });
     return view;
   }
   const other = current ? itemWeapon(current) : null;
   view.rowsLabel = `Proti: ${current ? ITEM_TYPES[current].displayName : 'pěstem'}`;
-  view.rows = weaponRows(weapon, ctx.preview, other, { damage: data.damage, attack: data.attack });
+  view.rows = weaponRows(weapon, { ...ctx.preview, reload: reload(key) }, other, { damage: data.damage, attack: data.attack, reload: reload(current) });
   return view;
+}
+
+function reloadShare(def) {
+  return Math.round((1 - ((def && def.bowReload) || 1)) * 100);
 }
 
 function wearView(def, ctx) {
@@ -102,6 +107,10 @@ function wearView(def, ctx) {
     const was = Number(theirs[stat]) || 0;
     return row(info ? info.label : stat, `+${decimal(now)}`, ctx.worn ? null : `+${decimal(was)}`, now - was);
   });
+  if (def.bowReload || (otherDef && otherDef.bowReload)) {
+    const [now, was] = [reloadShare(def), reloadShare(otherDef)];
+    view.rows.push(row('Prodleva luku', `−${now} %`, ctx.worn ? null : `−${was} %`, now - was));
+  }
   if (!ctx.worn) view.rowsLabel = otherDef ? `Proti: ${otherDef.displayName}` : 'Políčko je prázdné';
   return view;
 }

@@ -45,6 +45,7 @@ export default {
     if (slot === 'head') this.refreshWorn();
     else this.refreshFitted(slot);
     if (this.wornSum('hipGap') + this.wornSum('hipTilt') !== hip) this.refreshSheathNode();
+    this.refreshQuiver();
   },
 
   wornSum(key) {
