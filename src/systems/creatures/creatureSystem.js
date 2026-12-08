@@ -14,7 +14,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { createCreatureMarker, setMarkerIcon } from '../../utils/creatureMarker.js';
-import { rollQuality, rollDamage, CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
+import { rollQuality, rollDamage, CREATURE_CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
 import { angleGap } from '../../utils/angles.js';
 import {
   getCreatureType,
@@ -2117,7 +2117,7 @@ export default class CreatureSystem {
       if (this.onBiteMiss) this.onBiteMiss(creature, false);
       return;
     }
-    const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
+    const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
     const damage = rollDamage(creature.tier.shot || ranged.damage) * scale;
     this.playSound(creature, 'shotHit');
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', ranged.poison || null);
@@ -2182,7 +2182,7 @@ export default class CreatureSystem {
     const bite = creature.tier && creature.tier.bite !== undefined
       ? creature.tier.bite
       : creature.type.bite;
-    const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
+    const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
     const damage = rollDamage(bite) * scale * this.meleeOf(creature).damage;
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');

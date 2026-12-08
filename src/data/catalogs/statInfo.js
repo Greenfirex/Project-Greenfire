@@ -30,7 +30,7 @@ export const PLAYER_STAT_INFO = {
   },
   health: {
     label: 'Zdraví',
-    text: 'Kolik ran vydržíš, než se probudíš na startu. Samo se nedoplňuje: hojí jídlo, sytost a odpočinek vsedě, ty ale až chvíli po posledním zásahu.',
+    text: 'Kolik ran vydržíš, než se probudíš na startu. Samo se nedoplňuje. Hojí ho léky a také sytost a odpočinek vsedě, ty ale až chvíli po posledním zásahu.',
   },
   stamina: {
     label: 'Energie',

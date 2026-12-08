@@ -1,8 +1,8 @@
 // Přežití — hlad a žízeň hráče. Pomalu ubývají (během rychleji), jídlo a pití je doplní.
 // Sytost jde jídlem nad plnou hodnotu (do hungerTop), takže sytý stav vydrží déle; voda končí na plné hodnotě.
-// Z hladu a žízně skládá efekty a jejich součet úprav; scéně jen hlásí změnu.
+// Drží i efekty z posledního jídla a posledního pití (v každé skupině jeden, na čas). Z toho všeho skládá efekty a jejich součet úprav; scéně jen hlásí změnu.
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
-import { needEffects, combineEffects } from '../../data/catalogs/effects.js';
+import { EFFECTS, needEffects, combineEffects } from '../../data/catalogs/effects.js';
 
 export default class SurvivalSystem {
 
@@ -16,6 +16,7 @@ export default class SurvivalSystem {
     this.reviveAt = Number.isFinite(config.reviveAt) ? config.reviveAt : this.max;
     this.hunger = this.max;
     this.thirst = this.max;
+    this.meals = {};
     this.effects = [];
     this.onNeeds = null;
     this.onEffects = null;
@@ -35,6 +36,10 @@ export default class SurvivalSystem {
     const pace = sprinting ? this.sprintFactor : 1;
     this.hunger = this.clampHunger(this.hunger - this.hungerRate * pace * dt);
     this.thirst = this.clamp(this.thirst - this.thirstRate * pace * dt);
+    for (const [slot, meal] of Object.entries(this.meals)) {
+      meal.left -= dt;
+      if (meal.left <= 0) delete this.meals[slot];
+    }
     this.changed();
   }
 
@@ -48,6 +53,18 @@ export default class SurvivalSystem {
     return true;
   }
 
+  giveMeal(key) {
+    const def = EFFECTS[key];
+    if (!def || !def.meal || !(def.seconds > 0)) return false;
+    this.meals[def.meal] = { key, left: def.seconds, total: def.seconds };
+    this.changed();
+    return true;
+  }
+
+  mealStates() {
+    return Object.values(this.meals).map((meal) => ({ ...meal }));
+  }
+
   changed() {
     if (this.onNeeds) this.onNeeds(this.hunger, this.thirst, this.max);
     this.refreshEffects();
@@ -55,6 +72,7 @@ export default class SurvivalSystem {
 
   refreshEffects() {
     const next = needEffects({ hunger: this.hunger, thirst: this.thirst });
+    for (const meal of Object.values(this.meals)) next.push(meal.key);
     if (next.length === this.effects.length && next.every((key, index) => key === this.effects[index])) return;
     this.effects = next;
     if (this.onEffects) this.onEffects(this.effects);
@@ -67,21 +85,34 @@ export default class SurvivalSystem {
   revive() {
     this.hunger = this.clampHunger(Math.max(this.hunger, this.reviveAt));
     this.thirst = this.clamp(Math.max(this.thirst, this.reviveAt));
+    this.meals = {};
     this.changed();
   }
 
+  readMeals(saved) {
+    const meals = {};
+    for (const entry of Array.isArray(saved) ? saved : []) {
+      const def = entry ? EFFECTS[entry.key] : null;
+      if (!def || !def.meal || !(entry.left > 0) || meals[def.meal]) continue;
+      meals[def.meal] = { key: entry.key, left: Math.min(entry.left, def.seconds), total: def.seconds };
+    }
+    return meals;
+  }
+
   serialize() {
-    return { hunger: this.hunger, thirst: this.thirst };
+    const meals = Object.values(this.meals).map((meal) => ({ key: meal.key, left: meal.left }));
+    return { hunger: this.hunger, thirst: this.thirst, meals };
   }
 
   apply(data) {
     const source = data || {};
     this.hunger = Number.isFinite(source.hunger) ? this.clampHunger(source.hunger) : this.max;
     this.thirst = Number.isFinite(source.thirst) ? this.clamp(source.thirst) : this.max;
+    this.meals = this.readMeals(source.meals);
     this.changed();
   }
 
   defaultState() {
-    return { hunger: this.max, thirst: this.max };
+    return { hunger: this.max, thirst: this.max, meals: [] };
   }
 }

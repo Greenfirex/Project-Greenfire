@@ -1,5 +1,6 @@
 // Hod v boji — porovná útok s obranou a rozhodne, jestli rána sedla, škrábla, nebo minula.
 // Stejné pravidlo pro hráče i tvory: čím větší převaha, tím víc ran sedne a tím častěji kriticky.
+// Kritický zásah tvora je slabší než hráčův (CREATURE_CRIT_MULTIPLIER), aby jedna rána nevzala půl života.
 
 const MIN_CHANCE = 0.05;
 const MAX_CHANCE = 0.95;
@@ -8,6 +9,7 @@ const MAX_CRIT = 0.4;
 const GRAZE_SHARE = 0.5;
 
 export const CRIT_MULTIPLIER = 2;
+export const CREATURE_CRIT_MULTIPLIER = 1.5;
 export const GRAZE_MULTIPLIER = 0.5;
 
 export function normalizeRange(value) {

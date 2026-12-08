@@ -19,7 +19,7 @@ export default class PlayerStatsSystem {
     this.immunity = 0;
     this.heals = [];
     this.poison = null;
-    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, damage: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0 };
     this.sinceHurt = Infinity;
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
@@ -71,9 +71,11 @@ export default class PlayerStatsSystem {
       staminaRegen: factor(source.staminaRegen),
       sprintCost: factor(source.sprintCost),
       attack: extra(source.attack),
+      defense: extra(source.defense),
       damage: extra(source.damage),
     };
     this.refreshCombatBonus();
+    this.setGear(this.gear);
   }
 
   refreshCombatBonus() {
@@ -117,7 +119,7 @@ export default class PlayerStatsSystem {
   gearStats(bonus) {
     const extra = bonus || {};
     return {
-      defense: Math.max(0, this.baseDefense + (Number(extra.defense) || 0)),
+      defense: Math.max(0, this.baseDefense + (Number(extra.defense) || 0) + (this.mods.defense || 0)),
       armor: Math.max(0, this.baseArmor + (Number(extra.armor) || 0)),
     };
   }
@@ -263,6 +265,12 @@ export default class PlayerStatsSystem {
     const left = (this.poison ? this.poison.left : 0) + points;
     const time = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;
     this.poison = { left, total: left, rate: left / time };
+  }
+
+  curePoison() {
+    if (!this.poison) return false;
+    this.poison = null;
+    return true;
   }
 
   poisonState() {

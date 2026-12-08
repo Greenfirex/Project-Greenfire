@@ -1,6 +1,8 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
 // Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
+// Efekty jídla a pití (meal: 'food' / 'drink') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
+// Které jídlo dá který efekt, je u jídla v katalogu předmětů.
 const EFFECT_MODS = {
   regen: 'add',
   healthRegen: 'multiply',
@@ -8,6 +10,18 @@ const EFFECT_MODS = {
   sprintCost: 'multiply',
   damage: 'add',
   attack: 'add',
+  defense: 'add',
+};
+
+const signed = (value, unit = '') => `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`;
+const percentOf = (factor) => Math.round((factor - 1) * 100);
+const MOD_TEXT = {
+  regen: (value) => `hojení ${signed(value)} / s`,
+  staminaRegen: (value) => `obnova energie ${signed(percentOf(value), ' %')}`,
+  sprintCost: (value) => `energie při běhu ${signed(percentOf(value), ' %')}`,
+  damage: (value) => `rána ${signed(value, ' %')}`,
+  attack: (value) => `útok ${signed(value)}`,
+  defense: (value) => `obrana ${signed(value)}`,
 };
 
 export const EFFECTS = {
@@ -17,7 +31,7 @@ export const EFFECTS = {
     text: 'Plné břicho. Zdraví se pomalu obnovuje (ne hned po zásahu).',
     need: 'hunger',
     above: 80,
-    mods: { regen: 1 },
+    mods: { regen: 2 },
   },
   resting: {
     label: 'Odpočinek',
@@ -64,15 +78,64 @@ export const EFFECTS = {
   healing: {
     label: 'Hojení',
     kind: 'buff',
-    text: 'Jídlo se tráví a postupně doplňuje zdraví.',
+    text: 'Přiložený lék postupně doplňuje zdraví.',
   },
   poisoned: {
     label: 'Otrávený',
     kind: 'debuff',
-    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní; jídlo léčí dál.',
+    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní. Bylinná pasta nebo kaše jed zastaví.',
     mods: { healthRegen: 0 },
   },
+  meal_strength: {
+    label: 'Posilněný',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Pořádný kus masa. Rány jsou silnější.',
+    mods: { damage: 10 },
+  },
+  meal_vigor: {
+    label: 'Svěží',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Vajíčko dodalo sílu do kroku. Energie se vrací rychleji.',
+    mods: { staminaRegen: 1.2 },
+  },
+  meal_mending: {
+    label: 'Prohřátý',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Teplé jídlo zahřeje. Zdraví se hojí rychleji (ne hned po zásahu).',
+    mods: { regen: 1 },
+  },
+  drink_light: {
+    label: 'Lehký krok',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Osvěžující kokos. Běh tolik neunavuje.',
+    mods: { sprintCost: 0.85 },
+  },
+  drink_courage: {
+    label: 'Kuráž',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Rum dodá odvahy. Trefuješ se líp, ale sám se míň kryješ.',
+    mods: { attack: 2, defense: -2 },
+  },
 };
+
+export function effectSummary(key) {
+  const def = EFFECTS[key];
+  if (!def || !def.mods) return '';
+  return Object.entries(def.mods)
+    .filter(([mod, value]) => MOD_TEXT[mod] && Number.isFinite(value))
+    .map(([mod, value]) => MOD_TEXT[mod](value))
+    .join(', ');
+}
 
 export function needEffects(needs) {
   const active = Object.keys(EFFECTS).filter((key) => {

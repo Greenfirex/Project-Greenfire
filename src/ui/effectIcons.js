@@ -12,6 +12,11 @@ export const EFFECT_ICONS = {
   thirsty: icon(`${DROP}<path d="M8.2 14.8c1.2-.8 2.4.8 3.8 0s2.6-.8 3.8 0"/>`),
   dehydrated: icon(`${DROP}<path d="M12.6 8l-1.6 3.4 2.4 1.6-1.6 3.6"/>`),
   healing: icon('<path d="M12 20s-7.5-4.6-7.5-10a4 4 0 0 1 7.5-2 4 4 0 0 1 7.5 2c0 5.4-7.5 10-7.5 10z"/><path d="M12 11v5M9.5 13.5h5"/>'),
+  meal_strength: icon('<path d="M14.5 4.5a5 5 0 0 1 5 5c0 3.5-3.5 5.5-6.5 4.5l-4 4a1.8 1.8 0 1 1-2.5 2.5 1.8 1.8 0 1 1-2.5-2.5 1.8 1.8 0 1 1 2.5-2.5l4-4c-1-3 1-7 3.5-7z"/>'),
+  meal_vigor: icon('<path d="M12 3.5c3.6 0 6.5 5.2 6.5 9.5a6.5 6.5 0 0 1-13 0c0-4.3 2.9-9.5 6.5-9.5z"/><path d="M9.5 13.5l2 2 3-4"/>'),
+  meal_mending: icon(`${BOWL}<path d="M9 3.5c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3M15 3.5c-.8 1 .8 2 0 3"/>`),
+  drink_light: icon('<path d="M19.5 4.5c-6 0-11 4-12.5 11.5"/><path d="M19.5 4.5C18 11 13.5 15 7 16"/><path d="M7 16l-2.5 3.5"/>'),
+  drink_courage: icon('<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/><path d="M8.5 13h7"/>'),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

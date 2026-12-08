@@ -4,6 +4,7 @@ import WindowFrame from './windowFrame.js';
 import { EQUIP_SLOTS, ITEM_TYPES, ITEM_TAG_LABELS, BAG_FILTERS, bagFilterOf, itemFood, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
 import { DAMAGE_GROUPS, DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR, damageBreakdown } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
 import { PLAYER_ATTRIBUTES, ATTRIBUTE_KEYS, attributeBonus } from '../data/catalogs/player.js';
 import { STAT_ICONS } from './statIcons.js';
 import { damageText, scaleDamage, strikeChances } from '../utils/combatRoll.js';
@@ -491,15 +492,25 @@ export default class CharacterPanel {
     }
     const food = itemFood(key);
     if (food) {
-      const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
       this.detailHeading('Efekt');
-      this.detailRow('Zdraví', `+${decimal(food.heal)}`);
-      this.detailRow('Rychlost', `${decimal(perSecond)} zdraví / s`);
-      this.detailRow('Trvá', `${decimal(food.heal / perSecond)} s`);
+      if (food.heal > 0) {
+        const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
+        this.detailRow('Zdraví', `+${decimal(food.heal)}`);
+        this.detailRow('Rychlost', `${decimal(perSecond)} zdraví / s`);
+        this.detailRow('Trvá', `${decimal(food.heal / perSecond)} s`);
+      }
       if (food.hunger > 0) this.detailRow('Sytost', `+${decimal(food.hunger)}`);
       if (food.thirst > 0) this.detailRow('Voda', `+${decimal(food.thirst)}`);
       if (food.poison) this.detailRow('Jed', `−${decimal(food.poison.damage)} zdraví za ${decimal(food.poison.seconds)} s`);
+      const buff = food.buff ? EFFECTS[food.buff] : null;
+      if (buff) {
+        this.detailRow(`${buff.label} na ${decimal(buff.seconds / 60)} min`, effectSummary(food.buff));
+        this.detailNote(buff.meal === 'drink'
+          ? 'Efekt z pití. Najednou platí jeden z jídla a jeden z pití; další pití s efektem tenhle nahradí.'
+          : 'Efekt z jídla. Najednou platí jeden z jídla a jeden z pití; další jídlo s efektem tenhle nahradí.');
+      }
       if (food.medicine) {
+        if (food.medicine.curesPoison) this.detailRow('Otrava', 'zastaví');
         this.detailRow('Přikládání', `${decimal(food.medicine.seconds)} s`);
         this.detailNote('Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.');
       }

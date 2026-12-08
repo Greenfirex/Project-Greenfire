@@ -813,6 +813,7 @@ export default {
     if (!dealt) return 0;
     this.playerSystem.stopDrinking();
     this.interruptMedicine('přikládání přerušil zásah');
+    if (this.craftJob) this.stopCrafting(true);
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');
     if (this.playerStats.health > 0) this.audioSystem.play('playerHurt');
     if (this.options.cameraShake && crit) this.cameraSystem.shake(0.28, 0.32);

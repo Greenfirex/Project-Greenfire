@@ -1,8 +1,8 @@
-// Část herní scény: přežití — hlad, žízeň, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití — hlad, žízeň, efekt z jídla, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { EFFECTS, combineEffects } from '../data/catalogs/effects.js';
+import { EFFECTS, combineEffects, effectSummary } from '../data/catalogs/effects.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
 
 const DRINK_REACH = 8;
@@ -14,6 +14,8 @@ const DRINK_HAND_LIMIT = 1.2;
 const DRINK_ARRIVE_SLACK = 0.6;
 const DRINK_SPLASH = 0.6;
 const DRINK_MAX_DROP = 0.6;
+
+const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds)} s`);
 
 export default {
   tickSurvival(dt) {
@@ -46,6 +48,9 @@ export default {
     const { healing, poisoned } = timed;
     if (healing) this.effectsBar.setProgress('healing', healing.left / healing.total, `Doplní ještě ${Math.ceil(healing.left)} zdraví (${Math.ceil(healing.seconds)} s).`);
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
+    for (const meal of this.survival.mealStates()) {
+      this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
+    }
   },
 
   poisonPlayer(poison, message = 'Šipka byla otrávená — zdraví ti bude chvíli ubývat') {

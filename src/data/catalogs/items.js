@@ -74,7 +74,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { heal: 25, perSecond: 5, hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_tan', scale: 0.25, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_tan', scale: 0.25, grip: 0.2, thickness: 0.012 } },
   },
   mushroom_red: {
     displayName: 'Červená houba',
@@ -84,7 +84,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { heal: 10, perSecond: 5, hunger: 10, poison: { damage: 120, seconds: 10 }, sound: 'eatMushroom', hold: { decoration: 'mushroom_red', scale: 0.25, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 10, poison: { damage: 120, seconds: 10 }, sound: 'eatMushroom', hold: { decoration: 'mushroom_red', scale: 0.25, grip: 0.2, thickness: 0.012 } },
   },
   mushroom_glow: {
     displayName: 'Svítivá houba',
@@ -94,7 +94,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { heal: 30, perSecond: 5, hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_glow', scale: 0.22, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_glow', scale: 0.22, grip: 0.2, thickness: 0.012 } },
   },
   coconut: {
     displayName: 'Kokos',
@@ -104,7 +104,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.8,
     kind: 'raw',
-    food: { heal: 10, perSecond: 5, hunger: 8, thirst: 35, sound: 'eatCoconut', hold: { decoration: 'coconut', scale: 0.3, palm: true, curl: -1.2 } },
+    food: { hunger: 8, thirst: 35, buff: 'drink_light', sound: 'eatCoconut', hold: { decoration: 'coconut', scale: 0.3, palm: true, curl: -1.2 } },
   },
   palm_leaf: {
     displayName: 'Palmový list',
@@ -245,7 +245,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.4,
     kind: 'product',
-    food: { heal: 75, perSecond: 10, hunger: 35, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
+    food: { hunger: 35, buff: 'meal_strength', sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
   },
   cooked_egg: {
     displayName: 'Pečené vejce',
@@ -255,7 +255,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.35,
     kind: 'product',
-    food: { heal: 60, perSecond: 7.5, hunger: 20, thirst: 3, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
+    food: { hunger: 20, thirst: 3, buff: 'meal_vigor', sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
   },
   roast_mushroom: {
     displayName: 'Opečené houby',
@@ -265,7 +265,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.25,
     kind: 'product',
-    food: { heal: 70, perSecond: 7.5, hunger: 22, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 0.8, grip: 0.35, thickness: 0.012, tilt: [0.27, -0.13] } },
+    food: { hunger: 22, buff: 'meal_mending', sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 0.8, grip: 0.35, thickness: 0.012, tilt: [0.27, -0.13] } },
   },
   rum: {
     displayName: 'Rum',
@@ -275,7 +275,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.6,
     kind: 'product',
-    food: { heal: 40, perSecond: 5, thirst: 5, sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.033, neck: 0.61, twist: -1.78, tilt: [-0.72, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.48, 0.51, 0.43, 0.11], ahead: 0.22, above: 0.19 } },
+    food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.033, neck: 0.61, twist: -1.78, tilt: [-0.72, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.48, 0.51, 0.43, 0.11], ahead: 0.22, above: 0.19 } },
   },
   coconut_bowl: {
     displayName: 'Kokosová miska',
@@ -294,7 +294,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.15,
     kind: 'product',
-    food: { heal: 100, perSecond: 10, hunger: 3, medicine: { seconds: 2.5 }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
+    food: { heal: 100, perSecond: 10, hunger: 3, medicine: { seconds: 2.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
   },
   herb_mash: {
     displayName: 'Léčivá kaše',
@@ -304,7 +304,7 @@ export const ITEM_TYPES = {
     stackSize: 5,
     weight: 0.4,
     kind: 'product',
-    food: { heal: 225, perSecond: 12.5, hunger: 15, thirst: 5, medicine: { seconds: 3.5 }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
+    food: { heal: 225, perSecond: 12.5, hunger: 15, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
   turtle_shell: {
     displayName: 'Krunýř',
@@ -492,7 +492,8 @@ export function hotbarTool(toolKey) {
 export function itemFood(itemKey) {
   const def = ITEM_TYPES[itemKey];
   const food = def ? def.food : null;
-  return food && Number.isFinite(food.heal) && food.heal > 0 ? food : null;
+  const gives = (value) => Number.isFinite(value) && value > 0;
+  return food && (gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
 }
 
 export function barItem(key) {
