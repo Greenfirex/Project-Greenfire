@@ -310,7 +310,6 @@ export default class CliffDressSystem {
       mesh.material = materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
       mesh.isPickable = false;
       mesh.receiveShadows = true;
-      mesh.alwaysSelectAsActiveMesh = true;
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
       mesh.setEnabled(true);
       this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });

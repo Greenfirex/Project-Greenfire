@@ -12,7 +12,7 @@ const UNDERGROUND_RANGE = 14;
 const OUTDOOR_RANGE = 22;
 const SIGHT_NEAR = 0.05;
 const MAP_SIZES = { simple: 256, full: 512 };
-const REDRAW_STEP = 0.01;
+const REDRAW_STEP = 0.25;
 const BLOCKER_STEP = 2;
 const NO_MESH_LAYER = 0x10000000;
 const UNDERGROUND_FADE_SECONDS = 0.4;
@@ -138,7 +138,7 @@ export default class SightSystem {
     return {
       active: this.active,
       map: this.map,
-      eye: this.eye,
+      eye: this.drawnAt || this.eye,
       hide: this.underground,
       near: SIGHT_NEAR,
       mapRange: MAP_RANGE,

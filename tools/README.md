@@ -548,6 +548,9 @@ a poskládá. Rozměry kamenů, které dřív stavěl recept, bere z `rock_recip
 Mezivýsledky ukládá do `tools/_temp/rocks_raw` a při každém běhu je přepíše.
 `bl_decimate.py` zjednoduší model v Blenderu (použito na hnízdo):
 `blender --background --factory-startup --python tools/bl_decimate.py -- '{"src": ..., "out": ..., "ratio": 0.15}'`.
+`simplifyModel.mjs` zjednoduší model bez Blenderu a zjednodušuje i přes švy textury
+(liány na útesech: podíl 0,25, odchylka 0,02; po `prepareVines.mjs` pustit znovu):
+`node tools/simplifyModel.mjs <vstup.glb> <výstup.glb> 0.25 0.02`.
 
 ## checkConsole.cjs
 

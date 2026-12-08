@@ -4,6 +4,8 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Vector2, Vector3, Matrix, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
+import { BoundingBox } from '@babylonjs/core/Culling/boundingBox';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
@@ -40,6 +42,9 @@ const SHORE_NOISE_REACH = 3;
 const CLIFF_REACH_TEXELS = 3;
 const REFLECTION_SCALES = { high: 0.6, medium: 0.45, low: 0.35 };
 const REFLECTION_REFRESH_FRAMES = { high: 2, medium: 3, low: 4 };
+const REFLECTION_TILE = 16;
+const REFLECTION_TILE_RISE = 2;
+const DRY_KEEP = 1.5;
 const FALLBACK_RGB = [0.06, 0.16, 0.19];
 const FALLBACK_SKY = new Color3(0.5, 0.65, 0.8);
 
@@ -173,6 +178,8 @@ export default class WaterSystem {
     this.reflectionsOn = true;
     this.hiddenReflectionMeshes = [];
     this.reflectionScale = 0;
+    this.wetTiles = [];
+    this.frustumPlanes = null;
     this.surfaceY = 0;
     this.plane = new Plane(0, 1, 0, 0);
     this.mirror = new Matrix();
@@ -265,6 +272,7 @@ export default class WaterSystem {
     this.depthArgs = null;
     this.waveDistData = null;
     this.cliffData = null;
+    this.wetTiles = [];
   }
 
   levelAt(x, z) {
@@ -774,6 +782,41 @@ export default class WaterSystem {
     this.hiddenReflectionMeshes = [];
   }
 
+  updateReflectionUse() {
+    const rtt = this.reflection;
+    if (!rtt) return;
+    const needed = this.reflectionsOn && this.wetWaterInView();
+    const targets = this.s.customRenderTargets;
+    const index = targets.indexOf(rtt);
+    if (needed && index < 0) {
+      targets.push(rtt);
+      rtt.resetRefreshCounter();
+    } else if (!needed && index >= 0) {
+      targets.splice(index, 1);
+    }
+  }
+
+  wetWaterInView() {
+    if (!this.mesh || this.hidden || !this.wetTiles.length) return false;
+    const transform = this.s.getTransformMatrix();
+    if (!this.frustumPlanes) this.frustumPlanes = Frustum.GetPlanes(transform);
+    else Frustum.GetPlanesToRef(transform, this.frustumPlanes);
+    return this.wetTiles.some((box) => box.isInFrustum(this.frustumPlanes));
+  }
+
+  setWetTiles(keys, tilesWide, x0, z0, x1, z1, surfaceY) {
+    this.wetTiles = [...keys].map((key) => {
+      const tx = key % tilesWide;
+      const tz = Math.floor(key / tilesWide);
+      const minX = x0 + tx * REFLECTION_TILE;
+      const minZ = z0 + tz * REFLECTION_TILE;
+      return new BoundingBox(
+        new Vector3(minX, surfaceY - REFLECTION_TILE_RISE, minZ),
+        new Vector3(Math.min(x1, minX + REFLECTION_TILE), surfaceY + REFLECTION_TILE_RISE, Math.min(z1, minZ + REFLECTION_TILE)),
+      );
+    });
+  }
+
   syncReflection() {
     const rtt = this.reflection;
     if (!rtt) return;
@@ -1063,19 +1106,43 @@ export default class WaterSystem {
     const isIncluded = (i, j) => i >= 0 && j >= 0 && i < cols && j < rows && included[j * cols + i] === 1;
     const indices = [];
     let wet = false;
+    const tilesWide = Math.ceil((x1 - x0) / REFLECTION_TILE);
+    const wetKeys = new Set();
+    const wetQuads = new Uint8Array(rows * cols);
     for (let j = 0; j < rows; j += 1) {
       for (let i = 0; i < cols; i += 1) {
         if (!inside(i, j)) continue;
+        const a = j * (cols + 1) + i;
+        if (depths[a] > 0.005 || depths[a + 1] > 0.005 || depths[a + cols + 2] > 0.005 || depths[a + cols + 1] > 0.005) wetQuads[j * cols + i] = 1;
+      }
+    }
+    const keepX = Math.ceil(DRY_KEEP / dx);
+    const keepZ = Math.ceil(DRY_KEEP / dz);
+    const nearWet = (i, j) => {
+      for (let y = Math.max(0, j - keepZ); y <= Math.min(rows - 1, j + keepZ); y += 1) {
+        for (let x = Math.max(0, i - keepX); x <= Math.min(cols - 1, i + keepX); x += 1) {
+          if (wetQuads[y * cols + x]) return true;
+        }
+      }
+      return false;
+    };
+    for (let j = 0; j < rows; j += 1) {
+      for (let i = 0; i < cols; i += 1) {
+        if (!inside(i, j) || !nearWet(i, j)) continue;
         included[j * cols + i] = 1;
         const a = j * (cols + 1) + i;
         const b = a + 1;
         const c = a + cols + 2;
         const d = a + cols + 1;
         indices.push(a, c, b, a, d, c);
-        if (depths[a] > 0.005 || depths[b] > 0.005 || depths[c] > 0.005 || depths[d] > 0.005) wet = true;
+        if (wetQuads[j * cols + i]) {
+          wet = true;
+          wetKeys.add(Math.floor((j * dz) / REFLECTION_TILE) * tilesWide + Math.floor((i * dx) / REFLECTION_TILE));
+        }
       }
     }
     if (!wet) return null;
+    this.setWetTiles(wetKeys, tilesWide, x0, z0, x1, z1, surfaceY);
 
     const mesh = new Mesh('waterSurface', this.s);
     const data = new VertexData();
@@ -1178,6 +1245,7 @@ export default class WaterSystem {
     if (!materials.length) return;
     if (this.sideMaterial) tickWater(this.sideMaterial, this.time);
     if (this.material) this.syncReflection();
+    this.updateReflectionUse();
     const sun = this.sunLight;
     let sunDir = null;
     if (sun) {

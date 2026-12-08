@@ -261,6 +261,12 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Ryby** a **krabi** jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
   (`FishWigglePlugin`, `CrabLegsPlugin`). Oblasti modelu kraba jsou vyměřené pro tento model;
   nový model je potřeba vyměřit znovu. Krabi se neukládají.
+  Ryby se kreslí jen v záběru (do bufferu jdou jen viditelné, `thinInstanceCount`).
+- **Výkon vody:** mořská hladina je jedna síť přes celou mapu, proto se odraz nesmí řídit jejím
+  rozměrem. Kreslí se, jen když je v záběru čtverec se skutečnou vodou (`wetTiles`), a pod
+  pevninou dál než `DRY_KEEP` od vody hladina nemá trojúhelníky.
+- **Tráva a ořez záběrem:** tráva má v matici trsu schovaný odstín (`[3]`), Babylon z toho
+  počítá nesmyslný rozměr. Proto si rozměr kousku trávy počítá `partBounds` sama.
 
 ## Postava
 

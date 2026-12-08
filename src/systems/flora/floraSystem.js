@@ -4,6 +4,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { CELL_SIZE, worldToCell } from '../../utils/gridMath.js';
@@ -17,6 +18,8 @@ import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, G
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
 const CHUNK_CELLS = 8;
+const BOUNDS_SIDE = 1.5;
+const BOUNDS_UP = 2.5;
 const CHUNK_WORLD = CELL_SIZE * CHUNK_CELLS;
 const VIEW_MARGIN = 6;
 const VIEW_HYSTERESIS = 4;
@@ -664,7 +667,6 @@ export default class FloraSystem {
     mesh.material = variant.material;
     mesh.isPickable = false;
     mesh.receiveShadows = false;
-    mesh.alwaysSelectAsActiveMesh = true;
     mesh.setEnabled(chunk.enabled);
     mesh.parent = this.grass;
     part.mesh = mesh;
@@ -698,6 +700,24 @@ export default class FloraSystem {
     part.matrices = part.fresh || this.partMatrices(part);
     part.fresh = null;
     part.mesh.thinInstanceSetBuffer('matrix', part.matrices, 16, false);
+    part.mesh.setBoundingInfo(this.partBounds(part.matrices));
+  }
+
+  partBounds(matrices) {
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = new Vector3(-Infinity, -Infinity, -Infinity);
+    for (let i = 0; i < matrices.length; i += 16) {
+      min.minimizeInPlaceFromFloats(matrices[i + 12], matrices[i + 13], matrices[i + 14]);
+      max.maximizeInPlaceFromFloats(matrices[i + 12], matrices[i + 13], matrices[i + 14]);
+    }
+    if (!Number.isFinite(min.x)) return new BoundingInfo(Vector3.Zero(), Vector3.Zero());
+    min.x -= BOUNDS_SIDE;
+    min.y -= BOUNDS_SIDE;
+    min.z -= BOUNDS_SIDE;
+    max.x += BOUNDS_SIDE;
+    max.y += BOUNDS_UP;
+    max.z += BOUNDS_SIDE;
+    return new BoundingInfo(min, max);
   }
 
   updateView(view) {

@@ -2,6 +2,7 @@
 // Systém jen čte mapu a hýbe hotovými tvary; do terénu ani do hry nezasahuje.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { fishTemplate } from '../../utils/fishTemplate.js';
 import { FISH_KEYS, FISH_SWIM_DEPTH, getFishType } from '../../data/catalogs/fish.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
@@ -28,6 +29,7 @@ const SCHOOL_REACH_MIN = 0.3;
 const SCHOOL_REACH_SPREAD = 0.6;
 const SCHOOL_TIMER_MIN = 3;
 const SCHOOL_TIMER_MAX = 14;
+const VIEW_MARGIN = 3;
 
 export default class FishSystem {
 
@@ -45,6 +47,8 @@ export default class FishSystem {
     this.scaling = new Vector3(1, 1, 1);
     this.rotation = Quaternion.Identity();
     this.matrix = Matrix.Identity();
+    this.viewPlanes = null;
+    this.viewPoint = new Vector3();
   }
 
   create(layout, level, water = null, groundAt = null, playerAt = null) {
@@ -185,18 +189,34 @@ export default class FishSystem {
     this.time += step;
     const time = this.time;
     const player = this.playerAt ? this.playerAt() : null;
+    this.refreshViewPlanes();
     for (const group of this.schools) {
-      if (!group.mesh.isEnabled()) group.mesh.setEnabled(true);
       for (const school of group.schools) this.moveSchool(school, step, player);
       const fish = group.fish;
+      let shown = 0;
       for (let index = 0; index < fish.length; index += 1) {
         const item = fish[index];
         const ground = this.groundAt ? this.groundAt(item.x, item.z) : null;
         this.steerFish(item, group.schools[item.schoolIndex], group, step, time, player, ground);
-        this.placeFish(group, item, index, time, ground);
+        if (!this.inView(item)) continue;
+        this.placeFish(group, item, shown, time, ground);
+        shown += 1;
       }
+      group.mesh.thinInstanceCount = shown;
+      if (group.mesh.isEnabled() !== shown > 0) group.mesh.setEnabled(shown > 0);
       group.mesh.thinInstanceBufferUpdated('matrix');
     }
+  }
+
+  refreshViewPlanes() {
+    const transform = this.s.getTransformMatrix();
+    if (!this.viewPlanes) this.viewPlanes = Frustum.GetPlanes(transform);
+    else Frustum.GetPlanesToRef(transform, this.viewPlanes);
+  }
+
+  inView(item) {
+    this.viewPoint.set(item.x, this.level, item.z);
+    return this.viewPlanes.every((plane) => plane.dotCoordinate(this.viewPoint) >= -VIEW_MARGIN);
   }
 
   moveSchool(school, dt, player) {
