@@ -1,11 +1,18 @@
-// Okno deníku jako rozevřená kniha uprostřed obrazovky — vlevo seznam (hlavní příběh, úkoly, nálezy, splněné) s filtrem,
-// vpravo stránka vybraného úkolu: obrázek cíle, kroky se zápisky a odměna, nebo text nálezu. Vzhledem patří k oknu výroby.
-// Postup se ukazuje jen u kroku, kde se něco počítá, aby deník neprozradil, kolik kroků úkol ještě má. Otevírá se tlačítkem Deník nebo J.
+// Okno deníku jako rozevřená kniha uprostřed obrazovky se záložkami nahoře: Úkoly (J) a Bestiář (B).
+// Úkoly: vlevo seznam (hlavní příběh, úkoly, nálezy, splněné) s filtrem, vpravo stránka úkolu s obrázkem cíle, kroky a odměnou, nebo text nálezu.
+// Postup se ukazuje jen u kroku, kde se něco počítá, aby deník neprozradil, kolik kroků úkol ještě má. Bestiář kreslí bestiaryPages.js.
 import { itemIconElement } from './itemIcons.js';
 import { readingSheet } from './readingWindow.js';
 import { ringSvg } from './progressRing.js';
 import { CRAFT_ICONS } from './craftIcons.js';
+import { PANEL_ICONS } from './panelIcons.js';
 import { JOURNAL_GOAL_ICONS, JOURNAL_KIND_ICONS } from './journalIcons.js';
+import BestiaryPages from './bestiaryPages.js';
+
+const TABS = [
+  { key: 'quests', label: 'Úkoly', title: 'Deník', hotkey: 'J', icon: PANEL_ICONS.journal },
+  { key: 'bestiary', label: 'Bestiář', title: 'Bestiář', hotkey: 'B', icon: PANEL_ICONS.bestiary },
+];
 
 const GROUPS = [
   { key: 'main', label: 'Hlavní příběh' },
@@ -37,13 +44,18 @@ export default class JournalWindow {
 
   constructor() {
     this.root = null;
+    this.tab = 'quests';
+    this.news = { quests: false, bestiary: false };
     this.entries = [];
     this.selected = null;
     this.filter = 'all';
+    this.bestiary = new BestiaryPages();
+    this.bestiary.onSelect = () => this.refresh();
     this.shownKey = null;
     this.lastSignature = '';
     this.open = false;
     this.onClose = null;
+    this.onTab = null;
   }
 
   mount() {
@@ -52,17 +64,20 @@ export default class JournalWindow {
     root.id = 'hud-journal';
     root.innerHTML = `
       <div class="journal-book">
+        <div class="journal-tabs"></div>
         <div class="journal-pane journal-pane--index">
-          <div class="pane-title"><span class="pane-title__gem"></span><span>Deník</span><span class="pane-title__gem"></span></div>
+          <div class="pane-title"><span class="pane-title__gem"></span><span class="journal-title"></span><span class="pane-title__gem"></span></div>
           <div class="journal-filters"></div>
           <div class="journal-index"></div>
         </div>
         <div class="journal-spine"></div>
         <div class="journal-pane journal-pane--page">
-          <button type="button" class="pane-close" title="Zavřít (J)">${CRAFT_ICONS.close}</button>
+          <button type="button" class="pane-close" title="Zavřít (Esc)">${CRAFT_ICONS.close}</button>
           <div class="journal-page"></div>
         </div>
       </div>`;
+    this.tabsEl = root.querySelector('.journal-tabs');
+    this.titleEl = root.querySelector('.journal-title');
     this.filtersEl = root.querySelector('.journal-filters');
     this.listEl = root.querySelector('.journal-index');
     this.pageEl = root.querySelector('.journal-page');
@@ -73,10 +88,23 @@ export default class JournalWindow {
     return root;
   }
 
-  show() {
+  show(tab = this.tab) {
     this.mount();
+    this.tab = tab;
     this.open = true;
     this.root.classList.add('is-open');
+  }
+
+  setTab(tab) {
+    if (this.tab === tab) return;
+    this.tab = tab;
+    if (this.onTab) this.onTab(tab);
+    this.refresh();
+  }
+
+  setNews(news) {
+    this.news = { quests: Boolean(news.quests), bestiary: Boolean(news.bestiary) };
+    if (this.root) this.refresh();
   }
 
   close() {
@@ -88,9 +116,19 @@ export default class JournalWindow {
   }
 
   update(entries) {
-    this.mount();
     this.entries = Array.isArray(entries) ? entries : [];
-    const signature = JSON.stringify([this.entries, this.selected, this.filter]);
+    this.refresh();
+  }
+
+  updateBestiary(entries) {
+    this.bestiary.entries = Array.isArray(entries) ? entries : [];
+    this.refresh();
+  }
+
+  refresh() {
+    this.mount();
+    const content = this.tab === 'bestiary' ? this.bestiary.signature() : JSON.stringify([this.entries, this.selected, this.filter]);
+    const signature = JSON.stringify([this.tab, this.news, content]);
     if (signature === this.lastSignature) return;
     this.lastSignature = signature;
     this.render();
@@ -99,16 +137,51 @@ export default class JournalWindow {
   select(key) {
     if (this.selected === key) return;
     this.selected = key;
-    this.update(this.entries);
+    this.refresh();
   }
 
   setFilter(key) {
     if (this.filter === key) return;
     this.filter = key;
-    this.update(this.entries);
+    this.refresh();
   }
 
   render() {
+    const tab = TABS.find((item) => item.key === this.tab) || TABS[0];
+    this.renderTabs();
+    this.titleEl.textContent = tab.title;
+    this.root.classList.toggle('is-bestiary', tab.key === 'bestiary');
+    let shownKey;
+    if (tab.key === 'bestiary') {
+      this.filtersEl.replaceChildren();
+      shownKey = this.bestiary.render(this.root, this.listEl, this.pageEl);
+    } else {
+      this.root.classList.remove('is-debug');
+      shownKey = this.renderQuests();
+    }
+    if (this.shownKey !== shownKey) {
+      this.shownKey = shownKey;
+      this.pageEl.scrollTop = 0;
+      this.pageEl.classList.remove('is-fresh');
+      void this.pageEl.offsetWidth;
+      this.pageEl.classList.add('is-fresh');
+    }
+  }
+
+  renderTabs() {
+    this.tabsEl.replaceChildren(...TABS.map((tab) => {
+      const button = element('button', `journal-tab${tab.key === this.tab ? ' is-on' : ''}`);
+      button.type = 'button';
+      button.title = `${tab.label} (${tab.hotkey})`;
+      button.appendChild(iconElement('journal-tab__icon', tab.icon));
+      button.appendChild(element('span', 'journal-tab__label', tab.label));
+      if (this.news[tab.key]) button.appendChild(element('span', 'journal-tab__news'));
+      button.addEventListener('click', () => this.setTab(tab.key));
+      return button;
+    }));
+  }
+
+  renderQuests() {
     const kinds = GROUPS.filter((group) => this.entries.some((entry) => kindOf(entry) === group.key));
     if (!kinds.some((group) => group.key === this.filter)) this.filter = 'all';
     const shown = this.entries.filter((entry) => this.filter === 'all' || kindOf(entry) === this.filter);
@@ -118,7 +191,7 @@ export default class JournalWindow {
     }
     this.renderFilters(kinds);
     this.renderIndex(shown);
-    this.renderPage();
+    return this.renderPage();
   }
 
   renderFilters(kinds) {
@@ -171,16 +244,10 @@ export default class JournalWindow {
     const entry = this.entries.find((item) => item.key === this.selected);
     if (!entry) {
       this.pageEl.replaceChildren(element('div', 'journal-empty', 'Zatím nemáš žádné úkoly.'));
-      return;
+      return null;
     }
     this.pageEl.replaceChildren(...(entry.find ? this.findPage(entry) : this.questPage(entry)));
-    if (this.shownKey !== entry.key) {
-      this.shownKey = entry.key;
-      this.pageEl.scrollTop = 0;
-      this.pageEl.classList.remove('is-fresh');
-      void this.pageEl.offsetWidth;
-      this.pageEl.classList.add('is-fresh');
-    }
+    return entry.key;
   }
 
   findPage(entry) {

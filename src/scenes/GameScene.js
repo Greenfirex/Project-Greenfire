@@ -86,7 +86,6 @@ import Dialog from '../ui/dialog.js';
 import LoadingScreen from '../ui/loadingScreen.js';
 import TooltipPanel from '../ui/tooltipPanel.js';
 import CreaturePanel from '../ui/creaturePanel.js';
-import BestiaryWindow from '../ui/bestiaryWindow.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
 import ReadingWindow from '../ui/readingWindow.js';
@@ -311,7 +310,6 @@ export default class GameScene {
     this.hotbar = new Hotbar();
     this.bagButton = new DockButton({ icon: PANEL_ICONS.bag, label: 'Postava a batoh', key: 'I', slot: 'bag' });
     this.bestiaryButton = new DockButton({ icon: PANEL_ICONS.bestiary, label: 'Bestiář', key: 'B', slot: 'bestiary' });
-    this.bestiaryWindow = new BestiaryWindow();
     this.journalButton = new DockButton({ icon: PANEL_ICONS.journal, label: 'Deník', key: 'J', slot: 'journal' });
     this.journalWindow = new JournalWindow();
     this.quests = new QuestSystem();
@@ -1662,7 +1660,7 @@ export default class GameScene {
     this.hotbar.setSlots(this.heldItemSystem.bar);
     this.hotbar.setSelected(this.activeBarKey());
     this.bagButton.onClick = () => this.toggleCharacterPanel();
-    this.bestiaryButton.onClick = () => this.toggleBestiaryWindow();
+    this.bestiaryButton.onClick = () => this.toggleJournalWindow('bestiary');
     this.journalButton.onClick = () => this.toggleJournalWindow();
     this.mapButton.onClick = () => this.toggleMapWindow();
     this.craftButton.onClick = () => this.toggleCraftingWindow();
@@ -1683,8 +1681,12 @@ export default class GameScene {
       this.mapButton.setActive(false);
       this.audioSystem.play('windowClose');
     };
+    this.journalWindow.onTab = () => this.refreshJournalWindow();
+    this.journalWindow.bestiary.onSeen = (kind) => this.markBestiarySeen(kind);
+    this.journalWindow.bestiary.onRevealAll = (on) => this.setBestiaryRevealAll(on);
     this.journalWindow.onClose = () => {
       this.journalButton.setActive(false);
+      this.bestiaryButton.setActive(false);
       this.audioSystem.play('windowClose');
     };
     this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
@@ -1692,11 +1694,6 @@ export default class GameScene {
     this.dialogueWindow.onClose = () => {
       this.audioSystem.play('windowClose');
       this.endTalk();
-    };
-    this.bestiaryWindow.onRevealAll = (on) => this.setBestiaryRevealAll(on);
-    this.bestiaryWindow.onClose = () => {
-      this.bestiaryButton.setActive(false);
-      this.audioSystem.play('windowClose');
     };
     this.craftingWindow.onClose = () => {
       this.craftButton.setActive(false);
@@ -1767,10 +1764,6 @@ export default class GameScene {
     let closed = false;
     if (this.characterPanel.open) {
       this.characterPanel.close();
-      closed = true;
-    }
-    if (this.bestiaryWindow.open) {
-      this.bestiaryWindow.close();
       closed = true;
     }
     if (this.craftingWindow.open) {
@@ -2150,7 +2143,7 @@ export default class GameScene {
     if ((evt.key === 'b' || evt.key === 'B') && !typing) {
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       evt.preventDefault();
-      this.toggleBestiaryWindow();
+      this.toggleJournalWindow('bestiary');
       return;
     }
     if ((evt.key === 'j' || evt.key === 'J') && !typing) {

@@ -377,7 +377,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Do jiného patra jen s `entersCaves`; míří nejdřív na vchod (`floorWaypoint`), protože
   hledání cesty vchody nezná a má omezený počet kroků.
 - Smečka (`pack`), hnízda (`utils/nestGuard.js`, jedno pravidlo pro hru i editor), bestiář
-  (`bestiarySystem.js`, prahy `UNLOCKS`).
+  (`bestiarySystem.js`: popis podle celkových zabití `LORE_UNLOCKS`, statistiky podle zabití
+  dané úrovně `STAT_UNLOCKS`, aby mladá neodkryla starou). Bestiář je záložka deníku (`ui/bestiaryPages.js`);
+  označení tvora kliknutím (`spotted`) ho zapíše bez zabití. Tečka novinky = `levelOf` vyšší než
+  uložené `seen`; save bez `spotted` bere vše jako viděné.
 - Kemp (`camp` u tvora): místa k sezení u ohně, pelechy a vchody chýší skládá scéna (`campSpots`)
   z ohňů a staveb při každém výběru, neukládají se. Zabrané místo tvor pustí, jakmile přejde do jiného
   stavu než klid, procházka a spánek. Hlídka (`guard` v mapě) nespí a vrací se na svou buňku.

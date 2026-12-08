@@ -1,4 +1,4 @@
-/* Tooltip vpravo dole (co je pod kurzorem), nápověda u kurzoru a panel vybraného tvora. */
+/* Tooltip vpravo dole (co je pod kurzorem), nápověda u kurzoru a panel vybraného tvora (vysoký mezi hodinami a tooltipem). */
 .hud-panel--corner {
   padding: 8px 12px;
   font-size: 16px;
@@ -98,72 +98,125 @@
   font-size: 14px;
 }
 
-.hud-creature {
-  display: none;
-  top: 50%;
+#hud-layer > .creature-pane {
+  position: absolute;
+  top: 128px;
+  bottom: 246px;
   right: 80px;
-  transform: translateY(-50%);
-  width: 300px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 290px;
+  padding: 16px 18px 12px;
+  isolation: isolate;
+  pointer-events: auto;
+  user-select: none;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
 }
 
-.hud-creature.is-open {
+#hud-layer > .creature-pane.is-open {
+  display: flex;
+}
+
+.creature-pane__top {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-#hud-layer > .hud-creature {
-  pointer-events: auto;
-}
-
-.hud-creature__head {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 3px;
+  text-align: center;
 }
 
-.hud-creature__title {
-  font-size: 18px;
+.creature-pane__hero {
+  width: 116px;
+  height: 116px;
 }
 
-.hud-creature__subtitle,
-.hud-creature__hint {
+.creature-pane__pic {
+  inset: 13px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 235, 190, 0.14), rgba(0, 0, 0, 0.35) 75%);
+  font-family: var(--font-title);
+  font-size: 40px;
   color: var(--text-dim);
-  font-size: 14px;
 }
 
-.hud-creature__bar {
-  height: 8px;
-  padding: 1px;
-  box-sizing: border-box;
-  background: rgba(8, 12, 10, 0.72);
-  border: 1px solid rgba(160, 220, 190, 0.28);
-  border-radius: 4px;
-}
-
-.hud-creature__fill {
+.creature-pane__pic img {
+  width: 100%;
   height: 100%;
-  border-radius: 2px;
-  background: var(--glow-accent);
-  transition: width 140ms linear;
+  object-fit: cover;
 }
 
-.hud-creature__rows {
+.creature-pane__hero .progress-ring__fill {
+  transition: stroke-dashoffset 140ms linear;
+}
+
+.creature-pane__hero.is-low .progress-ring__fill {
+  stroke: var(--bad);
+  filter: drop-shadow(0 0 3px rgba(var(--bad-rgb), 0.8));
+}
+
+.creature-pane__name {
+  font-size: 20px;
+}
+
+.creature-pane__health {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.creature-pane__health strong {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+
+.creature-pane__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.creature-pane__rows {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-top: 6px;
-  font-size: 15px;
+  font-size: 13.5px;
 }
 
-.hud-creature__row.is-locked strong,
-.bestiary-window .is-locked,
-.bestiary-window .is-locked strong {
+.creature-pane__rows.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 18px;
+}
+
+.creature-pane__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.creature-pane__icon svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+
+.creature-pane__hint {
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.2);
+  font-size: 11px;
+  text-align: center;
   color: var(--text-dim);
 }
 
-.hud-creature__hint {
-  margin-top: 6px;
-  font-size: 12px;
+.creature-pane .is-locked,
+.creature-pane .is-locked strong,
+.journal-panes .is-locked,
+.journal-panes .is-locked strong {
+  color: var(--text-dim);
 }

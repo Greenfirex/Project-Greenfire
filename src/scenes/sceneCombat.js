@@ -303,20 +303,29 @@ export default {
     const kind = creature.kind;
     const total = Number.isFinite(tier.health) ? Math.round(tier.health) : 0;
     const left = Number.isFinite(creature.health) ? Math.max(0, Math.round(creature.health)) : 0;
+    const rows = this.creatureStatRows(kind, type, creature.tierKey, `${left} / ${total}`);
+    const pick = (...stats) => rows.filter((row) => stats.includes(row.stat));
     return {
       title: type.label || 'Tvor',
       subtitle: tier.label || '',
       left,
       total,
-      rows: this.creatureStatRows(kind, type, tier, `${left} / ${total}`),
-      hint: `Zabito: ${this.bestiary.killsOf(kind)} · Esc nebo × zavře`,
+      portrait: `${ASSET_DIRS.bestiary}${kind}.png`,
+      health: pick('health')[0],
+      sections: [
+        { label: 'Boj', rows: pick('attack', 'defense', 'damage', 'armor') },
+        { label: 'Odolnosti', rows: pick('resistances'), grid: true },
+        { label: 'Pohyb', rows: pick('sight', 'speed') },
+      ],
+      hint: `Zabito${tier.label ? ` (${tier.label.toLocaleLowerCase('cs')})` : ''}: ${this.bestiary.killsOf(kind, creature.tierKey)} · Esc nebo × zavře`,
     };
   },
 
-  creatureStatRows(kind, type, tier, healthText) {
+  creatureStatRows(kind, type, tierKey, healthText) {
+    const tier = (type.tiers && type.tiers[tierKey]) || {};
     const sight = Number.isFinite(tier.aggroRange) ? tier.aggroRange : type.aggroRange;
     const speed = (Number(type.walkSpeed) || 0) * (Number.isFinite(tier.speed) ? tier.speed : 1);
-    const row = (stat, label, value) => (this.bestiary.unlocked(kind, stat)
+    const row = (stat, label, value) => (this.bestiary.unlocked(kind, stat, tierKey)
       ? { stat, label, value, stage: this.bestiary.needed(stat) }
       : { stat, label, value: '???', locked: true, stage: this.bestiary.needed(stat) });
     const damageType = DAMAGE_TYPES[type.damageType];
@@ -329,7 +338,7 @@ export default {
       row('defense', 'Obrana', String(tier.defense ?? '—')),
       row('damage', 'Poškození', biteText),
       row('armor', 'Zbroj', String(creatureStat(type, tier, 'armor'))),
-      ...DAMAGE_TYPE_KEYS.map((key) => row('resistances', `Odolnost: ${DAMAGE_TYPES[key].short}`, `${Math.round(resistances[key])} %`)),
+      ...DAMAGE_TYPE_KEYS.map((key) => ({ ...row('resistances', DAMAGE_TYPES[key].short, `${Math.round(resistances[key])} %`), icon: key })),
       row('sight', 'Dohled', formatMeters(sight)),
       row('speed', 'Rychlost', `${String(Math.round(speed * 10) / 10).replace('.', ',')} m/s`),
     ];
@@ -351,11 +360,12 @@ export default {
   },
 
   recordKill(creature) {
-    const entry = this.bestiary.record(creature.kind);
+    const met = this.bestiary.met(creature.kind);
+    const entry = this.bestiary.record(creature.kind, creature.tierKey);
     const name = this.creatureName(creature);
-    if (entry.first) this.log.combat(`${name} — nový zápis v bestiáři`, 'gain');
+    if (!met) this.log.combat(`${name} — nový zápis v bestiáři`, 'gain');
     else if (entry.unlocked.length) this.log.combat(`${name} — doplněný zápis v bestiáři`, 'gain');
-    if (this.bestiaryWindow.open) this.refreshBestiaryWindow();
+    this.refreshJournalWindow();
     this.questEvent('kill', creature.kind);
   },
 
@@ -365,23 +375,28 @@ export default {
       const kills = this.bestiary.killsOf(kind);
       if (!this.bestiary.known(kind)) return { key: kind, known: false };
       const lore = type.bestiary || {};
-      const part = (stat, value) => ({
-        value: this.bestiary.unlocked(kind, stat) ? value : null,
+      const part = (stat, value, tierKey) => ({
+        value: this.bestiary.unlocked(kind, stat, tierKey) ? value : null,
         stage: this.bestiary.needed(stat),
       });
-      const loot = lootRules(type).map(({ itemKey, min, max, chance }) => {
-        const name = (ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].displayName) || itemKey;
-        const count = max > 1 ? ` ×${min === max ? max : `${min}–${max}`}` : '';
-        return `${name}${count}${chance < 1 ? ' (občas)' : ''}`;
-      }).join(', ');
-      const tiers = Object.values(type.tiers || {}).map((tier) => {
+      const tierKeys = Object.keys(type.tiers || {});
+      const loot = lootRules(type).map(({ itemKey, min, max, chance }) => ({
+        key: itemKey,
+        name: (ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].displayName) || itemKey,
+        amount: max > 1 ? `×${min === max ? max : `${min}–${max}`}` : '',
+        rare: chance < 1,
+      }));
+      const tiers = tierKeys.map((tierKey) => {
+        const tier = type.tiers[tierKey];
         const resistances = creatureResistances(type, tier);
         return {
           label: tier.label || '',
-          rows: this.creatureStatRows(kind, type, tier, String(tier.health ?? '—')).filter((row) => row.stat !== 'resistances'),
+          kills: this.bestiary.killsOf(kind, tierKey),
+          next: this.bestiary.nextUnlock(kind, tierKey),
+          rows: this.creatureStatRows(kind, type, tierKey, String(tier.health ?? '—')).filter((row) => row.stat !== 'resistances'),
           resistances: part('resistances', DAMAGE_TYPE_KEYS
             .filter((key) => Math.round(resistances[key]) !== 0)
-            .map((key) => ({ key, label: DAMAGE_TYPES[key].short, value: Math.round(resistances[key]) }))),
+            .map((key) => ({ key, label: DAMAGE_TYPES[key].short, value: Math.round(resistances[key]) })), tierKey),
         };
       });
       return {
@@ -389,10 +404,13 @@ export default {
         known: true,
         title: type.label,
         kills,
+        knowledge: this.bestiary.knowledge(kind, tierKeys),
+        next: this.bestiary.nextUnlock(kind),
+        fresh: this.bestiary.fresh(kind),
         portrait: part('portrait', `${ASSET_DIRS.bestiary}${kind}.png`),
         summary: part('summary', lore.summary || ''),
         habitat: part('habitat', lore.habitat || ''),
-        loot: part('loot', loot || 'nic'),
+        loot: part('loot', loot),
         notes: part('notes', lore.notes || ''),
         tiers,
       };
@@ -401,22 +419,11 @@ export default {
 
   setBestiaryRevealAll(on) {
     this.bestiary.setRevealAll(on);
-    this.refreshBestiaryWindow();
+    this.refreshJournalWindow();
   },
 
-  refreshBestiaryWindow() {
-    this.bestiaryWindow.update(this.bestiaryEntries());
-  },
-
-  toggleBestiaryWindow() {
-    if (this.bestiaryWindow.open) {
-      this.bestiaryWindow.close();
-      return;
-    }
-    this.refreshBestiaryWindow();
-    this.bestiaryWindow.show();
-    this.audioSystem.play('windowOpen');
-    this.bestiaryButton.setActive(true);
+  markBestiarySeen(kind) {
+    if (this.bestiary.markSeen(kind)) this.refreshJournalWindow();
   },
 
   pinCreatureAtPointer() {
@@ -425,9 +432,16 @@ export default {
       this.pinnedCreature = creature;
       this.creatureSystem.selected = creature;
       this.showCreaturePanel(creature);
+      this.spotCreature(creature);
       return;
     }
     if (this.pinnedCreature) this.unpinCreature();
+  },
+
+  spotCreature(creature) {
+    if (!creature.type || creature.type.npc || !this.bestiary.spot(creature.kind)) return;
+    this.log.combat(`${creature.type.label} — nový zápis v bestiáři`, 'gain');
+    this.refreshJournalWindow();
   },
 
   unpinCreature() {

@@ -311,6 +311,17 @@
   border-radius: 50%;
   background: var(--glow-warm);
   box-shadow: 0 0 6px var(--glow-warm), 0 0 2px #000;
+  animation: news-blink 1.1s ease-in-out infinite;
+}
+
+@keyframes news-blink {
+  50% { opacity: 0.25; transform: scale(0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel.has-news::after {
+    animation: none;
+  }
 }
 
 .dock-panel__key {

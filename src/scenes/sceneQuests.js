@@ -1,5 +1,5 @@
 // Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá nálezy ke čtení, rozdává odměny, ohlašuje novinky,
-// plní okno deníku a hledá, kam úkol vede (značka na mapě a kompasu).
+// plní okno deníku (záložky Úkoly a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
@@ -231,21 +231,35 @@ export default {
   refreshJournal() {
     this.questGoalDirty = true;
     this.mapFogVersion = -1;
-    if (this.journalWindow.open) {
+    this.refreshJournalWindow();
+  },
+
+  refreshJournalWindow() {
+    const { open, tab } = this.journalWindow;
+    if (open && tab === 'bestiary') this.journalWindow.updateBestiary(this.bestiaryEntries());
+    else if (open) {
       this.journalWindow.update(this.questEntries());
       this.quests.markSeen();
     }
-    this.journalButton.setBadge(this.quests.unseen.size > 0);
+    const news = { quests: this.quests.unseen.size > 0, bestiary: this.bestiary.hasFresh() };
+    this.journalWindow.setNews(news);
+    this.journalButton.setBadge(news.quests);
+    this.bestiaryButton.setBadge(news.bestiary);
+    this.journalButton.setActive(open && tab === 'quests');
+    this.bestiaryButton.setActive(open && tab === 'bestiary');
   },
 
-  toggleJournalWindow() {
-    if (this.journalWindow.open) {
+  toggleJournalWindow(tab = 'quests') {
+    if (this.journalWindow.open && this.journalWindow.tab === tab) {
       this.journalWindow.close();
       return;
     }
-    this.journalWindow.show();
+    if (this.journalWindow.open) {
+      this.journalWindow.setTab(tab);
+      return;
+    }
+    this.journalWindow.show(tab);
     this.refreshJournal();
     this.audioSystem.play('windowOpen');
-    this.journalButton.setActive(true);
   },
 };

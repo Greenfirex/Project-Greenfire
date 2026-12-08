@@ -3,7 +3,7 @@
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
 ### Bestiář
-- [ ] Bestiář: projít ve hře nové okno (kniha), texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
+- [ ] Bestiář: projít ve hře záložku Bestiář v deníku, texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
 - [ ] Odolnosti tvorů (jedna silná, jedna slabá) vyzkoušet v boji a doladit. Zbroj má zatím jen kajmanka; pozor, odečítá se od každé rány a hráč dnes dává 1–7.
 
 ### Až později
