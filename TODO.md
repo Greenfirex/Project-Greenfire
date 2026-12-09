@@ -26,6 +26,11 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ## Postava
 
+- [ ] Nová postava s oddělenými prsty: vygenerovat znovu v Meshy (obrázky zepředu, z boku a zezadu kvůli textuře zad; přirozený postoj a normálně silná zápěstí; prsty od sebe), kostru udělat v Meshy. Zkouška z 9. 12. 2026 (zahozená) ověřila postup: v Blenderu přejmenovat kosti na jména trosečníka, doplnit `head_end`, `headfront` a kost pusy, srovnat klidovou pózu na trosečníka (i natočení dlaní) a pohyby z knihovny přenést přes klidovou pózu. V kódu je potřeba ohýbat prsty napříč dlaní (od ukazováčku k malíčku), ne podle osy kosti ruky, a láhev držet z boku osou pěsti. Tělo na díly pro zbroje rozřezat v Blenderu (Tripo kvůli tomu není potřeba); každý kus zbroje řekne, které díly těla schová.
+- [ ] Úchopy předmětů spolehlivěji (až s novou postavou; dnes prsty kolem pochodně a luku nesedí a násada nejde dlaní):
+  - Hotové pózy úchopu z Blenderu (pěst na tyč, luk, láhev…) se skutečně ohnutými klouby místo dnešního ohnutí všech kloubů o stejný úhel; hra vybere pózu a jen ji dotáhne.
+  - Modely držených věcí připravit s počátkem uprostřed madla a osou podél madla (skript v Blenderu), aby nová věc „zacvakla“ do ruky bez ladění čísel u předmětu.
+  - Pomocný uzel na dlani pro zbraň už hra má (hand slot). Ohýbání se zachováním objemu (Preserve Volume) se do hry nepřenese; ověřit, jestli ho Babylon neumí.
 - [ ] Zvážit zmenšení 2K textur nebo celého GLB, pokud bude start hry pomalý.
 - [ ] Update animací hráče: knihovna Meshy má spoustu nových animací, které hráč nemá. Projít je a vybrat nové nebo lepší (až po prvním NPC, pirátovi).
 
