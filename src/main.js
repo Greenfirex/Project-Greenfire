@@ -14,6 +14,7 @@ const engine = new Engine(canvas, false, {
   stencil: true,
   disableWebGL2Support: false,
   adaptToDeviceRatio: true,
+  powerPreference: 'high-performance',
 });
 
 const scene = new Scene(engine);

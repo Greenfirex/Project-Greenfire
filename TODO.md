@@ -2,6 +2,26 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+VYRESIT PRIORITNE:
+
+Kam jde čas procesoru (podíl z celého snímku):
+
+Přepočítávání poloh předmětů, které se nehýbou: asi 12 %. Hra každý snímek znovu počítá polohu a natočení tisíců věcí, které stojí na místě: kousky terénu, kameny, rostliny, stavby. Stačilo by jim jednou říct „nehýbeš se“ a výpočet by úplně zmizel. Tohle je nejlevnější a nejjistější zlepšení.
+
+Výběr toho, co je vidět: asi 18 % (včetně bodu 1). Procesor musí každý snímek projít přes 13 tisíc předmětů. Spojení drobných kousků terénu do větších celků by tuhle práci zmenšilo.
+
+Gobliní ruce: asi 12 %. Jeden goblin v záběru právě jedl a držel kouli. Jeho ruce se počítají kódem (sáhnout po jídle, sevřít předmět) a ten výpočet je na jednoho tvora nečekaně drahý. Ještě asi 2,5 % stojí krysa, která hlodá. Šlo by to počítat jen u tvorů blízko kamery nebo méně často.
+
+Zjišťování, co je pod myší: asi 4 %. Hra každý snímek „střílí paprsek“ z myši do scény, i když se myš nepohnula.
+
+Ukazatele zdraví nad tvory: asi 3 %. Každý snímek se ptají prohlížeče na rozměry prvků na stránce. To prohlížeč nutí přepočítat celé rozvržení stránky. Šlo by si rozměry zapamatovat.
+
+Dohled tvorů a mlha: asi 3,4 %. Ryby: asi 3 %. Drobnosti, ale sčítají se.
+
+Stíny: asi 8 %. Teď je máš zapnuté (v nahrávce se kreslily stíny slunce a ohně).
+
+Samotné kreslení: asi 21 %. To je v pořádku, zbytek jsou výpočty okolo.
+
 ### Luk a šípy
 - [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):

@@ -88,7 +88,6 @@ export default class CliffVineSystem {
     if (mesh.material) new TreeWindPlugin(mesh.material, { strength: WIND_STRENGTH, height, hangFrom: box.maximum.y });
     mesh.isPickable = false;
     mesh.receiveShadows = false;
-    mesh.alwaysSelectAsActiveMesh = true;
     mesh.metadata = { ...(mesh.metadata || {}), noReflection: true };
     mesh.setEnabled(false);
     return {
@@ -181,6 +180,7 @@ export default class CliffVineSystem {
   }
 
   buildChunks() {
+    for (const chunk of this.chunks) chunk.mesh.dispose(false, false);
     const byArea = new Map();
     this.vines.forEach((vine, vineIndex) => {
       for (const matrix of vine.matrices) {
@@ -196,17 +196,19 @@ export default class CliffVineSystem {
       }
     });
     this.chunks = [...byArea.values()];
+    for (const chunk of this.chunks) {
+      const vine = this.vines[chunk.vineIndex];
+      chunk.mesh = vine.mesh.clone(`cliffVine_${chunk.vineIndex}_${chunk.minX}_${chunk.minZ}`, null, false);
+      chunk.mesh.isPickable = false;
+      chunk.mesh.receiveShadows = false;
+      chunk.mesh.metadata = { ...(vine.mesh.metadata || {}) };
+      this.flush(chunk.mesh, chunk.matrices);
+    }
     this.showChunks();
   }
 
   showChunks() {
-    this.vines.forEach((vine, vineIndex) => {
-      const shown = [];
-      for (const chunk of this.chunks) {
-        if (chunk.enabled && !chunk.hidden && chunk.vineIndex === vineIndex) shown.push(...chunk.matrices);
-      }
-      this.flush(vine.mesh, shown);
-    });
+    for (const chunk of this.chunks) chunk.mesh.setEnabled(chunk.enabled && !chunk.hidden);
   }
 
   updateView(view) {
@@ -407,6 +409,7 @@ export default class CliffVineSystem {
   }
 
   dispose() {
+    for (const chunk of this.chunks) chunk.mesh.dispose(false, false);
     this.chunks = [];
     for (const vine of this.vines) vine.mesh.dispose(false, false);
     for (const flower of this.flowers) flower.mesh.dispose(false, false);

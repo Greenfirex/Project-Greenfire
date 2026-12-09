@@ -10,7 +10,7 @@ import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
 import { newMaterialsOf } from '../../utils/newMaterials.js';
 import { FIRE_SHADOWED_LIGHTS, FIRE_LIGHT_SLOTS, FIRE_SHADOW_NEAR, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS, LAMP_LIGHTS, LAMP_UNIFORM_NAMES } from '../../utils/fireGlsl.js';
-import { LAMP_STATE } from '../materials/lampLightPlugin.js';
+import { LAMP_STATE, LAMP_STAMP } from '../materials/lampLightPlugin.js';
 
 const SLOT_FADE_SECONDS = 0.25;
 const LAMP_REACH = 45;
@@ -145,6 +145,7 @@ export default class FireLightSystem {
   packLamps(focus) {
     const { lampLightPos: pos, lampLightColor: color, lampLightRoom: room, lampLightSpan: span } = LAMP_STATE;
     for (const values of [pos, color, room, span]) values.fill(0);
+    LAMP_STAMP.count += 1;
     if (!focus) return;
     const level = focus.level || 0;
     const lamps = [...this.sources]
