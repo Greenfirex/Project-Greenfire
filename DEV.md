@@ -172,6 +172,10 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   `$1`, `$2` … jen jednou, proto má vzor tolik závorek, kolikrát se číslo světla použije.
 - Skála se do stínů a dohledu kreslí z obou stran (`utils/bothSidesMaterial.js`) a do stínu
   slunce bez posunu podél normály (`keepRockWhole`), jinak hranami prosvítá čára světla.
+- Při kreslení slunečních stínů nastaví Babylon pro každou kaskádu pohled slunce.
+  `inShadowCascade` kontroluje jen čtyři boční roviny (2–5). Hloubku může Babylon
+  oříznout na mezní hodnotu a stín zůstane vidět. Objekt mimo obraz kamery proto
+  může dál vrhat stín. U kostry a instancí nemusí meze jednoho modelu stačit.
 - Schod ve stropě má stěnku jen pro stíny (`SHADOW_ONLY_LAYER`), jinak škvírou svítí slunce.
 - Stěny jeskyně se kreslí odvrácenou stranou (blízká stěna zmizí); Babylon pak pro světlo
   stranu neotočí, proto mají normály otočené do jeskyně už v datech (`terrainMass.js`).

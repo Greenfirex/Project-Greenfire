@@ -46,6 +46,35 @@ kartu, verzi prohlížeče, nastavení hry a poslední commit. Benchmark měří
 aktuální soubory včetně necommitnutých změn. Pro srovnání použij stejný
 počítač, prohlížeč, nastavení a podobné zatížení počítače.
 
+### Diagnostika jednotlivých funkcí
+
+Spusť `npm run benchmark -- --diagnose`. Přepínač `--screenshots` funguje
+i zde. Změny platí jen v dočasné hře. Čas dne zůstává pro každý záběr stejný,
+postavy se dál pohybují. Prohlížeč dostane pokyn vypnout synchronizaci
+s monitorem i omezení snímků. Výkon může dál omezovat systém nebo ovladač.
+
+V každé scéně se nejdřív měří bez limitu hry. Každá další varianta mění
+jednu funkci vůči tomuto základu. Na konci se základ zopakuje. Každý řádek
+shrnuje tři vzorky po 1,8 sekundy. Po přepnutí se čeká 2,5 sekundy.
+V souboru výsledků jsou skutečné parametry každého testu v poli `settings`.
+
+| Místo | Samostatné varianty |
+|---|---|
+| Srub | Původní limit hry, vypnuté sluneční stíny |
+| Džungle | Bez trávy, bez slunečních stínů |
+| Gobliní tábor | Zastavená simulace, poloviční šířka i výška obrazu |
+| Pobřeží | Bez odrazů vody, poloviční šířka i výška |
+| Kostlivcova sluj | Poloviční šířka i výška |
+| Noční táborák | Bez místního osvětlení ohně a lamp včetně jeho stínů |
+| Editor | Poloviční šířka i výška, bez slunečních stínů, bez odrazů vody |
+
+Zastavení simulace pozastaví herní kroky včetně rozhodování tvorů.
+Animace a vykreslování pokračují. Zmenšení obou rozměrů zachová záběr
+a sníží počet pixelů na čtvrtinu. Velké zrychlení naznačuje vysokou cenu
+vykreslování pixelů. Samo o sobě neurčí vytížení grafické karty.
+Pokud se obě základní měření výrazně liší, malé rozdíly mezi variantami
+ber jako neprůkazné a test zopakuj.
+
 ## soundLevels.mjs — hlasitost zvuků
 
 Změří každý zvuk z `audioSystem.js` (nejhlasitějších 0,3 s souboru, započítá `volume` z `VOICES`)

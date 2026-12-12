@@ -18,6 +18,7 @@ const SHADOW_FRUSTUM = 70;
 const SHADOW_MIN_Z = 1;
 const SHADOW_MAX_Z = 180;
 const SHADOW_REACH_MARGIN = 20;
+const SHADOW_EDGE_MARGIN = 0.5;
 const SIMPLE_SHADOW_SIZE = 1024;
 const DAYLIGHT_PRIORITY = 1;
 
@@ -89,6 +90,7 @@ export default class LightingSystem {
       csm.cascadeBlendPercentage = 0.1;
       csm.shadowMaxZ = SHADOW_MAX_Z;
       csm.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+      csm.customAllowRendering = (part) => this.inShadowCascade(csm, part.getRenderingMesh());
       this.shadowGenerator = csm;
     } else {
       this.shadowGenerator = new ShadowGenerator(light.shadowMapSize, dir);
@@ -102,6 +104,21 @@ export default class LightingSystem {
     this.sunLight = dir;
     this.skyLight = hemi;
     return { sun: dir, sky: hemi };
+  }
+
+  inShadowCascade(generator, mesh) {
+    if (mesh.skeleton || mesh.hasInstances || mesh.hasThinInstances || mesh.isAnInstance || mesh.billboardMode) return true;
+    const view = this.s.getViewMatrix();
+    for (let layer = 0; layer < generator.numCascades; layer++) {
+      if (view !== generator.getCascadeViewMatrix(layer)) continue;
+      const sphere = mesh.getBoundingInfo().boundingSphere;
+      const planes = this.s.frustumPlanes;
+      for (let side = 2; side < 6; side++) {
+        if (planes[side].dotCoordinate(sphere.centerWorld) < -sphere.radiusWorld - SHADOW_EDGE_MARGIN) return false;
+      }
+      break;
+    }
+    return true;
   }
 
   keepRockWhole(generator) {

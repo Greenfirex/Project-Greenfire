@@ -14,7 +14,7 @@ Prověřit animaci hlodající krysy, která v původním měření zabrala asi 
 
 Ryby: asi 3 % času procesoru v původním měření.
 
-Stíny: asi 8 %. Teď je máš zapnuté (v nahrávce se kreslily stíny slunce a ohně).
+V maximálně oddáleném editoru porovnat náklady na stíny a odrazy vody po úpravě výběru objektů pro slunce (`npm run benchmark -- --diagnose`).
 
 Samotné kreslení: asi 21 %. To je v pořádku, zbytek jsou výpočty okolo.
 
