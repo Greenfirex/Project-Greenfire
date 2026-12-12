@@ -41,6 +41,23 @@ export default class CameraSystem {
     this.camera.upperBetaLimit = Math.PI / 2.2;
     this.camera.panningSensibility = 0;
     this.camera.detachControl();
+    const allMeshes = this.s.getActiveMeshCandidates;
+    const candidates = { data: [], length: 0 };
+    this.s.getActiveMeshCandidates = () => {
+      const all = allMeshes();
+      const planes = this.s.frustumPlanes;
+      if (this.s.activeCamera !== this.camera || !planes || this.s.skipFrustumClipping) return all;
+      let count = 0;
+      for (let i = 0; i < all.length; i++) {
+        const mesh = all.data[i];
+        if (!mesh.isEnabled()) continue;
+        if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && !mesh.isInFrustum(planes)) continue;
+        candidates.data[count++] = mesh;
+      }
+      candidates.data.length = count;
+      candidates.length = count;
+      return candidates;
+    };
     this.applyOrtho();
     return this.camera;
   }
