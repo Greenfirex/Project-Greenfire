@@ -1,12 +1,15 @@
 # Pravidla práce na Project Greenfire (Babylon.js 3D hra)
 
+Společná pravidla pro Codex, Claude Code a Cline udržuj jen v tomto souboru.
+
 ## Rozsah
 - Pracuj jen v této složce. `Greenfire-Isometric/`, `Greenfire-idle/` a root
   `Repository1/` patří jiným projektům a jejich pravidla se tu neuplatňují.
 
 ## Workflow a kontrola
 - Dev server (Vite) má puštěný uživatel a změny kontroluje on vizuálně.
-- Napiš kód, stručně řekni, co se změnilo, a čekej na potvrzení.
+- Napiš kód, stručně řekni, co se změnilo a kde a jak to ve hře ověřit.
+  Potom čekej na potvrzení uživatele.
 - Povolená kontrola: přečtení upravených řádků, `node --check` a po větší změně
   `npm run build` (na popředí) jako hledání chyb. Dev server, screenshoty,
   testovací skripty, harnessy ani kopie modulů ne.
@@ -15,8 +18,22 @@
 - Výjimka: po změně materiálů, programů pro grafickou kartu nebo načítání smí
   agent spustit `node tools/checkConsole.cjs` nad běžícím dev serverem. Běží
   skrytě, jen čte konzoli a nic nemění. Když dev server neběží, řekne to uživateli.
+- Codex a Claude Code smějí bez ptaní použít také tyto výjimky:
+  - Při ladění nebo ověření změny ve hře smíš přes `greenfire-chrome`
+    otevřít místní Greenfire na běžícím Vite, zkusit novou hru, přečíst
+    stav a konzoli, pořídit snímek nebo změřit výkon. Používej jen vlastní
+    dočasný profil MCP. Nepřipojuj osobní prohlížeč, neukládej mapu
+    ani neměň uživatelovy uložené hry. Finální vzhled schvaluje uživatel.
+  - Pro kontrolu vzhledu nebo pohybu postavy či tvora spusť podle potřeby
+    ateliér (`node tools/capture.cjs`, viz `tools/README.md`) nad už běžícím
+    dev serverem. Mimo MCP nepořizuj snímky celé hry ani nepiš vlastní
+    skripty se skrytým prohlížečem.
+  - Smíš počítat hodnoty přímo z kódu či dat a zkoumat rozměry a stavbu modelů
+    a obrázků v `_sources/` a `public/assets/`. Pomocné skripty pro rozbor
+    těchto souborů patří do `tools/_temp/` a nesmějí měnit herní kód.
 - Uživateli se nesmí objevit prázdné cmd okno: `Start-Process` vždy
-  s `-WindowStyle Hidden`, v Node `windowsHide: true`. Žádné procesy na pozadí.
+  s `-WindowStyle Hidden`, v Node `windowsHide: true`. Mimo MCP spravované
+  klientem nenechávej procesy na pozadí.
 
 ## Instalace
 - Nic neinstaluj ani neodinstaluj bez souhlasu. Když se nějaký balíček nebo
@@ -77,7 +94,8 @@
 
 ## Soubory a dokumentace
 - Dočasné soubory jen do `tools/_temp/` (je v `.gitignore`).
-- V rootu jsou jen: `.clinerules`, `CLAUDE.md`, `.claude/`, `.github/`, `.gitignore`,
+- V rootu jsou jen: `.clinerules`, `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `.gitignore`,
+  `.codex/`, `.mcp.json`,
   `README.md`, `DEV.md`, `TODO.md`, `index.html`, `package.json`,
   `package-lock.json`, `vite.config.js`, `vite.mapSaver.js` a složky `src/`,
   `public/`, `tools/` (plus negitované `node_modules/`, `dist/`, `_sources/`).
@@ -85,11 +103,15 @@
 - `README.md` je pro hráče (co hra je, spuštění, ovládání). `DEV.md` je pro vývoj
   (architektura, stav, rozhodnutí). `TODO.md` je krátký seznam aktuálních úkolů;
   hotové položky se mažou.
+- `DEV.md` smíš přečíst celý. Drž ho stručný (kolem 400 řádků). Vysvětluj
+  důvody rozhodnutí a na co si dát pozor. Vynech převyprávění kódu a historii
+  dokončených úkolů, kterou najdeš v Gitu.
 
 ## Git
 - Agent jen čte: `status`, `log`, `diff`, `show`, `remote -v`, `ls-files`,
   `check-ignore`. Vše, co git mění, dělá výhradně uživatel.
-- Když je co commitnout, navrhni zprávu a seznam souborů.
+- Po každé ucelené změně navrhni českou zprávu pro commit a uveď seznam
+  souborů k zahrnutí. Před další úpravou počkej na potvrzení uživatele.
 
 ## Revert („revertni to")
 - Vrať jen řádky, které jsi v posledním úkolu přidal nebo změnil. Nikdy kvůli

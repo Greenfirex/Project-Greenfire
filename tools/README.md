@@ -4,6 +4,21 @@ Vývojářské nástroje mimo běh hry. Pouští se ručně z rootu projektu (No
 
 - `_temp/` — dočasné soubory, náhledy, logy a scratch skripty. Nekomituje se.
 
+## Kontrola hry přes Chrome DevTools MCP
+
+Otevři kořen Greenfire ve VS Code. Po `npm install` a spuštění `npm run dev`
+mohou Codex (`.codex/config.toml`) a Claude Code (`.mcp.json`) použít
+`greenfire-chrome`. V Claude Code při prvním použití potvrď projektový server.
+Po změně konfigurace otevři novou relaci asistenta.
+
+Oba klienti spouštějí `tools/devtools.mjs`. Každý má vlastní skrytý Chrome
+s dočasným profilem. Statistiky MCP i dotazy na CrUX jsou vypnuté.
+Pro opakované kontroly nejdřív vypiš otevřené stránky a použij existující
+kartu hry. Jinak otevři adresu vypsanou Vite (obvykle `http://localhost:5174/`).
+Po volbě Nová hra vyčkej na `window.greenfire?.game.loaded` a zmizení
+načítací obrazovky. Pro měření výkonu zaznamenej scénu, kameru a rozlišení.
+Výkon skrytého Chromu se může lišit od hry v běžném okně.
+
 ## soundLevels.mjs — hlasitost zvuků
 
 Změří každý zvuk z `audioSystem.js` (nejhlasitějších 0,3 s souboru, započítá `volume` z `VOICES`)
