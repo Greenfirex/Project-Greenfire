@@ -174,6 +174,7 @@ export default class GameScene {
     this.s = scene;
     this.engine = engine;
     this.canvas = canvas;
+    this.canvasRect = null;
     this.gameCursor = new GameCursor();
     this.mapKey = DEFAULT_MAP;
     this.rebuildRunning = false;
@@ -768,12 +769,13 @@ export default class GameScene {
     }
     if (moved || now - this.creaturePickAt > 250) {
       this.creaturePickAt = now;
-      const npc = this.editor.active ? null : this.creatureSystem.npcAt(this.s.pointerX, this.s.pointerY);
+      const mesh = this.creatureSystem.visibleMeshAt(this.s.pointerX, this.s.pointerY);
+      const npc = this.editor.active ? null : this.creatureSystem.npcAt(mesh);
       if (npc) {
         this.hoverNpc(npc);
         return;
       }
-      const creature = this.pointedCreature(this.s.pointerX, this.s.pointerY);
+      const creature = this.pointedCreature(mesh);
       if (creature) {
         this.pointerAction = { kind: 'creature' };
         this.decoHighlight.setHover(null);
@@ -783,7 +785,7 @@ export default class GameScene {
         this.gameCursor.setState(this.editor.active ? 'default' : 'attack');
         return;
       }
-      const corpse = this.creatureSystem.corpseAt(this.s.pointerX, this.s.pointerY);
+      const corpse = this.creatureSystem.corpseAt(mesh);
       if (corpse) {
         this.pointerAction = { kind: 'corpse', left: 'Prohledat tělo' };
         this.decoHighlight.setHover(null);
@@ -933,16 +935,15 @@ export default class GameScene {
   interactionTarget() {
     return this.interaction.targetAt({
       cell: this.inputSystem.cellAtPointer(),
-      pointerX: this.s.pointerX,
-      pointerY: this.s.pointerY,
+      creatureMesh: this.creatureSystem.visibleMeshAt(this.s.pointerX, this.s.pointerY),
     });
   }
 
   registerInteractions() {
     this.interaction.register('npc', {
       priority: 110,
-      pick: ({ pointerX, pointerY }) => {
-        const npc = this.creatureSystem.npcAt(pointerX, pointerY);
+      pick: ({ creatureMesh }) => {
+        const npc = this.creatureSystem.npcAt(creatureMesh);
         if (!npc) return null;
         return { ref: npc, detail: this.npcHint(npc), inReach: this.npcInReach(npc) };
       },
@@ -950,8 +951,8 @@ export default class GameScene {
     });
     this.interaction.register('creature', {
       priority: 100,
-      pick: ({ pointerX, pointerY }) => {
-        const creature = this.pointedCreature(pointerX, pointerY);
+      pick: ({ creatureMesh }) => {
+        const creature = this.pointedCreature(creatureMesh);
         if (!creature) return null;
         return {
           ref: creature,
@@ -962,8 +963,8 @@ export default class GameScene {
     });
     this.interaction.register('corpse', {
       priority: 90,
-      pick: ({ pointerX, pointerY }) => {
-        const corpse = this.creatureSystem.corpseAt(pointerX, pointerY);
+      pick: ({ creatureMesh }) => {
+        const corpse = this.creatureSystem.corpseAt(creatureMesh);
         if (!corpse) return null;
         return { ref: corpse, inReach: true };
       },
@@ -2472,6 +2473,7 @@ export default class GameScene {
 
 
   onResize() {
+    this.canvasRect = null;
     this.cameraSystem.onResize();
     this.applyUiOptions();
   }

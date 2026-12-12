@@ -210,6 +210,9 @@ export default class TerrainSystem {
       this.resetSurfaces();
     };
     const finish = () => {
+      for (const mesh of this.surfaces) {
+        if (!mesh.parent && !mesh.isWorldMatrixFrozen) mesh.freezeWorldMatrix();
+      }
       this.ready = Promise.resolve(this.surfaces);
       if (this.onRebuilt) this.onRebuilt();
     };

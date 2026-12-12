@@ -120,6 +120,16 @@ export default class SightSystem {
     return Math.max(0, Math.min(LOOKOUT_RANGE_MAX, above * LOOKOUT_RANGE_PER_METER));
   }
 
+  blocksRay(ray) {
+    const local = this.blockersAt && Vector3.Distance(this.blockersAt, ray.origin) + ray.length <= MAP_RANGE + BLOCKER_STEP;
+    const meshes = local ? this.map.renderList : this.blockers;
+    for (const mesh of meshes) {
+      if (mesh.isDisposed() || !mesh.isEnabled()) continue;
+      if (ray.intersectsMesh(mesh, true).hit) return true;
+    }
+    return false;
+  }
+
   fitBlockers() {
     this.blockersAt = this.eye.clone();
     const near = [];

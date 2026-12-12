@@ -205,8 +205,7 @@ export default class CreatureSystem {
     this.npcs = [];
     this.hoveredNpc = null;
     this.corpses = [];
-    this.meshes = [];
-    this.pickMeshes = [];
+    this.meshes = new Set();
     this.pickOwner = new Map();
     this.slots = new Map();
     this.containers = new Map();
@@ -459,7 +458,7 @@ export default class CreatureSystem {
       if (original && !tinted.has(original)) tinted.set(original, this.tintMaterial(original, tint));
       const clone = original ? tinted.get(original) : null;
       if (clone) mesh.material = clone;
-      this.meshes.push(mesh);
+      this.meshes.add(mesh);
       if (this.onMeshReady) this.onMeshReady(mesh);
     }
 
@@ -476,7 +475,7 @@ export default class CreatureSystem {
         mesh.isPickable = false;
         mesh.receiveShadows = true;
         heldMeshes.push(mesh);
-        this.meshes.push(mesh);
+        this.meshes.add(mesh);
         if (this.onMeshReady) this.onMeshReady(mesh);
       }
     }
@@ -495,7 +494,7 @@ export default class CreatureSystem {
     marker.parent = holder;
     const markHeight = (bounds.max.y - bounds.min.y) * scale + MARK_HEIGHT;
     marker.position.set(0, markHeight, 0);
-    this.meshes.push(marker);
+    this.meshes.add(marker);
 
     const pickSize = Math.max(0.9, Math.min(2.4, creatureLength(type) * 1.4));
     const pickProxy = MeshBuilder.CreateSphere(`creaturePick_${type.label}_${this.creatures.length}`, {
@@ -592,7 +591,6 @@ export default class CreatureSystem {
       wardEffect: null,
     };
     this.placeHolder(creature);
-    this.pickMeshes.push(pickProxy);
     this.pickOwner.set(pickProxy, creature);
     this.placePickProxy(creature);
     return creature;
@@ -1687,12 +1685,7 @@ export default class CreatureSystem {
     npc.timer = Math.max(npc.timer, randomBetween(TALK_RESUME[0], TALK_RESUME[1]));
   }
 
-  npcAt(x, y) {
-    if (!this.npcs.length || !Number.isFinite(x) || !Number.isFinite(y)) {
-      this.hoveredNpc = null;
-      return null;
-    }
-    const mesh = this.visibleMeshAt(x, y);
+  npcAt(mesh) {
     const owner = mesh ? this.pickOwner.get(mesh) || this.npcs.find((npc) => npc.meshes.includes(mesh)) : null;
     this.hoveredNpc = owner && this.npcs.includes(owner) && !owner.unseen ? owner : null;
     return this.hoveredNpc;
@@ -2518,7 +2511,7 @@ export default class CreatureSystem {
   }
 
   pickableMesh(mesh) {
-    if (!this.pickMeshes.includes(mesh) && !this.meshes.includes(mesh)) return false;
+    if (!this.pickOwner.has(mesh) && !this.meshes.has(mesh)) return false;
     const level = this.pointerLevel ? this.pointerLevel() : null;
     if (level === null) return true;
     const owner = this.pickOwner.get(mesh) || [...this.creatures, ...this.npcs].find((item) => item.meshes.includes(mesh));
@@ -2526,19 +2519,16 @@ export default class CreatureSystem {
   }
 
   visibleMeshAt(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (!this.creatures.length && !this.npcs.length && !this.corpses.length) return null;
     const pick = this.s.pick(x, y, (mesh) => this.pickableMesh(mesh));
     if (!pick || !pick.hit) return null;
     const ground = this.groundDistanceAt ? this.groundDistanceAt(x, y) : Infinity;
     return pick.distance <= ground + PICK_GROUND_SLACK ? pick.pickedMesh : null;
   }
 
-  hoverAt(x, y) {
-    if (!this.creatures.length || !Number.isFinite(x) || !Number.isFinite(y)) {
-      this.hovered = null;
-      this.hoveredCorpse = null;
-      return null;
-    }
-    const mesh = this.visibleMeshAt(x, y);
+  hoverAt(mesh) {
+    if (!this.creatures.length) this.hoveredCorpse = null;
     const owner = mesh ? this.pickOwner.get(mesh) : null;
     const creature = owner
       ? (this.creatures.includes(owner) && !owner.buried ? owner : null)
@@ -2823,12 +2813,7 @@ export default class CreatureSystem {
     return this.corpses.length ? this.cues : [];
   }
 
-  corpseAt(x, y) {
-    if (!this.corpses.length || !Number.isFinite(x) || !Number.isFinite(y)) {
-      this.hoveredCorpse = null;
-      return null;
-    }
-    const mesh = this.visibleMeshAt(x, y);
+  corpseAt(mesh) {
     const owner = mesh ? this.pickOwner.get(mesh) : null;
     const entry = mesh
       ? this.corpses.find((item) => !item.looted && item.creature
@@ -2869,14 +2854,13 @@ export default class CreatureSystem {
     if (creature.marker) gone.push(creature.marker);
     const proxy = creature.pickProxy;
     if (proxy) {
-      this.pickMeshes = this.pickMeshes.filter((mesh) => mesh !== proxy);
       this.pickOwner.delete(proxy);
       if (!proxy.isDisposed()) proxy.dispose();
     }
     this.creatures = this.creatures.filter((item) => item !== creature);
     this.npcs = this.npcs.filter((item) => item !== creature);
     if (this.hoveredNpc === creature) this.hoveredNpc = null;
-    this.meshes = this.meshes.filter((mesh) => !gone.includes(mesh));
+    for (const mesh of gone) this.meshes.delete(mesh);
     if (this.hovered === creature) this.hovered = null;
     const slot = creature.slotKey ? this.slots.get(creature.slotKey) : null;
     if (slot && slot.creature === creature) slot.creature = null;

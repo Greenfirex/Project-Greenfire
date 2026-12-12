@@ -253,8 +253,8 @@ export default {
       && this.playerAttackSystem.levelOk(creature, this.playerSystem));
   },
 
-  pointedCreature(x, y) {
-    return this.creatureSystem.hoverAt(x, y) || this.assistCreatureAtPointer();
+  pointedCreature(mesh) {
+    return this.creatureSystem.hoverAt(mesh) || this.assistCreatureAtPointer();
   },
 
   aimPoint(creature, blow = this.playerAttackSystem.blow('primary')) {
@@ -439,7 +439,7 @@ export default {
   },
 
   pinCreatureAtPointer() {
-    const creature = this.pointedCreature(this.s.pointerX, this.s.pointerY);
+    const creature = this.pointedCreature(this.creatureSystem.visibleMeshAt(this.s.pointerX, this.s.pointerY));
     if (creature) {
       this.pinnedCreature = creature;
       this.creatureSystem.selected = creature;
@@ -733,10 +733,13 @@ export default {
     this.floatingNumbers.spawn(point, text, kind, note);
   },
 
+  getCanvasRect() {
+    if (!this.canvasRect) this.canvasRect = this.canvas.getBoundingClientRect();
+    return this.canvasRect;
+  },
+
   screenPointOf(x, y, z) {
-    const canvas = this.engine.getRenderingCanvas();
-    if (!canvas) return null;
-    return screenPointOf(this.s, this.cameraSystem.camera, canvas.getBoundingClientRect(), x, y, z);
+    return screenPointOf(this.s, this.cameraSystem.camera, this.getCanvasRect(), x, y, z);
   },
 
   refreshCreatureSight() {
@@ -764,6 +767,7 @@ export default {
     const distance = Math.hypot(creature.renderX - eye.x, ground + SIGHT_GROUND_LIFT - eye.y, creature.renderZ - eye.z);
     const far = smoothstep(sight.range * SIGHT_EDGE, sight.range, distance);
     const rise = smoothstep(SIGHT_RISE_START, SIGHT_RISE_FULL, ground - eye.y);
+    if (Math.max(far, rise) >= CREATURE_GONE_FOG) return Math.max(far, rise);
     const higher = smoothstep(SIGHT_HIGHER_START, SIGHT_HIGHER_FULL, ground - feetY);
     const blocked = higher > 0 && !this.seesCreature(eye, creature, Infinity) ? higher : 0;
     return Math.max(far, rise, blocked);
@@ -789,8 +793,7 @@ export default {
     if (length > range) return false;
     if (length <= SIGHT_CLEARANCE) return true;
     const ray = new Ray(eye, toward.scaleInPlace(1 / length), length - SIGHT_CLEARANCE);
-    const hit = this.s.pickWithRay(ray, (mesh) => mesh.isEnabled() && Boolean(mesh.metadata && mesh.metadata.volume), true);
-    return !(hit && hit.hit);
+    return !this.sightSystem.blocksRay(ray);
   },
 
   refreshPlayerOverheadBars() {
@@ -815,9 +818,8 @@ export default {
       this.creatureHealthBar.update([]);
       return;
     }
-    const canvas = this.engine.getRenderingCanvas();
-    const rect = canvas ? canvas.getBoundingClientRect() : null;
-    if (!rect || !rect.width || !rect.height) {
+    const rect = this.getCanvasRect();
+    if (!rect.width || !rect.height) {
       this.creatureHealthBar.update([]);
       return;
     }

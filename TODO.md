@@ -6,17 +6,13 @@ VYRESIT PRIORITNE:
 
 Kam jde čas procesoru (podíl z celého snímku):
 
-Přepočítávání poloh předmětů, které se nehýbou: asi 12 %. Hra každý snímek znovu počítá polohu a natočení tisíců věcí, které stojí na místě: kousky terénu, kameny, rostliny, stavby. Stačilo by jim jednou říct „nehýbeš se“ a výpočet by úplně zmizel. Tohle je nejlevnější a nejjistější zlepšení.
+U kamenů a staveb prověřit, které části zůstávají na místě. Před zmrazením polohy ověřit přesuny v editoru, změny výšky terénu a pohyb nadřazených objektů.
 
-Výběr toho, co je vidět: asi 18 % (včetně bodu 1). Procesor musí každý snímek projít přes 13 tisíc předmětů. Spojení drobných kousků terénu do větších celků by tuhle práci zmenšilo.
+Výběr toho, co je vidět: změřit přínos spojení drobných kousků terénu do větších celků. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
 
-Gobliní ruce: asi 12 %. Jeden goblin v záběru právě jedl a držel kouli. Jeho ruce se počítají kódem (sáhnout po jídle, sevřít předmět) a ten výpočet je na jednoho tvora nečekaně drahý. Ještě asi 2,5 % stojí krysa, která hlodá. Šlo by to počítat jen u tvorů blízko kamery nebo méně často.
+Prověřit animaci hlodající krysy, která v původním měření zabrala asi 2,5 % času procesoru.
 
-Zjišťování, co je pod myší: asi 4 %. Hra každý snímek „střílí paprsek“ z myši do scény, i když se myš nepohnula.
-
-Ukazatele zdraví nad tvory: asi 3 %. Každý snímek se ptají prohlížeče na rozměry prvků na stránce. To prohlížeč nutí přepočítat celé rozvržení stránky. Šlo by si rozměry zapamatovat.
-
-Dohled tvorů a mlha: asi 3,4 %. Ryby: asi 3 %. Drobnosti, ale sčítají se.
+Ryby: asi 3 % času procesoru v původním měření.
 
 Stíny: asi 8 %. Teď je máš zapnuté (v nahrávce se kreslily stíny slunce a ohně).
 

@@ -34,9 +34,7 @@ export function bindPosition(bone) {
 }
 
 export function worldScale(mesh) {
-  const chain = [];
-  for (let node = mesh; node; node = node.parent) chain.unshift(node);
-  for (const node of chain) node.computeWorldMatrix(true);
+  refreshPath(mesh);
   const scale = Vector3.TransformNormal(FORWARD_AXIS, mesh.getWorldMatrix()).length();
   return Number.isFinite(scale) && scale > 1e-6 ? scale : 1;
 }
@@ -146,9 +144,7 @@ function modelDelta(mesh, before, after) {
 }
 
 export function refreshPath(node) {
-  const path = [];
-  for (let current = node; current; current = current.parent) path.unshift(current);
-  for (const current of path) current.computeWorldMatrix(true);
+  if (node) node.computeWorldMatrix(true);
 }
 
 export function probeAxis(mesh, bone, axis, probeBone, angle) {
