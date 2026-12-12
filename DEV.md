@@ -273,6 +273,10 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Výkon vody:** mořská hladina je jedna síť přes celou mapu, proto se odraz nesmí řídit jejím
   rozměrem. Kreslí se, jen když je v záběru čtverec se skutečnou vodou (`wetTiles`), a pod
   pevninou dál než `DRY_KEEP` od vody hladina nemá trojúhelníky.
+  Odraz přes `getCustomRenderList` vybírá jen z prvních `count` aktivních objektů.
+  Po nastavení zrcadleného pohledu v `beginReflection` ořezává statické objekty
+  podle jeho záběru. Viditelnost ve scéně se nemění. Vlastní seznam potřebuje
+  `forceLayerMaskCheck`, aby Babylon dál respektoval masku vrstev kamery.
 - **Tráva a ořez záběrem:** tráva má v matici trsu schovaný odstín (`[3]`), Babylon z toho
   počítá nesmyslný rozměr. Proto si rozměr kousku trávy počítá `partBounds` sama.
 

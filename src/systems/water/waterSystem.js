@@ -174,9 +174,9 @@ export default class WaterSystem {
     this.quality = 'high';
     this.waterRgb = null;
     this.reflection = null;
-    this.reflectionExclusions = [];
+    this.reflectionExclusions = new Set();
     this.reflectionsOn = true;
-    this.hiddenReflectionMeshes = [];
+    this.reflectionMeshes = [];
     this.reflectionScale = 0;
     this.wetTiles = [];
     this.frustumPlanes = null;
@@ -230,7 +230,10 @@ export default class WaterSystem {
   }
 
   setReflectionExclusions(meshes) {
-    this.reflectionExclusions = Array.isArray(meshes) ? meshes.filter((mesh) => mesh && !mesh.isDisposed()) : [];
+    this.reflectionExclusions.clear();
+    for (const mesh of meshes || []) {
+      if (mesh && !mesh.isDisposed()) this.reflectionExclusions.add(mesh);
+    }
   }
 
   setVisible(visible) {
@@ -248,6 +251,7 @@ export default class WaterSystem {
   }
 
   clear() {
+    this.reflectionMeshes.length = 0;
     if (this.mesh && !this.mesh.isDisposed()) this.mesh.dispose(false, false);
     if (this.sideMesh && !this.sideMesh.isDisposed()) this.sideMesh.dispose(false, false);
     if (this.sideMaterial) this.sideMaterial.dispose(false, false);
@@ -707,6 +711,8 @@ export default class WaterSystem {
     if (!this.reflection) {
       const rtt = new RenderTargetTexture('waterReflection', this.reflectionSize(scale), this.s, false, true);
       rtt.renderList = null;
+      rtt.forceLayerMaskCheck = true;
+      rtt.getCustomRenderList = (_, meshes, count) => this.selectReflectionMeshes(meshes, count);
       rtt.wrapU = Texture.CLAMP_ADDRESSMODE;
       rtt.wrapV = Texture.CLAMP_ADDRESSMODE;
       rtt.clearColor = this.skyClearColor();
@@ -729,7 +735,6 @@ export default class WaterSystem {
   beginReflection() {
     const camera = this.s.activeCamera;
     if (!camera) return;
-    this.hideReflectionMeshes(true);
     const view = camera.getViewMatrix(true);
     this.savedView.copyFrom(view);
     this.plane.d = -this.surfaceY;
@@ -755,31 +760,20 @@ export default class WaterSystem {
     this.s._forcedViewPosition = null;
     if (camera) this.s.setTransformMatrix(this.savedView, camera.getProjectionMatrix());
     if (this.material) this.material.setMatrix('reflectionViewProjection', this.reflectionViewProjection);
-    this.hideReflectionMeshes(false);
   }
 
-  hideReflectionMeshes(hidden) {
-    if (hidden) {
-      this.hiddenReflectionMeshes = [];
-      const hide = (mesh) => {
-        if (!mesh || mesh.isDisposed() || !mesh.isVisible) return;
-        this.hiddenReflectionMeshes.push(mesh);
-        mesh.isVisible = false;
-      };
-      hide(this.mesh);
-      hide(this.sideMesh);
-      for (const body of this.bodies) hide(body.mesh);
-      for (const mesh of this.fallMeshes()) hide(mesh);
-      for (const mesh of this.s.meshes) {
-        if (mesh.getClassName() === 'LinesMesh' || (mesh.metadata && mesh.metadata.noReflection)) hide(mesh);
-      }
-      for (const mesh of this.reflectionExclusions) hide(mesh);
-      return;
+  selectReflectionMeshes(meshes, count) {
+    const planes = this.s.frustumPlanes;
+    let used = 0;
+    for (let i = 0; i < count; i++) {
+      const mesh = meshes[i];
+      if (!mesh || this.reflectionExclusions.has(mesh)) continue;
+      if (mesh.metadata?.noReflection || mesh.getClassName() === 'LinesMesh') continue;
+      if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && planes && !mesh.isInFrustum(planes)) continue;
+      this.reflectionMeshes[used++] = mesh;
     }
-    for (const mesh of this.hiddenReflectionMeshes) {
-      if (!mesh.isDisposed()) mesh.isVisible = true;
-    }
-    this.hiddenReflectionMeshes = [];
+    this.reflectionMeshes.length = used;
+    return this.reflectionMeshes;
   }
 
   updateReflectionUse() {
@@ -1232,6 +1226,9 @@ export default class WaterSystem {
       this.sideMaterial = sides.material;
     }
 
+    for (const part of [this.mesh, this.sideMesh, ...this.bodies.map(body => body.mesh), ...this.fallMeshes()]) {
+      if (part) part.metadata = { ...part.metadata, noReflection: true };
+    }
     this.applyColors();
     this.update(0);
     return mesh;
