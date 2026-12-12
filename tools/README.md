@@ -19,6 +19,33 @@ Po volbě Nová hra vyčkej na `window.greenfire?.game.loaded` a zmizení
 načítací obrazovky. Pro měření výkonu zaznamenej scénu, kameru a rozlišení.
 Výkon skrytého Chromu se může lišit od hry v běžném okně.
 
+## Měření výkonu Greenfire
+
+Při běžícím `npm run dev` spusť ve druhém terminálu `npm run benchmark`.
+Pro kontrolní snímek každého místa použij `npm run benchmark -- --screenshots`.
+Nástroj využívá Puppeteer a vlastní dočasný profil Chromu nebo Edge. V něm
+otevře novou hru na mapě glade. Vlastní adresu Vite lze zadat přes
+`GREENFIRE_URL`, cestu k prohlížeči přes `GREENFIRE_BROWSER`.
+
+V jedné hře projde srub, džungli, gobliní tábor, pobřeží, Kostlivcovu sluj,
+noční táborák a editor při maximálním oddálení. Hráč má během testu ochranu
+před zraněním. Simulace běží, takže pohyb tvorů a efekty se mezi běhy liší.
+Po přesunu počká 5 sekund (v editoru 15) a měří třikrát po 3 sekundách. Snímky pořídí
+až po vzorkování. Při měření neupravuj projekt, Vite by mohl stránku obnovit.
+
+Tabulka uvádí prostřední hodnotu ze tří měření každé veličiny.
+
+- **FPS** udává počet vykreslených snímků za sekundu.
+- **p95 ms** je čas, do kterého se vešlo 95 % intervalů mezi snímky.
+  Nižší hodnota znamená plynulejší průběh. Při 60 FPS trvá snímek asi 16,7 ms.
+- **aktivní** udává průměrný počet objektů vybraných kamerou na snímek.
+- **vykreslení** udává průměrný počet vykreslovacích příkazů na snímek.
+
+V `tools/_temp/benchmark-…/results.json` najdeš jednotlivá měření, grafickou
+kartu, verzi prohlížeče, nastavení hry a poslední commit. Benchmark měří
+aktuální soubory včetně necommitnutých změn. Pro srovnání použij stejný
+počítač, prohlížeč, nastavení a podobné zatížení počítače.
+
 ## soundLevels.mjs — hlasitost zvuků
 
 Změří každý zvuk z `audioSystem.js` (nejhlasitějších 0,3 s souboru, započítá `volume` z `VOICES`)
