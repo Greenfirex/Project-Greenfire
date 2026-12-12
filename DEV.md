@@ -277,6 +277,14 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Po nastavení zrcadleného pohledu v `beginReflection` ořezává statické objekty
   podle jeho záběru. Viditelnost ve scéně se nemění. Vlastní seznam potřebuje
   `forceLayerMaskCheck`, aby Babylon dál respektoval masku vrstev kamery.
+- **Výběr terénu kamerou.** Po přestavbě terénu `indexTerrain` seskupí části s pevnou polohou
+  podle `CHUNK_WORLD`. Oblast musí obsáhnout celé ohraničující koule svých částí, včetně
+  přesahů do sousedních oblastí. Kamera zachovává pořadí scény a u blízkých částí dál
+  kontroluje každou zvlášť. Při změně rozměrů terénu je třeba obnovit i toto rozdělení.
+- **Pevná poloha objektů.** Kamera i odrazy používají u objektů s `freezeWorldMatrix`
+  poslední spočítané hranice ještě před vykreslením. Po pohybu rodiče je proto potřeba
+  polohu znovu spočítat, jako v `previewMove` u staveb a `reseatHeights` u dekorací.
+  Dveře, posuvná knihovna, stromy a květiny se hýbou samostatně.
 - **Tráva a ořez záběrem:** tráva má v matici trsu schovaný odstín (`[3]`), Babylon z toho
   počítá nesmyslný rozměr. Proto si rozměr kousku trávy počítá `partBounds` sama.
 

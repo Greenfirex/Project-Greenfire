@@ -550,6 +550,9 @@ export default class BuildingSystem {
     if (!root || !spot) return;
     root.rotation.y = spot.yaw;
     root.position.set(spot.x, spot.top, spot.z);
+    for (const mesh of root.getChildMeshes(true)) {
+      if (mesh.isWorldMatrixFrozen) mesh.freezeWorldMatrix();
+    }
   }
 
   buildOne(entry) {
@@ -686,6 +689,7 @@ export default class BuildingSystem {
     const mesh = meshFromBuffer(`${plan.name}_${suffix}`, buffer, this.s);
     if (!mesh) return null;
     mesh.parent = plan.root;
+    mesh.freezeWorldMatrix();
     mesh.material = material;
     mesh.isPickable = false;
     this.addPartMesh(plan, mesh, part, late);

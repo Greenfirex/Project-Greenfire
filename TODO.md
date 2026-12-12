@@ -4,7 +4,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Výkon
 
-- [ ] U kamenů a staveb prověřit, které části zůstávají na místě. Před zmrazením polohy ověřit přesuny v editoru, změny výšky terénu a pohyb nadřazených objektů.
 - [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
 - [ ] Prověřit animaci hlodající krysy (v původním měření asi 2,5 % času procesoru) a ryby (asi 3 %).
 

@@ -3,6 +3,7 @@
 import '@babylonjs/core/Cameras/arcRotateCamera';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
+import { BoundingSphere } from '@babylonjs/core/Culling/boundingSphere';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 const ISO_ALPHA = -Math.PI / 4;
@@ -21,10 +22,32 @@ export default class CameraSystem {
     this.maxZoom = ZOOM_MAX;
     this.target = new Vector3(0, 0, 0);
     this.camera = null;
+    this.terrainAreas = [];
+    this.areaByMesh = new WeakMap();
     this.shakeAmp = 0;
     this.shakeTime = 0;
     this.shakeTotal = 0;
     this.shakeOffset = new Vector3(0, 0, 0);
+  }
+
+  indexTerrain(surfaces, size) {
+    const areas = new Map();
+    this.areaByMesh = new WeakMap();
+    for (const mesh of surfaces) {
+      if (!mesh.isWorldMatrixFrozen) continue;
+      const { centerWorld: center, radiusWorld: radius } = mesh.getBoundingInfo().boundingSphere;
+      const key = `${Math.floor(center.x / size)}|${Math.floor(center.z / size)}`;
+      let area = areas.get(key);
+      if (!area) {
+        area = { min: center.clone(), max: center.clone(), visible: true };
+        areas.set(key, area);
+      }
+      area.min.minimizeInPlaceFromFloats(center.x - radius, center.y - radius, center.z - radius);
+      area.max.maximizeInPlaceFromFloats(center.x + radius, center.y + radius, center.z + radius);
+      this.areaByMesh.set(mesh, area);
+    }
+    this.terrainAreas = [...areas.values()];
+    for (const area of this.terrainAreas) area.bounds = new BoundingSphere(area.min, area.max);
   }
 
   create() {
@@ -47,11 +70,14 @@ export default class CameraSystem {
       const all = allMeshes();
       const planes = this.s.frustumPlanes;
       if (this.s.activeCamera !== this.camera || !planes || this.s.skipFrustumClipping) return all;
+      for (const area of this.terrainAreas) area.visible = area.bounds.isInFrustum(planes);
       let count = 0;
       for (let i = 0; i < all.length; i++) {
         const mesh = all.data[i];
         if (!mesh.isEnabled()) continue;
-        if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && !mesh.isInFrustum(planes)) continue;
+        if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh) {
+          if (this.areaByMesh.get(mesh)?.visible === false || !mesh.isInFrustum(planes)) continue;
+        }
         candidates.data[count++] = mesh;
       }
       candidates.data.length = count;

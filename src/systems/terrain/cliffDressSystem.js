@@ -311,6 +311,7 @@ export default class CliffDressSystem {
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
+      mesh.freezeWorldMatrix();
       mesh.setEnabled(true);
       this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
     }

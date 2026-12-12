@@ -6,6 +6,7 @@ import CameraSystem, { ZOOM_MAX as EDITOR_ZOOM_MAX } from '../systems/core/camer
 import GridSystem from '../systems/core/gridSystem.js';
 import CollisionView from '../systems/core/collisionView.js';
 import TerrainSystem from '../systems/terrain/terrainSystem.js';
+import { CHUNK_WORLD } from '../systems/terrain/terrainSettings.js';
 import WaterSystem from '../systems/water/waterSystem.js';
 import FishSystem from '../systems/water/fishSystem.js';
 import CrabSystem from '../systems/creatures/crabSystem.js';
@@ -1233,7 +1234,10 @@ export default class GameScene {
     this.dayNightSystem.create(map);
     this.dayNightSystem.attach(sun, sky);
     this.dayNightSystem.applyLighting();
-    this.terrainSystem.onRebuilt = () => this.refreshCaveLighting();
+    this.terrainSystem.onRebuilt = () => {
+      this.cameraSystem.indexTerrain(this.terrainSystem.surfaces, CHUNK_WORLD);
+      this.refreshCaveLighting();
+    };
     this.refreshCaveLighting();
   }
 

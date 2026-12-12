@@ -218,6 +218,7 @@ export default class CliffVineSystem {
       chunk.mesh.receiveShadows = false;
       chunk.mesh.metadata = { ...(vine.mesh.metadata || {}) };
       this.flush(chunk.mesh, chunk.matrices);
+      chunk.mesh.freezeWorldMatrix();
     }
     this.showChunks();
   }

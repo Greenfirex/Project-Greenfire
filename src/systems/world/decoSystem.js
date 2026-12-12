@@ -38,6 +38,12 @@ function liesFlat(def) {
   return Boolean(def && (def.shell || def.flat));
 }
 
+function freezeStaticDecoration(model, def) {
+  if (!model || model.isDisposed() || def.flower || def.tree) return;
+  if (def.kind !== 'rock' && def.kind !== 'ground' && def.kind !== 'bush') return;
+  for (const mesh of model.getChildMeshes()) mesh.freezeWorldMatrix();
+}
+
 function hasModelDef(def) {
   if (!def) return false;
   return Boolean(def.model || def.tree || def.log || def.branch || def.driftwood
@@ -276,6 +282,7 @@ export default class DecoSystem {
       const y = this.entryHeight(meta.entry, shiftX, shiftZ);
       anchor.position.y = y;
       if (liesFlat(meta.def)) this.leanFlat(anchor, meta.def, anchor.position.x, y, anchor.position.z);
+      freezeStaticDecoration(meta.model, meta.def);
     }
     this.refreshContactShadows();
   }
@@ -690,6 +697,7 @@ export default class DecoSystem {
     if (((liesFlat(def) && !def.flat) || def.flower) && anchor.metadata) node.rotation.y = anchor.metadata.yaw || 0;
     tintTemplate(node, def, this.colors, section);
     anchor.metadata.model = node;
+    freezeStaticDecoration(node, def);
     if (this.onDecoReady) this.onDecoReady(anchor, node, def, entry);
   }
 
