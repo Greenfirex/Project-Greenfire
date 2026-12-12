@@ -2,21 +2,11 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
-VYRESIT PRIORITNE:
+### Výkon
 
-Kam jde čas procesoru (podíl z celého snímku):
-
-U kamenů a staveb prověřit, které části zůstávají na místě. Před zmrazením polohy ověřit přesuny v editoru, změny výšky terénu a pohyb nadřazených objektů.
-
-Výběr toho, co je vidět: změřit přínos spojení drobných kousků terénu do větších celků. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
-
-Prověřit animaci hlodající krysy, která v původním měření zabrala asi 2,5 % času procesoru.
-
-Ryby: asi 3 % času procesoru v původním měření.
-
-V maximálně oddáleném editoru porovnat náklady na stíny a odrazy vody po úpravě výběru objektů pro slunce (`npm run benchmark -- --diagnose`).
-
-Samotné kreslení: asi 21 %. To je v pořádku, zbytek jsou výpočty okolo.
+- [ ] U kamenů a staveb prověřit, které části zůstávají na místě. Před zmrazením polohy ověřit přesuny v editoru, změny výšky terénu a pohyb nadřazených objektů.
+- [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
+- [ ] Prověřit animaci hlodající krysy (v původním měření asi 2,5 % času procesoru) a ryby (asi 3 %).
 
 ### Luk a šípy
 - [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
