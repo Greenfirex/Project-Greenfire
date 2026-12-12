@@ -554,114 +554,118 @@ function pose(rig, dt, info) {
   const idle = rig.idle;
 
   const hit = hitCurve(rig.hitAge);
-  const curl = dead ? smoothStep(rig.deadTime / DEATH_CURL_SECONDS) : 0;
-  const thrown = dead ? track(DEATH_THROW, rig.deadTime) : 0;
-  const fade = dead ? Math.pow(Math.max(0, 1 - rig.deadTime / DEATH_FADE), 2) * curl : 0;
   const calm = 1 - attackWeight;
-  const neck = rig.neckPitch + idle.neck * calm + act('neck') + CHASE.neck * chase * calm + THREAT.neck * thrust + HIT_NECK * hit
-    + DEATH_NECK_THROW * thrown + DEATH_NECK * curl;
-  const neckYaw = Math.sin(rig.tailPhase * 0.6) * 0.05 + idle.yaw + HIT_TWIST * hit * rig.hitSide
-    + Math.sin(rig.threatTime * THREAT.weaveRate * Math.PI * 2) * THREAT.weave * threat;
-  const jaw = rig.jaw + idle.jaw * calm + act('jaw') + THREAT.jaw * gape + HIT_JAW * hit + DEATH_JAW_THROW * thrown + DEATH_JAW * curl;
-  const lean = (idle.lean * calm + act('lean') + CHASE.lean * chase * calm + HIT_LEAN * hit) * rig.noseSign;
   const swing = rig.swing;
   const lead = rig.legs[0];
   const leadAngle = (rig.phase + lead.offset) * Math.PI * 2;
-  const weight = Math.cos(leadAngle - STANCE_SHARE * Math.PI);
-  const idleRoll = dead ? 0 : Math.sin(rig.time * IDLE_ROLL_SPEED) * IDLE_ROLL * (1 - swing);
-  const rakes = rig.legs.map((leg, index) => act('rake', index * RAKE_GAP));
   if (rig.idleAction.kind === 'peck') rig.rakeFoot = rig.idleAction.foot;
-  const rakeLeg = rig.legs[rig.rakeFoot] || lead;
-  const bodyRoll = (weight * BODY_ROLL * swing * lead.side + idleRoll
-    - ((rakes[0] || 0) - (rakes[1] || 0)) * SCRATCH_ROLL * lead.side
-    - idle.shift * calm * RAKE_SHIFT * rakeLeg.side) * rig.leanSign;
-  const bodyYaw = Math.cos(leadAngle) * BODY_YAW * swing * rig.twistSign;
-  for (const entry of rig.body) {
-    turnEntry(entry, { pitch: (rig.pitch + lean) * entry.share, roll: bodyRoll * entry.share, yaw: bodyYaw * entry.share });
-  }
-  for (const entry of rig.neck) {
-    turnEntry(entry, {
-      pitch: neck * entry.share,
-      yaw: (neckYaw - bodyYaw * NECK_STEADY) * entry.share,
-      roll: -bodyRoll * NECK_STEADY * entry.share,
-    });
-  }
-  if (rig.head) {
-    turnEntry(rig.head, {
-      pitch: neck * HEAD_SHARE + idle.head * calm + act('head') + CHASE.head * chase * calm + THREAT.head * thrust + HIT_HEAD * hit
-        + DEATH_HEAD_THROW * thrown + DEATH_HEAD * curl,
-      roll: idle.tilt * calm + Math.sin(rig.threatTime * THREAT.tiltRate * Math.PI * 2) * THREAT.tilt * threat,
-    });
-  }
-  if (rig.jawEntry) applyHinge(rig.jawEntry, rig.jawHinge, jaw);
-  if (rig.mouth && rig.mouthBase) {
-    const shown = Math.min(1, Math.max(0, jaw) / JAW_WIDE);
-    rig.mouth.setEnabled(shown > 0.06);
-    rig.mouth.scaling.set(
-      rig.mouthBase.x,
-      rig.mouthBase.y * (0.4 + 0.6 * shown),
-      rig.mouthBase.z,
-    );
-  }
-  const tailSway = rig.tailAmount * (0.65 - 0.15 * swing);
-  const tailLift = rig.tailAmount * (0.45 + 0.15 * swing);
-  rig.tail.forEach((entry, index) => {
-    const lag = index * TAIL_LAG;
-    const idleSway = Math.sin(rig.tailPhase - lag);
-    const walkSway = -Math.cos(leadAngle - lag) * rig.twistSign;
-    const idleLift = Math.sin(rig.tailPhase + 1.1 - lag);
-    const walkLift = Math.sin(leadAngle + 1.1 - lag);
-    const delay = index * TAIL_ATTACK_LAG;
-    const flick = Math.sin(rig.deadTime * DEATH_FLICK_SPEED - index * 0.8) * DEATH_FLICK * fade;
-    turnEntry(entry, {
-      sway: ((idleSway + (walkSway - idleSway) * swing) * tailSway
-        + Math.sin(rig.time * THREAT.lashSpeed - lag) * THREAT.lash * threat) * entry.share,
-      lift: ((idleLift + (walkLift - idleLift) * swing) * tailLift
-        + idle.tail * calm
-        + act('tail', delay)
-        + HIT_TAIL * hitCurve(rig.hitAge - delay)
-        + DEATH_TAIL * curl + flick) * entry.share,
-    });
-  });
-
   const crouch = idle.crouch * calm + act('crouch') + threatCrouch + HIT_CROUCH * hit;
-  const attackHip = act('hip');
-  const attackKnee = act('knee');
-  const attackToe = act('toe');
-  rig.legs.forEach((leg, index) => {
-    const legPhase = (rig.phase + leg.offset) % 1;
-    const lift = dead ? 0 : stepLift(legPhase, STANCE_SHARE) * swing;
-    const step = dead ? 0 : stepSwing(legPhase, STANCE_SHARE) * leg.amplitude * swing;
-    const kick = Math.pow(Math.max(0, Math.sin(rig.deadTime * DEATH_KICK_SPEED + index * 2.1)), 4) * DEATH_KICK * fade;
-    const hipStep = leg.forward * (step + HIP_LIFT * lift);
-    const kneeStep = leg.kneeUp * KNEE_LIFT * lift;
-    const hipCrouch = leg.forward * CROUCH_THIGH * crouch;
-    const kneeCrouch = leg.kneeUp * CROUCH_KNEE * crouch;
-    const rake = rakes[index];
-    const ground = leg === rakeLeg ? idle.rake * calm : 0;
-    const hipAir = leg.forward * (attackHip + SCRATCH_HIP * rake + RAKE_HIP * ground + DEATH_HIP * curl + kick * 0.5);
-    const kneeAir = leg.kneeUp * (attackKnee - SCRATCH_KNEE * rake + RAKE_KNEE * Math.max(0, ground)
-      + DEATH_KNEE * curl - kick);
-    const walkBend = hipStep + kneeStep;
-    turnEntry(leg.hip, { swing: hipStep + hipCrouch + hipAir - lean, yaw: -bodyYaw, roll: -bodyRoll });
-    turnEntry(leg.knee, { bend: kneeStep + kneeCrouch + kneeAir });
-    turnEntry(leg.hock, {
-      bend: -(hipCrouch + kneeCrouch) - walkBend * HOCK_FOLLOW * (1 - HOCK_RELEASE * lift) - (hipAir + kneeAir) * AIR_HOCK,
-    });
-    if (leg.foot) {
-      turnEntry(leg.foot, {
-        bend: -walkBend * (1 - HOCK_FOLLOW) * (1 - lift) - leg.toeUp * TOE_CURL * lift
-          + leg.toeUp * (attackToe + SCRATCH_TOE * rake + RAKE_TOE * ground - DEATH_TOE * curl),
-      });
-    }
-  });
-
-  if (dead) return { bob: 0 };
   const walkBob = Math.cos((leadAngle - STANCE_SHARE * Math.PI) * 2) * BOB;
   const idleBob = Math.sin(rig.time * IDLE_SPEED) * IDLE_BOB;
   const bob = idleBob + (walkBob - idleBob) * swing;
   const jump = rig.attack === 'jump' ? jumpLift(attackTime) * JUMP_HEIGHT * rig.stride * attackWeight : 0;
-  return { bob: bob - CROUCH_DROP * rig.stride * crouch + jump, sound };
+  const result = dead ? { bob: 0 } : { bob: bob - CROUCH_DROP * rig.stride * crouch + jump, sound };
+  if (info?.unseen) result.applyBones = applyBones;
+  else applyBones();
+  return result;
+
+  function applyBones() {
+    const curl = dead ? smoothStep(rig.deadTime / DEATH_CURL_SECONDS) : 0;
+    const thrown = dead ? track(DEATH_THROW, rig.deadTime) : 0;
+    const fade = dead ? Math.pow(Math.max(0, 1 - rig.deadTime / DEATH_FADE), 2) * curl : 0;
+    const neck = rig.neckPitch + idle.neck * calm + act('neck') + CHASE.neck * chase * calm + THREAT.neck * thrust + HIT_NECK * hit
+      + DEATH_NECK_THROW * thrown + DEATH_NECK * curl;
+    const neckYaw = Math.sin(rig.tailPhase * 0.6) * 0.05 + idle.yaw + HIT_TWIST * hit * rig.hitSide
+      + Math.sin(rig.threatTime * THREAT.weaveRate * Math.PI * 2) * THREAT.weave * threat;
+    const jaw = rig.jaw + idle.jaw * calm + act('jaw') + THREAT.jaw * gape + HIT_JAW * hit + DEATH_JAW_THROW * thrown + DEATH_JAW * curl;
+    const lean = (idle.lean * calm + act('lean') + CHASE.lean * chase * calm + HIT_LEAN * hit) * rig.noseSign;
+    const weight = Math.cos(leadAngle - STANCE_SHARE * Math.PI);
+    const idleRoll = dead ? 0 : Math.sin(rig.time * IDLE_ROLL_SPEED) * IDLE_ROLL * (1 - swing);
+    const rakes = rig.legs.map((leg, index) => act('rake', index * RAKE_GAP));
+    const rakeLeg = rig.legs[rig.rakeFoot] || lead;
+    const bodyRoll = (weight * BODY_ROLL * swing * lead.side + idleRoll
+      - ((rakes[0] || 0) - (rakes[1] || 0)) * SCRATCH_ROLL * lead.side
+      - idle.shift * calm * RAKE_SHIFT * rakeLeg.side) * rig.leanSign;
+    const bodyYaw = Math.cos(leadAngle) * BODY_YAW * swing * rig.twistSign;
+    for (const entry of rig.body) {
+      turnEntry(entry, { pitch: (rig.pitch + lean) * entry.share, roll: bodyRoll * entry.share, yaw: bodyYaw * entry.share });
+    }
+    for (const entry of rig.neck) {
+      turnEntry(entry, {
+        pitch: neck * entry.share,
+        yaw: (neckYaw - bodyYaw * NECK_STEADY) * entry.share,
+        roll: -bodyRoll * NECK_STEADY * entry.share,
+      });
+    }
+    if (rig.head) {
+      turnEntry(rig.head, {
+        pitch: neck * HEAD_SHARE + idle.head * calm + act('head') + CHASE.head * chase * calm + THREAT.head * thrust + HIT_HEAD * hit
+          + DEATH_HEAD_THROW * thrown + DEATH_HEAD * curl,
+        roll: idle.tilt * calm + Math.sin(rig.threatTime * THREAT.tiltRate * Math.PI * 2) * THREAT.tilt * threat,
+      });
+    }
+    if (rig.jawEntry) applyHinge(rig.jawEntry, rig.jawHinge, jaw);
+    if (rig.mouth && rig.mouthBase) {
+      const shown = Math.min(1, Math.max(0, jaw) / JAW_WIDE);
+      rig.mouth.setEnabled(shown > 0.06);
+      rig.mouth.scaling.set(
+        rig.mouthBase.x,
+        rig.mouthBase.y * (0.4 + 0.6 * shown),
+        rig.mouthBase.z,
+      );
+    }
+    const tailSway = rig.tailAmount * (0.65 - 0.15 * swing);
+    const tailLift = rig.tailAmount * (0.45 + 0.15 * swing);
+    rig.tail.forEach((entry, index) => {
+      const lag = index * TAIL_LAG;
+      const idleSway = Math.sin(rig.tailPhase - lag);
+      const walkSway = -Math.cos(leadAngle - lag) * rig.twistSign;
+      const idleLift = Math.sin(rig.tailPhase + 1.1 - lag);
+      const walkLift = Math.sin(leadAngle + 1.1 - lag);
+      const delay = index * TAIL_ATTACK_LAG;
+      const flick = Math.sin(rig.deadTime * DEATH_FLICK_SPEED - index * 0.8) * DEATH_FLICK * fade;
+      turnEntry(entry, {
+        sway: ((idleSway + (walkSway - idleSway) * swing) * tailSway
+          + Math.sin(rig.time * THREAT.lashSpeed - lag) * THREAT.lash * threat) * entry.share,
+        lift: ((idleLift + (walkLift - idleLift) * swing) * tailLift
+          + idle.tail * calm
+          + act('tail', delay)
+          + HIT_TAIL * hitCurve(rig.hitAge - delay)
+          + DEATH_TAIL * curl + flick) * entry.share,
+      });
+    });
+
+    const attackHip = act('hip');
+    const attackKnee = act('knee');
+    const attackToe = act('toe');
+    rig.legs.forEach((leg, index) => {
+      const legPhase = (rig.phase + leg.offset) % 1;
+      const lift = dead ? 0 : stepLift(legPhase, STANCE_SHARE) * swing;
+      const step = dead ? 0 : stepSwing(legPhase, STANCE_SHARE) * leg.amplitude * swing;
+      const kick = Math.pow(Math.max(0, Math.sin(rig.deadTime * DEATH_KICK_SPEED + index * 2.1)), 4) * DEATH_KICK * fade;
+      const hipStep = leg.forward * (step + HIP_LIFT * lift);
+      const kneeStep = leg.kneeUp * KNEE_LIFT * lift;
+      const hipCrouch = leg.forward * CROUCH_THIGH * crouch;
+      const kneeCrouch = leg.kneeUp * CROUCH_KNEE * crouch;
+      const rake = rakes[index];
+      const ground = leg === rakeLeg ? idle.rake * calm : 0;
+      const hipAir = leg.forward * (attackHip + SCRATCH_HIP * rake + RAKE_HIP * ground + DEATH_HIP * curl + kick * 0.5);
+      const kneeAir = leg.kneeUp * (attackKnee - SCRATCH_KNEE * rake + RAKE_KNEE * Math.max(0, ground)
+        + DEATH_KNEE * curl - kick);
+      const walkBend = hipStep + kneeStep;
+      turnEntry(leg.hip, { swing: hipStep + hipCrouch + hipAir - lean, yaw: -bodyYaw, roll: -bodyRoll });
+      turnEntry(leg.knee, { bend: kneeStep + kneeCrouch + kneeAir });
+      turnEntry(leg.hock, {
+        bend: -(hipCrouch + kneeCrouch) - walkBend * HOCK_FOLLOW * (1 - HOCK_RELEASE * lift) - (hipAir + kneeAir) * AIR_HOCK,
+      });
+      if (leg.foot) {
+        turnEntry(leg.foot, {
+          bend: -walkBend * (1 - HOCK_FOLLOW) * (1 - lift) - leg.toeUp * TOE_CURL * lift
+            + leg.toeUp * (attackToe + SCRATCH_TOE * rake + RAKE_TOE * ground - DEATH_TOE * curl),
+        });
+      }
+    });
+  }
 }
 
 function summary(rig) {

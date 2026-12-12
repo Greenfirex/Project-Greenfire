@@ -278,67 +278,71 @@ function pose(rig, dt, info) {
   rig.tailPhase += TAIL_SPEED * (1 + rig.walk) * seconds;
 
   const strike = strikeCurve(rig.strikeTime);
-  const hit = rig.hitTime / HIT_SECONDS;
-  const fade = dead ? Math.pow(Math.max(0, 1 - rig.deadTime / DEATH_FADE), 2) : 0;
-  const pitch = rig.pitch + BODY_STRIKE * strike + HIT_REAR * hit;
-  const jaw = rig.jaw + JAW_SNAP * strike + HIT_JAW * hit + life.jaw * rig.life
-    + Math.sin(rig.deadTime * DEATH_JAW_SPEED) * DEATH_JAW * fade;
-  const raise = rig.raise + TENTACLE_STRIKE * strike + life.tentacle * rig.life;
-  const roll = Math.sin(rig.walkPhase) * BODY_ROLL * rig.walk;
-  const yaw = Math.cos(rig.walkPhase) * BODY_TWIST * rig.walk + life.yaw * rig.life;
-  for (const entry of rig.body) {
-    turnEntry(entry, { pitch: pitch * entry.share, roll: roll * entry.share, yaw: yaw * entry.share });
-  }
-  for (const entry of rig.tentacles) turnEntry(entry, { open: jaw, pitch: raise });
-  for (const entry of rig.jaws) turnEntry(entry, { open: jaw * JAW_SHARE });
-  if (rig.tail) turnEntry(rig.tail, { sway: Math.sin(rig.tailPhase) * rig.tailAmount });
-
-  rig.legs.forEach((leg, index) => {
-    const restLift = Number.isFinite(leg.restLift) ? leg.restLift : 0;
-    const walkPhase = rig.walkPhase + leg.phase;
-    let angle = 0;
-    let lift = restLift;
-    let kneeSwing = 0;
-    let knee = null;
-    if (dead) {
-      const curl = smoothStep(rig.deadTime / DEATH_CURL_SECONDS);
-      const twitch = Math.sin(rig.deadTime * DEATH_TWITCH_SPEED + index * 1.7) * DEATH_TWITCH * fade;
-      angle = DEAD_ANGLE + twitch;
-      lift = restLift - DEATH_LIFT * curl + twitch;
-      knee = -DEATH_KNEE * curl + twitch;
-    } else if (emerging || burying) {
-      angle = Math.sin(rig.time * EMERGE_SCRATCH_SPEED + leg.phase) * EMERGE_SCRATCH;
-      lift = restLift + EMERGE_LIFT * dig;
-      kneeSwing = angle * KNEE_SWING;
-    } else if (!buried && leg.front) {
-      const sway = Math.sin(rig.time * IDLE_SWAY_SPEED + leg.phase) * IDLE_SWAY;
-      const swing = Math.sin(rig.walkPhase) * ARM_SWING * leg.forward * rig.walk;
-      angle = (swing + sway * (1 - rig.walk)) * emerge
-        + (FRONT_SWING * rig.front + FRONT_STRIKE * strike) * leg.side;
-      const raised = FRONT_LIFT * Math.max(rig.front, FRONT_HOLD * strike) + HIT_SPLAY * hit;
-      const carry = (ARM_CARRY + Math.sin(rig.walkPhase * 2) * ARM_DANGLE * rig.walk) * emerge;
-      lift = restLift + raised + carry + (leg === rig.tapLeg ? life.tap * rig.life : 0);
-      knee = -raised * KNEE_BEND + KNEE_STRIKE * strike + ARM_ELBOW * emerge;
-      kneeSwing = -swing * KNEE_SWING;
-    } else if (!buried) {
-      const reach = Math.sin(walkPhase) * leg.amplitude;
-      const sway = Math.sin(rig.time * IDLE_SWAY_SPEED + leg.phase) * IDLE_SWAY;
-      angle = (reach * leg.forward * rig.walk + sway * (1 - rig.walk)) * emerge;
-      lift += Math.max(0, Math.cos(walkPhase)) * LIFT * (leg.liftScale || 1) * rig.walk * emerge;
-      lift += HIT_SPLAY * hit;
-      kneeSwing = -reach * KNEE_SWING * rig.walk;
-    }
-    swingEntry(leg, angle, lift);
-    if (leg.joint) {
-      const kneeLift = knee !== null ? knee : -(lift - restLift) * KNEE_BEND;
-      swingEntry(leg.joint, kneeSwing, kneeLift);
-    }
-  });
-
-  if (dead || buried) return { bob: 0 };
   const bob = Math.sin(rig.walkPhase * 2) * BOB * rig.walk
     + Math.sin(rig.time * IDLE_SPEED) * IDLE_BOB * (1 - rig.walk);
-  return { bob: bob + REAR_BOB * rig.front - STRIKE_DIP * strike };
+  const result = { bob: dead || buried ? 0 : bob + REAR_BOB * rig.front - STRIKE_DIP * strike };
+  if (info?.unseen) result.applyBones = applyBones;
+  else applyBones();
+  return result;
+
+  function applyBones() {
+    const hit = rig.hitTime / HIT_SECONDS;
+    const fade = dead ? Math.pow(Math.max(0, 1 - rig.deadTime / DEATH_FADE), 2) : 0;
+    const pitch = rig.pitch + BODY_STRIKE * strike + HIT_REAR * hit;
+    const jaw = rig.jaw + JAW_SNAP * strike + HIT_JAW * hit + life.jaw * rig.life
+      + Math.sin(rig.deadTime * DEATH_JAW_SPEED) * DEATH_JAW * fade;
+    const raise = rig.raise + TENTACLE_STRIKE * strike + life.tentacle * rig.life;
+    const roll = Math.sin(rig.walkPhase) * BODY_ROLL * rig.walk;
+    const yaw = Math.cos(rig.walkPhase) * BODY_TWIST * rig.walk + life.yaw * rig.life;
+    for (const entry of rig.body) {
+      turnEntry(entry, { pitch: pitch * entry.share, roll: roll * entry.share, yaw: yaw * entry.share });
+    }
+    for (const entry of rig.tentacles) turnEntry(entry, { open: jaw, pitch: raise });
+    for (const entry of rig.jaws) turnEntry(entry, { open: jaw * JAW_SHARE });
+    if (rig.tail) turnEntry(rig.tail, { sway: Math.sin(rig.tailPhase) * rig.tailAmount });
+
+    rig.legs.forEach((leg, index) => {
+      const restLift = Number.isFinite(leg.restLift) ? leg.restLift : 0;
+      const walkPhase = rig.walkPhase + leg.phase;
+      let angle = 0;
+      let lift = restLift;
+      let kneeSwing = 0;
+      let knee = null;
+      if (dead) {
+        const curl = smoothStep(rig.deadTime / DEATH_CURL_SECONDS);
+        const twitch = Math.sin(rig.deadTime * DEATH_TWITCH_SPEED + index * 1.7) * DEATH_TWITCH * fade;
+        angle = DEAD_ANGLE + twitch;
+        lift = restLift - DEATH_LIFT * curl + twitch;
+        knee = -DEATH_KNEE * curl + twitch;
+      } else if (emerging || burying) {
+        angle = Math.sin(rig.time * EMERGE_SCRATCH_SPEED + leg.phase) * EMERGE_SCRATCH;
+        lift = restLift + EMERGE_LIFT * dig;
+        kneeSwing = angle * KNEE_SWING;
+      } else if (!buried && leg.front) {
+        const sway = Math.sin(rig.time * IDLE_SWAY_SPEED + leg.phase) * IDLE_SWAY;
+        const swing = Math.sin(rig.walkPhase) * ARM_SWING * leg.forward * rig.walk;
+        angle = (swing + sway * (1 - rig.walk)) * emerge
+          + (FRONT_SWING * rig.front + FRONT_STRIKE * strike) * leg.side;
+        const raised = FRONT_LIFT * Math.max(rig.front, FRONT_HOLD * strike) + HIT_SPLAY * hit;
+        const carry = (ARM_CARRY + Math.sin(rig.walkPhase * 2) * ARM_DANGLE * rig.walk) * emerge;
+        lift = restLift + raised + carry + (leg === rig.tapLeg ? life.tap * rig.life : 0);
+        knee = -raised * KNEE_BEND + KNEE_STRIKE * strike + ARM_ELBOW * emerge;
+        kneeSwing = -swing * KNEE_SWING;
+      } else if (!buried) {
+        const reach = Math.sin(walkPhase) * leg.amplitude;
+        const sway = Math.sin(rig.time * IDLE_SWAY_SPEED + leg.phase) * IDLE_SWAY;
+        angle = (reach * leg.forward * rig.walk + sway * (1 - rig.walk)) * emerge;
+        lift += Math.max(0, Math.cos(walkPhase)) * LIFT * (leg.liftScale || 1) * rig.walk * emerge;
+        lift += HIT_SPLAY * hit;
+        kneeSwing = -reach * KNEE_SWING * rig.walk;
+      }
+      swingEntry(leg, angle, lift);
+      if (leg.joint) {
+        const kneeLift = knee !== null ? knee : -(lift - restLift) * KNEE_BEND;
+        swingEntry(leg.joint, kneeSwing, kneeLift);
+      }
+    });
+  }
 }
 
 function summary(rig) {

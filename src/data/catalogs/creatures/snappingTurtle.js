@@ -222,6 +222,14 @@ function pose(rig, dt, info) {
   rig.swing = approach(rig.swing, stepping ? (moving ? 1 : TURN_SWING) : 0, seconds, 6);
   rig.tailPhase += TAIL_SPEED * seconds;
   rig.tailSwing = approach(rig.tailSwing, stepping ? TAIL_SWING_WALK : TAIL_SWING_IDLE, seconds, 4);
+  const rhythm = Math.sin(rig.phase * Math.PI * 8);
+  const bob = stepping ? rhythm * BOB * rig.swing : 0;
+  if (info?.unseen) return { bob, turn, applyBones: () => poseBones(rig, hit, rhythm) };
+  poseBones(rig, hit, rhythm);
+  return { bob, turn };
+}
+
+function poseBones(rig, hit, rhythm) {
   for (const leg of rig.legs) {
     const legPhase = (rig.phase + leg.offset) % 1;
     const swing = stepSwing(legPhase, STANCE_SHARE) * leg.amplitude * leg.forward * rig.swing;
@@ -229,13 +237,11 @@ function pose(rig, dt, info) {
     swingEntry(leg.entry, swing + HIT_LEG * hit * leg.side, lift * ROOT_LIFT * leg.entry.liftSign);
     if (leg.joint) swingEntry(leg.joint, 0, lift * KNEE_LIFT * leg.joint.liftSign);
   }
-  const rhythm = Math.sin(rig.phase * Math.PI * 8);
   swingEntry(rig.head, rig.headPitch + rhythm * HEAD_NOD * rig.swing);
   pullEntry(rig.head, rig.headPull);
   rig.tail.forEach((segment, index) => {
     swingEntry(segment, Math.sin(rig.tailPhase - index * TAIL_LAG) * rig.tailSwing);
   });
-  return { bob: stepping ? rhythm * BOB * rig.swing : 0, turn };
 }
 
 function summary(rig) {

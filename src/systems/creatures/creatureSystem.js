@@ -2381,6 +2381,7 @@ export default class CreatureSystem {
       const pose = creature.type.rig
         ? creature.type.rig.pose(creature.rig, seconds, {
           mode: this.shownMode(creature),
+          unseen: creature.unseen,
           moving: creature.walking,
           moved,
           buried: creature.buried,
@@ -2396,6 +2397,7 @@ export default class CreatureSystem {
           attackIndex: creature.meleeIndex,
         })
         : null;
+      creature.pendingPose = pose?.applyBones;
       creature.hitPulse = false;
       if (pose && pose.sound) this.playSound(creature, pose.sound);
       if (pose && pose.leave) this.leaveBed(creature, pose.leave);
@@ -2472,6 +2474,10 @@ export default class CreatureSystem {
     const unseen = !seen;
     if (Boolean(creature.unseen) === unseen) return;
     creature.unseen = unseen;
+    if (seen && creature.pendingPose) {
+      creature.pendingPose();
+      creature.pendingPose = null;
+    }
     creature.holder.setEnabled(seen);
     if (unseen && this.hovered === creature) this.hovered = null;
   }

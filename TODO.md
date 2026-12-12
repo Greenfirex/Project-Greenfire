@@ -5,7 +5,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Výkon
 
 - [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
-- [ ] Prověřit animaci hlodající krysy (v původním měření asi 2,5 % času procesoru) a ryby (asi 3 %).
+- [ ] Prověřit ryby (v původním měření asi 3 % času procesoru).
 
 ### Luk a šípy
 - [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.

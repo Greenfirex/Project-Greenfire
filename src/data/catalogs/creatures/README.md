@@ -162,6 +162,7 @@ rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud 
 | Vstup | Význam |
 |---|---|
 | `mode` | v jakém stavu tvor je — viz seznam níž |
+| `unseen` | hra skryla celý model. Čas animace, zvuky a otáčení běží dál. Výpočet poloh kostí může `pose` vrátit jako funkci `applyBones`, pokud na něm nezávisí chování tvora. Před zobrazením se provede jen poslední takto odložený výpočet. |
 | `moving` | `true`, jen když se v tomto tiku opravdu pohnul |
 | `moved` | kolik metrů v tomto snímku ušel (0, když stojí) |
 | `turning` | `true`, když se právě otáčí (i na místě) |

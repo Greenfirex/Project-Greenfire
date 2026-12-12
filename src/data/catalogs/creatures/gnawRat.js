@@ -390,6 +390,16 @@ function pose(rig, dt, info) {
     rig.stance[channel] = approach(rig.stance[channel], goal, seconds, MODE_FOLLOW);
   }
 
+  const sniff = Math.min(1, rig.idle.sniff + rig.stance.sniff);
+  updateSniff(rig, seconds, sniff);
+  rig.tailPhase += TAIL_SPEED * seconds;
+  const applyBones = () => poseBones(rig, dead, attacking, attackWeight, idleOk, sniff);
+  if (info?.unseen) return { bob: 0, applyBones };
+  applyBones();
+  return { bob: 0 };
+}
+
+function poseBones(rig, dead, attacking, attackWeight, idleOk, sniff) {
   const { clips } = rig;
   const idleClip = rig.idleAction.clip ? rig.idleAction : null;
   const clipWeight = idleOk ? clipFade(idleClip) : 0;
@@ -420,7 +430,6 @@ function pose(rig, dt, info) {
   const hit = dead ? 0 : hitCurve(rig.hitAge);
   const mix = (channel) => rig.idle[channel] + rig.stance[channel];
   const rear = mix('rear') + HIT.rear * hit;
-  const sniff = Math.min(1, mix('sniff'));
   const fwd = rig.forward;
 
   turnEntry(rig.root, {
@@ -430,7 +439,6 @@ function pose(rig, dt, info) {
   });
   for (const entry of rig.spine) turnEntry(entry, { pitch: fwd * (rear - SIT_CLIP.hunch * sit) * entry.share });
 
-  updateSniff(rig, seconds, sniff);
   const burst = sniff * rig.sniffGate;
   const sniffTwitch = Math.sin(rig.time * Math.PI * 2 * SNIFF.rate) * SNIFF.twitch * burst;
   const neckPitch = mix('neck') + HIT.neck * hit - rear * NECK_REAR_CANCEL + SNIFF.reach * burst;
@@ -440,7 +448,6 @@ function pose(rig, dt, info) {
   }
   turnEntry(rig.head, { pitch: fwd * (mix('head') + HIT.head * hit + sniffTwitch) });
 
-  rig.tailPhase += TAIL_SPEED * seconds;
   const own = Math.min(1, rig.loco + clipWeight + rig.alertWeight + attackWeight + rig.deadWeight);
   const tailLift = Math.max(0, mix('tail') + HIT.tail * hit) + ATTACK_TAIL * attackWeight + ALERT_TAIL * rig.alertWeight
     + DEAD_TAIL * rig.deadWeight * (1 - smoothStep((rig.deadTime - DEAD_TAIL_SECONDS[0]) / (DEAD_TAIL_SECONDS[1] - DEAD_TAIL_SECONDS[0])));
@@ -468,8 +475,6 @@ function pose(rig, dt, info) {
       turnEntry(leg.paw, {});
     }
   });
-
-  return { bob: 0 };
 }
 
 function summary(rig) {
