@@ -1,11 +1,13 @@
 // Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (kus po kuse, suroviny se odeberou na konci každého kusu).
 // Recept může chtít nástroj (nespotřebuje se) a místo (ponk, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
 // Postava při práci pracuje rukama (u ponku vestoje u desky, u ohně v podřepu); když se hráč rozejde, výroba se přeruší.
-// U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo.
+// U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo. Před zapálením i přiložením
+// hráč dojde k ohni na dosah ruky; palivo ubude a oheň se rozhoří až ve chvíli, kdy ho postava v animaci hodí do ohně.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, FUEL_KEYS, bagFilterOf } from '../data/catalogs/items.js';
 
 const BURN_OUT_HEARING = 14;
+const FIRE_STAND = 0.8;
 
 export default {
   stationReady(station) {
@@ -58,7 +60,11 @@ export default {
       return false;
     }
     const fuelKey = this.igniteFuelKey();
-    if (fuelKey) return this.campfireSystem.ignite(entry, fuelKey);
+    const fire = this.campfireSystem.fires.find((item) => item.entry === entry);
+    if (fuelKey && fire) {
+      this.approachLoot(fire.x, fire.z, FIRE_STAND, () => this.campfireSystem.ignite(entry, fuelKey));
+      return true;
+    }
     this.log.add('Na zapálení potřebuješ dřevo nebo klacek', 'warn');
     return false;
   },
@@ -113,14 +119,34 @@ export default {
 
   feedCampfire(fuelKey) {
     const fire = this.campfireSystem.burning;
-    if (!fire || !this.inventorySystem.count(fuelKey)) return;
-    if (!this.campfireSystem.addFuel(fire, fuelKey)) return;
+    if (!fire || this.fireFeed || !this.inventorySystem.count(fuelKey) || !this.campfireSystem.fits(fire, fuelKey)) return;
+    const feed = { fire, fuelKey, thrown: false };
+    this.fireFeed = feed;
+    this.approachLoot(fire.x, fire.z, FIRE_STAND, () => {
+      this.playerSystem.igniteAt(fire.x, fire.z, 'feed');
+      feed.thrown = true;
+    });
+  },
+
+  updateFireFeed() {
+    const feed = this.fireFeed;
+    if (!feed) return;
+    const player = this.playerSystem;
+    if (!feed.thrown) {
+      if (!player.autoWalk) this.fireFeed = null;
+      return;
+    }
+    if (player.igniteImpactAt > 0 && player.igniteTimer > 0) return;
+    this.fireFeed = null;
+    const { fire, fuelKey } = feed;
+    if (!this.inventorySystem.count(fuelKey) || !this.campfireSystem.addFuel(fire, fuelKey)) return;
     this.inventorySystem.remove(fuelKey, 1);
     this.log.add(`Přiloženo: ${ITEM_TYPES[fuelKey].displayName}`, 'action');
     this.refreshInventory();
   },
 
   updateCrafting(dt) {
+    this.updateFireFeed();
     if (this.cookingWindow.open && !this.stationReady('fire')) this.cookingWindow.close();
     if (this.cookingWindow.open) this.cookingWindow.setFuel(this.campfireFuelPanel());
     if (this.craftingWindow.open) {

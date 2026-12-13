@@ -2,6 +2,7 @@
 // Drží jen seznam ohňů; kdo klikne a kde stojí hráč, mu hlásí scéna. Zdroj světla každého ohně ohlásí scéně.
 // Palivo se počítá v herních hodinách a ubývá všem hořícím ohňům; poslední hodinu oheň slábne, pak zhasne.
 // Ohni bez střechy déšť ubírá palivo rychleji a občas zasyčí, liják ho uhasí; střechu nad ohněm zjistí scéna.
+// Oheň zapálí a přiloží i postava, která se o něj stará (`kindle`, `addFuel`); kdy, rozhoduje scéna.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import CampfireFire from '../../effects/campfireFire.js';
@@ -154,6 +155,13 @@ export default class CampfireSystem {
     this.keptFuel.set(fireKey(item), item.fuel);
     item.fire.ignite();
     this.refreshStrength(item);
+  }
+
+  kindle(item, fuelKey) {
+    if (!item || item.lit || this.pending || !burnHoursOf(fuelKey) || this.wetnessOf(item) >= WEATHER_FIRE.douseFrom) return false;
+    item.fuel = Math.min(item.fuelMax, burnHoursOf(fuelKey));
+    this.light(item);
+    return true;
   }
 
   douse(item) {

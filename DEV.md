@@ -370,6 +370,13 @@ na téže postavě, kódem se jen dolaďují.
 stojí stejně (směry kostí mezi klouby sedí na pár stupňů), liší se jen natočení os uvnitř kostí, takže
 přímá kopie stop nefunguje, ale převod přes klidovou pózu ano (otočení kosti vůči klidu ve světě se
 přenese na klid hráče; v `prepareAnimations.mjs` zdroj s `{ retarget: true }`, tak je vzaté téma `talk`). Neplatí jen pro postavu, která v klidu stojí jinak (ruce do T místo šikmo dolů).
+Stejně dostávají pohyby i jiné postavy: v `prepareCreatures.mjs` pole `borrow` vloží převedené pohyby rovnou do modelu
+(piráti z rybářského kempu mají z Meshy jen chůzi, zbytek je od starého piráta; převod je v `tools/retarget.mjs`).
+Kost navíc (čelenka, prsty na nohou) zůstane vůči rodiči v klidu; chybějící díl páteře (Bručoun) nevadí, protože se
+převádí otočení ve světě. Jiná postava těla (břicho) se ale převodem nespraví, to se kontroluje ve hře.
+Meshy někdy stejnou postavu vrátí s kostmi pojmenovanými po Mixamu (`mixamorig:Spine2` místo `Spine` atd.; tak je
+soubor Bručouna s přikládáním do ohně). Klouby jsou tytéž, jen jména jiná: zdroj se přejmenuje podle `MESHY_FROM_MIXAMO`
+(pole `bones` u zdroje v obou nástrojích), ne kopíruje podle pořadí kostí, protože jejich počet se liší.
 Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liší až o 180° i u stejně stojících postav. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
 
 - Staty, úrovně a vlastnosti: `playerStatsSystem.js`, čísla v `catalogs/player.js`
@@ -628,6 +635,17 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   drží schody z úseček podél kružnice (bloky umí jen směr X nebo Z). Výška vchodu se měří od nejvyššího
   bodu země pod chýší, takže na svahu je vchod z dolní strany vyšší. Otočení v mapě smí být necelé
   (vchod míří k ohni).
+- **Strážní strom** (`world/buildingTreeHouse.js`, `treeHouse` v katalogu, u vstupu do osady v bažině): jediný model
+  `swamp_watch_tree.glb` z Blenderu (horní kus `swamp_giant_01_top` na 17 m, koruna pootočená o 75°, aby nad nástupištěm
+  nebyly větve, pata rozšířená, kořeny ze spodku `swamp_giant_01_base`). Model je v metrech ve hře, proto `scaling` 1
+  místo `MODEL_SCALE`. Otvor vchodu je vyříznutý v modelu: `hollow.door` a `hollow.spring` v katalogu musí sedět s modelem,
+  při změně se musí model udělat znovu. V modelu je i vnitřek dutiny (nepravidelná stěna s klenbou a ostění vchodu
+  s texturou kmene), rozdělený na spodek do 0,6 m (přízemí) a zbytek (patro), aby zevnitř zůstal jen nízký okraj.
+  Kořeny uvnitř kmene jsou z modelu vyřezané, jinak by po skrytí kmene prosvítaly jejich řezy. Podlaha a stupně jsou
+  kulatiny jako jinde v osadě. `bark` je změřený největší poloměr kmene v dané výšce; řídí se jím vnitřní okraj
+  točitých schodů i zarážky kmene. Schody jsou točité, chodí se po malých čtvercích (obdélníky neumí
+  natočení) a vnější lano drží krátké úsečky; průchod musí zůstat širší než tělo (0,38 m na stranu). Kmen je vrstva
+  patra a koruna střecha: obojí zmizí v dutině a i tehdy, když strom stojí mezi kamerou a postavou.
 - **Lodní vrak** (`world/buildingHull.js`, `hull` v katalogu): trup se počítá z průřezu, který se mění
   po délce lodi (prkna, žebra i paluba z jednoho tvaru). Hlavní kus leží kýlem na zemi v místě,
   kde se příď začíná zvedat (`sink`), a k moři se sklání pevným `pitch`; nad srázem do moře
@@ -669,6 +687,9 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   políčka), proto se do pevniny přidává až po jejich úklidu. Vnitřek kusu, po kterém se chodí, je
   navíc „suchý“ (modrá složka mapy hloubek 0), jinak by vlny prosvítaly podlahou podpalubí.
   Suchá je i kajuta pod zadní nástavbou: je pod hladinou a nábytek by propadlinou nebyl vidět.
+- **Přístřešek z plachty** (`world/buildingLeanTo.js`, `lean_to` v katalogu, rybářský kemp pirátů −38, 49): kůly a plachta z dílů
+  v kódu, bez podlahy. Plachta je ve vrstvě střechy, obrys stavby dělá „pod střechou“ (neprší, zmizí nad hráčem). Kůly stojí
+  kousek za okrajem: uvnitř zahradily uličku k lehátku a postava se k posteli nedostala.
 - **Dřevěné lávky a molo** (`world/buildingBoardwalk.js`, `boardwalk` v katalogu, pirátský přístav −107…−75, 73…87):
   plošiny, schody a pacholata jsou v **mapě** u záznamu stavby (`decks`, `stairs`, `bollards`), katalog drží jen vzhled,
   aby je šlo kreslit štětcem v editoru (`editorWalks.js`, `mapWalks.js`). Souřadnice jsou metry od středu buňky `cx/cz`,

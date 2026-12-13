@@ -648,13 +648,22 @@ export const BUILDINGS = {
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
+  lean_to: {
+    displayName: 'Přístřešek z plachty', width: 1, depth: 2, age: HARBOR_AGE,
+    leanTo: {
+      lift: 0, high: 1.95, low: 0.85, sag: 0.12, overhang: 0.4, inset: -0.2, poleTop: 0.12, pole: 0.055, guy: 0.9,
+      wood: [0.42, 0.31, 0.2], rope: [0.55, 0.46, 0.32], sail: [0.74, 0.68, 0.55], patch: 0.82,
+    },
+  },
   swamp_watch_tree: {
     displayName: 'Strážní strom', width: 5, depth: 5, age: HARBOR_AGE,
     logs: POLE_WALK.logs, floor: { ...POLE_WALK.floor, lift: 0.12 },
     treeHouse: {
-      trunk: `${ASSET_DIRS.plants}swamp_giant_01_base.glb`,
-      crown: `${ASSET_DIRS.plants}swamp_giant_01_top.glb`,
-      perch: { area: [-2.4, 3.1, 2.4, 7.9], y: 7.2, home: { role: 'watch', turn: 3 } },
+      model: `${ASSET_DIRS.plants}swamp_watch_tree.glb`,
+      bark: [[0, 2.6], [1, 2.15], [2, 1.85], [3, 1.62], [4.5, 1.6]],
+      hollow: { radius: 1.3, height: 2.4, door: 0.78, spring: 1.5 },
+      stairs: { from: 40, to: 250, width: 1, rise: 0.2 },
+      lookout: { area: [-4.2, -0.9, -0.8, 2.4], y: 4.5, opening: -2.8 },
     },
   },
   village_walks: { displayName: MAP_SITES.swamp_village.displayName, mapSite: 'swamp_village', width: 1, depth: 1, age: HARBOR_AGE, logs: POLE_WALK.logs, boardwalk: VILLAGE_BOARDWALK },

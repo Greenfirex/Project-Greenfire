@@ -1,7 +1,7 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“.
-// `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. Klíče uzlů a zapamatovaných věcí jsou v savu.
+// `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
 const HERMIT_TOPICS = [
   { text: 'Kdo vlastně jsi?', next: 'who' },
@@ -113,6 +113,63 @@ export const DIALOGUES = {
         ],
         report: true,
         choices: [{ text: 'Díky.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+    },
+  },
+  cook: {
+    speaker: 'Pirát Bručoun',
+    starts: [
+      { when: { not: 'cook_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Hrmph. Další hladovej krk. Ryby nejsou na rozdávání, jestli ti jde o tohle.',
+          'Sedni si, když už jsi tady. Ale nešahej mi na rožeň.',
+        ],
+        set: 'cook_met',
+        choices: [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Nechám tě vařit.', end: true }],
+      },
+      again: {
+        text: ['Zase ty. Ryby ještě nejsou hotový.'],
+        choices: [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Měj se.', end: true }],
+      },
+      camp: {
+        voice: 'laugh',
+        text: [
+          'Chytáme ryby a pečeme ryby. Do přístavu je to kousek, ale tam se člověk nevyspí.',
+          'A ten mladej tamhle ti ukecá uši, jestli ho necháš. Já tě varoval.',
+        ],
+        choices: [{ text: 'Měj se.', end: true }],
+      },
+    },
+  },
+  deckhand: {
+    speaker: 'Pirát Ukecanec',
+    starts: [
+      { when: { not: 'deckhand_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Oh, nazdar! Konečně nová tvář! Ten bručoun tamhle za celý den řekne tak tři slova.',
+          'Vidíš tu vodu? Žije v ní ryba velká jako člun. Fakt! Jednou ji chytím.',
+        ],
+        set: 'deckhand_met',
+        choices: [{ text: 'Velká jako člun?', next: 'fish' }, { text: 'Hodně štěstí.', end: true }],
+      },
+      again: {
+        text: ['Nazdar! Ještě pořád nic. Ale dneska to cítím, dneska zabere!'],
+        choices: [{ text: 'Ta velká ryba?', next: 'fish' }, { text: 'Měj se.', end: true }],
+      },
+      fish: {
+        text: [
+          'No, možná jako půl člunu. Ale utrhla mi tři háčky, to je pravda!',
+          'Kdybys našel lepší vlasec nebo pořádnou návnadu, víš, kde mě hledat.',
+        ],
+        choices: [{ text: 'Budu mít oči otevřené.', end: true }],
       },
     },
   },

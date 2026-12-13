@@ -1,6 +1,8 @@
 // Společný rig lidských postav z Meshy (pirát a další): chůze, stání se střídáním klidových animací, sednutí na lavičku
 // či židli, spánek na zemi nebo v posteli (lehnutí, spánek, vstávání) a mluvení. Postava si pošle jména svých animací;
 // o kolik se pánev při sednutí posune nad sedátko a jak navázat lehnutí, spánek a vstávání, si rig přečte z animací samotných.
+// Ve spánku ohlásí zvuky `snore` a `cough` (zazní, jen když je postava má v `sounds`). Práci u ohně (`chore`: `feed` přiložení,
+// `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
@@ -24,10 +26,12 @@ const SIT_FADE = 0.45;
 const SLEEP_FOLLOW = 1.4;
 const SLEEP_DOWN = 0.95;
 const COUGH_GAP = [12, 30];
+const SNORE_GAP = [3.5, 6];
 const COUGH_FADE = 0.3;
 const TALK_FOLLOW = 3;
 const TALK_FADE = 0.6;
 const BED_FADE = 0.5;
+const CHORE_FADE = 0.35;
 const BED_REACH_FROM = { down: 0.2, up: 0.05 };
 const UP = Vector3.Up();
 const armVector = new Vector3();
@@ -178,9 +182,12 @@ function build(spec, mesh, skeleton, animationGroups) {
     sleepWeight: 0,
     coughIn: randomIn(COUGH_GAP),
     cough: null,
+    snoreIn: randomIn(SNORE_GAP),
+    sound: null,
     talkWeight: 0,
     talkClip: null,
     talkTime: 0,
+    chore: null,
   };
 }
 
@@ -260,6 +267,15 @@ function updateCough(rig, seconds) {
   if (rig.coughIn > 0 || !rig.clips.cough || !sleeping(rig)) return;
   rig.coughIn = randomIn(COUGH_GAP);
   rig.cough = { time: 0 };
+  rig.sound = 'cough';
+}
+
+function updateSnore(rig, seconds) {
+  if (!sleeping(rig) || rig.cough) return;
+  rig.snoreIn -= seconds;
+  if (rig.snoreIn > 0) return;
+  rig.snoreIn = randomIn(SNORE_GAP);
+  rig.sound = 'snore';
 }
 
 function sleepLayers(rig, weight = rig.sleepWeight, place = null) {
@@ -401,6 +417,22 @@ function talkLayer(rig) {
   return { clip, time: rig.talkTime, weight: rig.talkWeight * edges };
 }
 
+function updateChore(rig, seconds, kind) {
+  if (!kind || !rig.clips[kind]) {
+    rig.chore = null;
+    return;
+  }
+  if (!rig.chore || rig.chore.kind !== kind) rig.chore = { kind, time: 0 };
+  else rig.chore.time = Math.min(rig.clips[kind].duration, rig.chore.time + seconds);
+}
+
+function choreLayer(rig) {
+  const chore = rig.chore;
+  if (!chore) return null;
+  const clip = rig.clips[chore.kind];
+  return { clip, time: chore.time, weight: smoothStep(Math.min(chore.time, clip.duration - chore.time) / CHORE_FADE) };
+}
+
 function pose(rig, dt, info) {
   if (!rig) return { bob: 0 };
   const mode = info && info.mode ? info.mode : 'idle';
@@ -423,17 +455,21 @@ function pose(rig, dt, info) {
   updateSeat(rig, seconds, wantSit, turning);
   const leave = rig.seat ? null : updateBed(rig, seconds, wantBed, turning);
   rig.sleepWeight = approach(rig.sleepWeight, asleep && !wantBed && !rig.seat && !rig.bed ? 1 : 0, seconds, SLEEP_FOLLOW);
+  rig.sound = null;
   updateCough(rig, seconds);
+  updateSnore(rig, seconds);
   const standing = !rig.seat && !rig.bed && rig.sleepWeight < 0.001;
-  const talking = Boolean(info && info.talking) && standing;
+  updateChore(rig, seconds, standing && info ? info.chore : null);
+  const talking = Boolean(info && info.talking) && standing && !rig.chore;
   updateTalk(rig, seconds, talking);
-  updateFidget(rig, seconds, standing && !talking && !moving && !turning);
+  updateFidget(rig, seconds, standing && !talking && !rig.chore && !moving && !turning);
 
   const { clips } = rig;
   blendPose(rig.rest, rig.pose, [
     { clip: clips.stand, time: loopTime(clips.stand, rig.time), weight: 1 },
     fidgetLayer(rig),
     talkLayer(rig),
+    choreLayer(rig),
     { clip: clips.walk, time: loopTime(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco, inPlace: true },
     ...seatLayers(rig),
     ...sleepLayers(rig),
@@ -445,7 +481,7 @@ function pose(rig, dt, info) {
     node.position.copyFrom(state.position);
   }
   if (rig.bed && rig.bed.phase !== 'loop') keepLimbsOnBed(rig);
-  return leave ? { bob: 0, leave } : { bob: 0 };
+  return { bob: 0, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
 }
 
 export function createNpcRig(spec) {
@@ -454,6 +490,7 @@ export function createNpcRig(spec) {
     pose,
     busy: (rig) => Boolean(rig && (rig.seat || rig.bed)),
     dozing: (rig) => Boolean(rig) && sleeping(rig),
+    choreLength: (rig, kind) => (rig && rig.clips[kind] ? rig.clips[kind].duration : 0),
     sleepHead: (rig) => (rig && rig.bed && rig.head ? rig.head.getAbsolutePosition() : null),
     summary(rig) {
       if (!rig) return 'bez kostry';

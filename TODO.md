@@ -24,7 +24,8 @@ Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká ř
 
 Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
 
-- [ ] U brány zkontrolovat strážní strom (−83, 157), vstup mezi kořeny, výhled na schodech a horní chýši. V editoru vyzkoušet Pařez s kořeny v Mrtvém dřevě. Podle výsledku navrhnout druhý strom s mostem na útes.
+- [ ] Projít strážní strom u vstupu (−78, 157): dutina, točité schody, nástupiště a skrývání stromu. Potom lanový most z nástupiště k táboru.
+- [ ] V editoru vyzkoušet Pařez s kořeny v Mrtvém dřevě.
 - [ ] Projít soutěsku (−72, 140), obejít skalní podstavec a vystoupat od moře přes nádvoří (−69, 170) do Chrámu zatopeného slunce (−69, 164). V osadě od jižní brány (−78, 160) zkontrolovat ostrůvky, schody, vybavení a odkrývání sedmi chýší i posezení u ohniště.
 - [ ] Večer zkontrolovat pochodně a světlušky, ve dne vodu, lekníny, okřehek a padlé kmeny. Porovnat výkon. V editoru vyzkoušet volbu Z kulatin u nových lávek i schodů.
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.

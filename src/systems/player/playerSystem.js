@@ -116,9 +116,7 @@ const LOOK_HOLD = [1.2, 2.4];
 const LOOK_YAW = 0.55;
 const LOOK_SPEED = 1.6;
 const STRIKE_FALLBACK = 0.5;
-const IGNITE_SHARE = 0.55;
-const IGNITE_PLAY = 0.22;
-const IGNITE_HOLD = 0.35;
+const IGNITE_SHARE = { ignite: 0.6, feed: 0.47 };
 const IGNITE_FALLBACK = 0.75;
 const PICKUP_SHARE = 1;
 const DRINK_RISE_BLEND = 0.02;
@@ -352,6 +350,7 @@ export default class PlayerSystem {
     this.onFootPlant = null;
     this.igniteTimer = 0;
     this.igniteImpactAt = 0;
+    this.igniteKey = 'ignite';
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.riseKey = null;
@@ -1334,15 +1333,16 @@ export default class PlayerSystem {
     return impact > 0 ? impact : STRIKE_FALLBACK * share;
   }
 
-  igniteAt(x, z) {
+  igniteAt(x, z, key = 'ignite') {
     this.stopEating();
     this.faceTo(x, z);
     this.strikeTimer = 0;
     this.flinchTimer = 0;
-    const length = this.animLength('ignite', IGNITE_FALLBACK);
-    this.igniteTimer = Math.max(0.35, length * IGNITE_PLAY + IGNITE_HOLD);
-    this.igniteImpactAt = Math.max(0.15, this.igniteTimer * IGNITE_SHARE);
-    this.play('ignite', true);
+    this.igniteKey = key;
+    const length = this.animLength(key, IGNITE_FALLBACK);
+    this.igniteTimer = length;
+    this.igniteImpactAt = length * IGNITE_SHARE[key];
+    this.play(key, true);
     return this.igniteTimer;
   }
 
@@ -2098,10 +2098,10 @@ export default class PlayerSystem {
       this.igniteTimer -= dt;
       this.igniteImpactAt -= dt;
       if (this.igniteTimer > 0) {
-        this.play('ignite');
+        this.play(this.igniteKey);
         return;
       }
-      const finished = this.anims.ignite;
+      const finished = this.anims[this.igniteKey];
       if (finished) finished.pause();
       this.igniteImpactAt = 0;
     }

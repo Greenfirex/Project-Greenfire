@@ -1,6 +1,9 @@
 // Starý pirát — první postava, se kterou se dá mluvit. Přes den sedí u táboráku před srubem, občas si sedne ke stolu
 // ve srubu a v noci spí v posteli (bez postele na zemi doma, domov je buňka v mapě). Nejde napadnout; rozhovor je `hermit`.
 // Animace lehnutí se sama neotočí podél postele: `bed.turn` ji v daném úseku (`window`) dotočí a `slide` posune na matraci, `lift` zvedne na výšku matrace (v úseku `settle`, kdy si sedá); `rise` totéž při vstávání (otočka do místnosti a krok z postele).
+// Jména pohybů a postel sdílejí i piráti z rybářského kempu, kteří mají pohyby převzaté od něj; ti si navíc sami udržují
+// oheň (`keepFire`: do jaké dálky od ohně, čím přikládají a pod kolik hodin paliva přiloží; `stand` jak daleko od středu ohně
+// při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne).
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 
@@ -8,31 +11,34 @@ const HEIGHT = 1.85;
 const MODEL_HEIGHT = 1.9;
 const MODEL_DEPTH = 0.365;
 
-const RIG = createNpcRig({
-  kind: 'pirate_hermit',
-  clips: {
-    walk: 'Walking',
-    stand: 'Idle_3',
-    fidgets: ['Idle_4', 'Idle_7', 'Idle_9'],
-    sitDown: 'Stand_to_Sit_Transition_M',
-    standUp: 'Sit_to_Stand_Transition_M',
-    sitLoops: ['Sit_and_Drink', 'Sit_and_Doze_Off'],
-    sleep: 'Sleep_Normally',
-    cough: 'Cough_While_Sleeping',
-    lieDown: 'Lie_down',
-    wakeUp: 'Wake_up_from_bed',
-    talks: ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'],
-  },
-  walkCycle: 1.5,
-  bed: {
-    turn: (75 * Math.PI) / 180,
-    window: [0.4, 0.75],
-    slide: [0.3, 0.4],
-    lift: 0.1,
-    settle: [0.22, 0.36],
-    rise: { turn: Math.PI / 2, window: [0.4, 0.7], slide: [-0.75, 0] },
-  },
-});
+const PIRATE_CLIPS = {
+  walk: 'Walking',
+  stand: 'Idle_3',
+  fidgets: ['Idle_4', 'Idle_7', 'Idle_9'],
+  sitDown: 'Stand_to_Sit_Transition_M',
+  standUp: 'Sit_to_Stand_Transition_M',
+  sitLoops: ['Sit_and_Drink', 'Sit_and_Doze_Off'],
+  sleep: 'Sleep_Normally',
+  cough: 'Cough_While_Sleeping',
+  lieDown: 'Lie_down',
+  wakeUp: 'Wake_up_from_bed',
+  talks: ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'],
+};
+
+export const PIRATE_BED = {
+  turn: (75 * Math.PI) / 180,
+  window: [0.4, 0.75],
+  slide: [0.3, 0.4],
+  lift: 0.1,
+  settle: [0.22, 0.36],
+  rise: { turn: Math.PI / 2, window: [0.4, 0.7], slide: [-0.75, 0] },
+};
+
+export const PIRATE_KEEPER_CLIPS = { ...PIRATE_CLIPS, feed: 'Adding_to_campfire', light: 'Light_campfire' };
+
+export const PIRATE_FIRE_KEEPING = { reach: 6, fuel: 'wood', below: 6, stand: 0.8, hit: { feed: 0.47, light: 0.6 } };
+
+const RIG = createNpcRig({ kind: 'pirate_hermit', clips: PIRATE_CLIPS, walkCycle: 1.5, bed: PIRATE_BED });
 
 export const PIRATE_HERMIT = {
   label: 'Starý pirát',

@@ -57,6 +57,9 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             boar_giveup, boar_bodyfall, boar_rush, boar_ram, boar_paw, boar_snore, boar_wake (divoké prase; originály
             boar_*1–4.mp3 a Boar_rush/ram/paw1–3.mp3; ticho oříznuté 40 dB
             pod špičkou, špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
+  creatures/pirate/  pirate_cook_greet, pirate_cook_laugh, pirate_cook_bye, pirate_cook_hum, pirate_cook_cough,
+            pirate_cook_snore (pirát Bručoun; originály pirate_cook_*_1–3.mp3; ticho oříznuté 40 dB pod špičkou,
+            špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
   loot/skeleton_rattle_1 (skeletonrummaging), loot/corpse_search_1–2 (leatherrummaging 1–2),
             gather/pickup_stick_1–3 (pickingupwood1–3), gather/pickup_stone_1–2
             (pickingupstone1–2), food/eat_mushroom_1–2

@@ -1,5 +1,8 @@
 // Část herní scény: postavy, se kterými se dá mluvit — myš nad postavou, začátek a konec rozhovoru, odpovědi v okně
-// a dveře, které si postava cestou do stavby nebo ven sama otevře. Patří ke GameScene (sdílí její this).
+// a dveře, které si postava cestou do stavby nebo ven sama otevře. Postava při oslovení a rozloučení promluví (`greet`, `bye`),
+// uzel rozhovoru s `voice` přehraje svůj zvuk postavy. Postava s `camp.keepFire` dojde k ohni poblíž a zapálí ho
+// či přiloží; scéna jí říká, které ohně to potřebují (`fireChores`), a v pravou chvíli animace oheň zapálí (`tendFire`).
+// Patří ke GameScene (sdílí její this).
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
 const TALK_LEAVE = 4.5;
@@ -45,6 +48,7 @@ export default {
     this.talk = { npc };
     this.dialogueWindow.show(view);
     this.audioSystem.play('windowOpen');
+    this.creatureSystem.playSound(npc, view.voice || 'greet');
     return true;
   },
 
@@ -54,10 +58,12 @@ export default {
     if (!result) return;
     this.playerSystem.gesture();
     if (result.ended) {
+      this.creatureSystem.playSound(this.talk.npc, 'bye');
       this.endTalk();
       return;
     }
     this.dialogueWindow.show(result.view);
+    if (result.view.voice) this.creatureSystem.playSound(this.talk.npc, result.view.voice);
   },
 
   endTalk() {
@@ -76,6 +82,27 @@ export default {
     const root = this.playerSystem.root;
     const gone = !root || this.editor.active || this.dying || !this.creatureSystem.npcs.includes(talk.npc);
     if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > TALK_LEAVE) this.endTalk();
+  },
+
+  fireChores(fuelKey) {
+    const fires = this.campfireSystem;
+    return fires.fires.filter((item) => item.level === 0).map((item) => ({
+      key: `${item.cx}|${item.cz}`,
+      x: item.x,
+      z: item.z,
+      lit: item.lit,
+      fuel: item.fuel,
+      canLight: !item.lit && !fires.drenched(item.entry),
+      canFeed: fires.fits(item, fuelKey),
+    }));
+  },
+
+  tendFire(key, fuelKey) {
+    const fires = this.campfireSystem;
+    const item = fires.fires.find((fire) => fire.level === 0 && `${fire.cx}|${fire.cz}` === key);
+    if (!item) return;
+    if (item.lit) fires.addFuel(item, fuelKey);
+    else fires.kindle(item, fuelKey);
   },
 
   openDoorsForNpcs() {

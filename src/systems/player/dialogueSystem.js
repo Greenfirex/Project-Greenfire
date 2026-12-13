@@ -73,6 +73,7 @@ export default class DialogueSystem {
     return {
       speaker: talk.speaker,
       text: talk.nodes[node].text || [],
+      voice: talk.nodes[node].voice || null,
       choices: this.choices().map((choice) => ({
         text: choice.text,
         end: !choice.next && !choice.teach,

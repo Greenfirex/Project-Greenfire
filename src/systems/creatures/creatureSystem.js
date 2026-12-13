@@ -158,6 +158,9 @@ const TALK_RESUME = [3, 6];
 const SPOT_MODES = ['idle', 'roam', 'sleep'];
 const NOISE_WAKE_RANGE = 12;
 const BAD_SPOT_SECONDS = 120;
+const CHORE_TURNS = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI];
+const CHORE_REST = [2, 5];
+const CHORE_FALLBACK = 2;
 
 function slotKeyOf(kind, tierKey, cx, cz, level = 0) {
   return level ? `${kind}|${tierKey}|${cx}|${cz}|${level}` : `${kind}|${tierKey}|${cx}|${cz}`;
@@ -236,6 +239,8 @@ export default class CreatureSystem {
     this.onBite = null;
     this.onBiteMiss = null;
     this.onSound = null;
+    this.fireChores = null;
+    this.onFireChore = null;
     this.onMeshReady = null;
     this.onMeshGone = null;
     this.onRosterChange = null;
@@ -1640,6 +1645,11 @@ export default class CreatureSystem {
 
     if (creature.mode === 'idle') this.faceRest(creature, dt);
 
+    if (creature.mode === 'idle' && creature.chore) {
+      this.doChore(creature, dt);
+      return;
+    }
+
     if (creature.mode === 'idle' && !creature.guard && this.sleepingHours(creature) && !creature.engaged) {
       creature.seated = false;
       if (!this.idleBusy(creature)) this.goToBed(creature);
@@ -1651,16 +1661,19 @@ export default class CreatureSystem {
       return;
     }
 
-    if (creature.timer > 0) return;
+    const resting = Boolean(creature.spot) && (creature.spot.kind === 'seat' || creature.spot.kind === 'chair');
+    const fireCalls = resting && this.firesToTend(creature).length > 0;
+    if (creature.timer > 0 && !fireCalls) return;
+    if (fireCalls) creature.timer = 0;
     creature.seated = false;
     if (this.idleBusy(creature)) return;
-    const rested = Boolean(creature.spot) && (creature.spot.kind === 'seat' || creature.spot.kind === 'chair');
+    const rested = resting && !fireCalls;
     const spot = rested ? null : this.pickSpot(creature);
     if (spot && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE) {
       creature.spot = spot;
       creature.restFacing = spot.facing;
       creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
-      if (spot.sit) this.reachSpot(creature, true);
+      if (spot.sit || spot.kind === 'fire') this.reachSpot(creature, true);
       return;
     }
     if (spot) {
@@ -1701,6 +1714,7 @@ export default class CreatureSystem {
 
   beginTalk(npc, listener) {
     if (!npc || !this.npcs.includes(npc) || npc.mode === 'sleep' || !listener) return false;
+    if (npc.chore) this.leaveSpot(npc);
     npc.talkWith = listener;
     return true;
   }
@@ -1725,6 +1739,7 @@ export default class CreatureSystem {
 
   leaveSpot(creature) {
     creature.spot = null;
+    creature.chore = null;
     creature.seated = false;
     creature.restFacing = null;
   }
@@ -1753,6 +1768,7 @@ export default class CreatureSystem {
       return;
     }
     creature.restFacing = spot.facing;
+    if (spot.kind === 'fire') this.beginChore(creature, spot);
     if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     const camp = creature.type.camp;
     creature.seated = true;
@@ -1801,11 +1817,60 @@ export default class CreatureSystem {
     if (creature.guard) return this.postSpot(creature);
     const camp = creature.type.camp;
     if (!camp) return null;
+    const chore = this.fireSpot(creature);
+    if (chore) return chore;
     const roll = Math.random();
     if (roll < camp.seat) return this.freeSpot(creature, 'seat');
     if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
     if (roll < camp.seat + (camp.visit || 0) + (camp.chair || 0)) return this.freeSpot(creature, 'chair');
     return null;
+  }
+
+  firesToTend(creature) {
+    const keeper = creature.type.camp && creature.type.camp.keepFire;
+    if (!keeper || !this.fireChores || creature.homeLevel !== 0) return [];
+    return this.fireChores(keeper.fuel).map((fire) => ({
+      ...fire,
+      chore: fire.lit ? (fire.fuel < keeper.below && fire.canFeed ? 'feed' : null) : (fire.canLight ? 'light' : null),
+      spotKey: `tend|${fire.key}`,
+    })).filter((fire) => fire.chore
+      && Math.hypot(fire.x - creature.postX, fire.z - creature.postZ) <= keeper.reach
+      && !this.spotTaken(fire.spotKey));
+  }
+
+  fireSpot(creature) {
+    const keeper = creature.type.camp.keepFire;
+    for (const fire of this.firesToTend(creature)) {
+      const from = Math.atan2(creature.x - fire.x, creature.z - fire.z);
+      for (const turn of CHORE_TURNS) {
+        const angle = from + turn;
+        const x = fire.x + Math.sin(angle) * keeper.stand;
+        const z = fire.z + Math.cos(angle) * keeper.stand;
+        if (!this.canStand(x, z, 0) || (this.objectInWay && this.objectInWay(x, z, SPOT_BODY, 0))) continue;
+        return { kind: 'fire', key: fire.spotKey, x, z, facing: angle + Math.PI, chore: fire.chore, fireKey: fire.key };
+      }
+    }
+    return null;
+  }
+
+  beginChore(creature, spot) {
+    const rig = creature.type.rig;
+    const length = rig && rig.choreLength ? rig.choreLength(creature.rig, spot.chore) : 0;
+    creature.chore = { kind: spot.chore, fireKey: spot.fireKey, time: 0, done: false, length: length || CHORE_FALLBACK };
+    creature.timer = creature.chore.length;
+  }
+
+  doChore(creature, dt) {
+    const chore = creature.chore;
+    const keeper = creature.type.camp.keepFire;
+    chore.time += dt;
+    if (!chore.done && chore.time >= chore.length * keeper.hit[chore.kind]) {
+      chore.done = true;
+      if (this.onFireChore) this.onFireChore(chore.fireKey, keeper.fuel);
+    }
+    if (chore.time < chore.length) return;
+    this.leaveSpot(creature);
+    creature.timer = randomBetween(CHORE_REST[0], CHORE_REST[1]);
   }
 
   postSpot(creature) {
@@ -2421,6 +2486,7 @@ export default class CreatureSystem {
           sit: creature.seated && creature.mode === 'idle',
           bed: creature.spot && creature.spot.lie ? creature.spot.top : null,
           talking: Boolean(creature.talkWith),
+          chore: creature.chore && creature.mode === 'idle' ? creature.chore.kind : null,
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,

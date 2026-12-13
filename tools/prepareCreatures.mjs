@@ -1,6 +1,8 @@
 // Připraví potvory z Meshy pro hru: kostra, tvar a animace zůstanou, textury se zmenší na WebP
 // a z animací zmizí stopy, které nic nemění (měřítko, posun kostí mimo kořen).
 // Tvor se `skinTint` dostane do zelena jen kůži: šedé pixely textury na místech rukou, hlavy a nohou (podle kostí).
+// Tvor s `borrow` dostane vyjmenované pohyby jiných postav z Meshy, převedené na svou kostru
+// (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak).
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +10,18 @@ import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, resample, textureCompress } from '@gltf-transform/functions';
+import { MESHY_FROM_MIXAMO, adoptJointNames, retargetClip } from './retarget.mjs';
+
+const NPC_CLIPS = [
+  'Idle_3', 'Idle_4', 'Idle_7', 'Idle_9', 'Stand_to_Sit_Transition_M', 'Sit_to_Stand_Transition_M', 'Sit_and_Drink', 'Sit_and_Doze_Off',
+  'Sleep_Normally', 'Cough_While_Sleeping', 'Lie_down', 'Wake_up_from_bed', 'Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open',
+];
+const NPC_MOVES = { from: 'public/assets/creatures/pirate_hermit/pirate_hermit.glb', clips: NPC_CLIPS };
+const FIRE_MOVES = {
+  from: '_sources/Meshy_AI_Grimjaw_the_Dockside_Brawler_20261213_animate (1).glb',
+  clips: ['Adding_to_campfire', 'Light_campfire'],
+  bones: MESHY_FROM_MIXAMO,
+};
 
 const CREATURES = {
   gnaw_rat: {
@@ -49,6 +63,22 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Starý pirát',
     dropAnimations: ['Running'],
+  },
+  pirate_cook: {
+    source: '_sources/Meshy_AI_Grimjaw_the_Dockside_Brawler_20261213_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Pirát Bručoun',
+    dropAnimations: ['Running'],
+    borrow: [NPC_MOVES, FIRE_MOVES],
+  },
+  pirate_deckhand: {
+    source: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Pirát Ukecanec',
+    dropAnimations: ['Running'],
+    borrow: [NPC_MOVES, FIRE_MOVES],
   },
 };
 const SKIN_SHARE = 0.6;
@@ -159,6 +189,11 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
     }
   }
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
+  for (const moves of creature.borrow || []) {
+    const donor = await io.read(moves.from);
+    if (moves.bones) adoptJointNames(donor, moves.bones);
+    for (const clip of moves.clips) retargetClip(doc, donor, clip, moves.from);
+  }
   await doc.transform(
     resample(),
     prune(),
@@ -172,7 +207,7 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
     path.join(targetDir, 'CREDITS.txt'),
     `Model a animace ${creature.credit} — zdroj: Meshy AI (${path.basename(creature.source)}), upraveno pro tento projekt.\n`
       + 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.\n'
-      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP), z animací odebrané stopy beze změny${creature.dropAnimations ? ', vyřazené nepoužité animace' : ''}${creature.skinTint ? ', kůže přebarvená do zelena' : ''}.\n`,
+      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP), z animací odebrané stopy beze změny${creature.dropAnimations ? ', vyřazené nepoužité animace' : ''}${creature.skinTint ? ', kůže přebarvená do zelena' : ''}${creature.borrow ? `, převzaté pohyby z ${creature.borrow.map((moves) => path.basename(moves.from)).join(' a ')}` : ''}.\n`,
   );
   const root = (await io.read(target)).getRoot();
   const skins = root.listSkins().map((skin) => skin.listJoints().length);
