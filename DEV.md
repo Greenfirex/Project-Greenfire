@@ -319,7 +319,43 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 - Model je **zrcadlený**: kost `RightHand` je z pohledu `front` vpravo, prsty pravé ruky se
   ohýbají opačně (`RIGHT_CURL_SIGN` = −1), dopředu boků je `Cross(side, up)`.
 
-**Animace — pasti:**
+### Úchopy předmětů
+
+1. **Vyber podobný předmět podle způsobu držení.** V `src/data/catalogs/items.js`
+   najdi odpovídající příklad níže. Přebírej způsob držení, rozměry změř z nového modelu.
+2. **Změř model v herní velikosti.** V Blenderu nebo z exportovaného modelu ověř
+   orientaci, počátek, rozměry, střed místa sevření a bod použití (sousto, okraj hrdla).
+   Zkontroluj i výsledek po načtení. U dekorace se její měřítko násobí měřítkem v ruce.
+   Před úpravou sdíleného modelu ověř i jeho další použití ve světě.
+3. **Zapiš údaje jednou do katalogu.** Použij stávající nastavení podle tabulky.
+   Nový tvar, který se do žádného příkladu nevejde, nejdřív popiš tvarem a místem kontaktu.
+   Do pohybu postavy nepřidávej výjimku podle názvu předmětu.
+
+| Způsob držení | Příklad | Jak určit polohu |
+|---|---|---|
+| V dlani | `coconut`, `cooked_egg` | `food.hold.palm: true`. Velikost vychází z rozměrů modelu. `at` vede od zápěstí (0) ke kloubu prostředníku (1), `thumbward` posouvá k palci v metrech. |
+| V pěsti za tenkou část | `roast_mushroom` | U `food.hold` vede osa Y od spodku k soustu. `grip` je výška středu sevření od spodku dělená celkovou výškou. `thickness` je poloměr držené části v metrech. |
+| Za hrdlo | `rum` | Stejně jako v pěsti, navíc `food.swig` a `hold.neck` pro začátek hrdla ve stejném poměru jako `grip`. Ověř zvlášť hrdlo u rtů a prsty kolem něj. |
+| Nástroj v pěsti | `TOOL_TYPES` s `grip.fist` | U nového modelu veď osu Y podél násady a počátek dej do středu sevření. Pak je `grip.hold` nulový. Jinak je to souřadnice Y v modelu před změnou měřítka. |
+| Zvláštní držení | Pochodeň, luk, svitek | Pochodeň používá `grip.upright`, luk má vlastní `bow.grip` a `bow.carry`, svitek používá `playerScroll.js`. Jejich orientaci řeší příslušný kód. |
+
+**Pořadí oprav.** Nejprve ověř měřítko a osu, pak polohu předmětu v otevřené dlani,
+potom pohyb zápěstí a nakonec prsty. Směr dlaně odvozuj z pevných kloubů.
+Při sevření se předmět nesmí posouvat podle konečků prstů. U jídla začni s automatickým
+sevřením. Hra odhaduje povrch pomocí elipsoidu nebo válců. Ruční `fingers` obchází
+kontrolu dotyku i `spread`. Použij ho jen po ověření, kde odhad selhává, a důvod
+uveď při předání. Pokud stejnou chybu vykazují různé modely, prověř společný výpočet
+dřív, než upravíš hodnoty u více předmětů.
+
+**Kontrola před dokončením.** V ateliéru podle `tools/README.md` zkontroluj zepředu
+a z boku začátek, použití i návrat ruky. Například pro jídlo spusť
+`node tools/capture.cjs player eat --food cooked_egg --focus left --view side --frames 8`
+a zopakuj s `--view front`. U nošených věcí přidej stání, chůzi a běh.
+Zkontroluj, že předmět neplave, viditelně neprochází dlaní, prsty se nelámou,
+sousto či hrdlo dosáhne ke rtům a při návratu ruka neposkočí. Po změně společného
+výpočtu ověř i zástupce každého dotčeného způsobu držení. Neověřené případy výslovně uveď.
+
+### Animace — pasti
 - Každá animace začíná s pánví v klidu (`settleRoot`), jinak postava sklouzne;
   `PLAYER_ANIM_ROOTLESS` mají pánev přišpendlenou úplně.
 - Údery se hrají jednou, ne ve smyčce. Kdy je zásah: `STRIKE_IMPACT_SHARE` (nejrychlejší pohyb ruky).
@@ -333,10 +369,8 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
   posunutou o stejný kus, jinak by postava při přechodu poskočila. Místo, kde hráč sedí nebo kam jde, scéna
   vyřadí z míst pro NPC (`campSpots`); obsazené NPC hlídá `creatureSystem.spotTaken`.
 - Lok z láhve (`food.swig`): tělo a hlavu hraje animace, levou ruku k puse vede kód (`swigLift`),
-  protože animace drží láhev za dno vysoko nad hlavou. Láhev drží za hrdlo, mimo lok visí svisle.
-  Prsty se zastaví o skutečný tvar láhve (`neck`: kde začíná hrdlo, `spread`: smí se roztáhnout
-  i za rovnou polohu); modely mají počátek u dna, ne uprostřed, proto ne podle válečku kolem úchopu.
-  Ruční `fingers` (z ladičky `tools/capture/grip.html`) hledání sevření přeskočí, `spread` pak nic nedělá.
+  protože animace drží láhev za dno vysoko nad hlavou. Ladička `tools/capture/grip.html`
+  umožňuje zastavit pohyb a porovnat automatické a ruční sevření.
 - Otočka na místě (`playerTurns.js`, `PLAYER_TURNS`): když se stojící postava má natočit o víc než ~70°,
   hraje animace otočky. Otočení a posun pánve se z animace při načtení vyjme (`takeRootMotion`) a dělá je
   kořen postavy, otočení přeškálované na skutečný úhel; jinak by nohy klouzaly. V boji a v dřepu ne.

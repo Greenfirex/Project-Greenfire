@@ -72,6 +72,9 @@ Společná pravidla pro Codex, Claude Code a Cline udržuj jen v tomto souboru.
 - Každá věc má jedno místo, kde se udržuje (stroj → katalog strojů, předmět →
   katalog předmětů, výchozí stav → u svého vlastníka). Stejná hodnota na dvou
   místech je chyba, i když zrovna sedí.
+- Při přidání nebo změně předmětu drženého v ruce, modelu ruky či úchopu
+  postupuj podle oddílu „Úchopy předmětů“ v `DEV.md`. Nejdřív urči typ úchopu
+  a změř model. V závěru uveď, co jsi ověřil a co ještě vyžaduje kontrolu ve hře.
 
 ## Save systém (`src/systems/core/saveSystem.js`)
 - Každý nový trvalý stav se zaregistruje: jak se uloží, jak se vrátí a v jakém

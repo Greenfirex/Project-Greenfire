@@ -68,7 +68,7 @@ export default {
     turnScrollInk(this.scrollInk, across.y >= 0);
     node.setAbsolutePosition(channel.subtract(top.scale(ROLL.y * scale)));
     const reach = radius + SCROLL_FINGER_PAD;
-    this.wrapFingers((point) => {
+    this.wrapFingers(hand, (point) => {
       const offset = point.subtract(channel);
       const along = Vector3.Dot(offset, across);
       if (Math.abs(along) > ROLL.half * scale) return false;

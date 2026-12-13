@@ -3,6 +3,7 @@
 // Patří k PlayerSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { getDecoration } from '../../data/catalogs/decorations.js';
+import { FINGER_BEND } from '../../data/catalogs/items.js';
 import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
 
 const EAT_SECONDS = 1.2;
@@ -20,10 +21,10 @@ const FIST_AT = 0.85;
 const WRAP_CURL = -1.4;
 const MEAL_THICKNESS = 0.012;
 const PALM_DEPTH = 0.02;
-const FINGER_JOINTS = 3;
+const FINGER_JOINTS = FINGER_BEND.length;
 const FINGER_PAD = 0.01;
 const FINGER_TIP = 0.9;
-const FINGER_STEPS = 8;
+const FINGER_STEPS = 5;
 const USE_SECONDS = 0.6;
 const USE_REACH = 0.98;
 const USE_DROP = 0.04;
@@ -285,6 +286,17 @@ export default {
     this.reachPoint(this.leftArm, fist, pole, { curl: this.mealCurl ?? EAT_CURL }, null, this.eatBlend);
     this.aimMealFist(mouth, this.eatBlend);
     this.turnWrist(forward, this.eatBlend);
+    if (this.mealInPalm && this.mealNode) {
+      const hand = this.palmFrame();
+      const radius = this.mealNode.metadata?.radius;
+      if (hand && radius) {
+        const target = mouth.add(ahead.scale(radius * 0.65 - 0.014)).add(up.scale(0.029));
+        const offset = this.mealPalmCenter(hand, radius).subtract(hand.wrist);
+        const arm = this.leftArm;
+        const release = clamp01((EAT_SECONDS - this.eatClock) / (EAT_SECONDS - EAT_BITE_AT));
+        this.reachArm(arm.upper, arm.fore, arm.hand, target.subtract(offset), pole, this.eatBlend * release);
+      }
+    }
     this.placeMeal(eating && this.eatClock < EAT_BITE_AT ? mouth : null);
   },
 
@@ -312,8 +324,11 @@ export default {
   aimMealFist(mouth, weight) {
     const arm = this.leftArm;
     if (!arm.gripFront || !arm.gripBack) return;
-    const now = this.gripAxis({}, arm);
-    const wanted = this.mealToward(mouth);
+    const now = this.mealInPalm ? this.palmFrame()?.palm : this.gripAxis({}, arm);
+    if (!now) return;
+    const wanted = this.mealInPalm
+      ? new Vector3(-Math.sin(this.bodyFacing), 1, -Math.cos(this.bodyFacing)).normalize()
+      : this.mealToward(mouth);
     const axis = Vector3.Cross(now, wanted);
     if (axis.lengthSquared() < 1e-8) return;
     const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(now, wanted))));
@@ -350,27 +365,37 @@ export default {
 
   palmFrame() {
     const arm = this.leftArm;
-    this.fistCenter(arm);
-    const [knuckleNode, tipNode] = arm.fist;
+    const [knuckleNode] = arm.fist;
+    if (!knuckleNode || !arm.gripFront || !arm.gripBack) return null;
+    this.refreshNode(knuckleNode);
     const wrist = arm.hand.getAbsolutePosition();
     const knuckle = knuckleNode.getAbsolutePosition();
     const fingers = knuckle.subtract(wrist).normalize();
-    const palm = tipNode.getAbsolutePosition().subtract(knuckle);
-    palm.subtractInPlace(fingers.scale(Vector3.Dot(palm, fingers)));
+    const across = this.gripAxis({}, arm);
+    const palm = Vector3.Cross(across, fingers);
     if (palm.lengthSquared() < 1e-8) return null;
     palm.normalize();
-    const thumbward = Vector3.Cross(palm, fingers).normalize();
-    if (arm.thumb && Vector3.Dot(arm.thumb.getAbsolutePosition().subtract(knuckle), thumbward) < 0) thumbward.scaleInPlace(-1);
+    const thumbward = Vector3.Cross(fingers, palm).normalize();
+    if (arm.thumb) {
+      const base = arm.thumb.parent || arm.thumb;
+      this.refreshNode(base);
+      if (Vector3.Dot(base.getAbsolutePosition().subtract(knuckle), palm) < 0) palm.scaleInPlace(-1);
+    }
     return { wrist, knuckle, fingers, palm, thumbward };
   },
 
   placeInFist(node, hand, mouth) {
     const channel = Vector3.Lerp(hand.wrist, hand.knuckle, FIST_AT).add(hand.palm.scale(this.mealThickness + PALM_DEPTH));
-    const along = this.mealSwig
-      ? Vector3.Lerp(Vector3.Up(), mouth.subtract(channel).normalize(), this.swigTilt || 0).normalize()
-      : this.mealAxis(mouth);
+    const along = this.mealSwig ? mouth.subtract(channel).normalize() : this.mealAxis(mouth);
     this.tiltInFist(along, hand);
-    const face = mouth.subtract(channel);
+    if (this.mealSwig) {
+      const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+      const pitch = Math.atan2(Math.max(0, -Vector3.Dot(along, forward)), along.y) * this.swigTilt;
+      along.copyFrom(Vector3.Up().scale(Math.cos(pitch)).subtract(forward.scale(Math.sin(pitch))));
+    }
+    const face = this.mealSwig
+      ? new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing))
+      : mouth.subtract(channel);
     face.subtractInPlace(along.scale(Vector3.Dot(face, along)));
     if (this.mealTwist) face.rotateByQuaternionToRef(Quaternion.RotationAxis(along, this.mealTwist), face);
     if (face.lengthSquared() < 1e-8) Quaternion.FromUnitVectorsToRef(Vector3.Up(), along, node.rotationQuaternion);
@@ -385,11 +410,11 @@ export default {
       node.computeWorldMatrix(true);
       const held = new Vector3(shape.center.x, shape.center.y + (shape.grip * 2 - 1) * shape.half.y, shape.center.z);
       node.setAbsolutePosition(channel.scale(2).subtract(Vector3.TransformCoordinates(held, node.getWorldMatrix())));
-      this.wrapFingers(this.bottleTouch(node, shape));
+      this.wrapFingers(hand, this.bottleTouch(node, shape));
       return;
     }
     node.setAbsolutePosition(channel.add(along.scale(shape.lift || 0)));
-    this.wrapFingers((point) => {
+    this.wrapFingers(hand, (point) => {
       const offset = point.subtract(channel);
       const height = Vector3.Dot(offset, along);
       if (height < -(shape.below ?? Infinity) || height > (shape.above ?? Infinity)) return false;
@@ -426,6 +451,12 @@ export default {
     };
   },
 
+  mealPalmCenter(hand, radius) {
+    return Vector3.Lerp(hand.wrist, hand.knuckle, this.mealPalmAt ?? PALM_AT)
+      .add(hand.palm.scale(radius + PALM_DEPTH))
+      .add(hand.thumbward.scale(this.mealThumbward || 0));
+  },
+
   placeInPalm(node, hand) {
     const shape = node.metadata || {};
     const half = shape.half || Vector3.One();
@@ -435,9 +466,12 @@ export default {
     const axes = { [long]: lengthwise, [short]: hand.palm, [mid]: Vector3.Cross(hand.palm, lengthwise) };
     if (Vector3.Dot(axes.x, Vector3.Cross(axes.y, axes.z)) < 0) axes[mid] = axes[mid].scale(-1);
     Quaternion.RotationQuaternionFromAxisToRef(axes.x, axes.y, axes.z, node.rotationQuaternion);
-    const target = Vector3.Lerp(hand.wrist, hand.knuckle, this.mealPalmAt ?? PALM_AT)
-      .add(hand.palm.scale((shape.radius || 0) + PALM_DEPTH))
-      .add(hand.thumbward.scale(this.mealThumbward || 0));
+    const target = this.mealPalmCenter(hand, shape.radius || 0);
+    const thumb = this.leftArm.thumb;
+    if (thumb && thumb.parent) {
+      this.refreshNode(thumb);
+      this.aimBone(thumb.parent, thumb, target.add(hand.thumbward.scale(shape.radius || 0)), 0.65 * this.eatBlend);
+    }
     node.setAbsolutePosition(target);
     if (shape.center) {
       node.computeWorldMatrix(true);
@@ -448,28 +482,26 @@ export default {
     node.computeWorldMatrix(true);
     const toLocal = Matrix.Invert(node.getWorldMatrix());
     const pad = FINGER_PAD / (node.scaling.x || 1);
-    this.wrapFingers((point) => {
+    this.wrapFingers(hand, (point) => {
       const local = Vector3.TransformCoordinates(point, toLocal).subtract(shape.center);
       return (local.x / (half.x + pad)) ** 2 + (local.y / (half.y + pad)) ** 2 + (local.z / (half.z + pad)) ** 2 < 1;
     });
   },
 
-  wrapFingers(touches, grip = null) {
+  wrapFingers(hand, touches, grip = null) {
     const arm = this.leftArm;
     if (arm.fingers.length % FINGER_JOINTS) return;
-    const side = Vector3.TransformNormal(Vector3.Right(), arm.hand.getWorldMatrix()).normalize();
-    if (this.mealFingers && !grip) {
-      this.poseFingers(arm, side);
-      return;
-    }
-    const curl = (grip ? WRAP_CURL : (this.mealCurl ?? EAT_CURL) * this.eatBlend) * (arm.curlSign || 1);
+    const side = Vector3.Cross(hand.fingers, hand.palm).normalize();
+    const manual = !grip && this.mealFingers;
+    const curl = grip ? -WRAP_CURL : -(this.mealCurl ?? EAT_CURL) * this.eatBlend;
     for (let start = 0; start < arm.fingers.length; start += FINGER_JOINTS) {
       const bones = arm.fingers.slice(start, start + FINGER_JOINTS);
+      const bend = manual ? (Number(manual[start / FINGER_JOINTS]) || 0) * this.eatBlend : curl;
       const pose = (share) => {
-        for (const bone of bones) {
+        for (const [index, bone] of bones.entries()) {
           const rest = arm.fingerRest.get(bone);
           if (rest) bone.rotationQuaternion.copyFrom(rest);
-          this.turnBone(bone, side, curl * share);
+          this.turnBone(bone, side, bend * FINGER_BEND[index] * share);
           bone.computeWorldMatrix(true);
         }
       };
@@ -480,28 +512,25 @@ export default {
         const tip = last.add(last.subtract(joints[joints.length - 2]).scale(FINGER_TIP));
         return [...joints.slice(1), tip].some(touches);
       };
-      if (!blocked(1)) continue;
-      let open = grip ? 0 : -(this.mealSpread || 0);
-      let shut = 1;
+      if (manual) {
+        pose(1);
+        continue;
+      }
+      const startShare = grip ? 0 : -(this.mealSpread || 0);
+      let open = startShare;
+      let shut = open;
+      for (let step = 1; step <= FINGER_STEPS; step++) {
+        shut = startShare + (1 - startShare) * step / FINGER_STEPS;
+        if (blocked(shut)) break;
+        open = shut;
+      }
+      if (open === 1) continue;
       for (let step = 0; step < FINGER_STEPS; step++) {
         const mid = (open + shut) / 2;
         if (blocked(mid)) shut = mid;
         else open = mid;
       }
       pose(open);
-    }
-  },
-
-  poseFingers(arm, side) {
-    const sign = -(arm.curlSign || 1) * this.eatBlend;
-    for (let start = 0; start < arm.fingers.length; start += FINGER_JOINTS) {
-      const close = Number(this.mealFingers[start / FINGER_JOINTS]) || 0;
-      for (const bone of arm.fingers.slice(start, start + FINGER_JOINTS)) {
-        const rest = arm.fingerRest.get(bone);
-        if (rest) bone.rotationQuaternion.copyFrom(rest);
-        this.turnBone(bone, side, close * sign);
-        bone.computeWorldMatrix(true);
-      }
     }
   },
 

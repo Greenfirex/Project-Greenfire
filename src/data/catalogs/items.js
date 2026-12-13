@@ -2,6 +2,8 @@
 // Drží jen deklarace a resolve helpery, žádnou herní logiku.
 import { ASSET_DIRS } from './assetPaths.js';
 
+export const FINGER_BEND = [0.72, 1.1, 0.8];
+
 export const EQUIP_SLOTS = [
   { key: 'head', label: 'Hlava', icon: '⛑', image: `${ASSET_DIRS.equipIcons}head.png` },
   { key: 'chest', label: 'Tělo', icon: '🥋', image: `${ASSET_DIRS.equipIcons}chest.png` },
@@ -311,7 +313,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.6,
     kind: 'product',
-    food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.033, neck: 0.61, twist: -1.78, tilt: [-0.72, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.48, 0.51, 0.43, 0.11], ahead: 0.22, above: 0.19 } },
+    food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.025, neck: 0.61, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 } },
   },
   coconut_bowl: {
     displayName: 'Kokosová miska',
@@ -516,7 +518,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}bow/bow.glb`,
     bow: {
       ammo: 'arrow', speed: 24, spread: 1.5, keep: 0.6,
-      grip: { curl: 1.25, slide: 0, twist: 0 },
+      grip: { curl: 1.25, joints: FINGER_BEND, palm: 0.014, thumb: 0.035, slide: 0, twist: 0 },
       carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
     },
     weapon: {

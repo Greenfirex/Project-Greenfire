@@ -1025,7 +1025,7 @@ export default class PlayerSystem {
     const before = bones.map((bone) => bone.rotationQuaternion.clone());
     for (let pass = 0; pass < HIP_REACH_PASSES; pass += 1) {
       refreshChain(hand);
-      const fist = this.closeFist(grip.curl || 0, arm) || this.fistCenter(arm);
+      const fist = this.closeFist(grip.curl || 0, arm, grip.joints) || this.fistCenter(arm);
       const target = point.subtract(fist.subtract(hand.getAbsolutePosition()));
       this.reachArm(upper, fore, hand, target, pole, 1);
       if (along && grip.fist) this.turnGrip(along, grip, HIP_GRIP_TURN);
@@ -1242,16 +1242,18 @@ export default class PlayerSystem {
     return center.scaleInPlace(1 / arm.fist.length);
   }
 
-  closeFist(curl, arm = this.armNodes) {
+  closeFist(curl, arm = this.armNodes, joints = null) {
     if (!arm || !curl || !arm.fingers.length || !arm.fist.length) return null;
-    const side = Vector3.TransformNormal(Vector3.Right(), arm.hand.getWorldMatrix()).normalize();
-    for (const node of arm.fingers) {
+    const across = joints && arm.gripFront && arm.gripBack;
+    const side = across ? this.gripAxis({}, arm) : Vector3.TransformNormal(Vector3.Right(), arm.hand.getWorldMatrix()).normalize();
+    for (const [index, node] of arm.fingers.entries()) {
       const rest = arm.fingerRest.get(node);
       if (rest) {
         if (!node.rotationQuaternion) node.rotationQuaternion = Quaternion.FromEulerVector(node.rotation);
         node.rotationQuaternion.copyFrom(rest);
       }
-      this.turnBone(node, side, curl * (arm.curlSign || 1));
+      const bend = across ? joints[index % joints.length] : 1;
+      this.turnBone(node, side, curl * bend * (arm.curlSign || 1));
       node.computeWorldMatrix(true);
     }
     return this.fistCenter(arm);
