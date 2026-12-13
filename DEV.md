@@ -272,6 +272,13 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   rozmazaným okrajem musí vejít do buňky (jinak jsou vidět čtverečky) a každý cyklus dostane nové
   místo (jinak naskakuje pořád na stejném bodě a mřížka je znát).
   Kroužek jen naklání hladinu a trochu ji zesvětlí odrazem, takže v noci je slabší, stejně jako vlny.
+- **Bažina** je oblast, ne jednotlivá půda (`swampField` v `sceneCanopy.js`): jednou z mapy se
+  spočítá, kolik půdy se `swampMist` (bahno) je v okolí 8 políček, a z toho plynulá míra bažiny.
+  Měřit to jen v malém okruhu kolem postavy nešlo: bažina střídá bahno s trávou a hlínou a mlha
+  při chůzi blikala. Bažina přidá mlhu aspoň `swampFog` a opar po celé oblasti, i za jasna.
+  Opar se tam klade nad hladinu mělké vody, ne nad dno. Oblast se přepočítá, jen když se změní
+  počet políček půdy v mapě.
+  Mlha počasí zhoustne opar všude, kde se opar sází (koruny a bažina).
 - **Mokrá země**: mokrost drží počasí a ukládá se. Platí naráz pro všechnu zem (`setRainWet`
   v `terrainWetPlugin.js`), ztmaví ji stejně jako pruh u vody a zvedne lesk. Jeskyně mají vlastní
   materiály bez tohoto pluginu, takže zůstanou suché. Lesk se mění změnou `specularColor`

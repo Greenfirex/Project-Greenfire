@@ -69,4 +69,5 @@ export const WEATHER_LOOK = {
   turbidity: 20,
   rayleigh: 0.6,
   fogSight: 0.55,
+  swampFog: 0.55,
 };

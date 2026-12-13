@@ -1,4 +1,4 @@
-// Část herní scény: počasí — posouvá ho s herním časem a jeho čísla rozdá obloze, světlu, větru, dohledu,
+// Část herní scény: počasí — posouvá ho s herním časem (v bažině přidá mlhu, míru bažiny měří sceneCanopy) a jeho čísla rozdá obloze, světlu, větru, dohledu,
 // dešti, kroužkům na vodě a mokré zemi. Pod korunami prší méně, v jeskyni a v editoru vůbec.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { WEATHER, WEATHER_LOOK } from '../data/catalogs/weather.js';
@@ -18,10 +18,11 @@ export default {
 
   applyWeather() {
     const mix = this.weatherSystem.mix();
-    this.dayNightSystem.setWeather(mix.cloud, mix.fog, WEATHER_LOOK);
+    const fog = Math.max(mix.fog, (this.swampShare || 0) * WEATHER_LOOK.swampFog);
+    this.dayNightSystem.setWeather(mix.cloud, fog, WEATHER_LOOK);
     this.skySystem.setWeather(mix.cloud, WEATHER_LOOK);
     this.waterSystem.setSkyTint(this.skySystem.tint());
-    this.sightSystem.setHaze(1 - mix.fog * (1 - WEATHER_LOOK.fogSight));
+    this.sightSystem.setHaze(1 - fog * (1 - WEATHER_LOOK.fogSight));
     setWindScale(mix.wind);
     this.floraSystem.setWind(mix.wind);
     this.rainSystem.setWind(mix.wind);

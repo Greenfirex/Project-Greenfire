@@ -1504,6 +1504,7 @@ export const DECORATION_TYPES = {
     radius: 0,
     blocks: false,
     kind: 'floor',
+    swampMist: 1,
     surface: {
       mapColor: [77, 52, 35],
       texture: `${ASSET_DIRS.textures}mud_forest_diff_1k.jpg`,
