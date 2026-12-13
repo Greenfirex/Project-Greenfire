@@ -5,9 +5,9 @@ import { HEIGHT_STEP, formatMeters } from '../data/maps/layoutStore.js';
 import { makeDraggable } from '../ui/draggable.js';
 import { floorName } from './floorPanel.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabForMode, looseBrushes } from './hudTabs.js';
-import { BUILDING_VIEWS, CROWN_VIEWS } from './editorSettings.js';
+import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS } from './editorSettings.js';
 
-const COMMON_HINT = `WASD pohled · Shift+1–${HUD_TABS.length} záložky · B pohled do staveb · K koruny · Z zpět · N posunout čas · Ctrl+S uložit`;
+const COMMON_HINT = `WASD pohled · Shift+1–${HUD_TABS.length} záložky · B pohled do staveb · K koruny · M minimapa · Z zpět · N posunout čas · Ctrl+S uložit`;
 const MODE_HINTS = {
   zone: 'Vyber štětec a táhni · X mazání',
   height: 'Táhni po buňkách · Q a E krok výšky · 1–9 předvolby · Enter použít · Esc zahodit',
@@ -40,6 +40,7 @@ export default class EditorHud {
     this.onFloor = null;
     this.onBuildingView = null;
     this.onCrowns = null;
+    this.onMinimap = null;
     this.onSaveMap = null;
     this.onPause = null;
     this.onWaterToggle = null;
@@ -70,6 +71,10 @@ export default class EditorHud {
       <div class="editor-panel__building">
         <span class="editor-panel__floor-label">Koruny</span>
         <div class="editor-panel__floor-list editor-panel__crown-list"></div>
+      </div>
+      <div class="editor-panel__building">
+        <span class="editor-panel__floor-label">Minimapa</span>
+        <div class="editor-panel__floor-list editor-panel__minimap-list"></div>
       </div>
       <div class="editor-panel__grid"></div>
       <div class="editor-panel__note">–</div>
@@ -130,6 +135,19 @@ export default class EditorHud {
         if (this.onCrowns) this.onCrowns(view.hidden);
       });
       crowns.appendChild(chip);
+    });
+    const minimap = root.querySelector('.editor-panel__minimap-list');
+    MINIMAP_VIEWS.forEach((view, index) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.dataset.minimap = String(index);
+      chip.textContent = view.label;
+      chip.title = `${view.note} (M)`;
+      chip.classList.toggle('is-active', view.shown);
+      chip.addEventListener('click', () => {
+        if (this.onMinimap) this.onMinimap(view.shown);
+      });
+      minimap.appendChild(chip);
     });
     root.querySelector('.editor-panel__save-map').addEventListener('click', () => {
       if (this.onSaveMap) this.onSaveMap();
@@ -281,6 +299,15 @@ export default class EditorHud {
     }
     const view = CROWN_VIEWS.find((item) => item.hidden === hidden);
     if (view) this.setReadout(`Koruny: ${view.label} — ${view.note}`);
+  }
+
+  setMinimapShown(shown) {
+    if (!this.root) return;
+    for (const chip of this.root.querySelectorAll('[data-minimap]')) {
+      chip.classList.toggle('is-active', MINIMAP_VIEWS[Number(chip.dataset.minimap)].shown === shown);
+    }
+    const view = MINIMAP_VIEWS.find((item) => item.shown === shown);
+    if (view) this.setReadout(`Minimapa: ${view.label} — ${view.note}`);
   }
 
   setBusy(text) {

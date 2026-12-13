@@ -2,7 +2,7 @@
 // Kolečko přibližuje, tažení posouvá, pravé tlačítko dá nebo sebere křížek; scéně jen hlásí kliknutí.
 import WindowFrame from './windowFrame.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
-import { paintMap } from './mapPainter.js';
+import { paintMap, mapGridKey } from './mapPainter.js';
 
 const SCALE_MIN = 2;
 const SCALE_MAX = 28;
@@ -32,16 +32,6 @@ const ICON_FILTER = 'sepia(0.35) contrast(1.15)';
 const ICON_ALPHA = 0.92;
 const GOAL_INK = '#8e1b12';
 const GOAL_MIN_RADIUS = 9;
-
-function gridKey(grid, bounds) {
-  let sum = 0;
-  for (let i = 0; i < grid.kind.length; i++) {
-    const lift = Number.isFinite(grid.lift[i]) ? grid.lift[i] : -999;
-    const depth = Number.isFinite(grid.depth[i]) ? grid.depth[i] : 999;
-    sum = (Math.imul(sum, 31) + grid.kind[i] * 7 + Math.round(lift * 4) * 13 + Math.round(depth * 20) + grid.hard[i] * 101) | 0;
-  }
-  return `${bounds.minCx},${bounds.maxCx},${bounds.minCz},${bounds.maxCz}|${grid.palette.map(String).join(';')}|${sum}`;
-}
 
 export default class MapWindow {
 
@@ -198,7 +188,7 @@ export default class MapWindow {
   }
 
   setTerrain(grid, bounds) {
-    const key = gridKey(grid, bounds);
+    const key = mapGridKey(grid, bounds);
     if (key === this.terrainKey && this.terrain) return;
     this.terrainKey = key;
     this.bounds = { ...bounds };

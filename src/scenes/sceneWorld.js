@@ -367,6 +367,7 @@ export default {
   async rebuildWorld(parts) {
     const start = performance.now();
     await this.rebuildWorldParts(parts);
+    this.editor.minimap.markStale();
     console.info(`[terén] Aplikovat celkem: ${((performance.now() - start) / 1000).toFixed(2)} s`);
   },
 

@@ -40,6 +40,11 @@ export const CROWN_VIEWS = [
   { hidden: true, label: 'Schované', note: 'Koruny všech stromů schované, zůstanou spodky kmenů' },
 ];
 
+export const MINIMAP_VIEWS = [
+  { shown: true, label: 'Vidět', note: 'Minimapa ostrova vlevo nahoře, klik do ní přenese pohled' },
+  { shown: false, label: 'Schovaná', note: 'Minimapa zavřená' },
+];
+
 export const FREE_ERASE_REACH = 1;
 export const BUILDING_PICK_SLACK = 0.5;
 

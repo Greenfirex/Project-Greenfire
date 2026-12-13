@@ -1,5 +1,5 @@
 // Část herní scény: kompas a mapa — kreslí ostrov shora, odkrývá místa, kudy hráč chodí, ohlašuje objevené jeskyně a stavby, hlídá křížky
-// a ukazuje, kam vede úkol. Podle místa (přístav, hospoda) hlásí zvukům, jakou hudbu a kulisu pustit.
+// a ukazuje, kam vede úkol. V editoru plní minimapu a přenáší pohled, kam se na ní klikne. Podle místa (přístav, hospoda) hlásí zvukům, jakou hudbu a kulisu pustit.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
@@ -44,6 +44,17 @@ export default {
   },
 
   prepareMap() {
+    const picture = this.mapGrid();
+    if (!picture) return false;
+    const { minCx, maxCx, minCz, maxCz } = picture.bounds;
+    this.exploration.setBounds(minCx, maxCx, minCz, maxCz);
+    this.exploration.setRevealAll(MAP_DEBUG_SHOW_ALL);
+    this.mapWindow.setTerrain(picture.grid, this.exploration.bounds);
+    this.mapFogVersion = -1;
+    return true;
+  },
+
+  mapGrid() {
     const surface = new Map();
     let minCx = Infinity;
     let maxCx = -Infinity;
@@ -57,9 +68,7 @@ export default {
       minCz = Math.min(minCz, entry.cz);
       maxCz = Math.max(maxCz, entry.cz);
     }
-    if (!surface.size) return false;
-    this.exploration.setBounds(minCx, maxCx, minCz, maxCz);
-    this.exploration.setRevealAll(MAP_DEBUG_SHOW_ALL);
+    if (!surface.size) return null;
     const width = maxCx - minCx + 1;
     const height = maxCz - minCz + 1;
     const kind = new Uint8Array(width * height);
@@ -85,9 +94,39 @@ export default {
         kind[at] = paletteIndex.get(cell.key);
       }
     }
-    this.mapWindow.setTerrain({ width, height, kind, lift, depth, palette, hard }, this.exploration.bounds);
-    this.mapFogVersion = -1;
-    return true;
+    return { grid: { width, height, kind, lift, depth, palette, hard }, bounds: { minCx, maxCx, minCz, maxCz } };
+  },
+
+  updateEditorMinimap() {
+    const minimap = this.editor.minimap;
+    if (!minimap.open || !this.camera) return;
+    if (minimap.stale && !this.rebuildRunning) {
+      const picture = this.mapGrid();
+      if (picture) minimap.setTerrain(picture.grid, picture.bounds);
+    }
+    const root = this.playerSystem.root;
+    const cell = cellToWorld(1);
+    minimap.setView(this.editorViewCorners(), root ? { cx: root.position.x / cell, cz: root.position.z / cell } : null);
+  },
+
+  editorViewCorners() {
+    const camera = this.camera;
+    const center = this.cameraSystem.viewCenter();
+    const cell = cellToWorld(1);
+    const fx = -Math.cos(camera.alpha);
+    const fz = -Math.sin(camera.alpha);
+    const wide = camera.orthoRight;
+    const deep = camera.orthoTop / Math.max(0.2, Math.cos(camera.beta));
+    return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([along, across]) => ({
+      cx: (center.x + fx * deep * along + fz * wide * across) / cell,
+      cz: (center.z + fz * deep * along - fx * wide * across) / cell,
+    }));
+  },
+
+  jumpEditorCamera(cx, cz) {
+    const x = cellToWorld(cx);
+    const z = cellToWorld(cz);
+    this.cameraSystem.snapTo(x, z, this.terrainSystem.walkHeightAt(x, z));
   },
 
   lamplighterAt(station) {
@@ -282,6 +321,7 @@ export default {
     const dz = goal ? cellToWorld(goal.cz) - root.position.z : 0;
     this.compassBar.setGoal(goal && Math.hypot(dx, dz) > COMPASS_GOAL_NEAR ? Math.atan2(dx, dz) : null);
     if (this.mapWindow.open) this.refreshMapWindow();
+    this.updateEditorMinimap();
   },
 
   toggleMapWindow() {

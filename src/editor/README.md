@@ -32,6 +32,9 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
 - **Pravé tažení** otáčí kameru.
 - **WASD / šipky** posouvají pohled, Shift zrychluje.
 - **Kolečko** zoomuje; v editoru jde oddálit víc než ve hře.
+- **Minimapa** vlevo nahoře ukazuje celý ostrov (bez mlhy), světlý rámeček je výřez kamery a červená
+  tečka hráč. Klik do ní přenese pohled, tažením se po ostrově jede. Okénko jde přesunout za nadpis;
+  po každém Aplikovat se překreslí. Zavírá a otevírá se klávesou **M** nebo řádkou **Minimapa** v panelu.
 - **Enter** potvrdí rozpracovanou zónu, návrh výšek nebo označenou plochu.
 - **Esc** zahodí rozepsaný návrh, návrh výšek nebo označenou plochu; další Esc
   odvybere štětec.

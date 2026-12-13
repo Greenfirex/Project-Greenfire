@@ -111,6 +111,11 @@ export default {
       evt.preventDefault();
       return;
     }
+    if (evt.key === 'm' || evt.key === 'M') {
+      this.setMinimapShown(!this.minimapShown);
+      evt.preventDefault();
+      return;
+    }
     if (evt.key === 'z' || evt.key === 'Z') {
       this.undo();
       evt.preventDefault();

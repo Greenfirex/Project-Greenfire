@@ -12,6 +12,7 @@ import HeightHologram from './heightHologram.js';
 import WalkHologram from './walkHologram.js';
 import WalkPanel from './walkPanel.js';
 import LootPanel from './lootPanel.js';
+import EditorMinimap from './editorMinimap.js';
 import { BRUSHES, brushShapesTerrain } from '../data/catalogs/brushes.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabBrushes, tabModes } from './hudTabs.js';
 import { NO_BRUSH_HINT, BUILDING_VIEWS, cellCount, creatureWord, WALK_HEIGHT_STEP } from './editorSettings.js';
@@ -49,6 +50,7 @@ export default class MapEditor {
     this.heightHologram = new HeightHologram(this.s.s);
     this.walkHologram = new WalkHologram(this.s.s);
     this.walkPanel = new WalkPanel();
+    this.minimap = new EditorMinimap();
     this.walkDrag = null;
     this.walkPick = null;
     this.walkHover = null;
@@ -67,6 +69,7 @@ export default class MapEditor {
     this.floorEdgeCounts = null;
     this.buildingView = null;
     this.crownsHidden = false;
+    this.minimapShown = true;
   }
 
   setCrownsHidden(hidden) {
@@ -77,6 +80,13 @@ export default class MapEditor {
   setBuildingView(storey) {
     this.buildingView = storey || null;
     this.hud.setBuildingView(this.buildingView);
+  }
+
+  setMinimapShown(shown) {
+    this.minimapShown = Boolean(shown);
+    this.hud.setMinimapShown(this.minimapShown);
+    if (this.mode.active && this.minimapShown) this.minimap.show();
+    else this.minimap.hide();
   }
 
   stepBuildingView() {
@@ -159,6 +169,7 @@ export default class MapEditor {
     this.hud.onMode = (mode) => this.mode.setMode(mode);
     this.hud.onClose = () => this.requestClose();
     this.hud.onSaveMap = () => this.saveMap();
+    this.minimap.onJump = (cx, cz) => this.s.jumpEditorCamera(cx, cz);
     this.hud.onPause = () => {
       this.s.togglePause();
       this.hud.setPaused(this.s.paused);
@@ -208,6 +219,7 @@ export default class MapEditor {
     this.hud.onFloor = (level) => this.selectFloor(level);
     this.hud.onBuildingView = (storey) => this.setBuildingView(storey);
     this.hud.onCrowns = (hidden) => this.setCrownsHidden(hidden);
+    this.hud.onMinimap = (shown) => this.setMinimapShown(shown);
 
     this.areaPanel.onTool = (tool) => {
       this.mode.setAreaTool(tool);
@@ -347,7 +359,7 @@ export default class MapEditor {
   }
 
   centerPanels() {
-    for (const panel of [this.hud.root, this.brushPanel.root, this.areaPanel.root, this.heightPanel.root, this.floorPanel.root]) {
+    for (const panel of [this.hud.root, this.minimap.root, this.brushPanel.root, this.areaPanel.root, this.heightPanel.root, this.floorPanel.root]) {
       if (!panel) continue;
       for (const side of ['left', 'top', 'right', 'bottom', 'transform']) panel.style[side] = '';
     }
@@ -389,8 +401,10 @@ export default class MapEditor {
     if (active) {
       this.hud.show();
       this.hud.setMode(this.mode.mode);
+      if (this.minimapShown) this.minimap.show();
     } else {
       this.hud.hide();
+      this.minimap.hide();
       this.hidePanels();
     }
     this.syncPanels(this.mode.mode);

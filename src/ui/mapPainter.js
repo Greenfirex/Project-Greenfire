@@ -100,6 +100,16 @@ function waterDistance(land, width, height) {
   return dist;
 }
 
+export function mapGridKey(grid, bounds) {
+  let sum = 0;
+  for (let i = 0; i < grid.kind.length; i++) {
+    const lift = Number.isFinite(grid.lift[i]) ? grid.lift[i] : -999;
+    const depth = Number.isFinite(grid.depth[i]) ? grid.depth[i] : 999;
+    sum = (Math.imul(sum, 31) + grid.kind[i] * 7 + Math.round(lift * 4) * 13 + Math.round(depth * 20) + grid.hard[i] * 101) | 0;
+  }
+  return `${bounds.minCx},${bounds.maxCx},${bounds.minCz},${bounds.maxCz}|${grid.palette.map(String).join(';')}|${sum}`;
+}
+
 export function paintMap(grid) {
   const { width: cols, height: rows, kind, depth, palette, hard } = grid;
   const { lift, low, span } = filledLift(grid);

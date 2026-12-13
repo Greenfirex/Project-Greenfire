@@ -11,6 +11,7 @@
 .hud-panel,
 .hotbar,
 .editor-panel,
+.editor-minimap,
 .brush-panel,
 .area-panel {
   border: 15px solid transparent;

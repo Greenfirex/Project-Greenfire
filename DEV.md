@@ -632,6 +632,8 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   (`setDecorShaping`, `decorStale`) až na přepnutí štětce nebo zavření editoru. Data se ukládají hned.
 - Aplikovat přestaví celou dotčenou část světa (terén, nebo dekorace), ne jen kus kolem změny;
   plán zrychlení a čísla pro větší ostrov jsou v TODO.
+- Minimapa (`editorMinimap.js`) kreslí stejným malířem jako herní mapa (`mapPainter.js`), jen bez mlhy.
+  Překresluje se po otevření editoru a po každé přestavbě; když se mřížka nezměnila, otisk (`mapGridKey`) ji přeskočí.
 
 ## Tráva a barvy rostlin
 
