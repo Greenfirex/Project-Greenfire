@@ -187,7 +187,7 @@ vec2 bumpSlope(vec2 p, vec2 warp, float time, vec2 dir, vec2 perp) {
   return rippleSlope(p + warp * 1.2 + rippleWarp(p), time, dir, perp);
 }
 
-vec3 rainRing(vec2 p, float time, float cellSize, float seed) {
+vec3 surfaceRing(vec2 p, float time, float cellSize, float seed, float amount) {
   vec2 cell = floor(p / cellSize);
   vec2 local = p / cellSize - cell;
   float cycleTime = time * (0.8 + 0.5 * hash(cell + seed + 5.3)) + hash(cell + seed) * 7.0;
@@ -195,7 +195,7 @@ vec3 rainRing(vec2 p, float time, float cellSize, float seed) {
   float phase = fract(cycleTime);
   vec2 key = cell + seed + cycle * vec2(17.31, 9.73);
   vec2 middle = vec2(0.4) + 0.2 * vec2(hash(key * 1.7 + 3.1), hash(key * 2.3 + 8.7));
-  float shown = step(hash(key), rainRipples * 0.75) * (1.0 - phase);
+  float shown = step(hash(key), amount * 0.75) * (1.0 - phase);
   float reach = 0.16 + 0.08 * hash(key + 21.9);
   vec2 offset = local - middle;
   float dist = length(offset);
@@ -209,9 +209,9 @@ vec3 rainRings(vec2 p, float time) {
   if (rainRipples <= 0.001) return vec3(0.0);
   vec2 pb = mat2(0.8, -0.6, 0.6, 0.8) * p + vec2(0.45, 0.3);
   vec2 pc = mat2(0.28, 0.96, -0.96, 0.28) * p + vec2(-0.2, 0.7);
-  vec3 a = rainRing(p, time, 1.2, 0.0);
-  vec3 b = rainRing(pb, time * 1.13, 1.0, 13.7);
-  vec3 c = rainRing(pc, time * 0.91, 1.35, 41.3);
+  vec3 a = surfaceRing(p, time, 1.2, 0.0, rainRipples);
+  vec3 b = surfaceRing(pb, time * 1.13, 1.0, 13.7, rainRipples);
+  vec3 c = surfaceRing(pc, time * 0.91, 1.35, 41.3, rainRipples);
   b.xy = vec2(0.8 * b.x - 0.6 * b.y, 0.6 * b.x + 0.8 * b.y);
   c.xy = vec2(0.28 * c.x + 0.96 * c.y, -0.96 * c.x + 0.28 * c.y);
   return a + b + c;
@@ -292,6 +292,7 @@ void main(void) {
     detailSlope = mix(detailSlope, mix(slopeB, slopeA, flowWeightA), flowBlend);
   }
   vec3 rings = rainRings(p, waterTime);
+  if (depthSample.a < 0.8) rings += surfaceRing(p, waterTime * 0.55, 1.85, 23.7, 0.16 * (1.0 - depthSample.a));
   vec2 slope = detailSlope + bigSlope + rings.xy;
   float waveSlope = length(bigSlope);
   vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -306,6 +307,8 @@ void main(void) {
   float t = clamp(depth / maxDepth, 0.0, 1.0);
   vec3 scatter = 1.0 - exp(-depth * vec3(1.2, 0.5, 0.32));
   vec3 base = mix(shallowColor, deepColor, clamp(scatter.r, 0.0, 1.0));
+  vec3 marsh = mix(vec3(0.31, 0.34, 0.15), vec3(0.09, 0.16, 0.095), scatter.r);
+  base = mix(base, marsh, (1.0 - depthSample.a) * 0.78);
 
   vec3 ambient = vec3(0.1, 0.15, 0.18) * daylight;
   vec3 fire = fireLightAt(vPosition, shadeNormal, 0.0);

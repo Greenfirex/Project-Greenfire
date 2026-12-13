@@ -86,6 +86,7 @@ export default {
       rails: picked ? picked.rails : false,
       canMatch: Boolean(this.walkMatchTarget()),
       newRails: this.walkNewRails,
+      newPoles: this.walkNewPoles,
       erasing: this.erasing,
       undoEnabled: this.mode.canUndo,
     };
@@ -202,7 +203,7 @@ export default {
     const middle = Math.min(s1 - width / 2, Math.max(s0 + width / 2, snapHalf(alongX ? point.z : point.x)));
     const across = [round2(middle - width / 2), round2(middle + width / 2)];
     const rail = this.walkNewRails ? 0 : undefined;
-    const base = { alongX, across, rail, deck };
+    const base = { alongX, across, rail, deck, poles: this.walkNewPoles };
     const lowOf = (rect) => (alongX ? rect.x0 : rect.z0);
     const highOf = (rect) => (alongX ? rect.x1 : rect.z1);
     let target = null;
@@ -329,7 +330,7 @@ export default {
       if (!drag.rect && Math.hypot(point.x - drag.from.x, point.z - drag.from.z) < WALK_START_DRAG) return;
       const [x0, x1] = spanOf(drag.start.x, snap(point.x));
       const [z0, z1] = spanOf(drag.start.z, snap(point.z));
-      drag.rect = { x0, z0, x1, z1, y: drag.y, rails: this.walkNewRails };
+      drag.rect = { x0, z0, x1, z1, y: drag.y, rails: this.walkNewRails, poles: this.walkNewPoles };
     } else if (drag.kind === 'move') {
       const dx = snap(point.x - drag.from.x);
       const dz = snap(point.z - drag.from.z);

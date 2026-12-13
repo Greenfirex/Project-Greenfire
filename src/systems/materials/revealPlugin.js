@@ -80,8 +80,9 @@ export default class RevealPlugin extends MaterialPluginBase {
     defines.REVEAL_FAR = kind.far || '0.0';
     defines.REVEAL_SIGHT = kind.sight || '1.0';
     defines.REVEAL_SIGHT_HIDE = kind.sightHide || '0.0';
-    defines.REVEAL_RISE = kind.rise || RISE_BY_HEIGHT;
-    defines.REVEAL_POINT = kind.point || POINT_BY_HEIGHT;
+    const surfaceSight = this._material.metadata?.surfaceSight;
+    defines.REVEAL_RISE = surfaceSight ? '0.0' : kind.rise || RISE_BY_HEIGHT;
+    defines.REVEAL_POINT = surfaceSight ? POINT_BY_HEIGHT : kind.point || POINT_BY_HEIGHT;
     defines.REVEAL_SURFACE = kind.surface || '1.0';
     defines.REVEAL_CAMERA_CUT = kind.cameraCut || '0.0';
     defines.REVEAL_PEEK = kind.peek || '0.0';

@@ -201,6 +201,7 @@ export default class GameScene {
     this.sightSystem.groundHeightAt = (x, z) => this.terrainSystem.heightAt(x, z, 0);
     this.revealSystem.rockHeightAt = (x, z) => this.rockHeightAt(x, z);
     this.waterSystem = new WaterSystem(scene);
+    this.waterSystem.swampAt = (x, z) => this.swampAt(x, z);
     this.waveSpray = new WaveSpraySystem(scene);
     this.fishSystem = new FishSystem(scene);
     this.fishSystem.onSchoolsChanged = () => this.refreshReflectionExclusions();
@@ -214,6 +215,10 @@ export default class GameScene {
     this.decoSystem.deckAt = (x, z, storey) => this.buildingSystem.deckAt(x, z, storey);
     this.buildingSystem = new BuildingSystem(scene);
     this.buildingSystem.groundHeightAt = (x, z) => this.terrainSystem.heightAt(x, z, 0);
+    this.buildingSystem.waterLevelAt = (x, z) => {
+      const { cx, cz } = worldToCellCoords(x, z);
+      return this.waterLevelAtCell(cx, cz);
+    };
     this.buildingSystem.onMesh = (mesh) => this.addShadowCaster(mesh);
     this.buildingSystem.doorShutLead = DOOR_SHUT_LEAD;
     this.buildingSystem.onDoorShut = () => this.audioSystem.play('doorClose');
@@ -550,6 +555,7 @@ export default class GameScene {
       const fireFocus = this.fireFocus();
       this.fireLights.update(dt, fireFocus);
       this.fireHalos.update(fireFocus, this.camera);
+      this.fireHalos.updateFireflies(fireFocus, this.fireflySpots || [], this.waterSystem.time, Math.max(0, 1 - this.waterDayness() * 2));
       this.setDecorShaping(this.editor.shapesTerrain());
       if (this.paused || this.decorShaping) {
         if (this.editor.active) {
@@ -1190,6 +1196,14 @@ export default class GameScene {
     this.waterSystem.setDayness(this.waterDayness());
     this.waterSystem.setSkyTint(this.skySystem.tint());
     this.waterSystem.create(this.terrainSystem.groundCells, level, (x, z) => this.terrainSystem.heightAt(x, z), rgb, quality, this.waterBodies().list, this.waterBodies().falls);
+    this.fireflySpots = [];
+    for (const body of this.waterSystem.bodies) {
+      for (const { cx, cz, level: y } of body.cells) {
+        const x = cx * CELL_SIZE;
+        const z = cz * CELL_SIZE;
+        if (this.swampAt(x, z) > 0.45) this.fireflySpots.push({ x, y, z });
+      }
+    }
     this.terrainSystem.setSeaDry(this.waterSystem.dryMap, this.waterSystem.dryArea);
     this.waveSpray.build(this.waterSystem);
     this.refreshWaterVisibility();

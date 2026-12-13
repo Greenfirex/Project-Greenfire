@@ -8,7 +8,8 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-const CAPACITY = 128;
+const FIREFLIES = 42;
+const CAPACITY = 128 + FIREFLIES;
 const TEXTURE_SIZE = 64;
 const TOWARD_CAMERA = 1.2;
 
@@ -38,6 +39,7 @@ export default class FireHaloSystem {
     this.manager.blendMode = Constants.ALPHA_ADD;
     this.manager.disableDepthWrite = true;
     this.halos = new Map();
+    this.flies = [];
     this.toCamera = new Vector3(0, 0, 0);
   }
 
@@ -55,6 +57,27 @@ export default class FireHaloSystem {
     if (!sprite) return;
     sprite.dispose();
     this.halos.delete(source);
+  }
+
+  updateFireflies(focus, points, time, night) {
+    let used = 0;
+    if (focus && !focus.level && night > 0) {
+      for (const { x, y, z } of points) {
+        const distance = Math.hypot(x - focus.x, z - focus.z);
+        if (distance > 16) continue;
+        const phase = x * 2.71 + z * 1.49;
+        const pulse = Math.max(0, Math.sin(time * 2.4 + phase));
+        if (pulse < 0.05) continue;
+        if (!this.flies[used]) this.flies.push(new Sprite('firefly', this.manager));
+        const sprite = this.flies[used++];
+        sprite.isVisible = true;
+        sprite.size = 0.12 + pulse * 0.19;
+        sprite.position.set(x + Math.sin(time + phase) * 0.61, y + 0.9 + Math.cos(phase + time * 1.57) * 0.47, z + Math.sin(time * 0.73 - phase) * 0.52);
+        sprite.color.set(0.82, 1, 0.22, night * pulse * Math.min(1, (16 - distance) / 5));
+        if (used === FIREFLIES) break;
+      }
+    }
+    for (let i = used; i < this.flies.length; i++) this.flies[i].isVisible = false;
   }
 
   update(focus, camera) {

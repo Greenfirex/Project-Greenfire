@@ -18,6 +18,7 @@ function deckData(rect, entry) {
   const root = rootOf(entry);
   const deck = { area: [round2(rect.x0 - root.x), round2(rect.z0 - root.z), round2(rect.x1 - root.x), round2(rect.z1 - root.z)], y: round2(rect.y) };
   if (rect.rails === false) deck.rails = false;
+  if (rect.poles !== undefined) deck.poles = rect.poles;
   return deck;
 }
 
@@ -114,12 +115,16 @@ export default {
   mergeWalks(entries) {
     const unique = [...new Set(entries.filter(Boolean))];
     if (unique.length < 2) return unique[0] || null;
-    const keep = unique.find((entry) => entry.key !== NEW_WALK_KEY) || unique[0];
+    const keep = unique.find((entry) => getBuilding(entry.key).boardwalk.gate) || unique.find((entry) => entry.key !== NEW_WALK_KEY) || unique[0];
     const home = rootOf(keep);
     for (const other of unique) {
       if (other === keep) continue;
       const root = rootOf(other);
       shiftWalk(other, root.x - home.x, root.z - home.z);
+      const poles = Boolean(getBuilding(other.key).boardwalk.floor.poles);
+      if (poles !== Boolean(getBuilding(keep.key).boardwalk.floor.poles)) {
+        for (const piece of [...(other.decks || []), ...(other.stairs || [])]) piece.poles ??= poles;
+      }
       for (const part of ['decks', 'stairs', 'bollards', 'ropes']) {
         if ((other[part] || []).length) keep[part] = [...(keep[part] || []), ...other[part]];
       }
@@ -152,7 +157,8 @@ export default {
 
   setWalkDeck(ref, rect) {
     this.pushHistory([PAINT_DECORATIONS]);
-    const changed = deckData(rect, ref.entry);
+    const { area, y, rails, ...features } = ref.entry.decks[ref.index];
+    const changed = { ...features, ...deckData(rect, ref.entry) };
     ref.entry.decks = ref.entry.decks.map((deck, index) => (index === ref.index ? changed : deck));
     const entry = this.mergeWalks([ref.entry, ...this.touchingWalks(rect, ref)]);
     this.repaint([PAINT_DECORATIONS]);
@@ -177,6 +183,7 @@ export default {
       to: flight.to === 'ground' ? 'ground' : round2(flight.to),
     };
     if (flight.rail !== undefined) data.rail = flight.rail;
+    if (flight.poles !== undefined) data.poles = flight.poles;
     entry.stairs = [...(entry.stairs || []), data];
     this.repaint([PAINT_DECORATIONS]);
     return { entry, index: entry.stairs.length - 1 };

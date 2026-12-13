@@ -186,6 +186,23 @@ const HARBOR_BOARDWALK = {
   bollard: { radius: 0.14, height: 0.6, sink: 0.4, lean: 0.06 },
 };
 
+const BRANCH_RAIL = { ...HARBOR_RAIL, height: 0.88, spacing: 1.65, lean: 0.11, missing: 0, broken: 0, binding: [0.63, 0.54, 0.25] };
+
+export const POLE_WALK = {
+  ...HARBOR_BOARDWALK,
+  rail: BRANCH_RAIL,
+  logs: { ...CABIN_LOGS, tint: [0.83, 0.64, 0.43], segments: 4, logSides: 8, sag: 0.016, lift: 0.012, bow: 0.018, taper: 0.08 },
+  floor: { ...CABIN_FLOOR, poles: 0.19, thickness: 0.18 },
+  stairStyle: { ...HARBOR_STAIRS, rail: BRANCH_RAIL, treads: null, broken: 0, missing: 0, log: 0.085, fillRun: true },
+};
+
+const VILLAGE_BOARDWALK = {
+  ...POLE_WALK,
+  canoe: [15.4, 0],
+  drums: [[3.15, -2.57, 0.39], [2.4, -2.92, 0.28]],
+  gate: [6, 9, -16],
+};
+
 const CABIN_ROOF = {
   model: `${ASSET_DIRS.props}cabin_roof/cabin_roof.glb`,
   length: 6.8,
@@ -259,6 +276,7 @@ const PIRATE_SHELF = {
 };
 
 const MAP_SITES = {
+  swamp_village: { displayName: 'Osada na kůlech', mapIcon: 'cabin.png', lamplighter: { dayness: [0.35, 0.6], reach: 1 } },
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
   pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
@@ -630,6 +648,8 @@ export const BUILDINGS = {
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
+  village_walks: { displayName: MAP_SITES.swamp_village.displayName, mapSite: 'swamp_village', width: 1, depth: 1, age: HARBOR_AGE, logs: POLE_WALK.logs, boardwalk: VILLAGE_BOARDWALK },
+  swamp_pyramid: { displayName: 'Chrám zatopeného slunce', mapIcon: 'ruins.png', width: 7, depth: 7, age: RUIN_AGE, ruins: { ...RUIN_STONE, pyramid: true, lift: 0.12 } },
   harbor_tavern: {
     displayName: 'Přístavní hospoda', mapSite: 'pirate_harbor', sound: { place: 'tavern' }, width: 6, depth: 4, age: HARBOR_AGE, logs: CABIN_LOGS, floor: { ...HARBOR_FLOOR, lift: 0.1 }, roof: HARBOR_ROOF,
     walls: harborWalls(

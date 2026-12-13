@@ -42,6 +42,7 @@ export default class WalkPanel {
     this.onMatch = null;
     this.onDelete = null;
     this.onNewRails = null;
+    this.onNewPoles = null;
     this.onErase = null;
     this.onUndo = null;
     this.onClose = null;
@@ -83,6 +84,10 @@ export default class WalkPanel {
       <div class="walk-panel__new">
         <div class="walk-panel__label">Nové lávky a schody</div>
         <label class="brush-panel__option walk-panel__option">
+          <input type="checkbox" class="walk-panel__new-poles">
+          <span class="brush-panel__option-label">Z kulatin</span>
+        </label>
+        <label class="brush-panel__option walk-panel__option">
           <input type="checkbox" class="walk-panel__new-rails">
           <span class="brush-panel__option-label">Rovnou se zábradlím</span>
         </label>
@@ -103,6 +108,7 @@ export default class WalkPanel {
     this.rails = root.querySelector('.walk-panel__rails');
     this.match = root.querySelector('.walk-panel__match');
     this.newRails = root.querySelector('.walk-panel__new-rails');
+    this.newPoles = root.querySelector('.walk-panel__new-poles');
     this.erase = root.querySelector('.walk-panel__erase');
     this.undo = root.querySelector('.walk-panel__undo');
     this.help = root.querySelector('.walk-panel__help');
@@ -122,6 +128,7 @@ export default class WalkPanel {
     this.match.addEventListener('click', () => call('onMatch'));
     root.querySelector('.walk-panel__delete').addEventListener('click', () => call('onDelete'));
     this.newRails.addEventListener('change', () => call('onNewRails', this.newRails.checked));
+    this.newPoles.addEventListener('change', () => call('onNewPoles', this.newPoles.checked));
     this.erase.addEventListener('click', () => call('onErase'));
     this.undo.addEventListener('click', () => call('onUndo'));
     return root;
@@ -149,7 +156,7 @@ export default class WalkPanel {
     }
   }
 
-  update({ tool, picked, height, rails, canMatch, newRails, erasing, undoEnabled }) {
+  update({ tool, picked, height, rails, canMatch, newRails, newPoles, erasing, undoEnabled }) {
     if (!this.root) return;
     this.showHelp(tool);
     for (const button of this.toolButtons) button.classList.toggle('is-active', button.dataset.walkTool === tool);
@@ -161,6 +168,7 @@ export default class WalkPanel {
     this.rails.checked = Boolean(rails);
     this.match.disabled = !canMatch;
     this.newRails.checked = Boolean(newRails);
+    this.newPoles.checked = Boolean(newPoles);
     this.root.classList.toggle('is-erasing', Boolean(erasing));
     this.erase.classList.toggle('is-active', Boolean(erasing));
     this.undo.disabled = !undoEnabled;

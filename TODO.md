@@ -13,21 +13,21 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 - [ ] Táborák v dešti (hotový jako pokus): projít ve hře páru a přikrčení plamene, syčení, uhašení bouřkou a text v okně vaření. Syčení zatím půjčuje zvuk z vaření, nahradit vlastním z ElevenLabs (syčení kapek v žáru a hašení).
 - [ ] Výdrž pochodně (hotová jako pokus): projít ve hře ubývání v ruce, zrychlení v dešti, slábnutí plamene, dohoření a pruh na liště i v batohu. Zapíchnuté pochodně v bouřce ztlumené.
 - [ ] Později: opotřebení nástrojů (sekera, krumpáč, zbraně) jako společný systém předmětů s výdrží; pochodeň do něj převést. Souvisí s obchodem a vyhazováním z batohu (načatá pochodeň jde vždy poslední).
-- [ ] Další vliv počasí na hraní: dešťová voda do nádoby, zvířata se schovají, promoknutí.
+- [ ] **Promoknutí (další na řadě, schválený návrh):** postava venku v dešti (ne pod střechou, ne v jeskyni) a v mělčině postupně moká, v lijáku a ve vodě rychleji. Dva stupně v liště efektů (`scenes/sceneSurvival.js`, `updateTimedEffects`): **Vlhký** = odolnost proti blesku −25 %, proti ohni +25 %; **Mokrý** = −50 % / +50 %. Mezi stupni ukazatel, jak moc. Schne samo pomalu, pod střechou rychleji, u hořícího táboráku nejrychleji. Odolnosti hráče jsou v `playerStatsSystem.js` (dnes nulové); ohnivě útočí goblinský šaman, bleskem zatím nic. Mokrost se ukládá (u vlastníka stavu, stará data = suchý). Nejdřív ověřit, jak se pozná, že postava stojí v mělčině. Vidět na postavě: oblečení a kůže ztmavnou a víc se lesknou (vlhký slabě, mokrý výrazně; nejdřív ověřit materiály postavy) a občas z ní odkápnou kapky, které řídnou, jak schne. Pára při sušení u ohně ne.
+- [ ] Později k promoknutí: v bouřce občas blesk udeří do mokré postavy venku (vzácně, ne smrtelně).
+- [ ] Další vliv počasí na hraní: dešťová voda do nádoby (až půjde z batohu vyndávat věci), zvířata se schovají.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
 
 ### Severní bažina a osada domorodců
 
 Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká řeka. Kolem rozvětvené delty zachovat skalní stupně i průchody mezi nimi. Po každé etapě počkat na kontrolu ve hře.
 
-Osada má zabrat přibližně čtvrtinu bažiny. Jako první zvážit severozápad mezi rameny řeky. Přesné místo vybrat až podle terénu. Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
+Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
 
-- [ ] **Začít domorodou osadou na kůlech.** Projít severozápad delty a vybrat místo podle výšky břehů a průchodů mezi kořeny. Ve hře zkusit jednoduché rozvržení společné plošiny s ohništěm, půdorysů chýší a tras lávek. Ověřit měřítko vůči postavě a příchod od řeky ze startu (−69, 138). Hráč má osadu objevovat postupně. Před propracováním staveb počkat na schválení rozvržení.
-- [ ] Rozšířit lávky v editoru o domorodý styl. Oproti širokým prkenným molům přístavu použít úzké klikaté ochozy z nepravidelných kulatin na kůlech, spoje z lián a místy zábradlí z větví.
-- [ ] Kolem společné plošiny s ohništěm navrhnout několik kruhových chýší na kůlech s palmovými střechami. Počítat s vyvýšenou chýší náčelníka, léčitelem, obydlími a přístřeškem na zásoby. Ověřit vstup dovnitř a odkrývání střech.
-- [ ] Po rozvržení osady doladit průchody mezi mangrovníky a výhledy na vodu. Zachovat řídký porost a sjednocenou olivovou barvu korun. Zatím ponechat stávající rákosí. Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami. Doplnit lekníny, okřehek a padlé kmeny.
-- [ ] Doladit místní barvu vody, nízkou mlhu, světlušky, teplé světlo ohniště, žáby a vzdálené bubny. Hlídat výkon.
-- [ ] Nakonec přidat obyvatele, krokodýly, sběr rákosu, jílu a bylin, obchod a úkoly.
+- [ ] Projít soutěsku (−72, 140), obejít skalní podstavec a vystoupat od moře přes nádvoří (−69, 170) do Chrámu zatopeného slunce (−69, 164). V osadě od jižní brány (−78, 160) zkontrolovat ostrůvky, schody, vybavení a odkrývání sedmi chýší i posezení u ohniště.
+- [ ] Večer zkontrolovat pochodně a světlušky, ve dne vodu, lekníny, okřehek a padlé kmeny. Porovnat výkon. V editoru vyzkoušet volbu Z kulatin u nových lávek i schodů.
+- [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
+- [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
 
 ### Výkon
 

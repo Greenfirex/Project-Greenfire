@@ -4,7 +4,7 @@
 // na zem; nebo jen rovné schody podél stěny s podestou na kůlech (`flight`). Stupně jsou z kulatin, nebo z prken (`treads`).
 // Schody a schůdky patří k vrstvě přízemí, aby nezmizely s patrem.
 // Patří k BuildingSystem (sdílí jeho this).
-import { roughLog, placeAlongX, placeAlongZ, placeUpright } from '../../utils/buildingGeometry.js';
+import { roughLog, placeAlongX, placeAlongZ, placeUpright, pushCylinder, flatPaint } from '../../utils/buildingGeometry.js';
 
 export default {
   buildUpper(plan, upper, floor) {
@@ -108,6 +108,12 @@ export default {
     log.startLift = 0;
     log.endLift = (rng() - 0.5) * rail.lean;
     this.addLog(plan, log, placeUpright(x, z), this.logShade(plan), false, true);
+    if (rail.binding) {
+      const post = { x: x - log.endLift, y: head - 0.08, z };
+      for (const offset of [-0.06, 0, 0.06]) {
+        pushCylinder(plan.painted, post, [0, offset, 0], [0, offset + 0.044, 0], rail.post * 1.32, flatPaint(rail.binding), { sides: 8, segments: 1 });
+      }
+    }
   },
 
   railedEdge(plan, rail, edge, base) {
@@ -191,7 +197,9 @@ export default {
         this.plankField(plan, step, !alongX, stairs.treads, () => stairs.treads.moss);
         continue;
       }
-      for (const lane of [0.3, 0.7]) {
+      const poles = stairs.fillRun ? Math.max(2, Math.round(run / (2 * stairs.log))) : 2;
+      for (let i = 0; i < poles; i++) {
+        const lane = stairs.fillRun ? (i + 0.5) / poles : (i ? 0.7 : 0.3);
         if (rng() < stairs.missing) continue;
         const radius = stairs.log * (0.85 + rng() * 0.3);
         const log = roughLog(rng, plan.walls, a - 0.1, b + 0.1, y - radius, radius, 3);

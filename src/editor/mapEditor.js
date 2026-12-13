@@ -57,6 +57,7 @@ export default class MapEditor {
     this.walkTool = 'decks';
     this.walkPartDraft = null;
     this.walkNewRails = true;
+    this.walkNewPoles = false;
     this.mapDirty = false;
     this.savedFingerprint = null;
     this.pendingDraftView = undefined;
@@ -211,6 +212,7 @@ export default class MapEditor {
     this.walkPanel.onMatch = () => this.matchWalkHeight();
     this.walkPanel.onDelete = () => this.deleteWalk();
     this.walkPanel.onNewRails = (on) => this.setWalkNewRails(on);
+    this.walkPanel.onNewPoles = (on) => { this.walkNewPoles = on; };
     this.walkPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.walkPanel.onUndo = () => this.undo();
     this.walkPanel.onClose = () => this.cancelBrushDraft();

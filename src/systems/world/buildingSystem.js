@@ -37,6 +37,8 @@ import buildingHullWearParts from './buildingHullWear.js';
 import buildingRuinsParts from './buildingRuins.js';
 import buildingHutParts from './buildingHut.js';
 import buildingBoardwalkParts from './buildingBoardwalk.js';
+import { buildVillageHome } from './buildingVillageHome.js';
+import { buildPyramid } from './buildingPyramid.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -94,7 +96,14 @@ export default class BuildingSystem {
     const entries = (layout && layout.buildings) || [];
     const walks = (entry) => Boolean(getBuilding(entry.key) && getBuilding(entry.key).boardwalk);
     for (const entry of entries.filter((entry) => !walks(entry))) this.buildOne(entry);
-    for (const entry of entries.filter(walks)) this.buildOne(entry);
+    for (const entry of entries.filter(walks)) {
+      this.buildOne(entry);
+      for (const deck of entry.decks || []) {
+        if (!deck.home) continue;
+        const [x0, z0, x1, z1] = deck.area;
+        if (Math.min(x1 - x0, z1 - z0) >= 4.5) this.buildOne(entry, deck);
+      }
+    }
   }
 
   insideAt(x, z) {
@@ -582,11 +591,18 @@ export default class BuildingSystem {
     }
   }
 
-  buildOne(entry) {
+  buildOne(entry, homeDeck = null) {
     const spot = this.buildingSpot(entry);
     if (!spot) return;
+    if (homeDeck) {
+      const [x0, z0, x1, z1] = homeDeck.area;
+      spot.x += (x0 + x1) / 2;
+      spot.z += (z0 + z1) / 2;
+      spot.top = homeDeck.y;
+      spot.yaw = homeDeck.home.turn * Math.PI / 2;
+    }
     const { def, top } = spot;
-    const name = this.rootNameOf(entry);
+    const name = this.rootNameOf(entry) + (homeDeck ? '_' + homeDeck.home.role : '');
 
     const root = new TransformNode(name, this.s);
     root.rotation.y = spot.yaw;
@@ -594,7 +610,7 @@ export default class BuildingSystem {
     this.roots.push(root);
     const world = root.computeWorldMatrix(true);
 
-    const seed = seedFor(0, entry.key, entry.cx, entry.cz);
+    const seed = seedFor(0, homeDeck ? name : entry.key, entry.cx, entry.cz);
     const plan = {
       key: entry.key,
       name,
@@ -626,11 +642,13 @@ export default class BuildingSystem {
 
     this.useLayer(plan, 'lower');
     if (def.base) this.buildBase(plan, def.base);
-    if (def.ruins) this.buildRuins(plan, def.ruins);
+    if (def.ruins?.pyramid) buildPyramid(this, plan, def.ruins);
+    else if (def.ruins) this.buildRuins(plan, def.ruins);
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
     if (def.floor) this.buildFloor(plan, def.floor);
-    if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
+    if (homeDeck) buildVillageHome(this, plan, homeDeck);
+    else if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
     if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
     if (def.loft) this.buildLoft(plan, def.loft, def.floor);
@@ -717,6 +735,7 @@ export default class BuildingSystem {
     if (!mesh) return null;
     mesh.parent = plan.root;
     mesh.freezeWorldMatrix();
+    if (getBuilding(plan.key).boardwalk && material) material.metadata = { ...material.metadata, surfaceSight: true };
     mesh.material = material;
     mesh.isPickable = false;
     this.addPartMesh(plan, mesh, part, late);

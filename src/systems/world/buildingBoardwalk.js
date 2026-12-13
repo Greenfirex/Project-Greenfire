@@ -5,7 +5,9 @@
 // zábradlí plošiny v šířce mostu končí a lana mostu se uvážou na jeho krajní sloupky.
 // Patří k BuildingSystem (sdílí jeho this).
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { placeAlongX, placeAlongZ } from '../../utils/buildingGeometry.js';
+import { placeAlongX, placeAlongZ, roughLog } from '../../utils/buildingGeometry.js';
+import { villageDetails } from './buildingVillage.js';
+import { POLE_WALK, getBuilding } from '../../data/catalogs/buildings.js';
 import { smoothstep } from '../../utils/noise.js';
 import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
 import { plankMaterial } from '../../utils/plankFactory.js';
@@ -27,14 +29,25 @@ const RAIL_POST_INSET = 0.05;
 
 export default {
   buildBoardwalk(plan, walk) {
-    const floor = walk.floor;
+    const style = (piece) => piece.poles === undefined ? walk : piece.poles ? POLE_WALK : getBuilding('boardwalk').boardwalk;
     plan.openings = [];
     const decks = walk.decks.map((deck) => ({ x0: deck.area[0], z0: deck.area[1], x1: deck.area[2], z1: deck.area[3], y: deck.y, rails: deck.rails !== false }));
-    for (const deck of decks) this.boardwalkDeck(plan, floor, deck);
-    for (const flight of walk.stairs || []) this.boardwalkStairs(plan, walk, flight);
+    const logs = plan.walls;
+    decks.forEach((deck, i) => {
+      const selected = style(walk.decks[i]);
+      plan.walls = selected.logs || logs;
+      this.boardwalkDeck(plan, selected.floor, deck);
+    });
+    for (const flight of walk.stairs || []) {
+      const selected = style(flight);
+      plan.walls = selected.logs || logs;
+      this.boardwalkStairs(plan, selected, flight);
+    }
+    plan.walls = logs;
     (walk.ropes || []).forEach((rope, index) => this.boardwalkRope(plan, walk, rope, index));
-    for (const deck of decks) this.boardwalkEdges(plan, walk, deck);
+    decks.forEach((deck, i) => this.boardwalkEdges(plan, style(walk.decks[i]), deck));
     for (const [x, z] of walk.bollards || []) this.boardwalkBollard(plan, walk.bollard, x, z);
+    if (walk.gate) villageDetails(this, plan, walk);
   },
 
   boardwalkDeck(plan, floor, deck) {
@@ -42,7 +55,16 @@ export default {
     const depth = deck.z1 - deck.z0;
     const plankAlongX = width < depth;
     const edgeMoss = (x, z) => 0.15 + 0.35 * (1 - smoothstep(0, 1, Math.min(x - deck.x0, deck.x1 - x, z - deck.z0, deck.z1 - z)));
-    this.plankField(plan, deck, plankAlongX, floor, edgeMoss, (x, z) => this.holeGrowth(plan, x, z));
+    if (floor.poles) {
+      const [from, to, start, end] = plankAlongX ? [deck.x0, deck.x1, deck.z0, deck.z1] : [deck.z0, deck.z1, deck.x0, deck.x1];
+      const count = Math.max(1, Math.round((end - start) / floor.poles));
+      const step = (end - start) / count;
+      for (let i = 0; i < count; i++) {
+        const radius = step * (0.46 + plan.rng() * 0.07);
+        const log = roughLog(plan.rng, plan.walls, from - plan.rng() * 0.16, to + plan.rng() * 0.16, deck.y - radius, radius, 4);
+        this.addLog(plan, log, (plankAlongX ? placeAlongX : placeAlongZ)(start + step * (i + 0.5)), this.logShade(plan));
+      }
+    } else this.plankField(plan, deck, plankAlongX, floor, edgeMoss, (x, z) => this.holeGrowth(plan, x, z));
     plan.walk.push({ x0: deck.x0, x1: deck.x1, z0: deck.z0, z1: deck.z1, y: deck.y });
 
     const over = floor.joist;

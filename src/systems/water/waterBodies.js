@@ -8,6 +8,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { CELL_SIZE, cellKey } from '../../utils/gridMath.js';
 import { createWaterMaterial } from './waterShader.js';
+import { swampPlants } from './swampPlants.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, CLIFF_DEPTH_JUMP, LAKE_OPEN_DIST, LAKE_FOAM_DIR } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
 import { AUTO_CLIFF_STEP } from '../../utils/terrainField.js';
@@ -173,7 +174,10 @@ export default {
     this.clearBodies();
     for (const body of connectedSurfaces(bodies || [])) {
       const built = this.buildBody(body, heightAt, step, this.bodies.length);
-      if (built) this.bodies.push(built);
+      if (built) {
+        this.bodies.push(built);
+        swampPlants(this, built, heightAt);
+      }
     }
   },
 
@@ -369,7 +373,8 @@ export default {
       const normalized = Math.min(1, Math.max(0, 0.5 + shown[index] / (2 * DEPTH_RANGE)));
       data[index * 4] = Math.round(normalized * 255);
       data[index * 4 + 2] = mask[index] ? 255 : 0;
-      data[index * 4 + 3] = 255;
+      const swamp = this.swampAt && mask[index] ? this.swampAt(x0 + index % width * stepX, z0 + Math.floor(index / width) * stepZ) : 0;
+      data[index * 4 + 3] = Math.round(255 * (1 - swamp));
     }
     const texture = new RawTexture(data, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
     texture.wrapU = Texture.CLAMP_ADDRESSMODE;

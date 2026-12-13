@@ -22,10 +22,10 @@ const FIG_LEAVES = {
 };
 const MANGROVE_LEAVES = {
   ...FIG_LEAVES,
-  leafTint: [0.42, 0.41, 0.34],
-  leafTintTop: [0.62, 0.55, 0.42],
+  leafTint: [0.45, 0.37, 0.28],
+  leafTintTop: [0.64, 0.51, 0.35],
 };
-const MANGROVE_CROWN = { from: 0.49, spots: 94, spacing: 0.48, cardsPerSpot: 4, cardSize: 1.32, tilt: 0.55, spread: 1.9, twist: 0.6, scatter: 0.22, lift: 0.45, jitter: 0.36 };
+const MANGROVE_CROWN = { from: 0.49, spots: 46, spacing: 0.56, cardsPerSpot: 3, cardSize: 1.08, tilt: 0.55, spread: 1.9, twist: 0.6, scatter: 0.22, lift: 0.45, jitter: 0.36 };
 const THICKET_UV = leafColumnsUv(3);
 const THICKET_STEMS = [[-1, 1], [-1, 1], [1, 1], [-1, -1], [-1, 1], [1, 1], [1, -1], [-1, 1], [1, 1]];
 const THICKET_CROWN = { from: 0.05, spots: 170, spacing: 0.22, cardsPerSpot: 5, cardSize: 0.75, tilt: 0.7, spread: 2.4, twist: 0.5, scatter: 0.25, lift: 1, jitter: 0.5 };
@@ -455,7 +455,7 @@ const TREE_RECIPES = {
     seed: 2681,
     ...MANGROVE_LEAVES,
     bark: { saturation: 0.68, gain: 0.9, tint: [1, 0.93, 0.84] },
-    crown: { ...MANGROVE_CROWN, from: 0.61, spots: 109, spacing: 0.44, lift: 0.64, cardSize: 1.48 },
+    crown: { ...MANGROVE_CROWN, from: 0.61, spots: 54, spacing: 0.44, lift: 0.64, cardSize: 1.16 },
     hangingMoss: { count: 7, length: [2.4, 4.1] },
   },
   mangrove_03: {
@@ -464,7 +464,7 @@ const TREE_RECIPES = {
     seed: 3293,
     ...MANGROVE_LEAVES,
     bark: { saturation: 0.65, gain: 0.99, tint: [1.03, 0.91, 0.8] },
-    crown: { ...MANGROVE_CROWN, from: 0.54, spots: 47, spacing: 0.4, cardSize: 1.14, lift: 0.72 },
+    crown: { ...MANGROVE_CROWN, from: 0.54, spots: 19, spacing: 0.52, cardSize: 0.98, lift: 0.72 },
     hangingMoss: { count: 7, length: [1.55, 2.7] },
   },
   mangrove_dead: {
