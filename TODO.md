@@ -15,7 +15,12 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
 - [ ] Toulec vyzkoušet ve hře (nová hra: je v batohu, nasadit do políčka Doplněk): šípy v toulci ubývají se zásobou (nejvýš 6), kratší pauza luku (`bowReload` u předmětu), popisky, recept u ponku. Ověřit, jestli ho převezme dvojník v knize. Toulec visí na zádech křížem s lukem a drží ho provaz kolem hrudníku, který se při nasazení přimkne k tělu postavy. Poloha a provaz jsou `wear.back` u předmětu (ateliér: `--wear quiver --arrows 2 --view back`).
 - [ ] Doladit držení luku v ruce v ladičce luku (`tools/capture/bow.html` na běžícím dev serveru): pěst má luk opravdu obejmout a nošení při stání, chůzi a běhu má vypadat přirozeně; ověřit i výstřel. Výsledek z ladičky přenést do `grip` a `carry` u luku v `TOOL_TYPES`.
-- [ ] Probrat ovládání míření a chůzi s namířeným lukem (`bowWalk`, `bowBack` už jsou v knihovně).
+- [ ] **Ruční míření** – odstranit automatický výběr a sledování tvora. Až do vypuštění šípu sledovat kurzor. Doladit střelbu těsně u postavy, na malé tvory a přes výškové rozdíly.
+- [ ] **Dráha šípu** – výseč nahradit jemnou průsvitnou stopou skutečné dráhy až k překážce, terénu nebo hranici 22 m. Šířkou naznačit rozptyl. V klidu se míření postupně ustálí, chůze přesnost zhorší.
+- [ ] **Ovládání** – krátké levé kliknutí vystřelí rychle, držení místo opakované střelby zahájí míření, puštění vystřelí. Pravé kliknutí při míření, běh nebo úskok přípravu zruší bez ztráty šípu. Pravé tažení dál otáčí kamerou. Bez nové klávesy.
+- [ ] **Pohyb a animace** – propojit vytažení šípu, stání (`bowAim`), pomalou chůzi (`bowWalk`), couvání (`bowBack`) a vypuštění (`bowShot`) bez opakovaného sahání do toulce. Ověřit úkroky a soulad tětivy s rukou.
+- [ ] **Zásah** – když šíp zasáhne tvora, bojové statistiky určí poškození. I nejhorší hod znamená slabý zásah místo „Minul“.
+- [ ] **Postoje luku** – místo naučeného Mířeného výstřelu vyzkoušet Soustředěný postoj. Pravým kliknutím mimo míření přepínat mezi základním a naučeným postojem. Aktivní postoj ukázat u lišty a pamatovat si ho po uložení hry. Doladit vyšší poškození a přesnost výměnou za pomalejší pohyb a střelbu a vyšší spotřebu energie.
 - [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
 
 ### Bestiář
