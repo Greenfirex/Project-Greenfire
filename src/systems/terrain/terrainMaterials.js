@@ -22,6 +22,7 @@ const CLAY_CLIFF_TEXTURE = `${ASSET_DIRS.textures}Ground071_1K-JPG_Color.jpg`;
 const CLAY_CLIFF_NORMAL = `${ASSET_DIRS.textures}Ground071_1K-JPG_NormalGL.jpg`;
 const DRESS_MOSS_TEXTURE = `${ASSET_DIRS.textures}Grass001_1K-JPG_Color.jpg`;
 const RELIEF_SIZE = 1024;
+const DEFAULT_SURFACE_SHINE = 0.02;
 const DRESS_STONE_SHADE = 0.8;
 const WET_STONE_SHADE = 0.55;
 const WET_STONE_SHINE = 0.45;
@@ -208,6 +209,8 @@ export default {
       texture: this.blendTextureFor(partner.key),
       tile: partner.tile,
       color: partner.color,
+      shine: this.surfaceConfig(partner.key).shine ?? DEFAULT_SURFACE_SHINE,
+      scatter: this.surfaceConfig(partner.key).scatterTexture,
     }));
     return { blends, weights: blend.weights };
   },
@@ -249,7 +252,8 @@ export default {
       const cfg = this.surfaceConfig(key);
       material = new StandardMaterial(`terrainSurfaceMat_${cacheKey}`, this.s);
       material.diffuseTexture = new Texture(cfg.texture, this.s);
-      material.specularColor = new Color3(0.02, 0.02, 0.02);
+      const shine = cfg.shine ?? DEFAULT_SURFACE_SHINE;
+      material.specularColor = new Color3(shine, shine, shine);
       material.ambientColor = color3(cfg.ambient || [0.08, 0.08, 0.07]);
       material.useVertexColor = true;
       material.backFaceCulling = false;
@@ -279,7 +283,8 @@ export default {
     if (!cfg || !cfg.relief || !cfg.relief.map) return null;
     const relief = cfg.relief;
     return {
-      primary: this.reliefMapFor(relief.map),
+      scatter: cfg.scatterTexture,
+      primary: this.reliefMapFor(relief.map, cfg.tile),
       detail: relief.detail ? this.reliefMapFor(relief.detail) : null,
       strength: relief.strength === undefined ? 1 : relief.strength,
       maskTile: relief.maskTile || 7,
@@ -290,10 +295,10 @@ export default {
     };
   },
 
-  reliefMapFor(map) {
+  reliefMapFor(map, tile = 1) {
     return {
       layer: this.reliefLayer(map.texture),
-      tile: map.tile || 1,
+      tile: map.tile || tile,
       angle: map.angle || 0,
       mix: map.mix === undefined ? 1 : map.mix,
     };
@@ -305,7 +310,8 @@ export default {
     if (!cfg || !cfg.relief || !cfg.relief.map) return null;
     const relief = cfg.relief;
     return {
-      primary: this.reliefMapFor(relief.map),
+      scatter: cfg.scatterTexture,
+      primary: this.reliefMapFor(relief.map, cfg.tile),
       detail: relief.detail ? this.reliefMapFor(relief.detail) : null,
       strength: relief.strength === undefined ? 1 : relief.strength,
       maskTile: relief.maskTile || 7,

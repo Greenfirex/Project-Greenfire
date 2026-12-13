@@ -1490,6 +1490,29 @@ export const DECORATION_TYPES = {
       },
     },
   },
+  floor_mud: {
+    displayName: 'Bahno',
+    radius: 0,
+    blocks: false,
+    kind: 'floor',
+    surface: {
+      mapColor: [77, 52, 35],
+      texture: `${ASSET_DIRS.textures}mud_forest_diff_1k.jpg`,
+      scatterTexture: true,
+      tile: 2.2,
+      ambient: [0.09, 0.075, 0.06],
+      blendRadius: 2.4,
+      wet: 0.5,
+      shine: 0.26,
+      relief: {
+        strength: 0.75,
+        macro: 0.06,
+        map: {
+          texture: `${ASSET_DIRS.textures}mud_forest_nor_gl_1k.jpg`,
+        },
+      },
+    },
+  },
   floor_gravel: {
     displayName: 'Štěrk',
     radius: 0,

@@ -2,6 +2,19 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Severní bažina a osada domorodců
+
+Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká řeka. Kolem rozvětvené delty zachovat skalní stupně i průchody mezi nimi. Po každé etapě počkat na kontrolu ve hře.
+
+Osada má zabrat přibližně čtvrtinu bažiny. Jako první zvážit severozápad mezi rameny řeky. Přesné místo vybrat až podle terénu. Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
+
+- [ ] Vymalovat břehy a mokřady. Zachovat úzká ramena, mezi nimi suché ostrůvky a pozvolný přechod z říčního údolí do bažiny.
+- [ ] Doplnit stromy s vystouplými kořeny, rákosí, lekníny, visící mech a padlé kmeny. Při příchodu od řeky má hráč osadu objevovat postupně.
+- [ ] Rozšířit lávky v editoru o domorodý styl. Oproti širokým prkenným molům přístavu použít úzké klikaté ochozy z nepravidelných kulatin na kůlech, spoje z lián a místy zábradlí z větví.
+- [ ] Kolem společné plošiny s ohništěm navrhnout několik kruhových chýší na kůlech s palmovými střechami. Počítat s vyvýšenou chýší náčelníka, léčitelem, obydlími a přístřeškem na zásoby. Ověřit vstup dovnitř a odkrývání střech.
+- [ ] Doladit místní barvu vody, nízkou mlhu, světlušky, teplé světlo ohniště, žáby a vzdálené bubny. Hlídat výkon.
+- [ ] Nakonec přidat obyvatele, krokodýly, sběr rákosu, jílu a bylin, obchod a úkoly.
+
 ### Výkon
 
 - [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.

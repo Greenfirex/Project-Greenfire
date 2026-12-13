@@ -4,6 +4,8 @@
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 
 const RELIEF_DEFINES = {
+  SCATTER_SURFACE: false,
+  SCATTER_NEIGHBOUR: false,
   RELIEF_TILE_A: '1.000',
   RELIEF_ANGLE_A: '0.000',
   RELIEF_STRENGTH: '1.000',
@@ -31,6 +33,52 @@ const asFloat = (value) => Number(value).toFixed(3);
 
 const RELIEF_CODE = `
 uniform highp sampler2DArray reliefLayers;
+
+struct SurfacePatch {
+  vec2 a;
+  vec2 b;
+  vec2 c;
+  vec3 weights;
+};
+
+vec2 patchOffset(vec2 cell) {
+  vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.xx + p.yz) * p.zy);
+}
+
+SurfacePatch surfacePatch(vec2 uv) {
+  vec2 grid = vec2(uv.x - uv.y * 0.57735, uv.y * 1.1547) * 1.65;
+  vec2 cell = floor(grid);
+  vec2 f = fract(grid);
+  float side = step(1.0, f.x + f.y);
+  vec2 edge = mix(f, 1.0 - f.yx, side);
+  vec3 w = vec3(abs(1.0 - f.x - f.y), edge);
+  w = w * w * w * w;
+  return SurfacePatch(
+    uv + patchOffset(cell + side),
+    uv + patchOffset(cell + vec2(1.0, 0.0)),
+    uv + patchOffset(cell + vec2(0.0, 1.0)),
+    w / dot(w, vec3(1.0))
+  );
+}
+
+vec4 scatteredColor(sampler2D source, vec2 uv) {
+  SurfacePatch p = surfacePatch(uv);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  return textureGrad(source, p.a, dx, dy) * p.weights.x
+       + textureGrad(source, p.b, dx, dy) * p.weights.y
+       + textureGrad(source, p.c, dx, dy) * p.weights.z;
+}
+
+vec3 scatteredRelief(vec2 uv, float layer) {
+  SurfacePatch p = surfacePatch(uv);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec3 value = textureGrad(reliefLayers, vec3(p.a, layer), dx, dy).xyz * p.weights.x
+             + textureGrad(reliefLayers, vec3(p.b, layer), dx, dy).xyz * p.weights.y
+             + textureGrad(reliefLayers, vec3(p.c, layer), dx, dy).xyz * p.weights.z;
+  return value * 2.0 - 1.0;
+}
 
 vec3 reliefTexel(vec2 uv, float layer) {
   return texture(reliefLayers, vec3(uv, layer)).xyz * 2.0 - 1.0;
@@ -76,6 +124,7 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
   constructor(material, setup, layers) {
     super(material, 'TerrainRelief', 120, RELIEF_DEFINES, true, true);
     this.layers = layers;
+    this.scatter = setup.scatter;
     this.primary = setup.primary;
     this.detail = setup.detail || null;
     this.strength = setup.strength;
@@ -98,6 +147,8 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
   }
 
   prepareDefines(defines) {
+    defines.SCATTER_SURFACE = Boolean(this.scatter);
+    defines.SCATTER_NEIGHBOUR = Boolean(this.neighbour?.scatter);
     defines.RELIEF_TILE_A = asFloat(this.primary.tile);
     defines.RELIEF_ANGLE_A = asFloat(this.primary.angle);
     defines.RELIEF_STRENGTH = asFloat(this.strength);
@@ -151,12 +202,23 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
     if (shaderType !== 'fragment') return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: RELIEF_CODE,
+      '!baseColor=texture2D\\(diffuseSampler,vDiffuseUV\\+uvOffset\\);': `
+        #ifdef SCATTER_SURFACE
+          baseColor = scatteredColor(diffuseSampler, vPositionW.xz / RELIEF_TILE_A);
+        #else
+          baseColor = texture2D(diffuseSampler, vDiffuseUV + uvOffset);
+        #endif
+      `,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
         vec2 reliefWorld = vPositionW.xz;
         vec3 reliefBase = normalize(normalW);
         vec3 reliefResult = reliefNormal(
           reliefBase,
-          reliefTexel(reliefTurn(reliefWorld / RELIEF_TILE_A, RELIEF_ANGLE_A), reliefLayer.x),
+          #ifdef SCATTER_SURFACE
+            scatteredRelief(reliefWorld / RELIEF_TILE_A, reliefLayer.x),
+          #else
+            reliefTexel(reliefTurn(reliefWorld / RELIEF_TILE_A, RELIEF_ANGLE_A), reliefLayer.x),
+          #endif
           RELIEF_STRENGTH,
           RELIEF_ANGLE_A
         );
@@ -176,7 +238,11 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
           float reliefAmount = texture2D(blendWeightSampler, reliefWeightUv).r;
           vec3 reliefOther = reliefNormal(
             reliefBase,
-            reliefTexel(reliefTurn(reliefWorld / RELIEF_NEIGHBOUR_TILE, RELIEF_NEIGHBOUR_ANGLE), reliefLayer.z),
+            #ifdef SCATTER_NEIGHBOUR
+              scatteredRelief(reliefWorld / RELIEF_NEIGHBOUR_TILE, reliefLayer.z),
+            #else
+              reliefTexel(reliefTurn(reliefWorld / RELIEF_NEIGHBOUR_TILE, RELIEF_NEIGHBOUR_ANGLE), reliefLayer.z),
+            #endif
             RELIEF_NEIGHBOUR_STRENGTH,
             RELIEF_NEIGHBOUR_ANGLE
           );
