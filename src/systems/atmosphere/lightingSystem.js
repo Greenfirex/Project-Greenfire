@@ -141,7 +141,7 @@ export default class LightingSystem {
   }
 
   addCaster(mesh, shadows) {
-    if (!mesh || this.casters.includes(mesh)) return;
+    if (!mesh || mesh.metadata?.skipShadow || this.casters.includes(mesh)) return;
     this.casters.push(mesh);
     if (shadows && this.shadowGenerator) this.shadowGenerator.addShadowCaster(mesh);
   }

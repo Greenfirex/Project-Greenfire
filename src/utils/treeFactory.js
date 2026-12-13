@@ -4,6 +4,7 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Material } from '@babylonjs/core/Materials/material';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -811,6 +812,66 @@ function stemRoll(normal, inward, stem, mirror, size, aspect) {
   const reach = [(mirror ? -stem[0] : stem[0]) * size * 0.5, stem[1] * size * aspect * 0.5];
   const target = Math.atan2(Vector3.Dot(inward, bitangent), Vector3.Dot(inward, tangent));
   return { roll: target - Math.atan2(reach[1], reach[0]), reach };
+}
+
+class HangingMossPlugin extends MaterialPluginBase {
+  constructor(material) {
+    super(material, 'HangingMoss', 210, { HANGING_MOSS: true }, true, true);
+  }
+
+  getClassName() {
+    return 'HangingMossPlugin';
+  }
+
+  getCustomCode(type) {
+    if (type === 'vertex') return {
+      CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+        float drop = 1.0 - uv.y;
+        worldPos.xz += vec2(windB, -windA) * 0.11 * drop * drop;
+      `,
+    };
+    if (type !== 'fragment') return null;
+    return {
+      CUSTOM_FRAGMENT_UPDATE_ALPHA: `
+        float coverage = 1.0 - max(0.0, min(baseColor.r, baseColor.b) - baseColor.g);
+        if (coverage < 0.32) discard;
+        baseColor.rgb = vec3(0.84, 0.98, 0.73) * clamp(baseColor.g / coverage, 0.20, 0.92);
+      `,
+    };
+  }
+}
+
+export function hangingMossMesh(scene, key, recipe, anchors, rng, windStrength) {
+  const buffer = createBuffer();
+  const [short, long] = recipe.hangingMoss.length;
+  const first = Math.floor(rng() * 4);
+  for (const [i, anchor] of anchors.entries()) {
+    const column = (first + i) % 4;
+    const length = Math.min(anchor.y - 0.55, short + rng() * (long - short));
+    const width = length * (0.44 + rng() * 0.22);
+    const angle = Math.atan2(anchor.z, anchor.x) + rng() - 0.5;
+    const color = Color3.White().scale(0.79 + rng() * 0.26);
+    const top = anchor.add(new Vector3(0, length * 0.065, 0));
+    for (const turn of [angle, angle + Math.PI / 2]) {
+      const side = new Vector3(Math.cos(turn), 0, Math.sin(turn)).scale(width / 2);
+      for (let row = 0; row <= 3; row += 1) {
+        const t = row / 3;
+        const center = top.subtract(new Vector3(0, length * t, 0));
+        const a = pushVertex(buffer, center.subtract(side), Vector3.Up(), color, column / 4, 1 - t);
+        pushVertex(buffer, center.add(side), Vector3.Up(), color, (column + 1) / 4, 1 - t);
+        if (row) buffer.indices.push(a - 2, a - 1, a, a, a - 1, a + 1);
+      }
+    }
+  }
+  const material = new StandardMaterial(`treeMoss_${key}`, scene);
+  material.diffuseTexture = textureFor(scene, 'hanging_moss.jpeg', false);
+  material.specularColor = Color3.Black();
+  material.backFaceCulling = false;
+  addWind(material, recipe, windStrength);
+  new HangingMossPlugin(material);
+  const mesh = buildMesh(scene, `tree_${key}_moss`, buffer, material);
+  mesh.metadata = { skipShadow: true };
+  return mesh;
 }
 
 function crownSpots(points, recipe, rng) {

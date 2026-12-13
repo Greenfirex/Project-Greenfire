@@ -15,6 +15,17 @@ const LEAF_ATLAS_UV = [
 const leafColumnsUv = (count) => Array.from({ length: count }, (_, column) => column).flatMap((column) => (
   LEAF_ATLAS_UV.map(([u0, v0, u1, v1]) => [(column + u0) / count, v0, (column + u1) / count, v1])
 ));
+const FIG_LEAVES = {
+  leafTexture: 'fig_leaf.png',
+  leafUv: leafColumnsUv(2),
+  leafStems: [[-1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1], [-1, 1]],
+};
+const MANGROVE_LEAVES = {
+  ...FIG_LEAVES,
+  leafTint: [0.42, 0.41, 0.34],
+  leafTintTop: [0.62, 0.55, 0.42],
+};
+const MANGROVE_CROWN = { from: 0.49, spots: 94, spacing: 0.48, cardsPerSpot: 4, cardSize: 1.32, tilt: 0.55, spread: 1.9, twist: 0.6, scatter: 0.22, lift: 0.45, jitter: 0.36 };
 const THICKET_UV = leafColumnsUv(3);
 const THICKET_STEMS = [[-1, 1], [-1, 1], [1, 1], [-1, -1], [-1, 1], [1, 1], [1, -1], [-1, 1], [1, 1]];
 const THICKET_CROWN = { from: 0.05, spots: 170, spacing: 0.22, cardsPerSpot: 5, cardSize: 0.75, tilt: 0.7, spread: 2.4, twist: 0.5, scatter: 0.25, lift: 1, jitter: 0.5 };
@@ -429,13 +440,45 @@ const TREE_RECIPES = {
     bark: { saturation: 1.1, gain: 1.6, tint: [1.11, 0.8, 0.72] },
     crown: { from: 0.65, spots: 120, spacing: 0.6, cardsPerSpot: 5, cardSize: 1.95, aspect: 0.5, tilt: 0.3, spread: 2.4, twist: 0.3, scatter: 0.3, lift: 0.8, jitter: 0.2 },
   },
+  mangrove_01: {
+    file: 'mangrove_01.glb',
+    height: 6.3,
+    seed: 1367,
+    ...MANGROVE_LEAVES,
+    bark: { saturation: 0.22, gain: 1.04, tint: [1.04, 0.89, 0.71] },
+    crown: MANGROVE_CROWN,
+    hangingMoss: { count: 8, length: [1.8, 3.2] },
+  },
+  mangrove_02: {
+    file: 'mangrove_02.glb',
+    height: 9,
+    seed: 2681,
+    ...MANGROVE_LEAVES,
+    bark: { saturation: 0.68, gain: 0.9, tint: [1, 0.93, 0.84] },
+    crown: { ...MANGROVE_CROWN, from: 0.61, spots: 109, spacing: 0.44, lift: 0.64, cardSize: 1.48 },
+    hangingMoss: { count: 7, length: [2.4, 4.1] },
+  },
+  mangrove_03: {
+    file: 'mangrove_03.glb',
+    height: 4.65,
+    seed: 3293,
+    ...MANGROVE_LEAVES,
+    bark: { saturation: 0.65, gain: 0.99, tint: [1.03, 0.91, 0.8] },
+    crown: { ...MANGROVE_CROWN, from: 0.54, spots: 47, spacing: 0.4, cardSize: 1.14, lift: 0.72 },
+    hangingMoss: { count: 7, length: [1.55, 2.7] },
+  },
+  mangrove_dead: {
+    file: 'mangrove_dead.glb',
+    height: 5.4,
+    seed: 4367,
+    bark: { saturation: 0.58, gain: 1.13, tint: [0.97, 0.97, 0.93] },
+    hangingMoss: { count: 9, length: [1.1, 2.85] },
+  },
   fig_a: {
     file: 'fig.glb',
     height: 5.5,
     seed: 7411,
-    leafTexture: 'fig_leaf.png',
-    leafUv: leafColumnsUv(2),
-    leafStems: [[-1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1], [-1, 1]],
+    ...FIG_LEAVES,
     leafTint: [0.39, 0.68, 0.19],
     leafTintTop: [0.45, 0.76, 0.21],
     bark: { saturation: 1, gain: 1.1, tint: [0.88, 0.67, 0.5] },

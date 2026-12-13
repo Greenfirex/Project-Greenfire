@@ -8,8 +8,8 @@ Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká ř
 
 Osada má zabrat přibližně čtvrtinu bažiny. Jako první zvážit severozápad mezi rameny řeky. Přesné místo vybrat až podle terénu. Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
 
-- [ ] Vymalovat břehy a mokřady. Zachovat úzká ramena, mezi nimi suché ostrůvky a pozvolný přechod z říčního údolí do bažiny.
-- [ ] Doplnit stromy s vystouplými kořeny, rákosí, lekníny, visící mech a padlé kmeny. Při příchodu od řeky má hráč osadu objevovat postupně.
+- [ ] Zkontrolovat ve hře rozmístění mangrovníků, průchody mezi kořeny a výhled na ramena řeky.
+- [ ] Doplnit rákosí, lekníny a padlé kmeny. Při příchodu od řeky má hráč osadu objevovat postupně.
 - [ ] Rozšířit lávky v editoru o domorodý styl. Oproti širokým prkenným molům přístavu použít úzké klikaté ochozy z nepravidelných kulatin na kůlech, spoje z lián a místy zábradlí z větví.
 - [ ] Kolem společné plošiny s ohništěm navrhnout několik kruhových chýší na kůlech s palmovými střechami. Počítat s vyvýšenou chýší náčelníka, léčitelem, obydlími a přístřeškem na zásoby. Ověřit vstup dovnitř a odkrývání střech.
 - [ ] Doladit místní barvu vody, nízkou mlhu, světlušky, teplé světlo ohniště, žáby a vzdálené bubny. Hlídat výkon.

@@ -5,12 +5,13 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { mulberry32 } from './meshBuilder.js';
-import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh } from './treeFactory.js';
+import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
 import { coralTemplate } from './coralFactory.js';
 import { flowerTemplate } from './flowerFactory.js';
 import { bushTemplate } from './bushFactory.js';
 import { mossTemplate } from './mossFactory.js';
+import { reedTemplate } from './reedFactory.js';
 import { furnitureTemplate } from './furnitureFactory.js';
 import { resolveModel } from './assetLoader.js';
 import { getTreeRecipe } from '../data/catalogs/trees.js';
@@ -133,6 +134,7 @@ function proceduralTemplate(scene, def) {
   if (def.flower) return flowerTemplate(scene, def.flower);
   if (def.bush) return bushTemplate(scene, def.bush);
   if (def.moss) return mossTemplate(scene, def.moss);
+  if (def.reed) return reedTemplate(scene, def.reed);
   if (def.furniture) return furnitureTemplate(scene, def.furniture);
   return null;
 }
@@ -203,8 +205,13 @@ export function treeModelTemplate(scene, key) {
         }
       }
     }
-    const points = recipe.crown || recipe.lianas ? modelPoints(root, meshes) : null;
+    const points = recipe.crown || recipe.lianas || recipe.hangingMoss ? modelPoints(root, meshes) : null;
     if (recipe.crown) modelCrownMesh(scene, key, recipe, points, WIND_STRENGTH).parent = root;
+    if (recipe.hangingMoss) {
+      const rng = mulberry32(recipe.seed + 139);
+      const anchors = lianaAnchors(points, recipe, recipe.hangingMoss.count, rng, 0.21, recipe.crown ? 0.77 : 0.9);
+      if (anchors.length) hangingMossMesh(scene, key, recipe, anchors, rng, WIND_STRENGTH).parent = root;
+    }
     return (recipe.lianas ? addModelLianas(scene, key, recipe, root, points) : Promise.resolve()).then(() => {
       root.setEnabled(false);
       return root;
@@ -267,16 +274,16 @@ async function addModelLianas(scene, key, recipe, root, points) {
   mesh.parent = root;
 }
 
-function lianaAnchors(points, recipe, count, rng) {
+function lianaAnchors(points, recipe, count, rng, separation = 0.6, ceiling = 0.9) {
   const from = recipe.height * (recipe.crown ? recipe.crown.from : 0.5);
-  const high = points.filter((point) => point.y > from && point.y < recipe.height * 0.9);
+  const high = points.filter((point) => point.y > from && point.y < recipe.height * ceiling);
   let widest = 0.001;
   for (const point of high) widest = Math.max(widest, Math.hypot(point.x, point.z));
   const outer = high.filter((point) => Math.hypot(point.x, point.z) > widest * 0.45);
   const picks = [];
   for (let tries = 0; tries < 200 && outer.length && picks.length < count; tries += 1) {
     const point = outer[Math.floor(rng() * outer.length)];
-    if (picks.every((pick) => Math.hypot(pick.x - point.x, pick.z - point.z) > widest * 0.6)) picks.push(point);
+    if (picks.every((pick) => Math.hypot(pick.x - point.x, pick.z - point.z) > widest * separation)) picks.push(point);
   }
   return picks;
 }

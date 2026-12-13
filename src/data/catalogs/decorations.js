@@ -4,6 +4,8 @@ import { ASSET_DIRS } from './assetPaths.js';
 import { MOSS_CLUMPS } from './moss.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
+const MANGROVE = { noOutline: true, scale: 1, sink: [0.32, 0.52], blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
+const REED = { kind: 'ground', plant: true, scale: 1, radius: 0.45, blocks: false, stackable: true, noTint: true, castsShadow: false };
 const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
 const WOOD_POLE_MODEL = `${ASSET_DIRS.props}wood_pole/wood_pole.glb`;
 const WOOD_BRANCH_MODEL = `${ASSET_DIRS.props}wood_pole/wood_branch.glb`;
@@ -228,6 +230,10 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'tree',
   },
+  tree_mangrove: { ...MANGROVE, displayName: 'Mangrovník', tree: 'mangrove_01', radius: 1.55 },
+  tree_mangrove_tall: { ...MANGROVE, displayName: 'Vysoký mangrovník', tree: 'mangrove_02', radius: 1.25 },
+  tree_mangrove_leaning: { ...MANGROVE, displayName: 'Nakloněný mangrovník', tree: 'mangrove_03', radius: 1.2 },
+  tree_mangrove_dead: { ...MANGROVE, displayName: 'Mrtvý mangrovník', tree: 'mangrove_dead', radius: 1.1 },
   tree_fig: {
     noOutline: true,
     displayName: 'Fíkovník',
@@ -360,6 +366,9 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'bush',
   },
+  reed_low: { ...REED, displayName: 'Nízké rákosí', reed: { seed: 841, height: 0.85, shoots: 8, heads: 0 } },
+  reed_tall: { ...REED, displayName: 'Rákos', reed: { seed: 197, height: 1.65, shoots: 11, heads: 5 } },
+  cattail: { ...REED, displayName: 'Orobinec', reed: { seed: 932, height: 1.45, shoots: 8, heads: 4, cattail: true } },
   elephant_ear_a: {
     displayName: 'Sloní ucho',
     model: `${ASSET_DIRS.plants}elephant_ear_a.glb`,

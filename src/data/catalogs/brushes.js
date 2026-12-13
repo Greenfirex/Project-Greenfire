@@ -189,6 +189,16 @@ export const BRUSHES = {
     pool: ['tree_seagrape', 'tree_almond', 'tree_kapok', 'tree_acacia'],
     deco: true,
   },
+  swampTrees: {
+    label: 'Mangrovníky',
+    note: 'Na bahnité břehy a do mělčin. Nakloněný strom můžeš natočit nad vodu.',
+    shape: 'blob',
+    pool: ['tree_mangrove', 'tree_mangrove_tall', 'tree_mangrove_leaning', 'tree_mangrove_dead'],
+    options: [RANDOM_OPTION],
+    rotate: true,
+    jumble: true,
+    deco: true,
+  },
   jungleTrees: {
     label: 'Stromy džungle',
     note: 'Nasadí stromy prostředního patra džungle (fíkovník, palma v trsu). Náhoda střídá druhy a k tomu i natočení, posun na buňce a velikost.',
@@ -383,6 +393,15 @@ export const BRUSHES = {
     options: [RANDOM_OPTION],
     fill: 0.5,
     cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.75, scaleMax: 1.3 },
+    deco: true,
+  },
+  reeds: {
+    label: 'Rákosí',
+    note: 'Průchozí trsy na břehy a do mělčin. Náhoda střídá nízké rákosí, rákos s latami a orobinec.',
+    shape: 'blob',
+    pool: ['reed_low', 'reed_tall', 'cattail'],
+    options: [RANDOM_OPTION],
+    cluster: { min: 1, max: 2, spread: 0.65, scaleMin: 0.8, scaleMax: 1.15 },
     deco: true,
   },
   elephantEars: {
