@@ -15,9 +15,13 @@ Společná pravidla pro Codex, Claude Code a Cline udržuj jen v tomto souboru.
   testovací skripty, harnessy ani kopie modulů ne.
 - Nástroje v `tools/` (např. `capture.cjs`) jen na výslovnou žádost; nesahají
   na herní kód a jejich závislosti patří do `devDependencies`.
-- Výjimka: po změně materiálů, programů pro grafickou kartu nebo načítání smí
-  agent spustit `node tools/checkConsole.cjs` nad běžícím dev serverem. Běží
-  skrytě, jen čte konzoli a nic nemění. Když dev server neběží, řekne to uživateli.
+- Výjimka pro Cline a Codex: po změně materiálů, programů pro grafickou kartu
+  nebo načítání smí agent spustit `node tools/checkConsole.cjs` nad běžícím dev
+  serverem. Běží skrytě, jen čte konzoli a nic nemění. Když dev server neběží,
+  řekne to uživateli.
+- Claude Code `checkConsole.cjs` nespouští. Změnu ověřuje hlavně přes
+  `greenfire-chrome`: navodí stav, kterého se změna týká (třeba déšť nebo
+  jeskyni), a přečte celou konzoli včetně varování, ne jen pády stránky.
 - Codex a Claude Code smějí bez ptaní použít také tyto výjimky:
   - Při ladění nebo ověření změny ve hře smíš přes `greenfire-chrome`
     otevřít místní Greenfire na běžícím Vite, zkusit novou hru, přečíst

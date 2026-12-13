@@ -701,7 +701,7 @@ export default class DecoSystem {
     if (this.onDecoReady) this.onDecoReady(anchor, node, def, entry);
   }
 
-  updateWind(time) {
+  updateWind(time, scale = 1) {
     if (this.contactShadow) this.contactShadow.flush();
     if (!this.flowerAnchors.length) return;
     const seconds = Number.isFinite(time) ? time : 0;
@@ -714,7 +714,7 @@ export default class DecoSystem {
         + Math.sin(seconds * 3.4 + phase * 2.1) * 0.2;
       const pushZ = Math.cos(seconds * 1.25 + phase * 1.4) * 0.45
         + Math.cos(seconds * 2.9 + phase * 0.7) * 0.15;
-      const amount = 0.28 * (0.7 + 0.3 * gust);
+      const amount = 0.28 * scale * (0.7 + 0.3 * gust);
       anchor.rotation.x = pushZ * amount;
       anchor.rotation.z = -pushX * amount;
     }

@@ -245,6 +245,38 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
   a okny je i z dálky vidět nasvícená místnost. Kvádr je obdélník kolem obrysu, u stavby do L by
   světlo sáhlo i do vnějšího rohu. Plošky v oknech se zkoušely a vypadaly hůř.
 
+## Počasí
+
+`atmosphere/weatherSystem.js` vybírá a prolíná počasí (druhy v `data/catalogs/weather.js`),
+rozdává ho `scenes/sceneWeather.js`. Systém hlásí jen čísla (oblačnost, déšť, vítr, mlha);
+vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSystem`.
+
+- Čas počasí běží v herních hodinách, takže zrychlení času zrychlí i počasí. Přechod trvá
+  `WEATHER_BLEND_HOURS` a nejkratší počasí trvá aspoň tolik, takže se přechody nepřekrývají.
+- Mapa nemá mlhu scény (`fog` v mapě chybí) a zapnout ji nejde snadno: kamera je pravoúhlá, takže
+  by mlha brala vzdálenost od kamery, ne od postavy, a tráva i voda mají vlastní programy bez mlhy.
+  Mlha počasí proto zkracuje dohled postavy (`sightSystem.setHaze`): za dohledem se svět zešedí
+  do barvy pozadí (`clearColor`), kterou počasí zesvětlí do šeda.
+- Vítr počasí jen násobí sílu houpání (`setWindScale` v `treeWindPlugin.js`, `windScale` u trávy,
+  květiny v `decoSystem.updateWind`). Rychlost houpání se nemění, jinak by rostliny při změně
+  poskočily.
+- Za oblačna slábne slunce, ale světlo oblohy mírně sílí (`skyLift`), jinak bouřka vypadala jako noc.
+- **Déšť** (`rainSystem.js`): jeden model s 9000 pruhy, pohyb počítá grafická karta. Kapky se
+  opakují ve čtverci kolem kamery, jsou ale pevně ve světě, takže s kamerou neplavou. Kde kapka
+  končí, říká malá mapa výšek kreslená shora (`rainCover`): terén, stavby a voda vlastním
+  jednoduchým materiálem, jen kusy blízko kamery (celý terén má přes 10 000 kusů). Rostliny do ní
+  nepatří: pod korunami by nepršelo vůbec, proto déšť jen řídne podle šera pod korunami.
+  V jeskyni a v editoru neprší. Kapky jsou vyřazené z odrazu vody (`noReflection`).
+- **Kroužky na vodě** počítá program vody (`rainRings` ve `waterShader.js`): tři pootočené mřížky
+  buněk, v každé nejvýš jeden kroužek, takže stačí počítat jen vlastní buňku. Kroužek se i se svým
+  rozmazaným okrajem musí vejít do buňky (jinak jsou vidět čtverečky) a každý cyklus dostane nové
+  místo (jinak naskakuje pořád na stejném bodě a mřížka je znát).
+  Kroužek jen naklání hladinu a trochu ji zesvětlí odrazem, takže v noci je slabší, stejně jako vlny.
+- **Mokrá země**: mokrost drží počasí a ukládá se. Platí naráz pro všechnu zem (`setRainWet`
+  v `terrainWetPlugin.js`), ztmaví ji stejně jako pruh u vody a zvedne lesk. Jeskyně mají vlastní
+  materiály bez tohoto pluginu, takže zůstanou suché. Lesk se mění změnou `specularColor`
+  materiálu, ne programem, takže se nic nepřekládá.
+
 ## Voda
 
 Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plochy.

@@ -1,11 +1,20 @@
 // Mokrý pruh na zemi u vody — ztmaví a mírně ochladí písek i trávu jen kousek od moře či jezera a nízko nad hladinou.
 // Drží jen tvar pruhu; kde je voda a jak vysoko, mu hlásí systém terénu.
+// Po dešti ztmavne a zaleskne se i ostatní zem; mokrost platí pro všechnu zem naráz (setRainWet).
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 
 const WET_SEA_NEAR = '1.4';
 const WET_SEA_FAR = '3.2';
 const WET_SEA_WOBBLE = '1.4';
+const RAIN_SURFACE_MIN = '0.45';
+const RAIN_SHINE = 0.22;
+const RAIN_GLOSS = 40;
+const rain = { wet: 0 };
+
+export function setRainWet(amount) {
+  rain.wet = Math.max(0, Math.min(1, Number(amount) || 0));
+}
 
 const WET_CODE = `
 float wetHash(vec2 p) {
@@ -37,6 +46,22 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
     this.baseStrength = Math.max(0, Math.min(1, Number.isFinite(strength) ? strength : 0));
     this.level = null;
     this.tint = new Color3(0.66, 0.7, 0.75);
+    this.rain = 0;
+    this.dry = null;
+  }
+
+  followRain() {
+    if (this.rain === rain.wet) return;
+    const material = this._material;
+    this.rain = rain.wet;
+    this.dry = this.dry || { shine: material.specularColor.clone(), gloss: material.specularPower };
+    const { shine, gloss } = this.dry;
+    material.specularColor.set(
+      shine.r + (RAIN_SHINE - shine.r) * this.rain,
+      shine.g + (RAIN_SHINE - shine.g) * this.rain,
+      shine.b + (RAIN_SHINE - shine.b) * this.rain,
+    );
+    material.specularPower = gloss + (RAIN_GLOSS - gloss) * this.rain;
   }
 
   getClassName() {
@@ -53,14 +78,17 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
         { name: 'wetLevel', size: 1, type: 'float' },
         { name: 'wetStrength', size: 1, type: 'float' },
         { name: 'wetTint', size: 3, type: 'vec3' },
+        { name: 'rainWet', size: 1, type: 'float' },
       ],
     };
   }
 
   bindForSubMesh(ubo) {
+    this.followRain();
     ubo.updateFloat('wetLevel', this.level !== null ? this.level : -1000);
     ubo.updateFloat('wetStrength', this.baseStrength);
     ubo.updateColor3('wetTint', this.tint);
+    ubo.updateFloat('rainWet', this.rain);
   }
 
   getCustomCode(shaderType) {
@@ -74,6 +102,7 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
         #ifdef RELIEF_BLENDED
           surfaceWet = dot(blendWeights, vec4(blendWet, wetStrength));
         #endif
+        float wetAmount = 0.0;
         if (surfaceWet > 0.0 && (wetNearLake || seaDryAt(vPositionW.xz, seaDryArea) < 0.5)) {
           float wetAbove = vPositionW.y - (wetNearLake ? wetLake : wetLevel);
           float wetEdge = wetShape(vPositionW.xz * 0.85) - 0.5;
@@ -81,9 +110,11 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
           if (wetNearLake && waterCellAt(vPositionW.xz, seaDryArea) < 0.5) wetByHeight *= smoothstep(-0.6, -0.2, wetAbove);
           float wetFromSea = seaDistanceAt(vPositionW.xz, seaDryArea) + wetEdge * ${WET_SEA_WOBBLE};
           float wetBySea = 1.0 - smoothstep(${WET_SEA_NEAR}, ${WET_SEA_FAR}, wetFromSea);
-          float wetAmount = min(wetByHeight, wetBySea);
-          color.rgb *= mix(vec3(1.0), wetTint, clamp(wetAmount, 0.0, 1.0) * surfaceWet);
+          wetAmount = clamp(min(wetByHeight, wetBySea), 0.0, 1.0) * surfaceWet;
         }
+        float rainPatch = clamp(0.7 + (wetShape(vPositionW.xz * 0.4 + vec2(31.0, 7.0)) - 0.5) * 0.9, 0.0, 1.0);
+        float rainAmount = rainWet * rainPatch * max(surfaceWet, ${RAIN_SURFACE_MIN});
+        color.rgb *= mix(vec3(1.0), wetTint, max(wetAmount, rainAmount));
       `,
     };
   }

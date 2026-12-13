@@ -1,5 +1,6 @@
 // Vlastní program pro vodu — vlny, odlesk slunce, odraz okolí, barva podle hloubky, pěna a světlo ohně.
 // Vlny se počítají ze vzdálenosti od břehu, takže hřebeny jdou na každé straně k ostrovu.
+// Za deště se po hladině rozbíhají drobné kroužky od kapek (rainRipples = síla deště).
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -120,6 +121,7 @@ uniform float flowTime;
 uniform float swellScale;
 uniform float reflectionOn;
 uniform float detailPixel;
+uniform float rainRipples;
 uniform sampler2D depthMap;
 uniform vec2 depthOrigin;
 uniform vec2 depthScale;
@@ -183,6 +185,36 @@ ${rippleSlopeGlsl()}
 
 vec2 bumpSlope(vec2 p, vec2 warp, float time, vec2 dir, vec2 perp) {
   return rippleSlope(p + warp * 1.2 + rippleWarp(p), time, dir, perp);
+}
+
+vec3 rainRing(vec2 p, float time, float cellSize, float seed) {
+  vec2 cell = floor(p / cellSize);
+  vec2 local = p / cellSize - cell;
+  float cycleTime = time * (0.8 + 0.5 * hash(cell + seed + 5.3)) + hash(cell + seed) * 7.0;
+  float cycle = floor(cycleTime);
+  float phase = fract(cycleTime);
+  vec2 key = cell + seed + cycle * vec2(17.31, 9.73);
+  vec2 middle = vec2(0.4) + 0.2 * vec2(hash(key * 1.7 + 3.1), hash(key * 2.3 + 8.7));
+  float shown = step(hash(key), rainRipples * 0.75) * (1.0 - phase);
+  float reach = 0.16 + 0.08 * hash(key + 21.9);
+  vec2 offset = local - middle;
+  float dist = length(offset);
+  float ring = (dist - phase * reach) / 0.035;
+  float wave = exp(-ring * ring) * shown;
+  vec2 slope = offset / max(dist, 1e-4) * (-2.0 * ring * wave) * 0.1;
+  return vec3(slope, wave);
+}
+
+vec3 rainRings(vec2 p, float time) {
+  if (rainRipples <= 0.001) return vec3(0.0);
+  vec2 pb = mat2(0.8, -0.6, 0.6, 0.8) * p + vec2(0.45, 0.3);
+  vec2 pc = mat2(0.28, 0.96, -0.96, 0.28) * p + vec2(-0.2, 0.7);
+  vec3 a = rainRing(p, time, 1.2, 0.0);
+  vec3 b = rainRing(pb, time * 1.13, 1.0, 13.7);
+  vec3 c = rainRing(pc, time * 0.91, 1.35, 41.3);
+  b.xy = vec2(0.8 * b.x - 0.6 * b.y, 0.6 * b.x + 0.8 * b.y);
+  c.xy = vec2(0.28 * c.x + 0.96 * c.y, -0.96 * c.x + 0.28 * c.y);
+  return a + b + c;
 }
 
 vec2 warpAt(vec2 p) {
@@ -259,7 +291,8 @@ void main(void) {
     vec2 slopeB = bumpSlope(p - flowShiftB, warpAt(p - flowShiftB), waterTime, rippleBase, ripplePerp);
     detailSlope = mix(detailSlope, mix(slopeB, slopeA, flowWeightA), flowBlend);
   }
-  vec2 slope = detailSlope + bigSlope;
+  vec3 rings = rainRings(p, waterTime);
+  vec2 slope = detailSlope + bigSlope + rings.xy;
   float waveSlope = length(bigSlope);
   vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 waveNormal = normalize(vec3(-bigSlope.x, 1.0, -bigSlope.y));
@@ -294,6 +327,7 @@ void main(void) {
   float mirror = clamp(0.08 + 0.45 * fresnel + 0.28 * waveSlope, 0.0, 0.55);
   mirror *= (0.5 + 0.5 * smoothstep(0.0, 0.9, depth)) * (0.6 + 0.4 * dayness);
   color = mix(color, reflected, mirror);
+  color = mix(color, reflected * 1.15 + 0.02, clamp(rings.z, 0.0, 1.0) * 0.35);
 
   float crestNoise = noise(p * 0.045 + vec2(waterTime * 0.02, -waterTime * 0.015));
   float crest = smoothstep(0.05, 0.22, waveSlope) * (0.4 + 0.9 * crestNoise);
@@ -437,7 +471,7 @@ export function createWaterMaterial(scene, options) {
       'viewProjection', 'waterTime', 'sunDir', 'sunColor', 'sunIntensity', 'skyColor',
       'cameraDir', 'shallowColor', 'deepColor', 'foamColor', 'dayness', 'maxDepth',
       'reflectionSampler', 'reflectionViewProjection', 'flowTime', 'swellScale',
-      'depthMap', 'reflectionOn', 'detailPixel', 'depthOrigin', 'depthScale', 'depthRange', 'foamDir',
+      'depthMap', 'reflectionOn', 'detailPixel', 'rainRipples', 'depthOrigin', 'depthScale', 'depthRange', 'foamDir',
       ...REVEAL_UNIFORM_NAMES,
       ...FIRE_UNIFORM_NAMES,
     ],
@@ -460,6 +494,7 @@ export function createWaterMaterial(scene, options) {
   material.setFloat('swellScale', Number.isFinite(options.swellScale) ? options.swellScale : 1);
   material.setFloat('reflectionOn', 1);
   material.setFloat('detailPixel', 0.02);
+  material.setFloat('rainRipples', 0);
   material.setVector2('foamDir', new Vector2(0, -1));
   const foam = foamTextureSet(scene);
   material.setTexture('foamFineColor', foam.fineColor);

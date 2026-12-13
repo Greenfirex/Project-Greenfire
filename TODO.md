@@ -2,6 +2,17 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Počasí
+
+Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js`, Shift+N přepne). Jasno a oblačno asi 60–70 % času, déšť jen pár minut.
+- [ ] Projít ve hře vzhled všech pěti druhů ve dne i v noci a plynulý přechod mezi nimi (trvá dvě herní hodiny).
+- [ ] Déšť (hotový jako pokus): projít ve hře kapky u staveb, pod korunami, v jeskyni a v noci, mokrou a lesklou zem a její schnutí, kroužky kapek na moři, jezerech a řekách. Později mokrou trávu.
+- [ ] Bažina má vždycky víc mlhy než zbytek ostrova.
+- [ ] Zvuky z ElevenLabs: slabý a silný déšť, déšť na střechu, vítr, několik hromů. Hlasitost srovnat se skupinou.
+- [ ] Bouřka: blesk krátce rozsvítí oblohu i krajinu, hrom se zpožděním podle vzdálenosti.
+- [ ] Vliv na hraní: déšť uhasí táborák bez střechy nebo z něj rychleji ubírá palivo, pochodeň v lijáku zhasne, dešťová voda do nádoby, zvířata se schovají, promoknutí.
+- [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
+
 ### Severní bažina a osada domorodců
 
 Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká řeka. Kolem rozvětvené delty zachovat skalní stupně i průchody mezi nimi. Po každé etapě počkat na kontrolu ve hře.

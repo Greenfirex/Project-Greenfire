@@ -1,7 +1,14 @@
 // Houpání stromů ve větru — posouvá vrcholy podle výšky, u země nic, ve špičkách nejvíc.
 // Každý strom má jinou fázi podle svého místa, takže se koruny nehýbou ve stejném rytmu.
 // Visící rostliny (liány) to mají obráceně: nahoře pevně, nejvíc se houpe spodní konec.
+// Síla větru za počasí platí pro všechny rostliny naráz (setWindScale).
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+
+const wind = { scale: 1 };
+
+export function setWindScale(value) {
+  wind.scale = Math.max(0, Number(value) || 0);
+}
 
 const WIND_CODE = `
   float windWeight = pow(clamp((positionUpdated.y - windBase) * windDirection / max(windHeight, 0.001), 0.0, 1.0), 1.6);
@@ -40,7 +47,7 @@ export default class TreeWindPlugin extends MaterialPluginBase {
 
   bindForSubMesh(ubo) {
     ubo.updateFloat('windTime', performance.now() / 1000);
-    ubo.updateFloat('windStrength', this.strength);
+    ubo.updateFloat('windStrength', this.strength * wind.scale);
     ubo.updateFloat('windHeight', this.height);
     ubo.updateFloat('windBase', this.base);
     ubo.updateFloat('windDirection', this.direction);

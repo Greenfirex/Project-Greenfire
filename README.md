@@ -40,6 +40,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **E** | V otevřené truhle vzít vše |
 | **G** | Zobrazit / skrýt mřížku |
 | **N** | Posun času o 4 hodiny (i v editoru) |
+| **Shift+N** | Další druh počasí (i v editoru) |
 | **Esc / ☰ Menu** | Menu a pauza (ztmaví obrazovku, zastaví celou hru): pokračovat, uložit, načíst, možnosti, ovládání, editor mapy a návrat do hlavního menu. Esc nejdřív zavře otevřené okno, až pak otevře pauzu |
 | **P** | Pauza / pokračovat jako Esc — v editoru jen zastaví hru |
 | **F1** | Nápověda a ovládání (rozbalit / sbalit) — také tlačítkem Ovládání v pauze |

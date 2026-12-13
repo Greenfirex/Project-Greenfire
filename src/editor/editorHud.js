@@ -7,7 +7,7 @@ import { floorName } from './floorPanel.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabForMode, looseBrushes } from './hudTabs.js';
 import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS } from './editorSettings.js';
 
-const COMMON_HINT = `WASD pohled · Shift+1–${HUD_TABS.length} záložky · B pohled do staveb · K koruny · M minimapa · Z zpět · N posunout čas · Ctrl+S uložit`;
+const COMMON_HINT = `WASD pohled · Shift+1–${HUD_TABS.length} záložky · B pohled do staveb · K koruny · M minimapa · Z zpět · N posunout čas · Shift+N počasí · Ctrl+S uložit`;
 const MODE_HINTS = {
   zone: 'Vyber štětec a táhni · X mazání',
   height: 'Táhni po buňkách · Q a E krok výšky · 1–9 předvolby · Enter použít · Esc zahodit',

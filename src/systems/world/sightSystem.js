@@ -35,6 +35,7 @@ export default class SightSystem {
     this.mapping = false;
     this.underground = 0;
     this.range = OUTDOOR_RANGE;
+    this.haze = 1;
     this.lookout = 0;
     this.lookoutGoal = 0;
     this.lookoutClock = LOOKOUT_STEP_SECONDS;
@@ -66,6 +67,10 @@ export default class SightSystem {
     this.drawnAt = null;
   }
 
+  setHaze(value) {
+    this.haze = Math.max(0.1, Math.min(1, Number(value) || 1));
+  }
+
   setBlockers(meshes) {
     this.blockers = (meshes || []).filter((mesh) => mesh && mesh.metadata && mesh.metadata.volume);
     this.blockersAt = null;
@@ -84,7 +89,7 @@ export default class SightSystem {
     }
     const change = LOOKOUT_CHANGE_PER_SECOND * Math.max(0, dt);
     this.lookout = this.lookoutGoal > this.lookout ? Math.min(this.lookoutGoal, this.lookout + change) : Math.max(this.lookoutGoal, this.lookout - change);
-    const outdoor = OUTDOOR_RANGE + this.lookout;
+    const outdoor = (OUTDOOR_RANGE + this.lookout) * this.haze;
     this.range = outdoor + (UNDERGROUND_RANGE - outdoor) * this.underground;
     const mapping = this.active;
     if (mapping !== this.mapping) {

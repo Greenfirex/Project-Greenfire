@@ -31,6 +31,8 @@ import LootSystem from '../systems/world/lootSystem.js';
 import PickupSparkleSystem from '../systems/world/pickupSparkleSystem.js';
 import EquipmentSystem from '../systems/player/equipmentSystem.js';
 import DayNightSystem from '../systems/atmosphere/dayNightSystem.js';
+import WeatherSystem from '../systems/atmosphere/weatherSystem.js';
+import RainSystem from '../systems/atmosphere/rainSystem.js';
 import LightingSystem from '../systems/atmosphere/lightingSystem.js';
 import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
 import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
@@ -131,6 +133,7 @@ import sceneSpellsParts from './sceneSpells.js';
 import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
+import sceneWeatherParts from './sceneWeather.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -240,6 +243,8 @@ export default class GameScene {
     };
     this.pickupSparkles = new PickupSparkleSystem(scene);
     this.dayNightSystem = new DayNightSystem(scene);
+    this.weatherSystem = new WeatherSystem();
+    this.rainSystem = new RainSystem(scene);
     this.sunShafts = new SunShaftSystem(scene);
     this.groundMist = new GroundMistSystem(scene);
     this.lighting = new LightingSystem(scene);
@@ -548,7 +553,8 @@ export default class GameScene {
           this.updateEditorCamera(dt);
           this.waterSystem.update(dt);
           this.updateWaveSpray();
-          this.decoSystem.updateWind(this.floraSystem.clock);
+          this.decoSystem.updateWind(this.floraSystem.clock, this.weatherSystem.mix().wind);
+          this.updateRain(dt);
           this.updateWaterCaustics();
           this.editor.updateHeightLabels();
         }
@@ -558,11 +564,13 @@ export default class GameScene {
       if (!this.isLoading) this.simSystem.update(dt);
       if (!this.simSystem.halted) {
         this.dayNightSystem.update(dt * this.simSystem.speed);
+        this.updateWeather(dt * this.simSystem.speed);
       }
       this.refreshAmbient(dt);
       this.updateCanopyShade(dt);
+      this.updateRain(dt);
       this.decoHighlight.update(dt);
-      this.decoSystem.updateWind(this.floraSystem.clock);
+      this.decoSystem.updateWind(this.floraSystem.clock, this.weatherSystem.mix().wind);
       if (this.isLoading) {
         this.audioSystem.update(dt);
         this.refreshClock();
@@ -1233,7 +1241,9 @@ export default class GameScene {
     if (fogColor) this.dayNightSystem.fogColor = fogColor;
     this.dayNightSystem.create(map);
     this.dayNightSystem.attach(sun, sky);
-    this.dayNightSystem.applyLighting();
+    this.weatherSystem.configure(map.dayNight ? map.dayNight.dayLengthSeconds : null);
+    this.setupRain();
+    this.applyWeather();
     this.terrainSystem.onRebuilt = () => {
       this.cameraSystem.indexTerrain(this.terrainSystem.surfaces, CHUNK_WORLD);
       this.refreshCaveLighting();
@@ -1475,7 +1485,7 @@ export default class GameScene {
     const mm = String(minutes % 60).padStart(2, '0');
     this.clockText = `${hh}:${mm}`;
     this.hud.setClockText(this.clockText);
-    this.hud.setClockPhase(this.describeDayPhase(time, cfg));
+    this.hud.setClockPhase(`${this.describeDayPhase(time, cfg)} · ${this.weatherSystem.name()}`);
     this.hud.setClockSpeed(this.paused || this.simSystem.halted, this.simSystem.speed);
     if (this.characterPanel.open) this.refreshCharacterPanel();
   }
@@ -1945,6 +1955,15 @@ export default class GameScene {
       order: 19,
     });
     this.registerSavedState(this.dayNightSystem, 'dayNight', 20);
+    this.saveSystem.register('weather', {
+      serialize: () => this.weatherSystem.serialize(),
+      apply: (data) => {
+        this.weatherSystem.apply(data);
+        this.applyWeather();
+      },
+      defaults: () => this.weatherSystem.defaultState(),
+      order: 20,
+    });
     this.registerSavedState(this.dialogues, 'dialogues', 21);
     this.registerSavedState(this.simSystem, 'sim', 25);
     this.saveSystem.register('inventory', {
@@ -2191,7 +2210,10 @@ export default class GameScene {
       return;
     }
     if ((evt.key === 'n' || evt.key === 'N') && !evt.ctrlKey && !evt.metaKey && !evt.altKey && !typing) {
-      if (!evt.repeat) this.skipTime();
+      if (!evt.repeat) {
+        if (evt.shiftKey) this.nextWeather();
+        else this.skipTime();
+      }
       evt.preventDefault();
       return;
     }
@@ -2483,4 +2505,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts);

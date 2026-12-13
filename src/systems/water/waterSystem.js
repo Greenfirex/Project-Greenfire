@@ -169,6 +169,7 @@ export default class WaterSystem {
     this.sideMaterial = null;
     this.sunLight = null;
     this.dayness = 1;
+    this.rain = 0;
     this.skyTint = null;
     this.time = 0;
     this.quality = 'high';
@@ -221,6 +222,13 @@ export default class WaterSystem {
   setDayness(value) {
     this.dayness = Math.max(0, Math.min(1, Number(value) || 0));
     this.applyColors();
+  }
+
+  setRain(amount) {
+    const rain = Math.max(0, Math.min(1, Number(amount) || 0));
+    if (rain === this.rain) return;
+    this.rain = rain;
+    for (const material of this.surfaceMaterials()) material.setFloat('rainRipples', rain);
   }
 
   setSkyTint(color) {
@@ -865,6 +873,7 @@ export default class WaterSystem {
       material.setColor3('deepColor', this.deepColor(base));
       material.setColor3('foamColor', FOAM_COLOR);
       material.setFloat('dayness', this.dayness);
+      material.setFloat('rainRipples', this.rain);
       if (this.skyTint) material.setColor3('skyColor', this.skyTint);
     }
     if (this.material && this.reflection) this.reflection.clearColor = this.skyClearColor();

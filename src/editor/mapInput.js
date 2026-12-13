@@ -97,7 +97,10 @@ export default {
       return;
     }
     if (evt.key === 'n' || evt.key === 'N') {
-      if (!evt.repeat) this.s.skipTime();
+      if (!evt.repeat) {
+        if (evt.shiftKey) this.s.nextWeather();
+        else this.s.skipTime();
+      }
       evt.preventDefault();
       return;
     }

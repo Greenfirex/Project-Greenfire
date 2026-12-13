@@ -1,6 +1,7 @@
 // Střídání dne a noci — posouvá slunce po obloze, ladí intenzity a barvu nebe.
 // Jediné místo, které hýbe světly scény; bere si konfiguraci z mapy.
 // Pod hustými korunami ztlumí a zazelená světlo oblohy a opar (míru šera dodá scéna).
+// Za oblačna ztlumí slunce, zešedí světlo i barvu nebe (míru zatažení dodá scéna).
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
@@ -33,6 +34,16 @@ export default class DayNightSystem {
     this.shade = 0;
     this.shadeLook = null;
     this.skyColors = null;
+    this.cloud = 0;
+    this.fog = 0;
+    this.weatherLook = null;
+  }
+
+  setWeather(cloud, fog, look) {
+    this.cloud = Math.max(0, Math.min(1, cloud));
+    this.fog = Math.max(0, Math.min(1, fog));
+    this.weatherLook = look;
+    this.applyLighting();
   }
 
   setShade(amount, look) {
@@ -130,14 +141,24 @@ export default class DayNightSystem {
       green += (dusk[1] - green) * warmth;
       blue += (dusk[2] - blue) * warmth;
     }
+    const look = this.weatherLook;
+    const cloud = look ? this.cloud : 0;
+    if (cloud > 0) {
+      const grey = (red + green + blue) / 3;
+      const mix = cloud * look.sunGrey;
+      red += (grey - red) * mix;
+      green += (grey - green) * mix;
+      blue += (grey - blue) * mix;
+      this.sunLight.intensity *= 1 - cloud * look.sunCut;
+    }
     this.sunLight.diffuse.set(red, green, blue);
 
     if (this.skyLight) {
       const floor = cfg.nightLight ?? 0.35;
-      this.skyLight.intensity = this.light.hemiIntensity * (floor + (1 - floor) * dayness);
+      this.skyLight.intensity = this.light.hemiIntensity * (floor + (1 - floor) * dayness) * (1 + cloud * (look ? look.skyLift : 0));
     }
 
-    const sky = this.skyColor(dayness);
+    const sky = this.weatherSky(this.skyColor(dayness), dayness, cloud);
     if (this.s.clearColor) this.s.clearColor.set(sky[0], sky[1], sky[2], 1);
     else this.s.clearColor = new Color4(sky[0], sky[1], sky[2], 1);
     if (this.fogColor) {
@@ -154,6 +175,18 @@ export default class DayNightSystem {
     const span = cfg.duskTime - cfg.dawnTime;
     const t = (time - cfg.dawnTime) / span;
     return Math.pow(Math.sin(Math.PI * t), DAYLIGHT_CURVE);
+  }
+
+  weatherSky(sky, dayness, cloud) {
+    const look = this.weatherLook;
+    if (!look || (!cloud && !this.fog)) return sky;
+    const mix = Math.min(1, cloud * look.skyGreyMix + this.fog * look.fogGreyMix);
+    const dim = 1 - cloud * look.skyDim;
+    const light = look.greyNight + (1 - look.greyNight) * dayness;
+    return sky.map((value, index) => {
+      const grey = look.skyGrey[index] * light * (1 - (1 - dim) * 0.5);
+      return value * dim + (grey - value * dim) * mix;
+    });
   }
 
   skyColor(dayness) {
