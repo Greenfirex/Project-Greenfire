@@ -3,31 +3,31 @@
 // Čísla se pečou do shaderu jako konstanty; váhu přechodu bere z doplňku, který míchá barvy.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 
-const RELIEF_DEFINES = {
-  SCATTER_SURFACE: false,
-  SCATTER_NEIGHBOUR: false,
-  RELIEF_TILE_A: '1.000',
-  RELIEF_ANGLE_A: '0.000',
-  RELIEF_STRENGTH: '1.000',
-  RELIEF_MASK_TILE: '7.000',
-  RELIEF_DETAIL: false,
-  RELIEF_TILE_B: '1.000',
-  RELIEF_ANGLE_B: '0.000',
-  RELIEF_MIX_B: '0.000',
-  RELIEF_MACRO: '0.000',
-  RELIEF_MACRO_TILE: '19.000',
-  RELIEF_CAVITY: '0.000',
-  RELIEF_NEIGHBOUR: false,
-  RELIEF_NEIGHBOUR_TILE: '1.000',
-  RELIEF_NEIGHBOUR_ANGLE: '0.000',
-  RELIEF_NEIGHBOUR_STRENGTH: '1.000',
-  RELIEF_NEIGHBOUR_CAVITY: '0.000',
-  RELIEF_NEIGHBOUR_MASK_TILE: '7.000',
-  RELIEF_NEIGHBOUR_DETAIL: false,
-  RELIEF_NEIGHBOUR_TILE_B: '1.000',
-  RELIEF_NEIGHBOUR_ANGLE_B: '0.000',
-  RELIEF_NEIGHBOUR_MIX_B: '0.000',
-};
+const RELIEF_CHANNELS = ['a', 'r', 'g', 'b'];
+
+function reliefDefines(surfaces) {
+  const values = { RELIEF_BLENDED: surfaces.length > 1 };
+  for (const [i, surface] of surfaces.entries()) {
+    const { primary, detail } = surface;
+    const prefix = `RELIEF_${i}_`;
+    values[prefix + 'ACTIVE'] = true;
+    values[prefix + 'SCATTER'] = Boolean(surface.scatter);
+    values[prefix + 'TILE'] = asFloat(primary.tile);
+    values[prefix + 'ANGLE'] = asFloat(primary.angle);
+    values[prefix + 'STRENGTH'] = asFloat(surface.strength);
+    values[prefix + 'MACRO'] = asFloat(surface.macro);
+    values[prefix + 'MACRO_TILE'] = asFloat(surface.macroTile);
+    values[prefix + 'CAVITY'] = asFloat(surface.cavity);
+    values[prefix + 'DETAIL'] = Boolean(detail);
+    if (detail) {
+      values[prefix + 'DETAIL_TILE'] = asFloat(detail.tile);
+      values[prefix + 'DETAIL_ANGLE'] = asFloat(detail.angle);
+      values[prefix + 'DETAIL_MIX'] = asFloat(detail.mix);
+      values[prefix + 'MASK_TILE'] = asFloat(surface.maskTile);
+    }
+  }
+  return values;
+}
 
 const asFloat = (value) => Number(value).toFixed(3);
 
@@ -119,66 +119,54 @@ vec3 reliefNormal(vec3 base, vec3 texel, float strength, float angle) {
 }
 `;
 
-export default class TerrainReliefPlugin extends MaterialPluginBase {
+function reliefSample(channel, i) {
+  const p = `RELIEF_${i}_`;
+  return `
+    #ifdef ${p}ACTIVE
+    {
+      #ifdef RELIEF_BLENDED
+        float weight = blendWeights.${channel};
+      #else
+        float weight = 1.0;
+      #endif
+      vec2 uv = reliefTurn(reliefWorld / ${p}TILE, ${p}ANGLE);
+      #ifdef ${p}SCATTER
+        vec3 texel = scatteredRelief(uv, reliefLayer.${channel});
+      #else
+        vec3 texel = reliefTexel(uv, reliefLayer.${channel});
+      #endif
+      vec3 n = reliefNormal(reliefBase, texel, ${p}STRENGTH, ${p}ANGLE);
+      #ifdef ${p}DETAIL
+        vec2 detailUv = reliefTurn(reliefWorld / ${p}DETAIL_TILE, ${p}DETAIL_ANGLE);
+        vec3 detail = reliefNormal(reliefBase, reliefTexel(detailUv, reliefDetail.${channel}), ${p}STRENGTH, ${p}DETAIL_ANGLE);
+        float mask = smoothstep(0.32, 0.78, reliefNoise(reliefWorld / ${p}MASK_TILE)) * ${p}DETAIL_MIX;
+        n = normalize(mix(n, detail, mask));
+      #endif
+      reliefResult += n * weight;
+      reliefCavity += ${p}CAVITY * weight;
+      reliefMacro += ${p}MACRO * weight;
+      reliefMacroTile += ${p}MACRO_TILE * weight;
+    }
+    #endif
+  `;
+}
 
-  constructor(material, setup, layers) {
-    super(material, 'TerrainRelief', 120, RELIEF_DEFINES, true, true);
+export default class TerrainReliefPlugin extends MaterialPluginBase {
+  constructor(material, surfaces, layers) {
+    const settings = reliefDefines(surfaces);
+    super(material, 'TerrainRelief', 120, settings, true, true);
+    this.settings = settings;
     this.layers = layers;
-    this.scatter = setup.scatter;
-    this.primary = setup.primary;
-    this.detail = setup.detail || null;
-    this.strength = setup.strength;
-    this.maskTile = setup.maskTile;
-    this.macro = setup.macro;
-    this.macroTile = setup.macroTile;
-    this.cavity = setup.cavity;
-    this.neighbour = setup.neighbour || null;
+    this.primary = RELIEF_CHANNELS.map((_, i) => surfaces[i]?.primary.layer ?? 0);
+    this.detail = RELIEF_CHANNELS.map((_, i) => surfaces[i]?.detail?.layer ?? 0);
   }
 
   getClassName() {
     return 'TerrainReliefPlugin';
   }
 
-  setNeighbour(neighbour) {
-    const next = neighbour || null;
-    const hadDetail = Boolean(this.neighbour && this.neighbour.detail);
-    if (Boolean(next) !== Boolean(this.neighbour) || Boolean(next && next.detail) !== hadDetail) this.markAllDefinesAsDirty();
-    this.neighbour = next;
-  }
-
   prepareDefines(defines) {
-    defines.SCATTER_SURFACE = Boolean(this.scatter);
-    defines.SCATTER_NEIGHBOUR = Boolean(this.neighbour?.scatter);
-    defines.RELIEF_TILE_A = asFloat(this.primary.tile);
-    defines.RELIEF_ANGLE_A = asFloat(this.primary.angle);
-    defines.RELIEF_STRENGTH = asFloat(this.strength);
-    defines.RELIEF_MASK_TILE = asFloat(this.maskTile);
-    defines.RELIEF_MACRO = asFloat(this.macro);
-    defines.RELIEF_MACRO_TILE = asFloat(this.macroTile);
-    defines.RELIEF_CAVITY = asFloat(this.cavity);
-    const detail = this.detail;
-    defines.RELIEF_DETAIL = Boolean(detail);
-    if (detail) {
-      defines.RELIEF_TILE_B = asFloat(detail.tile);
-      defines.RELIEF_ANGLE_B = asFloat(detail.angle);
-      defines.RELIEF_MIX_B = asFloat(detail.mix);
-    }
-    const neighbour = this.neighbour;
-    defines.RELIEF_NEIGHBOUR = Boolean(neighbour);
-    const neighbourDetail = neighbour ? neighbour.detail : null;
-    defines.RELIEF_NEIGHBOUR_DETAIL = Boolean(neighbourDetail);
-    if (neighbour) {
-      defines.RELIEF_NEIGHBOUR_TILE = asFloat(neighbour.primary.tile);
-      defines.RELIEF_NEIGHBOUR_ANGLE = asFloat(neighbour.primary.angle);
-      defines.RELIEF_NEIGHBOUR_STRENGTH = asFloat(neighbour.strength);
-      defines.RELIEF_NEIGHBOUR_CAVITY = asFloat(neighbour.cavity);
-      defines.RELIEF_NEIGHBOUR_MASK_TILE = asFloat(neighbour.maskTile);
-    }
-    if (neighbourDetail) {
-      defines.RELIEF_NEIGHBOUR_TILE_B = asFloat(neighbourDetail.tile);
-      defines.RELIEF_NEIGHBOUR_ANGLE_B = asFloat(neighbourDetail.angle);
-      defines.RELIEF_NEIGHBOUR_MIX_B = asFloat(neighbourDetail.mix);
-    }
+    Object.assign(defines, this.settings);
   }
 
   getSamplers(samplers) {
@@ -186,15 +174,15 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    return { ubo: [{ name: 'reliefLayer', size: 4, type: 'vec4' }] };
+    return { ubo: [
+      { name: 'reliefLayer', size: 4, type: 'vec4' },
+      { name: 'reliefDetail', size: 4, type: 'vec4' },
+    ] };
   }
 
   bindForSubMesh(ubo) {
-    const neighbour = this.neighbour;
-    const own = this.primary.layer;
-    const neighbourLayer = neighbour ? neighbour.primary.layer : own;
-    const neighbourDetail = neighbour && neighbour.detail ? neighbour.detail.layer : own;
-    ubo.updateFloat4('reliefLayer', own, this.detail ? this.detail.layer : own, neighbourLayer, neighbourDetail);
+    ubo.updateFloat4('reliefLayer', this.primary[1], this.primary[2], this.primary[3], this.primary[0]);
+    ubo.updateFloat4('reliefDetail', this.detail[1], this.detail[2], this.detail[3], this.detail[0]);
     ubo.setTexture('reliefLayers', this.layers);
   }
 
@@ -203,8 +191,8 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: RELIEF_CODE,
       '!baseColor=texture2D\\(diffuseSampler,vDiffuseUV\\+uvOffset\\);': `
-        #ifdef SCATTER_SURFACE
-          baseColor = scatteredColor(diffuseSampler, vPositionW.xz / RELIEF_TILE_A);
+        #ifdef RELIEF_0_SCATTER
+          baseColor = scatteredColor(diffuseSampler, vPositionW.xz / RELIEF_0_TILE);
         #else
           baseColor = texture2D(diffuseSampler, vDiffuseUV + uvOffset);
         #endif
@@ -212,61 +200,19 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
         vec2 reliefWorld = vPositionW.xz;
         vec3 reliefBase = normalize(normalW);
-        vec3 reliefResult = reliefNormal(
-          reliefBase,
-          #ifdef SCATTER_SURFACE
-            scatteredRelief(reliefWorld / RELIEF_TILE_A, reliefLayer.x),
-          #else
-            reliefTexel(reliefTurn(reliefWorld / RELIEF_TILE_A, RELIEF_ANGLE_A), reliefLayer.x),
-          #endif
-          RELIEF_STRENGTH,
-          RELIEF_ANGLE_A
-        );
-        #ifdef RELIEF_DETAIL
-          vec3 reliefSecond = reliefNormal(
-            reliefBase,
-            reliefTexel(reliefTurn(reliefWorld / RELIEF_TILE_B, RELIEF_ANGLE_B), reliefLayer.y),
-            RELIEF_STRENGTH,
-            RELIEF_ANGLE_B
-          );
-          float reliefMask = smoothstep(0.32, 0.78, reliefNoise(reliefWorld / RELIEF_MASK_TILE)) * RELIEF_MIX_B;
-          reliefResult = normalize(mix(reliefResult, reliefSecond, reliefMask));
-        #endif
-        float reliefCavity = RELIEF_CAVITY;
-        #ifdef RELIEF_NEIGHBOUR
-          vec2 reliefWeightUv = clamp((reliefWorld - blendOrigin) * blendScale, vec2(0.0), vec2(1.0));
-          float reliefAmount = texture2D(blendWeightSampler, reliefWeightUv).r;
-          vec3 reliefOther = reliefNormal(
-            reliefBase,
-            #ifdef SCATTER_NEIGHBOUR
-              scatteredRelief(reliefWorld / RELIEF_NEIGHBOUR_TILE, reliefLayer.z),
-            #else
-              reliefTexel(reliefTurn(reliefWorld / RELIEF_NEIGHBOUR_TILE, RELIEF_NEIGHBOUR_ANGLE), reliefLayer.z),
-            #endif
-            RELIEF_NEIGHBOUR_STRENGTH,
-            RELIEF_NEIGHBOUR_ANGLE
-          );
-          #ifdef RELIEF_NEIGHBOUR_DETAIL
-            vec3 reliefOtherSecond = reliefNormal(
-              reliefBase,
-              reliefTexel(reliefTurn(reliefWorld / RELIEF_NEIGHBOUR_TILE_B, RELIEF_NEIGHBOUR_ANGLE_B), reliefLayer.w),
-              RELIEF_NEIGHBOUR_STRENGTH,
-              RELIEF_NEIGHBOUR_ANGLE_B
-            );
-            float reliefOtherMask = smoothstep(0.32, 0.78, reliefNoise(reliefWorld / RELIEF_NEIGHBOUR_MASK_TILE)) * RELIEF_NEIGHBOUR_MIX_B;
-            reliefOther = normalize(mix(reliefOther, reliefOtherSecond, reliefOtherMask));
-          #endif
-          reliefResult = normalize(mix(reliefResult, reliefOther, reliefAmount));
-          reliefCavity = mix(RELIEF_CAVITY, RELIEF_NEIGHBOUR_CAVITY, reliefAmount);
-        #endif
-        float reliefFlat = clamp(dot(reliefResult, reliefBase), 0.0, 1.0);
-        normalW = reliefResult;
+        vec3 reliefResult = vec3(0.0);
+        float reliefCavity = 0.0;
+        float reliefMacro = 0.0;
+        float reliefMacroTile = 0.0;
+        ${RELIEF_CHANNELS.map(reliefSample).join('\n')}
+        normalW = normalize(reliefResult);
+        float reliefFlat = clamp(dot(normalW, reliefBase), 0.0, 1.0);
       `,
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         color.rgb *= 1.0 - reliefCavity * (1.0 - reliefFlat);
-        if (RELIEF_MACRO > 0.0) {
-          float reliefPatch = reliefNoise(vPositionW.xz / RELIEF_MACRO_TILE + vec2(3.7, 1.9));
-          color.rgb *= 1.0 + (reliefPatch - 0.5) * 2.0 * RELIEF_MACRO;
+        if (reliefMacro > 0.0) {
+          float reliefPatch = reliefNoise(vPositionW.xz / reliefMacroTile + vec2(3.7, 1.9));
+          color.rgb *= 1.0 + (reliefPatch - 0.5) * 2.0 * reliefMacro;
         }
       `,
     };

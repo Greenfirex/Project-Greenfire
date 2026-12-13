@@ -70,7 +70,11 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         float wetLake = lakeLevelAt(vPositionW.xz, seaDryArea);
         bool wetNearLake = wetLake > -999.0;
-        if (wetStrength > 0.0 && (wetNearLake || seaDryAt(vPositionW.xz, seaDryArea) < 0.5)) {
+        float surfaceWet = wetStrength;
+        #ifdef RELIEF_BLENDED
+          surfaceWet = dot(blendWeights, vec4(blendWet, wetStrength));
+        #endif
+        if (surfaceWet > 0.0 && (wetNearLake || seaDryAt(vPositionW.xz, seaDryArea) < 0.5)) {
           float wetAbove = vPositionW.y - (wetNearLake ? wetLake : wetLevel);
           float wetEdge = wetShape(vPositionW.xz * 0.85) - 0.5;
           float wetByHeight = 1.0 - smoothstep(-0.05, 0.30, wetAbove + wetEdge * 0.18);
@@ -78,7 +82,7 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
           float wetFromSea = seaDistanceAt(vPositionW.xz, seaDryArea) + wetEdge * ${WET_SEA_WOBBLE};
           float wetBySea = 1.0 - smoothstep(${WET_SEA_NEAR}, ${WET_SEA_FAR}, wetFromSea);
           float wetAmount = min(wetByHeight, wetBySea);
-          color.rgb *= mix(vec3(1.0), wetTint, clamp(wetAmount, 0.0, 1.0) * wetStrength);
+          color.rgb *= mix(vec3(1.0), wetTint, clamp(wetAmount, 0.0, 1.0) * surfaceWet);
         }
       `,
     };

@@ -23,6 +23,7 @@ const CLAY_CLIFF_NORMAL = `${ASSET_DIRS.textures}Ground071_1K-JPG_NormalGL.jpg`;
 const DRESS_MOSS_TEXTURE = `${ASSET_DIRS.textures}Grass001_1K-JPG_Color.jpg`;
 const RELIEF_SIZE = 1024;
 const DEFAULT_SURFACE_SHINE = 0.02;
+const DEFAULT_SURFACE_WET = 0.4;
 const DRESS_STONE_SHADE = 0.8;
 const WET_STONE_SHADE = 0.55;
 const WET_STONE_SHINE = 0.45;
@@ -210,6 +211,7 @@ export default {
       tile: partner.tile,
       color: partner.color,
       shine: this.surfaceConfig(partner.key).shine ?? DEFAULT_SURFACE_SHINE,
+      wet: this.surfaceConfig(partner.key).wet ?? DEFAULT_SURFACE_WET,
       scatter: this.surfaceConfig(partner.key).scatterTexture,
     }));
     return { blends, weights: blend.weights };
@@ -260,11 +262,14 @@ export default {
       material.twoSidedLighting = true;
       material.diffuseColor = this.surfaceDiffuse(cfg, map);
       this.materials.set(cacheKey, material);
-      const relief = this.reliefSetupFor(key, blend);
-      if (relief) this.reliefPlugins.set(cacheKey, new TerrainReliefPlugin(material, relief, this.reliefLayers.texture));
+      const relief = this.reliefSetupFor(key);
+      if (relief) {
+        const surfaces = [relief, ...(blend?.partners || []).map((partner) => this.reliefSetupFor(partner.key) || relief)];
+        new TerrainReliefPlugin(material, surfaces, this.reliefLayers.texture);
+      }
       if (!underground) {
         this.causticPlugins.push(new TerrainCausticPlugin(material, this.seaDry));
-        this.wetPlugins.push(new TerrainWetPlugin(material, cfg.wet === undefined ? 0.4 : cfg.wet));
+        this.wetPlugins.push(new TerrainWetPlugin(material, cfg.wet ?? DEFAULT_SURFACE_WET));
       }
       if (blend) {
         this.blendPlugins.set(cacheKey, new TerrainBlendPlugin(material, this.blendSetupFor(blend)));
@@ -273,12 +278,10 @@ export default {
     }
     const plugin = this.blendPlugins.get(cacheKey);
     if (plugin && blend) plugin.setBlendSetup(this.blendSetupFor(blend));
-    const reliefPlugin = this.reliefPlugins.get(cacheKey);
-    if (reliefPlugin) reliefPlugin.setNeighbour(this.reliefNeighbourFor(blend));
     return material;
   },
 
-  reliefSetupFor(key, blend) {
+  reliefSetupFor(key) {
     const cfg = this.surfaceConfig(key);
     if (!cfg || !cfg.relief || !cfg.relief.map) return null;
     const relief = cfg.relief;
@@ -291,7 +294,6 @@ export default {
       macro: relief.macro || 0,
       macroTile: relief.macroTile || 19,
       cavity: relief.cavity || 0,
-      neighbour: this.reliefNeighbourFor(blend),
     };
   },
 
@@ -304,20 +306,6 @@ export default {
     };
   },
 
-  reliefNeighbourFor(blend) {
-    if (!blend || !blend.partners.length) return null;
-    const cfg = this.surfaceConfig(blend.partners[0].key);
-    if (!cfg || !cfg.relief || !cfg.relief.map) return null;
-    const relief = cfg.relief;
-    return {
-      scatter: cfg.scatterTexture,
-      primary: this.reliefMapFor(relief.map, cfg.tile),
-      detail: relief.detail ? this.reliefMapFor(relief.detail) : null,
-      strength: relief.strength === undefined ? 1 : relief.strength,
-      maskTile: relief.maskTile || 7,
-      cavity: relief.cavity || 0,
-    };
-  },
 
   reliefLayer(url) {
     if (!this.reliefLayers) this.reliefLayers = this.createReliefLayers();
@@ -413,7 +401,6 @@ export default {
     }
     this.materials.clear();
     this.blendPlugins.clear();
-    this.reliefPlugins.clear();
     this.causticPlugins.length = 0;
     this.wetPlugins.length = 0;
     if (this.reliefLayers) this.reliefLayers.texture.dispose();

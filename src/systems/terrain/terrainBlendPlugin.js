@@ -49,6 +49,7 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       { name: 'blendOrigin', size: 2, type: 'vec2' },
       { name: 'blendScale', size: 2, type: 'vec2' },
       { name: 'blendShine', size: 3, type: 'vec3' },
+      { name: 'blendWet', size: 3, type: 'vec3' },
       { name: 'blendTile', size: 1, type: 'float' },
       { name: 'blendColor', size: 3, type: 'vec3' },
       { name: 'blendTile2', size: 1, type: 'float' },
@@ -67,6 +68,7 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
   bindForSubMesh(ubo) {
     const weights = this.weights;
     ubo.updateFloat3('blendShine', this.blends[0].shine, this.blends[1]?.shine ?? 0, this.blends[2]?.shine ?? 0);
+    ubo.updateFloat3('blendWet', this.blends[0].wet, this.blends[1]?.wet ?? 0, this.blends[2]?.wet ?? 0);
     ubo.updateFloat2('blendOrigin', weights.origin.x, weights.origin.y);
     ubo.updateFloat2('blendScale', weights.scale.x, weights.scale.y);
     ubo.setTexture('blendWeightSampler', weights.texture);
@@ -87,9 +89,9 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
           #else
             vec3 ${sample} = texture2D(blendSampler${suffix}, vPositionW.xz / ${tile}).rgb * vColor.rgb;
           #endif
-          baseColor.rgb = mix(baseColor.rgb, ${sample}, ${amount});
-          diffuseColor = mix(diffuseColor, ${color}, ${amount});
-          surfaceShine = mix(surfaceShine, blendShine.${channel}, ${amount});
+          baseColor.rgb += ${sample} * ${amount};
+          diffuseColor += ${color} * ${amount};
+          surfaceShine += blendShine.${channel} * ${amount};
     `;
   }
 
@@ -108,8 +110,12 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       `,
       '!vec3 specularColor=vSpecularColor\\.rgb;': 'vec3 specularColor = vec3(surfaceShine);',
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: [
-        'float surfaceShine = vSpecularColor.r;',
-        'vec3 blendWeights = texture2D(blendWeightSampler, clamp((vPositionW.xz - blendOrigin) * blendScale, vec2(0.0), vec2(1.0))).rgb;',
+        'vec4 blendWeights = texture2D(blendWeightSampler, clamp((vPositionW.xz - blendOrigin) * blendScale, vec2(0.0), vec2(1.0)));',
+        'float blendSum = dot(blendWeights, vec4(1.0));',
+        'blendWeights = blendSum > 0.0 ? blendWeights / blendSum : vec4(0.0, 0.0, 0.0, 1.0);',
+        'float surfaceShine = vSpecularColor.r * blendWeights.a;',
+        'baseColor.rgb *= blendWeights.a;',
+        'diffuseColor *= blendWeights.a;',
         this.sampleCode('', 'r'),
         `#ifdef ${SECOND_SLOT}`,
         this.sampleCode('2', 'g'),
