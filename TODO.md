@@ -8,10 +8,10 @@ Navázat u prvního bodu. Od jezera pod třemi vodopády vede na sever úzká ř
 
 Osada má zabrat přibližně čtvrtinu bažiny. Jako první zvážit severozápad mezi rameny řeky. Přesné místo vybrat až podle terénu. Většinu mokřadů ponechat divokou, bez lávek, s mělčinami, hustým porostem a skrytými místy pro vzácné suroviny.
 
-- [ ] Zkontrolovat ve hře rozmístění mangrovníků, průchody mezi kořeny a výhled na ramena řeky.
-- [ ] Doplnit rákosí, lekníny a padlé kmeny. Při příchodu od řeky má hráč osadu objevovat postupně.
+- [ ] **Začít domorodou osadou na kůlech.** Projít severozápad delty a vybrat místo podle výšky břehů a průchodů mezi kořeny. Ve hře zkusit jednoduché rozvržení společné plošiny s ohništěm, půdorysů chýší a tras lávek. Ověřit měřítko vůči postavě a příchod od řeky ze startu (−69, 138). Hráč má osadu objevovat postupně. Před propracováním staveb počkat na schválení rozvržení.
 - [ ] Rozšířit lávky v editoru o domorodý styl. Oproti širokým prkenným molům přístavu použít úzké klikaté ochozy z nepravidelných kulatin na kůlech, spoje z lián a místy zábradlí z větví.
 - [ ] Kolem společné plošiny s ohništěm navrhnout několik kruhových chýší na kůlech s palmovými střechami. Počítat s vyvýšenou chýší náčelníka, léčitelem, obydlími a přístřeškem na zásoby. Ověřit vstup dovnitř a odkrývání střech.
+- [ ] Po rozvržení osady doladit průchody mezi mangrovníky a výhledy na vodu. Zachovat řídký porost a sjednocenou olivovou barvu korun. Zatím ponechat stávající rákosí. Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami. Doplnit lekníny, okřehek a padlé kmeny.
 - [ ] Doladit místní barvu vody, nízkou mlhu, světlušky, teplé světlo ohniště, žáby a vzdálené bubny. Hlídat výkon.
 - [ ] Nakonec přidat obyvatele, krokodýly, sběr rákosu, jílu a bylin, obchod a úkoly.
 
