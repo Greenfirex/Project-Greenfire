@@ -484,18 +484,18 @@ ffmpeg -i vstup.wav -ar 44100 -ac 1 -c:a libvorbis -q:a 4 vystup.ogg
 
 Aby se vědělo, kde je vzor a kde mezera. Úkoly z toho plynoucí patří do `TODO.md`.
 
-| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa | Goblini |
-|---|---|---|---|---|---|
-| reakce na ránu (`hit`) | ano | ano | ano | ano | ano (animace) |
-| nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano | ano |
-| prohýbání kolen při chůzi | ano | ano | ano | ano | ano (animace) |
-| zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) |
-| zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne |
-| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník ano (bodnutí, švih oběma rukama, skok s bodnutím do země) |
-| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup, uskakuje saltem); šaman (ohnivý šíp) |
-| sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano |
-| otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne |
-| převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
-| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | ano (2 chodidla, stopa `human` zmenšená) |
-| varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) | ano (křik, animace) |
-| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | ano (ElevenLabs; každý goblin vlastní hlas, i spánek, jídlo a hledání) |
+| Vlastnost | Písečný běs | Kajmanka | Koa'tiki | Hryzokrysa | Goblini | Divoké prase |
+|---|---|---|---|---|---|---|
+| reakce na ránu (`hit`) | ano | ano | ano | ano | ano (animace) | ano (ucuknutí v kódu) |
+| nohy našlapou i při otáčení (`turning`) | ano | ano | ano | ano | ano | ano (animace) |
+| prohýbání kolen při chůzi | ano | ano | ano | ano | ano (animace) | ano (animace) |
+| zrychlení v boji (`chaseBoost`) | ano (1,2) | ano (1,2) | ano (1,6) | ano (2,3; chůze plynule přejde v běh) | ano (1,6; chůze přejde v běh) | ano (2,4; chůze přejde v běh) |
+| zahrabání a vylézání | ano | ne (žije u vody) | ne | ne | ne | ne |
+| víc druhů útoku | ne | ne | ano (klovnutí, výskok se škrábnutím každou nohou) | ne (skok na kořist z animace) | goblinka ano (šipka, máchnutí foukačkou); válečník ano (bodnutí, švih oběma rukama, skok s bodnutím do země) | ano (náraz hlavou, nadhození kly, rozběh) |
+| útok na dálku (`ranged`) | ne | ne | ne | ne | goblinka (ustupuje, drží odstup, uskakuje saltem); šaman (ohnivý šíp) | ne |
+| sražení kritickou ranou (`knockdown`) | ne | ne | ne | ne | ano | ne |
+| otevíratelná čelist | ne (kusadla) | ne | ano (kost čelisti + tmavá vložka) | ne (model nemá kost čelisti) | ne | ne |
+| převrácení na záda při smrti (`deathRoll`) | ano | ne (padá na bok) | ne (padá na bok) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) | ne (`deathRoll: 0`, pád dělá animace) |
+| stopy z reálných chodidel | ano (4 nohy; přední pár nese jako ruce) | odhad (4 nohy stejně) | chybí (jedna šmouha) | ano (4 tlapky) | ano (2 chodidla, stopa `human` zmenšená) | ano (4 kopyta, stopa `hoof`) |
+| varování před útokem (`noWarning`) | ne — rovnou útok | ano | ano | ano (přikrčí se, animace) | ano (křik, animace) | ano (hrabe kopytem, animace) |
+| vlastní doložené zvuky | ano (Darkworld Audio) | ano, ale zdroj chybí v CREDITS | ano (ElevenLabs; zvlášť klovnutí, drápy, volání a zobání) | ano (ElevenLabs; varování, útok, kousnutí, rána, smrt, čenichání v klidu) | ano (ElevenLabs; každý goblin vlastní hlas, i spánek, jídlo a hledání) | ano (ElevenLabs; i hrabání, rozběh, chrápání a probuzení) |

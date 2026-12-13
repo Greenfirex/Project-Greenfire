@@ -54,7 +54,7 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             vzdání, chrápání, jídlo; špička srovnaná na −1 dB, rány zkrácené tak, aby úder
             zazněl hned na začátku)
   creatures/boar/  boar_idle, boar_alert, boar_charge, boar_bite, boar_hit, boar_death, boar_search,
-            boar_giveup, boar_bodyfall, boar_rush, boar_ram, boar_paw (divoké prase; originály
+            boar_giveup, boar_bodyfall, boar_rush, boar_ram, boar_paw, boar_snore, boar_wake (divoké prase; originály
             boar_*1–4.mp3 a Boar_rush/ram/paw1–3.mp3; ticho oříznuté 40 dB
             pod špičkou, špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
   loot/skeleton_rattle_1 (skeletonrummaging), loot/corpse_search_1–2 (leatherrummaging 1–2),

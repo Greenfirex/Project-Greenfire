@@ -1,5 +1,5 @@
 // Divoké prase — zavalitý kanec s kly; všechna jeho data i rig na jednom místě.
-// Chůze, běh, bojový krok, varování s hrabáním, dva útoky, smrt, pastva a rytí jsou hotové animace z modelu;
+// Chůze, běh, bojový krok, varování s hrabáním, dva útoky, smrt, pastva, rytí a spánek jsou hotové animace z modelu;
 // rozběh (`rush`, systém tvorů) zamíří hrabáním z varovné animace a běží se sklopenou hlavou;
 // rozhlížení, hledání, vrtění ocasem a ucuknutí po ráně se k nim přidávají v kódu přes pojmenované kosti.
 import { randomIn } from '../../../utils/rng.js';
@@ -23,6 +23,7 @@ const CLIPS = {
   ram: 'leopard_skill_baoyin_start',
   toss: 'leopard_skill_tuntiannadi_end',
   dead: 'leopard_dead',
+  sleep: 'cat_shuijiao',
 };
 const BONES = {
   root: 'spine_01',
@@ -65,6 +66,9 @@ const DEAD_BLEND = 12;
 const CLIP_FADE = 0.5;
 const FALL_AT = 1.1;
 const PAW = { scrapes: [0.55, 1.4, 2.18], rushFrom: 0.15, weight: 0.5 };
+const SLEEP = { lie: 1.8, rise: 0.8, lift: [[0, 0.27], [0.3, 0.24], [0.45, 0.14], [0.64, 0.02], [0.8, -0.03], [1, 0]] };
+const SNORE = { first: 1, gap: [3, 4.5] };
+const DOZE_AFTER = 0.6;
 const RUSH_HEAD = { neck: 0.3, follow: 6 };
 const CHANNELS = ['neck', 'yaw', 'head'];
 const SEARCH = { neck: 0.15, sway: 0.4, rate: 1.3, follow: 4 };
@@ -188,6 +192,10 @@ function build(mesh, skeleton, animationGroups) {
     deadWeight: 0,
     deadTime: 0,
     fell: false,
+    sleepTime: 0,
+    wakeTime: 0,
+    wakeFrom: 0,
+    snoreIn: SNORE.first,
     charge: 0,
     search: 0,
     hitAge: Infinity,
@@ -226,6 +234,11 @@ function pawScraped(rig, seconds) {
   const from = rig.alertTime % clip.duration;
   const to = from + seconds;
   return PAW.scrapes.some((at) => (at > from && at <= to) || (at + clip.duration > from && at + clip.duration <= to));
+}
+
+function sleepWeight(rig, asleep) {
+  if (asleep) return smoothStep(rig.sleepTime / SLEEP.lie);
+  return rig.wakeFrom * (1 - smoothStep(rig.wakeTime / SLEEP.rise));
 }
 
 function attackClipTime(attack, windup, recover, time) {
@@ -280,6 +293,10 @@ function pose(rig, dt, info) {
       rig.attack = ATTACKS[rig.attackIndex];
       rig.attackTime = -ATTACK_WINDUPS[rig.attackIndex];
     }
+    if (rig.lastMode === 'sleep') {
+      rig.wakeFrom = smoothStep(rig.sleepTime / SLEEP.lie);
+      rig.wakeTime = 0;
+    }
     if (mode === 'alert') rig.alertTime = 0;
     if (mode === 'rushWindup') rig.alertTime = PAW.rushFrom;
     if (mode === 'recover' && rig.lastMode === 'rush') {
@@ -290,6 +307,9 @@ function pose(rig, dt, info) {
     rig.lastMode = mode;
   }
   rig.attackTime += seconds;
+  rig.wakeTime += seconds;
+  const asleep = mode === 'sleep';
+  rig.sleepTime = asleep ? rig.sleepTime + seconds : 0;
   const attacking = !dead && (mode === 'windup' || mode === 'recover');
   rig.attackWeight = approach(rig.attackWeight, attacking ? 1 : 0, seconds, ATTACK_BLEND);
   const attackWeight = rig.attackWeight * attackSettle(ATTACK_RECOVERS[rig.attackIndex], rig.attackTime);
@@ -312,18 +332,25 @@ function pose(rig, dt, info) {
   updateIdle(rig, seconds, idleOk, Boolean(info && info.leaving));
 
   let sound = scraped ? 'paw' : null;
+  if (asleep && rig.sleepTime > SLEEP.lie) {
+    rig.snoreIn -= seconds;
+    if (rig.snoreIn <= 0) {
+      rig.snoreIn = randomIn(SNORE.gap);
+      sound = 'snore';
+    }
+  } else rig.snoreIn = SNORE.first;
   if (!dead) rig.fell = false;
   else if (!rig.fell && rig.deadTime >= FALL_AT) {
     rig.fell = true;
     sound = 'fall';
   }
-  const applyBones = () => poseBones(rig, dead, attackWeight, idleOk);
+  const applyBones = () => poseBones(rig, dead, attackWeight, idleOk, sleepWeight(rig, asleep));
   if (info?.unseen) return { bob: 0, applyBones, sound };
   applyBones();
   return { bob: 0, sound };
 }
 
-function poseBones(rig, dead, attackWeight, idleOk) {
+function poseBones(rig, dead, attackWeight, idleOk, sleep) {
   const { clips } = rig;
   const action = rig.idleAction.clip ? rig.idleAction : null;
   const actionWeight = idleOk ? clipFade(action) : 0;
@@ -340,6 +367,7 @@ function poseBones(rig, dead, attackWeight, idleOk) {
     { clip: clips.fight, time: cycleTime(clips.fight), weight: rig.loco * rig.fight, inPlace: true, raise: RAISE.fight },
     { clip: clips.run, time: cycleTime(clips.run), weight: rig.loco * rig.run, inPlace: true },
     { clip: clips.alert, time: loop(clips.alert, rig.alertTime), weight: rig.alertWeight, inPlace: true, raise: RAISE.alert },
+    { clip: clips.sleep, time: 0, weight: sleep, inPlace: true, raise: track(SLEEP.lift, sleep) },
     {
       clip: attackClip,
       time: attackTime,
@@ -366,7 +394,7 @@ function poseBones(rig, dead, attackWeight, idleOk) {
   });
   turnEntry(rig.head, { pitch: down * (rig.idle.head + HIT.head * hit) });
 
-  const busy = Math.min(1, rig.loco + attackWeight + rig.deadWeight);
+  const busy = Math.min(1, rig.loco + attackWeight + rig.deadWeight + sleep);
   rig.tail.forEach((entry, index) => {
     const swish = Math.sin(rig.time * TAIL.idleSpeed - index * TAIL.lag) * TAIL.idleSway * (1 - busy)
       + Math.sin(rig.phase * Math.PI * 4 - index * TAIL.lag) * TAIL.walkSway * rig.loco;
@@ -379,11 +407,15 @@ function summary(rig) {
   return `páteř ${rig.spine.length}, ocas ${rig.tail.length}, chodidel ${rig.feet.length}, animací ${Object.keys(rig.clips).length}/${Object.keys(CLIPS).length}`;
 }
 
+function dozing(rig) {
+  return Boolean(rig) && rig.sleepTime > SLEEP.lie + DOZE_AFTER;
+}
+
 function busy(rig) {
   return Boolean(rig && rig.idleAction && rig.idleAction.kind !== 'rest');
 }
 
-export const wildBoarRig = { build, pose, busy, summary };
+export const wildBoarRig = { build, pose, busy, dozing, summary };
 
 export const WILD_BOAR = {
   label: 'Divoké prase',
@@ -402,8 +434,11 @@ export const WILD_BOAR = {
     paw: 'boarPaw',
     rush: 'boarRush',
     ram: 'boarRam',
+    snore: 'boarSnore',
+    wake: 'boarWake',
   },
   idleCallSeconds: [8, 18],
+  sleeps: { from: 0.875, to: 0.23, wakeRange: 3, wakeSeconds: 2, spread: 0.04 },
   length: 1.4,
   yawOffset: Math.PI,
   walkSpeed: 1.1,
@@ -460,11 +495,11 @@ export const WILD_BOAR = {
       label: 'Sele',
       scale: 0.65,
       tint: [1, 0.95, 0.88],
-      health: 180,
-      xp: 9,
-      bite: [25, 40],
-      attack: 10,
-      defense: 7,
+      health: 235,
+      xp: 12,
+      bite: [33, 52],
+      attack: 13,
+      defense: 9,
       speed: 1.1,
       aggroRange: 5,
     },
@@ -472,11 +507,11 @@ export const WILD_BOAR = {
       label: 'Dospělé',
       scale: 1,
       tint: [1, 1, 1],
-      health: 380,
-      xp: 18,
-      bite: [40, 65],
-      attack: 14,
-      defense: 10,
+      health: 495,
+      xp: 23,
+      bite: [52, 85],
+      attack: 18,
+      defense: 13,
       speed: 1,
       aggroRange: 7,
     },
@@ -484,11 +519,11 @@ export const WILD_BOAR = {
       label: 'Starý kanec',
       scale: 1.2,
       tint: [0.88, 0.86, 0.84],
-      health: 650,
-      xp: 32,
-      bite: [60, 95],
-      attack: 18,
-      defense: 12,
+      health: 845,
+      xp: 42,
+      bite: [78, 125],
+      attack: 23,
+      defense: 16,
       speed: 0.95,
       aggroRange: 7.5,
     },
