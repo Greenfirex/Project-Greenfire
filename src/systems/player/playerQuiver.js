@@ -226,8 +226,9 @@ export default {
   showQuiverArrows() {
     const quiver = this.quiver;
     if (!quiver || !quiver.node) return;
-    const shown = Math.min(this.quiverArrows || 0, quiver.wear.arrows || 0);
-    while (quiver.arrows.length < shown) quiver.arrows.push(this.quiverArrow(quiver, quiver.arrows.length));
+    const stocked = Math.min(this.quiverArrows || 0, quiver.wear.arrows || 0);
+    const shown = this.arrowInHand ? Math.max(0, stocked - 1) : stocked;
+    while (quiver.arrows.length < stocked) quiver.arrows.push(this.quiverArrow(quiver, quiver.arrows.length));
     quiver.arrows.forEach((arrow, index) => arrow.setEnabled(index < shown));
   },
 

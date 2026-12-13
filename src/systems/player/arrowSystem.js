@@ -26,13 +26,14 @@ export default class ArrowSystem {
     this.onPickup = null;
   }
 
-  fire({ x, y, z, toX, toY, toZ, speed, spread = 0, level = 0, model = null, payload = null }) {
+  fire({ x, y, z, toX, toY, toZ, speed, reach = Infinity, spread = 0, level = 0, model = null, payload = null }) {
     const flat = Math.max(0.001, Math.hypot(toX - x, toZ - z));
     const flight = flat / speed;
     const heading = Math.atan2(toX - x, toZ - z) + (Math.random() - 0.5) * 2 * spread * Math.PI / 180;
     this.flying.push({
       arrow: createArrow(this.s, { x, y, z, model }),
       x, y, z,
+      remaining: reach / speed,
       vx: Math.sin(heading) * speed,
       vy: (toY - y) / flight + 0.5 * GRAVITY * flight,
       vz: Math.cos(heading) * speed,
@@ -58,10 +59,17 @@ export default class ArrowSystem {
     const step = dt / STEPS;
     for (let index = 0; index < STEPS; index += 1) {
       shot.vy -= GRAVITY * step;
-      const nextX = shot.x + shot.vx * step;
+      const advance = Math.min(step, shot.remaining);
+      if (!advance) {
+        shot.vx = 0;
+        shot.vz = 0;
+        shot.vy = Math.min(shot.vy, -GRAVITY * step);
+      }
+      shot.remaining -= advance;
+      const nextX = shot.x + shot.vx * advance;
       const nextY = shot.y + shot.vy * step;
-      const nextZ = shot.z + shot.vz * step;
-      const creature = this.creatureAt ? this.creatureAt(shot, { x: nextX, y: nextY, z: nextZ }, shot.level, shot.passed) : null;
+      const nextZ = shot.z + shot.vz * advance;
+      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, { x: nextX, y: nextY, z: nextZ }, shot.level, shot.passed) : null;
       if (creature) {
         const result = this.onHit ? this.onHit(creature, shot.payload) : 'hit';
         if (result !== 'miss') {

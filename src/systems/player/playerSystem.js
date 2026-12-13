@@ -285,15 +285,18 @@ export default class PlayerSystem {
     this.scrollToken = null;
     this.scrollInk = [];
     this.bowState = null;
+    this.bowTravel = 0;
     this.bowModel = null;
     this.nockArrow = null;
     this.bowYawValue = null;
     this.bowLoosed = false;
+    this.arrowInHand = false;
     this.bowGripAt = null;
     this.bowAim = null;
     this.bowSide = 0;
     this.bowHold = 0;
     this.bowCarry = 0;
+    this.bowStance = 0;
     this.bowCarrySpec = null;
     this.bowGripSpec = {};
     this.bowModelUrl = null;
@@ -805,6 +808,7 @@ export default class PlayerSystem {
     this.reachDown(dt);
     this.cupDrinkHands(dt);
     this.standTaller(dt);
+    this.standWithBow(dt);
     this.holdGuard(dt);
     this.reachHip(dt);
     this.reachPocket(dt);
@@ -1749,6 +1753,7 @@ export default class PlayerSystem {
   }
 
   idleAnim() {
+    if (this.bowState === 'hand') return this.crouching ? 'crouchIdle' : 'idle';
     const drawing = this.weaponDrawn && this.hipSwap && this.hipSwap.time < HIP_STANCE_DELAY && this.currentKey !== 'combatStance';
     if (!drawing && (this.weaponDrawn || (this.inCombat && this.inCombat())) && this.anims.combatStance) return 'combatStance';
     if (this.crouching && this.anims.crouchIdle) return 'crouchIdle';
@@ -2022,6 +2027,7 @@ export default class PlayerSystem {
     this.keepGrounded();
     this.turnBody(dt);
     this.sprinting = false;
+    this.tickBow(dt);
     this.tickGestures(dt);
     if (this.dead) return;
     if (this.lying) {

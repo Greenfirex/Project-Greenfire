@@ -49,17 +49,19 @@ export default {
       x: from.x, y: from.y, z: from.z,
       toX: goal.x, toY: goal.y, toZ: goal.z,
       speed: bow.speed,
+      reach: pending.blow.reach,
       spread: bow.spread,
       level: player.level || 0,
       model: (ITEM_TYPES[bow.ammo] || {}).model || null,
-      payload: { blow: pending.blow, keep: bow.keep, ammo: bow.ammo },
+      payload: { blow: pending.blow, keep: bow.keep, ammo: bow.ammo, origin: from },
     });
     this.audioSystem.play('miss');
   },
 
   arrowGoal(aim, reach, from) {
     const creature = aim.creature;
-    if (creature && !creature.dead && this.creatureSystem.creatures.includes(creature)) {
+    if (creature && !creature.dead && this.creatureSystem.creatures.includes(creature)
+      && Math.hypot(creature.x - from.x, creature.z - from.z) <= reach) {
       const ground = this.creatureGroundAt(creature.x, creature.z, creature.level || 0, creature.y);
       return { x: creature.x, y: ground + creature.markHeight * BODY_TOP * AIM_CHEST, z: creature.z };
     }
@@ -78,9 +80,11 @@ export default {
     const span = dx * dx + dz * dz;
     let best = null;
     let bestT = Infinity;
+    const { origin, blow } = from.payload;
     for (const creature of this.creatureSystem.creatures) {
       if (!creature || creature.dead || creature.buried || passed.has(creature) || (creature.level || 0) !== level) continue;
       const t = span > 1e-9 ? Math.max(0, Math.min(1, ((creature.x - from.x) * dx + (creature.z - from.z) * dz) / span)) : 0;
+      if (Math.hypot(creature.x - origin.x, creature.z - origin.z) > blow.reach) continue;
       const x = from.x + dx * t;
       const z = from.z + dz * t;
       if (t >= bestT || Math.hypot(creature.x - x, creature.z - z) > this.playerAttackSystem.bodyRadius(creature) + BODY_REACH) continue;
@@ -96,6 +100,7 @@ export default {
   arrowHit(creature, payload) {
     const quality = this.playerAttackSystem.strikeCreature(creature, payload.blow);
     if (quality === 'miss') return 'miss';
+    if (!creature.dead) this.creatureSystem.rememberAttacker(creature, payload.origin, creature.level);
     this.focusCreature(creature);
     if (Math.random() < payload.keep) this.creatureSystem.lodge(creature, payload.ammo);
     return 'hit';

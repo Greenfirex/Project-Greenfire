@@ -92,6 +92,11 @@ export default {
     this.mealWrist = hold && Array.isArray(hold.wrist) ? hold.wrist : null;
     this.mealSwig = swig && Boolean(this.anims.swig);
     const bite = this.mealSwig ? SWIG_SIP_AT / (this.anims.swig.speedRatio || 1) : EAT_BITE_AT;
+    if (this.bowTravel > 0) {
+      this.mealStage = 'bow';
+      this.showMeal(hold);
+      return this.bowTravel + bite;
+    }
     const stow = this.torchHidden ? null : this.offHandStow();
     this.mealStage = stow ? 'stow' : 'bite';
     this.showMeal(hold);
@@ -103,7 +108,7 @@ export default {
   },
 
   beginBite() {
-    if (this.mealStage !== 'stow' && this.mealStage !== 'bite') return;
+    if (!this.eating()) return;
     this.mealStage = 'bite';
     this.eatClock = 0;
     if (!this.mealSwig) {
@@ -119,7 +124,7 @@ export default {
   },
 
   eating() {
-    return this.mealStage === 'stow' || this.mealStage === 'bite';
+    return this.mealStage === 'bow' || this.mealStage === 'stow' || this.mealStage === 'bite';
   },
 
   finishBite() {
@@ -177,6 +182,7 @@ export default {
   tickGestures(dt) {
     if (this.useTimer > 0) this.useTimer = Math.max(0, this.useTimer - dt);
     this.tickDrink(dt);
+    if (this.mealStage === 'bow' && !this.bowTravel) this.beginBite();
     if (this.eatTimer <= 0) return;
     if (this.mealSwig && this.wantsMove()) {
       this.stopEating();
@@ -257,7 +263,7 @@ export default {
   feedMouth(dt) {
     const eating = this.eatTimer > 0;
     this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
-    this.hideTorchForMeal(this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
+    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
     if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
     if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));

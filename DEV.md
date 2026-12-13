@@ -465,8 +465,15 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   vyvolalo chybu „same sampler location".
 - **Luk** (`tool.bow` v katalogu, `playerBow.js`, `arrowSystem.js`, `sceneArchery.js`): drží ho levá ruka, nejde přes
   `heldToolKey` (pravá ruka) ani bok, proto ho `refreshHands` řídí zvlášť (`setBow`: ruka / záda) a pochodeň s taseným lukem
-  schová. Animace z Meshy střílí bokem: luk míří do strany od směru postavy. Ten úhel (`bowYaw`) se odhadne z ramen
+  schová. `SHOULDER_PATH` vychází ze zrcadlené dráhy zápěstí v `bowDrawBack2` měřené v Blenderu
+  od ramene (ven, nahoru, dopředu). Původní klip sahá opačnou rukou a obsahuje i střelbu.
+  `bowTravel` běží v pevném kroku oběma směry. Při jídle čeká `beginBite` na uložení luku,
+  výstřel čeká na dokončení tasení. Uložená hra si pamatuje jen výsledný postoj.
+  Animace z Meshy střílí bokem: luk míří do strany od směru postavy. Ten úhel (`bowYaw`) se odhadne z ramen
   a při každém puštění tětivy změří na levé paži; natočit postavu ke kurzoru jde jen přes `aimBowAt`, ne `faceTo`.
+  Toulec při sáhnutí skryje poslední viditelný šíp. Zásoba se mění až při vypuštění.
+  `blow.reach` určuje délku výseče i vodorovný dolet od místa vypuštění. Na hranici šíp klesne k zemi.
+  Po zásahu si tvor pamatuje místo výstřelu a použije stejnou dobu pronásledování jako při zapojení do smečky.
   Šíp vyletí v `STRIKE_IMPACT_SHARE.bowShot` (animace končí v plném natažení, puštění v ní není). Kostka se hází až
   při nárazu šípu (`strikeCreature`); „minul“ znamená, že šíp letí dál. Část šípů zůstane v tvorovi (`keep`,
   `creatureSystem.lodge` → kořist mrtvoly). Zapíchnuté šípy se neukládají. Dráha šípu začíná v těle ve výšce pěsti:

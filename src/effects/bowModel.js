@@ -76,11 +76,25 @@ function measureBow(node) {
   const middle = (low + high) / 2;
   const top = averageOf(points.filter((point) => point.y > high - span * TIP_SHARE));
   const bottom = averageOf(points.filter((point) => point.y < low + span * TIP_SHARE));
-  const grip = averageOf(points.filter((point) => Math.abs(point.y - middle) < span * GRIP_SHARE));
+  const wrap = points.filter((point) => Math.abs(point.y - middle) < span * GRIP_SHARE);
+  const min = new Vector3(Infinity, middle, Infinity);
+  const max = new Vector3(-Infinity, middle, -Infinity);
+  for (const point of wrap) {
+    min.minimizeInPlace(point);
+    max.maximizeInPlace(point);
+  }
+  const width = Math.max(max.x - min.x, max.z - min.z);
+  const fit = width > 0 ? Math.min(1, WRAP.radius * span / (width * HALF)) : 1;
+  const grip = width > 0 ? min.add(max).scale(0.5) : averageOf([top, bottom]);
+  grip.y = middle;
+  for (const point of [top, bottom, grip]) {
+    point.x *= fit;
+    point.z *= fit;
+  }
   const tips = top.add(bottom).scaleInPlace(0.5);
   const belly = new Vector3(grip.x - tips.x, 0, grip.z - tips.z);
   if (belly.lengthSquared() < 1e-8) belly.set(0, 0, 1);
-  return { top, bottom, grip, belly: belly.normalize(), up: top.subtract(bottom).normalize(), span };
+  return { top, bottom, grip, belly: belly.normalize(), up: top.subtract(bottom).normalize(), span, fit };
 }
 
 export function createBow(scene, modelUrl = null) {
@@ -114,6 +128,7 @@ export function createBow(scene, modelUrl = null) {
       node.position.setAll(0);
       node.scaling.setAll(1);
       const shape = measureBow(node);
+      node.scaling.set(shape.fit, 1, shape.fit);
       const place = seatModel(holder, frameTurn(shape.up, shape.belly), shape.grip, (HALF * 2) / shape.span);
       tips[0].copyFrom(place(shape.top));
       tips[1].copyFrom(place(shape.bottom));

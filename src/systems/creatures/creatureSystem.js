@@ -1203,13 +1203,17 @@ export default class CreatureSystem {
     }
   }
 
-  joinAttack(creature, player) {
+  rememberAttacker(creature, player, level) {
     if (player) {
       creature.lastSeenX = player.x;
       creature.lastSeenZ = player.z;
-      creature.lastSeenLevel = this.playerLevel ? this.playerLevel() : 0;
+      creature.lastSeenLevel = level;
     }
     creature.provokedUntil = Math.max(creature.provokedUntil || 0, this.now + PACK_ANGER_SECONDS);
+  }
+
+  joinAttack(creature, player) {
+    this.rememberAttacker(creature, player, this.playerLevel ? this.playerLevel() : 0);
     this.beginCharge(creature);
   }
 

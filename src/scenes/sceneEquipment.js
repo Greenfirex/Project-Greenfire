@@ -168,7 +168,7 @@ export default {
 
   updateWeaponSwap() {
     const swap = this.weaponSwap;
-    if (!swap || this.playerSystem.hipSwap) return;
+    if (!swap || this.playerSystem.hipSwap || this.playerSystem.bowSwapLeft()) return;
     this.weaponSwap = null;
     if (this.equipmentSystem.get('weapon') !== swap.item && !this.equipItem(swap.item, 'weapon')) return;
     this.drawWeapon();
@@ -185,12 +185,12 @@ export default {
     const drawn = Boolean(weapon) && this.playerSystem.weaponDrawn;
     const bow = Boolean(weapon && weapon.tool.bow);
     this.playerSystem.setSheathedTool(weapon && !bow ? weapon.toolKey : null);
-    this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null);
+    this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null, how === 'hip');
     const held = this.heldItemSystem.tool();
     const offHand = held && held.offHand && !(drawn && bow) ? this.heldItemSystem.key : null;
     const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
-    this.playerSystem.setOffHandTool(offHand, how === 'instant');
+    this.playerSystem.setOffHandTool(offHand, how === 'instant' || (bow && how === 'hip'));
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.gatherSystem.setTool(this.harvestTool());
     this.hotbar.setSelected(this.activeBarKey());

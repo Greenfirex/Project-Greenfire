@@ -205,7 +205,12 @@ export default {
     }
     const aim = this.aimPoint(creature, blow);
     if (!aim) return false;
-    if (this.drawWeapon()) {
+    if (attack.ranged) {
+      if (this.playerSystem.craftPose) return false;
+      if (this.playerSystem.eating()) this.playerSystem.stopEating();
+      if (this.playerSystem.drinking()) this.playerSystem.stopDrinking();
+    }
+    if (this.drawWeapon() || this.playerSystem.bowSwapLeft()) {
       this.playerSystem.faceTo(aim.x, aim.z);
       this.drawStrike = { creature, kind, left: this.playerSystem.toolSwapLeft };
       return true;
@@ -270,7 +275,8 @@ export default {
     for (const candidate of this.attackCandidates()) {
       const dx = candidate.x - root.position.x;
       const dz = candidate.z - root.position.z;
-      if (Math.hypot(dx, dz) - attack.bodyRadius(candidate) > blow.reach + AIM_ASSIST_REACH) continue;
+      const extra = attack.ranged ? 0 : attack.bodyRadius(candidate) + AIM_ASSIST_REACH;
+      if (Math.hypot(dx, dz) > blow.reach + extra) continue;
       const turn = Math.abs(angleGap(aim, Math.atan2(dx, dz)));
       if (turn > bestTurn) continue;
       best = candidate;
@@ -361,6 +367,13 @@ export default {
     const defense = creatureStat(creature.type, creature.tier, 'defense');
     const { hit } = strikeChances(this.playerAttackSystem.attack, defense);
     const percent = (value) => `${Math.round(value * 100)} %`;
+    const attack = this.playerAttackSystem;
+    const root = this.playerSystem.root;
+    if (attack.ranged && root) {
+      const distance = Math.hypot(creature.x - root.position.x, creature.z - root.position.z);
+      const range = `${distance.toFixed(1).replace('.', ',')} / ${attack.reach} m`;
+      return distance > attack.reach ? `Mimo dosah · ${range}` : `Zásah ${percent(hit)} · ${range}`;
+    }
     return `Zásah ${percent(hit)}`;
   },
 
@@ -577,20 +590,24 @@ export default {
 
   updateAttackArc(dt, active) {
     if (!this.attackArc) this.attackArc = new AttackArc(this.s);
-    const root = this.playerSystem.root;
-    if (!active || !root || !this.playerSystem.weaponDrawn || this.playerAttackSystem.ranged) {
+    const player = this.playerSystem;
+    const root = player.root;
+    const ranged = this.playerAttackSystem.ranged;
+    const hideRange = ranged && (player.bowSwapLeft() || player.mealStage || player.drinking() || player.craftPose || !this.inputSystem.pointerInside());
+    if (!active || !root || !player.weaponDrawn || hideRange) {
       this.attackArc.update(dt, null);
       return;
     }
     const attack = this.playerAttackSystem;
     let facing = this.playerSystem.facing;
     const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
-    if (!attack.pending && this.playerSystem.strikeTimer <= 0) {
+    if (!attack.pending && (ranged || player.strikeTimer <= 0)) {
       const aim = this.aimPoint(null);
       if (aim) facing = Math.atan2(aim.x - root.position.x, aim.z - root.position.z);
     }
     const { x, y, z } = root.position;
-    this.attackArc.update(dt, { x, y, z, facing, reach: blow.reach, arc: blow.arc });
+    if (ranged && attack.pending?.aim) facing = Math.atan2(attack.pending.aim.x - x, attack.pending.aim.z - z);
+    this.attackArc.update(dt, { x, y, z, facing, reach: blow.reach, arc: blow.arc, alpha: ranged ? 0.13 : undefined });
   },
 
   attackArcMeshes() {
@@ -626,7 +643,7 @@ export default {
     const queued = this.drawStrike;
     if (!queued) return;
     queued.left -= dt;
-    if (queued.left > 0) return;
+    if (queued.left > 0 || this.playerSystem.bowSwapLeft()) return;
     this.drawStrike = null;
     const creature = queued.creature;
     const alive = creature && !creature.dead && this.creatureSystem.creatures.includes(creature);
