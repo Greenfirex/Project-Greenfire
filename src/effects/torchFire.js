@@ -1,6 +1,6 @@
 // Oheň na pochodni v ruce — částečky plamene ze špičky pochodně a blikající oranžový zdroj světla (skutečné světlo
 // přidělí systém světel ohně). Ve dne jen slabounce přisvětluje, v noci, v jeskyni a ve stavbě svítí naplno;
-// bez pochodně v ruce zhasne. Stejný plamen dostává i pochodeň zapíchnutá v zemi (`torchFlameLayers`).
+// bez pochodně v ruce zhasne; když dohořívá, plamen i světlo slábnou. Stejný plamen dostává i pochodeň zapíchnutá v zemi (`torchFlameLayers`).
 import '@babylonjs/core/Particles/webgl2ParticleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -65,7 +65,16 @@ export default class TorchFire {
     this.dayness = 1;
     this.indoors = false;
     this.visible = false;
+    this.strength = 1;
     this.detach();
+  }
+
+  setStrength(value) {
+    const next = Math.max(0, Math.min(1, value));
+    if (next === this.strength) return;
+    this.strength = next;
+    this.layers[0].emitRate = CORE.rate * next;
+    this.layers[1].emitRate = TONGUE.rate * next;
   }
 
   attach(toolNode) {
@@ -101,7 +110,7 @@ export default class TorchFire {
     this.source.x = at.x;
     this.source.y = at.y + LIGHT_OFFSET_Y;
     this.source.z = at.z;
-    this.source.intensity = strength * flicker;
+    this.source.intensity = strength * flicker * this.strength;
   }
 
   dispose() {

@@ -1,8 +1,11 @@
 // Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (kus po kuse, suroviny se odeberou na konci každého kusu).
 // Recept může chtít nástroj (nespotřebuje se) a místo (ponk, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
 // Postava při práci pracuje rukama (u ponku vestoje u desky, u ohně v podřepu); když se hráč rozejde, výroba se přeruší.
+// U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, bagFilterOf } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, FUEL_KEYS, bagFilterOf } from '../data/catalogs/items.js';
+
+const BURN_OUT_HEARING = 14;
 
 export default {
   stationReady(station) {
@@ -42,8 +45,84 @@ export default {
     return Math.min(...Object.entries(RECIPES[key].cost).map(([itemKey, need]) => Math.floor(this.inventorySystem.count(itemKey) / need)));
   },
 
+  igniteFuelKey() {
+    for (let i = FUEL_KEYS.length - 1; i >= 0; i -= 1) {
+      if (this.inventorySystem.count(FUEL_KEYS[i]) > 0) return FUEL_KEYS[i];
+    }
+    return null;
+  },
+
+  igniteCampfire(entry) {
+    if (this.campfireSystem.drenched(entry)) {
+      this.log.add('V lijáku oheň bez střechy nezapálíš', 'warn');
+      return false;
+    }
+    const fuelKey = this.igniteFuelKey();
+    if (fuelKey) return this.campfireSystem.ignite(entry, fuelKey);
+    this.log.add('Na zapálení potřebuješ dřevo nebo klacek', 'warn');
+    return false;
+  },
+
+  campfireDistance(item) {
+    const root = this.playerSystem.root;
+    if (!root || item.level !== this.playerSystem.level) return Infinity;
+    return Math.hypot(item.x - root.position.x, item.z - root.position.z);
+  },
+
+  campfireHissed(item) {
+    this.audioSystem.play('fireHiss', { distance: this.campfireDistance(item) });
+  },
+
+  campfireLit(fuelKey) {
+    this.inventorySystem.remove(fuelKey, 1);
+    this.refreshInventory();
+    this.audioSystem.play('ignite');
+    this.log.add('Táborák zapálen', 'action');
+  },
+
+  campfireBurnedOut(item, cause) {
+    const distance = this.campfireDistance(item);
+    if (cause === 'rain') this.audioSystem.play('fireHiss', { distance, gain: 3 });
+    if (distance > BURN_OUT_HEARING) return;
+    this.log.add(cause === 'rain' ? 'Liják uhasil táborák' : 'Táborák vyhasl', 'warn');
+  },
+
+  campfireHours(item) {
+    return this.campfireSystem.dying(item) ? 'dohořívá' : `hoří ještě asi ${Math.ceil(item.fuel / item.rate)} h`;
+  },
+
+  campfireFuelPanel() {
+    const fire = this.campfireSystem.burning;
+    if (!fire) return null;
+    return {
+      hours: fire.fuel,
+      max: fire.fuelMax,
+      left: this.campfireHours(fire),
+      rain: fire.rate > 1.05 ? `v dešti hoří ${fire.rate.toFixed(1).replace('.', ',')}× rychleji` : fire.roofed ? 'pod střechou, déšť nevadí' : '',
+      wet: fire.rate > 1.05,
+      dying: this.campfireSystem.dying(fire),
+      options: FUEL_KEYS.map((key) => ({
+        key,
+        name: ITEM_TYPES[key].displayName,
+        hours: ITEM_TYPES[key].burnHours,
+        have: this.inventorySystem.count(key),
+        fits: this.campfireSystem.fits(fire, key),
+      })),
+    };
+  },
+
+  feedCampfire(fuelKey) {
+    const fire = this.campfireSystem.burning;
+    if (!fire || !this.inventorySystem.count(fuelKey)) return;
+    if (!this.campfireSystem.addFuel(fire, fuelKey)) return;
+    this.inventorySystem.remove(fuelKey, 1);
+    this.log.add(`Přiloženo: ${ITEM_TYPES[fuelKey].displayName}`, 'action');
+    this.refreshInventory();
+  },
+
   updateCrafting(dt) {
     if (this.cookingWindow.open && !this.stationReady('fire')) this.cookingWindow.close();
+    if (this.cookingWindow.open) this.cookingWindow.setFuel(this.campfireFuelPanel());
     if (this.craftingWindow.open) {
       const atBench = this.stationReady('workbench');
       if (atBench !== this.craftAtBench) this.refreshCrafting();
@@ -106,7 +185,10 @@ export default {
       this.craftingWindow.setTitle(this.craftAtBench ? RECIPE_STATIONS.workbench.title : 'Výroba');
       this.craftingWindow.setRecipes(this.craftingRecipes(), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
     }
-    if (this.cookingWindow.open) this.cookingWindow.setRecipes(this.craftingRecipes(true), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
+    if (this.cookingWindow.open) {
+      this.cookingWindow.setRecipes(this.craftingRecipes(true), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
+      this.cookingWindow.setFuel(this.campfireFuelPanel());
+    }
   },
 
   openCookingWindow() {

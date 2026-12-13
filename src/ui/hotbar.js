@@ -4,6 +4,7 @@ import { barEntry, HOTBAR_SLOTS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
 import { dockArea } from './dock.js';
+import { wearSign, wearBar, refreshWearBars } from './itemWear.js';
 
 const slotKey = (index) => String((index + 1) % 10);
 
@@ -24,6 +25,8 @@ export default class Hotbar {
     this.onGrab = null;
     this.prompt = null;
     this.lastPrompt = '';
+    this.wear = {};
+    this.wearSign = wearSign({}, true);
   }
 
   mount() {
@@ -116,6 +119,17 @@ export default class Hotbar {
     this.render();
   }
 
+  setWear(wear) {
+    this.wear = wear || {};
+    const sign = wearSign(this.wear, true);
+    if (sign === this.wearSign) {
+      refreshWearBars(this.root, this.wear);
+      return;
+    }
+    this.wearSign = sign;
+    this.render();
+  }
+
   setSelected(key) {
     this.heldKey = key || null;
     this.render();
@@ -140,6 +154,8 @@ export default class Hotbar {
       btn.title = locked
         ? `${tool.displayName} — zatím nemáš (pravé tlačítko odebere)`
         : `${tool.displayName} (${slotKey(index)}) — ${action}, pravé tlačítko odebere z lišty`;
+      const wear = this.wear[tool.item];
+      if (wear) btn.title += ` · ${wear.text}`;
       const keyLabel = document.createElement('span');
       keyLabel.className = 'hotbar__key';
       keyLabel.textContent = slotKey(index);
@@ -148,6 +164,8 @@ export default class Hotbar {
       name.className = 'hotbar__name';
       name.textContent = tool.shortName;
       btn.replaceChildren(keyLabel, icon, name);
+      const bar = wearBar(tool.item, this.wear);
+      if (bar) btn.appendChild(bar);
     });
   }
 }

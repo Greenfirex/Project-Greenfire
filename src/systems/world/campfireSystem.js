@@ -1,17 +1,34 @@
-// Táboráky ve světě — kde stojí, jestli hoří, a co udělá zapálení.
+// Táboráky ve světě — kde stojí, jestli hoří, kolik mají paliva a co udělá zapálení nebo přiložení.
 // Drží jen seznam ohňů; kdo klikne a kde stojí hráč, mu hlásí scéna. Zdroj světla každého ohně ohlásí scéně.
+// Palivo se počítá v herních hodinách a ubývá všem hořícím ohňům; poslední hodinu oheň slábne, pak zhasne.
+// Ohni bez střechy déšť ubírá palivo rychleji a občas zasyčí, liják ho uhasí; střechu nad ohněm zjistí scéna.
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import CampfireFire from '../../effects/campfireFire.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
+import { ITEM_TYPES } from '../../data/catalogs/items.js';
+import { WEATHER_WET, WEATHER_FIRE } from '../../data/catalogs/weather.js';
 
 const REACH = 3.2;
 const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const MOVE_CANCEL = 0.16;
+const DYING_HOURS = 1;
+const DYING_STRENGTH = 0.35;
+const HISS_EVERY = [1.2, 3.5];
 
 function sameEntry(item, entry) {
   return item.entry === entry || (item.cx === entry.cx && item.cz === entry.cz && item.level === levelOfEntry(entry)
     && item.offsetX === (entry.offsetX || 0) && item.offsetZ === (entry.offsetZ || 0));
+}
+
+function burnHoursOf(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  return def && def.burnHours > 0 ? def.burnHours : 0;
+}
+
+function fireKey(item) {
+  return `${cellKey(item.cx, item.cz)}|${item.level}`;
 }
 
 export default class CampfireSystem {
@@ -20,9 +37,15 @@ export default class CampfireSystem {
     this.s = scene;
     this.fires = [];
     this.dayness = 1;
+    this.hoursPerSecond = 0;
+    this.keptFuel = new Map();
+    this.rain = 0;
+    this.shelterAt = null;
+    this.onHiss = null;
     this.nearest = null;
     this.burning = null;
     this.onIgnite = null;
+    this.onBurnOut = null;
     this.pending = null;
     this.pendingSparks = false;
     this.onIgniteStart = null;
@@ -30,14 +53,22 @@ export default class CampfireSystem {
     this.onLightSource = null;
   }
 
-  add(entry, def, at) {
+  configure(dayLengthSeconds) {
+    this.hoursPerSecond = Number.isFinite(dayLengthSeconds) && dayLengthSeconds > 0 ? 24 / dayLengthSeconds : 0;
+  }
+
+  add(entry, def, anchor) {
     const cfg = def && def.flame;
-    if (!cfg || !at) return;
-    const { x, y: surfaceY, z } = at;
+    if (!cfg || !anchor) return;
+    anchor.computeWorldMatrix(true);
+    const { x, z } = Vector3.TransformCoordinates(new Vector3(cfg.x || 0, 0, cfg.z || 0), anchor.getWorldMatrix());
+    const surfaceY = anchor.position.y;
+    const fuelMax = def.burnMaxHours > 0 ? def.burnMaxHours : 0;
     const existing = this.fires.find((item) => sameEntry(item, entry));
     if (existing) {
       existing.entry = entry;
       existing.lift = cfg.y;
+      existing.fuelMax = fuelMax;
       existing.x = x;
       existing.y = surfaceY;
       existing.z = z;
@@ -52,7 +83,9 @@ export default class CampfireSystem {
     fire.source.level = level;
     if (this.onLightSource) this.onLightSource(fire.source, true);
     fire.setDayness(level < 0 ? 0 : this.dayness);
-    this.fires.push({ entry, cx: entry.cx, cz: entry.cz, offsetX: entry.offsetX || 0, offsetZ: entry.offsetZ || 0, level, x, y: surfaceY, z, fire, lift: cfg.y, lit: false });
+    const item = { entry, cx: entry.cx, cz: entry.cz, offsetX: entry.offsetX || 0, offsetZ: entry.offsetZ || 0, level, x, y: surfaceY, z, fire, lift: cfg.y, lit: false, fuel: 0, fuelMax, wet: 0, rate: 1, roofed: false, hissIn: 0 };
+    item.fuel = Math.max(0, Math.min(fuelMax, this.keptFuel.get(fireKey(item)) || 0));
+    this.fires.push(item);
   }
 
   reseatHeights(heightForEntry, entries) {
@@ -98,11 +131,11 @@ export default class CampfireSystem {
     return best;
   }
 
-  ignite(entry) {
+  ignite(entry, fuelKey) {
     const item = this.fires.find((fire) => sameEntry(fire, entry));
-    if (!item || item.lit) return false;
+    if (!item || item.lit || !burnHoursOf(fuelKey)) return false;
     if (this.pending) return false;
-    this.pending = { item, anchorX: null, anchorZ: null };
+    this.pending = { item, fuelKey, anchorX: null, anchorZ: null };
     this.pendingSparks = false;
     if (this.onIgniteStart) this.onIgniteStart(item);
     return true;
@@ -118,7 +151,94 @@ export default class CampfireSystem {
   light(item) {
     item.lit = true;
     item.entry.lit = true;
+    this.keptFuel.set(fireKey(item), item.fuel);
     item.fire.ignite();
+    this.refreshStrength(item);
+  }
+
+  douse(item) {
+    item.lit = false;
+    item.fuel = 0;
+    delete item.entry.lit;
+    this.keptFuel.delete(fireKey(item));
+    item.fire.shutdown();
+  }
+
+  fits(item, fuelKey) {
+    const hours = burnHoursOf(fuelKey);
+    return Boolean(item) && item.lit && hours > 0 && item.fuel + hours <= item.fuelMax + 1e-6;
+  }
+
+  addFuel(item, fuelKey) {
+    if (!this.fits(item, fuelKey)) return false;
+    item.fuel += burnHoursOf(fuelKey);
+    this.keptFuel.set(fireKey(item), item.fuel);
+    this.refreshStrength(item);
+    return true;
+  }
+
+  dying(item) {
+    return Boolean(item) && item.lit && item.fuel < DYING_HOURS;
+  }
+
+  refreshStrength(item) {
+    const soak = Math.min(1, item.wet / WEATHER_FIRE.fullRain);
+    const fuel = DYING_STRENGTH + (1 - DYING_STRENGTH) * Math.min(1, item.fuel / DYING_HOURS);
+    item.fire.setStrength(fuel * (1 - WEATHER_FIRE.shrink * soak));
+    item.fire.setWet(soak);
+  }
+
+  roofed(item) {
+    return item.level < 0 || (Boolean(this.shelterAt) && this.shelterAt(item));
+  }
+
+  wetnessOf(item) {
+    if (this.rain < WEATHER_WET.rainFrom || this.roofed(item)) return 0;
+    return this.rain;
+  }
+
+  drenched(entry) {
+    const item = this.fires.find((fire) => sameEntry(fire, entry));
+    return Boolean(item) && this.wetnessOf(item) >= WEATHER_FIRE.douseFrom;
+  }
+
+  burn(dt, rain = 0) {
+    this.rain = rain;
+    const hours = dt * this.hoursPerSecond;
+    if (!(hours > 0)) return;
+    for (const item of this.fires) {
+      if (!item.lit) continue;
+      item.wet = this.wetnessOf(item);
+      item.roofed = this.rain >= WEATHER_WET.rainFrom && item.wet === 0;
+      item.rate = 1 + (WEATHER_FIRE.burnRate - 1) * Math.min(1, item.wet / WEATHER_FIRE.fullRain);
+      if (item.wet >= WEATHER_FIRE.douseFrom) {
+        this.putOut(item, 'rain');
+        continue;
+      }
+      item.fuel = Math.max(0, item.fuel - hours * item.rate);
+      this.keptFuel.set(fireKey(item), item.fuel);
+      this.refreshStrength(item);
+      if (item.fuel <= 0) this.putOut(item, 'fuel');
+    }
+  }
+
+  putOut(item, cause) {
+    this.douse(item);
+    item.wet = 0;
+    item.rate = 1;
+    this.refreshStrength(item);
+    if (cause === 'rain') item.fire.puff();
+    if (this.burning === item) this.burning = null;
+    if (this.onBurnOut) this.onBurnOut(item, cause);
+  }
+
+  hiss(item, dt) {
+    if (!item.lit || item.wet <= 0) return;
+    item.hissIn -= dt;
+    if (item.hissIn > 0) return;
+    const soak = Math.min(1, item.wet / WEATHER_FIRE.fullRain);
+    item.hissIn = (HISS_EVERY[0] + Math.random() * (HISS_EVERY[1] - HISS_EVERY[0])) / Math.max(0.3, soak);
+    if (this.onHiss) this.onHiss(item);
   }
 
   setDayness(value) {
@@ -130,7 +250,10 @@ export default class CampfireSystem {
     this.nearest = root && !this.pending ? this.nearestInReach(root.position, level, false) : null;
     this.burning = root ? this.nearestInReach(root.position, level, true) : null;
     this.updatePending(root);
-    for (const item of this.fires) item.fire.update(dt);
+    for (const item of this.fires) {
+      this.hiss(item, dt);
+      item.fire.update(dt);
+    }
   }
 
   updatePending(root) {
@@ -157,8 +280,9 @@ export default class CampfireSystem {
     }
     this.pending = null;
     this.pendingSparks = false;
+    order.item.fuel = Math.min(order.item.fuelMax, burnHoursOf(order.fuelKey));
     this.light(order.item);
-    if (this.onIgnite) this.onIgnite(order.item.entry);
+    if (this.onIgnite) this.onIgnite(order.fuelKey);
   }
 
   nearestBurning(x, z, level = 0) {
@@ -175,17 +299,22 @@ export default class CampfireSystem {
   }
 
   serialize() {
-    return { lit: this.fires.filter((item) => item.lit).map((item) => `${cellKey(item.cx, item.cz)}|${item.level}`) };
+    const lit = this.fires.filter((item) => item.lit);
+    return { lit: lit.map(fireKey), fuel: Object.fromEntries(lit.map((item) => [fireKey(item), item.fuel])) };
   }
 
   defaultState() {
-    return { lit: [] };
+    return { lit: [], fuel: {} };
   }
 
   apply(data) {
     const list = data && Array.isArray(data.lit) ? data.lit.filter((key) => typeof key === 'string') : [];
+    const fuel = data && data.fuel && typeof data.fuel === 'object' ? data.fuel : {};
     for (const item of this.fires) {
-      if (!list.includes(`${cellKey(item.cx, item.cz)}|${item.level}`)) continue;
+      const key = fireKey(item);
+      if (!list.includes(key)) continue;
+      const saved = Number(fuel[key]);
+      item.fuel = Number.isFinite(saved) && saved > 0 ? Math.min(item.fuelMax, saved) : item.fuelMax;
       this.light(item);
       item.fire.heat = 1;
     }
@@ -193,11 +322,7 @@ export default class CampfireSystem {
 
   extinguishAll() {
     this.cancel();
-    for (const item of this.fires) {
-      item.lit = false;
-      delete item.entry.lit;
-      item.fire.shutdown();
-    }
+    for (const item of this.fires) this.douse(item);
   }
 
   dropFire(item) {
@@ -208,6 +333,7 @@ export default class CampfireSystem {
   dispose() {
     for (const item of this.fires) this.dropFire(item);
     this.fires = [];
+    this.keptFuel.clear();
     this.nearest = null;
     this.burning = null;
     this.pending = null;

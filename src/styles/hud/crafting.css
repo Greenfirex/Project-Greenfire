@@ -48,6 +48,149 @@
   animation: craft-in-right 0.24s ease-out;
 }
 
+.craft-fuel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.3);
+}
+
+.craft-fuel[hidden] {
+  display: none;
+}
+
+.craft-fuel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.craft-fuel__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-soft);
+  letter-spacing: 0.5px;
+}
+
+.craft-fuel__name svg {
+  width: 16px;
+  height: 16px;
+}
+
+.craft-fuel__left {
+  color: var(--text-dim);
+}
+
+.craft-fuel__left.is-dying {
+  color: var(--bad);
+}
+
+.craft-fuel__track {
+  height: 6px;
+  border: 1px solid rgba(var(--gold-rgb), 0.35);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.craft-fuel__track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, #c2541c, #f0a33c);
+  box-shadow: 0 0 6px rgba(240, 163, 60, 0.7);
+  transition: width 0.3s linear;
+}
+
+.craft-fuel__track.is-dying i {
+  background: var(--bad);
+  box-shadow: 0 0 6px rgba(var(--bad-rgb), 0.7);
+}
+
+.craft-fuel__track.is-wet i {
+  background: linear-gradient(to right, #3f78a8, #f0a33c);
+  box-shadow: 0 0 6px rgba(110, 170, 220, 0.7);
+}
+
+.craft-fuel__rain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.craft-fuel__rain.is-wet {
+  color: #8fc1e8;
+}
+
+.craft-fuel__rain svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.craft-fuel__buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.craft-fuel__add {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid rgba(var(--gold-rgb), 0.35);
+  border-radius: 3px;
+  background: linear-gradient(to bottom, rgba(var(--gold-rgb), 0.12), rgba(0, 0, 0, 0.3));
+  color: var(--text-main);
+  font: 12px var(--font-text);
+  text-shadow: 0 1px 2px #000;
+  cursor: pointer;
+}
+
+.craft-fuel__add:hover:not(:disabled) {
+  border-color: rgba(var(--gold-bright-rgb), 0.8);
+  color: var(--text-bright);
+}
+
+.craft-fuel__add:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+  cursor: default;
+}
+
+.craft-fuel__icon {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.craft-fuel__icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.craft-fuel__label b {
+  color: var(--gold-soft);
+  font-weight: 600;
+}
+
+.craft-fuel__have {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
 .craft-search {
   display: flex;
   align-items: center;

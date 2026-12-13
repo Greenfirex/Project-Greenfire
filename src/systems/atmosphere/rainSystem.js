@@ -1,7 +1,8 @@
 // Déšť — tenké pruhy kapek, které padají jen v okolí kamery a s větrem trochu šikmo.
 // Kapka končí tam, kde narazí: na zemi, střeše nebo skále. Výšky zjistí malá mapa kreslená shora,
 // do které patří jen to, co scéna dodá (coversOf: terén, stavby, voda; floorOf: výška tam, kde nic není).
-// Sílu deště a jas dodá scéna.
+// Sílu deště a jas dodá scéna. Ve stavbě s postavou se nekreslí kapky, které by na obrazovce zakryly její vnitřek
+// (střecha je schovaná a kamera kouká šikmo, takže vadí i kapky před stavbou).
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
@@ -11,7 +12,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Vector4, Matrix } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Shaders/ShadersInclude/instancesDeclaration';
 import '@babylonjs/core/Shaders/ShadersInclude/instancesVertex';
 
@@ -68,7 +69,16 @@ uniform vec2 slant;
 uniform float time;
 uniform float amount;
 uniform float floorHeight;
+uniform mat4 shelterInverse;
+uniform vec4 shelterRect;
+uniform float shelterHeight;
+uniform float shelterOn;
+uniform vec3 viewDir;
 varying float vAlong;
+
+float inRect(vec2 p) {
+  return step(shelterRect.x, p.x) * step(p.x, shelterRect.y) * step(shelterRect.z, p.y) * step(p.y, shelterRect.w);
+}
 varying float vSide;
 
 void main(void) {
@@ -87,6 +97,12 @@ void main(void) {
   float above = (1.0 - fall) * ${FALL_HEIGHT.toFixed(1)};
   float tail = min(${STREAK.toFixed(2)}, above);
   float shown = step(drop.w, amount);
+  vec3 head = (shelterInverse * vec4(x - slant.x * above, ground + above, z - slant.y * above, 1.0)).xyz;
+  vec3 look = (shelterInverse * vec4(viewDir, 0.0)).xyz;
+  float sight = look.y < -0.01 ? 1.0 : 0.0;
+  vec2 onFloor = head.xz + look.xz * (head.y / -min(look.y, -0.01));
+  vec2 onWalls = head.xz + look.xz * ((head.y - shelterHeight) / -min(look.y, -0.01));
+  shown *= 1.0 - shelterOn * sight * max(inRect(onFloor), inRect(onWalls));
   float lift = above + position.y * tail;
   vec3 worldPos = vec3(x - slant.x * above, ground + lift, z - slant.y * above);
   worldPos.xz -= slant * position.y * tail;
@@ -135,6 +151,13 @@ export default class RainSystem {
     this.floorHeight = 0;
     this.wind = 1;
     this.right = new Vector3();
+    this.shelter = null;
+    this.shelterRect = new Vector4(0, 0, 0, 0);
+    this.viewDir = new Vector3(0, -1, 0);
+  }
+
+  setShelter(shelter) {
+    this.shelter = shelter && shelter.inverse && shelter.rect ? shelter : null;
   }
 
   update(dt, amount, center, camera, color) {
@@ -156,6 +179,14 @@ export default class RainSystem {
     this.material.setVector2('slant', { x: WIND_DIRECTION[0] * SLANT * this.wind, y: WIND_DIRECTION[1] * SLANT * this.wind });
     this.material.setColor3('rainColor', color);
     this.material.setMatrix('coverViewProjection', this.coverCamera.getTransformationMatrix());
+    const shelter = this.shelter;
+    if (shelter) this.shelterRect.set(shelter.rect[0], shelter.rect[1], shelter.rect[2], shelter.rect[3]);
+    this.material.setMatrix('shelterInverse', shelter ? shelter.inverse : Matrix.IdentityReadOnly);
+    this.material.setVector4('shelterRect', this.shelterRect);
+    this.material.setFloat('shelterOn', shelter ? 1 : 0);
+    this.material.setFloat('shelterHeight', shelter ? shelter.height : 0);
+    camera.getDirectionToRef(Vector3.Forward(), this.viewDir);
+    this.material.setVector3('viewDir', this.viewDir);
     this.mesh.setEnabled(true);
   }
 
@@ -241,7 +272,7 @@ export default class RainSystem {
 
     const material = new ShaderMaterial('rainMat', this.s, { vertex: 'rainDrop', fragment: 'rainDrop' }, {
       attributes: ['position', 'drop'],
-      uniforms: ['viewProjection', 'coverViewProjection', 'center', 'eyeRight', 'slant', 'time', 'amount', 'floorHeight', 'rainColor', 'opacity'],
+      uniforms: ['viewProjection', 'coverViewProjection', 'center', 'eyeRight', 'slant', 'time', 'amount', 'floorHeight', 'rainColor', 'opacity', 'shelterInverse', 'shelterRect', 'shelterHeight', 'shelterOn', 'viewDir'],
       samplers: ['coverSampler'],
       needAlphaBlending: true,
     });

@@ -113,7 +113,7 @@ export default {
     }
     this.decoHighlight.add(entry, node, def);
     this.gatherSystem.ensureEntry(anchor);
-    this.campfireSystem.add(entry, def, anchor.position);
+    this.campfireSystem.add(entry, def, anchor);
     this.stationSystem.add(anchor, node, def, entry);
     const pieceId = [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|');
     if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: pieceId });

@@ -125,6 +125,7 @@ export function itemTipView(key, ctx) {
   else if (def.slot) view = wearView(def, ctx);
   else view = { tag: tags[0] || 'Předmět', sections: itemStatSections(key) };
   if (amount > 1) view.tag = `${view.tag} · ${amount} ks`;
+  if (ctx.wear && ctx.wear[key]) view.tag = `${view.tag} · ${ctx.wear[key].text}`;
   return {
     icon: itemIconElement(key, 'item-tip__icon'),
     name: def.displayName,

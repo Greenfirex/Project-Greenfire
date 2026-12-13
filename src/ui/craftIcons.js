@@ -24,6 +24,7 @@ export const CRAFT_ICONS = {
   search: icon('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),
   minus: icon('<path d="M6 12h12"/>', 2.2),
   plus: icon('<path d="M6 12h12M12 6v12"/>', 2.2),
+  rain: icon('<path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z"/>'),
 };
 
 export { icon as lineIcon };

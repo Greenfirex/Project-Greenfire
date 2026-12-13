@@ -431,6 +431,13 @@
   cursor: default;
 }
 
+.hotbar__slot .item-wear {
+  top: 5px;
+  bottom: auto;
+  left: 14px;
+  right: 5px;
+}
+
 .hotbar__slot.is-locked .hotbar__icon {
   opacity: 0.45;
 }

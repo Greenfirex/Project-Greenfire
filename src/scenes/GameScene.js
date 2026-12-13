@@ -135,6 +135,7 @@ import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
 import sceneWeatherParts from './sceneWeather.js';
+import sceneTorchParts from './sceneTorch.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -487,10 +488,11 @@ export default class GameScene {
     this.refreshAmbient();
     this.campfireSystem.onIgniteStart = (item) => this.playerSystem.igniteAt(item.x, item.z);
     this.campfireSystem.igniteBusy = () => this.playerSystem.igniteImpactAt > 0;
-    this.campfireSystem.onIgnite = () => {
-      this.audioSystem.play('ignite');
-      this.log.add('Táborák zapálen', 'action');
-    };
+    this.campfireSystem.onIgnite = (fuelKey) => this.campfireLit(fuelKey);
+    this.campfireSystem.onBurnOut = (item, cause) => this.campfireBurnedOut(item, cause);
+    this.campfireSystem.onHiss = (item) => this.campfireHissed(item);
+    this.campfireSystem.shelterAt = (item) => this.buildingSystem.shelterAt(item);
+    this.stationSystem.shelterAt = (station) => this.buildingSystem.shelterAt(station);
     this.camera = this.cameraSystem.create();
     this.setupLighting();
     this.cameraSystem.setMaxZoom(PLAYER_ZOOM_MAX);
@@ -594,6 +596,9 @@ export default class GameScene {
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
       this.campfireSystem.update(dt, root, this.playerSystem.level);
+      this.campfireSystem.burn(this.simSystem.halted ? 0 : dt * this.simSystem.speed, this.weatherSystem.mix().rain);
+      this.updateTorch(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
+      this.stationSystem.setRain(this.weatherSystem.mix().rain);
       this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.lootSystem.update(dt, root, this.playerSystem.level);
       this.buildingSystem.updateInteractive(dt);
@@ -1000,13 +1005,13 @@ export default class GameScene {
         if (!cell) return null;
         const onCell = (fire) => fire && fire.cx === cell.cx && fire.cz === cell.cz;
         const burning = this.campfireSystem.burning;
-        if (onCell(burning)) return { ref: burning.entry, cook: burning, detail: 'Vařit u Táboráku', inReach: true };
+        if (onCell(burning)) return { ref: burning.entry, cook: burning, detail: `Vařit u Táboráku · ${this.campfireHours(burning)}`, inReach: true };
         const fire = this.campfireSystem.nearest;
         if (!onCell(fire)) return null;
-        return { ref: fire.entry, detail: 'Zapálit Táborák', inReach: true };
+        return { ref: fire.entry, detail: this.igniteFuelKey() ? 'Zapálit Táborák' : 'Zapálit Táborák (chybí dřevo nebo klacek)', inReach: true };
       },
       act: (target) => {
-        if (!target.cook) return this.campfireSystem.ignite(target.ref);
+        if (!target.cook) return this.igniteCampfire(target.ref);
         this.playerSystem.useToward(target.cook.x, target.cook.z);
         this.openCookingWindow();
         return true;
@@ -1467,6 +1472,7 @@ export default class GameScene {
     const map = getMap(this.mapKey);
     this.harvestSystem.configure(map && map.dayNight ? map.dayNight.dayLengthSeconds : null);
     this.creatureSystem.configure(map && map.dayNight ? map.dayNight.dayLengthSeconds : null);
+    this.campfireSystem.configure(map && map.dayNight ? map.dayNight.dayLengthSeconds : null);
     this.simSystem.subscribe((tick) => {
       this.updateHarvestRespawns();
       this.creatureSystem.tick(tick, this.simSystem.time);
@@ -1708,6 +1714,7 @@ export default class GameScene {
     this.craftingWindow.onStop = () => this.stopCrafting();
     this.cookingWindow.onStop = () => this.stopCrafting();
     this.cookingWindow.onClose = () => this.audioSystem.play('windowClose');
+    this.cookingWindow.onFuel = (key) => this.feedCampfire(key);
     this.bagButton.mount();
     this.bestiaryButton.mount();
     this.journalButton.mount();
@@ -2507,4 +2514,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts);

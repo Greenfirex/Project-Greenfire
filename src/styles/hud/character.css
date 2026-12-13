@@ -156,6 +156,30 @@
   filter: drop-shadow(0 0 5px rgba(240, 196, 92, 0.55));
 }
 
+.item-wear {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.item-wear i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, #c2541c, #f0a33c);
+  box-shadow: 0 0 4px rgba(240, 163, 60, 0.7);
+}
+
+.item-wear.is-wet i {
+  background: linear-gradient(to right, #3f78a8, #f0a33c);
+  box-shadow: 0 0 4px rgba(110, 170, 220, 0.7);
+}
+
 .bag-cell__count {
   position: absolute;
   top: 4px;

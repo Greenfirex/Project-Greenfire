@@ -1,7 +1,7 @@
-// Oheň v táboráku — široký nízký plamen, který se po zapálení postupně rozhořívá.
+// Oheň v táboráku — široký nízký plamen, který se po zapálení postupně rozhořívá a při dohořívání slábne.
 // Drží částice a míru rozhoření a hlásí zdroj světla (skutečné světlo přidělí systém světel ohně);
-// kde táborák stojí, mu řekne scéna.
-import '@babylonjs/core/Particles/particleSystem';
+// kde táborák stojí, mu řekne scéna. V dešti se plamen přikrčí a stoupá z něj pára; uhašení deštěm vypustí oblak páry.
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -56,6 +56,20 @@ const SPARKS = {
   colors: [[1, 0.9, 0.5], [1, 0.55, 0.15], [0.5, 0.15, 0.05]],
 };
 
+const STEAM = {
+  boxHeight: 0.05,
+  capacity: 120,
+  rate: 14,
+  size: [0.3, 0.6],
+  life: [1.4, 2.4],
+  rise: [0.35, 0.6],
+  spread: 0.22,
+  drift: 0.25,
+  colors: [[0.85, 0.86, 0.88], [0.72, 0.74, 0.77], [0.6, 0.62, 0.65]],
+};
+const STEAM_ALPHA = 0.32;
+const STEAM_PUFF = 45;
+
 const IGNITE = {
   boxHeight: 0.03,
   capacity: 30,
@@ -83,8 +97,17 @@ export default class CampfireFire {
     this.layers[2].minEmitPower = 1.1;
     this.layers[2].maxEmitPower = 1.9;
     this.igniteSparks = fireLayer(scene, 'campfireIgnite', this.emitter, this.texture, IGNITE, new Vector3(0, 0.8, 0));
+    this.steam = fireLayer(scene, 'campfireSteam', this.emitter, this.texture, STEAM, new Vector3(0, 0.12, 0));
+    this.steam.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+    this.steam.color1.a = STEAM_ALPHA;
+    this.steam.color2.a = STEAM_ALPHA * 0.8;
+    this.steam.emitRate = 0;
+    this.steam.start();
+    this.wet = 0;
+    this.puffLeft = 0;
     this.source = { x: 0, y: 0, z: 0, intensity: 0, color: LIGHT_COLOR, range: LIGHT_RANGE, shadow: 'prefer', level: 0, refresh: SHADOW_REFRESH_SECONDS, dirty: true, own: null };
     this.heat = 0;
+    this.strength = 1;
     this.flicker = createFlicker(FLICKER_RANGE[0], FLICKER_RANGE[1], FLICKER_INTERVAL);
     this.dayness = 1;
     this.scale = 1;
@@ -130,6 +153,24 @@ export default class CampfireFire {
     this.dayness = Math.max(0, Math.min(1, value));
   }
 
+  setStrength(value) {
+    this.strength = Math.max(0, Math.min(1, value));
+  }
+
+  setWet(value) {
+    this.wet = Math.max(0, Math.min(1, value));
+  }
+
+  puff() {
+    this.puffLeft = 1;
+  }
+
+  updateSteam(dt) {
+    this.puffLeft = Math.max(0, this.puffLeft - dt);
+    const burning = this.heat > 0 ? this.wet * this.strength : 0;
+    this.steam.emitRate = STEAM.rate * burning + STEAM_PUFF * this.puffLeft;
+  }
+
   setScale(value) {
     this.scale = Math.max(0.1, Number(value) || 1);
     this.layers.forEach((system, index) => {
@@ -137,23 +178,30 @@ export default class CampfireFire {
       system.minEmitBox = new Vector3(-spread, 0, -spread);
       system.maxEmitBox = new Vector3(spread, 0.03 * this.scale, spread);
     });
+    const steam = STEAM.spread * this.scale;
+    this.steam.minEmitBox = new Vector3(-steam, 0.2 * this.scale, -steam);
+    this.steam.maxEmitBox = new Vector3(steam, 0.3 * this.scale, steam);
+    this.steam.minSize = STEAM.size[0] * this.scale;
+    this.steam.maxSize = STEAM.size[1] * this.scale;
   }
 
   update(dt) {
+    this.updateSteam(dt);
     if (this.heat <= 0) return;
     this.heat = Math.min(1, this.heat + dt / LIT_SECONDS);
-    const size = (0.3 + this.heat * 0.7) * this.scale;
+    const heat = this.heat * this.strength;
+    const size = (0.3 + heat * 0.7) * this.scale;
     const [core, tongue, sparks] = this.layers;
-    core.emitRate = CORE.rate * this.heat;
+    core.emitRate = CORE.rate * heat;
     core.minSize = CORE.size[0] * size;
     core.maxSize = CORE.size[1] * size;
-    tongue.emitRate = TONGUE.rate * this.heat;
+    tongue.emitRate = TONGUE.rate * heat;
     tongue.minSize = TONGUE.size[0] * size;
     tongue.maxSize = TONGUE.size[1] * size;
-    sparks.emitRate = SPARKS.rate * this.heat;
+    sparks.emitRate = SPARKS.rate * heat;
     if (this.igniteSparks.manualEmitCount > 0) this.igniteSparks.manualEmitCount = 0;
     const base = LIGHT_DAY + (LIGHT_NIGHT - LIGHT_DAY) * (1 - this.dayness);
-    let intensity = base * this.heat * stepFlicker(this.flicker, dt);
+    let intensity = base * heat * stepFlicker(this.flicker, dt);
     if (this.sputter > 0) {
       this.sputter = Math.max(0, this.sputter - dt);
       const catchUp = 1 - this.sputter / SPUTTER_SECONDS;
@@ -166,6 +214,7 @@ export default class CampfireFire {
   dispose() {
     for (const system of this.layers) system.dispose();
     this.igniteSparks.dispose();
+    this.steam.dispose();
     this.texture.dispose();
     this.emitter.dispose();
     this.layers.length = 0;

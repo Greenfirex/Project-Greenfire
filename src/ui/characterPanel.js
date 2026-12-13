@@ -10,6 +10,7 @@ import { PANEL_ICONS } from './panelIcons.js';
 import { decimal } from './itemStats.js';
 import ItemTooltip from './itemTooltip.js';
 import { emptySlotTipView, itemTipView } from './itemTipViews.js';
+import { wearSign, wearBar, refreshWearBars } from './itemWear.js';
 import CharacterStats from './characterStats.js';
 import SkillsPages from './skillsPages.js';
 
@@ -53,6 +54,8 @@ export default class CharacterPanel {
     this.open = false;
     this.tab = 'gear';
     this.bagFilter = 'all';
+    this.wear = {};
+    this.wearSign = wearSign({}, false);
     this.bagLayout = [];
     this.filterEls = new Map();
     this.slotEls = new Map();
@@ -285,6 +288,7 @@ export default class CharacterPanel {
       equipped: this.equipped,
       data: this.characterData,
       preview: this.preview,
+      wear: this.wear,
     };
   }
 
@@ -398,6 +402,8 @@ export default class CharacterPanel {
     cell.draggable = true;
     cell.append(itemIconElement(key, 'bag-cell__icon'));
     if (amount > 1) cell.appendChild(element('span', 'bag-cell__count', String(amount)));
+    const bar = wearBar(key, this.wear);
+    if (bar) cell.appendChild(bar);
     cell.dataset.index = String(index);
     cell.addEventListener('pointerenter', () => this.hoverItem(cell, key, amount));
     cell.addEventListener('pointerleave', () => this.leaveItem());
@@ -419,6 +425,18 @@ export default class CharacterPanel {
     });
     this.watchMoveDrop(cell, index);
     return cell;
+  }
+
+  setWear(wear) {
+    this.wear = wear || {};
+    const sign = wearSign(this.wear, false);
+    if (sign === this.wearSign || !this.bagLayout) {
+      this.wearSign = sign;
+      refreshWearBars(this.itemsEl, this.wear);
+      return;
+    }
+    this.wearSign = sign;
+    this.renderBag();
   }
 
   updateInventory(inventory, load) {

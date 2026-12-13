@@ -10,7 +10,10 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 - [ ] Mlha v bažině (hotová jako pokus): projít ve hře hustotu mlhy a oparu v bažině za jasna, za mlhy a v noci a přechod při odchodu z bažiny.
 - [ ] Zvuky počasí (hotové jako pokus): projít ve hře hlasitost deště, větru a hromů vůči lesu a moři, bubnování na střechu ve srubu a hospodě, ztišení v jeskyni.
 - [ ] Blesky (hotové jako pokus): projít ve hře sílu záblesku ve dne a v noci, jak často se blýská a zpoždění hromu (`WEATHER_LIGHTNING`, `flashLight` ve `WEATHER_LOOK`). Zvážit záblesk i na vodě.
-- [ ] Vliv na hraní: déšť uhasí táborák bez střechy nebo z něj rychleji ubírá palivo, pochodeň v lijáku zhasne, dešťová voda do nádoby, zvířata se schovají, promoknutí.
+- [ ] Táborák v dešti (hotový jako pokus): projít ve hře páru a přikrčení plamene, syčení, uhašení bouřkou a text v okně vaření. Syčení zatím půjčuje zvuk z vaření, nahradit vlastním z ElevenLabs (syčení kapek v žáru a hašení).
+- [ ] Výdrž pochodně (hotová jako pokus): projít ve hře ubývání v ruce, zrychlení v dešti, slábnutí plamene, dohoření a pruh na liště i v batohu. Zapíchnuté pochodně v bouřce ztlumené.
+- [ ] Později: opotřebení nástrojů (sekera, krumpáč, zbraně) jako společný systém předmětů s výdrží; pochodeň do něj převést. Souvisí s obchodem a vyhazováním z batohu (načatá pochodeň jde vždy poslední).
+- [ ] Další vliv počasí na hraní: dešťová voda do nádoby, zvířata se schovají, promoknutí.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
 
 ### Severní bažina a osada domorodců

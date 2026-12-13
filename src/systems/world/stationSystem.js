@@ -1,6 +1,7 @@
 // Pracovní místa z dekorací — ponk (otevře výrobu), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
 // zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
 // V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Lucerna ve stavbě svítí jen do místnosti.
+// Otevřený plamen venku bez střechy (pochodeň v zemi) v bouřce ztlumí; střechu zjistí scéna.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -11,6 +12,7 @@ import { fireParticleTexture, fireLayer } from '../../effects/fireParticles.js';
 import { torchFlameLayers } from '../../effects/torchFire.js';
 import { createFlicker, stepFlicker } from '../../utils/flicker.js';
 import { hash01, between } from '../../utils/noise.js';
+import { WEATHER_FIRE } from '../../data/catalogs/weather.js';
 import {
   OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, USE_PICK_RADIUS, USE_PICK_HEIGHT, USE_REACH, USE_REACH_HEIGHT,
 } from '../../utils/outlineStyle.js';
@@ -35,6 +37,27 @@ export default class StationSystem {
     this.roomOf = null;
     this.lamplighterAt = null;
     this.roomBoxOf = null;
+    this.shelterAt = null;
+    this.storm = 0;
+  }
+
+  setRain(rain) {
+    this.storm = Math.max(0, Math.min(1, (rain - WEATHER_FIRE.fullRain) / (1 - WEATHER_FIRE.fullRain)));
+  }
+
+  stormDim(station) {
+    const lamp = station.lamp;
+    if (!lamp.fire || station.level < 0 || this.storm <= 0) return 1;
+    if (lamp.roofed === undefined) lamp.roofed = Boolean(this.shelterAt && this.shelterAt(station));
+    return lamp.roofed ? 1 : 1 - WEATHER_FIRE.stormDim * this.storm;
+  }
+
+  dimFlame(lamp, dim) {
+    if (!lamp.fire || lamp.fire.dim === dim) return;
+    lamp.fire.dim = dim;
+    lamp.fire.layers.forEach((layer, index) => {
+      layer.emitRate = lamp.fire.rates[index] * dim;
+    });
   }
 
   add(anchor, node, def, entry) {
@@ -78,7 +101,8 @@ export default class StationSystem {
   makeFire(station, prefix, layersOf) {
     if (!this.fireTexture) this.fireTexture = fireParticleTexture(this.s, 'stationFireTexture');
     const emitter = new TransformNode(`${prefix}_${station.id}`, this.s);
-    return { emitter, layers: layersOf(`${prefix}_${station.id}`, emitter, this.fireTexture), burning: false };
+    const layers = layersOf(`${prefix}_${station.id}`, emitter, this.fireTexture);
+    return { emitter, layers, rates: layers.map((layer) => layer.emitRate), dim: 1, burning: false };
   }
 
   flamesOf(lamp) {
@@ -107,6 +131,7 @@ export default class StationSystem {
     station.lamp.source.y = at.y + station.lamp.lift;
     station.lamp.source.z = at.z;
     station.lamp.source.dirty = true;
+    station.lamp.roofed = undefined;
     for (const fire of this.flamesOf(station.lamp)) fire.emitter.position = new Vector3(at.x, at.y + station.lamp.flameLift, at.z);
   }
 
@@ -248,7 +273,9 @@ export default class StationSystem {
     lamp.glow = target > lamp.glow ? Math.min(target, lamp.glow + step) : Math.max(target, lamp.glow - step);
     const flicker = stepFlicker(lamp.flicker, dt);
     const night = station.level < 0 ? 1 : 1 - this.dayness;
-    lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker;    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
+    const dim = this.stormDim(station);
+    this.dimFlame(lamp, dim);
+    lamp.source.intensity = (light.day + (light.night - light.day) * night) * lamp.glow * flicker * dim;    this.setFire(lamp, lamp.lit && station.anchor.isEnabled());
   }
 
   serialize() {

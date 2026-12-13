@@ -244,6 +244,20 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
   `lampLightRoom`/`lampLightSpan`): vnitřní strana zdí je uvnitř, vnější venku, takže zdí neprosvítí
   a okny je i z dálky vidět nasvícená místnost. Kvádr je obdélník kolem obrysu, u stavby do L by
   světlo sáhlo i do vnějšího rohu. Plošky v oknech se zkoušely a vypadaly hůř.
+- **Palivo táboráku** je v herních hodinách: co hoří, říká `burnHours` u předmětu, kolik se vejde,
+  `burnMaxHours` u táboráku. Zbývající palivo drží `campfireSystem` u sebe, ne na položce mapy,
+  jinak by se uložením mapy v editoru zapsalo do `map.json`. Stará uložená hra bez paliva dá
+  hořícím ohňům plnou zásobu, proto se kvůli palivu nezvyšovala verze uložení.
+- **Déšť a táborák** (čísla ve `WEATHER_FIRE`): bere celkovou sílu deště, ne déšť kolem postavy,
+  protože oheň hoří i bez hráče. Střechu nad ohněm hlásí `buildingSystem.shelterAt`, oheň v jeskyni
+  je vždy suchý. Liják (jen bouřka, `douseFrom`) oheň uhasí a nedá ho zapálit.
+- **Výdrž pochodně** (`lightHours`, `scenes/sceneTorch.js`): ubývá jen, když plamen hoří v ruce. Načatá je
+  vždy jen jedna, pamatuje si ji `heldItemSystem.torchLeft` a spotřebuje se první, proto pochodně
+  sdílejí jedno políčko batohu. Budoucí obchod nebo vyhazování mají brát načatou až jako poslední.
+  Déšť bere u postavy (déšť venku, střecha), ne celkový jako táborák. Zapíchnuté pochodně (lampy
+  ve `stationSystem`) palivo nemají, v bouřce venku jen ztlumí plamen a světlo (`stormDim`).
+- Plamen se staví do bodu `flame.x/z` v souřadnicích modelu, ne do středu obrysu: u táboráku obrys
+  posouvají klacky ležící za kruhem kamenů.
 
 ## Počasí
 
@@ -267,6 +281,12 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   jednoduchým materiálem, jen kusy blízko kamery (celý terén má přes 10 000 kusů). Rostliny do ní
   nepatří: pod korunami by nepršelo vůbec, proto déšť jen řídne podle šera pod korunami.
   V jeskyni a v editoru neprší. Kapky jsou vyřazené z odrazu vody (`noReflection`).
+  Ve stavbě s postavou se schová střecha, ale kapky by dál padaly na její místo přes výhled do
+  místnosti. Déšť proto dostane obdélník střechy a patra té stavby (`roofRectAt`, z obrysů jejich
+  modelů) a nekreslí kapky, jejichž paprsek ke kameře protne ten obdélník ve výšce podlahy nebo
+  horní hrany zdí. Schovat jen kapky nad půdorysem nestačilo: kamera kouká šikmo, takže vnitřek
+  zakrývají hlavně kapky padající před stavbou. Stavbu hledat podle polohy, ne podle `key`: víc
+  staveb sdílí stejný klíč (chýše, lávky).
 - **Kroužky na vodě** počítá program vody (`rainRings` ve `waterShader.js`): tři pootočené mřížky
   buněk, v každé nejvýš jeden kroužek, takže stačí počítat jen vlastní buňku. Kroužek se i se svým
   rozmazaným okrajem musí vejít do buňky (jinak jsou vidět čtverečky) a každý cyklus dostane nové

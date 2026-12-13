@@ -62,6 +62,7 @@ export const WEATHER = {
 export const WEATHER_START = 'clear';
 export const WEATHER_BLEND_HOURS = 2;
 export const WEATHER_WET = { soakHours: 1, dryHours: 4, rainFrom: 0.05 };
+export const WEATHER_FIRE = { fullRain: 0.7, burnRate: 2, douseFrom: 0.9, shrink: 0.2, torchRate: 3, stormDim: 0.4 };
 
 export const WEATHER_LIGHTNING = {
   every: [3, 8],

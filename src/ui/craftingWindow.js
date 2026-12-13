@@ -1,6 +1,7 @@
 // Okno výroby a vaření — vlevo seznam receptů s filtrem a hledáním, vpravo detail vybraného receptu
 // (suroviny, potřebné nástroje a místo, počet kusů, tlačítko a kruh postupu). Oba panely se k postavě rozplývají do hry.
 // Stejné okno slouží pro Výrobu (klávesa V, u ponku s nadpisem Ponk) i pro Vaření u ohně; co se vyrobí, řeší scéna přes onCraft.
+// U vaření je pod nadpisem pruh paliva ohně s tlačítky na přiložení; co se přiloží, řeší scéna přes onFuel.
 import { BAG_FILTERS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_FILTER_ICONS, CRAFT_ICONS, CRAFT_STATION_ICONS } from './craftIcons.js';
@@ -39,6 +40,8 @@ export default class CraftingWindow {
     this.onClose = null;
     this.onCraft = null;
     this.onStop = null;
+    this.onFuel = null;
+    this.fuelSign = null;
   }
 
   mount() {
@@ -48,6 +51,7 @@ export default class CraftingWindow {
     root.innerHTML = `
       <div class="craft-pane craft-pane--list">
         <div class="pane-title"><span class="pane-title__gem"></span><span class="pane-title__text"></span><span class="pane-title__gem"></span></div>
+        <div class="craft-fuel" hidden></div>
         <div class="craft-filters"></div>
         <label class="craft-search">${CRAFT_ICONS.search}<input type="text" placeholder="Hledat recept…" spellcheck="false"></label>
         <div class="craft-list"></div>
@@ -58,6 +62,7 @@ export default class CraftingWindow {
       </div>`;
     this.titleEl = root.querySelector('.pane-title__text');
     this.titleEl.textContent = this.title;
+    this.fuelEl = root.querySelector('.craft-fuel');
     this.filtersEl = root.querySelector('.craft-filters');
     this.listEl = root.querySelector('.craft-list');
     this.detailEl = root.querySelector('.craft-detail');
@@ -112,6 +117,52 @@ export default class CraftingWindow {
     if (bar) bar.style.width = `${Math.round(all * 100)}%`;
     if (this.selected !== key) return;
     setRingProgress(this.detailEl, progress);
+  }
+
+  setFuel(state) {
+    if (!this.root) return;
+    if (!state) {
+      this.fuelEl.hidden = true;
+      this.fuelSign = null;
+      return;
+    }
+    this.fuelEl.hidden = false;
+    const sign = JSON.stringify([state.left, state.rain, state.wet, state.dying, state.options]);
+    if (sign !== this.fuelSign) {
+      this.fuelSign = sign;
+      this.renderFuel(state);
+    }
+    const share = state.max > 0 ? Math.min(1, state.hours / state.max) : 0;
+    this.fuelBar.style.width = `${(share * 100).toFixed(1)}%`;
+  }
+
+  renderFuel(state) {
+    const head = element('div', 'craft-fuel__head');
+    head.appendChild(element('span', 'craft-fuel__name', `${CRAFT_STATION_ICONS.fire}<span>Palivo</span>`));
+    head.appendChild(element('span', `craft-fuel__left${state.dying ? ' is-dying' : ''}`)).textContent = state.left;
+    const track = element('div', `craft-fuel__track${state.dying ? ' is-dying' : state.wet ? ' is-wet' : ''}`);
+    this.fuelBar = track.appendChild(element('i'));
+    const parts = [head, track];
+    if (state.rain) {
+      const rain = element('div', `craft-fuel__rain${state.wet ? ' is-wet' : ''}`, CRAFT_ICONS.rain);
+      rain.appendChild(element('span')).textContent = state.rain;
+      parts.push(rain);
+    }
+    const buttons = element('div', 'craft-fuel__buttons');
+    for (const option of state.options) {
+      const button = element('button', 'craft-fuel__add');
+      button.type = 'button';
+      button.disabled = !option.have || !option.fits;
+      button.title = !option.have ? `Nemáš ${option.name.toLowerCase()}` : !option.fits ? 'Víc se do ohně nevejde' : `Přiložit ${option.name.toLowerCase()}`;
+      button.appendChild(itemIconElement(option.key, 'craft-fuel__icon'));
+      button.appendChild(element('span', 'craft-fuel__label', `Přiložit <b>+${option.hours} h</b>`));
+      button.appendChild(element('span', 'craft-fuel__have', `×${option.have}`));
+      button.addEventListener('click', () => {
+        if (this.onFuel) this.onFuel(option.key);
+      });
+      buttons.appendChild(button);
+    }
+    this.fuelEl.replaceChildren(...parts, buttons);
   }
 
   render() {

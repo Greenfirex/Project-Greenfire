@@ -1,6 +1,6 @@
 // Část herní scény: počasí — posouvá ho s herním časem (v bažině přidá mlhu, míru bažiny měří sceneCanopy) a jeho čísla rozdá obloze, světlu, větru, dohledu,
 // dešti, kroužkům na vodě, mokré zemi a zvukům. Pod korunami prší méně, v jeskyni a v editoru vůbec.
-// Záblesk blesku rozsvítí oblohu, světlo i trávu; hrom pustí, až k postavě dorazí.
+// Záblesk blesku rozsvítí oblohu, světlo i trávu; hrom pustí, až k postavě dorazí. Ve stavbě s postavou neprší přes schovanou střechu.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { WEATHER, WEATHER_LOOK } from '../data/catalogs/weather.js';
 import { setWindScale } from '../systems/flora/treeWindPlugin.js';
@@ -42,6 +42,7 @@ export default {
     const now = this.rainOutside || 0;
     this.rainOutside = outside > now ? Math.min(outside, now + step) : Math.max(outside, now - step);
     const open = this.rainOutside * (1 - RAIN_UNDER_CANOPY * (this.canopyShade || 0));
+    this.rainSystem.setShelter(outside ? this.buildingSystem.roofRectAt(root.position) : null);
     const light = RAIN_BRIGHTNESS * (RAIN_NIGHT + (1 - RAIN_NIGHT) * this.waterDayness());
     this.rainColor.set(light, light, light);
     this.rainSystem.update(dt, this.weatherSystem.mix().rain * open, this.cameraSystem.target, this.camera, this.rainColor);

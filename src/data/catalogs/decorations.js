@@ -9,7 +9,7 @@ const REED = { kind: 'ground', plant: true, scale: 1, radius: 0.45, blocks: fals
 const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
 const WOOD_POLE_MODEL = `${ASSET_DIRS.props}wood_pole/wood_pole.glb`;
 const WOOD_BRANCH_MODEL = `${ASSET_DIRS.props}wood_pole/wood_branch.glb`;
-const CAMPFIRE = { scale: 1, blocks: true, castsShadow: true, noTint: true, kind: 'campfire', flame: { y: 0.16, size: 1.8 } };
+const CAMPFIRE = { scale: 1, blocks: true, castsShadow: true, noTint: true, kind: 'campfire', flame: { y: 0.16, size: 1.8 }, burnMaxHours: 24 };
 const WOOD_PIECES = {
   wood_log_a: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 0.8, wood: 2 },
   wood_log_b: { name: 'Vyplavené dřevo', model: WOOD_LOG_MODEL, scale: 1.05, wood: 2 },
@@ -1315,7 +1315,7 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'rock',
   },
-  campfire: { ...CAMPFIRE, displayName: 'Táborák', model: `${ASSET_DIRS.props}campfire/campfire_human.glb`, radius: 0.6, height: 0.5 },
+  campfire: { ...CAMPFIRE, flame: { ...CAMPFIRE.flame, z: -0.16 }, displayName: 'Táborák', model: `${ASSET_DIRS.props}campfire/campfire_human.glb`, radius: 0.6, height: 0.5 },
   campfire_goblin: { ...CAMPFIRE, displayName: 'Goblinské ohniště', model: `${ASSET_DIRS.props}campfire/campfire_goblin.glb`, radius: 0.55, height: 0.3, seats: { count: 7, radius: 1.5 } },
   loot_chest: {
     displayName: 'Truhla',

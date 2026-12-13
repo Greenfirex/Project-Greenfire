@@ -65,6 +65,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 1,
     kind: 'raw',
+    burnHours: 8,
   },
   stone: {
     displayName: 'Kámen',
@@ -187,6 +188,7 @@ export const ITEM_TYPES = {
     weight: 0.6,
     kind: 'product',
     slot: 'weapon',
+    burnHours: 2,
   },
   rusty_saber: {
     displayName: 'Rezavá pirátská šavle',
@@ -256,6 +258,7 @@ export const ITEM_TYPES = {
     stackSize: 5,
     weight: 0.7,
     kind: 'tool',
+    lightHours: 6,
   },
   meat: {
     displayName: 'Maso',
@@ -458,6 +461,9 @@ export const RECIPE_STATIONS = {
 };
 
 export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key]);
+
+export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key].burnHours > 0)
+  .sort((a, b) => ITEM_TYPES[b].burnHours - ITEM_TYPES[a].burnHours);
 
 export const TOOL_TYPES = {
   torch: {

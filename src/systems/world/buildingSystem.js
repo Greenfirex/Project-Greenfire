@@ -291,6 +291,33 @@ export default class BuildingSystem {
     return this.shelterKeyAt(position) !== null;
   }
 
+  roofRectAt(position) {
+    const deck = this.decks.find((item) => this.storeyInside(item, position) !== null);
+    if (!deck) return null;
+    if (deck.roofRect) return deck.roofRect;
+    const rect = [Infinity, -Infinity, Infinity, -Infinity];
+    const grow = (x, z) => {
+      rect[0] = Math.min(rect[0], x);
+      rect[1] = Math.max(rect[1], x);
+      rect[2] = Math.min(rect[2], z);
+      rect[3] = Math.max(rect[3], z);
+    };
+    for (const layer of ['upper', 'roof']) {
+      for (const mesh of deck.parts[layer].meshes) {
+        mesh.computeWorldMatrix(true);
+        for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+          const p = Vector3.TransformCoordinates(corner, deck.inverse);
+          grow(p.x, p.z);
+        }
+      }
+    }
+    if (!Number.isFinite(rect[0])) for (const point of deck.outline) grow(point.x ?? point[0], point.z ?? point[1]);
+    if (!Number.isFinite(rect[0])) return null;
+    const height = Number.isFinite(deck.upperTop) ? deck.upperTop : Number.isFinite(deck.lowerTop) ? deck.lowerTop : 0;
+    deck.roofRect = { inverse: deck.inverse, rect, height };
+    return deck.roofRect;
+  }
+
   shelterKeyAt(position) {
     const deck = this.decks.find((item) => this.storeyInside(item, position) !== null);
     return deck ? deck.key : null;
