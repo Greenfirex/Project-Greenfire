@@ -139,10 +139,39 @@ function spreadValues(values, inReach, width, height) {
   return filled;
 }
 
+function connectedSurfaces(bodies) {
+  const riverAt = new Map();
+  for (const body of bodies) {
+    if (body.kind !== 'river') continue;
+    for (const cell of body.cells) riverAt.set(cellKey(cell.cx, cell.cz), { body, level: cell.level });
+  }
+  const surfaces = [];
+  const included = new Set();
+  for (const body of bodies) {
+    if (body.kind !== 'river') {
+      surfaces.push(body);
+      continue;
+    }
+    if (included.has(body)) continue;
+    included.add(body);
+    const cells = [...body.cells];
+    for (const { cx, cz, level } of cells) {
+      for (const [dx, dz] of SIDES) {
+        const next = riverAt.get(cellKey(cx + dx, cz + dz));
+        if (!next || included.has(next.body) || Math.abs(next.level - level) >= AUTO_CLIFF_STEP) continue;
+        included.add(next.body);
+        cells.push(...next.body.cells);
+      }
+    }
+    surfaces.push({ kind: 'river', cells });
+  }
+  return surfaces;
+}
+
 export default {
   buildBodies(bodies, heightAt, step) {
     this.clearBodies();
-    for (const body of bodies || []) {
+    for (const body of connectedSurfaces(bodies || [])) {
       const built = this.buildBody(body, heightAt, step, this.bodies.length);
       if (built) this.bodies.push(built);
     }
