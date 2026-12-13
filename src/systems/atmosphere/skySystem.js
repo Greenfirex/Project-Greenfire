@@ -1,5 +1,5 @@
 // Obloha kolem scény — bez textury, slunce se hýbe podle denní doby.
-// Dává vodě skutečný odraz nebe a nahrazuje jednobarevné pozadí. Za oblačna zešedne a ztmavne.
+// Dává vodě skutečný odraz nebe a nahrazuje jednobarevné pozadí. Za oblačna zešedne a ztmavne, při blesku se rozsvítí.
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { SkyMaterial } from '@babylonjs/materials/sky/skyMaterial';
@@ -19,6 +19,7 @@ export default class SkySystem {
     this.dayness = 1;
     this.cloud = 0;
     this.look = null;
+    this.flash = 0;
   }
 
   create() {
@@ -61,12 +62,18 @@ export default class SkySystem {
     this.applyLook();
   }
 
+  setFlash(amount) {
+    this.flash = Math.max(0, Math.min(1, Number(amount) || 0));
+    this.applyLook();
+  }
+
   applyLook() {
     if (!this.material) return;
     const cloud = this.look ? this.cloud : 0;
     const dim = 1 - cloud * (this.look ? this.look.skyDim : 0);
     this.material.luminance = (NIGHT_LUMINANCE + (DAY_LUMINANCE - NIGHT_LUMINANCE) * this.dayness) * dim;
     if (!this.look) return;
+    this.material.luminance += this.look.flashSky * this.flash;
     this.material.turbidity = CLEAR_TURBIDITY + (this.look.turbidity - CLEAR_TURBIDITY) * cloud;
     this.material.rayleigh = CLEAR_RAYLEIGH + (this.look.rayleigh - CLEAR_RAYLEIGH) * cloud;
   }

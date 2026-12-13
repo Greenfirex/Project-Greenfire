@@ -283,6 +283,16 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   v `terrainWetPlugin.js`), ztmaví ji stejně jako pruh u vody a zvedne lesk. Jeskyně mají vlastní
   materiály bez tohoto pluginu, takže zůstanou suché. Lesk se mění změnou `specularColor`
   materiálu, ne programem, takže se nic nepřekládá.
+- **Zvuky počasí** (`WEATHER_LOOPS` v `audioSystem.js`): slabý a silný déšť se prolínají podle síly
+  deště, vítr hraje až nad větrem jasna (za jasna by šuměl pořád). Smyčky jdou přes venkovní filtr,
+  takže ve stavbě zní tlumeně; bubnování na střechu jde mimo něj a hraje jen ve stavbě. Každá smyčka
+  má dvě verze a hra vybere jednu na celou hru. V dešti les ztichne a zvířata se ozývají méně.
+- **Blesky** (`lightningSystem.js`, čísla ve `WEATHER_LIGHTNING`): jak často, říká `lightning`
+  u druhu počasí. Záblesk je pár rychle hasnoucích pulzů; zesílí světlo oblohy (`flashLight`),
+  rozsvítí nebe a trávu (tráva má vlastní program, proto jí scéna na chvíli zvedne `dayness`).
+  Pozadí za dohledem se zesvětlí jen málo (`flashHaze`), jinak okraje obrazovky zbělaly víc
+  než krajina. Hrom nehraje sám od sebe, jen po blesku: blízký hned, vzdálený se zpožděním.
+  Voda a kapky deště se zábleskem nemění.
 
 ## Voda
 

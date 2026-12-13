@@ -1,7 +1,7 @@
 // Střídání dne a noci — posouvá slunce po obloze, ladí intenzity a barvu nebe.
 // Jediné místo, které hýbe světly scény; bere si konfiguraci z mapy.
 // Pod hustými korunami ztlumí a zazelená světlo oblohy a opar (míru šera dodá scéna).
-// Za oblačna ztlumí slunce, zešedí světlo i barvu nebe (míru zatažení dodá scéna).
+// Za oblačna ztlumí slunce, zešedí světlo i barvu nebe (míru zatažení dodá scéna). Záblesk blesku krátce zesílí světlo oblohy.
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
@@ -37,6 +37,12 @@ export default class DayNightSystem {
     this.cloud = 0;
     this.fog = 0;
     this.weatherLook = null;
+    this.flash = 0;
+  }
+
+  setFlash(amount) {
+    this.flash = Math.max(0, Math.min(1, Number(amount) || 0));
+    this.applyLighting();
   }
 
   setWeather(cloud, fog, look) {
@@ -156,9 +162,11 @@ export default class DayNightSystem {
     if (this.skyLight) {
       const floor = cfg.nightLight ?? 0.35;
       this.skyLight.intensity = this.light.hemiIntensity * (floor + (1 - floor) * dayness) * (1 + cloud * (look ? look.skyLift : 0));
+      if (look) this.skyLight.intensity += this.light.hemiIntensity * look.flashLight * this.flash;
     }
 
-    const sky = this.weatherSky(this.skyColor(dayness), dayness, cloud);
+    let sky = this.weatherSky(this.skyColor(dayness), dayness, cloud);
+    if (look && this.flash > 0) sky = sky.map((value, index) => value + (look.flashColor[index] - value) * this.flash * look.flashHaze);
     if (this.s.clearColor) this.s.clearColor.set(sky[0], sky[1], sky[2], 1);
     else this.s.clearColor = new Color4(sky[0], sky[1], sky[2], 1);
     if (this.fogColor) {

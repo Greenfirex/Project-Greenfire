@@ -112,6 +112,11 @@ Hospoda z ElevenLabs Sound Effects (originály v _sources, stejné podmínky jak
   ambient/life/  tavern_tankard_1–2, tavern_dice_1–2, tavern_coins_1–2, tavern_laugh_1–3 (tankard, dice,
             coins, piratelaugh; ticho oříznuté 40 dB pod špičkou na začátku i konci, špička −1 dB, mono,
             varianty srovnané nástrojem tools/soundLevels.mjs)
+Počasí z ElevenLabs Sound Effects (originály v _sources/Eleven Labs, stejné podmínky jako výše):
+  weather/  rain_light_1–2, rain_heavy_1–2, rain_roof_1–2, wind_light_1–2, wind_strong_1–2 (smyčky 20 s,
+            stereo, bez ořezu, průměr srovnaný na −35 dB jako forest_day, špičky omezené limiterem);
+            thunder_near_1–3, thunder_far_1–3 (mono, ticho oříznuté na začátku i konci, varianty srovnané
+            průměrem: blízké −25,5 dB, vzdálené −36 dB)
 Tón smrti (player/death_sting_1.ogg) je ze skladby ElevenLabs Music
 "Tide_of_Mourning_2026-12-04T210329.mp3" v _sources: úsek 0,55–7,5 s, posledních
 1,75 s plynule ztišeno, ffmpeg libvorbis q4.

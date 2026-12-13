@@ -5,6 +5,7 @@
 // V džungli les vystřídají dvě smyčky džungle najednou; jejich poměr se pomalu přelévá, aby opakování nebylo slyšet.
 // Místo (přístav, hospoda) přepne hudbu na vlastní skladbu; přístav vystřídá les vlastní smyčkou, hospoda přidá
 // svou kulisu a občasné zvuky.
+// Počasí přidá déšť (slabý a silný, ve stavbě bubnování na střechu), vítr a hromy po blescích; v dešti zvířata spíš mlčí.
 import { randomIn } from '../../utils/rng.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 
@@ -181,6 +182,8 @@ const CLIPS = {
   doorClose: ['building/door_close_1.ogg', 'building/door_close_2.ogg', 'building/door_close_3.ogg'],
   plankCreak: ['building/plank_creak_1.ogg', 'building/plank_creak_2.ogg', 'building/plank_creak_3.ogg'],
   timberCreak: ['building/timber_creak_1.ogg', 'building/timber_creak_2.ogg', 'building/timber_creak_3.ogg'],
+  thunderFar: ['weather/thunder_far_1.ogg', 'weather/thunder_far_2.ogg', 'weather/thunder_far_3.ogg'],
+  thunderNear: ['weather/thunder_near_1.ogg', 'weather/thunder_near_2.ogg', 'weather/thunder_near_3.ogg'],
 };
 
 const VOICES = {
@@ -356,6 +359,8 @@ const VOICES = {
   doorClose: { volume: 0.28, voices: 2, pitch: 0.05 },
   plankCreak: { volume: 0.04, voices: 3, pitch: 0.1, chance: 0.16 },
   timberCreak: { volume: 0.21, voices: 3, pitch: 0.06 },
+  thunderFar: { volume: 1.6, voices: 2, pitch: 0.08 },
+  thunderNear: { volume: 1.2, voices: 2, pitch: 0.05 },
 };
 
 const DEFAULT_HEARING = 22;
@@ -390,6 +395,21 @@ const WATER_LOOPS = {
   lake: { file: 'ambient/lake', level: 0.25, near: 1, far: 10 },
 };
 const WATER_FADE_SECONDS = 0.6;
+
+const WEATHER_LOOPS = {
+  rainLight: { files: ['weather/rain_light_1', 'weather/rain_light_2'], level: 0.5 },
+  rainHeavy: { files: ['weather/rain_heavy_1', 'weather/rain_heavy_2'], level: 0.8 },
+  rainRoof: { files: ['weather/rain_roof_1', 'weather/rain_roof_2'], level: 0.8, inside: true },
+  windLight: { files: ['weather/wind_light_1', 'weather/wind_light_2'], level: 0.22 },
+  windStrong: { files: ['weather/wind_strong_1', 'weather/wind_strong_2'], level: 0.5 },
+};
+const WEATHER_FADE_SECONDS = 2;
+const RAIN_FULL = 0.3;
+const RAIN_HEAVY_FROM = 0.4;
+const WIND_FROM = 1;
+const WIND_STRONG = [2, 3.5];
+const RAIN_DUCK = 0.5;
+const RAIN_HUSH = 0.8;
 const FOREST_DUCK = 0.7;
 
 const LIFE_CALLS = [
@@ -452,6 +472,9 @@ export default class AudioSystem {
     this.outdoor = null;
     this.fires = {};
     this.water = {};
+    this.rain = 0;
+    this.wind = 1;
+    this.weather = {};
     this.lifeTimers = LIFE_CALLS.map((call) => randomIn(call.every));
     this.music = null;
     this.musicVolume = 0;
@@ -493,6 +516,7 @@ export default class AudioSystem {
     this.resumeAmbient();
     this.resumeFire();
     this.resumeWater();
+    this.resumeWeather();
     this.resumeMusic();
   }
 
@@ -532,6 +556,7 @@ export default class AudioSystem {
     this.buffers = {};
     this.stopAmbient();
     this.stopWater();
+    this.stopWeather();
     this.stopMusic();
     this.fires = {};
   }
@@ -703,6 +728,89 @@ export default class AudioSystem {
     return mix;
   }
 
+  setWeather(rain, wind) {
+    const nextRain = Math.max(0, Math.min(1, Number(rain) || 0));
+    const nextWind = Math.max(0, Number(wind) || 0);
+    if (Math.abs(nextRain - this.rain) < 0.005 && Math.abs(nextWind - this.wind) < 0.01) return;
+    this.rain = nextRain;
+    this.wind = nextWind;
+    this.applyWeatherGains();
+    this.applyLayerGains();
+  }
+
+  weatherTargets() {
+    const clamp = (value) => Math.max(0, Math.min(1, value));
+    const rain = this.rain * (1 - this.indoor);
+    const amount = clamp(rain / RAIN_FULL);
+    const angle = clamp((rain - RAIN_HEAVY_FROM) / (1 - RAIN_HEAVY_FROM)) * Math.PI / 2;
+    const wind = clamp(this.wind - WIND_FROM) * (1 - this.indoor);
+    const strong = clamp((this.wind - WIND_STRONG[0]) / (WIND_STRONG[1] - WIND_STRONG[0]));
+    return {
+      rainLight: amount * Math.cos(angle),
+      rainHeavy: amount * Math.sin(angle),
+      rainRoof: amount * this.sheltered,
+      windLight: wind * (1 - strong),
+      windStrong: wind * strong,
+    };
+  }
+
+  applyWeatherGains() {
+    if (!this.ctx) return;
+    const targets = this.weatherTargets();
+    for (const [key, loop] of Object.entries(WEATHER_LOOPS)) {
+      const target = targets[key];
+      if (target > 0) this.ensureWeather(key);
+      const weather = this.weather[key];
+      if (!weather) continue;
+      weather.target = target;
+      const level = this.ambientVolume * loop.level * target;
+      if (Math.abs(level - weather.level) < 0.001) continue;
+      weather.level = level;
+      weather.gain.gain.setTargetAtTime(level, this.ctx.currentTime, WEATHER_FADE_SECONDS / 3);
+    }
+    this.resumeWeather();
+  }
+
+  ensureWeather(key) {
+    if (!this.ctx || this.weather[key]) return;
+    const loop = WEATHER_LOOPS[key];
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect((loop.inside ? this.master : this.outdoor) || this.ctx.destination);
+    this.weather[key] = { gain, source: null, buffer: null, target: 0, level: 0 };
+    const file = loop.files[Math.floor(Math.random() * loop.files.length)];
+    this.fetchClip(`${ASSET_DIRS.audio}${file}.ogg`, (buffer) => {
+      const weather = this.weather[key];
+      if (!weather) return;
+      weather.buffer = buffer;
+      this.resumeWeather();
+    });
+  }
+
+  resumeWeather() {
+    if (!this.ctx || this.ctx.state === 'suspended') return;
+    for (const weather of Object.values(this.weather)) {
+      if (!weather.buffer || weather.source || weather.target <= 0) continue;
+      const source = this.ctx.createBufferSource();
+      source.buffer = weather.buffer;
+      source.loop = true;
+      source.connect(weather.gain);
+      source.start(0, Math.random() * weather.buffer.duration);
+      weather.source = source;
+    }
+  }
+
+  thunder(kind) {
+    this.play(kind === 'near' ? 'thunderNear' : 'thunderFar', { gain: this.ambientVolume, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: true });
+  }
+
+  stopWeather() {
+    for (const weather of Object.values(this.weather)) {
+      if (weather.source) weather.source.stop();
+      weather.source = null;
+    }
+  }
+
   musicLevel() {
     return this.musicVolume * this.masterVolume * MUSIC_LEVEL;
   }
@@ -842,6 +950,7 @@ export default class AudioSystem {
     this.ambientVolume = Math.max(0, Math.min(1, value));
     this.applyLayerGains();
     for (const key of Object.keys(this.water)) this.applyWaterGain(key);
+    this.applyWeatherGains();
   }
 
   setDayness(dayness) {
@@ -852,11 +961,13 @@ export default class AudioSystem {
   setIndoor(indoor) {
     this.indoor = Math.max(0, Math.min(1, Number(indoor) || 0));
     this.ambientTarget = this.ambientTargets();
+    this.applyWeatherGains();
   }
 
   setSheltered(amount) {
     this.sheltered = Math.max(0, Math.min(1, Number(amount) || 0));
     this.applyShelter();
+    this.applyWeatherGains();
   }
 
   applyShelter() {
@@ -907,7 +1018,7 @@ export default class AudioSystem {
     for (const key of AMBIENT_LAYERS) {
       const layer = this.ambient[key];
       if (!layer) continue;
-      const duck = 1 - (LAYER_WATER_DUCK[key] ?? FOREST_DUCK) * nearWater;
+      const duck = (1 - (LAYER_WATER_DUCK[key] ?? FOREST_DUCK) * nearWater) * (OUTDOOR_LAYERS.has(key) ? 1 - RAIN_DUCK * this.rain : 1);
       layer.gain.gain.setTargetAtTime(this.ambientMix[key] * level * duck * (LAYER_BOOST[key] || 1), this.ctx.currentTime, smoothing / 3);
     }
   }
@@ -951,6 +1062,7 @@ export default class AudioSystem {
       const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;
       if (water < (call.freshWater || call.sea || 0)) return;
       if (call.jungle && this.jungle < call.jungle) return;
+      if (!inside && call.when !== 'cave' && Math.random() < this.rain * RAIN_HUSH) return;
       this.play(call.key, { gain: this.ambientVolume * water * water, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: !inside && call.when !== 'cave' });
     });
   }

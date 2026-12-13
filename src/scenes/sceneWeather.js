@@ -1,5 +1,6 @@
 // Část herní scény: počasí — posouvá ho s herním časem (v bažině přidá mlhu, míru bažiny měří sceneCanopy) a jeho čísla rozdá obloze, světlu, větru, dohledu,
-// dešti, kroužkům na vodě a mokré zemi. Pod korunami prší méně, v jeskyni a v editoru vůbec.
+// dešti, kroužkům na vodě, mokré zemi a zvukům. Pod korunami prší méně, v jeskyni a v editoru vůbec.
+// Záblesk blesku rozsvítí oblohu, světlo i trávu; hrom pustí, až k postavě dorazí.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { WEATHER, WEATHER_LOOK } from '../data/catalogs/weather.js';
 import { setWindScale } from '../systems/flora/treeWindPlugin.js';
@@ -45,7 +46,20 @@ export default {
     this.rainColor.set(light, light, light);
     this.rainSystem.update(dt, this.weatherSystem.mix().rain * open, this.cameraSystem.target, this.camera, this.rainColor);
     this.waterSystem.setRain(this.weatherSystem.mix().rain * this.rainOutside);
+    this.audioSystem.setWeather(this.weatherSystem.mix().rain * this.rainOutside, this.weatherSystem.mix().wind);
     setRainWet(this.weatherSystem.wetness);
+    this.updateLightning(dt, this.weatherSystem.mix().lightning * this.rainOutside);
+  },
+
+  updateLightning(dt, amount) {
+    const flash = this.lightningSystem.update(dt, amount);
+    for (const kind of this.lightningSystem.heard) this.audioSystem.thunder(kind);
+    if (flash === (this.lightningFlash || 0)) return;
+    this.lightningFlash = flash;
+    this.dayNightSystem.setFlash(flash);
+    this.skySystem.setFlash(flash);
+    const day = this.dayNightSystem.config ? this.dayNightSystem.dayness(this.dayNightSystem.getTime()) : 1;
+    this.floraSystem.setDayness(day + (1 - day) * flash * WEATHER_LOOK.flashGrass);
   },
 
   nextWeather() {

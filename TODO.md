@@ -8,8 +8,8 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 - [ ] Projít ve hře vzhled všech pěti druhů ve dne i v noci a plynulý přechod mezi nimi (trvá dvě herní hodiny).
 - [ ] Déšť (hotový jako pokus): projít ve hře kapky u staveb, pod korunami, v jeskyni a v noci, mokrou a lesklou zem a její schnutí, kroužky kapek na moři, jezerech a řekách. Později mokrou trávu.
 - [ ] Mlha v bažině (hotová jako pokus): projít ve hře hustotu mlhy a oparu v bažině za jasna, za mlhy a v noci a přechod při odchodu z bažiny.
-- [ ] Zvuky z ElevenLabs: slabý a silný déšť, déšť na střechu, vítr, několik hromů. Hlasitost srovnat se skupinou.
-- [ ] Bouřka: blesk krátce rozsvítí oblohu i krajinu, hrom se zpožděním podle vzdálenosti.
+- [ ] Zvuky počasí (hotové jako pokus): projít ve hře hlasitost deště, větru a hromů vůči lesu a moři, bubnování na střechu ve srubu a hospodě, ztišení v jeskyni.
+- [ ] Blesky (hotové jako pokus): projít ve hře sílu záblesku ve dne a v noci, jak často se blýská a zpoždění hromu (`WEATHER_LIGHTNING`, `flashLight` ve `WEATHER_LOOK`). Zvážit záblesk i na vodě.
 - [ ] Vliv na hraní: déšť uhasí táborák bez střechy nebo z něj rychleji ubírá palivo, pochodeň v lijáku zhasne, dešťová voda do nádoby, zvířata se schovají, promoknutí.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
 

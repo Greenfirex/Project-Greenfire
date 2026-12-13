@@ -33,6 +33,7 @@ import EquipmentSystem from '../systems/player/equipmentSystem.js';
 import DayNightSystem from '../systems/atmosphere/dayNightSystem.js';
 import WeatherSystem from '../systems/atmosphere/weatherSystem.js';
 import RainSystem from '../systems/atmosphere/rainSystem.js';
+import LightningSystem from '../systems/atmosphere/lightningSystem.js';
 import LightingSystem from '../systems/atmosphere/lightingSystem.js';
 import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
 import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
@@ -245,6 +246,7 @@ export default class GameScene {
     this.dayNightSystem = new DayNightSystem(scene);
     this.weatherSystem = new WeatherSystem();
     this.rainSystem = new RainSystem(scene);
+    this.lightningSystem = new LightningSystem();
     this.sunShafts = new SunShaftSystem(scene);
     this.groundMist = new GroundMistSystem(scene);
     this.lighting = new LightingSystem(scene);

@@ -1,9 +1,9 @@
 // Počasí — vybírá, co přijde po současném počasí, a plynule je prolíná.
-// Ostatním hlásí jen čísla (oblačnost, déšť, vítr, mlha); jak to vypadá, řeší scéna a světla.
+// Ostatním hlásí jen čísla (oblačnost, déšť, vítr, mlha, blesky); jak to vypadá, řeší scéna a světla.
 // Drží i mokrost země: za deště roste, potom pomalu schne.
 import { WEATHER, WEATHER_START, WEATHER_BLEND_HOURS, WEATHER_WET } from '../../data/catalogs/weather.js';
 
-const LOOK_KEYS = ['cloud', 'rain', 'wind', 'fog'];
+const LOOK_KEYS = ['cloud', 'rain', 'wind', 'fog', 'lightning'];
 
 function inHours(hour, [from, to]) {
   return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
@@ -18,7 +18,7 @@ export default class WeatherSystem {
     this.blend = 1;
     this.left = this.pickDuration(WEATHER_START);
     this.wetness = 0;
-    this.mixed = { cloud: 0, rain: 0, wind: 1, fog: 0 };
+    this.mixed = { cloud: 0, rain: 0, wind: 1, fog: 0, lightning: 0 };
     this.refreshMix();
   }
 
