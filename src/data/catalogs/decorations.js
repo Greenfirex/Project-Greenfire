@@ -713,6 +713,17 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
   },
+  tree_stump: {
+    displayName: 'Pařez s kořeny',
+    model: `${ASSET_DIRS.plants}tree_stump.glb`,
+    scale: 1.95,
+    radius: 0.46,
+    height: 0.98,
+    blocks: true,
+    castsShadow: true,
+    noTint: true,
+    kind: 'ground',
+  },
   fallen_log_pine_a: {
     displayName: 'Padlý kmen',
     log: 'fallen_pine_a',

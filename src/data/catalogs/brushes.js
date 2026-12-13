@@ -237,12 +237,12 @@ export const BRUSHES = {
   },
   deadwood: {
     label: 'Mrtvé dřevo',
-    note: 'Nasadí padlé kmeny a suché větve na lesní půdu.',
+    note: 'Nasadí pařezy, padlé kmeny a suché větve na lesní půdu.',
     shape: 'blob',
     pool: [
       'fallen_log_pine_a', 'fallen_log_pine_b', 'fallen_log_pine_c', 'fallen_log_pine_d',
       'fallen_log_palm_a', 'fallen_log_palm_b', 'fallen_log_palm_c',
-      'dead_branch_a', 'dead_branch_b',
+      'dead_branch_a', 'dead_branch_b', 'tree_stump',
     ],
     options: [RANDOM_OPTION],
     deco: true,

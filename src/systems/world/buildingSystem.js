@@ -38,6 +38,7 @@ import buildingRuinsParts from './buildingRuins.js';
 import buildingHutParts from './buildingHut.js';
 import buildingBoardwalkParts from './buildingBoardwalk.js';
 import { buildVillageHome } from './buildingVillageHome.js';
+import { buildTreeHouse } from './buildingTreeHouse.js';
 import { buildPyramid } from './buildingPyramid.js';
 
 const GROUND_SAMPLE = 0.5;
@@ -95,7 +96,11 @@ export default class BuildingSystem {
     this.seaLevel = layout ? layout.waterLevel : null;
     const entries = (layout && layout.buildings) || [];
     const walks = (entry) => Boolean(getBuilding(entry.key) && getBuilding(entry.key).boardwalk);
-    for (const entry of entries.filter((entry) => !walks(entry))) this.buildOne(entry);
+    for (const entry of entries.filter((entry) => !walks(entry))) {
+      this.buildOne(entry);
+      const tree = getBuilding(entry.key)?.treeHouse;
+      if (tree) this.buildOne(entry, tree.perch);
+    }
     for (const entry of entries.filter(walks)) {
       this.buildOne(entry);
       for (const deck of entry.decks || []) {
@@ -258,6 +263,7 @@ export default class BuildingSystem {
     if (!position) return null;
     const p = Vector3.TransformCoordinates(new Vector3(position.x, 0, position.z), deck.inverse);
     const feet = position.y - deck.top;
+    if (deck.perch && feet < -ROOM_FEET_BELOW_UPPER) return null;
     const upper = deck.upperTop;
     const room = deck.room;
     if (insideOutline(deck.outline, p.x, p.z) && (!Number.isFinite(upper) || feet < upper - LOWER_FEET_BELOW_UPPER)) return 'lower';
@@ -335,6 +341,20 @@ export default class BuildingSystem {
   partsToHide(deck, position, eye, storey = null) {
     const hide = new Set();
     const inside = storey || this.storeyInside(deck, position);
+    if (position && (deck.tree || deck.perch)) {
+      const local = Vector3.TransformCoordinates(position, deck.inverse);
+      if (deck.tree && eye && Math.hypot(local.x, local.z) < 12) {
+        const view = Vector3.TransformCoordinates(eye, deck.inverse);
+        const dx = view.x - local.x;
+        const dz = view.z - local.z;
+        const t = -(local.x * dx + local.z * dz) / (dx * dx + dz * dz || 1);
+        if (t > 0 && Math.hypot(local.x + dx * t, local.z + dz * t) < 3.8) hide.add('roof');
+      }
+      if (deck.perch && local.y < -ROOM_FEET_BELOW_UPPER && Math.hypot(local.x, local.z) < 6.5) {
+        hide.add('lower');
+        hide.add('roof');
+      }
+    }
     if (inside === 'lower' && Number.isFinite(deck.upperTop)) hide.add('upper');
     if (inside) hide.add('roof');
     if (!inside || !eye) return hide;
@@ -596,10 +616,11 @@ export default class BuildingSystem {
     if (!spot) return;
     if (homeDeck) {
       const [x0, z0, x1, z1] = homeDeck.area;
-      spot.x += (x0 + x1) / 2;
-      spot.z += (z0 + z1) / 2;
-      spot.top = homeDeck.y;
-      spot.yaw = homeDeck.home.turn * Math.PI / 2;
+      const offset = Vector3.TransformNormal(new Vector3((x0 + x1) / 2, homeDeck.y, (z0 + z1) / 2), Matrix.RotationY(spot.yaw));
+      spot.x += offset.x;
+      spot.z += offset.z;
+      spot.top += offset.y;
+      spot.yaw += homeDeck.home.turn * Math.PI / 2;
     }
     const { def, top } = spot;
     const name = this.rootNameOf(entry) + (homeDeck ? '_' + homeDeck.home.role : '');
@@ -646,8 +667,9 @@ export default class BuildingSystem {
     else if (def.ruins) this.buildRuins(plan, def.ruins);
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
-    if (def.floor) this.buildFloor(plan, def.floor);
     if (homeDeck) buildVillageHome(this, plan, homeDeck);
+    else if (def.treeHouse) buildTreeHouse(this, plan, def.treeHouse);
+    else if (def.floor) this.buildFloor(plan, def.floor);
     else if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
     if (def.walls) this.buildWalls(plan, def.walls);
     if (def.upper) this.buildUpper(plan, def.upper, def.floor);
@@ -704,6 +726,8 @@ export default class BuildingSystem {
       room: plan.upperRoom || plan.loftRoom || null,
       loft: Boolean(plan.loftRoom),
       lowRoof: Boolean(def.hut),
+      tree: Boolean(def.treeHouse && !homeDeck),
+      perch: Boolean(def.treeHouse && homeDeck),
     };
     this.decks.push(deck);
     this.markFloorCells(deck, (def.base || def.ruins || def.hull || def.hut || def.floor || def.boardwalk.floor).stepKey);
@@ -735,7 +759,8 @@ export default class BuildingSystem {
     if (!mesh) return null;
     mesh.parent = plan.root;
     mesh.freezeWorldMatrix();
-    if (getBuilding(plan.key).boardwalk && material) material.metadata = { ...material.metadata, surfaceSight: true };
+    const def = getBuilding(plan.key);
+    if ((def.boardwalk || def.treeHouse) && material) material.metadata = { ...material.metadata, surfaceSight: true };
     mesh.material = material;
     mesh.isPickable = false;
     this.addPartMesh(plan, mesh, part, late);

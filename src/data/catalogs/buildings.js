@@ -648,6 +648,15 @@ export const BUILDINGS = {
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
+  swamp_watch_tree: {
+    displayName: 'Strážní strom', width: 5, depth: 5, age: HARBOR_AGE,
+    logs: POLE_WALK.logs, floor: { ...POLE_WALK.floor, lift: 0.12 },
+    treeHouse: {
+      trunk: `${ASSET_DIRS.plants}swamp_giant_01_base.glb`,
+      crown: `${ASSET_DIRS.plants}swamp_giant_01_top.glb`,
+      perch: { area: [-2.4, 3.1, 2.4, 7.9], y: 7.2, home: { role: 'watch', turn: 3 } },
+    },
+  },
   village_walks: { displayName: MAP_SITES.swamp_village.displayName, mapSite: 'swamp_village', width: 1, depth: 1, age: HARBOR_AGE, logs: POLE_WALK.logs, boardwalk: VILLAGE_BOARDWALK },
   swamp_pyramid: { displayName: 'Chrám zatopeného slunce', mapIcon: 'ruins.png', width: 7, depth: 7, age: RUIN_AGE, ruins: { ...RUIN_STONE, pyramid: true, lift: 0.12 } },
   harbor_tavern: {

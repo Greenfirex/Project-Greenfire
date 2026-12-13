@@ -193,6 +193,9 @@ export default {
       const to = Math.max(near, far);
       const step = alongX ? { x0: from, x1: to, z0: a, z1: b, y } : { x0: a, x1: b, z0: from, z1: to, y };
       plan.walk.push(step);
+      if (stairs.solidRail && Number.isFinite(flight.rail)) {
+        plan.blocks.push({ alongX, at: flight.rail, from, to, half: stairs.rail.radius, bottom: y - 0.15, top: y + stairs.rail.height });
+      }
       if (stairs.treads) {
         this.plankField(plan, step, !alongX, stairs.treads, () => stairs.treads.moss);
         continue;

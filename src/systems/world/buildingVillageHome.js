@@ -50,7 +50,7 @@ function basket(plan, x, z, size, full) {
   }
 }
 
-function furnish(plan, r, role, trim) {
+export function furnishVillageHome(plan, r, role, trim = BARK) {
   const back = -r * 0.68;
   const matWidth = Math.min(2.2, r * 0.94);
   box(plan, [0, 0.042, -0.12], [matWidth, 0.05, 1.4], CANE);
@@ -113,7 +113,7 @@ export function buildVillageHome(system, plan, deck) {
     return [x, z];
   });
   plan.exit = { inside: r - 0.75, outside: r + 0.45, half: 0.48 };
-  furnish(plan, r, role, trim);
+  furnishVillageHome(plan, r, role, trim);
   for (let i = 0; i <= panels; i++) {
     const a = angle(i);
     const [x, , z] = radial(a, r, 0);

@@ -78,6 +78,7 @@ export default {
       for (let i = 0; i <= beams; i++) this.joist(plan, floor, false, deck.x0 + (width * i) / beams, deck.z0 - over, deck.z1 + over, deck.y - floor.joist * 2);
     }
 
+    if (deck.braced) return;
     const top = deck.y + this.joistTop(floor) - floor.joist * 2;
     const stops = (from, to) => {
       const span = to - from - floor.postInset * 2;
