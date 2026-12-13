@@ -17,6 +17,13 @@ const CREATURES = {
     credit: 'Hryzokrysa',
     dropAnimations: ['cat_idle2', 'wolf_idle1', 'wolf_jump_start', 'wolf_jump_loop', 'wolf_jump_end'],
   },
+  wild_boar: {
+    source: '_sources/Meshy_AI_Wild_Boar_20261213_animate (2).glb',
+    movingBone: 'spine_01',
+    textureSize: 1024,
+    credit: 'Divoké prase',
+    dropAnimations: ['dog_idle1'],
+  },
   goblin_huntress: {
     source: '_sources/Meshy_AI_Goblin_Wildling_20261130_animated_meshyrig_All_animation.glb',
     movingBone: 'Hips',

@@ -37,6 +37,7 @@ import SwingTrail from '../../effects/swingTrail.js';
 import { findCellPath } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
+import creatureRush from './creatureRush.js';
 
 const TURN_SPEED = 7;
 const PICK_GROUND_SLACK = 0.3;
@@ -113,9 +114,10 @@ const MARK_BOB = 0.02;
 const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
 const COMBAT_COLOR = new Color3(0.92, 0.16, 0.12);
-const ATTACK_MODES = ['chase', 'windup', 'recover', 'knocked', 'flip'];
+const RUSH_MODES = ['rushWindup', 'rush', 'rushBrake'];
+const ATTACK_MODES = ['chase', 'windup', 'recover', 'knocked', 'flip', ...RUSH_MODES];
 const HOSTILE_MODES = ['alert', ...ATTACK_MODES];
-const FIGHT_MODES = ['windup', 'recover'];
+const FIGHT_MODES = ['windup', 'recover', ...RUSH_MODES];
 const RESPAWN_CLEAR = 1.5;
 const CORPSE_LIFETIME = 200;
 const CORPSE_FALL = 0.5;
@@ -682,6 +684,10 @@ export default class CreatureSystem {
     const reach = creature.type.ranged ? creature.type.biteRange + this.playerRadius : creature.type.biteRange;
     if (gap > reach) return false;
     if (this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature))) return false;
+    return this.atAttackHeight(creature, player);
+  }
+
+  atAttackHeight(creature, player) {
     return this.heightGap(creature, player) <= ATTACK_HEIGHT;
   }
 
@@ -1445,6 +1451,21 @@ export default class CreatureSystem {
       return;
     }
 
+    if (creature.mode === 'rushWindup') {
+      this.rushWindupStep(creature, dt, player, inView && sameFloor);
+      return;
+    }
+
+    if (creature.mode === 'rush') {
+      this.rushStep(creature, dt, player);
+      return;
+    }
+
+    if (creature.mode === 'rushBrake') {
+      this.rushBrakeStep(creature, dt);
+      return;
+    }
+
     if (creature.mode === 'windup') {
       if (player && gap > 0.001 && creature.timer > BITE_AIM_LOCK) {
         creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
@@ -1548,6 +1569,7 @@ export default class CreatureSystem {
         this.beginWard(creature, player, gap);
         return;
       }
+      if (sameFloor && this.rushReady(creature, player, gap) && this.beginRush(creature, player)) return;
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
         const closeShot = sameFloor && type.ranged && Math.random() < (type.ranged.closeShare || 0);
         if (closeShot && this.beginShot(creature, player, gap, heightGap, true)) return;
@@ -2303,6 +2325,10 @@ export default class CreatureSystem {
       if (this.onBiteMiss) this.onBiteMiss(creature, true);
       return;
     }
+    this.landBlow(creature, this.meleeOf(creature).damage);
+  }
+
+  landBlow(creature, power) {
     const attack = creatureStat(creature.type, creature.tier, 'attack');
     const defense = this.defenseAt ? this.defenseAt() : 0;
     const quality = rollQuality(attack, defense);
@@ -2314,7 +2340,7 @@ export default class CreatureSystem {
       ? creature.tier.bite
       : creature.type.bite;
     const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    const damage = rollDamage(bite) * scale * this.meleeOf(creature).damage;
+    const damage = rollDamage(bite) * scale * power;
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');
   }
@@ -2647,7 +2673,7 @@ export default class CreatureSystem {
       if (creature.mode === 'knocked' || creature.leashed) return false;
       if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
       else if (creature.mode === 'ward') this.engage(creature);
-      else if (creature.mode !== 'windup' && creature.mode !== 'flip') this.beginCharge(creature);
+      else if (creature.mode !== 'windup' && creature.mode !== 'flip' && !RUSH_MODES.includes(creature.mode)) this.beginCharge(creature);
       return false;
     }
     return this.kill(creature, now);
@@ -2972,3 +2998,5 @@ export default class CreatureSystem {
     if (Number.isFinite(saved.health)) creature.health = saved.health;
   }
 }
+
+Object.assign(CreatureSystem.prototype, creatureRush);

@@ -621,7 +621,8 @@ export default {
     const shown = new Set();
     for (const creature of active ? this.creatureSystem.creatures : []) {
       if (!creature || creature.unseen || (creature.level || 0) !== level) continue;
-      const view = this.creatureSystem.biteView(creature);
+      const lane = this.creatureSystem.rushView(creature);
+      const view = this.creatureSystem.biteView(creature) || (lane && { ...lane, reach: lane.length });
       if (!view) continue;
       let arc = this.biteArcs.get(creature);
       if (!arc) {
@@ -629,8 +630,10 @@ export default {
         this.biteArcs.set(creature, arc);
       }
       shown.add(creature);
-      const y = this.creatureGroundAt(creature.x, creature.z, creature.level || 0, creature.y);
-      arc.update(dt, { x: creature.x, y, z: creature.z, facing: view.facing, reach: view.reach, arc: view.arc, alpha: BITE_ARC_ALPHA, progress: view.progress });
+      const x = lane ? view.x : creature.x;
+      const z = lane ? view.z : creature.z;
+      const y = this.creatureGroundAt(x, z, creature.level || 0, creature.y);
+      arc.update(dt, { x, y, z, facing: view.facing, reach: view.reach, arc: view.arc, width: view.width, alpha: BITE_ARC_ALPHA, progress: view.progress });
     }
     for (const [creature, arc] of this.biteArcs) {
       if (shown.has(creature)) continue;

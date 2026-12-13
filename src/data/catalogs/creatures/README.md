@@ -11,6 +11,7 @@ src/data/catalogs/creatures/
   snappingTurtle.js   kajmanka — vzor pro model bez použitelných jmen kostí
   koaTiki.js          Koa'tiki — vzor pro dvounohého tvora s otevíratelnou čelistí
   gnawRat.js          hryzokrysa (gnaw_rat) — vzor pro tvora s hotovými animacemi z Meshy smíchanými s pohybem z kódu
+  wildBoar.js         divoké prase (wild_boar) — totéž bez úprav nohou z kódu; dva útoky z animací, výška zvlášť pro každý okamžik animace (`lift`)
   goblinRig.js        společný rig goblinů (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
   goblinHuntress.js   goblinka lovkyně — foukačka, střelba na dálku, ustupování
   goblinWarrior.js    goblin válečník — kopí, bodnutí z animace, odvážný (daleko od domova)
@@ -86,6 +87,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `deathSeconds` | jak dlouho padání trvá | 0,5 |
 | `held` | věci, které tvor nosí (`{ jméno: cesta ke GLB }`); systém je načte a předá rigu, rig je přichytí ke kostem | nic |
 | `ranged` | střelba na dálku (viz níž) | jen útok zblízka |
+| `rush` | rozběh přes hráče (viz níž) | nerozbíhá se |
 | `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
@@ -122,6 +124,28 @@ Salto dozadu (`flip`, stejný objekt dostane i rig): když je hráč blíž než
 o `distance` metrů, nejvýš jednou za `cooldown` sekund a jen tam, kde za ním není překážka ani hranice
 domova. Dokud má salto připravené, při přiblížení hráče neustupuje, ale stojí k němu čelem (a střílí), aby skočil rovnou dozadu bez otáčení. Animace se přehraje od `from` do `to` za `seconds`; posun dozadu běží v čase animace
 `air` (od odrazu po dopad, plynule se rozjede a dobrzdí). Mezitím ho nic nepřeruší, kromě sražení a smrti. Zvuk `flip` zazní při odrazu.
+
+## Rozběh (`rush`)
+
+Tvor (divoké prase) stojí, hrabe a míří; na zemi se od něj plní červený pruh přes celou dráhu nájezdu
+(`rushView`, stejný efekt jako výseč kousnutí, jen rovný). Pak vyrazí rovně po pruhu. Když má hráče v pruhu,
+zastaví se kly u něj a udeří; když hráč uskočí, proběhne, zabrzdí a chvíli stojí. Kód je v
+`systems/creatures/creatureRush.js` (část systému tvorů).
+
+| Pole | Co dělá |
+|---|---|
+| `minRange`, `range` | rozbíhá se jen na hráče v téhle vzdálenosti (m); blíž bojuje zblízka, dál se nejdřív přiblíží |
+| `windup` | jak dlouho hrabe a míří (s); pruh se za tu dobu naplní |
+| `aimLock` | kolik sekund před koncem míření zamkne směr |
+| `speed` | rychlost nájezdu (m/s), násobí ji `speed` tieru |
+| `overshoot` | o kolik metrů za hráče pruh vede; když tam překáží terén, zkrátí se na polovinu nebo na nulu, jinak se nerozběhne |
+| `width` | šířka pruhu (m); zasáhne hráče, jehož tělo pruh zasahuje |
+| `brake`, `stun` | po minutí: jak dlouho brzdí a jak dlouho pak stojí (s) |
+| `recover` | jak dlouho se po zásahu zotavuje (s) |
+| `cooldown` | rozsah `[min, max]` sekund do dalšího rozběhu |
+| `damage` | násobek rány (`bite` tieru) |
+
+Rána při rozběhu tvora nepřeruší. Zvuky: `rush` při vyražení, `ram` při zásahu; minutí hlásí hra jako uhnutí.
 
 ## Tiery
 
@@ -175,7 +199,7 @@ rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud 
 | `emergeProgress` | 0 = úplně v zemi, 1 = venku; dorazí o snímek starší |
 
 Módy, které rig musí snést: `buried`, `emerging`, `burying`, `windup`, `recover`,
-`alert`, `confused`, `chase`, `roam`, `idle`, `ward` (vyvolává Magickou zbroj, jen s `ward`; goblin hraje animaci křiku), `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; „Zz“ nad hlavou se ukáže, až si lehne: rig to řekne funkcí `dozing`) a `dead`. Mrtvola se animuje taky —
+`alert`, `confused`, `chase`, `roam`, `idle`, `rushWindup`, `rush`, `rushBrake` (jen s `rush`; po zásahu rozběhem přijde `recover` rovnou z `rush`), `ward` (vyvolává Magickou zbroj, jen s `ward`; goblin hraje animaci křiku), `knocked` (sražený, jen s `knockdown`), `sleep` (jen se `sleeps`; „Zz“ nad hlavou se ukáže, až si lehne: rig to řekne funkcí `dozing`) a `dead`. Mrtvola se animuje taky —
 `pose` dostane `mode: 'dead'` a podle toho tělo složí.
 
 Rig nikdy nehýbe s pozicí ani otočením těla; to patří systému. Rig sahá jen na kosti

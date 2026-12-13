@@ -1,9 +1,11 @@
 // Výseč rány na zemi — slabě ukazuje, kam a jak široko dosáhne příští rána tasenou zbraní.
 // Při úderu krátce zesvětlí; tvar se mění podle dosahu a úhlu zbraně.
 // U kousnutí tvora se výseč od tvora postupně vyplňuje; když se vyplní celá, tvor kousne.
+// S šířkou (`width`) je to místo výseče rovný pruh: dráha rozběhu, která se plní od tvora dopředu.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 
@@ -29,6 +31,7 @@ export default class AttackArc {
     this.disc = null;
     this.fill = null;
     this.shape = '';
+    this.width = 0;
     this.flash = 0;
   }
 
@@ -46,12 +49,14 @@ export default class AttackArc {
   }
 
   makeDisc(name, reach, arc, material) {
-    const disc = CreateDisc(name, {
-      radius: reach,
-      arc: Math.min(1, arc / (Math.PI * 2)),
-      tessellation: TESSELLATION,
-      sideOrientation: Mesh.DOUBLESIDE,
-    }, this.s);
+    const disc = this.width > 0
+      ? CreatePlane(name, { width: this.width, height: reach, sideOrientation: Mesh.DOUBLESIDE }, this.s)
+      : CreateDisc(name, {
+        radius: reach,
+        arc: Math.min(1, arc / (Math.PI * 2)),
+        tessellation: TESSELLATION,
+        sideOrientation: Mesh.DOUBLESIDE,
+      }, this.s);
     disc.rotation.x = Math.PI / 2;
     disc.parent = this.root;
     disc.material = material;
@@ -59,12 +64,14 @@ export default class AttackArc {
     return disc;
   }
 
-  reshape(reach, arc) {
-    const shape = `${reach.toFixed(3)}:${arc.toFixed(3)}`;
+  reshape(reach, arc, width) {
+    const shape = `${reach.toFixed(3)}:${arc.toFixed(3)}:${width.toFixed(3)}`;
     if (shape === this.shape) return;
     this.shape = shape;
+    this.width = width;
     if (this.disc) this.disc.dispose();
     this.disc = this.makeDisc('attackArcDisc', reach, arc, this.material);
+    if (width > 0) this.disc.position.z = reach / 2;
     if (this.fill) {
       this.fill.dispose();
       this.fill = null;
@@ -83,6 +90,11 @@ export default class AttackArc {
     }
     const share = Math.max(0.001, Math.min(1, progress));
     this.fill.setEnabled(true);
+    if (this.width > 0) {
+      this.fill.scaling.set(1, share, 1);
+      this.fill.position.z = (reach * share) / 2;
+      return;
+    }
     this.fill.scaling.set(share, share, 1);
   }
 
@@ -95,16 +107,17 @@ export default class AttackArc {
   }
 
   update(dt, view) {
-    if (!view || !(view.reach > 0) || !(view.arc > 0)) {
+    const width = view && view.width > 0 ? view.width : 0;
+    if (!view || !(view.reach > 0) || !(view.arc > 0 || width > 0)) {
       this.root.setEnabled(false);
       this.flash = 0;
       return;
     }
-    this.reshape(view.reach, view.arc);
+    this.reshape(view.reach, width > 0 ? 0 : view.arc, width);
     this.setFill(view.progress, view.reach, view.arc);
     this.root.setEnabled(true);
     this.root.position.set(view.x, view.y + LIFT, view.z);
-    this.root.rotation.y = view.facing - (Math.PI / 2 - view.arc / 2);
+    this.root.rotation.y = width > 0 ? view.facing : view.facing - (Math.PI / 2 - view.arc / 2);
     this.flash = Math.max(0, this.flash - dt / FLASH_FADE);
     this.material.alpha = Number.isFinite(view.alpha) ? view.alpha : REST_ALPHA + (FLASH_ALPHA - REST_ALPHA) * this.flash;
   }

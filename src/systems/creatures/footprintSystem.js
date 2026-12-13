@@ -14,6 +14,7 @@ const PRINT_STYLES = {
   turtle: { width: 0.22, length: 0.38, alpha: 0.62 },
   sanddevil: { width: 0.11, length: 0.13, alpha: 0.66 },
   gnaw_rat: { width: 0.09, length: 0.11, alpha: 0.6 },
+  hoof: { width: 0.08, length: 0.1, alpha: 0.6 },
   bird: { width: 0.26, length: 0.3, alpha: 0.62 },
 };
 const WET_ALPHA = 0.7;
@@ -90,6 +91,27 @@ function makeGnawRatTexture(scene) {
   return texture;
 }
 
+function makeHoofTexture(scene) {
+  const texture = new DynamicTexture('hoofFootprintTexture', 64, 64, scene, false);
+  const ctx = texture.getContext();
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = 'rgba(58, 45, 28, 0.85)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(32 + side * 9, 30, 7, 20, side * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(58, 45, 28, 0.5)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(32 + side * 17, 56, 3, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  texture.hasAlpha = true;
+  texture.update(false);
+  return texture;
+}
+
 function makeBirdTexture(scene) {
   const texture = new DynamicTexture('birdFootprintTexture', 64, 64, scene, false);
   const ctx = texture.getContext();
@@ -141,6 +163,7 @@ export default class FootprintSystem {
     this.materials.turtle = makeMaterial(this.s, 'turtleFootprintMaterial', makeTurtleTexture(this.s), new Color3(0.13, 0.12, 0.08));
     this.materials.sanddevil = makeMaterial(this.s, 'sandDevilFootprintMaterial', makeSandDevilTexture(this.s), new Color3(0.14, 0.12, 0.08));
     this.materials.gnaw_rat = makeMaterial(this.s, 'gnawRatFootprintMaterial', makeGnawRatTexture(this.s), new Color3(0.14, 0.12, 0.08));
+    this.materials.hoof = makeMaterial(this.s, 'hoofFootprintMaterial', makeHoofTexture(this.s), new Color3(0.14, 0.12, 0.08));
     this.materials.bird = makeMaterial(this.s, 'birdFootprintMaterial', makeBirdTexture(this.s), new Color3(0.14, 0.12, 0.08));
   }
 
