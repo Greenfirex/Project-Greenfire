@@ -31,6 +31,10 @@ export default class InventorySystem {
     return true;
   }
 
+  hasRoomFor(itemKey) {
+    return this.count(itemKey) > 0 || this.slots.includes(null);
+  }
+
   place(itemKey) {
     const free = this.slots.indexOf(null);
     if (free < 0) this.slots.push(itemKey);

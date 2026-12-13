@@ -1,0 +1,299 @@
+/* Okno obchodu — zboží obchodníka vlevo, batoh vpravo a detail vybrané věci uprostřed. Panely, nadpisy a tlačítka
+   jsou společné s výrobou (crafting.css, panes.css), políčka předmětů s batohem (character.css). */
+#hud-layer > .trade-panes {
+  position: absolute;
+  inset: 0;
+  display: none;
+  z-index: 22;
+  pointer-events: none;
+  user-select: none;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
+}
+
+#hud-layer > .trade-panes.is-open {
+  display: block;
+}
+
+.trade-pane--shop,
+.trade-pane--bag {
+  width: 380px;
+}
+
+.trade-pane--shop {
+  left: max(12px, calc(50% - 700px));
+  animation: craft-in-left 0.24s ease-out;
+}
+
+.trade-pane--bag {
+  right: max(12px, calc(50% - 700px));
+  animation: craft-in-right 0.24s ease-out;
+}
+
+.trade-pane--mid {
+  left: 50%;
+  width: 330px;
+  transform: translateX(-50%);
+  animation: trade-in-mid 0.24s ease-out;
+}
+
+@keyframes trade-in-mid {
+  from { opacity: 0; transform: translate(-50%, 18px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
+.trade-pane.is-drop::before {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(var(--gold-bright-rgb), 0.35) inset;
+}
+
+.trade-bag-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 22px;
+}
+
+.trade-bag-head .pane-title {
+  flex: 1;
+}
+
+.trade-gold {
+  font-size: 15px;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.trade-panes .inv-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.trade-panes .inv-filter {
+  padding: 2px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.3);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-dim);
+  font: 11.5px var(--font-text);
+  cursor: pointer;
+}
+
+.trade-panes .inv-filter:hover {
+  color: var(--text-bright);
+}
+
+.trade-panes .inv-filter.is-active {
+  border-color: var(--gold-bright);
+  background: rgba(var(--gold-bright-rgb), 0.12);
+  color: var(--text-bright);
+}
+
+.trade-panes .inv-filter.is-empty {
+  opacity: 0.4;
+}
+
+.trade-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--gold-rgb), 0.35) transparent;
+}
+
+.trade-pane--shop .trade-grid {
+  flex: 0 0 auto;
+}
+
+.trade-panes .bag-cell {
+  border-color: rgba(var(--gold-rgb), 0.22);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.trade-panes .bag-cell.is-empty,
+.trade-panes .bag-cell.is-empty:hover {
+  border-color: rgba(var(--gold-rgb), 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.trade-cell {
+  cursor: pointer;
+}
+
+.trade-panes .trade-cell:hover {
+  border-color: var(--gold-bright);
+  background: rgba(var(--gold-bright-rgb), 0.1);
+}
+
+.trade-panes .trade-cell.is-picked {
+  border-color: var(--gold-bright);
+  background: rgba(var(--gold-bright-rgb), 0.16);
+  box-shadow: 0 0 8px rgba(var(--gold-bright-rgb), 0.35);
+}
+
+.trade-cell .bag-cell__icon {
+  padding-bottom: 9px;
+  font-size: 22px;
+}
+
+.trade-cell .bag-cell__icon img {
+  width: 64%;
+  height: 64%;
+}
+
+.trade-cell.is-off .bag-cell__icon {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+
+.trade-cell__price {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  pointer-events: none;
+}
+
+.trade-cell.is-off .trade-cell__price {
+  color: var(--text-dim);
+}
+
+.trade-cell__want {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 11px;
+  color: var(--ok);
+  text-shadow: 0 0 4px rgba(143, 201, 122, 0.7);
+  pointer-events: none;
+}
+
+.trade-hint {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--gold-rgb), 0.3);
+  font-size: 11px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.trade-say {
+  min-height: 20px;
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  color: var(--glow-warm);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.trade-say.is-on {
+  opacity: 1;
+}
+
+.trade-detail {
+  gap: 12px;
+}
+
+.trade-detail .pane-hero {
+  width: 110px;
+  height: 110px;
+}
+
+.trade-detail .pane-hero__pic {
+  inset: 20px;
+  font-size: 40px;
+}
+
+.trade-side {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--gold-soft);
+}
+
+.trade-empty {
+  margin: auto 0;
+  font-size: 12.5px;
+  font-style: italic;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.trade-price {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.trade-price > div {
+  text-align: center;
+}
+
+.trade-price b {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--text-bright);
+}
+
+.trade-want {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--ok);
+}
+
+.trade-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--gold-bright);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-coin__icon {
+  font-size: 0.9em;
+}
+
+.trade-coin.is-short {
+  color: var(--bad);
+}
+
+.trade-sum {
+  min-height: 18px;
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.trade-sum.is-bad,
+.trade-warn {
+  color: var(--bad);
+}
+
+.trade-warn {
+  margin-top: 3px;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-pane--shop,
+  .trade-pane--bag,
+  .trade-pane--mid {
+    animation: none;
+  }
+}

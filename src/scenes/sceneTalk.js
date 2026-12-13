@@ -1,7 +1,8 @@
 // Část herní scény: postavy, se kterými se dá mluvit — myš nad postavou, začátek a konec rozhovoru, odpovědi v okně
 // a dveře, které si postava cestou do stavby nebo ven sama otevře. Postava při oslovení a rozloučení promluví (`greet`, `bye`),
-// uzel rozhovoru s `voice` přehraje svůj zvuk postavy. Postava s `camp.keepFire` dojde k ohni poblíž a zapálí ho
-// či přiloží; scéna jí říká, které ohně to potřebují (`fireChores`), a v pravou chvíli animace oheň zapálí (`tendFire`).
+// uzel rozhovoru s `voice` přehraje svůj zvuk postavy. Obchod (sceneTrade.js) běží jako pokračování rozhovoru a končí s ním.
+// Postava s `camp.keepFire` dojde k ohni poblíž a zapálí ho či přiloží; scéna jí říká, které ohně to potřebují (`fireChores`),
+// a v pravou chvíli animace oheň zapálí (`tendFire`).
 // Patří ke GameScene (sdílí její this).
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
@@ -57,6 +58,10 @@ export default {
     const result = this.dialogues.choose(index);
     if (!result) return;
     this.playerSystem.gesture();
+    if (result.trade) {
+      this.openTrade(result.trade);
+      return;
+    }
     if (result.ended) {
       this.creatureSystem.playSound(this.talk.npc, 'bye');
       this.endTalk();
@@ -73,6 +78,7 @@ export default {
     this.dialogues.end();
     this.creatureSystem.endTalk(talk.npc);
     if (this.dialogueWindow.open) this.dialogueWindow.close();
+    this.tradeWindow.hide();
   },
 
   tickTalk() {

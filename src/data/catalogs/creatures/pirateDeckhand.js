@@ -17,5 +17,7 @@ export const PIRATE_DECKHAND = {
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 2.1,
   roamRadius: 5,
+  sounds: { greet: 'pirateDeckhandGreet', bye: 'pirateDeckhandBye', laugh: 'pirateDeckhandLaugh', idle: 'pirateDeckhandWhistle', snore: 'pirateDeckhandSnore' },
+  idleCallSeconds: [60, 140],
   camp: { ...PIRATE_HERMIT.camp, reach: 8, seat: 0.55, chair: 0, keepFire: PIRATE_FIRE_KEEPING },
 };

@@ -3,6 +3,8 @@ export const SLOT_DRAG_TYPE = 'x-greenfire/slot';
 export const BAG_DRAG_TYPE = 'x-greenfire/bag';
 export const HAND_DRAG_TYPE = 'x-greenfire/hand';
 export const BAR_DRAG_TYPE = 'x-greenfire/bar';
+export const TRADE_SHOP_DRAG_TYPE = 'x-greenfire/trade-shop';
+export const TRADE_BAG_DRAG_TYPE = 'x-greenfire/trade-bag';
 
 export function wearDragType(slot) {
   return `x-greenfire/wear-${slot}`;

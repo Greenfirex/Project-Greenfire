@@ -149,11 +149,16 @@ export default class DialogueWindow {
   }
 
   close() {
-    if (!this.open) return;
+    if (!this.hide()) return;
+    if (this.onClose) this.onClose();
+  }
+
+  hide() {
+    if (!this.open) return false;
     this.open = false;
     this.typing = false;
     cancelAnimationFrame(this.frame);
     this.root.classList.remove('is-open', 'is-shown', 'is-typing');
-    if (this.onClose) this.onClose();
+    return true;
   }
 }

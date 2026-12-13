@@ -3,6 +3,7 @@
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
+// `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
 const HERMIT_TOPICS = [
   { text: 'Kdo vlastně jsi?', next: 'who' },
   { text: 'Co je tohle za ostrov?', next: 'island' },
@@ -14,6 +15,8 @@ const HERMIT_TOPICS = [
 ];
 
 const HERMIT_BACK = [...HERMIT_TOPICS, { text: 'Měj se.', end: true }];
+
+const COOK_TOPICS = [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Ukaž, co máš na prodej.', trade: true }];
 
 export const DIALOGUES = {
   hermit: {
@@ -129,19 +132,20 @@ export const DIALOGUES = {
           'Sedni si, když už jsi tady. Ale nešahej mi na rožeň.',
         ],
         set: 'cook_met',
-        choices: [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Nechám tě vařit.', end: true }],
+        choices: [...COOK_TOPICS, { text: 'Nechám tě vařit.', end: true }],
       },
       again: {
         text: ['Zase ty. Ryby ještě nejsou hotový.'],
-        choices: [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Měj se.', end: true }],
+        choices: [...COOK_TOPICS, { text: 'Měj se.', end: true }],
       },
       camp: {
         voice: 'laugh',
         text: [
           'Chytáme ryby a pečeme ryby. Do přístavu je to kousek, ale tam se člověk nevyspí.',
           'A ten mladej tamhle ti ukecá uši, jestli ho necháš. Já tě varoval.',
+          'Jestli chceš rybu, plať. Zadarmo jen rady.',
         ],
-        choices: [{ text: 'Měj se.', end: true }],
+        choices: [{ text: 'Ukaž, co máš na prodej.', trade: true }, { text: 'Měj se.', end: true }],
       },
     },
   },
@@ -165,6 +169,7 @@ export const DIALOGUES = {
         choices: [{ text: 'Ta velká ryba?', next: 'fish' }, { text: 'Měj se.', end: true }],
       },
       fish: {
+        voice: 'laugh',
         text: [
           'No, možná jako půl člunu. Ale utrhla mi tři háčky, to je pravda!',
           'Kdybys našel lepší vlasec nebo pořádnou návnadu, víš, kde mě hledat.',

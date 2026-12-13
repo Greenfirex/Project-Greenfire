@@ -22,6 +22,10 @@ Společná pravidla pro Codex, Claude Code a Cline udržuj jen v tomto souboru.
 - Claude Code `checkConsole.cjs` nespouští. Změnu ověřuje hlavně přes
   `greenfire-chrome`: navodí stav, kterého se změna týká (třeba déšť nebo
   jeskyni), a přečte celou konzoli včetně varování, ne jen pády stránky.
+- Vizuálně kontroluj jen to, kde je opravdu nejistota, jak to dopadne (nový
+  shader, světlo, poloha modelu, úchop, pád ve hře). Náhledy, obyčejné HTML,
+  okna z hotových herních stylů a podobné jisté věci nefoť a rovnou je předej
+  uživateli; on se podívá sám.
 - Codex a Claude Code smějí bez ptaní použít také tyto výjimky:
   - Při ladění nebo ověření změny ve hře smíš přes `greenfire-chrome`
     otevřít místní Greenfire na běžícím Vite, zkusit novou hru, přečíst

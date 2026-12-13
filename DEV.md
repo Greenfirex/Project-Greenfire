@@ -567,6 +567,21 @@ Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sc
   co postava učí podle `teachers` u dovednosti (`upTo` = nejvyšší stupeň, který naučí). Platí se zlaťáky (`MONEY_ITEM`).
 - Ukládá se před staty postavy (pořadí 7), jinak by načtení oříznulo zdraví na maximum bez Houževnatosti.
 
+## Obchod
+
+Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scenes/sceneTrade.js`, okno `ui/tradeWindow.js`.
+
+- **Nový obchodník = záznam v `MERCHANTS` pod klíčem jeho rozhovoru** a odpověď s `trade: true` v tom rozhovoru.
+  Nic dalšího se nepíše. Jméno v okně je `speaker` rozhovoru.
+- Cena předmětu je jen v `ITEM_PRICES` (katalog předmětů); obchodník za ni prodává a vykupuje za `buyShare`,
+  věci z `wants` za `wantShare`. Předmět bez ceny, peníze a úkolové věci se nevykupují vůbec.
+- Obchod je pokračování rozhovoru: drží se v `this.talk.trade`, takže odchod od postavy, Esc i usnutí ho zavřou
+  stejně jako rozhovor.
+- Zásoby se doplní na stav z katalogu, když čas dne přejde přes `dawnTime` (i přeskočením času). Co hráč
+  obchodníkovi prodal, může si do rána koupit zpátky, ráno to zmizí. Ukládá se jen stav zásob.
+- Batoh hlídá políčka (`hasRoomFor`): plný batoh nákup nové věci nepustí. Váhu jen ukáže jako varování,
+  protože přetížení zatím nic nedělá a sběr ho taky nehlídá.
+
 ## Stavby
 
 První stavba je opuštěný pirátský srub (−20…−18, 11…14). Stavba se **skládá z dílů v kódu**,

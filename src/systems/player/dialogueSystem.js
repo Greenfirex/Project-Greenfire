@@ -2,6 +2,7 @@
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
 // a přes questStage / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala.
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
+// Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
 import { getDialogue } from '../../data/catalogs/dialogues.js';
 
 function asList(value) {
@@ -76,7 +77,7 @@ export default class DialogueSystem {
       voice: talk.nodes[node].voice || null,
       choices: this.choices().map((choice) => ({
         text: choice.text,
-        end: !choice.next && !choice.teach,
+        end: !choice.next && !choice.teach && !choice.trade,
         off: Boolean(choice.off),
         heard: Boolean(choice.next) && this.heard.has(`${key}:${choice.next}`),
       })),
@@ -92,6 +93,11 @@ export default class DialogueSystem {
     }
     this.remember(choice.set);
     this.act(this.current.key, choice);
+    if (choice.trade) {
+      const key = this.current.key;
+      this.current = null;
+      return { trade: key };
+    }
     if (!choice.next) {
       this.current = null;
       return { ended: true };

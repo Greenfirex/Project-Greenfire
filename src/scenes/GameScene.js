@@ -66,6 +66,8 @@ import WaveSpraySystem from '../systems/water/waveSpraySystem.js';
 import AudioSystem from '../systems/atmosphere/audioSystem.js';
 import CharacterPanel from '../ui/characterPanel.js';
 import LootWindow from '../ui/lootWindow.js';
+import TradeWindow from '../ui/tradeWindow.js';
+import TradeSystem from '../systems/world/tradeSystem.js';
 import LogPanel from '../ui/logPanel.js';
 import ToastNotices from '../ui/toastNotices.js';
 import FloatingNumbers from '../ui/floatingNumbers.js';
@@ -136,6 +138,7 @@ import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
 import sceneWeatherParts from './sceneWeather.js';
 import sceneTorchParts from './sceneTorch.js';
+import sceneTradeParts from './sceneTrade.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -351,6 +354,9 @@ export default class GameScene {
     this.dialogues.onTeach = (npc, skill) => this.teachSkill(npc, skill);
     this.dialogueWindow = new DialogueWindow();
     this.talk = null;
+    this.trade = new TradeSystem();
+    this.tradeWindow = new TradeWindow();
+    this.tradeClock = null;
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
     this.mapWindow = new MapWindow();
     this.compassBar = new CompassBar();
@@ -1491,6 +1497,7 @@ export default class GameScene {
       this.updateHarvestRespawns();
       this.creatureSystem.tick(tick, this.simSystem.time);
       this.tickTalk();
+      this.tickTrade();
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
       this.tickExploration();
@@ -1780,6 +1787,10 @@ export default class GameScene {
     this.lootWindow.onTake = (itemKey) => this.takeLoot(itemKey);
     this.lootWindow.onTakeAll = () => this.takeAllLoot();
     this.lootWindow.onClose = () => this.closeLoot();
+    this.tradeWindow.onTrade = (side, itemKey, amount) => this.tradeItem(side, itemKey, amount);
+    this.tradeWindow.onDropStack = (side, itemKey) => this.askTradeStack(side, itemKey);
+    this.tradeWindow.onClose = () => this.closeTrade();
+    this.tradeWindow.onGrab = () => this.audioSystem.play('itemGrab');
     this.characterPanel.onEquip = (itemKey, slot) => this.equipItem(itemKey, slot);
     this.characterPanel.onUse = (itemKey) => this.useBagItem(itemKey);
     this.characterPanel.onPreview = (itemKey) => this.previewStats(itemKey);
@@ -1897,6 +1908,7 @@ export default class GameScene {
     if (this.characterPanel.open) this.refreshCharacterPanel();
     this.refreshSkillsPage();
     this.refreshCrafting();
+    this.refreshTrade();
     this.settleQuests();
   }
 
@@ -1988,6 +2000,15 @@ export default class GameScene {
       order: 20,
     });
     this.registerSavedState(this.dialogues, 'dialogues', 21);
+    this.saveSystem.register('trade', {
+      serialize: () => this.trade.serialize(),
+      apply: (data) => {
+        this.trade.apply(data);
+        this.tradeClock = null;
+      },
+      defaults: () => this.trade.defaultState(),
+      order: 21,
+    });
     this.registerSavedState(this.simSystem, 'sim', 25);
     this.saveSystem.register('inventory', {
       serialize: () => this.inventorySystem.serialize(),
@@ -2528,4 +2549,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts);
