@@ -1119,6 +1119,7 @@ export default class GameScene {
     this.playerSystem.bodyFree = (x, z, level, here, body) => this.navigation.bodyFree(x, z, level, here, body);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
+    this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
     this.playerSystem.crouchAt = (position) => this.buildingSystem.lowRoofAt(position);
     this.playerSystem.speedScale = (x, z) => {
       if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return 1;

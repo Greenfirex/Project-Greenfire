@@ -193,8 +193,8 @@ export const PLAYER_ANIM_NAMES = {
 };
 
 export const PLAYER_ANIM_SPEEDS = {
-  walk: 1.15,
-  run: 1.15,
+  walk: 1.4,
+  run: 0.94,
   crouchWalk: 1,
   chop: 1.35,
   mine: 1.2,

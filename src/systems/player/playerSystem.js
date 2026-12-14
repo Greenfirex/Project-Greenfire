@@ -60,6 +60,7 @@ import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
+import playerMotion from './playerMotion.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
@@ -126,7 +127,6 @@ const PICKUP_HOLD = 0.12;
 const PICKUP_FALLBACK = 0.75;
 const FLINCH_FALLBACK = 0.5;
 const DEATH_OVERLAY_FALLBACK = 0.8;
-const STEP_DISTANCE = 1.5;
 const FOOT_SIDES = ['left', 'right'];
 const FOOT_PLANT_SPEED = 0.2;
 const FOOT_SOLE_CENTER = 0.55;
@@ -243,6 +243,7 @@ export default class PlayerSystem {
     this.bodyFacing = 0;
     this.inCombat = null;
     this.canSprint = null;
+    this.staminaShare = null;
     this.sprinting = false;
     this.sprintSpent = false;
     this.decoSystem = null;
@@ -343,7 +344,10 @@ export default class PlayerSystem {
     this.pickupKey = 'pickup';
     this.footBones = { left: null, right: null };
     this.toeBones = { left: null, right: null };
-    this.stepSide = 1;
+    this.motion = {
+      rest: 0, lean: 0, turn: 0, speed: 0, hipOffset: Vector3.Zero(),
+      breath: 0, effort: 0, standing: 0, gestureAt: 7, stretch: false, release: 0, gestureTime: 0, shift: 0,
+    };
     this.footTrack = { left: footTrack(), right: footTrack() };
     this.footIdle = { left: 0, right: 0 };
     this.footRoot = null;
@@ -379,7 +383,6 @@ export default class PlayerSystem {
     this.mealStowed = false;
     this.useTimer = 0;
     this.useAt = null;
-    this.travelled = 0;
     this.homeX = 0;
     this.homeZ = 0;
     this.pendingState = null;
@@ -427,6 +430,7 @@ export default class PlayerSystem {
 
     this.loadAnimations(loaded.slice(1));
     this.cacheFootBones();
+    this.s.onBeforeAnimationsObservable.add(() => this.restoreHipPosition());
     this.reportProgress(this.progressTotal);
     await this.attachToolNode();
     this.attachHeadSlot();
@@ -806,6 +810,7 @@ export default class PlayerSystem {
     }
     this.restoreBones();
     this.relaxIdle(dt);
+    this.poseMotion(dt);
     this.reachDown(dt);
     this.cupDrinkHands(dt);
     this.standTaller(dt);
@@ -939,7 +944,7 @@ export default class PlayerSystem {
       && this.strikeTimer <= 0 && this.pickupTimer <= 0 && this.igniteTimer <= 0
       && !this.lying && !this.dead && this.toolSwapLeft <= 0;
     this.idleRelax = Math.max(0, Math.min(1, this.idleRelax + (calm ? dt : -dt) / IDLE_FADE));
-    this.updateGlance(dt, calm);
+    this.updateGlance(dt, calm && this.motion.standing < this.motion.gestureAt - 0.6 && this.motion.effort < 0.3);
     if (!this.idleRelax && !this.glance.yaw) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const right = new Vector3(forward.z, 0, -forward.x);
@@ -1393,6 +1398,8 @@ export default class PlayerSystem {
     const step = Math.min(distance, WALK_SPEED * (this.crouching ? CROUCH_PACE : 1) * dt);
     const dirX = distance > 0 ? dx / distance : 0;
     const dirZ = distance > 0 ? dz / distance : 0;
+    const startX = pos.x;
+    const startZ = pos.z;
     const arrived = distance < AUTO_WALK_DONE || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
       || !this.tryMove(pos.x + dirX * step, pos.z + dirZ * step, dirX, dirZ, step);
     if (arrived) {
@@ -1400,11 +1407,7 @@ export default class PlayerSystem {
       if (walk.onArrive) walk.onArrive();
       return true;
     }
-    this.updateSteps(false, step);
-    this.updateHome();
-    this.facing = turnToward(this.facing, Math.atan2(dirX, dirZ), TURN_SPEED * dt);
-    this.play(this.crouching ? 'crouchWalk' : 'walk');
-    this.updateFootprints(dt, false);
+    this.finishMove(startX, startZ, dirX, dirZ, dt, false);
     return true;
   }
 
@@ -2029,6 +2032,7 @@ export default class PlayerSystem {
     if (!this.ready || !this.root || this.root.isDisposed()) return;
     this.keepGrounded();
     this.turnBody(dt);
+    this.advanceRest(dt);
     this.sprinting = false;
     this.tickBow(dt);
     this.tickGestures(dt);
@@ -2126,17 +2130,29 @@ export default class PlayerSystem {
     const allowed = !this.canSprint || this.canSprint();
     if (!allowed && this.input.sprint) this.sprintSpent = true;
     const sprint = this.input.sprint && allowed && !this.sprintSpent && !this.eating() && !this.crouching;
-    this.sprinting = sprint;
-    const scale = this.speedScale ? this.speedScale(this.root.position.x, this.root.position.z) : 1;
+    const { x, z } = this.root.position;
+    const scale = this.speedScale ? this.speedScale(x, z) : 1;
     const pace = (Number.isFinite(scale) ? scale : 1) * (this.crouching ? CROUCH_PACE : 1);
     const step = (sprint ? MOVE_SPEED : WALK_SPEED) * pace * dt;
-    this.tryMove(this.root.position.x + move.x * step, this.root.position.z + move.z * step, move.x, move.z, step);
-    this.updateSteps(sprint, step);
-    this.updateHome();
+    const moved = this.tryMove(x + move.x * step, z + move.z * step, move.x, move.z, step);
+    this.sprinting = sprint && moved;
+    this.finishMove(x, z, move.x, move.z, dt, sprint);
+  }
 
-    const target = Math.atan2(move.x, move.z);
+  finishMove(x, z, dirX, dirZ, dt, sprint) {
+    const target = Math.atan2(dirX, dirZ);
     this.facing = turnToward(this.facing, target, TURN_SPEED * dt);
-    this.play(sprint ? 'run' : this.crouching ? 'crouchWalk' : 'walk');
+    const pos = this.root.position;
+    const distance = Math.hypot(pos.x - x, pos.z - z);
+    if (distance < 1e-6 || dt <= 0) {
+      this.flushFootprints();
+      this.footInitialized = false;
+      this.play(this.idleAnim());
+      return;
+    }
+    this.updateHome();
+    const pace = sprint ? MOVE_SPEED : this.crouching ? WALK_SPEED * CROUCH_PACE : WALK_SPEED;
+    this.playStride(sprint ? 'run' : this.crouching ? 'crouchWalk' : 'walk', distance / (dt * pace), target);
     this.updateFootprints(dt, sprint);
   }
 
@@ -2208,18 +2224,6 @@ export default class PlayerSystem {
       this.footTrack[side] = footTrack();
       this.footIdle[side] = 0;
     }
-  }
-
-  updateSteps(sprint, step) {
-    this.travelled += step;
-    if (this.travelled < STEP_DISTANCE) return;
-    this.travelled = 0;
-    if (!this.onStep) return;
-    const pos = this.root.position;
-    this.stepSide = -this.stepSide;
-    const side = this.stepSide > 0 ? 'left' : 'right';
-    const foot = this.footPosition(side);
-    this.onStep(pos.x, pos.z, sprint, this.facing, side, foot ? foot.x : null, foot ? foot.z : null);
   }
 
   cameraForward(camera) {
@@ -2303,4 +2307,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerScroll, playerBow, playerQuiver);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerScroll, playerBow, playerQuiver);
