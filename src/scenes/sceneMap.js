@@ -12,10 +12,11 @@ const MAP_DEBUG_SHOW_ALL = false;
 const MAP_WATER_DEPTH = 0.05;
 const MAP_MOUTH_REACH = 1.2;
 const MAP_MOUTH_RISE = 1.5;
-const MAP_BUILDING_REACH = 2;
+const MAP_BUILDING_REACH = 5;
 const MAP_BUILDING_RISE = 3;
 const MAP_SITE_GAP = 6;
 const MAP_FOUND_TITLE = 'Objeveno';
+const MAP_FOUND_XP = 20;
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
 const COMPASS_GOAL_NEAR = 3;
@@ -175,7 +176,7 @@ export default {
     for (const entry of layout.buildings || []) {
       const cells = buildingCells(entry);
       const def = getBuilding(entry.key);
-      if (!cells.length || !def) continue;
+      if (!cells.length || !def || !(def.mapSite || def.mapIcon)) continue;
       const xs = cells.map((cell) => cell[0]);
       const zs = cells.map((cell) => cell[1]);
       const box = { minCx: Math.min(...xs), maxCx: Math.max(...xs), minCz: Math.min(...zs), maxCz: Math.max(...zs) };
@@ -238,8 +239,10 @@ export default {
   },
 
   announceFound(label) {
-    this.toasts.push(MAP_FOUND_TITLE, label);
+    this.toasts.push(MAP_FOUND_TITLE, `${label} · +${MAP_FOUND_XP} zkušeností`);
     this.audioSystem.play('areaDiscover');
+    this.log.add(`Objeveno: ${label} (+${MAP_FOUND_XP} zkušeností)`, 'gain');
+    this.gainXp(MAP_FOUND_XP);
   },
 
   announceCave(cave) {

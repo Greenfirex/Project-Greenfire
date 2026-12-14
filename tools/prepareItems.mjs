@@ -420,6 +420,14 @@ const ITEMS = {
     roughness: 0.9,
     credit: 'Dřevěná postel se slamníkem',
   },
+  mattress: {
+    source: '_sources/Meshy_AI_Patchwork_Straw_Pallet_20261214_texture.glb',
+    folder: 'pirate',
+    size: 1.8,
+    triangles: 2500,
+    roughness: 0.95,
+    credit: 'Slamník z plachtoviny na zem',
+  },
   bow: {
     source: '_sources/Meshy_AI_Curved_Wooden_Bow_20261208_texture.glb',
     height: 1,

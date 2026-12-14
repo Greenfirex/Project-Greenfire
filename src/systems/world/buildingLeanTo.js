@@ -1,43 +1,77 @@
-// Přístřešek ze staré lodní plachty: čtyři kůly, trám nahoře, plachta svažitá od vysoké strany k nízké a napínací
-// provazy. Nemá podlahu ani stěny; plachta je ve střeše, takže pod ní neprší a zmizí, když pod ni postava vejde.
-import { flatPaint, pushCylinder, pushSheet } from '../../utils/buildingGeometry.js';
+// Rybářský přístřešek z modelu z Meshy (připraví tools/prepareShelter.mjs): prkenné stěny do U, podlaha a šikmá střecha,
+// na kterou se nahází pár kapradinových listů. Podlaha je zapuštěná do země, aby se do ní nic nebořilo. Střecha i listí zmizí, když pod ni postava vejde.
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
+import { createBuffer, pushSheet } from '../../utils/buildingGeometry.js';
 
-function sailPoint(cfg, hx, hz, u, v) {
-  const x = -hx + u * hx * 2;
-  const z = -hz + v * hz * 2;
-  const sag = cfg.sag * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.sin(Math.PI * v));
-  return [x, cfg.low + (cfg.high - cfg.low) * u - sag, z];
+const MODEL_LOWER = 'hut_lower';
+
+function roofY(shape, x) {
+  const t = Math.min(1, Math.max(0, (x - shape.back) / (shape.front - shape.back)));
+  return shape.roofBack + (shape.roofFront - shape.roofBack) * t;
+}
+
+function pushFern(buffer, plan, cfg, base, lift, color) {
+  const { shape, fern } = cfg;
+  const [u0, u1, aspect] = fern.frames[Math.floor(plan.rng() * fern.frames.length)];
+  const length = fern.length * (0.75 + plan.rng() * 0.5);
+  const width = length * aspect;
+  const x = shape.back + (shape.front - shape.back) * plan.rng();
+  const z = (plan.rng() * 2 - 1) * shape.side;
+  const yaw = plan.rng() * Math.PI * 2;
+  const dir = [Math.cos(yaw), Math.sin(yaw)];
+  const bend = (plan.rng() - 0.5) * fern.bend;
+  let shadeAt = 1;
+  const point = (u, v) => {
+    const tip = 1 - v;
+    const along = (tip - 0.5) * length;
+    const across = (u - 0.5) * width + bend * tip * tip;
+    const px = x + dir[0] * along - dir[1] * across;
+    const pz = z + dir[1] * along + dir[0] * across;
+    const out = Math.max(0, shape.back - px, px - shape.front, Math.abs(pz) - shape.side);
+    const arch = fern.arch * Math.sin(Math.PI * v) * (1 - (2 * u - 1) ** 2) - fern.curl * tip ** 2;
+    shadeAt = fern.root + (1 - fern.root) * Math.min(1, tip * 1.8);
+    return [px, base + roofY(shape, px) + lift + arch - out * fern.droop, pz];
+  };
+  const start = buffer.uvs.length;
+  pushSheet(buffer, 2, 4, point, () => color.map((value) => value * shadeAt));
+  for (let i = start; i < buffer.uvs.length; i += 2) buffer.uvs[i] = u0 + (u1 - u0) * buffer.uvs[i];
+}
+
+function pushFerns(system, plan, cfg, base) {
+  const { fern } = cfg;
+  const buffer = createBuffer();
+  for (let i = 0; i < fern.count; i++) {
+    const tones = plan.rng() < cfg.dryChance ? cfg.dry : cfg.ferns;
+    const tone = tones[Math.floor(plan.rng() * tones.length)];
+    const shade = 0.85 + plan.rng() * 0.3;
+    pushFern(buffer, plan, cfg, base, fern.lift + i * fern.step, tone.map((value) => value * shade));
+  }
+  const material = system.drawnMaterial(`buildingFernMat_${plan.key}`, () => new Texture(fern.texture, system.s), true);
+  plan.sheets.push({ suffix: 'ferns', buffer, material, part: 'roof' });
 }
 
 export function buildLeanTo(system, plan, cfg) {
-  const hx = plan.width / 2 + cfg.overhang;
-  const hz = plan.depth / 2 + cfg.overhang;
-  const px = plan.width / 2 - cfg.inset;
-  const pz = plan.depth / 2 - cfg.inset;
-  const wood = flatPaint(cfg.wood);
-  const ground = { x: 0, y: 0, z: 0 };
-  for (const [x, top] of [[px, cfg.high], [-px, cfg.low]]) {
-    for (const z of [-pz, pz]) {
-      const foot = plan.groundAt(x, z);
-      pushCylinder(plan.painted, ground, [x, foot - 0.1, z], [x, top + cfg.poleTop, z], cfg.pole, wood, { sides: 7 });
-      plan.blocks.push({ alongX: true, at: z, from: x - cfg.pole, to: x + cfg.pole, half: cfg.pole, bottom: foot, top: top + cfg.poleTop });
-    }
-    pushCylinder(plan.painted, ground, [x, top, -hz], [x, top, hz], cfg.pole * 0.8, wood, { sides: 7 });
-  }
-  const rope = flatPaint(cfg.rope);
-  for (const z of [-pz, pz]) {
-    const peg = [px + cfg.guy, plan.groundAt(px + cfg.guy, z * 1.15), z * 1.15];
-    pushCylinder(plan.painted, ground, [px, cfg.high + cfg.poleTop * 0.5, z], peg, 0.012, rope, { sides: 4 });
-    pushCylinder(plan.painted, ground, [peg[0], peg[1] - 0.05, peg[2]], [peg[0], peg[1] + 0.18, peg[2]], 0.025, wood, { sides: 5 });
-  }
+  const { shape, wall } = cfg;
+  const corners = [[shape.back, -shape.side], [shape.back, shape.side], [shape.front, -shape.side], [shape.front, shape.side]];
+  const ground = Math.min(...corners.map(([x, z]) => plan.groundAt(x, z)));
+  const base = ground - shape.floor;
+  loadModel(system.s, cfg.model.src).then((template) => {
+    if (!template || plan.root.isDisposed()) return;
+    const node = instantiateModel(system.s, template, `${plan.name}_shelter`);
+    if (!node) return;
+    node.parent = plan.root;
+    node.position.set(0, base, 0);
+    for (const mesh of node.getChildMeshes()) system.addPartMesh(plan, mesh, mesh.name.includes(MODEL_LOWER) ? 'lower' : 'roof');
+  });
+  const top = base + shape.wallTop;
+  const back = shape.back + wall / 2;
+  const side = shape.side - wall / 2;
+  plan.blocks.push({ alongX: false, at: back, from: -shape.side, to: shape.side, half: wall / 2, bottom: ground, top });
+  for (const z of [-side, side]) plan.blocks.push({ alongX: true, at: z, from: shape.back, to: shape.front, half: wall / 2, bottom: ground, top });
   system.useLayer(plan, 'roof');
-  const paint = (x, y, z) => {
-    const patch = Math.sin(x * 3.1 + z * 1.7) * Math.sin(z * 2.3 - x * 0.9) > 0.55 ? cfg.patch : 1;
-    return cfg.sail.map((value) => value * patch);
-  };
-  pushSheet(plan.painted, 10, 14, (u, v) => sailPoint(cfg, hx, hz, u, v), paint);
-  pushSheet(plan.painted, 10, 14, (u, v) => sailPoint(cfg, hx, hz, 1 - u, v), paint);
+  pushFerns(system, plan, cfg, base);
   system.useLayer(plan, 'lower');
-  plan.outline = [[-px, -pz], [px, -pz], [px, pz], [-px, pz]];
-  plan.lowerTop = cfg.low;
+  plan.outline = [[shape.back, -shape.side], [shape.front, -shape.side], [shape.front, shape.side], [shape.back, shape.side]];
+  plan.lowerTop = top;
 }

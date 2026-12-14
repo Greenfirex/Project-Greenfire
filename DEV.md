@@ -802,6 +802,10 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Mapa ostrova (`sceneMap.js`, `mapPainter.js`): sever je +Z. Kreslí se z mřížky jen při její
   změně; útes je jen tam, kde terén hranu nevyhlazuje (`hardEdgeAt`). Odkrytí drží
   `explorationSystem.js` (base64 bajty v savu).
+- Místo k objevení je jen stavba s `mapIcon` nebo `mapSite`; lávky a drobné stavby bez nich
+  hráč neobjevuje. Víc staveb jednoho místa spojí `mapSite` (`MAP_SITES` v `buildings.js`),
+  i když stavba sama je obecná (přístřešek = rybářský kemp). Id místa je podle první stavby
+  skupiny v mapě, takže přeskládání staveb v `map.json` může staré objevení zapomenout.
 
 ## Zveřejnění na GitHub Pages
 

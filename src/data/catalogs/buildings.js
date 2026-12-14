@@ -278,6 +278,7 @@ const PIRATE_SHELF = {
 const MAP_SITES = {
   swamp_village: { displayName: 'Osada na kůlech', mapIcon: 'cabin.png', lamplighter: { dayness: [0.35, 0.6], reach: 1 } },
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
+  fishing_camp: { displayName: 'Rybářský kemp', mapIcon: 'cabin.png' },
   pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
 
@@ -649,14 +650,22 @@ export const BUILDINGS = {
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   lean_to: {
-    displayName: 'Přístřešek z plachty', width: 1, depth: 2, age: HARBOR_AGE,
+    displayName: 'Rybářský přístřešek', mapSite: 'fishing_camp', width: 1, depth: 2, age: HARBOR_AGE,
     leanTo: {
-      lift: 0, high: 1.95, low: 0.85, sag: 0.12, overhang: 0.4, inset: -0.2, poleTop: 0.12, pole: 0.055, guy: 0.9,
-      wood: [0.42, 0.31, 0.2], rope: [0.55, 0.46, 0.32], sail: [0.74, 0.68, 0.55], patch: 0.82,
+      lift: 0,
+      model: { src: `${ASSET_DIRS.props}fishing_shelter/fishing_shelter.glb`, length: 2.7, stretch: 1.25, cut: 1.45 },
+      shape: { back: -0.95, front: 0.95, side: 1.35, floor: 0.21, roofBack: 1.65, roofFront: 2.49, wallTop: 1.47 },
+      wall: 0.12,
+      fern: {
+        texture: `${ASSET_DIRS.textures}fern_frond.png`, frames: [[0, 0.6009, 0.512], [0.6009, 1, 0.34]],
+        count: 20, length: 0.85, lift: 0.05, step: 0.002, arch: 0.07, curl: 0.1, bend: 0.3, droop: 0.9, root: 0.75,
+      },
+      ferns: [[1.55, 1.65, 1.2], [1.75, 1.85, 1.3], [1.4, 1.55, 1.1]],
+      dry: [[1.95, 1.8, 1], [2.1, 1.85, 1.05]], dryChance: 0.15,
     },
   },
   swamp_watch_tree: {
-    displayName: 'Strážní strom', width: 5, depth: 5, age: HARBOR_AGE,
+    displayName: 'Strážní strom', mapSite: 'swamp_village', width: 5, depth: 5, age: HARBOR_AGE,
     logs: POLE_WALK.logs, floor: { ...POLE_WALK.floor, lift: 0.12 },
     treeHouse: {
       model: `${ASSET_DIRS.plants}swamp_watch_tree.glb`,
