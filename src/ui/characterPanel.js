@@ -400,7 +400,7 @@ export default class CharacterPanel {
     const def = ITEM_TYPES[key] || null;
     const cell = element('div', `bag-cell is-${def ? def.kind : 'item'}`);
     cell.draggable = true;
-    cell.append(itemIconElement(key, 'bag-cell__icon'));
+    cell.append(itemIconElement(key, 'bag-cell__icon', amount));
     if (amount > 1) cell.appendChild(element('span', 'bag-cell__count', String(amount)));
     const bar = wearBar(key, this.wear);
     if (bar) cell.appendChild(bar);

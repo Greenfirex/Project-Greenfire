@@ -598,6 +598,10 @@ Ikona předmětu z hotového modelu: `bl_icon.py` vyrenderuje šikmý pohled na 
 pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 `blender --background --factory-startup --python tools/bl_icon.py -- '{"src": ..., "out": ..., "size": 512}'`
 (volitelně `yaw` a `pitch` ve stupních).
+Zlaťáky: `bl_coins.py` z jednoho modelu mince poskládá samostatnou minci a tři hromádky (`gold_one`, `gold_small`, `gold_medium`, `gold_large`)
+do zadané složky, rovnou 256 × 256:
+`blender --background --factory-startup --python tools/bl_coins.py -- '{"src": ..., "out": "public/assets/ui/items"}'`
+Od kolika kusů se která ukazuje, je v katalogu předmětů (`stackImages`).
 Svitky kouzel: `node tools/scrollIcons.mjs` vyfotí prázdný svitek (model z `read.hold` předmětu) a do listu
 nakreslí znak a barvu inkoustu kouzla (`ink` ve `spells.js`); udělá ikonu každému předmětu s `kind: 'scroll'`.
 Nový svitek tak potřebuje jen záznam v katalogu a `image` s názvem předmětu. Blender bere z proměnné `BLENDER`.

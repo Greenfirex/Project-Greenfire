@@ -1,5 +1,5 @@
 // Část herní scény: obchod s postavami — otevření z rozhovoru, nákup a prodej za zlaťáky, reakce obchodníka
-// a ranní doplnění zásob (když čas dne přejde přes svítání). Okno obchodu jen zobrazuje; ceny a pravidla řeší tady.
+// a ranní doplnění zásob a pokladny (když čas dne přejde přes svítání). Okno obchodu jen zobrazuje; ceny a pravidla řeší tady.
 // Patří ke GameScene (sdílí její this).
 import { ITEM_TYPES, MONEY_ITEM } from '../data/catalogs/items.js';
 import { getMerchant, itemPrice, merchantPays, merchantWants } from '../data/catalogs/merchants.js';
@@ -31,10 +31,14 @@ export default {
 
   tradeView(merchantKey) {
     const inventory = this.inventorySystem;
+    const layout = inventory.layout();
+    const goods = layout.filter((entry) => !entry || entry[0] !== MONEY_ITEM);
+    while (goods.length < layout.length) goods.push(null);
     return {
       merchant: merchantKey,
       name: (getDialogue(merchantKey) || {}).speaker || merchantKey,
       gold: inventory.count(MONEY_ITEM),
+      merchantGold: this.trade.purse(merchantKey),
       load: this.carriedLoad(),
       shop: this.trade.goods(merchantKey).map(({ itemKey, amount }) => ({
         key: itemKey,
@@ -42,7 +46,7 @@ export default {
         price: itemPrice(itemKey),
         room: inventory.hasRoomFor(itemKey),
       })),
-      bag: inventory.layout().map((entry) => (entry ? {
+      bag: goods.map((entry) => (entry ? {
         key: entry[0],
         amount: entry[1],
         price: merchantPays(merchantKey, entry[0]),
@@ -66,7 +70,10 @@ export default {
 
   tradeLimit(side, merchantKey, itemKey) {
     const inventory = this.inventorySystem;
-    if (side === 'sell') return merchantPays(merchantKey, itemKey) ? inventory.count(itemKey) : 0;
+    if (side === 'sell') {
+      const pays = merchantPays(merchantKey, itemKey);
+      return pays ? Math.min(inventory.count(itemKey), Math.floor(this.trade.purse(merchantKey) / pays)) : 0;
+    }
     const price = itemPrice(itemKey);
     if (!price || !inventory.hasRoomFor(itemKey)) return 0;
     return Math.min(this.trade.amount(merchantKey, itemKey), Math.floor(inventory.count(MONEY_ITEM) / price));
@@ -83,6 +90,7 @@ export default {
     const name = ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey;
     const total = amount * (buying ? itemPrice(itemKey) : merchantPays(merchantKey, itemKey));
     this.dialog.ask({
+      look: 'panel',
       title: buying ? 'Koupit celý stoh?' : 'Prodat celý stoh?',
       text: buying ? `Koupíš ${amount}× ${name} za ${goldText(total)}.` : `Prodáš ${amount}× ${name} za ${goldText(total)}.`,
       confirmLabel: buying ? `Koupit ${amount}×` : `Prodat ${amount}×`,
@@ -108,6 +116,7 @@ export default {
     }
     const cost = amount * price;
     if (!inventory.remove(MONEY_ITEM, cost) || !this.trade.take(merchantKey, itemKey, amount)) return;
+    this.trade.earn(merchantKey, cost);
     this.receiveItems([{ itemKey, amount }]);
     this.log.add(`Zaplatil jsi ${goldText(cost)}.`, 'info');
     this.audioSystem.play('tradeCoins');
@@ -117,9 +126,14 @@ export default {
   sellToMerchant(merchantKey, merchant, itemKey, wanted) {
     const inventory = this.inventorySystem;
     const pays = merchantPays(merchantKey, itemKey);
-    const amount = Math.min(wanted, inventory.count(itemKey));
-    if (!pays || amount <= 0 || !inventory.remove(itemKey, amount)) return;
+    if (!pays || !inventory.count(itemKey)) return;
+    const amount = Math.min(wanted, this.tradeLimit('sell', merchantKey, itemKey));
+    if (amount <= 0) {
+      this.tradeReact(merchant, 'broke');
+      return;
+    }
     const earned = pays * amount;
+    if (!inventory.remove(itemKey, amount) || !this.trade.spend(merchantKey, earned)) return;
     inventory.add(MONEY_ITEM, earned);
     this.trade.give(merchantKey, itemKey, amount);
     const name = ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey;

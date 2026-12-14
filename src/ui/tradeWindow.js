@@ -1,5 +1,5 @@
 // Okno obchodu — vlevo zboží obchodníka, vpravo batoh hráče, uprostřed detail vybrané věci s cenou, počtem kusů a tlačítkem.
-// Klik vybere, dvojklik koupí či prodá kus, přetažení mezi stranami nabídne celý stoh (onDropStack, scéna se zeptá).
+// Najetí věc ukáže uprostřed, klik ji tam podrží (klik vedle pustí), dvojklik koupí či prodá kus, přetažení mezi stranami nabídne celý stoh (onDropStack, scéna se zeptá).
 // Obsah i ceny dodá scéna; obchod hlásí přes onTrade.
 import { BAG_FILTERS, ITEM_TYPES, MONEY_ITEM, bagFilterOf } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
@@ -43,6 +43,7 @@ export default class TradeWindow {
     this.open = false;
     this.view = null;
     this.selected = null;
+    this.hovered = null;
     this.qty = 1;
     this.bagFilter = 'all';
     this.sayTimer = null;
@@ -60,6 +61,7 @@ export default class TradeWindow {
       <div class="craft-pane trade-pane trade-pane--shop">
         <div class="pane-title"><span class="pane-title__gem"></span><span class="pane-title__text"></span><span class="pane-title__gem"></span></div>
         <div class="inv-grid trade-grid"></div>
+        <div class="trade-purse"></div>
         <div class="trade-hint">Klik vybere · dvojklik koupí kus · přetažením do batohu koupíš celý stoh</div>
       </div>
       <div class="craft-pane trade-pane trade-pane--mid">
@@ -70,10 +72,10 @@ export default class TradeWindow {
         <button type="button" class="pane-close" title="Zavřít (Esc)">${CRAFT_ICONS.close}</button>
         <div class="trade-bag-head">
           <div class="pane-title"><span class="pane-title__gem"></span><span>Batoh</span><span class="pane-title__gem"></span></div>
-          <span class="trade-gold"></span>
         </div>
         <div class="inv-filters"></div>
         <div class="inv-grid trade-grid"></div>
+        <div class="trade-purse"></div>
         <div class="trade-hint">Klik vybere · dvojklik prodá kus · přetažením k obchodníkovi prodáš celý stoh</div>
       </div>`;
     this.shopPane = root.querySelector('.trade-pane--shop');
@@ -81,12 +83,17 @@ export default class TradeWindow {
     this.titleEl = root.querySelector('.trade-pane--shop .pane-title__text');
     this.shopGrid = this.shopPane.querySelector('.trade-grid');
     this.bagGrid = this.bagPane.querySelector('.trade-grid');
-    this.goldEl = root.querySelector('.trade-gold');
+    this.shopPurseEl = this.shopPane.querySelector('.trade-purse');
+    this.bagPurseEl = this.bagPane.querySelector('.trade-purse');
     this.filtersEl = root.querySelector('.inv-filters');
     this.sayEl = root.querySelector('.trade-say');
     this.detailEl = root.querySelector('.trade-detail');
+    for (const grid of [this.shopGrid, this.bagGrid]) grid.addEventListener('pointerleave', () => this.hover(null));
     root.querySelector('.pane-close').addEventListener('click', () => this.close());
     root.addEventListener('pointerdown', (evt) => evt.stopPropagation());
+    root.addEventListener('click', (evt) => {
+      if (!evt.target.closest('.trade-cell, button, .trade-pane--mid')) this.unselect();
+    });
     this.mountFilters();
     this.watchDrop(this.bagPane, TRADE_SHOP_DRAG_TYPE, 'buy');
     this.watchDrop(this.shopPane, TRADE_BAG_DRAG_TYPE, 'sell');
@@ -135,6 +142,7 @@ export default class TradeWindow {
   show(view) {
     this.mount();
     this.selected = null;
+    this.hovered = null;
     this.qty = 1;
     this.bagFilter = 'all';
     this.sayEl.classList.remove('is-on');
@@ -161,12 +169,19 @@ export default class TradeWindow {
   update(view) {
     if (!this.root) return;
     this.view = view;
+    this.hovered = null;
     this.titleEl.textContent = view.name;
-    this.goldEl.textContent = goldText(view.gold);
+    this.renderPurse(this.shopPurseEl, view.merchantGold);
+    this.renderPurse(this.bagPurseEl, view.gold);
     if (this.selected && !this.entry(this.selected.side, this.selected.key)) this.selected = null;
     this.renderShop();
     this.renderBag();
     this.renderDetail();
+  }
+
+  renderPurse(node, gold) {
+    node.title = goldText(gold);
+    node.replaceChildren(itemIconElement(MONEY_ITEM, 'trade-purse__icon', gold), String(gold));
   }
 
   say(text) {
@@ -196,8 +211,29 @@ export default class TradeWindow {
     this.detailEl.classList.add('is-fresh');
   }
 
+  unselect() {
+    if (!this.selected) return;
+    this.selected = null;
+    this.qty = 1;
+    this.renderShop();
+    this.renderBag();
+    this.renderDetail();
+  }
+
+  hover(target) {
+    const before = this.shown();
+    this.hovered = target;
+    const after = this.shown();
+    if ((before && before.side) !== (after && after.side) || (before && before.key) !== (after && after.key)) this.renderDetail();
+  }
+
+  shown() {
+    const hovered = this.hovered;
+    return hovered && this.entry(hovered.side, hovered.key) ? hovered : this.selected;
+  }
+
   limit(side, item) {
-    if (side === 'bag') return item.price > 0 ? item.amount : 0;
+    if (side === 'bag') return item.price > 0 ? Math.min(item.amount, Math.floor(this.view.merchantGold / item.price)) : 0;
     if (!item.room || item.price <= 0) return 0;
     return Math.min(item.amount, Math.floor(this.view.gold / item.price));
   }
@@ -214,6 +250,8 @@ export default class TradeWindow {
     if (side === 'shop' && !item.amount) tag = 'ráno';
     cell.appendChild(element('span', 'trade-cell__price', tag));
     cell.title = itemName(item.key);
+    cell.addEventListener('pointerenter', () => this.hover({ side, key: item.key }));
+    cell.addEventListener('pointerleave', () => this.hover(null));
     cell.addEventListener('click', () => this.select(side, item.key));
     cell.addEventListener('dblclick', () => {
       if (max && this.onTrade) this.onTrade(side === 'shop' ? 'buy' : 'sell', item.key, 1);
@@ -221,6 +259,7 @@ export default class TradeWindow {
     if (max) {
       cell.draggable = true;
       cell.addEventListener('dragstart', (evt) => {
+        this.hover(null);
         if (this.onGrab) this.onGrab();
         evt.dataTransfer.setData(side === 'shop' ? TRADE_SHOP_DRAG_TYPE : TRADE_BAG_DRAG_TYPE, item.key);
         evt.dataTransfer.effectAllowed = 'move';
@@ -257,7 +296,7 @@ export default class TradeWindow {
   }
 
   renderDetail() {
-    const picked = this.selected;
+    const picked = this.shown();
     const item = picked ? this.entry(picked.side, picked.key) : null;
     if (!item) {
       this.detailEl.replaceChildren(element('div', 'trade-empty', `Vyber si věc vlevo u obchodníka, nebo vpravo ve svém batohu.`));
@@ -265,7 +304,8 @@ export default class TradeWindow {
     }
     const buying = picked.side === 'shop';
     const max = this.limit(picked.side, item);
-    const qty = Math.max(1, Math.min(this.qty, max || 1));
+    const locked = this.selected && this.selected.side === picked.side && this.selected.key === picked.key;
+    const qty = locked ? Math.max(1, Math.min(this.qty, max || 1)) : 1;
     const def = ITEM_TYPES[item.key] || {};
     const detail = document.createDocumentFragment();
 
@@ -322,7 +362,7 @@ export default class TradeWindow {
     const gold = this.view.gold;
     if (!max) {
       line.classList.add('is-bad');
-      if (!buying) line.textContent = `${this.view.name} tohle nekoupí`;
+      if (!buying) line.textContent = item.price > 0 ? `${this.view.name} na to nemá. Ráno bude mít zase` : `${this.view.name} tohle nekoupí`;
       else if (!item.amount) line.textContent = 'Došlo. Zásoby doplní zítra ráno';
       else if (!item.room) line.textContent = 'Batoh je plný';
       else line.textContent = `Chybí ti ${goldText(item.price - gold)}`;

@@ -43,8 +43,10 @@ export const BAG_FILTERS = [
 export const ITEM_TYPES = {
   gold: {
     displayName: 'Zlaťák',
-    description: 'Pirátská mince, ohlazená tisíci prsty. Učitelé ji berou rádi.',
+    description: 'Stará mince se sluncem, ohlazená tisíci prsty. Učitelé ji berou rádi.',
     icon: '🪙',
+    image: `${ASSET_DIRS.itemIcons}gold_one.png`,
+    stackImages: [[2, `${ASSET_DIRS.itemIcons}gold_small.png`], [10, `${ASSET_DIRS.itemIcons}gold_medium.png`], [100, `${ASSET_DIRS.itemIcons}gold_large.png`]],
     stackSize: 9999,
     weight: 0,
     kind: 'money',

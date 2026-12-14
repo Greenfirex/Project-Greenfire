@@ -287,7 +287,7 @@ export default class JournalWindow {
       if (reward.xp > 0) orbs.appendChild(this.rewardPart(element('div', 'pane-part__orb journal-xp', String(reward.xp)), 'zkušeností'));
       for (const item of reward.items) {
         const orb = element('div', 'pane-part__orb');
-        orb.appendChild(itemIconElement(item.key, 'pane-part__icon'));
+        orb.appendChild(itemIconElement(item.key, 'pane-part__icon', item.amount));
         if (item.amount > 1) orb.appendChild(element('span', 'journal-orb__count', `×${item.amount}`));
         orbs.appendChild(this.rewardPart(orb, item.name));
       }

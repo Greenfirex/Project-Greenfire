@@ -127,7 +127,7 @@ export function itemTipView(key, ctx) {
   if (amount > 1) view.tag = `${view.tag} · ${amount} ks`;
   if (ctx.wear && ctx.wear[key]) view.tag = `${view.tag} · ${ctx.wear[key].text}`;
   return {
-    icon: itemIconElement(key, 'item-tip__icon'),
+    icon: itemIconElement(key, 'item-tip__icon', amount),
     name: def.displayName,
     description: def.description,
     hint: ctx.worn ? 'Pravý klik sundá' : usageHint(key, def),

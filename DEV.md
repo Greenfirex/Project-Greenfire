@@ -581,8 +581,9 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
   věci z `wants` za `wantShare`. Předmět bez ceny, peníze a úkolové věci se nevykupují vůbec.
 - Obchod je pokračování rozhovoru: drží se v `this.talk.trade`, takže odchod od postavy, Esc i usnutí ho zavřou
   stejně jako rozhovor.
-- Zásoby se doplní na stav z katalogu, když čas dne přejde přes `dawnTime` (i přeskočením času). Co hráč
-  obchodníkovi prodal, může si do rána koupit zpátky, ráno to zmizí. Ukládá se jen stav zásob.
+- Obchodník má omezenou pokladnu (`gold` v katalogu): nákupem u něj roste, prodejem mu klesá a nad ni nevykoupí.
+- Zásoby i pokladna se doplní na stav z katalogu, když čas dne přejde přes `dawnTime` (i přeskočením času). Co hráč
+  obchodníkovi prodal, může si do rána koupit zpátky, ráno to zmizí. Ukládá se jen stav zásob a pokladny.
 - Batoh hlídá políčka (`hasRoomFor`): plný batoh nákup nové věci nepustí. Váhu jen ukáže jako varování,
   protože přetížení zatím nic nedělá a sběr ho taky nehlídá.
 

@@ -60,7 +60,7 @@ export default class LootWindow {
       cell.type = 'button';
       cell.className = 'inv-cell loot-cell';
       cell.title = `Vzít: ${label} × ${amount}`;
-      const icon = itemIconElement(itemKey, 'inv-cell__icon');
+      const icon = itemIconElement(itemKey, 'inv-cell__icon', amount);
       const count = document.createElement('span');
       count.className = 'inv-cell__count';
       count.textContent = String(amount);

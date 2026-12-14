@@ -65,6 +65,7 @@ export default class Dialog {
     this.extraBtn.hidden = !options.extraLabel;
     this.extraBtn.textContent = options.extraLabel || '';
     this.open = true;
+    this.root.classList.toggle('is-panel', options.look === 'panel');
     this.root.classList.add('is-open');
     const input = options.input || null;
     this.inputEl.hidden = !input;

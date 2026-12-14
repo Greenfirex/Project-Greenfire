@@ -6,13 +6,14 @@ export function itemIcon(key) {
   return (def && def.icon) || '•';
 }
 
-export function itemImage(key) {
+export function itemImage(key, amount = 1) {
   const def = ITEM_TYPES[key];
-  return (def && def.image) || null;
+  const stacked = def && def.stackImages && def.stackImages.findLast(([from]) => amount >= from);
+  return (stacked && stacked[1]) || (def && def.image) || null;
 }
 
-export function fillItemIcon(el, key) {
-  return fillIcon(el, itemImage(key), itemIcon(key));
+export function fillItemIcon(el, key, amount) {
+  return fillIcon(el, itemImage(key, amount), itemIcon(key));
 }
 
 export function fillIcon(el, src, fallback) {
@@ -33,8 +34,8 @@ export function fillIcon(el, src, fallback) {
   return el;
 }
 
-export function itemIconElement(key, className = '') {
+export function itemIconElement(key, className = '', amount) {
   const el = document.createElement('span');
   if (className) el.className = className;
-  return fillItemIcon(el, key);
+  return fillItemIcon(el, key, amount);
 }
