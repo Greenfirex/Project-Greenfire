@@ -1,6 +1,7 @@
 // Část herní scény: postup postavy — zkušenosti (za zabité tvory, později i za úkoly), nová úroveň, rozdělování bodů do vlastností
 // a body učení, za které učí dovednosti postavy ve světě.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
+import { setSpellBonus } from '../ui/itemStats.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { SKILL_PROGRESS } from '../data/catalogs/skills.js';
 
@@ -32,6 +33,7 @@ export default {
   refreshProgress() {
     const stats = this.playerStats;
     this.playerAttackSystem.setAttributeBonus(stats.combatBonus);
+    setSpellBonus(stats.spellBonus);
     this.xpBar.set(stats.level, stats.xp, stats.xpNeeded(), stats.points);
     this.vitalsBar.setLevel(stats.level, stats.points);
     if (this.characterPanel.open) this.refreshCharacterPanel();

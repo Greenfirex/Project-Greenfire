@@ -46,8 +46,24 @@ export function playerSpellSeconds(spell) {
   return spell && spell.playerSeconds > 0 ? spell.playerSeconds : spell ? spell.seconds : 0;
 }
 
-export function spellSummary(key) {
-  const spell = getSpell(key);
+export function empowerSpell(spell, bonus) {
+  if (!spell) return spell;
+  const power = 1 + ((bonus && bonus.spellPower) || 0) / 100;
+  const time = 1 + ((bonus && bonus.spellTime) || 0) / 100;
+  const stronger = (value) => Math.round(value * power);
+  const longer = (value) => Math.round(value * time);
+  const out = { ...spell };
+  if (spell.armor) out.armor = stronger(spell.armor);
+  if (spell.seconds) out.seconds = longer(spell.seconds);
+  if (spell.playerSeconds) out.playerSeconds = longer(spell.playerSeconds);
+  if (spell.bolt) {
+    const { damage, burn } = spell.bolt;
+    out.bolt = { ...spell.bolt, damage: damage.map(stronger), burn: { ...burn, damage: stronger(burn.damage) } };
+  }
+  return out;
+}
+
+export function spellSummary(spell) {
   if (!spell) return '';
   if (spell.bolt) return `ohnivé poškození ${spell.bolt.damage[0]}–${spell.bolt.damage[1]}`;
   if (spell.armor) return `zbroj +${spell.armor}`;

@@ -56,7 +56,7 @@ export default {
     }
     if (held) this.effectsBar.setProgress(held.spellKey, held.left / held.total, `Koule v ruce · ještě ${durationText(held.left)}`);
     for (const spell of spells) {
-      this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.key)} · ještě ${durationText(spell.left)}`);
+      this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.spell)} · ještě ${durationText(spell.left)}`);
     }
   },
 

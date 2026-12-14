@@ -5,7 +5,7 @@
 // Ohnivý šíp místo doby platnosti dá postavě do ruky kouli, o kterou se stará sceneBolt.js.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemSpell } from '../data/catalogs/items.js';
-import { getSpell, playerSpellSeconds, spellSummary } from '../data/catalogs/spells.js';
+import { getSpell, playerSpellSeconds, spellSummary, empowerSpell } from '../data/catalogs/spells.js';
 import { PLAYER_BASE_HEIGHT } from '../data/catalogs/modelCatalog.js';
 import { createArcaneWard } from '../effects/arcaneWard.js';
 import { createSpellCasting } from '../effects/spellCasting.js';
@@ -87,14 +87,14 @@ export default {
   releaseSpell() {
     const { spellKey } = this.castGesture;
     this.dropCastGesture();
-    const spell = getSpell(spellKey);
+    const spell = empowerSpell(getSpell(spellKey), this.playerStats.spellBonus);
     const hand = this.playerSystem.handSlot;
     this.spellOrigin = hand ? hand.getAbsolutePosition().clone() : null;
     if (spell.bolt) this.holdBolt(spellKey);
     else this.playerStats.castSpell(spellKey);
     this.spellSound(spellKey, 'up');
     if (spell.ink && this.playerSystem.root) this.castFades.push(createSpellFlash(this.playerSystem.root, spell.ink));
-    this.log.add(`${spell.label}: ${spellSummary(spellKey)} na ${spell.holdSeconds || playerSpellSeconds(spell)} s`, 'gain');
+    this.log.add(`${spell.label}: ${spellSummary(spell)} na ${spell.holdSeconds || playerSpellSeconds(spell)} s`, 'gain');
   },
 
   dropCastGesture() {

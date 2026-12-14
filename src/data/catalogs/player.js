@@ -8,7 +8,7 @@ export const PLAYER_ATTRIBUTES = {
     { key: 'strength', start: 10, effects: { damage: 5, carry: 3 } },
     { key: 'agility', start: 10, effects: { attack: 1, defense: 1 } },
     { key: 'endurance', start: 10, effects: { health: 25, stamina: 5 } },
-    { key: 'intelligence', start: 10, effects: { magicResist: 2 } },
+    { key: 'intelligence', start: 10, effects: { magicResist: 2, spellPower: 5, spellTime: 3 } },
   ],
 };
 

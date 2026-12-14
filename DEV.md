@@ -370,6 +370,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   naskočí v jeho vrcholu, i když se gesto přeruší (svitek už je spotřebovaný).
 - Ohnivý šíp (`scenes/sceneBolt.js`, `player/boltSystem.js`): koule v ruce a hoření tvorů se schválně
   neukládají, trvají jen chvíli. Magické poškození nesnižuje zbroj, jen odolnost.
+- Inteligence zesiluje a prodlužuje hráčova kouzla (`empowerSpell`); seslané kouzlo si sílu nechá. Po načtení
+  se spočítá znovu z vlastností, do uložení se kvůli tomu nic nepřidává. Tvorů se to netýká.
 
 ## Postava
 

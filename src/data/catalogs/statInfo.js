@@ -14,11 +14,19 @@ export const PLAYER_STAT_INFO = {
   },
   intelligence: {
     label: 'Inteligence',
-    text: 'Chrání před ohněm, ledem a bleskem. Časem přidá i něco dalšího.',
+    text: 'Silnější a delší kouzla ze svitků a ochrana před ohněm, ledem a bleskem.',
   },
   carry: {
     label: 'Nosnost',
     unit: ' kg',
+  },
+  spellPower: {
+    label: 'Síla kouzel',
+    unit: ' %',
+  },
+  spellTime: {
+    label: 'Trvání kouzel',
+    unit: ' %',
   },
   magicResist: {
     label: 'Magické odolnosti',

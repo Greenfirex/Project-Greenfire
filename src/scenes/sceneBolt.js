@@ -4,7 +4,7 @@
 import BoltSystem from '../systems/player/boltSystem.js';
 import AimMarks from '../effects/aimMarks.js';
 import { createHeldFire, createFireImpact, createSmokePuff } from '../effects/spellFire.js';
-import { getSpell } from '../data/catalogs/spells.js';
+import { getSpell, empowerSpell } from '../data/catalogs/spells.js';
 import { creatureResistances } from '../data/catalogs/creatures/index.js';
 import { damageBreakdown } from '../data/catalogs/damage.js';
 import { rollDamage } from '../utils/combatRoll.js';
@@ -32,9 +32,10 @@ export default {
 
   holdBolt(spellKey) {
     this.dropBolt();
-    const seconds = getSpell(spellKey).holdSeconds;
+    const spell = empowerSpell(getSpell(spellKey), this.playerStats.spellBonus);
+    const seconds = spell.holdSeconds;
     const fire = createHeldFire(this.s);
-    this.heldBolt = { spellKey, left: seconds, total: seconds, fire };
+    this.heldBolt = { spellKey, bolt: spell.bolt, left: seconds, total: seconds, fire };
     this.fireLights.add(fire.source);
     this.playerSystem.holdFire(fire);
     this.log.add('Držíš ohnivou kouli — levým kliknutím ji hodíš.', 'action');
@@ -97,8 +98,9 @@ export default {
     return true;
   },
 
-  boltFlight(aim, spellKey, height) {
-    const { range, speed } = getSpell(spellKey).bolt;
+  boltFlight(aim, height) {
+    const { spellKey, bolt } = this.heldBolt;
+    const { range, speed } = bolt;
     const root = this.playerSystem.root.position;
     const from = { x: root.x, y: height, z: root.z };
     return {
@@ -107,14 +109,14 @@ export default {
       speed,
       range,
       level: this.playerSystem.level || 0,
-      payload: { spellKey, origin: from, blow: { reach: range } },
+      payload: { spellKey, bolt, origin: from, blow: { reach: range } },
     };
   },
 
   releaseBolt() {
     const { spellKey } = this.heldBolt;
     const { aim } = this.boltThrow;
-    this.bolts.shoot(this.boltFlight(aim, spellKey, this.playerSystem.root.position.y + RELEASE_HEIGHT));
+    this.bolts.shoot(this.boltFlight(aim, this.playerSystem.root.position.y + RELEASE_HEIGHT));
     this.spellSound(spellKey, 'launch');
     this.dropBolt();
   },
@@ -126,13 +128,12 @@ export default {
       if (!shown) return;
       this.boltMarks = new AimMarks(this.s, AIM_COLOR);
     }
-    const { spellKey } = this.heldBolt || {};
-    const aim = shown ? this.aimPoint(null, getSpell(spellKey).bolt.range) : null;
+    const aim = shown ? this.aimPoint(null, this.heldBolt.bolt.range) : null;
     if (!aim) {
       this.boltMarks.update(dt, null);
       return;
     }
-    const hit = this.bolts.predict(this.boltFlight(aim, spellKey, player.root.position.y + RELEASE_HEIGHT));
+    const hit = this.bolts.predict(this.boltFlight(aim, player.root.position.y + RELEASE_HEIGHT));
     this.boltMarks.update(dt, this.endAimView(player.root, hit));
   },
 
@@ -150,7 +151,7 @@ export default {
   },
 
   boltHit(creature, payload) {
-    const { bolt } = getSpell(payload.spellKey);
+    const { bolt } = payload;
     this.spellDamage(creature, rollDamage(bolt.damage), bolt.damageType, { sound: null });
     if (creature.dead) return;
     this.creatureSystem.rememberAttacker(creature, payload.origin, creature.level);

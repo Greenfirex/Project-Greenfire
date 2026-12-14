@@ -1,7 +1,7 @@
 // Co předmět dělá (jídlo, lék, svitek s kouzlem, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
 // Stejný výpis ukazuje detail v inventáři i okno výroby, aby se popisy nerozcházely.
 import { ITEM_TYPES, ITEM_TAG_LABELS, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
-import { getSpell, playerSpellSeconds } from '../data/catalogs/spells.js';
+import { getSpell, playerSpellSeconds, empowerSpell } from '../data/catalogs/spells.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
@@ -41,7 +41,14 @@ function foodSection(food) {
   return { heading: 'Efekt', lines };
 }
 
-function spellSection(spell, readSeconds) {
+let spellBonus = null;
+
+export function setSpellBonus(bonus) {
+  spellBonus = bonus;
+}
+
+function spellSection(base, readSeconds) {
+  const spell = empowerSpell(base, spellBonus);
   const lines = [];
   if (readSeconds > 0) lines.push({ label: 'Čtení', value: `${decimal(readSeconds)} s` });
   if (spell.armor > 0) lines.push({ label: 'Zbroj', value: `+${decimal(spell.armor)}`, tone: 'buff' });

@@ -1,7 +1,6 @@
 // Část herní scény: vybavení — nasazení a sundání předmětů, model na postavě, staty, tasení zbraně a co má postava v ruce.
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { getSpell } from '../data/catalogs/spells.js';
 import { warmScrollInk } from '../effects/scrollInk.js';
 import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
 
@@ -222,7 +221,7 @@ export default {
       if (armor) sources.push({ label: def.displayName, value: armor });
     }
     for (const state of stats.spellStates()) {
-      const spell = getSpell(state.key);
+      const { spell } = state;
       if (spell.armor) sources.push({ label: spell.label, value: spell.armor, timed: true });
     }
     return sources;

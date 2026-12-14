@@ -2,7 +2,7 @@
 // Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti, dovednosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
-import { getSpell, playerSpellSeconds } from '../../data/catalogs/spells.js';
+import { getSpell, playerSpellSeconds, empowerSpell } from '../../data/catalogs/spells.js';
 
 export default class PlayerStatsSystem {
 
@@ -58,6 +58,7 @@ export default class PlayerStatsSystem {
     this.baseDefense = Math.max(0, this.amount(PLAYER_BASE.defense, 0, 0) + (bonus.defense || 0));
     this.baseArmor = this.amount(PLAYER_BASE.armor, 0, 0);
     this.carryWeight = Math.max(0, this.amount(PLAYER_BASE.carryWeight, 0, 0) + (bonus.carry || 0) + (skill.carry || 0));
+    this.spellBonus = { spellPower: bonus.spellPower || 0, spellTime: bonus.spellTime || 0 };
     this.resistances = this.readResistances(PLAYER_BASE.resistances, bonus.magicResist || 0);
     this.attributeCombat = { attack: bonus.attack || 0, damage: bonus.damage || 0 };
     this.refreshCombatBonus();
@@ -150,10 +151,10 @@ export default class PlayerStatsSystem {
   }
 
   castSpell(key) {
-    const spell = getSpell(key);
+    const spell = empowerSpell(getSpell(key), this.spellBonus);
     const seconds = playerSpellSeconds(spell);
     if (!(seconds > 0)) return false;
-    this.spells[key] = { left: seconds, total: seconds };
+    this.spells[key] = { left: seconds, total: seconds, spell };
     this.setGear(this.gear);
     return true;
   }
@@ -164,7 +165,7 @@ export default class PlayerStatsSystem {
 
   spellArmor() {
     let armor = 0;
-    for (const key of Object.keys(this.spells || {})) armor += Number(getSpell(key).armor) || 0;
+    for (const { spell } of Object.values(this.spells || {})) armor += Number(spell.armor) || 0;
     return armor;
   }
 
@@ -182,10 +183,10 @@ export default class PlayerStatsSystem {
   readSpells(saved) {
     const spells = {};
     for (const entry of Array.isArray(saved) ? saved : []) {
-      const spell = entry ? getSpell(entry.key) : null;
+      const spell = entry ? empowerSpell(getSpell(entry.key), this.spellBonus) : null;
       const seconds = playerSpellSeconds(spell);
       if (!(seconds > 0) || !(entry.left > 0)) continue;
-      spells[entry.key] = { left: Math.min(entry.left, seconds), total: seconds };
+      spells[entry.key] = { left: Math.min(entry.left, seconds), total: seconds, spell };
     }
     return spells;
   }
@@ -425,8 +426,9 @@ export default class PlayerStatsSystem {
   }
 
   apply(data) {
-    this.spells = this.readSpells(data && data.spells);
     this.applyProgress(data);
+    this.spells = this.readSpells(data && data.spells);
+    this.setGear(this.gear);
     const saved = data && Number.isFinite(data.health) ? data.health : this.maxHealth;
     const clamped = Math.max(0, Math.min(this.maxHealth, saved));
     this.health = clamped > 0 ? clamped : this.maxHealth;
