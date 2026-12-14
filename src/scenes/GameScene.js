@@ -447,7 +447,11 @@ export default class GameScene {
       for (const key of bar) if (key) this.playerSystem.prefetchTool(key);
     };
     this.playerSystem.onStep = (x, z, sprint) => this.onPlayerStep(x, z, sprint);
-    this.playerSystem.onFootPlant = (x, z, facing, side, sprint) => this.footfall(x, z, facing, 1, 'human', sprint ? 1.25 : 1, side === 'left', this.playerSystem.level);
+    this.playerSystem.onFootPlant = (x, z, facing, side) => {
+      if (this.playerSystem.level !== 0) return;
+      if (this.playerSystem.turning()) this.stepSplash(x, z, 1);
+      this.spawnFootprint(x, z, facing, 1, 'human', side === 'left');
+    };
     this.creatureSystem.onFootPlant = (creature, x, z, mirror) => this.onCreatureFoot(creature, x, z, mirror);
     this.creatureSystem.onDig = (creature) => this.onCreatureDig(creature);
     this.playerStats.onChange = (health, maxHealth) => this.vitalsBar.setHealth(health, maxHealth);
@@ -1121,6 +1125,10 @@ export default class GameScene {
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
     this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
     this.playerSystem.crouchAt = (position) => this.buildingSystem.lowRoofAt(position);
+    this.playerSystem.wadeAt = (x, z) => {
+      const depth = this.playerStepDepth(x, z);
+      return Math.min(1, Math.max(0, (depth - WATER_STEP_DEPTH) / (WADE_DEPTH - WATER_STEP_DEPTH)));
+    };
     this.playerSystem.speedScale = (x, z) => {
       if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return 1;
       const depth = this.waterDepthNowAt(x, z);

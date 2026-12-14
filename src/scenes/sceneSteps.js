@@ -15,12 +15,19 @@ function surfaceStepSound(key) {
 }
 
 export default {
+  playerStepDepth(x, z) {
+    if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return 0;
+    const depth = this.waterDepthNowAt(x, z);
+    return depth > WATER_STEP_DEPTH && !this.onBuildingDeck(x, z, 0) ? depth : 0;
+  },
+
   onPlayerStep(x, z, sprint) {
     const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z) : null;
-    const inWater = !bridgeStyle && this.playerSystem.level === 0 && !this.onBuildingDeck(x, z, 0) && this.waterDepthNowAt(x, z) > WATER_STEP_DEPTH;
+    const inWater = !bridgeStyle && this.playerStepDepth(x, z) > 0;
     const key = bridgeStyle === 'rope' ? 'bridge' : this.groundKeyAt(worldToCell(x), worldToCell(z));
     const wadeIn = inWater && this.lastStepInWater === false;
     this.lastStepInWater = inWater;
+    if (inWater) this.waterSystem.splash(x, z, sprint ? 1.25 : 1);
     const sound = wadeIn ? 'waterEnter' : inWater ? 'stepWater' : surfaceStepSound(key);
     this.audioSystem.play(sound, { gain: sprint ? 1.35 : 1 });
   },

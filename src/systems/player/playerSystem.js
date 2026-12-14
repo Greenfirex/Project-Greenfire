@@ -61,6 +61,7 @@ import playerSeat from './playerSeat.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 import playerMotion from './playerMotion.js';
+import playerTerrain from './playerTerrain.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
@@ -240,6 +241,7 @@ export default class PlayerSystem {
     this.bodyFree = null;
     this.level = 0;
     this.speedScale = null;
+    this.wadeAt = null;
     this.bodyFacing = 0;
     this.inCombat = null;
     this.canSprint = null;
@@ -343,9 +345,10 @@ export default class PlayerSystem {
     this.dodgeSpeed = 0;
     this.pickupKey = 'pickup';
     this.footBones = { left: null, right: null };
+    this.terrainPose = { lean: 0, lift: 0, blend: 0 };
     this.toeBones = { left: null, right: null };
     this.motion = {
-      rest: 0, lean: 0, turn: 0, speed: 0, hipOffset: Vector3.Zero(),
+      rest: 0, lean: 0, turn: 0, speed: 0, wade: 0, hipOffset: Vector3.Zero(),
       breath: 0, effort: 0, standing: 0, gestureAt: 7, stretch: false, release: 0, gestureTime: 0, shift: 0,
     };
     this.footTrack = { left: footTrack(), right: footTrack() };
@@ -811,6 +814,8 @@ export default class PlayerSystem {
     this.restoreBones();
     this.relaxIdle(dt);
     this.poseMotion(dt);
+    this.poseWading(dt);
+    this.fitTerrain(dt);
     this.reachDown(dt);
     this.cupDrinkHands(dt);
     this.standTaller(dt);
@@ -2171,23 +2176,23 @@ export default class PlayerSystem {
     const limit = sprint ? FOOT_FALLBACK.sprint : FOOT_FALLBACK.walk;
     for (const side of FOOT_SIDES) {
       this.footIdle[side] += seconds;
-      this.trackFootContact(side, seconds, body, sprint);
-      if (this.footIdle[side] >= limit) this.plantFoot(side, this.soleSample(side), sprint);
+      this.trackFootContact(side, seconds, body);
+      if (this.footIdle[side] >= limit) this.plantFoot(side, this.soleSample(side));
     }
   }
 
-  trackFootContact(side, seconds, body, sprint) {
+  trackFootContact(side, seconds, body) {
     const sample = this.soleSample(side);
     if (!sample) return;
     const print = trackFoot(this.footTrack[side], sample, seconds, Math.max(FOOT_PLANT_SPEED, body * FOOT_PLANT_RATIO));
-    if (print) this.plantFoot(side, print, sprint);
+    if (print) this.plantFoot(side, print);
   }
 
   flushFootprints() {
     if (!this.footInitialized || !this.onFootPlant) return;
     for (const side of FOOT_SIDES) {
       const print = releaseFoot(this.footTrack[side]);
-      if (print) this.plantFoot(side, print, this.footSprint);
+      if (print) this.plantFoot(side, print);
     }
   }
 
@@ -2206,16 +2211,16 @@ export default class PlayerSystem {
     return spot ? { x: spot.x, z: spot.z, angle: facing } : null;
   }
 
-  plantFoot(side, sample, sprint) {
+  plantFoot(side, sample) {
     this.footIdle[side] = 0;
     if (sample) {
-      this.onFootPlant(sample.x, sample.z, sample.angle, side, sprint);
+      this.onFootPlant(sample.x, sample.z, sample.angle, side);
       return;
     }
     const facing = Number.isFinite(this.bodyFacing) ? this.bodyFacing : this.facing;
     const lateral = side === 'left' ? FOOT_SIDE_OFFSET : -FOOT_SIDE_OFFSET;
     const root = this.root.position;
-    this.onFootPlant(root.x + Math.cos(facing) * lateral, root.z - Math.sin(facing) * lateral, facing, side, sprint);
+    this.onFootPlant(root.x + Math.cos(facing) * lateral, root.z - Math.sin(facing) * lateral, facing, side);
   }
 
   resetFootTracking() {
@@ -2307,4 +2312,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerScroll, playerBow, playerQuiver);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerScroll, playerBow, playerQuiver);

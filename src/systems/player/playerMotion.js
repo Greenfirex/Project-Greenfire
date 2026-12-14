@@ -22,7 +22,7 @@ export default {
     const moving = this.currentKey in CONTACT;
     const phase = moving ? stridePhase(this.current, this.currentKey) : null;
     if (moving && motion.phase != null && (phase + 0.5 < motion.phase || (motion.phase < 0.5 && phase >= 0.5))) {
-      const { x, z } = this.root.position;
+      const { x, z } = this.soleSample(phase < 0.5 ? 'left' : 'right') || this.root.position;
       this.onStep?.(x, z, this.currentKey === 'run');
     }
     const speed = PLAYER_ANIM_SPEEDS[key] * Math.min(1, scale);
@@ -34,6 +34,40 @@ export default {
     }
     motion.phase = phase ?? stridePhase(group, key);
     motion.heading = heading;
+  },
+
+  poseWading(dt) {
+    const motion = this.motion;
+    const run = this.currentKey === 'run';
+    const moving = run || this.currentKey === 'walk';
+    if (!this.wadeAt || !this.idleNodes || !this.freeToRelax() || (!moving && this.currentKey !== 'idle')) {
+      motion.wade = 0;
+      return;
+    }
+    const { x, z } = this.root.position;
+    const depth = moving ? this.wadeAt(x, z) : 0;
+    motion.wade += (depth - motion.wade) * (1 - Math.exp(-10 * dt));
+    if (motion.wade < 0.001) return;
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const right = new Vector3(forward.z, 0, -forward.x);
+    const effort = motion.wade * (run ? 0.72 : 1);
+    const { spine, head, leftUpper } = this.idleNodes;
+    for (const node of spine) this.turnBone(node, right, 0.19 * effort / spine.length);
+    this.turnBone(head, right, -0.13 * effort);
+    this.turnBone(this.armNodes?.upper, forward, -0.42 * effort);
+    this.turnBone(leftUpper, forward, 0.42 * effort);
+    if (!moving) return;
+    const phase = stridePhase(this.current, this.currentKey);
+    for (const side of ['left', 'right']) {
+      const foot = this.footBones[side];
+      if (!foot?.parent?.parent) continue;
+      const step = side === 'left' ? phase : (phase + 0.5) % 1;
+      const lift = smoothstep(run ? 0.25 : 0.46, 0.71, step) * (1 - smoothstep(0.71, 0.98, step));
+      const bend = lift * effort * (run ? 0.31 : 0.53);
+      this.turnBone(foot.parent.parent, right, -bend);
+      this.turnBone(foot.parent, right, bend * 1.8);
+      this.turnBone(foot, right, -bend * 0.8);
+    }
   },
 
   restoreHipPosition() {
