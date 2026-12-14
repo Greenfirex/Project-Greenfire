@@ -11,6 +11,8 @@ const EFFECT_MODS = {
   damage: 'add',
   attack: 'add',
   defense: 'add',
+  fireResist: 'add',
+  lightningResist: 'add',
 };
 
 const signed = (value, unit = '') => `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`;
@@ -22,6 +24,8 @@ const MOD_TEXT = {
   damage: (value) => `rána ${signed(value, ' %')}`,
   attack: (value) => `útok ${signed(value)}`,
   defense: (value) => `obrana ${signed(value)}`,
+  fireResist: (value) => `odolnost proti ohni ${signed(value, ' %')}`,
+  lightningResist: (value) => `odolnost proti blesku ${signed(value, ' %')}`,
 };
 
 export const EFFECTS = {
@@ -74,6 +78,18 @@ export const EFFECTS = {
     replaces: 'thirsty',
     mods: { staminaRegen: 0.5, sprintCost: 1.5, healthRegen: 0 },
     drainPerSecond: 2.5,
+  },
+  damp: {
+    label: 'Vlhký',
+    kind: 'debuff',
+    text: 'Šaty začínají vlhnout. Oheň ublíží méně, blesk víc. Uschneš sám, pod střechou rychleji, u ohně nejrychleji.',
+    mods: { fireResist: 25, lightningResist: -25 },
+  },
+  soaked: {
+    label: 'Mokrý',
+    kind: 'debuff',
+    text: 'Promočený na kůži. Oheň ublíží mnohem méně, blesk mnohem víc. Uschneš sám, pod střechou rychleji, u ohně nejrychleji.',
+    mods: { fireResist: 50, lightningResist: -50 },
   },
   healing: {
     label: 'Hojení',

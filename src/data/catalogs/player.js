@@ -49,6 +49,7 @@ export const PLAYER_BASE = {
   armor: 0,
   carryWeight: 60,
   resistances: zeroResistances(),
+  soak: { rainSeconds: 90, waterSeconds: 15, waterDepth: 0.1, drySeconds: 240, roofSeconds: 120, fireSeconds: 35, fireReach: 3.5, dampAt: 0.15, soakedAt: 0.6 },
   regenPauseAfterHitSeconds: 8,
   reviveImmunitySeconds: 2,
   handReach: {

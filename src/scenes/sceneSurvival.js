@@ -1,10 +1,11 @@
-// Část herní scény: přežití — hlad, žízeň, efekt z jídla, kouzlo, léčení, odpočinek vsedě a otrava jako efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití — hlad, žízeň, efekt z jídla, kouzlo, léčení, odpočinek vsedě, otrava a promoknutí jako efekty na postavě, a pití z jezera nebo řeky.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { EFFECTS, combineEffects, effectSummary } from '../data/catalogs/effects.js';
 import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
-import { WATER_STEP_DEPTH } from './sceneSettings.js';
+import { WEATHER_WET } from '../data/catalogs/weather.js';
+import { WATER_STEP_DEPTH, RAIN_UNDER_CANOPY } from './sceneSettings.js';
 
 const DRINK_REACH = 8;
 const DRINK_WET_DEPTH = 0.03;
@@ -21,10 +22,36 @@ const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} m
 export default {
   tickSurvival(dt) {
     if (!this.loaded || this.dying) return;
+    this.soakPlayer(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
     const { drainPerSecond } = this.survival.mods();
     if (drainPerSecond > 0) this.playerStats.drain(drainPerSecond * dt);
     if (this.playerStats.health <= 0) this.onPlayerDeath(false);
+  },
+
+  soakPlayer(dt) {
+    const root = this.playerSystem.root;
+    if (!root || this.editor.active) return;
+    const { x, z } = root.position;
+    const level = this.playerSystem.level;
+    const config = this.survival.soakConfig;
+    const onBridge = level === 0 && this.terrainSystem.bridgeDeckAt(x, z) !== null;
+    const water = level === 0 && !onBridge && !this.onBuildingDeck(x, z, 0) && this.waterDepthNowAt(x, z) > config.waterDepth;
+    const roof = level < 0 || Boolean(this.buildingSystem.shelterAt(root.position));
+    const falling = this.weatherSystem.mix().rain;
+    const rain = roof || falling < WEATHER_WET.rainFrom ? 0 : falling * (1 - RAIN_UNDER_CANOPY * (this.canopyShade || 0));
+    const near = this.campfireSystem.nearestBurning(x, z, level);
+    const fire = Boolean(near) && near.distance <= config.fireReach;
+    this.survival.soak(dt, { water, rain, roof, fire });
+  },
+
+  updateSoakLook() {
+    const root = this.playerSystem.root;
+    if (!root) return;
+    const wetness = this.survival.wetness;
+    this.playerSystem.setWet(wetness);
+    const light = this.playerSystem.level < 0 ? 0.5 : 0.25 + 0.75 * this.waterDayness();
+    this.waterDrips.update(root.position, this.editor.active ? 0 : wetness, light);
   },
 
   applyEffects() {
@@ -54,6 +81,9 @@ export default {
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
+    const wet = this.survival.wetKey();
+    if (wet) this.effectsBar.setProgress(wet, this.survival.wetness, `${effectSummary(wet)} · promočení ${Math.round(this.survival.wetness * 100)} %`);
+    this.updateSoakLook();
     if (held) this.effectsBar.setProgress(held.spellKey, held.left / held.total, `Koule v ruce · ještě ${durationText(held.left)}`);
     for (const spell of spells) {
       this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.spell)} · ještě ${durationText(spell.left)}`);

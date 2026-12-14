@@ -22,7 +22,7 @@ export default class PlayerStatsSystem {
     this.heals = [];
     this.poison = null;
     this.spells = {};
-    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
     this.sinceHurt = Infinity;
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
@@ -59,7 +59,8 @@ export default class PlayerStatsSystem {
     this.baseArmor = this.amount(PLAYER_BASE.armor, 0, 0);
     this.carryWeight = Math.max(0, this.amount(PLAYER_BASE.carryWeight, 0, 0) + (bonus.carry || 0) + (skill.carry || 0));
     this.spellBonus = { spellPower: bonus.spellPower || 0, spellTime: bonus.spellTime || 0 };
-    this.resistances = this.readResistances(PLAYER_BASE.resistances, bonus.magicResist || 0);
+    this.magicResist = bonus.magicResist || 0;
+    this.refreshResistances();
     this.attributeCombat = { attack: bonus.attack || 0, damage: bonus.damage || 0 };
     this.refreshCombatBonus();
     this.sprintResume = this.maxStamina * Math.min(1, this.amount(stamina.sprintResumeShare, 0.2, 0));
@@ -87,7 +88,10 @@ export default class PlayerStatsSystem {
       attack: extra(source.attack),
       defense: extra(source.defense),
       damage: extra(source.damage),
+      fireResist: extra(source.fireResist),
+      lightningResist: extra(source.lightningResist),
     };
+    this.refreshResistances();
     this.refreshCombatBonus();
     this.setGear(this.gear);
   }
@@ -191,14 +195,15 @@ export default class PlayerStatsSystem {
     return spells;
   }
 
-  readResistances(source, magicBonus) {
+  refreshResistances() {
     const out = {};
     for (const key of DAMAGE_TYPE_KEYS) {
+      const source = PLAYER_BASE.resistances;
       const value = source && Number.isFinite(source[key]) ? source[key] : 0;
-      const extra = DAMAGE_TYPES[key].group === 'magic' ? magicBonus : 0;
-      out[key] = clampResistance(value + extra);
+      const extra = DAMAGE_TYPES[key].group === 'magic' ? this.magicResist : 0;
+      out[key] = clampResistance(value + extra + (this.mods[`${key}Resist`] || 0));
     }
-    return out;
+    this.resistances = out;
   }
 
   notifyStamina() {

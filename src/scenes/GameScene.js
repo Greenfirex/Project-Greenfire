@@ -46,6 +46,7 @@ import InputSystem from '../systems/core/inputSystem.js';
 import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../systems/player/playerSystem.js';
 import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
+import WaterDrips from '../effects/waterDrips.js';
 import InteractionSystem from '../systems/core/interactionSystem.js';
 import PlayerAttackSystem from '../systems/player/playerAttackSystem.js';
 import SaveSystem from '../systems/core/saveSystem.js';
@@ -302,6 +303,7 @@ export default class GameScene {
     this.plantLights.onLightSource = (source, on) => (on ? this.fireLights.add(source) : this.fireLights.remove(source));
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
+    this.waterDrips = new WaterDrips(scene);
     this.drink = null;
     this.playerAttackSystem = new PlayerAttackSystem();
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);

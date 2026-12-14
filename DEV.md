@@ -310,6 +310,10 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   v `terrainWetPlugin.js`), ztmaví ji stejně jako pruh u vody a zvedne lesk. Jeskyně mají vlastní
   materiály bez tohoto pluginu, takže zůstanou suché. Lesk se mění změnou `specularColor`
   materiálu, ne programem, takže se nic nepřekládá.
+- **Promoknutí postavy** (`survivalSystem.js`, čísla v `PLAYER_BASE.soak`) je něco jiného než mokrá
+  země: postava moká, jen když je sama na dešti (pod korunami pomaleji) nebo stojí ve vodě aspoň
+  `waterDepth`, aby ji nesmáčel každý dotek příboje. Vzhled mění jen barvu a drsnost materiálu těla
+  a oblečení, takže se nic nepřekládá; klobouk a batoh zůstávají, sdílejí materiál s věcmi na zemi.
 - **Zvuky počasí** (`WEATHER_LOOPS` v `audioSystem.js`): slabý a silný déšť se prolínají podle síly
   deště, vítr hraje až nad větrem jasna (za jasna by šuměl pořád). Smyčky jdou přes venkovní filtr,
   takže ve stavbě zní tlumeně; bubnování na střechu jde mimo něj a hraje jen ve stavbě. Každá smyčka

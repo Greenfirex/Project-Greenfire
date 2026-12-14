@@ -1,5 +1,6 @@
 // Část hratelné postavy: co má na sobě. Klobouk sedí na kosti hlavy; oblečení připravené
 // v Blenderu (kabát, kalhoty, boty) se napojí na kostru postavy a ohýbá se s ní.
+// Po promoknutí tělo i oblečení ztmavnou a víc se lesknou.
 // Patří k PlayerSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
@@ -7,11 +8,32 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { PLAYER_HEAD_BONES, PLAYER_HEAD_TOP, PLAYER_HEAD_FRONT } from '../../data/catalogs/modelCatalog.js';
 import { loadModel, instantiateModel, loadImported } from '../../utils/assetLoader.js';
 
+const WET_DARKEN = 0.38;
+const WET_GLOSS = 0.55;
+
+function wetMaterial(material, wet) {
+  if (!material || !material.albedoColor) return;
+  const meta = material.metadata || (material.metadata = {});
+  if (!meta.dry) {
+    if (!wet) return;
+    meta.dry = { color: material.albedoColor.clone(), roughness: Number.isFinite(material.roughness) ? material.roughness : 1 };
+  }
+  if (meta.wet === wet) return;
+  meta.wet = wet;
+  material.albedoColor = meta.dry.color.scale(1 - WET_DARKEN * wet);
+  material.roughness = meta.dry.roughness * (1 - WET_GLOSS * wet);
+}
+
 function boneSlots(skeleton) {
   return new Map(skeleton.bones.map((bone) => [bone.name, bone.getIndex()]));
 }
 
 export default {
+  setWet(wetness) {
+    const wet = Math.round(wetness * 100) / 100;
+    for (const mesh of [this.mesh, ...Object.values(this.fittedShown)]) wetMaterial(mesh && mesh.material, wet);
+  },
+
   attachHeadSlot() {
     const skeleton = this.mesh && this.mesh.skeleton;
     const bone = skeleton ? skeleton.bones.find((item) => PLAYER_HEAD_BONES.includes(item.name)) : null;

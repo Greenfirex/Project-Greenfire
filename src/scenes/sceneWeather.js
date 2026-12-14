@@ -6,8 +6,8 @@ import { WEATHER, WEATHER_LOOK } from '../data/catalogs/weather.js';
 import { setWindScale } from '../systems/flora/treeWindPlugin.js';
 import { setRainWet } from '../systems/terrain/terrainWetPlugin.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { RAIN_UNDER_CANOPY } from './sceneSettings.js';
 
-const RAIN_UNDER_CANOPY = 0.6;
 const RAIN_BRIGHTNESS = 0.7;
 const RAIN_NIGHT = 0.2;
 const RAIN_FADE_SECONDS = 1;
