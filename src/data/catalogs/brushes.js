@@ -211,12 +211,12 @@ export const BRUSHES = {
   },
   herbs: {
     label: 'Květiny',
-    note: 'Nasadí léčivé byliny, které jde utrhnout rukou. Předmět pak leží v batohu.',
+    note: 'Nasadí byliny, které jde utrhnout rukou. Předmět pak leží v batohu. Léčivá bylina po čase doroste, vzácné rostliny na vlastnosti už ne.',
     shape: 'blob',
     style: 'plant_healing',
-    styles: ['plant_healing'],
-    styleLabels: { plant_healing: 'Léčivá bylina' },
-    poolByStyle: { plant_healing: ['plant_healing'] },
+    styles: ['plant_healing', 'plant_bull_root', 'plant_wind_orchid', 'plant_iron_lotus', 'plant_moon_flower'],
+    styleLabels: { plant_healing: 'Léčivá bylina', plant_bull_root: 'Býčí květ', plant_wind_orchid: 'Větrná orchidej', plant_iron_lotus: 'Železný lotos', plant_moon_flower: 'Měsíční květ' },
+    poolByStyle: { plant_healing: ['plant_healing'], plant_bull_root: ['plant_bull_root'], plant_wind_orchid: ['plant_wind_orchid'], plant_iron_lotus: ['plant_iron_lotus'], plant_moon_flower: ['plant_moon_flower'] },
     deco: true,
   },
   rocks: {

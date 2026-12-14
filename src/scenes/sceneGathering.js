@@ -321,6 +321,7 @@ export default {
     const names = [];
     for (const cell of ripe) {
       const found = this.harvestedEntry(cell);
+      if (found && found.def.once) continue;
       this.harvestSystem.drop(cell);
       if (!found) continue;
       this.restoreHarvested(found, cell);

@@ -170,6 +170,46 @@ export const ITEM_TYPES = {
     weight: 0.05,
     kind: 'raw',
   },
+  bull_root: {
+    displayName: 'Býčí květ',
+    description: 'Tuhý jako kanec a chutná podobně. Po jednom soustu máš chuť něco zvednout.',
+    icon: '🫚',
+    image: `${ASSET_DIRS.itemIcons}bull_root.png`,
+    stackSize: 10,
+    weight: 0.1,
+    kind: 'raw',
+    food: { attribute: 'strength', sound: 'eatMushroom', hold: { decoration: 'plant_bull_root', scale: 0.2, grip: 0.2, thickness: 0.012 } },
+  },
+  wind_orchid: {
+    displayName: 'Větrná orchidej',
+    description: 'Roste tam, kam se nikdo rozumný neškrábe. Nohy po ní samy našlapují lehčeji.',
+    icon: '🌸',
+    image: `${ASSET_DIRS.itemIcons}wind_orchid.png`,
+    stackSize: 10,
+    weight: 0.1,
+    kind: 'raw',
+    food: { attribute: 'agility', sound: 'eatMushroom', hold: { decoration: 'plant_wind_orchid', scale: 0.2, grip: 0.2, thickness: 0.012 } },
+  },
+  iron_lotus: {
+    displayName: 'Železný lotos',
+    description: 'Vyrůstá z bahna a přežije všechno. Teď to platí i o tobě o něco víc.',
+    icon: '🪷',
+    image: `${ASSET_DIRS.itemIcons}iron_lotus.png`,
+    stackSize: 10,
+    weight: 0.1,
+    kind: 'raw',
+    food: { attribute: 'endurance', sound: 'eatMushroom', hold: { decoration: 'plant_iron_lotus', scale: 0.2, grip: 0.2, thickness: 0.012 } },
+  },
+  moon_flower: {
+    displayName: 'Měsíční květ',
+    description: 'Svítí potmě a v hlavě po něm chvíli zvoní. Myšlenky jsou pak čistší.',
+    icon: '🌼',
+    image: `${ASSET_DIRS.itemIcons}moon_flower.png`,
+    stackSize: 10,
+    weight: 0.1,
+    kind: 'raw',
+    food: { attribute: 'intelligence', sound: 'eatMushroom', hold: { decoration: 'plant_moon_flower', scale: 0.25, grip: 0.2, thickness: 0.012 } },
+  },
   plank: {
     displayName: 'Prkno',
     description: 'Kdysi bylo součástí něčeho většího. Ještě může být.',
@@ -644,7 +684,7 @@ export function itemFood(itemKey) {
   const def = ITEM_TYPES[itemKey];
   const food = def ? def.food : null;
   const gives = (value) => Number.isFinite(value) && value > 0;
-  return food && (gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
+  return food && (food.attribute || gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
 }
 
 export function itemSpell(itemKey) {

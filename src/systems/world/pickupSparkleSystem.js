@@ -50,8 +50,11 @@ function sparkleTexture(scene) {
 
 export default class PickupSparkleSystem {
 
-  constructor(scene) {
+  constructor(scene, look = {}) {
     this.s = scene;
+    this.poolSize = look.pool || POOL;
+    this.sparkSize = look.size || SIZE;
+    this.blendMode = look.solid ? ParticleSystem.BLENDMODE_STANDARD : ParticleSystem.BLENDMODE_ADD;
     this.texture = null;
     this.pool = [];
     this.enabled = true;
@@ -73,7 +76,7 @@ export default class PickupSparkleSystem {
     system.color2 = color(COLORS[1]);
     system.colorDead = color(COLORS[2]);
     system.addSizeGradient(0, 0);
-    system.addSizeGradient(0.3, SIZE[0], SIZE[1]);
+    system.addSizeGradient(0.3, this.sparkSize[0], this.sparkSize[1]);
     system.addSizeGradient(1, 0);
     system.minLifeTime = LIFE[0];
     system.maxLifeTime = LIFE[1];
@@ -86,7 +89,7 @@ export default class PickupSparkleSystem {
     system.minAngularSpeed = -1.2;
     system.maxAngularSpeed = 1.2;
     system.gravity = new Vector3(0, 0, 0);
-    system.blendMode = ParticleSystem.BLENDMODE_ADD;
+    system.blendMode = this.blendMode;
     system.isLocal = false;
     system.emitRate = 0;
     system.start();
@@ -116,13 +119,20 @@ export default class PickupSparkleSystem {
 
   update(cues) {
     const list = this.enabled && cues ? cues : [];
-    while (this.pool.length < Math.min(POOL, list.length)) this.pool.push(this.make(this.pool.length));
+    while (this.pool.length < Math.min(this.poolSize, list.length)) this.pool.push(this.make(this.pool.length));
     for (let i = 0; i < this.pool.length; i += 1) {
       const slot = this.pool[i];
       const cue = list[i];
       slot.cue = cue || slot.cue;
+      if (cue && cue.color) this.paint(slot.system, cue.color);
       slot.system.emitRate = cue ? Math.min(RATE_MAX, RATE + RATE_PER_METER * cue.width) : 0;
     }
+  }
+
+  paint(system, [r, g, b]) {
+    system.color1.set(r, g, b, 1);
+    system.color2.set(r, g, b, 1);
+    system.colorDead.set(r, g, b, 0);
   }
 
   clear() {

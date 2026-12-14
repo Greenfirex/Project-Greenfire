@@ -38,6 +38,7 @@ import LightingSystem from '../systems/atmosphere/lightingSystem.js';
 import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
 import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
 import FireLightSystem from '../systems/atmosphere/fireLightSystem.js';
+import PlantLightSystem from '../systems/atmosphere/plantLightSystem.js';
 import FireHaloSystem from '../systems/atmosphere/fireHaloSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
 import NavigationSystem, { WADE_DEPTH } from '../systems/core/navigationSystem.js';
@@ -252,6 +253,7 @@ export default class GameScene {
       return Boolean(box) && this.lootSystem.isEmpty(box);
     };
     this.pickupSparkles = new PickupSparkleSystem(scene);
+    this.plantSparkles = new PickupSparkleSystem(scene, { pool: 12, size: [0.1, 0.18], solid: true });
     this.dayNightSystem = new DayNightSystem(scene);
     this.weatherSystem = new WeatherSystem();
     this.rainSystem = new RainSystem(scene);
@@ -295,6 +297,8 @@ export default class GameScene {
     this.playerSystem.onLightSource = fireSource;
     this.creatureSystem.onLightSource = fireSource;
     this.fireLights.castersNear = (source) => this.fireCastersNear(source);
+    this.plantLights = new PlantLightSystem(scene);
+    this.plantLights.onLightSource = (source, on) => (on ? this.fireLights.add(source) : this.fireLights.remove(source));
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
     this.drink = null;
@@ -547,6 +551,8 @@ export default class GameScene {
         this.cliffDressSystem.updateView(this.viewCircle());
         this.caveDressSystem.updateView(this.viewCircle());
         if (!this.isLoading) this.decoSystem.updateView(this.viewCircle());
+        this.plantLights.update(this.decoSystem.anchors, this.waterDayness());
+        this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
       }
       this.refreshCreatureHealthBars();

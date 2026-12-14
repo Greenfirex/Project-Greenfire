@@ -16,6 +16,7 @@ export function decimal(value) {
 
 function foodSection(food) {
   const lines = [];
+  if (food.attribute) lines.push({ label: PLAYER_STAT_INFO[food.attribute].label, value: '+1 natrvalo', tone: 'buff' });
   if (food.heal > 0) {
     const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
     lines.push({ label: 'Zdraví', value: `+${decimal(food.heal)}`, tone: 'health' });

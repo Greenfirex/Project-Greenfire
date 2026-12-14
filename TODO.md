@@ -2,6 +2,13 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Vzácné rostliny na vlastnosti
+
+Býčí květ (síla), Větrná orchidej (obratnost), Železný lotos (výdrž), Měsíční květ (inteligence): snězení dá natrvalo +1 a nedorůstají. 2–3 kusy od každé na mapě.
+- [ ] Modely a ikony jsou ve hře (`tools/prepareFlowers.mjs`): projít velikost, záři květů a světlo na zem, úchop při jídle.
+- [ ] Rozmístit štětcem Květiny (Býčí květ u goblinů a kanců, orchidej na římsách u vodopádů, lotos v bažině, květ v jeskyních a ruinách).
+- [ ] Ve hře vyzkoušet sebrání, snězení, přírůstek v knize postavy a že po uložení a načtení nedorostou.
+
 ### Počasí
 
 Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js`, Shift+N přepne). Jasno a oblačno asi 60–70 % času, déšť jen pár minut.

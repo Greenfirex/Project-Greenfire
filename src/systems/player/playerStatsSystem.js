@@ -120,8 +120,13 @@ export default class PlayerStatsSystem {
 
   spendPoint(key) {
     if (this.points <= 0 || !ATTRIBUTE_KEYS.includes(key)) return false;
-    this.attributes[key] += 1;
     this.points -= 1;
+    return this.raiseAttribute(key);
+  }
+
+  raiseAttribute(key) {
+    if (!ATTRIBUTE_KEYS.includes(key)) return false;
+    this.attributes[key] += 1;
     this.applyAttributes();
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     this.notifyStamina();

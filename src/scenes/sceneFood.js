@@ -5,6 +5,7 @@
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemFood } from '../data/catalogs/items.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
+import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 
 export default {
   eatItem(itemKey) {
@@ -73,6 +74,7 @@ export default {
     this.survival.feed(food.hunger, food.thirst);
     const def = ITEM_TYPES[meal.itemKey];
     this.log.add(`${meal.medicine ? 'Přiloženo' : food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
+    if (food.attribute && this.playerStats.raiseAttribute(food.attribute)) this.log.add(`${PLAYER_STAT_INFO[food.attribute].label} +1 natrvalo`, 'gain');
     if (food.medicine && food.medicine.curesPoison && this.playerStats.curePoison()) this.log.add('Jed z těla zmizel', 'gain');
     if (food.buff && this.survival.giveMeal(food.buff)) this.log.add(`${EFFECTS[food.buff].label}: ${effectSummary(food.buff)}`, 'gain');
     if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);

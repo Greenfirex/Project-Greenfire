@@ -222,6 +222,8 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
 barva, síla, dosah, `shadow` none/prefer/need, patro). Skutečná světla jsou **čtyři** a dostanou
 je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa 512), čtvrté bez stínu.
 
+- Svítící rostliny (`light` u dekorace, `plantLightSystem.js`) jsou jen levná světla (`farOnly`), aby nebrala
+  místo pochodni a táborákům; dělí se o 16 míst s lucernami.
 - Světla existují pořád a zdroje jen mění sílu: přidat nebo ubrat světlo by přepočítalo
   všechny materiály (bliknutí).
 - `lightingSystem.fitMaterials` zvedne materiálům strop světel; obloha a slunce mají přednost
@@ -495,6 +497,8 @@ kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen pod
 
 - Dosah rukou `handReach` v katalogu postavy (2,6 m, ±1 m výšky), přes útes se nic nedělá.
 - Bez nástroje jde sbírat jen `byHand`. Nástroj na sběr: tasená zbraň, jinak věc z lišty.
+- Sebrané věci po pár dnech dorostou, kromě dekorací s `once` (vzácné rostliny na vlastnosti): jejich
+  záznam zůstává v uložené hře navždy.
 - Na buňce smí ležet víc věcí ke sběru; sebrané se evidují i podle posunu v buňce
   (`harvestSystem`), jinak by se vejce v hnízdě pletla.
 - Tvora pod kurzorem vybere myš jen, když na něj paprsek narazí dřív než do země nebo skály.
