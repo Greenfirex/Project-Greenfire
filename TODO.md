@@ -12,15 +12,9 @@ Býčí květ (síla), Větrná orchidej (obratnost), Železný lotos (výdrž),
 ### Počasí
 
 Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js`, Shift+N přepne). Jasno a oblačno asi 60–70 % času, déšť jen pár minut.
-- [ ] Projít ve hře vzhled všech pěti druhů ve dne i v noci a plynulý přechod mezi nimi (trvá dvě herní hodiny).
-- [ ] Déšť (hotový jako pokus): projít ve hře kapky u staveb, pod korunami, v jeskyni a v noci, mokrou a lesklou zem a její schnutí, kroužky kapek na moři, jezerech a řekách. Později mokrou trávu.
-- [ ] Mlha v bažině (hotová jako pokus): projít ve hře hustotu mlhy a oparu v bažině za jasna, za mlhy a v noci a přechod při odchodu z bažiny.
-- [ ] Zvuky počasí (hotové jako pokus): projít ve hře hlasitost deště, větru a hromů vůči lesu a moři, bubnování na střechu ve srubu a hospodě, ztišení v jeskyni.
-- [ ] Blesky (hotové jako pokus): projít ve hře sílu záblesku ve dne a v noci, jak často se blýská a zpoždění hromu (`WEATHER_LIGHTNING`, `flashLight` ve `WEATHER_LOOK`). Zvážit záblesk i na vodě.
-- [ ] Táborák v dešti (hotový jako pokus): projít ve hře páru a přikrčení plamene, syčení, uhašení bouřkou a text v okně vaření.
-- [ ] Výdrž pochodně (hotová jako pokus): projít ve hře ubývání v ruce, zrychlení v dešti, slábnutí plamene, dohoření a pruh na liště i v batohu. Zapíchnuté pochodně v bouřce ztlumené.
+- [ ] Později k dešti: mokrá tráva.
+- [ ] Zvážit záblesk blesku i na vodě.
 - [ ] Později: opotřebení nástrojů (sekera, krumpáč, zbraně) jako společný systém předmětů s výdrží; pochodeň do něj převést. Souvisí s obchodem a vyhazováním z batohu (načatá pochodeň jde vždy poslední).
-- [ ] **Promoknutí (hotové jako pokus):** projít ve hře, jak rychle postava moká v dešti a v mělčině a jak schne (venku, pod střechou, u ohně), jestli je ztmavnutí a lesk vidět tak akorát, kapky z postavy ve dne, v noci a v jeskyni a ikony Vlhký a Mokrý. Čísla jsou v `soak` v `catalogs/player.js`, vzhled v `playerWear.js` a `effects/waterDrips.js`.
 - [ ] Později k promoknutí: v bouřce občas blesk udeří do mokré postavy venku (vzácně, ne smrtelně).
 - [ ] Další vliv počasí na hraní: dešťová voda do nádoby (až půjde z batohu vyndávat věci), zvířata se schovají.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
@@ -50,13 +44,11 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Prověřit ryby (v původním měření asi 3 % času procesoru).
 
 ### Luk a šípy
-- [ ] Vyzkoušet ve hře (nová hra: luk a 30 šípů jsou v batohu, pak luk vybavit a X): výstřel, zásah, sbírání zapíchnutých šípů, šípy v kořisti, schování pochodně. Doladit čísla (`bow` v `TOOL_TYPES`: rychlost, rozptyl, poškození, `keep`). Až to sedí, vrátit `startItems` v `catalogs/player.js`.
+- [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
   - **Druhá ruka**: štít (z krunýře, už v seznamu výbavy). Chrání jen při volné levé ruce: s pochodní nebo lukem se pověsí na záda a nechrání; popisek to řekne.
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
-- [ ] Toulec vyzkoušet ve hře (nová hra: je v batohu, nasadit do políčka Doplněk): šípy v toulci ubývají se zásobou (nejvýš 6), kratší pauza luku (`bowReload` u předmětu), popisky, recept u ponku. Ověřit, jestli ho převezme dvojník v knize. Toulec visí na zádech křížem s lukem a drží ho provaz kolem hrudníku, který se při nasazení přimkne k tělu postavy. Poloha a provaz jsou `wear.back` u předmětu (ateliér: `--wear quiver --arrows 2 --view back`).
-- [ ] Doladit držení luku v ruce v ladičce luku (`tools/capture/bow.html` na běžícím dev serveru): pěst má luk opravdu obejmout a nošení při stání, chůzi a běhu má vypadat přirozeně; ověřit i výstřel. Výsledek z ladičky přenést do `grip` a `carry` u luku v `TOOL_TYPES`.
 - [ ] **Ruční míření** – odstranit automatický výběr a sledování tvora. Až do vypuštění šípu sledovat kurzor. Doladit střelbu těsně u postavy, na malé tvory a přes výškové rozdíly.
 - [ ] **Dráha šípu** – výseč nahradit jemnou průsvitnou stopou skutečné dráhy až k překážce, terénu nebo hranici 22 m. Šířkou naznačit rozptyl. V klidu se míření postupně ustálí, chůze přesnost zhorší.
 - [ ] **Ovládání** – krátké levé kliknutí vystřelí rychle, držení místo opakované střelby zahájí míření, puštění vystřelí. Pravé kliknutí při míření, běh nebo úskok přípravu zruší bez ztráty šípu. Pravé tažení dál otáčí kamerou. Bez nové klávesy.
@@ -64,14 +56,9 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] **Zásah** – když šíp zasáhne tvora, bojové statistiky určí poškození. I nejhorší hod znamená slabý zásah místo „Minul“.
 - [ ] **Postoje luku** – místo naučeného Mířeného výstřelu vyzkoušet Soustředěný postoj. Pravým kliknutím mimo míření přepínat mezi základním a naučeným postojem. Aktivní postoj ukázat u lišty a pamatovat si ho po uložení hry. Doladit vyšší poškození a přesnost výměnou za pomalejší pohyb a střelbu a vyšší spotřebu energie.
 
-### Bestiář
-- [ ] Bestiář: projít ve hře záložku Bestiář v deníku, texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
-- [ ] Odolnosti tvorů (jedna silná, jedna slabá) vyzkoušet v boji a doladit. Zbroj má zatím jen kajmanka; pozor, odečítá se od každé rány a hráč dnes dává 1–7.
-
 ### Až později
 - [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
 - [ ] Goblinský kemp: kůly s lebkami.
-- [ ] Lék na otravu (otrava ze šipky goblinky už ve hře je).
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
 
 ## Postava
@@ -124,20 +111,13 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 - [ ] Zarostlé ruiny (−67…−59, 14…23) jsou návrh z kvádrů; později nahradit kusy 3D modely (zdi, oblouky, sloupy, dlažba).
 
 ### Výroba a vaření (chybějící obrázky a modely)
-- [ ] Nové okno výroby (recepty vlevo, detail vpravo, filtry, nástroje, ponk, víc kusů naráz): vyzkoušet ve hře u ponku, u ohně i klávesou V. Nové recepty: klacky (dřevo → 3, ostrý kámen), pochodeň, prkna (u ponku, sekera), kokosová miska už nespotřebuje ostrý kámen.
-- [ ] Kamenný krumpáč (u ponku, těží velké balvany) a opečené houby (u ohně): hotové jako pokus. Doladit úchop krumpáče v ruce i na boku (`grip`, `sheath` u `stone_pick`, zatím převzaté od sekery) a úchop hub při jídle (`hold` u `roast_mushroom`, ladička úchopu). Vyzkoušet těžení balvanů.
-- [ ] Práce postavy při výrobě (ruční vestoje, u ponku, v podřepu u ohně): vyzkoušet ve hře, hlavně jestli postava stojí u ponku a ohně na správném místě (`near` v `playerCraft.js`) a jestli smyčka práce necuká.
-- [ ] Pečené vejce v ruce má nový model: doladit úchop v dlani (`scale`, `turn`, `at`, `thumbward` u `cooked_egg`).
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
-- [ ] Ostrý kámen a kamenná sekera: vyzkoušet ve hře recepty, kácení tasenou sekerou a doladit úchop sekery v ruce i na boku (`grip`, `sheath` u `stone_axe`). Ostré i obyčejné kameny na mapě rozhazuje `tools/scatter/stones.mjs`.
 - [ ] Kameny ke sběru: projít ve hře velikost obyčejného kamene (`loose_stone`, zmenšený `rock_small`), hromádku kamínků za 5 kusů a kolik jich na mapě leží.
-- [ ] Léky (hotové jako pokus): kokosová miska, bylinková pasta (20 zdraví) a léčivá kaše od táboráku (45). Vyzkoušet recepty a doladit úchop v dlani (`hold` u `herb_paste` a `herb_mash`); obě zatím hrají zvuk jedení vejce.
 - [ ] Prkna: na zemi jsou modely z Meshy (dva tvary, čtyři velikosti), sbírají se jako předmět Prkno; šest jich leží u vraku. Projít ve hře velikosti. Nový obrázek prken z pěti modelů (`planks_meshy.jpg`) projít na srubu, vraku, mostě, nábytku a dřevěné cestě; jas a rozptyl se ladí v `tools/plankAtlas.mjs`. Lana mostu a vraku mají obrázek z rovného lana (`rope_meshy.jpg`): projít barvu (`ropeTint` mostu, `rope.color` vraku) a hustotu pramenů (`ROPE_TEXTURE_TILE`). Kulatiny (srub, vrak, lavičky) a kmínky chýší mají kresbu z modelů (`tools/logTexture.mjs`); projít jas a barvu. Skutečné modely kmínků v zábradlí a schodech srubu zkoušeny 3. 12. 2026 a vráceny: tmavá kůra a pahýly k srubu nesedí, z dálky je vidět jen barva a silueta. Dřevo ke sběru (`tools/scatter/wood.mjs`): 47 suchých kmínků s kůrou (`props/wood_pole`) v hustém porostu (štětec Dřevo ke sběru) a 24 kusů vybledlého vyplaveného dřeva (`props/wood_log`) na pláži (štětec Vyplavené dřevo ke sběru); trám ve štětci Naplavené dřevo. Projít velikosti a kolik dřeva dávají. Modely kmínků se hodí i na goblinský kemp (sušák, kůly s lebkami). Dál: drobnosti z prken kolem srubu, modely drobností na stůl, kotvy, loďky a děl. Dál: model dřeva (dělá uživatel), nakonec oprava lanového mostu (−55…−51, 3) prkny a lany.
 - [ ] Modely z Meshy (obrázek v Gemini na purpurovém pozadí → Image to 3D; trojúhelníky, ~2 000, textura 1024, GLB do `_sources/`; do hry přes `tools/prepareItems.mjs`, ikona z modelu přes `tools/bl_icon.py`). Prompty jsou v konverzaci z 26. 11. 2026.
   - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
   - Na vyhazování z inventáře: kabát, kalhoty a boty (u oblečení přiložit ikonu jako předlohu barev). Kámen na zemi = dekorace `loose_stone`.
   - Výbava (až na ni dojde): nůž, štít z krunýře, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
-- [ ] Vyzkoušet ve hře okno Vaření (klik na hořící táborák) a doladit léčení: maso 20 zdraví po 2 za sekundu, vejce 12 po 1,5.
 
 - [ ] Dekorace: léčivé byliny mohou být špatně umístěné ve skále (na strmých/útesových buňkách) — přeskočit nebo odsunout od stěny; dořešit s novým (objemovým) terénem.
 - [ ] Pirátský srub u útesu (−20…−18, 11…14): pravidla v `DEV.md`, sekce „Stavby". Přízemí, patro s pavlačí, schody, střecha a porůstání jsou hotové jako pokus; chůze dovnitř, dveře, nábytek a knihovna na páku hotové. V editoru hotový pohled do staveb, volné pokládání dekorací i na podlahy srubu a štětec Přesun (Shift + klik). Později zvuk odsouvání knihovny a vybavení z Meshy (chodba −21,12 se dá v editoru prodloužit). Okenice ne (piráti na tropickém ostrově je neřešili).
