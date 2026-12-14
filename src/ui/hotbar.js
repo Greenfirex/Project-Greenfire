@@ -1,10 +1,11 @@
 // Hotbar dole uprostřed — sloty pro nástroje, zbraně a jídlo, plní se přetažením z batohu nebo z postavy.
-// Kliknutí a přetahování jen hlásí callbacky; sedí uprostřed dolní lišty pod ukazateli zdraví a energie.
+// Kliknutí a přetahování jen hlásí callbacky, popisek nad obsazeným políčkem si bere od scény; sedí uprostřed dolní lišty.
 import { barEntry, HOTBAR_SLOTS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
 import { dockArea } from './dock.js';
 import { wearSign, wearBar, refreshWearBars } from './itemWear.js';
+import ItemTooltip from './itemTooltip.js';
 
 const slotKey = (index) => String((index + 1) % 10);
 
@@ -23,6 +24,9 @@ export default class Hotbar {
     this.onSwap = null;
     this.onClear = null;
     this.onGrab = null;
+    this.describe = null;
+    this.tooltip = null;
+    this.pointed = null;
     this.prompt = null;
     this.lastPrompt = '';
     this.wear = {};
@@ -43,6 +47,7 @@ export default class Hotbar {
     this.prompt = document.createElement('div');
     this.prompt.className = 'gather-prompt';
     document.getElementById('hud-layer').appendChild(this.prompt);
+    this.tooltip = new ItemTooltip(document.getElementById('hud-layer'));
     this.render();
     return root;
   }
@@ -58,6 +63,8 @@ export default class Hotbar {
     btn.className = 'hotbar__slot';
     btn.tabIndex = -1;
     btn.addEventListener('focus', () => btn.blur());
+    btn.addEventListener('pointerenter', () => this.point(index));
+    btn.addEventListener('pointerleave', () => this.point(null));
     btn.addEventListener('click', () => {
       const key = this.bar[index];
       if (!key || btn.classList.contains('is-locked')) return;
@@ -72,6 +79,7 @@ export default class Hotbar {
         evt.preventDefault();
         return;
       }
+      this.point(null);
       if (this.onGrab) this.onGrab();
       evt.dataTransfer.setData(BAR_DRAG_TYPE, String(index));
       evt.dataTransfer.effectAllowed = 'move';
@@ -94,6 +102,21 @@ export default class Hotbar {
     });
     this.slotsEl.appendChild(btn);
     return btn;
+  }
+
+  point(index) {
+    this.pointed = index;
+    const key = index === null ? null : this.bar[index];
+    const view = key && this.describe ? this.describe(key) : null;
+    if (!view) {
+      this.tooltip.hide();
+      return;
+    }
+    const tool = barEntry(key);
+    const action = tool.food ? 'Klik sní' : tool.spell ? 'Klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'Klik nasadí a tasí, další schová' : 'Klik vezme do ruky';
+    view.hint = `${action} · pravý klik odebere z lišty`;
+    if (!this.isAvailable(key)) view.warn = 'Zatím ji nemáš u sebe.';
+    this.tooltip.show(this.slotEls[index], view, true);
   }
 
   setPrompt(text) {
@@ -145,20 +168,13 @@ export default class Hotbar {
       btn.classList.toggle('is-empty', !tool);
       btn.classList.toggle('is-locked', locked);
       btn.classList.toggle('is-active', Boolean(tool) && key === this.heldKey);
-      if (!tool) {
-        btn.title = 'Prázdný slot — přetáhni sem věc z batohu';
-        btn.innerHTML = `<span class="hotbar__key">${slotKey(index)}</span><span class="hotbar__icon">·</span><span class="hotbar__name">—</span>`;
-        return;
-      }
-      const action = tool.food ? 'klik sní' : tool.spell ? 'klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'klik nasadí a tasí, další klik schová' : 'klik vezme do ruky';
-      btn.title = locked
-        ? `${tool.displayName} — zatím nemáš (pravé tlačítko odebere)`
-        : `${tool.displayName} (${slotKey(index)}) — ${action}, pravé tlačítko odebere z lišty`;
-      const wear = this.wear[tool.item];
-      if (wear) btn.title += ` · ${wear.text}`;
       const keyLabel = document.createElement('span');
       keyLabel.className = 'hotbar__key';
       keyLabel.textContent = slotKey(index);
+      if (!tool) {
+        btn.replaceChildren(keyLabel);
+        return;
+      }
       const icon = itemIconElement(tool.item, 'hotbar__icon');
       const name = document.createElement('span');
       name.className = 'hotbar__name';
@@ -167,5 +183,6 @@ export default class Hotbar {
       const bar = wearBar(tool.item, this.wear);
       if (bar) btn.appendChild(bar);
     });
+    if (this.pointed !== null) this.point(this.pointed);
   }
 }

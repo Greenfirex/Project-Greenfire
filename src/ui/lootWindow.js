@@ -1,77 +1,96 @@
 // Okno kořisti — co je v truhle nebo u uloveného tvora a co si z toho hráč vezme.
-// Kliknutí na předmět nebo „Vzít vše" jen ohlásí scéně, co hráč chce; obsah drží hra.
+// Kliknutí na předmět nebo „Vzít vše" jen ohlásí scéně, co hráč chce; obsah i popisek předmětu dodá hra.
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
-import WindowFrame from './windowFrame.js';
+import { CRAFT_ICONS } from './craftIcons.js';
+import { makeDraggable } from './draggable.js';
+import ItemTooltip from './itemTooltip.js';
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
 export default class LootWindow {
 
   constructor() {
-    this.frame = new WindowFrame({
-      id: 'hud-loot',
-      className: 'loot-window',
-      title: 'Kořist',
-      closeTitle: 'Zavřít (Esc)',
-    });
-    this.itemsEl = null;
+    this.root = null;
+    this.open = false;
     this.onTake = null;
     this.onTakeAll = null;
     this.onClose = null;
-    this.frame.onClose = () => {
-      if (this.onClose) this.onClose();
-    };
-  }
-
-  get open() {
-    return this.frame.open;
+    this.describe = null;
+    this.tooltip = null;
   }
 
   mount() {
-    const root = this.frame.mount();
-    if (this.itemsEl) return root;
-    this.frame.body.innerHTML = `
-      <div class="loot-grid"></div>
-      <button type="button" class="loot-take-all">Vzít vše (E)</button>
+    if (this.root) return this.root;
+    const root = element('div', 'craft-pane loot-window');
+    root.id = 'hud-loot';
+    root.innerHTML = `
+      <button type="button" class="pane-close" title="Zavřít (Esc)">${CRAFT_ICONS.close}</button>
+      <div class="loot-head">
+        <div class="pane-title"><span class="pane-title__gem"></span><span class="pane-title__text"></span><span class="pane-title__gem"></span></div>
+      </div>
+      <div class="loot-list"></div>
+      <button type="button" class="pane-button loot-take-all">Vzít vše (E)</button>
     `;
-    this.itemsEl = this.frame.body.querySelector('.loot-grid');
-    this.frame.body.querySelector('.loot-take-all').addEventListener('click', () => {
+    this.titleEl = root.querySelector('.pane-title__text');
+    this.itemsEl = root.querySelector('.loot-list');
+    root.querySelector('.pane-close').addEventListener('click', () => this.close());
+    root.querySelector('.loot-take-all').addEventListener('click', () => {
       if (this.onTakeAll) this.onTakeAll();
     });
+    (document.getElementById('hud-layer') || document.body).appendChild(root);
+    makeDraggable(root, root.querySelector('.loot-head'));
+    this.tooltip = new ItemTooltip(document.getElementById('hud-layer') || document.body);
+    this.root = root;
     return root;
   }
 
   show(title, items) {
     this.mount();
-    this.frame.setTitle(title);
+    this.titleEl.textContent = title;
     this.update(items);
-    this.frame.show();
+    this.open = true;
+    this.root.classList.add('is-open');
   }
 
   close() {
-    this.frame.close();
+    if (!this.root) return;
+    this.open = false;
+    this.root.classList.remove('is-open');
+    this.tooltip.hide();
+    if (this.onClose) this.onClose();
   }
 
   update(items) {
     this.mount();
-    this.itemsEl.innerHTML = '';
-    for (const { itemKey, amount } of items || []) {
-      const label = ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey;
-      const cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'inv-cell loot-cell';
-      cell.title = `Vzít: ${label} × ${amount}`;
-      const icon = itemIconElement(itemKey, 'inv-cell__icon', amount);
-      const count = document.createElement('span');
-      count.className = 'inv-cell__count';
-      count.textContent = String(amount);
-      const name = document.createElement('span');
-      name.className = 'inv-cell__name';
-      name.textContent = label;
-      cell.append(icon, count, name);
-      cell.addEventListener('click', () => {
-        if (this.onTake) this.onTake(itemKey);
-      });
-      this.itemsEl.appendChild(cell);
-    }
+    this.tooltip.hide();
+    this.itemsEl.replaceChildren(...(items || []).map(({ itemKey, amount }) => this.row(itemKey, amount)));
+  }
+
+  row(itemKey, amount) {
+    const def = ITEM_TYPES[itemKey];
+    const label = def ? def.displayName : itemKey;
+    const row = element('button', 'loot-row');
+    row.type = 'button';
+    row.addEventListener('pointerenter', () => this.point(row, itemKey, amount));
+    row.addEventListener('pointerleave', () => this.tooltip.hide());
+    const cell = element('span', `bag-cell is-${def ? def.kind : 'item'}`);
+    cell.appendChild(itemIconElement(itemKey, 'bag-cell__icon', amount));
+    row.append(cell, element('span', 'loot-row__name', label), element('span', 'loot-row__count', `× ${amount}`));
+    row.addEventListener('click', () => {
+      if (this.onTake) this.onTake(itemKey);
+    });
+    return row;
+  }
+
+  point(row, itemKey, amount) {
+    const view = this.describe ? this.describe(itemKey, amount) : null;
+    if (view) view.hint = amount > 1 ? 'Klik vezme všechny kusy' : 'Klik vezme';
+    this.tooltip.show(row, view);
   }
 }

@@ -162,14 +162,8 @@
 }
 
 .equip-slot[draggable='true'],
-.inv-cell[draggable='true'],
 .hotbar__slot[draggable='true'] {
   cursor: grab;
-}
-
-.inv-cell.is-drop {
-  background: rgba(var(--gold-rgb), 0.16);
-  border-color: rgba(var(--gold-rgb), 0.9);
 }
 
 .char-chips {
@@ -620,6 +614,13 @@
 
 .item-tip.is-shown {
   display: flex;
+}
+
+#hud-layer > .item-tip {
+  z-index: 24;
+  pointer-events: none;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
 }
 
 .item-tip__head {

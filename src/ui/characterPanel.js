@@ -1,6 +1,6 @@
 // Kniha postavy se záložkami: Výbava (I) — postava s výbavou a batoh, Postava (C) — vlastnosti a boj, Dovednosti (K).
 // Jen zobrazuje a hlásí callbacky; co hráč nese, má na sobě a umí, drží systémy scény. Popisek předmětu kreslí itemTooltip.js.
-import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, MONEY_ITEM, bagFilterOf, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, MONEY_ITEM, bagFilterOf, barKeyForItem, toolForItem } from '../data/catalogs/items.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
@@ -63,6 +63,7 @@ export default class CharacterPanel {
     this.portraitCanvas = null;
     this.equipped = {};
     this.preview = null;
+    this.pointedKey = null;
     this.characterData = null;
     this.lastInventorySignature = '';
     this.onClose = null;
@@ -183,9 +184,13 @@ export default class CharacterPanel {
     this.watchSlot(btn, slot);
     btn.addEventListener('pointerenter', () => {
       const itemKey = this.equipped[slot.key];
+      this.pointedKey = itemKey || null;
       this.tooltip.show(btn, itemKey ? itemTipView(itemKey, this.tipContext(1, true)) : emptySlotTipView(slot, this.characterData));
     });
-    btn.addEventListener('pointerleave', () => this.tooltip.hide());
+    btn.addEventListener('pointerleave', () => {
+      this.pointedKey = null;
+      this.tooltip.hide();
+    });
     const takeOff = (evt) => {
       evt.preventDefault();
       if (this.equipped[slot.key] && this.onUnequip) this.onUnequip(slot.key);
@@ -238,6 +243,7 @@ export default class CharacterPanel {
   setTab(tab) {
     if (this.tab === tab) return;
     this.tab = tab;
+    this.pointedKey = null;
     this.tooltip.hide();
     this.paintTabs();
     if (this.onTab) this.onTab(tab);
@@ -247,6 +253,7 @@ export default class CharacterPanel {
     if (!this.root || !this.open) return;
     this.open = false;
     this.root.classList.remove('is-open');
+    this.pointedKey = null;
     this.tooltip.hide();
     this.setPreview(null);
     this.stats.reset();
@@ -377,12 +384,18 @@ export default class CharacterPanel {
 
   hoverItem(cell, key, amount) {
     const def = ITEM_TYPES[key];
+    this.pointedKey = key;
     this.markSlot(def ? def.slot : null);
     this.setPreview(this.onPreview ? this.onPreview(key) : null);
     this.tooltip.show(cell, itemTipView(key, this.tipContext(amount, false)));
   }
 
+  pointedBarItem() {
+    return this.open && this.pointedKey ? { barKey: barKeyForItem(this.pointedKey) } : null;
+  }
+
   leaveItem() {
+    this.pointedKey = null;
     this.markSlot(null);
     this.setPreview(null);
     this.tooltip.hide();
@@ -414,7 +427,7 @@ export default class CharacterPanel {
     cell.addEventListener('contextmenu', use);
     cell.addEventListener('dblclick', use);
     const slot = def ? def.slot : null;
-    const tool = toolForItem(key) || (itemFood(key) || itemSpell(key) ? key : null);
+    const tool = barKeyForItem(key);
     cell.addEventListener('dragstart', (evt) => {
       this.tooltip.hide();
       if (this.onGrab) this.onGrab();

@@ -16,7 +16,6 @@ const FRAME_GEM_PATCH_LEFT = 450;
 
 const JOBS = [
   { from: 'ramokna.jpg', to: 'window-frame.png', width: 1024, gemTo: 'window-gem.png' },
-  { from: 'polickanapredmet.png', to: 'slot.png', width: 192 },
   { from: 'button.jpg', to: 'button.png', width: 512 },
   { from: 'divider.jpg', to: 'divider.png', width: 768, keyFrom: 10, keyTo: 60, fadeEnds: 0.16 },
   { from: 'closecross.jpg', to: 'close.png', width: 96 },

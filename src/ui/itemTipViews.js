@@ -1,6 +1,6 @@
 // Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
 // u zbraní i to, jestli umí jejich techniku; u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
-import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
@@ -130,7 +130,8 @@ export function itemTipView(key, ctx) {
     icon: itemIconElement(key, 'item-tip__icon', amount),
     name: def.displayName,
     description: def.description,
-    hint: ctx.worn ? 'Pravý klik sundá' : usageHint(key, def),
+    hint: [ctx.worn ? 'Pravý klik sundá' : usageHint(key, def), barKeyForItem(key) ? 'číslo 1–9, 0 dá na lištu' : '']
+      .filter(Boolean).join(' · '),
     weight: weightText(key, amount),
     ...view,
   };

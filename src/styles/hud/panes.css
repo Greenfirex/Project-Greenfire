@@ -54,6 +54,7 @@
   position: absolute;
   top: 12px;
   right: 14px;
+  z-index: 1;
   width: 22px;
   height: 22px;
   padding: 0;

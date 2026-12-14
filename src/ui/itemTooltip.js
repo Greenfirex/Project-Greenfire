@@ -1,4 +1,4 @@
-// Popisek předmětu u kurzoru — vyskočí hned vedle políčka, na které hráč najel (v batohu i na postavě).
+// Popisek předmětu u kurzoru — vyskočí hned vedle políčka, na které hráč najel (v batohu i na postavě), u lišty nad ním.
 // Ukáže obrázek, jméno, druh, popis, čísla nebo porovnání s tím, co má hráč na sobě, a co s věcí jde udělat.
 import { appendStatSections } from './itemStats.js';
 
@@ -20,14 +20,14 @@ export default class ItemTooltip {
     host.appendChild(this.root);
   }
 
-  show(anchor, view) {
+  show(anchor, view, above = false) {
     if (!anchor || !view) {
       this.hide();
       return;
     }
     this.render(view);
     this.root.classList.add('is-shown');
-    this.place(anchor);
+    this.place(anchor, above);
   }
 
   hide() {
@@ -70,7 +70,7 @@ export default class ItemTooltip {
     this.root.replaceChildren(...parts);
   }
 
-  place(anchor) {
+  place(anchor, above) {
     const host = this.host.getBoundingClientRect();
     const zoom = this.host.offsetWidth ? host.width / this.host.offsetWidth : 1;
     const box = anchor.getBoundingClientRect();
@@ -78,8 +78,10 @@ export default class ItemTooltip {
     const height = this.root.offsetHeight;
     const right = (box.right - host.left) / zoom + GAP;
     const left = (box.left - host.left) / zoom - GAP - width;
-    const x = right + width <= this.host.offsetWidth - EDGE || left < EDGE ? right : left;
-    const top = (box.top - host.top) / zoom - GAP;
+    const beside = right + width <= this.host.offsetWidth - EDGE || left < EDGE ? right : left;
+    const centered = (box.left + box.width / 2 - host.left) / zoom - width / 2;
+    const x = above ? Math.max(EDGE, Math.min(centered, this.host.offsetWidth - width - EDGE)) : beside;
+    const top = (box.top - host.top) / zoom - GAP - (above ? height : 0);
     const y = Math.max(EDGE, Math.min(top, this.host.offsetHeight - height - EDGE));
     this.root.style.left = `${Math.round(x)}px`;
     this.root.style.top = `${Math.round(y)}px`;

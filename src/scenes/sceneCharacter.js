@@ -1,6 +1,7 @@
 // Část herní scény: kniha postavy — otevírání na záložce (I výbava, C postava, K dovednosti), dvojník postavy jen u výbavy
 // a čísla pro záložku Postava (z čeho se skládá útok, obrana, rána a zbroj). Patří ke GameScene (sdílí její this).
-import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { ITEM_TYPES, barEntry } from '../data/catalogs/items.js';
+import { itemTipView } from '../ui/itemTipViews.js';
 import { PLAYER_BASE, attributeBonus } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { SKILLS, SKILL_KEYS, SKILL_STAGE_NAMES, skillTechnique } from '../data/catalogs/skills.js';
@@ -33,12 +34,35 @@ export default {
   },
 
   refreshCharacterPanel() {
+    this.characterPanel.updateCharacter(this.characterSheet());
+  },
+
+  barTipView(toolKey) {
+    const entry = barEntry(toolKey);
+    if (!entry) return null;
+    const amount = this.inventorySystem.count(entry.item);
+    const worn = Object.values(this.equipmentSystem.slots).includes(entry.item);
+    const view = this.hoverItemView(entry.item, { amount, worn, wear: this.hotbar.wear });
+    if (view && amount === 1 && (entry.food || entry.spell)) view.tag = `${view.tag} · 1 ks`;
+    return view;
+  },
+
+  hoverItemView(itemKey, context) {
+    return itemTipView(itemKey, {
+      ...context,
+      equipped: this.equipmentSystem.slots,
+      data: this.characterSheet(),
+      preview: this.previewStats(itemKey),
+    });
+  },
+
+  characterSheet() {
     const weapon = this.equippedWeapon();
     const tool = weapon ? weapon.tool : null;
     const source = tool ? tool.weapon : PLAYER_BASE.punch;
     const skill = this.playerAttackSystem.skillFor(tool);
     const technique = skillTechnique(skill.key, Math.max(1, skill.level || 0));
-    this.characterPanel.updateCharacter({
+    return {
       maxHealth: this.playerStats.maxHealth,
       maxStamina: this.playerStats.maxStamina,
       carry: this.playerStats.carryWeight,
@@ -61,7 +85,7 @@ export default {
       resistances: { ...this.playerStats.resistances },
       damageScale: this.playerAttackSystem.damageScale,
       bowReload: this.playerAttackSystem.reload,
-    });
+    };
   },
 
   attackSources(tool, skill) {

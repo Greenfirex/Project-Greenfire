@@ -1734,10 +1734,8 @@ export default class GameScene {
     this.hud.mount();
     this.actionSlots.mount(this.hotbar.mount());
     this.hotbar.onSelect = (key) => this.selectTool(key);
-    this.hotbar.onAssign = (index, toolKey) => {
-      this.heldItemSystem.assign(index, toolKey);
-      this.audioSystem.play('itemDrop');
-    };
+    this.hotbar.describe = (key) => this.barTipView(key);
+    this.hotbar.onAssign = (index, toolKey) => this.assignBarSlot(index, toolKey);
     this.hotbar.onSwap = (from, to) => {
       this.heldItemSystem.swap(from, to);
       this.audioSystem.play('itemDrop');
@@ -1809,6 +1807,7 @@ export default class GameScene {
     this.lootWindow.onTake = (itemKey) => this.takeLoot(itemKey);
     this.lootWindow.onTakeAll = () => this.takeAllLoot();
     this.lootWindow.onClose = () => this.closeLoot();
+    this.lootWindow.describe = (itemKey, amount) => this.hoverItemView(itemKey, { amount });
     this.tradeWindow.onTrade = (side, itemKey, amount) => this.tradeItem(side, itemKey, amount);
     this.tradeWindow.onDropStack = (side, itemKey) => this.askTradeStack(side, itemKey);
     this.tradeWindow.onClose = () => this.closeTrade();
@@ -1909,6 +1908,11 @@ export default class GameScene {
   ownsBarItem(key) {
     const entry = barEntry(key);
     return Boolean(entry) && this.ownedItemKeys().includes(entry.item);
+  }
+
+  assignBarSlot(index, toolKey) {
+    this.heldItemSystem.assign(index, toolKey);
+    this.audioSystem.play('itemDrop');
   }
 
   selectTool(key) {
@@ -2283,9 +2287,17 @@ export default class GameScene {
       evt.preventDefault();
       return;
     }
-    if (/^[0-9]$/.test(evt.key)) {
+    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(evt.code);
+    if (digit) {
       if (evt.ctrlKey || evt.metaKey || evt.altKey || typing) return;
-      const key = this.heldItemSystem.bar[(Number(evt.key) + 9) % 10];
+      const index = (Number(digit[1]) + 9) % 10;
+      const pointed = this.characterPanel.pointedBarItem();
+      if (pointed) {
+        evt.preventDefault();
+        if (pointed.barKey && !evt.repeat) this.assignBarSlot(index, pointed.barKey);
+        return;
+      }
+      const key = this.heldItemSystem.bar[index];
       if (!key) return;
       evt.preventDefault();
       if (this.heldItemSystem.key === key) this.heldItemSystem.set(null);

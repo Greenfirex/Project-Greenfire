@@ -747,6 +747,10 @@ export function toolForItem(itemKey) {
   return Object.keys(TOOL_TYPES).find((key) => TOOL_TYPES[key].item === itemKey) || null;
 }
 
+export function barKeyForItem(itemKey) {
+  return toolForItem(itemKey) || (barItem(itemKey) ? itemKey : null);
+}
+
 export function itemWeapon(itemKey) {
   const toolKey = toolForItem(itemKey);
   const tool = toolKey ? TOOL_TYPES[toolKey] : null;
