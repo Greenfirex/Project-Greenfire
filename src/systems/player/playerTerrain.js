@@ -88,6 +88,7 @@ export default {
       grade += leg.grade * leg.weight;
       support += leg.weight;
     }
+    lift -= this.condition.dip;
     pose.blend = Math.min(1, pose.blend + dt * 8);
     const response = 1 - Math.exp(-dt * 18);
     pose.lift += (Math.max(-0.19, lift) - pose.lift) * response;

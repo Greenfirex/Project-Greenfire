@@ -260,13 +260,7 @@ export default {
     this.refreshTorchFire();
   },
 
-  feedMouth(dt) {
-    const eating = this.eatTimer > 0;
-    this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
-    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
-    if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
-    if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
-    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+  mouthFrame() {
     this.refreshNode(this.headSlot);
     const frame = this.headSlot.getWorldMatrix();
     const up = Vector3.TransformNormal(Vector3.Up(), frame);
@@ -276,6 +270,17 @@ export default {
     const mouth = this.headSlot.getAbsolutePosition()
       .add(up.scale(size * MOUTH_UP))
       .add(ahead.scale(size * MOUTH_AHEAD));
+    return { mouth, ahead, up, size };
+  },
+
+  feedMouth(dt) {
+    const eating = this.eatTimer > 0;
+    this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
+    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
+    if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
+    if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const { mouth, ahead, up, size } = this.mouthFrame();
     const pole = Vector3.Down().add(this.weaponSideOut(forward).scale(-EAT_ELBOW_OUT));
     if (this.mealSwig) {
       const lift = this.swigLift() * this.eatBlend;

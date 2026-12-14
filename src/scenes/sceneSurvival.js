@@ -40,6 +40,7 @@ export default {
     const roof = level < 0 || Boolean(this.buildingSystem.shelterAt(root.position));
     const falling = this.weatherSystem.mix().rain;
     const rain = roof || falling < WEATHER_WET.rainFrom ? 0 : falling * (1 - RAIN_UNDER_CANOPY * (this.canopyShade || 0));
+    this.playerSystem.rainExposure = rain;
     const near = this.campfireSystem.nearestBurning(x, z, level);
     const fire = Boolean(near) && near.distance <= config.fireReach;
     this.survival.soak(dt, { water, rain, roof, fire });

@@ -62,6 +62,7 @@ import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 import playerMotion from './playerMotion.js';
 import playerTerrain from './playerTerrain.js';
+import playerCondition from './playerCondition.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
@@ -246,6 +247,10 @@ export default class PlayerSystem {
     this.inCombat = null;
     this.canSprint = null;
     this.staminaShare = null;
+    this.healthShare = null;
+    this.survivalEffects = null;
+    this.rainExposure = 0;
+    this.condition = { fatigue: 0, hurt: 0, limp: 0, clutch: 0, brace: 0, dip: 0, weakness: 0, rain: 0 };
     this.sprinting = false;
     this.sprintSpent = false;
     this.decoSystem = null;
@@ -349,7 +354,7 @@ export default class PlayerSystem {
     this.toeBones = { left: null, right: null };
     this.motion = {
       rest: 0, lean: 0, turn: 0, speed: 0, wade: 0, hipOffset: Vector3.Zero(),
-      breath: 0, effort: 0, standing: 0, gestureAt: 7, stretch: false, release: 0, gestureTime: 0, shift: 0,
+      breath: 0, effort: 0, standing: 0, gestureAt: 7, gesture: null, release: 0, gestureTime: 0, shift: 0,
     };
     this.footTrack = { left: footTrack(), right: footTrack() };
     this.footIdle = { left: 0, right: 0 };
@@ -816,6 +821,8 @@ export default class PlayerSystem {
     this.poseMotion(dt);
     this.poseWading(dt);
     this.fitTerrain(dt);
+    this.poseCondition();
+    this.idleGesture();
     this.reachDown(dt);
     this.cupDrinkHands(dt);
     this.standTaller(dt);
@@ -949,7 +956,7 @@ export default class PlayerSystem {
       && this.strikeTimer <= 0 && this.pickupTimer <= 0 && this.igniteTimer <= 0
       && !this.lying && !this.dead && this.toolSwapLeft <= 0;
     this.idleRelax = Math.max(0, Math.min(1, this.idleRelax + (calm ? dt : -dt) / IDLE_FADE));
-    this.updateGlance(dt, calm && this.motion.standing < this.motion.gestureAt - 0.6 && this.motion.effort < 0.3);
+    this.updateGlance(dt, calm && !this.needsRest() && this.motion.standing < this.motion.gestureAt - 0.6 && this.motion.effort < 0.3);
     if (!this.idleRelax && !this.glance.yaw) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const right = new Vector3(forward.z, 0, -forward.x);
@@ -2312,4 +2319,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerScroll, playerBow, playerQuiver);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver);

@@ -8,6 +8,7 @@ import { PLAYER_ANIM_SPEEDS } from '../../data/catalogs/modelCatalog.js';
 const CONTACT = { walk: 0.28, run: 0.30, crouchWalk: 0.25 };
 const STRETCH_END = 3.4;
 const WIPE_END = 2.2;
+const HUNGER_END = 3.1;
 
 function stridePhase(group, key) {
   const progress = (group.getCurrentFrame() - group.from) / (group.to - group.from);
@@ -94,7 +95,7 @@ export default {
     }
     motion.breath += dt * (1.65 + 3.2 * motion.effort);
     motion.release = Math.max(0, motion.release - dt / 0.22);
-    if (this.currentKey !== 'idle' || !this.freeToRelax() || motion.effort > 0.25 || this.wantsMove()) {
+    if (this.currentKey !== 'idle' || !this.freeToRelax() || this.needsRest() || motion.effort > 0.25 || this.wantsMove()) {
       if (motion.standing > motion.gestureAt) {
         motion.gestureTime = motion.standing - motion.gestureAt;
         motion.release = 1;
@@ -103,21 +104,56 @@ export default {
       motion.standing = 0;
       return;
     }
+    const waiting = motion.standing <= motion.gestureAt;
     motion.standing += dt;
-    if (motion.standing > motion.gestureAt + (motion.stretch ? STRETCH_END : WIPE_END)) {
-      motion.stretch = !motion.stretch;
+    if (waiting && motion.standing > motion.gestureAt) motion.gesture = this.chooseIdleGesture();
+    const end = motion.gesture === 'stretch' ? STRETCH_END : motion.gesture === 'hunger' ? HUNGER_END : WIPE_END;
+    if (motion.standing > motion.gestureAt + end) {
       motion.gestureAt = motion.standing + randomIn([10, 17]);
       this.glance.wait = randomIn([2, 4]);
     }
   },
 
-  idleGesture(forward, right, head) {
-    const { standing, gestureAt, stretch, release, gestureTime } = this.motion;
+  chooseIdleGesture() {
+    const effects = this.survivalEffects?.() || [];
+    const choices = [];
+    if (effects.includes('starving')) choices.push('hunger');
+    if (effects.includes('dehydrated')) choices.push('thirst');
+    if (!choices.length) {
+      if (effects.includes('hungry')) choices.push('hunger');
+      if (effects.includes('thirsty')) choices.push('thirst');
+      if (this.rainExposure > 0) choices.push('rain');
+    }
+    if (!choices.length) choices.push('wipe', 'stretch');
+    return choices[(choices.indexOf(this.motion.gesture) + 1) % choices.length];
+  },
+
+  idleGesture() {
+    const { standing, gestureAt, gesture, release, gestureTime } = this.motion;
+    if (!release && this.currentKey !== 'idle') return;
     const t = release ? gestureTime : standing - gestureAt;
-    if (t <= 0 || !this.armNodes || !this.leftArm || !head) return;
-    const weight = release ? smoothstep(0, 1, release) : 1;
+    const head = this.idleNodes?.head;
+    if (t <= 0 || !gesture || !this.armNodes || !this.leftArm || !head || !this.freeToRelax()) return;
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const right = new Vector3(forward.z, 0, -forward.x);
+    const weight = (release ? smoothstep(0, 1, release) : 1) * (1 - Math.max(this.condition.brace, this.condition.clutch));
     const up = Vector3.Up();
-    if (stretch) {
+    if (gesture === 'hunger') {
+      const hold = weight * smoothstep(0, 0.75, t) * (1 - smoothstep(2.2, HUNGER_END, t));
+      const spine = this.idleNodes.spine[0];
+      if (!spine) return;
+      this.turnBone(spine, right, 0.18 * hold);
+      this.turnBone(head, right, 0.16 * hold);
+      this.refreshNode(spine);
+      const outside = this.weaponSideOut(forward).scale(-1);
+      const belly = spine.getAbsolutePosition().add(forward.scale(0.18)).subtract(up.scale(0.13));
+      const wrist = belly.add(outside.scale(0.12 + 0.035 * Math.sin(t * 4)));
+      const { upper, fore, hand, gripFront } = this.leftArm;
+      this.reachArm(upper, fore, hand, wrist, outside.subtract(forward).subtract(up), hold);
+      if (gripFront) this.aimBone(hand, gripFront, wrist.subtract(outside.scale(0.16)), hold);
+      return;
+    }
+    if (gesture === 'stretch') {
       const lift = weight * smoothstep(0, 1.15, t) * (1 - smoothstep(2.1, STRETCH_END, t));
       const bend = weight * smoothstep(0.25, 1.4, t) * (1 - smoothstep(1.95, 3.05, t));
       for (const [arm, side] of [[this.armNodes, -1], [this.leftArm, 1]]) {
@@ -133,12 +169,18 @@ export default {
     const lift = weight * smoothstep(0, 0.7, t) * (1 - smoothstep(1.43, WIPE_END, t));
     const sweep = smoothstep(0.65, 1.5, t);
     const { upper, fore, hand, gripFront } = this.armNodes;
-    this.turnBone(head, right, 0.14 * lift);
+    this.turnBone(head, right, (gesture === 'wipe' ? 0.14 : 0.04) * lift);
     head.computeWorldMatrix(true);
-    const brow = head.getAbsolutePosition().add(up.scale(0.17)).add(forward.scale(0.2));
+    let target = head.getAbsolutePosition().add(up.scale(0.17)).add(forward.scale(0.2));
+    if ((gesture === 'thirst' || gesture === 'rain') && this.headSlot) {
+      const face = this.mouthFrame();
+      const height = gesture === 'rain' ? 0.21 - 0.13 * sweep : 0.08;
+      target = face.mouth.add(face.ahead.scale(0.035)).add(up.scale(height));
+    }
     const outside = this.weaponSideOut(forward);
-    const wrist = brow.add(outside.scale(-0.1 + 0.29 * sweep));
-    this.reachArm(upper, fore, hand, wrist, outside.add(forward.scale(0.65)).add(up.scale(-0.4)), lift);
+    const wrist = target.add(outside.scale((gesture === 'wipe' ? -0.1 : -0.035) + 0.29 * sweep));
+    const elbow = outside.add(forward.scale(0.65)).add(up.scale(gesture === 'thirst' ? -1.1 : -0.4));
+    this.reachArm(upper, fore, hand, wrist, elbow, lift);
     if (gripFront) this.aimBone(hand, gripFront, wrist.subtract(outside.scale(0.16)), lift);
   },
 
@@ -168,6 +210,7 @@ export default {
     const idle = this.currentKey === 'idle';
     const run = this.currentKey === 'run';
     const walking = this.currentKey === 'walk' || run;
+    this.updateCondition(dt, idle, walking);
     if (!this.freeToRelax() || (!idle && !walking)) {
       motion.rest = motion.turn = motion.lean = motion.speed = 0;
       motion.release = motion.shift = 0;
@@ -194,7 +237,7 @@ export default {
     if (!rest && !motion.lean && !motion.turn) return;
     const breath = Math.sin(motion.breath);
     const effort = smoothstep(0.08, 1, motion.effort);
-    const balance = Math.tanh(2.2 * Math.sin(motion.standing * 0.93)) * (1 - effort);
+    const balance = Math.tanh(2.2 * Math.sin(motion.standing * 0.93)) * (1 - effort) * (1 - this.condition.hurt);
     motion.shift += (balance - motion.shift) * (1 - Math.exp(-9 * dt));
     const shift = motion.shift * rest;
     if (rest) {
@@ -226,6 +269,5 @@ export default {
     const hang = (0.11 - effort * 0.36 + breath * 0.035) * rest;
     this.turnBone(this.armNodes?.upper, right, hang - shift * 0.09);
     this.turnBone(this.idleNodes.leftUpper, right, hang + shift * 0.09);
-    if (idle || motion.release) this.idleGesture(forward, right, head);
   },
 };

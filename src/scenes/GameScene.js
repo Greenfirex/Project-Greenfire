@@ -1124,6 +1124,8 @@ export default class GameScene {
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
     this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
+    this.playerSystem.healthShare = () => this.playerStats.health / this.playerStats.maxHealth;
+    this.playerSystem.survivalEffects = () => this.survival.effects;
     this.playerSystem.crouchAt = (position) => this.buildingSystem.lowRoofAt(position);
     this.playerSystem.wadeAt = (x, z) => {
       const depth = this.playerStepDepth(x, z);
