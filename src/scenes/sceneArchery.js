@@ -20,6 +20,7 @@ export default {
     arrows.creatureAt = (from, to, level, passed) => this.arrowStruckCreature(from, to, level, passed);
     arrows.onHit = (creature, payload) => this.arrowHit(creature, payload);
     arrows.onPickup = (payloads) => this.pickUpArrows(payloads);
+    arrows.onPlant = (at) => this.arrowLanded(at);
     this.arrowSystem = arrows;
     this.playerAttackSystem.onLoose = (pending) => this.looseArrow(pending);
   },
@@ -55,7 +56,13 @@ export default {
       model: (ITEM_TYPES[bow.ammo] || {}).model || null,
       payload: { blow: pending.blow, keep: bow.keep, ammo: bow.ammo, origin: from },
     });
-    this.audioSystem.play('miss');
+    this.audioSystem.play('bowRelease');
+  },
+
+  arrowLanded(at) {
+    const root = this.playerSystem.root;
+    const distance = root ? Math.hypot(at.x - root.position.x, at.z - root.position.z) : 0;
+    this.audioSystem.play('arrowGround', { distance });
   },
 
   arrowGoal(aim, reach, from) {

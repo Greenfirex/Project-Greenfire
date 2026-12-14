@@ -24,6 +24,7 @@ export default class ArrowSystem {
     this.creatureAt = null;
     this.onHit = null;
     this.onPickup = null;
+    this.onPlant = null;
   }
 
   fire({ x, y, z, toX, toY, toZ, speed, reach = Infinity, spread = 0, level = 0, model = null, payload = null }) {
@@ -111,6 +112,7 @@ export default class ArrowSystem {
     const sunk = { x: at.x + (shot.vx / speed) * SINK, y: at.y + (shot.vy / speed) * SINK, z: at.z + (shot.vz / speed) * SINK };
     this.aim(shot, sunk);
     shot.arrow.stick();
+    if (this.onPlant) this.onPlant(sunk);
     this.stuck.push({ arrow: shot.arrow, x: sunk.x, y: sunk.y, z: sunk.z, level: shot.level, left: STUCK_SECONDS, payload: shot.payload });
     while (this.stuck.length > STUCK_LIMIT) this.stuck.shift().arrow.dispose();
   }

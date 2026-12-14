@@ -10,7 +10,7 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 - [ ] Mlha v bažině (hotová jako pokus): projít ve hře hustotu mlhy a oparu v bažině za jasna, za mlhy a v noci a přechod při odchodu z bažiny.
 - [ ] Zvuky počasí (hotové jako pokus): projít ve hře hlasitost deště, větru a hromů vůči lesu a moři, bubnování na střechu ve srubu a hospodě, ztišení v jeskyni.
 - [ ] Blesky (hotové jako pokus): projít ve hře sílu záblesku ve dne a v noci, jak často se blýská a zpoždění hromu (`WEATHER_LIGHTNING`, `flashLight` ve `WEATHER_LOOK`). Zvážit záblesk i na vodě.
-- [ ] Táborák v dešti (hotový jako pokus): projít ve hře páru a přikrčení plamene, syčení, uhašení bouřkou a text v okně vaření. Syčení zatím půjčuje zvuk z vaření, nahradit vlastním z ElevenLabs (syčení kapek v žáru a hašení).
+- [ ] Táborák v dešti (hotový jako pokus): projít ve hře páru a přikrčení plamene, syčení, uhašení bouřkou a text v okně vaření.
 - [ ] Výdrž pochodně (hotová jako pokus): projít ve hře ubývání v ruce, zrychlení v dešti, slábnutí plamene, dohoření a pruh na liště i v batohu. Zapíchnuté pochodně v bouřce ztlumené.
 - [ ] Později: opotřebení nástrojů (sekera, krumpáč, zbraně) jako společný systém předmětů s výdrží; pochodeň do něj převést. Souvisí s obchodem a vyhazováním z batohu (načatá pochodeň jde vždy poslední).
 - [ ] **Promoknutí (další na řadě, schválený návrh):** postava venku v dešti (ne pod střechou, ne v jeskyni) a v mělčině postupně moká, v lijáku a ve vodě rychleji. Dva stupně v liště efektů (`scenes/sceneSurvival.js`, `updateTimedEffects`): **Vlhký** = odolnost proti blesku −25 %, proti ohni +25 %; **Mokrý** = −50 % / +50 %. Mezi stupni ukazatel, jak moc. Schne samo pomalu, pod střechou rychleji, u hořícího táboráku nejrychleji. Odolnosti hráče jsou v `playerStatsSystem.js` (dnes nulové); ohnivě útočí goblinský šaman, bleskem zatím nic. Mokrost se ukládá (u vlastníka stavu, stará data = suchý). Nejdřív ověřit, jak se pozná, že postava stojí v mělčině. Vidět na postavě: oblečení a kůže ztmavnou a víc se lesknou (vlhký slabě, mokrý výrazně; nejdřív ověřit materiály postavy) a občas z ní odkápnou kapky, které řídnou, jak schne. Pára při sušení u ohně ne.
@@ -50,7 +50,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] **Pohyb a animace** – propojit vytažení šípu, stání (`bowAim`), pomalou chůzi (`bowWalk`), couvání (`bowBack`) a vypuštění (`bowShot`) bez opakovaného sahání do toulce. Ověřit úkroky a soulad tětivy s rukou.
 - [ ] **Zásah** – když šíp zasáhne tvora, bojové statistiky určí poškození. I nejhorší hod znamená slabý zásah místo „Minul“.
 - [ ] **Postoje luku** – místo naučeného Mířeného výstřelu vyzkoušet Soustředěný postoj. Pravým kliknutím mimo míření přepínat mezi základním a naučeným postojem. Aktivní postoj ukázat u lišty a pamatovat si ho po uložení hry. Doladit vyšší poškození a přesnost výměnou za pomalejší pohyb a střelbu a vyšší spotřebu energie.
-- [ ] Zvuky: puštění tětivy, zásah šípu, zapíchnutí do země (dnes `miss` a `hitSpear`).
 
 ### Bestiář
 - [ ] Bestiář: projít ve hře záložku Bestiář v deníku, texty tvorů a prahy odemčení (1, 3, 5, 8 zabití).
@@ -105,7 +104,6 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 
 - [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání skladeb; nové skladby z ElevenLabs Music (menu, přístav a hospoda už mají vlastní, ve hře přibyla jedna).
 - [ ] Přístav a hospoda: projít ve hře přepínání hudby (dosah přístavu 8 buněk), smyčky přístavu (den a noc) a hospody a její občasné zvuky (korbel, kostky, mince, smích). Chybí říhnutí.
-- [ ] Vstup do vody (šplouchnutí, ne jen kroky ve vodě); prompt `water_enter_1–3` je hotový.
 - [ ] Postupně nahradit zvuky ze stažených balíčků vlastními z ElevenLabs (seznam podle `public/assets/audio/CREDITS.txt`): kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, pochodeň a oheň (TomMusic); příboj, jeskyně, řeka a vodopád (smyčky TomMusic); písečný běs a trhání trávy (Darkworld; po nahrazení odpadá kontrola jeho licence); švihnutí při minutí (`miss_1–6`, stažené bez licenčních údajů).
 
 ## Džungle

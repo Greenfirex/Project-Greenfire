@@ -23,6 +23,7 @@ export default {
     if (food.medicine) return this.applyMedicine(itemKey, food.medicine);
     const bite = this.playerSystem.eat(food.hold || null, Boolean(food.swig));
     if (!bite) return false;
+    if (food.openSound) this.audioSystem.play(food.openSound);
     this.meal = { itemKey, left: bite };
     return true;
   },

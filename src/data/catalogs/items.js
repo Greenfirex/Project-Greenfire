@@ -333,7 +333,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.6,
     kind: 'product',
-    food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.025, neck: 0.61, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 } },
+    food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.025, neck: 0.61, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 } },
   },
   coconut_bowl: {
     displayName: 'Kokosová miska',
@@ -588,7 +588,7 @@ export const TOOL_TYPES = {
       carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
     },
     weapon: {
-      skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+      skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
       primary: { reach: 22, arc: 4, cooldown: 1.7, anim: 'bowShot' },
       secondary: { reach: 22, arc: 4, cooldown: 2.4, anim: 'bowShot' },
     },

@@ -19,7 +19,10 @@ export default {
     const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z) : null;
     const inWater = !bridgeStyle && this.playerSystem.level === 0 && !this.onBuildingDeck(x, z, 0) && this.waterDepthNowAt(x, z) > WATER_STEP_DEPTH;
     const key = bridgeStyle === 'rope' ? 'bridge' : this.groundKeyAt(worldToCell(x), worldToCell(z));
-    this.audioSystem.play(inWater ? 'stepWater' : surfaceStepSound(key), { gain: sprint ? 1.35 : 1 });
+    const wadeIn = inWater && this.lastStepInWater === false;
+    this.lastStepInWater = inWater;
+    const sound = wadeIn ? 'waterEnter' : inWater ? 'stepWater' : surfaceStepSound(key);
+    this.audioSystem.play(sound, { gain: sprint ? 1.35 : 1 });
   },
 
   groundKeyAt(cx, cz) {

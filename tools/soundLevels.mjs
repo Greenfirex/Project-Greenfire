@@ -13,12 +13,12 @@ const PEAK_LIMIT = -1;
 const VARIANT_TOLERANCE = 1;
 
 export const GROUPS = {
-  kroky: ['stepGrass', 'stepWood', 'stepStone', 'stepSand', 'stepWater', 'plankCreak'],
+  kroky: ['stepGrass', 'stepWood', 'stepStone', 'stepSand', 'stepWater', 'waterEnter', 'plankCreak'],
   sber: ['grassRip', 'pickShell', 'pickCoconut', 'pickStick', 'pickStone', 'chestOpen', 'chestClose', 'rummage', 'boneRattle',
-    'corpseSearch', 'eatMushroom', 'eatCoconut', 'eatMeat', 'eatEgg', 'drinkGulp', 'ignite', 'doorOpen', 'doorClose',
+    'corpseSearch', 'eatMushroom', 'eatCoconut', 'eatMeat', 'eatEgg', 'drinkGulp', 'corkPop','ignite', 'doorOpen', 'doorClose',
     'weaponDraw', 'weaponSheathe', 'basketOpen', 'basketClose', 'cookSizzle'],
   nastroje: ['chop', 'mine', 'bare', 'fall'],
-  boj: ['miss', 'hurt', 'hurtCrit', 'hitPunch', 'hitClub', 'hitBlade', 'fleshCut', 'hitCrit', 'hitSpear'],
+  boj: ['miss', 'hurt', 'hurtCrit', 'hitPunch', 'hitClub', 'hitBlade', 'fleshCut', 'hitCrit', 'hitSpear', 'bowRelease', 'hitArrow', 'arrowGround'],
   postava: ['grunt', 'playerHurt', 'playerDeath', 'outOfBreath', 'wakeUp', 'dodgeRoll', 'deathSting'],
   okna: ['windowOpen', 'windowClose', 'itemGrab', 'itemDrop', 'tradeCoins', 'equipCloth', 'craft', 'notice', 'denied', 'levelUp',
     'recipeLearn', 'areaDiscover'],
