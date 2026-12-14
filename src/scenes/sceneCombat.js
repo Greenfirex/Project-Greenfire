@@ -17,8 +17,8 @@ import { getSpell } from '../data/catalogs/spells.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { strikeChances, damageText } from '../utils/combatRoll.js';
-import { angleGap } from '../utils/angles.js';
-import AttackArc, { DANGER_COLOR } from '../effects/attackArc.js';
+import BiteMarks from '../effects/biteMarks.js';
+import AimMarks from '../effects/aimMarks.js';
 
 const PLAYER_FLOAT_HEIGHT = 2.55;
 const XP_FLOAT_LIFT = 0.6;
@@ -29,10 +29,14 @@ const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
 const CREATURE_EYE_SHARE = 0.6;
 const CORPSE_STAND = 0.9;
-const AIM_ASSIST = 20 * Math.PI / 180;
-const AIM_ASSIST_REACH = 0.4;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
-const BITE_ARC_ALPHA = 0.1;
+const AIM_SHOW_RANGE = 6;
+const AIM_RING_SCALE = 1.2;
+const AIM_RING_MIN = 0.4;
+const AIM_END_RADIUS = 0.25;
+const CURSOR_HEIGHT = 6;
+const CURSOR_STEP = 0.25;
+const CURSOR_REFINE = 5;
 const FOCUS_LINGER = 3;
 const SEAT_FIRE_REACH = 3.5;
 
@@ -181,9 +185,36 @@ export default {
     if (!ray) return null;
     const dy = ray.direction.y;
     if (!Number.isFinite(dy) || Math.abs(dy) < 0.0001) return null;
-    const t = (root.position.y - ray.origin.y) / dy;
-    if (!Number.isFinite(t) || t <= 0) return null;
-    return { x: ray.origin.x + ray.direction.x * t, z: ray.origin.z + ray.direction.z * t };
+    const at = (t) => ({ x: ray.origin.x + ray.direction.x * t, z: ray.origin.z + ray.direction.z * t });
+    const plane = (height) => (height - ray.origin.y) / dy;
+    const t = this.playerSystem.level ? null : this.rayGroundHit(ray, at, plane, root.position.y);
+    if (t !== null) return at(t);
+    const flat = plane(root.position.y);
+    return Number.isFinite(flat) && flat > 0 ? at(flat) : null;
+  },
+
+  rayGroundHit(ray, at, plane, feet) {
+    const under = (t) => {
+      const { x, z } = at(t);
+      return ray.origin.y + ray.direction.y * t <= this.creatureGroundAt(x, z, 0, feet);
+    };
+    let above = Math.max(0, Math.min(plane(feet + CURSOR_HEIGHT), plane(feet - CURSOR_HEIGHT)));
+    const end = Math.max(plane(feet + CURSOR_HEIGHT), plane(feet - CURSOR_HEIGHT));
+    const step = Math.abs(CURSOR_STEP / ray.direction.y);
+    for (let t = above + step; t <= end; t += step) {
+      if (!under(t)) {
+        above = t;
+        continue;
+      }
+      let below = t;
+      for (let index = 0; index < CURSOR_REFINE; index += 1) {
+        const middle = (above + below) / 2;
+        if (under(middle)) below = middle;
+        else above = middle;
+      }
+      return below;
+    }
+    return null;
   },
 
   attackToward(creature = null, kind = 'primary') {
@@ -205,7 +236,7 @@ export default {
       this.tellNoAmmo();
       return false;
     }
-    const aim = this.aimPoint(creature, blow);
+    const aim = this.aimPoint(creature);
     if (!aim) return false;
     if (attack.ranged) {
       if (this.playerSystem.craftPose) return false;
@@ -219,7 +250,7 @@ export default {
     }
     const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, kind, aim.creature || null);
     if (swung) {
-      if (this.attackArc) this.attackArc.pulse();
+      if (this.aimMarks) this.aimMarks.pulse();
       this.playerStats.spendStamina(blow.cost);
       this.audioSystem.play('grunt', { chance: GRUNT_CHANCE[kind] });
     }
@@ -264,27 +295,10 @@ export default {
     return this.creatureSystem.hoverAt(mesh) || this.assistCreatureAtPointer();
   },
 
-  aimPoint(creature, blow = this.playerAttackSystem.blow('primary')) {
-    const root = this.playerSystem.root;
-    if (!root) return null;
-    if (creature) return { x: creature.x, z: creature.z, creature };
-    const point = this.pointerGroundPoint();
-    if (!point) return null;
-    const aim = Math.atan2(point.x - root.position.x, point.z - root.position.z);
-    const attack = this.playerAttackSystem;
-    let best = null;
-    let bestTurn = AIM_ASSIST;
-    for (const candidate of this.attackCandidates()) {
-      const dx = candidate.x - root.position.x;
-      const dz = candidate.z - root.position.z;
-      const extra = attack.ranged ? 0 : attack.bodyRadius(candidate) + AIM_ASSIST_REACH;
-      if (Math.hypot(dx, dz) > blow.reach + extra) continue;
-      const turn = Math.abs(angleGap(aim, Math.atan2(dx, dz)));
-      if (turn > bestTurn) continue;
-      best = candidate;
-      bestTurn = turn;
-    }
-    return best ? { x: best.x, z: best.z, creature: best } : point;
+  aimPoint(creature) {
+    if (!this.playerSystem.root) return null;
+    const target = creature || this.aimedCreature();
+    return target ? { x: target.x, z: target.z, creature: target } : this.pointerGroundPoint();
   },
 
   assistCreatureAtPointer() {
@@ -581,8 +595,8 @@ export default {
       this.updateDrawStrike(dt);
       this.updateWeaponSwap();
     }
-    this.updateAttackArc(dt, active);
-    this.updateBiteArcs(dt, active);
+    this.updateAimView(dt, active);
+    this.updateBiteMarks(dt, active);
     if (!active || !this.inputSystem.leftDown) {
       this.attackHeld = false;
       return;
@@ -590,35 +604,85 @@ export default {
     if (this.attackHeld) this.attackToward(null);
   },
 
-  updateAttackArc(dt, active) {
-    if (!this.attackArc) this.attackArc = new AttackArc(this.s);
+  updateAimView(dt, active) {
+    if (!this.aimMarks) this.aimMarks = new AimMarks(this.s);
     const player = this.playerSystem;
     const root = player.root;
     const ranged = this.playerAttackSystem.ranged;
     const hideRange = ranged && (player.bowSwapLeft() || player.mealStage || player.drinking() || player.craftPose || !this.inputSystem.pointerInside());
     if (!active || !root || !player.weaponDrawn || hideRange) {
-      this.attackArc.update(dt, null);
+      this.aimMarks.update(dt, null);
       return;
     }
+    this.aimMarks.update(dt, ranged ? this.bowAimView(root) : this.meleeAimView(root));
+  },
+
+  meleeAimView(root) {
     const attack = this.playerAttackSystem;
-    let facing = this.playerSystem.facing;
+    const player = this.playerSystem;
     const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
-    if (!attack.pending && (ranged || player.strikeTimer <= 0)) {
-      const aim = this.aimPoint(null);
+    if (!this.foeNear(blow)) return null;
+    let facing = player.facing;
+    if (!attack.pending && player.strikeTimer <= 0) {
+      const aim = this.aimPoint();
       if (aim) facing = Math.atan2(aim.x - root.position.x, aim.z - root.position.z);
     }
     const { x, y, z } = root.position;
-    if (ranged && attack.pending?.aim) facing = Math.atan2(attack.pending.aim.x - x, attack.pending.aim.z - z);
-    this.attackArc.update(dt, { x, y, z, facing, reach: blow.reach, arc: blow.arc, alpha: ranged ? 0.13 : undefined });
+    return { x, y, z, facing, reach: blow.reach, arc: blow.arc, groundAt: this.markGround(player.level, y), targets: this.aimTargets(facing, blow) };
   },
 
-  attackArcMeshes() {
-    const arcs = [this.attackArc, ...(this.biteArcs ? this.biteArcs.values() : [])].filter(Boolean);
-    return arcs.flatMap((arc) => arc.meshes());
+  bowAimView(root) {
+    const attack = this.playerAttackSystem;
+    const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
+    const aim = attack.pending?.aim || this.aimPoint();
+    if (!aim) return null;
+    const hit = this.predictArrow(aim, blow);
+    const { x, y, z } = root.position;
+    const groundAt = this.markGround(this.playerSystem.level, y);
+    const end = hit.creature
+      ? this.creatureRing(hit.creature)
+      : { x: hit.x, y: groundAt(hit.x, hit.z), z: hit.z, radius: AIM_END_RADIUS, groundAt };
+    return { x, y, z, groundAt, end, targets: [end] };
   },
 
-  updateBiteArcs(dt, active) {
-    if (!this.biteArcs) this.biteArcs = new Map();
+  aimedCreature() {
+    const creature = this.creatureSystem.hovered || this.assistCreatureAtPointer();
+    return this.creatureAlive(creature) ? creature : null;
+  },
+
+  creatureRing(creature) {
+    return {
+      x: creature.renderX,
+      y: this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y),
+      z: creature.renderZ,
+      radius: Math.max(AIM_RING_MIN, this.playerAttackSystem.bodyRadius(creature) * AIM_RING_SCALE),
+      groundAt: this.markGround(creature.level, creature.y),
+    };
+  },
+
+  markGround(level, fromY) {
+    return (x, z) => this.creatureGroundAt(x, z, level || 0, fromY);
+  },
+
+  foeNear(blow) {
+    const { x, z } = this.playerSystem.root.position;
+    return this.attackCandidates().some((creature) => !creature.unseen && Math.hypot(creature.x - x, creature.z - z) <= blow.reach + AIM_SHOW_RANGE);
+  },
+
+  aimTargets(facing, blow) {
+    const attack = this.playerAttackSystem;
+    return attack.struckAll({ root: this.playerSystem.root, facing }, blow)
+      .filter((creature) => !creature.unseen)
+      .map((creature) => this.creatureRing(creature));
+  },
+
+  aimMarkMeshes() {
+    const marks = [this.aimMarks, ...(this.biteMarks ? this.biteMarks.values() : [])].filter(Boolean);
+    return marks.flatMap((mark) => mark.meshes());
+  },
+
+  updateBiteMarks(dt, active) {
+    if (!this.biteMarks) this.biteMarks = new Map();
     const level = this.playerSystem.level || 0;
     const shown = new Set();
     for (const creature of active ? this.creatureSystem.creatures : []) {
@@ -626,21 +690,21 @@ export default {
       const lane = this.creatureSystem.rushView(creature);
       const view = this.creatureSystem.biteView(creature) || (lane && { ...lane, reach: lane.length });
       if (!view) continue;
-      let arc = this.biteArcs.get(creature);
-      if (!arc) {
-        arc = new AttackArc(this.s, DANGER_COLOR);
-        this.biteArcs.set(creature, arc);
+      let mark = this.biteMarks.get(creature);
+      if (!mark) {
+        mark = new BiteMarks(this.s);
+        this.biteMarks.set(creature, mark);
       }
       shown.add(creature);
       const x = lane ? view.x : creature.x;
       const z = lane ? view.z : creature.z;
       const y = this.creatureGroundAt(x, z, creature.level || 0, creature.y);
-      arc.update(dt, { x, y, z, facing: view.facing, reach: view.reach, arc: view.arc, width: view.width, alpha: BITE_ARC_ALPHA, progress: view.progress });
+      mark.update(dt, { ...view, x, y, z, groundAt: this.markGround(creature.level, y) });
     }
-    for (const [creature, arc] of this.biteArcs) {
+    for (const [creature, mark] of this.biteMarks) {
       if (shown.has(creature)) continue;
-      arc.dispose();
-      this.biteArcs.delete(creature);
+      mark.dispose();
+      this.biteMarks.delete(creature);
     }
   },
 

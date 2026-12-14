@@ -45,6 +45,7 @@ function spellSection(spell, readSeconds) {
   const lines = [];
   if (readSeconds > 0) lines.push({ label: 'Čtení', value: `${decimal(readSeconds)} s` });
   if (spell.armor > 0) lines.push({ label: 'Zbroj', value: `+${decimal(spell.armor)}`, tone: 'buff' });
+  if (spell.senseRange > 0) lines.push({ label: 'Dosah', value: `${decimal(spell.senseRange)} m`, tone: 'buff' });
   lines.push({ label: 'Trvá', value: `${decimal(playerSpellSeconds(spell))} s` });
   lines.push({ note: `${spell.text} Čtení přeruší pohyb nebo zásah a svitek pak zůstane v batohu. Dočtený svitek se spotřebuje; další svitek kouzlo obnoví na plný čas.` });
   return { heading: `Kouzlo · ${spell.label}`, lines };

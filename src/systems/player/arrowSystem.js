@@ -6,6 +6,7 @@ import { warnMissingWiring } from '../../utils/missingWiring.js';
 
 const GRAVITY = 9.8;
 const STEPS = 4;
+const PREDICT_STEP = 0.02;
 const MAX_FLIGHT = 6;
 const SINK = 0.12;
 const STUCK_SECONDS = 600;
@@ -27,12 +28,17 @@ export default class ArrowSystem {
     this.onPlant = null;
   }
 
-  fire({ x, y, z, toX, toY, toZ, speed, reach = Infinity, spread = 0, level = 0, model = null, payload = null }) {
+  fire({ spread = 0, model = null, ...shot }) {
+    const turn = (Math.random() - 0.5) * 2 * spread * Math.PI / 180;
+    const { x, y, z } = shot;
+    this.flying.push({ ...this.launch(shot, turn), arrow: createArrow(this.s, { x, y, z, model }) });
+  }
+
+  launch({ x, y, z, toX, toY, toZ, speed, reach = Infinity, level = 0, payload = null }, turn = 0) {
     const flat = Math.max(0.001, Math.hypot(toX - x, toZ - z));
     const flight = flat / speed;
-    const heading = Math.atan2(toX - x, toZ - z) + (Math.random() - 0.5) * 2 * spread * Math.PI / 180;
-    this.flying.push({
-      arrow: createArrow(this.s, { x, y, z, model }),
+    const heading = Math.atan2(toX - x, toZ - z) + turn;
+    return {
       x, y, z,
       remaining: reach / speed,
       vx: Math.sin(heading) * speed,
@@ -42,7 +48,48 @@ export default class ArrowSystem {
       level,
       payload,
       passed: new Set(),
-    });
+    };
+  }
+
+  predict(aimed) {
+    const shot = this.launch(aimed);
+    for (let age = 0; age < MAX_FLIGHT; age += PREDICT_STEP) {
+      const { advance, next } = this.move(shot, PREDICT_STEP);
+      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level, shot.passed) : null;
+      if (creature) return { x: creature.x, z: creature.z, creature };
+      const stop = this.blocked(shot, next);
+      if (stop) return { ...this.landing(shot, next, stop), creature: null };
+      Object.assign(shot, next);
+    }
+    return { x: shot.x, z: shot.z, creature: null };
+  }
+
+  landing(shot, next, stop) {
+    const above = shot.y - this.ground(shot.x, shot.z, shot.level, shot.y);
+    const below = next.y - this.ground(next.x, next.z, shot.level, shot.y);
+    if (below > 0 || above <= 0) return { x: stop.x, z: stop.z };
+    const share = above / (above - below);
+    return { x: shot.x + (next.x - shot.x) * share, z: shot.z + (next.z - shot.z) * share };
+  }
+
+  move(shot, step) {
+    const advance = Math.min(step, shot.remaining);
+    if (!advance) {
+      shot.vx = 0;
+      shot.vz = 0;
+      shot.vy = Math.min(shot.vy, 0);
+    }
+    shot.remaining -= advance;
+    const rise = (shot.vy - GRAVITY * step / 2) * step;
+    shot.vy -= GRAVITY * step;
+    return { advance, next: { x: shot.x + shot.vx * advance, y: shot.y + rise, z: shot.z + shot.vz * advance } };
+  }
+
+  blocked(shot, next) {
+    const ground = this.ground(next.x, next.z, shot.level, shot.y);
+    const wall = this.crossesWall ? this.crossesWall(shot.x, shot.z, next.x, next.z, shot.level, shot.y) : false;
+    if (wall) return { x: shot.x, y: shot.y, z: shot.z };
+    return next.y <= ground ? { x: next.x, y: Math.max(next.y, ground), z: next.z } : null;
   }
 
   update(dt, player) {
@@ -59,18 +106,8 @@ export default class ArrowSystem {
     }
     const step = dt / STEPS;
     for (let index = 0; index < STEPS; index += 1) {
-      shot.vy -= GRAVITY * step;
-      const advance = Math.min(step, shot.remaining);
-      if (!advance) {
-        shot.vx = 0;
-        shot.vz = 0;
-        shot.vy = Math.min(shot.vy, -GRAVITY * step);
-      }
-      shot.remaining -= advance;
-      const nextX = shot.x + shot.vx * advance;
-      const nextY = shot.y + shot.vy * step;
-      const nextZ = shot.z + shot.vz * advance;
-      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, { x: nextX, y: nextY, z: nextZ }, shot.level, shot.passed) : null;
+      const { advance, next } = this.move(shot, step);
+      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level, shot.passed) : null;
       if (creature) {
         const result = this.onHit ? this.onHit(creature, shot.payload) : 'hit';
         if (result !== 'miss') {
@@ -79,15 +116,12 @@ export default class ArrowSystem {
         }
         shot.passed.add(creature);
       }
-      const ground = this.ground(nextX, nextZ, shot.level, shot.y);
-      const wall = this.crossesWall ? this.crossesWall(shot.x, shot.z, nextX, nextZ, shot.level, shot.y) : false;
-      if (wall || nextY <= ground) {
-        this.plant(shot, wall ? shot : { x: nextX, y: Math.max(nextY, ground), z: nextZ });
+      const stop = this.blocked(shot, next);
+      if (stop) {
+        this.plant(shot, stop);
         return false;
       }
-      shot.x = nextX;
-      shot.y = nextY;
-      shot.z = nextZ;
+      Object.assign(shot, next);
     }
     this.aim(shot, shot);
     return true;

@@ -128,7 +128,7 @@ domova. Dokud má salto připravené, při přiblížení hráče neustupuje, al
 ## Rozběh (`rush`)
 
 Tvor (divoké prase) stojí, hrabe a míří; na zemi se od něj plní červený pruh přes celou dráhu nájezdu
-(`rushView`, stejný efekt jako výseč kousnutí, jen rovný). Pak vyrazí rovně po pruhu. Když má hráče v pruhu,
+(`rushView`, kreslí ho `effects/biteMarks.js` jako varování před kousnutím, jen rovný). Pak vyrazí rovně po pruhu. Když má hráče v pruhu,
 zastaví se kly u něj a udeří; když hráč uskočí, proběhne, zabrzdí a chvíli stojí. Kód je v
 `systems/creatures/creatureRush.js` (část systému tvorů).
 

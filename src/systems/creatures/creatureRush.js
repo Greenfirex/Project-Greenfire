@@ -156,6 +156,7 @@ export default {
     const fromX = creature.mode === 'rush' ? lane.fromX : creature.x;
     const fromZ = creature.mode === 'rush' ? lane.fromZ : creature.z;
     const progress = creature.mode === 'rush' ? 1 : Math.max(0, Math.min(1, 1 - creature.timer / rush.windup));
-    return { x: fromX, z: fromZ, facing: lane.facing, length: lane.length, width: rush.width, progress };
+    const warn = creature.mode === 'rush' || creature.timer <= rush.aimLock;
+    return { x: fromX, z: fromZ, facing: lane.facing, length: lane.length, width: rush.width, progress, warn };
   },
 };

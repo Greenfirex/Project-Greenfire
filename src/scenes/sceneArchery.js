@@ -7,7 +7,7 @@ import { ITEM_TYPES } from '../data/catalogs/items.js';
 
 const AIM_CHEST = 0.45;
 const BODY_TOP = 0.85;
-const GROUND_AIM = 1.0;
+const GROUND_AIM = -0.05;
 const RELEASE_HEIGHT = 1.4;
 const BELOW_FEET = 0.1;
 const BODY_REACH = 0.2;
@@ -45,18 +45,30 @@ export default {
     if (!root || !this.inventorySystem.remove(bow.ammo, 1)) return;
     this.refreshInventory();
     const from = { x: root.position.x, y: grip ? grip.y : root.position.y + RELEASE_HEIGHT, z: root.position.z };
-    const goal = this.arrowGoal(pending.aim, pending.blow.reach, from);
     this.arrowSystem.fire({
+      ...this.arrowFlight(pending.aim, pending.blow, bow, from),
+      spread: bow.spread,
+      model: (ITEM_TYPES[bow.ammo] || {}).model || null,
+    });
+    this.audioSystem.play('bowRelease');
+  },
+
+  arrowFlight(aim, blow, bow, from) {
+    const goal = this.arrowGoal(aim, blow.reach, from);
+    return {
       x: from.x, y: from.y, z: from.z,
       toX: goal.x, toY: goal.y, toZ: goal.z,
       speed: bow.speed,
-      reach: pending.blow.reach,
-      spread: bow.spread,
-      level: player.level || 0,
-      model: (ITEM_TYPES[bow.ammo] || {}).model || null,
-      payload: { blow: pending.blow, keep: bow.keep, ammo: bow.ammo, origin: from },
-    });
-    this.audioSystem.play('bowRelease');
+      reach: blow.reach,
+      level: this.playerSystem.level || 0,
+      payload: { blow, keep: bow.keep, ammo: bow.ammo, origin: from },
+    };
+  },
+
+  predictArrow(aim, blow) {
+    const { x, y, z } = this.playerSystem.root.position;
+    const from = { x, y: y + RELEASE_HEIGHT, z };
+    return this.arrowSystem.predict(this.arrowFlight(aim, blow, this.playerAttackSystem.ranged, from));
   },
 
   arrowLanded(at) {

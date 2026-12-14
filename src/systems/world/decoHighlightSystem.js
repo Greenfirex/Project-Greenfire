@@ -1,4 +1,5 @@
-// Zvýraznění dekorace — zlatý obrys pod kurzorem; navíc hlásí, které věci jde poblíž hráče sebrat rukou (kvůli třpytu).
+// Zvýraznění dekorace — zlatý obrys pod kurzorem a stálý u věcí, které odhalil šestý smysl; navíc hlásí, které věci jde
+// poblíž hráče sebrat rukou (kvůli třpytu).
 // Drží si seznam meshů a jméno pro tooltip; samotné kreslení si řídí Babylon. Dekorace s `noOutline` se nezvýrazňuje.
 import '@babylonjs/core/Rendering/outlineRenderer';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -8,6 +9,7 @@ import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
 
 const OUTLINE_WIDTH = 0.035;
+const SENSED_WIDTH = 0.04;
 const MIN_RADIUS = 0.25;
 const SURFACE_POINTS = 48;
 const STOREY_GAP = 1.2;
@@ -25,6 +27,7 @@ export default class DecoHighlightSystem {
     this.isEmptied = null;
     this.covered = null;
     this.cues = [];
+    this.sensed = new Set();
   }
 
   isCovered(record) {
@@ -67,6 +70,7 @@ export default class DecoHighlightSystem {
       floor,
       takeable: Boolean(def.byHand || def.loot),
       cue: null,
+      strong: false,
     });
     this.records.set(key, list);
   }
@@ -149,6 +153,27 @@ export default class DecoHighlightSystem {
     return !(this.isEmptied && this.isEmptied(record.entry));
   }
 
+  clearSense() {
+    this.sensed.clear();
+  }
+
+  takeableAround(center, range) {
+    const found = [];
+    this.sensed.clear();
+    for (const list of this.records.values()) {
+      for (const record of list) {
+        if (!record.takeable || record.node.isDisposed() || !record.node.isEnabled()) continue;
+        const at = record.node.getAbsolutePosition();
+        if (Math.hypot(at.x - center.x, at.z - center.z) > range) continue;
+        if (this.isCovered(record) || (this.isEmptied && this.isEmptied(record.entry))) continue;
+        const { x, y, z, height } = this.cueOf(record);
+        this.sensed.add(record);
+        found.push({ kind: 'item', x, y, z, height });
+      }
+    }
+    return found;
+  }
+
   update(dt) {
     this.cues = [];
     if (!this.records.size) return;
@@ -159,10 +184,12 @@ export default class DecoHighlightSystem {
     for (const list of this.records.values()) {
       for (const record of list) {
         if (this.nearPlayer(record, player, floor)) this.cues.push(record.cue);
-        const goal = this.visible && record === this.hovered ? 1 : 0;
+        const hovered = this.visible && record === this.hovered;
+        const goal = hovered || this.sensed.has(record) ? 1 : 0;
         const next = record.level + Math.max(-step, Math.min(step, goal - record.level));
-        if (next === record.level) continue;
+        if (next === record.level && hovered === record.strong) continue;
         record.level = next;
+        record.strong = hovered;
         this.applyLevel(record, next);
       }
     }
@@ -175,7 +202,7 @@ export default class DecoHighlightSystem {
       mesh.renderOutline = on;
       if (!on) continue;
       mesh.outlineColor = OUTLINE_GOLD;
-      mesh.outlineWidth = OUTLINE_WIDTH + OUTLINE_PULSE * pulse * level;
+      mesh.outlineWidth = record.strong ? OUTLINE_WIDTH + OUTLINE_PULSE * pulse * level : SENSED_WIDTH * level;
     }
   }
 

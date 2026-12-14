@@ -20,6 +20,8 @@ export const EFFECT_ICONS = {
   drink_light: icon('<path d="M19.5 4.5c-6 0-11 4-12.5 11.5"/><path d="M19.5 4.5C18 11 13.5 15 7 16"/><path d="M7 16l-2.5 3.5"/>'),
   drink_courage: icon('<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/><path d="M8.5 13h7"/>'),
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
+  magic_light: icon(`<path d="${SPELLS.magic_light.ink.sign}"/>`),
+  sixth_sense: icon(`<path d="${SPELLS.sixth_sense.ink.sign}"/>`),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

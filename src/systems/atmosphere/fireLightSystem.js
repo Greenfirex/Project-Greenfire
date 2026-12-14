@@ -192,7 +192,8 @@ export default class FireLightSystem {
       .sort((a, b) => a.gap - b.gap)
       .map((item) => item.source);
     const shadowed = near.filter((source) => source.shadow !== 'none').slice(0, FIRE_SHADOWED_LIGHTS);
-    const plain = near.find((source) => !shadowed.includes(source) && source.shadow === 'none')
+    const plain = near.find((source) => !shadowed.includes(source) && source.lead)
+      || near.find((source) => !shadowed.includes(source) && source.shadow === 'none')
       || near.find((source) => !shadowed.includes(source) && source.shadow === 'prefer')
       || null;
     return { shadowed, plain };

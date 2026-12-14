@@ -258,6 +258,11 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
   sdílejí jedno políčko batohu. Budoucí obchod nebo vyhazování mají brát načatou až jako poslední.
   Déšť bere u postavy (déšť venku, střecha), ne celkový jako táborák. Zapíchnuté pochodně (lampy
   ve `stationSystem`) palivo nemají, v bouřce venku jen ztlumí plamen a světlo (`stormDim`).
+- **Kouzelné světlo** (`effects/lightOrb.js`) je zdroj s `lead`: jediné světlo bez stínu dostane
+  před pochodní, jinak by se o ně podle vzdálenosti přetahovaly a blikaly. Stín nemá, protože
+  seznam věcí vrhajících stín se počítá jen při přidělení světla a koule se pořád hýbe.
+  Šestý smysl dává viditelným věcem tenký obrys a navíc měkkou záři (`effects/senseMarks.js`), sprity
+  ve vrstvě 1, ta se kreslí přes všechno. Velké kruhy byly moc rušivé, samotné tečky málo vidět.
 - Plamen se staví do bodu `flame.x/z` v souřadnicích modelu, ne do středu obrysu: u táboráku obrys
   posouvají klacky ležící za kruhem kamenů.
 
@@ -541,7 +546,11 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Tvorové bijí stejným systémem: výseč s nápřahem, směr zamknou až `BITE_AIM_LOCK` před
   dopadem (jinak chůze dokola nešlo nikdy trefit), v posledních 0,15 s vyrazí vpřed. Uhnout
   jde sprintem nebo úskokem (kotoul, `PLAYER_BASE.dodge`).
-- Výseče patří v rentgenu mezi vlastní modely (`attackArcMeshes`); zařazení mezi překryvy
+- Míření nablízko neukazuje plochu, ale srpek na konci dosahu a kroužky pod zasaženými (`aimMarks.js`). Kroužky
+  vybírá stejná funkce jako skutečnou ránu (`struckAll`), aby nikdy neslibovaly něco jiného.
+  Značky míření i varování před útokem tvora (`biteMarks.js`) stojí na `groundMarks.js`, který je pokládá po terénu;
+  u luku čára končí tam, kam šíp doletí: počítá ji `arrowSystem.predict` stejnou fyzikou jako let (bez rozptylu).
+- Výseče a značky na zemi patří v rentgenu mezi vlastní modely (`aimMarkMeshes`); zařazení mezi překryvy
   vyvolalo chybu „same sampler location".
 - **Luk** (`tool.bow` v katalogu, `playerBow.js`, `arrowSystem.js`, `sceneArchery.js`): drží ho levá ruka, nejde přes
   `heldToolKey` (pravá ruka) ani bok, proto ho `refreshHands` řídí zvlášť (`setBow`: ruka / záda) a pochodeň s taseným lukem
@@ -552,7 +561,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   Animace z Meshy střílí bokem: luk míří do strany od směru postavy. Ten úhel (`bowYaw`) se odhadne z ramen
   a při každém puštění tětivy změří na levé paži; natočit postavu ke kurzoru jde jen přes `aimBowAt`, ne `faceTo`.
   Toulec při sáhnutí skryje poslední viditelný šíp. Zásoba se mění až při vypuštění.
-  `blow.reach` určuje délku výseče i vodorovný dolet od místa vypuštění. Na hranici šíp klesne k zemi.
+  `blow.reach` určuje délku čáry míření i vodorovný dolet od místa vypuštění. Na hranici šíp klesne k zemi.
+  Bez cíle míří šíp do země pod kurzorem (ne do výšky hrudníku), aby čára míření končila u kurzoru.
   Po zásahu si tvor pamatuje místo výstřelu a použije stejnou dobu pronásledování jako při zapojení do smečky.
   Šíp vyletí v `STRIKE_IMPACT_SHARE.bowShot` (animace končí v plném natažení, puštění v ní není). Kostka se hází až
   při nárazu šípu (`strikeCreature`); „minul“ znamená, že šíp letí dál. Část šípů zůstane v tvorovi (`keep`,

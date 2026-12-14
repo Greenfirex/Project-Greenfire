@@ -80,6 +80,7 @@ const CREATURE_BODY = { radius: 0.22, margin: 0.08 };
 const SPACING_SHARE = 0.3;
 const APART_SPEED = 6;
 const BITE_AIM_LOCK = 0.2;
+const BITE_WARN = 0.35;
 const PLAYER_APART_REACH = 0.7;
 const PLAYER_APART_SPEED = 2.5;
 const HIDDEN_MODES = ['buried', 'burying', 'emerging', 'dead'];
@@ -110,6 +111,7 @@ const PACK_GATHER_REACH = 1.2;
 const PACK_RALLY_SECONDS = 10;
 const PACK_WAIT_SECONDS = 3;
 const MARK_HEIGHT = 0.22;
+const OUTLINE_SENSED_SCALE = 1.15;
 const MARK_BOB = 0.02;
 const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
@@ -2381,7 +2383,7 @@ export default class CreatureSystem {
     const melee = this.meleeOf(creature);
     const windup = melee.windup > 0 ? melee.windup : 1;
     const arc = melee.arc * Math.PI / 180;
-    return { reach: creature.type.biteRange + this.playerRadius + (creature.lungeLeft || 0), arc, facing: creature.facing, progress: Math.max(0, Math.min(1, 1 - creature.timer / windup)) };
+    return { reach: creature.type.biteRange + this.playerRadius + (creature.lungeLeft || 0), arc, facing: creature.facing, progress: Math.max(0, Math.min(1, 1 - creature.timer / windup)), warn: creature.timer <= BITE_WARN };
   }
 
   resolveBite(creature, player) {
@@ -2523,10 +2525,12 @@ export default class CreatureSystem {
       const selected = creature === this.selected;
       const calm = !alert && !combat;
       const color = (selected || creature.type.npc) && calm ? OUTLINE_CALM : alert && !combat ? OUTLINE_GOLD : COMBAT_COLOR;
-      const goal = hidden ? 0 : alert || combat || hovered || selected ? 1 : 0;
+      const sensed = Boolean(this.sensed && this.sensed.has(creature));
+      const goal = hidden ? 0 : alert || combat || hovered || selected || sensed ? 1 : 0;
       const fade = OUTLINE_FADE_SPEED * seconds;
       creature.outlineLevel += Math.max(-fade, Math.min(fade, goal - creature.outlineLevel));
-      const widthScale = combat ? OUTLINE_COMBAT_SCALE : 1;
+      const faint = sensed && calm && !hovered && !selected;
+      const widthScale = combat ? OUTLINE_COMBAT_SCALE : faint ? OUTLINE_SENSED_SCALE : 1;
       const pulseSpeed = combat ? OUTLINE_COMBAT_SPEED : OUTLINE_PULSE_SPEED;
       this.applyOutline(creature, color, widthScale, pulseSpeed);
       this.updateMarker(creature, seconds);
@@ -2856,13 +2860,14 @@ export default class CreatureSystem {
       const full = !entry.looted && entry.age < entry.sinkAt;
       const near = full && Boolean(player)
         && Math.hypot(player.x - creature.x, player.z - creature.z) <= PICKUP_REACH;
-      const hovered = full && this.hoveredCorpse === creature;
+      const pointed = full && this.hoveredCorpse === creature;
+      const hovered = pointed || (full && Boolean(this.sensed && this.sensed.has(creature)));
       const pulse = 0.5 + 0.5 * Math.sin(this.hoverTime * OUTLINE_PULSE_SPEED);
       for (const mesh of creature.meshes || []) {
         mesh.renderOutline = hovered;
         if (!hovered) continue;
         mesh.outlineColor = OUTLINE_GOLD;
-        mesh.outlineWidth = (OUTLINE_WIDTH + OUTLINE_PULSE * pulse) * this.outlineUnitOf(creature, mesh);
+        mesh.outlineWidth = (pointed ? OUTLINE_WIDTH + OUTLINE_PULSE * pulse : OUTLINE_WIDTH * OUTLINE_SENSED_SCALE) * this.outlineUnitOf(creature, mesh);
       }
       if (near) {
         this.cues.push({
@@ -2909,6 +2914,27 @@ export default class CreatureSystem {
     if (this.hoveredCorpse === creature) this.hoveredCorpse = null;
     if (creature) this.despawn(creature);
     if (this.onRosterChange) this.onRosterChange();
+  }
+
+  clearSense() {
+    this.sensed = null;
+  }
+
+  senseSpots(center, range) {
+    this.sensed = new Set();
+    const spot = (creature, kind) => {
+      const holder = creature && creature.holder;
+      if (!holder || holder.isDisposed()) return null;
+      const { x, z } = holder.position;
+      if (Math.hypot(x - center.x, z - center.z) > range) return null;
+      const size = creature.markHeight - MARK_HEIGHT;
+      this.sensed.add(creature);
+      return { kind, x, y: creature.y, z, height: kind === 'item' ? size / 2 : size };
+    };
+    return [
+      ...this.creatures.map((creature) => spot(creature, 'creature')),
+      ...this.corpses.filter((entry) => !entry.looted).map((entry) => spot(entry.creature, 'item')),
+    ].filter(Boolean);
   }
 
   corpseCues() {

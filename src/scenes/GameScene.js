@@ -386,6 +386,7 @@ export default class GameScene {
     this.timedEffects = [];
     this.playerWard = null;
     this.scrollRead = null;
+    this.senseTargets = [];
     this.castFades = [];
     this.xpBar = new XpBar();
     this.actionSlots = new ActionSlots();
@@ -572,6 +573,7 @@ export default class GameScene {
       if (this.paused || this.decorShaping) {
         if (this.editor.active) {
           this.pickupSparkles.clear();
+          this.clearSpellVisuals();
           this.updateEditorCamera(dt);
           this.waterSystem.update(dt);
           this.updateWaveSpray();
@@ -610,6 +612,8 @@ export default class GameScene {
       this.updateTimedEffects();
       this.updateScrollRead(dt);
       this.updatePlayerWard(dt);
+      this.updateSpellLight(dt);
+      this.updateSpellSense(dt);
       this.updateDrink();
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
@@ -1581,7 +1585,7 @@ export default class GameScene {
     } else if (under || this.revealSystem.isOpen()) {
       const viewer = { x: root.position.x, y: root.position.y, z: root.position.z, level };
       const seen = ({ x, y, z }, floor) => this.navigation.seesAcrossFloors(viewer, { x, y, z, level: floor });
-      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoInSight(seen), ...this.attackArcMeshes()];
+      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes()];
       for (const creature of this.creatureSystem.bodies()) {
         const floor = creature.level || 0;
         const y = this.creatureSystem.groundAt(creature.x, creature.z, floor, creature.y);

@@ -31,10 +31,10 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **M** | Mapa — ukazuje jen místa, kde už jsi byl. Kolečkem přiblížíš, tažením posuneš, pravým tlačítkem dáš nebo sebereš vlastní křížek. Nahoře uprostřed je kompas, který se točí s kamerou |
 | **Levé tlačítko u houby / kokosu / klacku** | Sebrání (podržet = opakovat) |
 | **Levé tlačítko u truhly / kostry / táboráku** | Otevřít / prohledat / zapálit (stačí stát u nich) |
-| **Mezerník** | Úskok směrem, kterým jdeš (bez pohybu dozadu od kurzoru); stojí energii a na chvilku tě nic nezraní. Tvor před kousnutím ukáže na zemi červenou výseč, z ní se dá utéct i uskočit |
+| **Mezerník** | Úskok směrem, kterým jdeš (bez pohybu dozadu od kurzoru); stojí energii a na chvilku tě nic nezraní. Před kousnutím vyjede od tvora po zemi červený oblouk k hranici dosahu; těsně před ranou blikne a dá se před ní utéct i uskočit |
 | **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy (tasená = bojový postoj; bez zbraně postoj s pěstmi; pochodeň je vždy v levé ruce). Sama se zandá jen při prohledávání truhly nebo těla |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
-| **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory ve výseči před postavou a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí |
+| **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory s kroužkem pod nohama (tenký oblouk před postavou ukazuje dosah) a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí; s lukem ukazuje přerušovaná čára, kam šíp doletí |
 | **Pravé kliknutí v bojovém postoji** | Technika zbraně ke kurzoru (šavlí Drtivá rána, kopím otočka, lukem mířený výstřel, bez zbraně kop): o polovinu silnější, pomalejší a stojí víc energie. Funguje jen naučená: techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky, přehled je na záložce Dovednosti (K). Kop umí postava od začátku |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
 | **E** | V otevřené truhle vzít vše |
@@ -67,6 +67,10 @@ do batohu (I), kde si je můžeš přeskládat, a vlastnosti a boj má postava n
 
 **Oheň.** Táborák se zapálí kliknutím u připraveného místa, svítí do okolí a v noci
 zahřívá. Pochodeň v ruce svítí, kam jdeš.
+
+**Svitky.** Svitek se čte chvíli v klidu a po dočtení se spotřebuje. Magická zbroj tlumí
+rány, Světlo vyvolá zářivou kouli místo pochodně a Šestý smysl na chvíli ukáže věci
+k sebrání a tvory v okolí, i ty schované.
 
 **Hlad a žízeň.** Pod proužky zdraví a energie jsou sytost a voda. Pomalu ubývají,
 při běhu rychleji. Najíst se dá jídlem z batohu nebo z lišty, napít kliknutím na

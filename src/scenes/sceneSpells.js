@@ -1,12 +1,19 @@
 // Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří), pak kouzlo naskočí a svitek se spotřebuje.
 // Pohyb nebo zásah čtení přeruší a svitek zůstane v batohu.
 // Dokud zbroj z kouzla platí, kolem postavy krouží světélka, ztlumená rána problikne skořápkou a po vyprchání zazní zhasnutí.
+// Kouzelné světlo vede vedle postavy svítící kouli, šestý smysl zvýrazní věci k sebrání a tvory v okolí.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemSpell } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, spellSummary } from '../data/catalogs/spells.js';
 import { PLAYER_BASE_HEIGHT } from '../data/catalogs/modelCatalog.js';
 import { createArcaneWard } from '../effects/arcaneWard.js';
 import { createSpellCasting } from '../effects/spellCasting.js';
+import { createLightOrb } from '../effects/lightOrb.js';
+import { createSenseMarks } from '../effects/senseMarks.js';
+
+const SENSE_ENDING_SECONDS = 5;
+const SENSE_ENDING_BLINK = 9;
+const HIDE_AT_ONCE_SECONDS = 10;
 
 export default {
   readScroll(itemKey) {
@@ -109,6 +116,66 @@ export default {
     if (on) ward.spellKey = spellKey;
     ward.shown = on;
     ward.effect.update(dt, on);
+  },
+
+  activeSpell(field) {
+    if (this.dying || this.editor.active) return null;
+    return this.playerStats.spellStates().find((state) => getSpell(state.key)[field]) || null;
+  },
+
+  updateSpellLight(dt) {
+    const active = this.activeSpell('light');
+    if (!this.lightOrb) {
+      if (!active) return;
+      this.lightOrb = createLightOrb(this.s);
+    }
+    if (this.lightSpellKey && !active) this.spellSound(this.lightSpellKey, 'fade');
+    this.lightSpellKey = active ? active.key : null;
+    const root = this.playerSystem.root;
+    const covered = this.playerSystem.level < 0 || this.sheltered > 0.5;
+    const shown = this.lightOrb.update(dt, root ? root.position : null, covered ? 0 : this.waterDayness(), Boolean(active));
+    if (shown) this.fireLights.add(this.lightOrb.source);
+    else this.fireLights.remove(this.lightOrb.source);
+  },
+
+  updateSpellSense(dt) {
+    const active = this.activeSpell('senseRange');
+    if (!this.senseMarks) {
+      if (!active) return;
+      this.senseMarks = createSenseMarks(this.s);
+    }
+    if (this.senseSpellKey && !active) {
+      this.spellSound(this.senseSpellKey, 'fade');
+      this.clearSensed();
+    }
+    this.senseSpellKey = active ? active.key : null;
+    if (active) this.senseTargets = this.sensedTargets(getSpell(active.key).senseRange, active.left);
+    this.senseMarks.update(dt, this.senseTargets, Boolean(active));
+  },
+
+  sensedTargets(range, left) {
+    const root = this.playerSystem.root;
+    if (!root) return [];
+    const strength = left > SENSE_ENDING_SECONDS ? 1 : 0.65 + 0.35 * Math.cos(left * SENSE_ENDING_BLINK);
+    const found = [
+      ...this.decoHighlight.takeableAround(root.position, range),
+      ...this.creatureSystem.senseSpots(root.position, range),
+    ];
+    return found.map((target) => ({ ...target, strength }));
+  },
+
+  clearSensed() {
+    this.decoHighlight.clearSense();
+    this.creatureSystem.clearSense();
+  },
+
+  clearSpellVisuals() {
+    this.clearSensed();
+    if (this.lightOrb) {
+      this.lightOrb.update(HIDE_AT_ONCE_SECONDS, null, 0, false);
+      this.fireLights.remove(this.lightOrb.source);
+    }
+    if (this.senseMarks) this.senseMarks.update(HIDE_AT_ONCE_SECONDS, [], false);
   },
 
   wardStruck() {
