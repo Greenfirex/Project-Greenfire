@@ -1,5 +1,5 @@
 // Značky míření na zemi. Nablízko: tenký srpek na konci dosahu, který při úderu zesvětlí. Luk: přerušovaná čára
-// k místu, kam šíp doletí. Kroužek leží pod každým tvorem, kterého rána nebo šíp zasáhne.
+// k místu, kam šíp doletí (ohnivá koule má stejnou v oranžové). Kroužek leží pod každým tvorem, kterého rána nebo šíp zasáhne.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import GroundStrip, { makeMarkMaterial } from './groundMarks.js';
 
@@ -21,13 +21,13 @@ const DASH_GAP = 0.25;
 
 export default class AimMarks {
 
-  constructor(scene) {
+  constructor(scene, color = AIM_COLOR) {
     this.s = scene;
-    this.edgeMaterial = makeMarkMaterial(scene, 'aimEdgeMaterial', AIM_COLOR, EDGE_ALPHA);
-    this.ringMaterial = makeMarkMaterial(scene, 'aimRingMaterial', AIM_COLOR, RING_ALPHA);
+    this.edgeMaterial = makeMarkMaterial(scene, 'aimEdgeMaterial', color, EDGE_ALPHA);
+    this.ringMaterial = makeMarkMaterial(scene, 'aimRingMaterial', color, RING_ALPHA);
     const fade = (share) => Math.pow(Math.max(0, Math.sin(Math.PI * share)), END_FADE);
     this.edge = new GroundStrip(scene, 'aimEdge', [0, 1, 0], SEGMENTS, fade, this.edgeMaterial);
-    this.lineMaterial = makeMarkMaterial(scene, 'aimLineMaterial', AIM_COLOR, LINE_ALPHA);
+    this.lineMaterial = makeMarkMaterial(scene, 'aimLineMaterial', color, LINE_ALPHA);
     this.dashes = [];
     this.rings = [];
     this.flash = 0;

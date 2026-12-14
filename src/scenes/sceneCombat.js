@@ -295,18 +295,18 @@ export default {
     return this.creatureSystem.hoverAt(mesh) || this.assistCreatureAtPointer();
   },
 
-  aimPoint(creature) {
+  aimPoint(creature, range) {
     if (!this.playerSystem.root) return null;
-    const target = creature || this.aimedCreature();
+    const target = creature || this.aimedCreature(range);
     return target ? { x: target.x, z: target.z, creature: target } : this.pointerGroundPoint();
   },
 
-  assistCreatureAtPointer() {
+  assistCreatureAtPointer(range = this.playerAttackSystem.reach) {
     const root = this.playerSystem.root;
     if (!root || !this.inputSystem.pointerInside()) return null;
     let best = null;
     let bestDistance = 32;
-    const reach = this.playerAttackSystem.reach + 0.35;
+    const reach = range + 0.35;
     for (const creature of this.creatureSystem.creatures) {
       if (!creature || creature.dead || (creature.level || 0) !== this.creatureSystem.pointerLevel()) continue;
       if (!this.playerAttackSystem.levelOk(creature, this.playerSystem)) continue;
@@ -596,6 +596,7 @@ export default {
       this.updateWeaponSwap();
     }
     this.updateAimView(dt, active);
+    this.updateBoltAim(dt, active);
     this.updateBiteMarks(dt, active);
     if (!active || !this.inputSystem.leftDown) {
       this.attackHeld = false;
@@ -636,7 +637,10 @@ export default {
     const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
     const aim = attack.pending?.aim || this.aimPoint();
     if (!aim) return null;
-    const hit = this.predictArrow(aim, blow);
+    return this.endAimView(root, this.predictArrow(aim, blow));
+  },
+
+  endAimView(root, hit) {
     const { x, y, z } = root.position;
     const groundAt = this.markGround(this.playerSystem.level, y);
     const end = hit.creature
@@ -645,8 +649,8 @@ export default {
     return { x, y, z, groundAt, end, targets: [end] };
   },
 
-  aimedCreature() {
-    const creature = this.creatureSystem.hovered || this.assistCreatureAtPointer();
+  aimedCreature(range) {
+    const creature = this.creatureSystem.hovered || this.assistCreatureAtPointer(range);
     return this.creatureAlive(creature) ? creature : null;
   },
 
@@ -677,7 +681,7 @@ export default {
   },
 
   aimMarkMeshes() {
-    const marks = [this.aimMarks, ...(this.biteMarks ? this.biteMarks.values() : [])].filter(Boolean);
+    const marks = [this.aimMarks, this.boltMarks, ...(this.biteMarks ? this.biteMarks.values() : [])].filter(Boolean);
     return marks.flatMap((mark) => mark.meshes());
   },
 
@@ -719,12 +723,12 @@ export default {
     this.attackToward(alive ? creature : null, queued.kind);
   },
 
-  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null) {
+  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false } = {}) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
-    const blow = from ? { crit, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0 } : null;
+    const blow = from ? { crit, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
-    this.audioSystem.play(this.playerAttackSystem.hitSound);
+    if (sound) this.audioSystem.play(sound);
     if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';
     this.showFloatingDamage(creature, amount, crit, graze, absorbed);

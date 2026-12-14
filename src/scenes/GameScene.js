@@ -134,6 +134,7 @@ import sceneQuestsParts from './sceneQuests.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
+import sceneBoltParts from './sceneBolt.js';
 import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
@@ -311,6 +312,7 @@ export default class GameScene {
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
     this.playerAttackSystem.onMiss = (creature) => this.missCreature(creature);
     this.setupArchery();
+    this.setupBolt();
     this.interaction = new InteractionSystem(scene);
     this.gatherSystem = new GatherSystem(scene);
     this.gatherSystem.decoSystem = this.decoSystem;
@@ -386,6 +388,10 @@ export default class GameScene {
     this.timedEffects = [];
     this.playerWard = null;
     this.scrollRead = null;
+    this.castGesture = null;
+    this.spellOrigin = null;
+    this.heldBolt = null;
+    this.boltThrow = null;
     this.senseTargets = [];
     this.castFades = [];
     this.xpBar = new XpBar();
@@ -614,6 +620,7 @@ export default class GameScene {
       this.updatePlayerWard(dt);
       this.updateSpellLight(dt);
       this.updateSpellSense(dt);
+      this.updateBolt(dt);
       this.updateDrink();
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
@@ -744,6 +751,7 @@ export default class GameScene {
       torch = Math.min(torch, Math.hypot(root.position.x - ear.x, root.position.z - ear.z));
     }
     this.audioSystem.setFire('torch', Number.isFinite(torch), torch);
+    this.audioSystem.setFire('spellBall', Boolean(this.heldBolt), 0);
   }
 
   updateWaterSound(dt) {
@@ -956,6 +964,10 @@ export default class GameScene {
     if (this.playerSystem.seat) {
       if (target && target.id === 'npc' && target.inReach) this.interaction.act(target);
       else if (target) this.playerSystem.standUp();
+      return;
+    }
+    if (this.heldBolt && (!target || target.id === 'creature' || !target.inReach)) {
+      this.throwBolt(target && target.id === 'creature' ? target.ref : null);
       return;
     }
     if (this.playerSystem.weaponDrawn && (!target || target.id === 'creature')) {
@@ -2559,4 +2571,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts);

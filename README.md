@@ -70,7 +70,8 @@ zahřívá. Pochodeň v ruce svítí, kam jdeš.
 
 **Svitky.** Svitek se čte chvíli v klidu a po dočtení se spotřebuje. Magická zbroj tlumí
 rány, Světlo vyvolá zářivou kouli místo pochodně a Šestý smysl na chvíli ukáže věci
-k sebrání a tvory v okolí, i ty schované.
+k sebrání a tvory v okolí, i ty schované. Ohnivý šíp dá do ruky ohnivou kouli: kurzorem
+zamíříš, levým kliknutím ji hodíš a zasažený tvor chvíli hoří. Do 30 sekund sama vyhasne.
 
 **Hlad a žízeň.** Pod proužky zdraví a energie jsou sytost a voda. Pomalu ubývají,
 při běhu rychleji. Najíst se dá jídlem z batohu nebo z lišty, napít kliknutím na

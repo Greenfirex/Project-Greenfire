@@ -76,6 +76,12 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   spells/   magic_armor_up_1–2, magic_armor_hit_1–3, magic_armor_fade_1–2 (Magická zbroj: naskočení, rána
             do štítu, zhasnutí); originály v _sources/elevenlabs, ticho oříznuté 40 dB pod špičkou na začátku
             i konci, špička −1 dB, mono
+  spells/   fire_summon_1, fire_throw_1, fire_impact_1, fire_fizzle_1 (Ohnivý šíp: rozhoření koule, hod,
+            zásah, vyhasnutí; originály fire_summon1, fire_throw1, small_fireball_hit1, fire_fizzle1; ticho
+            oříznuté 40 dB pod špičkou, plynulé ztišení posledních 0,08 s, špička −1 dB, mono)
+  spells/   magic_light_up_1–2, magic_light_fade_1–2, sixth_sense_up_1, sixth_sense_fade_1 (Světlo a Šestý smysl),
+            stejná úprava; fire_hold_loop (praskání koule v ruce, originál fire_holding, konec prolnutý
+            0,5 s do začátku, aby smyčka navazovala)
 Originální mp3 soubory jsou v _sources/elevenlabs, goblinské a novější v _sources/Eleven Labs.
 
 Smyčky vody (ambient/river.ogg a ambient/waterfall.ogg) jsou z balíčku Free Fantasy

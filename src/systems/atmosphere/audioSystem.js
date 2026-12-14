@@ -130,6 +130,14 @@ const CLIPS = {
   magicArmorUp: ['spells/magic_armor_up_1.ogg', 'spells/magic_armor_up_2.ogg'],
   magicArmorHit: ['spells/magic_armor_hit_1.ogg', 'spells/magic_armor_hit_2.ogg', 'spells/magic_armor_hit_3.ogg'],
   magicArmorFade: ['spells/magic_armor_fade_1.ogg', 'spells/magic_armor_fade_2.ogg'],
+  fireSummon: ['spells/fire_summon_1.ogg'],
+  fireThrow: ['spells/fire_throw_1.ogg'],
+  fireImpact: ['spells/fire_impact_1.ogg'],
+  fireFizzle: ['spells/fire_fizzle_1.ogg'],
+  magicLightUp: ['spells/magic_light_up_1.ogg', 'spells/magic_light_up_2.ogg'],
+  magicLightFade: ['spells/magic_light_fade_1.ogg', 'spells/magic_light_fade_2.ogg'],
+  sixthSenseUp: ['spells/sixth_sense_up_1.ogg'],
+  sixthSenseFade: ['spells/sixth_sense_fade_1.ogg'],
   goblinBodyfall: ['creatures/goblin/goblin_bodyfall_1.ogg', 'creatures/goblin/goblin_bodyfall_2.ogg', 'creatures/goblin/goblin_bodyfall_3.ogg'],
   pirateCookGreet: ['creatures/pirate/pirate_cook_greet_1.ogg', 'creatures/pirate/pirate_cook_greet_2.ogg', 'creatures/pirate/pirate_cook_greet_3.ogg'],
   pirateCookLaugh: ['creatures/pirate/pirate_cook_laugh_1.ogg', 'creatures/pirate/pirate_cook_laugh_2.ogg'],
@@ -325,6 +333,14 @@ const VOICES = {
   magicArmorUp: { volume: 0.55, voices: 2, pitch: 0.04, hearing: 22 },
   magicArmorHit: { volume: 0.4, voices: 3, pitch: 0.06, hearing: 16 },
   magicArmorFade: { volume: 0.35, voices: 2, pitch: 0.04, hearing: 14 },
+  fireSummon: { volume: 0.55, voices: 2, pitch: 0.04, hearing: 18 },
+  fireThrow: { volume: 0.47, voices: 2, pitch: 0.06, hearing: 18 },
+  fireImpact: { volume: 0.95, voices: 3, pitch: 0.06, hearing: 40 },
+  fireFizzle: { volume: 0.3, voices: 2, pitch: 0.06, hearing: 12 },
+  magicLightUp: { volume: 0.48, voices: 2, pitch: 0.04, hearing: 18 },
+  magicLightFade: { volume: 0.29, voices: 2, pitch: 0.04, hearing: 14 },
+  sixthSenseUp: { volume: 0.7, voices: 2, pitch: 0.03, hearing: 18 },
+  sixthSenseFade: { volume: 0.22, voices: 2, pitch: 0.03, hearing: 14 },
   goblinBodyfall: { volume: 0.37, voices: 2, pitch: 0.06, hearing: 14 },
   pirateCookGreet: { volume: 0.34, voices: 1, pitch: 0.04, hearing: 10 },
   pirateCookLaugh: { volume: 0.46, voices: 1, pitch: 0.04, hearing: 14 },
@@ -421,6 +437,7 @@ const SHELTER_SMOOTHING = 0.25;
 const FIRE_LOOPS = {
   campfire: { file: 'fire/campfire_loop', hearing: 12, levels: [0.3, 0.2, 0.12, 0.05] },
   torch: { file: 'fire/torch_loop', hearing: 8, levels: [0.2, 0.13, 0.07, 0.03], cutoff: true },
+  spellBall: { file: 'spells/fire_hold_loop', hearing: 8, levels: [0.1] },
 };
 const FIRE_FADE_SECONDS = 0.5;
 

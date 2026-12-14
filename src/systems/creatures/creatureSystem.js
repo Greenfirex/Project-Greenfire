@@ -2734,6 +2734,7 @@ export default class CreatureSystem {
     if (!creature || creature.buried || !Number.isFinite(amount) || amount <= 0) return false;
     if (creature.health <= 0) return false;
     creature.health = Math.max(0, creature.health - amount);
+    if (blow && blow.quiet) return creature.health > 0 ? false : this.kill(creature, now);
     creature.hitPulse = true;
     if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = true;
     const knocks = creature.health > 0 && Boolean(blow && blow.crit && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;

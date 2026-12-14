@@ -6,7 +6,7 @@ const NEVER_BOUGHT = ['money', 'quest'];
 
 export const MERCHANTS = {
   cook: {
-    stock: { cooked_fish: 6, raw_fish: 8, rum: 2, rope: 3, torch: 4, coconut_bowl: 2 },
+    stock: { cooked_fish: 6, raw_fish: 8, rum: 2, rope: 3, torch: 4, coconut_bowl: 2, scroll_fire_arrow: 2 },
     gold: 120,
     buyShare: 1 / 3,
     wants: ['meat', 'coconut', 'herb', 'koa_egg', 'mushroom_tan'],

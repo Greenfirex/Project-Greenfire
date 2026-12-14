@@ -114,6 +114,9 @@ const PLAYER_ANIM_LIBRARY = {
   workbench: 'Working_Workbench',
   campfireKneel: 'Cooking_kneel',
   readMagicScroll: 'Read_Magic_Scroll',
+  mageSpellCast: 'mage_soell_cast',
+  mageSummon: 'mage_summon',
+  mageThrow: 'mage_throw',
   spinLunge: 'Skill_03',
   lootKneel: 'Loot_Kneel',
   archeryAim: 'Archery_Aim_with_Lateral_Scan',
@@ -174,6 +177,9 @@ export const PLAYER_ANIM_NAMES = {
   benchOut: PLAYER_ANIM_LIBRARY.workbench,
   cookWork: PLAYER_ANIM_LIBRARY.campfireKneel,
   readScroll: PLAYER_ANIM_LIBRARY.readMagicScroll,
+  castSpell: PLAYER_ANIM_LIBRARY.mageSpellCast,
+  summonSpell: PLAYER_ANIM_LIBRARY.mageSummon,
+  throwSpell: PLAYER_ANIM_LIBRARY.mageThrow,
   lootDown: PLAYER_ANIM_LIBRARY.lootKneel,
   lootSearch: PLAYER_ANIM_LIBRARY.lootKneel,
   lootUp: PLAYER_ANIM_LIBRARY.lootKneel,
@@ -216,6 +222,9 @@ export const PLAYER_ANIM_SPEEDS = {
   turnRight: 2.5,
   bowShot: 1,
   bowFlinch: 2.2,
+  castSpell: 1.25,
+  summonSpell: 1.2,
+  throwSpell: 1.2,
 };
 
 export const PLAYER_ANIM_RANGES = {
@@ -252,7 +261,12 @@ export const PLAYER_ANIM_RANGES = {
   benchOut: { start: 5.0, end: 6.47 },
   cookWork: { start: 0.53, end: 2.07 },
   bowFlinch: { start: 0, end: 1.0 },
+  castSpell: { start: 0.2, end: 1.8 },
+  summonSpell: { start: 9.5, end: 11 },
+  throwSpell: { start: 0.3, end: 1.4 },
 };
+
+export const PLAYER_CAST_PEAKS = { castSpell: 0.8, summonSpell: 10.25 };
 
 export const PLAYER_ANIM_SWING_ALONG = {
   slash: { share: 0.8, from: 0.6, full: 0.72 },
@@ -262,7 +276,7 @@ export const PLAYER_ANIM_SWING_ALONG = {
 
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin', 'spinLunge'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];

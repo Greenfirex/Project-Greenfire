@@ -42,7 +42,8 @@ export default {
       poisoned: this.playerStats.poisonState(),
     };
     const spells = this.playerStats.spellStates();
-    const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key)];
+    const held = this.heldBolt;
+    const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key), ...(held ? [held.spellKey] : [])];
     if (keys.join('|') !== this.timedEffects.join('|')) {
       this.timedEffects = keys;
       this.applyEffects();
@@ -53,6 +54,7 @@ export default {
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
+    if (held) this.effectsBar.setProgress(held.spellKey, held.left / held.total, `Koule v ruce · ještě ${durationText(held.left)}`);
     for (const spell of spells) {
       this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.key)} · ještě ${durationText(spell.left)}`);
     }

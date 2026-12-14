@@ -17,7 +17,7 @@ src/
   editor/          editor mapy (editorMode + části editor*.js, mapEditor + části map*.js)
   data/catalogs/   předměty, dekorace, štětce, tvorové, stavby, uložený stav…
   data/maps/       tvar oblasti, výšky, soubor mapy (glade/map.json)
-  effects/         oheň, výseč rány, vítr za zbraní
+  effects/         oheň, značky míření a útoků na zemi, vítr za zbraní
   ui/              DOM HUD nad plátnem
   utils/           mřížka, šum, načítání modelů, sdílené výpočty
   styles/          global.css (barvy, písma), hud.css (jen pořadí), hud/ (styl po panelech), editor.css
@@ -364,6 +364,13 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Tráva a ořez záběrem:** tráva má v matici trsu schovaný odstín (`[3]`), Babylon z toho
   počítá nesmyslný rozměr. Proto si rozměr kousku trávy počítá `partBounds` sama.
 
+## Kouzla
+
+- Kouzla jsou v `data/catalogs/spells.js`; po přečtení svitku (`scenes/sceneSpells.js`) přijde gesto a kouzlo
+  naskočí v jeho vrcholu, i když se gesto přeruší (svitek už je spotřebovaný).
+- Ohnivý šíp (`scenes/sceneBolt.js`, `player/boltSystem.js`): koule v ruce a hoření tvorů se schválně
+  neukládají, trvají jen chvíli. Magické poškození nesnižuje zbroj, jen odolnost.
+
 ## Postava
 
 Model `characters/castaway/castaway.glb` je bez animací. Pohyby jsou v knihovně
@@ -543,7 +550,7 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Útok proti obraně rozhodne kvalitu (`rollQuality` v `combatRoll.js`): kritická, běžná,
   škrábnutí, minutí. Poškození: los → kritický násobek → odolnost → zbroj → nejméně 1
   (`damageBreakdown` v `damage.js`). Záporná odolnost je slabina.
-- Tvorové bijí stejným systémem: výseč s nápřahem, směr zamknou až `BITE_AIM_LOCK` před
+- Tvorové bijí stejným systémem: výseč (na zemi jako vyjíždějící oblouk) s nápřahem, směr zamknou až `BITE_AIM_LOCK` před
   dopadem (jinak chůze dokola nešlo nikdy trefit), v posledních 0,15 s vyrazí vpřed. Uhnout
   jde sprintem nebo úskokem (kotoul, `PLAYER_BASE.dodge`).
 - Míření nablízko neukazuje plochu, ale srpek na konci dosahu a kroužky pod zasaženými (`aimMarks.js`). Kroužky

@@ -16,7 +16,7 @@ export const SPELLS = {
     text: 'Vedle tebe se vznáší zářivá koule a svítí na cestu.',
     light: true,
     seconds: 180,
-    sounds: { up: 'magicArmorUp', fade: 'magicArmorFade' },
+    sounds: { up: 'magicLightUp', fade: 'magicLightFade' },
     ink: { color: '#6fc8ff', sign: 'M12 8a4 4 0 1 0 .01 0z M12 2.5v3 M12 18.5v3 M2.5 12h3 M18.5 12h3 M5.5 5.5l2 2 M16.5 16.5l2 2 M18.5 5.5l-2 2 M7.5 16.5l-2 2' },
   },
   sixth_sense: {
@@ -24,8 +24,17 @@ export const SPELLS = {
     text: 'Vycítíš věci k sebrání a tvory kolem sebe, i když na ně nevidíš.',
     senseRange: 25,
     seconds: 45,
-    sounds: { up: 'magicArmorUp', fade: 'magicArmorFade' },
+    sounds: { up: 'sixthSenseUp', fade: 'sixthSenseFade' },
     ink: { color: '#ffc44d', sign: 'M2.5 12c2.6-4.4 5.8-6.5 9.5-6.5s6.9 2.1 9.5 6.5c-2.6 4.4-5.8 6.5-9.5 6.5S5.1 16.4 2.5 12z M12 9a3 3 0 1 0 .01 0z' },
+  },
+  fire_arrow: {
+    label: 'Ohnivý šíp',
+    text: 'V dlani se rozhoří ohnivá koule, kterou hodíš po tvorovi. Zasažený chvíli hoří.',
+    gesture: 'summon',
+    holdSeconds: 30,
+    bolt: { damage: [90, 130], damageType: 'fire', burn: { damage: 10, seconds: 4 }, range: 18, speed: 18 },
+    sounds: { up: 'fireSummon', launch: 'fireThrow', impact: 'fireImpact', fade: 'fireFizzle' },
+    ink: { color: '#ff7a2b', sign: 'M12 2.5c.8 3.8 6.5 6 6.5 11.5a6.5 6.5 0 0 1-13 0c0-2.6 1.3-4.4 2.8-5.6 0 1.6.7 2.7 1.9 3.1C9.6 8 10.4 5 12 2.5z M12 13c1.6 1.6 2.5 2.7 2.5 4a2.5 2.5 0 0 1-5 0c0-1.3.9-2.4 2.5-4z' },
   },
 };
 
@@ -40,6 +49,7 @@ export function playerSpellSeconds(spell) {
 export function spellSummary(key) {
   const spell = getSpell(key);
   if (!spell) return '';
+  if (spell.bolt) return `ohnivé poškození ${spell.bolt.damage[0]}–${spell.bolt.damage[1]}`;
   if (spell.armor) return `zbroj +${spell.armor}`;
   if (spell.senseRange) return `cítíš okolí do ${spell.senseRange} m`;
   return spell.light ? 'svítící koule' : '';

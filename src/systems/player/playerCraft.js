@@ -1,12 +1,19 @@
 // Práce rukama při výrobě a vaření (a čtení svitku): postava dojde k ponku nebo ohni na dosah rukou, natočí se, dostane se do pozice (u ohně si klekne), pracuje dokola
 // a po konci se vrátí do postoje; pochodeň v levé ruce mezitím schová. Pohne-li se hráč, práce končí hned.
+// Stejně běží i jednorázové gesto seslání kouzla po přečtení svitku. Ohnivou kouli drží zvednutá pravá ruka i za chůze.
 // Patří k PlayerSystem (sdílí jeho this); kdy se pracuje, řídí scéna.
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { PLAYER_ANIM_RANGES, PLAYER_ANIM_SPEEDS, PLAYER_CAST_PEAKS } from '../../data/catalogs/modelCatalog.js';
+
 const CRAFT_POSES = {
   hand: { in: 'craftIn', work: 'craftWork', out: 'craftOut' },
   bench: { in: 'benchIn', work: 'benchWork', out: 'benchOut', near: 0.85 },
   fire: { work: 'cookWork', settle: 0.025, rise: 0.02, near: 1.1 },
   scroll: { work: 'readScroll' },
+  cast: { out: 'castSpell' },
+  summon: { out: 'summonSpell' },
 };
+const FIRE_ARM = { raise: -0.35, bend: -1.15, fade: 0.25, above: 0.13 };
 const APPROACH_SPEED = 1.2;
 const APPROACH_SLACK = 0.05;
 
@@ -18,6 +25,36 @@ export default {
     this.faceCraft();
     if (!this.craftGap()) this.beginCraft();
     return true;
+  },
+
+  playCastGesture(kind = 'cast') {
+    const pose = CRAFT_POSES[kind];
+    if (!this.anims[pose.out] || !this.root || this.dead || this.lying || this.seat) return 0;
+    this.craftPose = { pose, phase: 'work', timer: 0, toward: null };
+    this.enterCraftPhase('out');
+    return (PLAYER_CAST_PEAKS[pose.out] - PLAYER_ANIM_RANGES[pose.out].start) / PLAYER_ANIM_SPEEDS[pose.out];
+  },
+
+  holdFire(fire) {
+    this.spellFire = fire;
+  },
+
+  holdSpellArm(dt) {
+    const arm = this.armNodes;
+    const raised = this.spellFire && !this.dead && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0;
+    this.spellArm = Math.max(0, Math.min(1, (this.spellArm || 0) + (raised ? dt : -dt) / FIRE_ARM.fade));
+    if (!arm) return;
+    if (this.spellArm > 0 && this.strikeTimer <= 0) {
+      const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
+      this.turnBone(arm.upper, right, FIRE_ARM.raise * this.spellArm);
+      this.turnBone(arm.fore, right, FIRE_ARM.bend * this.spellArm);
+    }
+    if (!this.spellFire || !this.handSlot) return;
+    for (const node of [arm.upper, arm.fore, arm.hand, this.handSlot]) {
+      if (node) node.computeWorldMatrix(true);
+    }
+    const at = this.handSlot.getAbsolutePosition();
+    this.spellFire.place(at.x, at.y + FIRE_ARM.above, at.z, this.level);
   },
 
   beginCraft() {

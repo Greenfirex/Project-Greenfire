@@ -47,7 +47,7 @@ export function createLightOrb(scene) {
 
   return {
     source,
-    update(seconds, spot, dayness, on) {
+    update(seconds, spot, dayness, on, from) {
       time += seconds;
       level = on ? Math.min(1, level + seconds / FADE_SECONDS) : Math.max(0, level - seconds / FADE_SECONDS);
       const shown = level > 0 && Boolean(spot);
@@ -59,7 +59,8 @@ export function createLightOrb(scene) {
           spot.z + Math.sin(angle) * ORBIT.radius,
         );
         if (!mesh.isEnabled()) {
-          mesh.position.set(spot.x, spot.y + ORBIT.height, spot.z);
+          if (from) mesh.position.copyFrom(from);
+          else mesh.position.set(spot.x, spot.y + ORBIT.height, spot.z);
           mesh.setEnabled(true);
           glow.start();
         } else if (Vector3.Distance(mesh.position, goal) > SNAP_DISTANCE) mesh.position.copyFrom(goal);

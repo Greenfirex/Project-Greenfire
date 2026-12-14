@@ -1,7 +1,8 @@
-// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří), pak kouzlo naskočí a svitek se spotřebuje.
-// Pohyb nebo zásah čtení přeruší a svitek zůstane v batohu.
+// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří), svitek se spotřebuje, zvedne ruku a kouzlo naskočí.
+// Pohyb nebo zásah čtení přeruší a svitek zůstane v batohu; přečtené kouzlo už naskočí, i když se gesto nedokončí.
 // Dokud zbroj z kouzla platí, kolem postavy krouží světélka, ztlumená rána problikne skořápkou a po vyprchání zazní zhasnutí.
 // Kouzelné světlo vede vedle postavy svítící kouli, šestý smysl zvýrazní věci k sebrání a tvory v okolí.
+// Ohnivý šíp místo doby platnosti dá postavě do ruky kouli, o kterou se stará sceneBolt.js.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemSpell } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, spellSummary } from '../data/catalogs/spells.js';
@@ -10,6 +11,7 @@ import { createArcaneWard } from '../effects/arcaneWard.js';
 import { createSpellCasting } from '../effects/spellCasting.js';
 import { createLightOrb } from '../effects/lightOrb.js';
 import { createSenseMarks } from '../effects/senseMarks.js';
+import { createSpellFlash } from '../effects/spellFlash.js';
 
 const SENSE_ENDING_SECONDS = 5;
 const SENSE_ENDING_BLINK = 9;
@@ -21,7 +23,11 @@ export default {
     const spellKey = itemSpell(itemKey);
     const spell = getSpell(spellKey);
     if (!spell || this.inventorySystem.count(itemKey) <= 0) return false;
-    if (this.scrollRead || this.meal || this.drink || this.craftJob || this.drawStrike || this.playerAttackSystem.pending) return false;
+    if (this.scrollRead || this.castGesture || this.meal || this.drink || this.craftJob || this.drawStrike || this.playerAttackSystem.pending) return false;
+    if (this.heldBolt && spell.bolt) {
+      this.log.add('Ohnivou kouli už držíš.', 'info');
+      return false;
+    }
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();
       return false;
@@ -39,7 +45,9 @@ export default {
   },
 
   updateScrollRead(dt) {
+    this.spellOrigin = null;
     this.updateCastFades(dt);
+    this.updateCastGesture(dt);
     const read = this.scrollRead;
     if (!read) return;
     if (!this.playerSystem.craftPose || this.dying) {
@@ -49,15 +57,55 @@ export default {
     read.left -= dt;
     read.casting.update(dt, 1 - read.left / read.total);
     if (read.left > 0) return;
-    this.endScrollRead();
+    this.scrollRead = null;
+    this.playerSystem.dropScroll();
     this.playerSystem.endCraftPose();
-    if (!this.inventorySystem.remove(read.itemKey, 1)) return;
-    const spell = getSpell(read.spellKey);
-    this.playerStats.castSpell(read.spellKey);
-    this.spellSound(read.spellKey, 'up');
+    if (!this.inventorySystem.remove(read.itemKey, 1)) {
+      this.fadeCasting(read.casting);
+      return;
+    }
     this.log.add(`Přečteno: ${ITEM_TYPES[read.itemKey].displayName}`, 'action');
-    this.log.add(`${spell.label}: ${spellSummary(read.spellKey)} na ${playerSpellSeconds(spell)} s`, 'gain');
     this.refreshInventory();
+    const peak = this.playerSystem.playCastGesture(getSpell(read.spellKey).gesture);
+    this.castGesture = { spellKey: read.spellKey, casting: read.casting, left: peak, pose: this.playerSystem.craftPose };
+    if (!peak) this.releaseSpell();
+  },
+
+  updateCastGesture(dt) {
+    const gesture = this.castGesture;
+    if (!gesture) return;
+    if (this.dying) {
+      this.dropCastGesture();
+      return;
+    }
+    gesture.left -= dt;
+    gesture.casting.update(dt, 1);
+    if (gesture.left > 0 && this.playerSystem.craftPose === gesture.pose) return;
+    this.releaseSpell();
+  },
+
+  releaseSpell() {
+    const { spellKey } = this.castGesture;
+    this.dropCastGesture();
+    const spell = getSpell(spellKey);
+    const hand = this.playerSystem.handSlot;
+    this.spellOrigin = hand ? hand.getAbsolutePosition().clone() : null;
+    if (spell.bolt) this.holdBolt(spellKey);
+    else this.playerStats.castSpell(spellKey);
+    this.spellSound(spellKey, 'up');
+    if (spell.ink && this.playerSystem.root) this.castFades.push(createSpellFlash(this.playerSystem.root, spell.ink));
+    this.log.add(`${spell.label}: ${spellSummary(spellKey)} na ${spell.holdSeconds || playerSpellSeconds(spell)} s`, 'gain');
+  },
+
+  dropCastGesture() {
+    if (!this.castGesture) return;
+    this.fadeCasting(this.castGesture.casting);
+    this.castGesture = null;
+  },
+
+  fadeCasting(casting) {
+    casting.stop();
+    this.castFades.push(casting);
   },
 
   interruptScroll(reason) {
@@ -72,8 +120,7 @@ export default {
     const read = this.scrollRead;
     this.scrollRead = null;
     this.playerSystem.dropScroll();
-    read.casting.stop();
-    this.castFades.push(read.casting);
+    this.fadeCasting(read.casting);
   },
 
   updateCastFades(dt) {
@@ -115,6 +162,7 @@ export default {
     if (ward.shown && !on) this.spellSound(ward.spellKey, 'fade');
     if (on) ward.spellKey = spellKey;
     ward.shown = on;
+    if (on && this.spellOrigin) ward.effect.launch(this.spellOrigin);
     ward.effect.update(dt, on);
   },
 
@@ -133,7 +181,7 @@ export default {
     this.lightSpellKey = active ? active.key : null;
     const root = this.playerSystem.root;
     const covered = this.playerSystem.level < 0 || this.sheltered > 0.5;
-    const shown = this.lightOrb.update(dt, root ? root.position : null, covered ? 0 : this.waterDayness(), Boolean(active));
+    const shown = this.lightOrb.update(dt, root ? root.position : null, covered ? 0 : this.waterDayness(), Boolean(active), this.spellOrigin);
     if (shown) this.fireLights.add(this.lightOrb.source);
     else this.fireLights.remove(this.lightOrb.source);
   },
@@ -170,6 +218,7 @@ export default {
   },
 
   clearSpellVisuals() {
+    this.clearBolts();
     this.clearSensed();
     if (this.lightOrb) {
       this.lightOrb.update(HIDE_AT_ONCE_SECONDS, null, 0, false);

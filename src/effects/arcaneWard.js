@@ -1,4 +1,5 @@
 // Magická zbroj — kolem těla pomalu krouží pár modrofialových světélek se slabým ocáskem.
+// Po seslání umí světélka nejdřív vylétnout z jednoho místa (ruky) a teprve pak se zařadit do kroužení.
 // Když zbroj ztlumí ránu, kolem těla krátce problikne síťovaná skořápka. Při zániku světélka zpomalí a zhasnou,
 // při smrti se rozletí do stran.
 import '@babylonjs/core/Particles/webgl2ParticleSystem';
@@ -7,7 +8,7 @@ import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilde
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { fireParticleTexture, fireLayer } from './fireParticles.js';
 
 const ORB_COLOR = new Color3(0.62, 0.52, 1);
@@ -28,6 +29,7 @@ const FADE_IN = 0.6;
 const FADE_OUT = 0.9;
 const SLOW_SHARE = 0.25;
 const BURST = { speed: 2.6, seconds: 0.55 };
+const LAUNCH = { seconds: 0.7, stagger: 0.1, arc: 0.25 };
 const SHELL = { alpha: 0.55, fill: 0.08, seconds: 0.35, wide: 0.95, tall: 0.62 };
 const TRAIL = {
   boxHeight: 0,
@@ -98,6 +100,8 @@ export function createArcaneWard(holder, height) {
   let level = 0;
   let flashLeft = 0;
   let burstAge = -1;
+  let launchFrom = null;
+  let launchAge = 0;
   let time = Math.random() * 10;
   let lit = false;
 
@@ -116,7 +120,7 @@ export function createArcaneWard(holder, height) {
     const spread = burstAge >= 0 ? radius + burstAge * BURST.speed : radius * (0.4 + 0.6 * level);
     const pace = burstAge >= 0 ? 0 : SLOW_SHARE + (1 - SLOW_SHARE) * level;
     const shown = burstAge >= 0 ? 1 - burstAge / BURST.seconds : level;
-    for (const orb of orbs) {
+    for (const [index, orb] of orbs.entries()) {
       const { spec } = orb;
       orb.angle += spec.speed * pace * seconds;
       const flatX = Math.cos(orb.angle) * spread;
@@ -128,6 +132,12 @@ export function createArcaneWard(holder, height) {
         center + y,
         -flatX * Math.sin(spec.yaw) + z * Math.cos(spec.yaw),
       );
+      if (launchFrom) {
+        const share = Math.max(0, Math.min(1, (launchAge - index * LAUNCH.stagger) / LAUNCH.seconds));
+        const eased = share * share * (3 - 2 * share);
+        Vector3.LerpToRef(launchFrom, orb.mesh.position, eased, orb.mesh.position);
+        orb.mesh.position.y += Math.sin(Math.PI * eased) * LAUNCH.arc;
+      }
       orb.mesh.visibility = Math.max(0, shown);
       orb.trail.emitRate = TRAIL.rate * Math.max(0, shown);
     }
@@ -136,6 +146,10 @@ export function createArcaneWard(holder, height) {
   return {
     update(seconds, on) {
       time += seconds;
+      if (launchFrom) {
+        launchAge += seconds;
+        if (launchAge >= LAUNCH.seconds + LAUNCH.stagger * (orbs.length - 1)) launchFrom = null;
+      }
       if (burstAge >= 0) {
         burstAge += seconds;
         if (burstAge >= BURST.seconds) light(false);
@@ -151,6 +165,12 @@ export function createArcaneWard(holder, height) {
       fill.setEnabled(glow > 0);
       shell.visibility = SHELL.alpha * glow;
       fill.visibility = SHELL.fill * glow;
+    },
+    launch(from) {
+      if (lit) return;
+      launchFrom = Vector3.TransformCoordinates(from, Matrix.Invert(holder.computeWorldMatrix(true)));
+      launchAge = 0;
+      level = 1;
     },
     flash() {
       if (level > 0 && burstAge < 0) flashLeft = SHELL.seconds;

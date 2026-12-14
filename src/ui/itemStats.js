@@ -46,6 +46,15 @@ function spellSection(spell, readSeconds) {
   if (readSeconds > 0) lines.push({ label: 'Čtení', value: `${decimal(readSeconds)} s` });
   if (spell.armor > 0) lines.push({ label: 'Zbroj', value: `+${decimal(spell.armor)}`, tone: 'buff' });
   if (spell.senseRange > 0) lines.push({ label: 'Dosah', value: `${decimal(spell.senseRange)} m`, tone: 'buff' });
+  if (spell.bolt) {
+    const { damage, burn, range } = spell.bolt;
+    lines.push({ label: 'Poškození ohněm', value: `${damage[0]}–${damage[1]}`, tone: 'buff' });
+    lines.push({ label: 'Hoření', value: `${burn.damage} za sekundu, ${burn.seconds} s`, tone: 'buff' });
+    lines.push({ label: 'Dolet', value: `${range} m` });
+    lines.push({ label: 'V ruce vydrží', value: `${spell.holdSeconds} s` });
+    lines.push({ note: `${spell.text} Levé kliknutí ji hodí. Čtení přeruší pohyb nebo zásah a svitek pak zůstane v batohu; dočtený se spotřebuje, i když kouli nehodíš.` });
+    return { heading: `Kouzlo · ${spell.label}`, lines };
+  }
   lines.push({ label: 'Trvá', value: `${decimal(playerSpellSeconds(spell))} s` });
   lines.push({ note: `${spell.text} Čtení přeruší pohyb nebo zásah a svitek pak zůstane v batohu. Dočtený svitek se spotřebuje; další svitek kouzlo obnoví na plný čas.` });
   return { heading: `Kouzlo · ${spell.label}`, lines };

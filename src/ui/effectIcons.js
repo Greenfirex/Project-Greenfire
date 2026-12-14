@@ -22,6 +22,7 @@ export const EFFECT_ICONS = {
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
   magic_light: icon(`<path d="${SPELLS.magic_light.ink.sign}"/>`),
   sixth_sense: icon(`<path d="${SPELLS.sixth_sense.ink.sign}"/>`),
+  fire_arrow: icon(`<path d="${SPELLS.fire_arrow.ink.sign}"/>`),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

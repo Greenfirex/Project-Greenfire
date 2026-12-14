@@ -62,6 +62,8 @@ export default {
     this.deathShown = false;
     this.deathTimer = 0;
     this.deathScreen.hide();
+    this.dropCastGesture();
+    this.clearBolts();
     this.playerSystem.resetActions();
     this.playerAttackSystem.reset();
     this.arrowSystem.clear();

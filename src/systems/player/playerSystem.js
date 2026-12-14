@@ -79,6 +79,7 @@ const STRIKE_PLAY_SHARE = {
   spin: 1,
   spinLunge: 1,
   bowShot: 1,
+  throwSpell: 1,
 };
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
@@ -94,6 +95,7 @@ const STRIKE_IMPACT_SHARE = {
   spin: 0.63,
   spinLunge: 0.76,
   bowShot: 0.9,
+  throwSpell: 0.33,
 };
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
@@ -814,6 +816,7 @@ export default class PlayerSystem {
     this.reachUse();
     this.holdInFist(dt);
     this.holdOffHand();
+    this.holdSpellArm(dt);
     this.feedMouth(dt);
     this.placeScroll();
     this.placeBow(dt);

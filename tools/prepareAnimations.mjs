@@ -46,7 +46,8 @@ const LIBRARY = {
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (1).glb', ['Outdoor_crafting', 'Working_Workbench', 'Cooking_on_campfire']],
   ],
   magic: [
-    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Read_Magic_Scroll']],
+    ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Read_Magic_Scroll', 'mage_soell_cast']],
+    ['_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate.glb', [['mage_soell_cast_4', 'mage_throw'], ['mage_soell_cast_5', 'mage_summon']], { retarget: true }],
   ],
   loot: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', [['Collect_Object', 'Loot_Kneel']]],
