@@ -5,11 +5,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
-import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { lootOf } from '../../utils/lootContents.js';
 
-const REACH = PLAYER_BASE.handReach.distance;
-const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const OPEN_SECONDS = 0.7;
 const CLOSE_SECONDS = 0.5;
 const OPEN_ANGLE = 1.9;
@@ -37,7 +34,6 @@ export default class LootSystem {
     this.boxes = [];
     this.opened = new Set();
     this.remaining = new Map();
-    this.nearest = null;
   }
 
   add(entry, def, node, position) {
@@ -46,36 +42,14 @@ export default class LootSystem {
     const hinge = this.hingeFor(node, def.lid);
     const existing = this.boxes.find((box) => box.key === key);
     const box = existing || { key, cx: entry.cx, cz: entry.cz, level: levelOfEntry(entry), open: 0 };
-    Object.assign(box, { entry, def, node, hinge, x: position.x, y: position.y, z: position.z }, this.shapeOf(node, hinge));
+    Object.assign(box, { entry, def, node, hinge, x: position.x, y: position.y, z: position.z }, this.shapeOf(node));
     this.settle(box);
     if (!existing) this.boxes.push(box);
   }
 
-  shapeOf(node, hinge) {
+  shapeOf(node) {
     const { min, max } = node.getHierarchyBoundingVectors(true);
-    const center = min.add(max).scale(0.5);
-    const shape = { front: null, center, halfDepth: Math.max(max.x - min.x, max.z - min.z) / 2 };
-    if (!hinge || !hinge.parent) return shape;
-    hinge.parent.computeWorldMatrix(true);
-    const front = Vector3.TransformNormal(new Vector3(0, 0, 1), hinge.parent.getWorldMatrix());
-    front.y = 0;
-    if (front.lengthSquared() < 1e-6) return shape;
-    front.normalize();
-    shape.front = front;
-    shape.halfDepth = (Math.abs(front.x) * (max.x - min.x) + Math.abs(front.z) * (max.z - min.z)) / 2;
-    return shape;
-  }
-
-  standSpot(box, gap, from) {
-    if (!box || !box.center) return null;
-    let side = box.front;
-    if (!side) {
-      side = new Vector3(from.x - box.center.x, 0, from.z - box.center.z);
-      if (side.lengthSquared() < 1e-6) return null;
-      side.normalize();
-    }
-    const distance = Math.max(box.front ? box.halfDepth : 0, box.def.radius || 0) + gap;
-    return box.center.add(side.scale(distance));
+    return { center: min.add(max).scale(0.5), halfWidth: (max.x - min.x) / 2, halfDepth: (max.z - min.z) / 2 };
   }
 
   hingeFor(node, lidName) {
@@ -122,7 +96,6 @@ export default class LootSystem {
   sync(entries) {
     const live = new Set((entries || []).map(boxKey));
     this.boxes = this.boxes.filter((box) => live.has(box.key));
-    this.nearest = null;
   }
 
   adopt(entries) {
@@ -198,8 +171,7 @@ export default class LootSystem {
     return taken;
   }
 
-  update(dt, root, level = 0) {
-    this.nearest = root ? this.nearestClosed(root.position, level) : null;
+  update(dt) {
     for (const box of this.boxes) {
       if (box.open === box.goal) continue;
       const lean = box.def.lidLean;
@@ -208,20 +180,6 @@ export default class LootSystem {
         : Math.max(box.goal, box.open - dt / (lean ? lean.seconds : CLOSE_SECONDS));
       this.pose(box);
     }
-  }
-
-  nearestClosed(from, level) {
-    let best = null;
-    let bestDist = REACH;
-    for (const box of this.boxes) {
-      if (box.level !== level || this.isEmpty(box)) continue;
-      if (Math.abs(box.y - from.y) > REACH_HEIGHT) continue;
-      const dist = Math.hypot(box.x - from.x, box.z - from.z);
-      if (dist > bestDist) continue;
-      best = box;
-      bestDist = dist;
-    }
-    return best;
   }
 
   serialize() {

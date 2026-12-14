@@ -2855,6 +2855,10 @@ export default class CreatureSystem {
       }
       holder.computeWorldMatrix(true);
       const bounds = holder.getHierarchyBoundingVectors(true);
+      if (bounds) {
+        creature.halfWidth = (bounds.max.x - bounds.min.x) / 2;
+        creature.halfDepth = (bounds.max.z - bounds.min.z) / 2;
+      }
       const ground = this.corpseGroundAt(creature);
       const offset = bounds ? bounds.min.y - holder.position.y : 0;
       const groundY = ground + CORPSE_GROUND_MARGIN - offset;

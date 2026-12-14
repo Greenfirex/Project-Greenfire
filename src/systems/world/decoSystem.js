@@ -351,6 +351,7 @@ export default class DecoSystem {
     const key = cellKey(cell.cx, cell.cz);
     const list = blocked.get(key);
     const shape = {
+      entry: cell.entry,
       cx: cell.cx,
       cz: cell.cz,
       radius: cell.radius || 0,
@@ -859,7 +860,7 @@ export default class DecoSystem {
     this.columnTop.delete(key);
   }
 
-  overlaps(x, z, bodyRadius, level = 0, feetY = -Infinity) {
+  overlaps(x, z, bodyRadius, level = 0, feetY = -Infinity, ignore = null) {
     const blocked = this.blockedOn(level);
     const { cx, cz } = indexToCellCoords(x, z);
     for (let ix = cx - 2; ix <= cx + 2; ix++) {
@@ -867,6 +868,7 @@ export default class DecoSystem {
         const shapes = blocked.get(cellKey(ix, iz));
         if (!shapes) continue;
         for (const shape of shapes) {
+          if (ignore && shape.entry === ignore) continue;
           if (missesBody(shape.bottom, shape.top, feetY)) continue;
           const dx = x - shape.cx * CELL_SIZE - shape.offsetX;
           const dz = z - shape.cz * CELL_SIZE - shape.offsetZ;

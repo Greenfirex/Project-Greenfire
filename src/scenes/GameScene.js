@@ -635,7 +635,7 @@ export default class GameScene {
       this.updateTorch(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.stationSystem.setRain(this.weatherSystem.mix().rain);
       this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
-      this.lootSystem.update(dt, root, this.playerSystem.level);
+      this.lootSystem.update(dt);
       this.buildingSystem.updateInteractive(dt);
       this.stationSystem.update(dt, this.buildingSystem.doorsMoving());      this.waterSystem.update(dt);
       this.updateWaveSpray();
@@ -721,7 +721,7 @@ export default class GameScene {
     this.syncHarvest();
     this.gatherSystem.setPlayer(this.playerSystem);
     this.gatherSystem.setTool(this.harvestTool());
-    this.gatherSystem.update(0, this.playerSystem);
+    this.gatherSystem.update(0);
     const kinds = {};
     for (const item of this.gatherSystem.entries) kinds[item.def.kind] = (kinds[item.def.kind] || 0) + 1;
     console.info(`[gather] připraveno ${this.gatherSystem.entries.length} sběratelných věcí: ${JSON.stringify(kinds)}`);
@@ -1022,7 +1022,7 @@ export default class GameScene {
       pick: ({ creatureMesh }) => {
         const corpse = this.creatureSystem.corpseAt(creatureMesh);
         if (!corpse) return null;
-        return { ref: corpse, inReach: true };
+        return { ref: corpse, inReach: this.inHandReach(corpse) };
       },
       act: (target) => this.lootCorpse(target.ref),
     });
@@ -1034,7 +1034,7 @@ export default class GameScene {
         return {
           ref: item,
           detail: this.describeGatherTarget(item),
-          inReach: this.gatherSystem.inReach(item),
+          inReach: this.inHandReach(item),
         };
       },
       act: (target) => this.strikeGather(target.ref),
@@ -1103,7 +1103,7 @@ export default class GameScene {
         return {
           ref: box,
           detail: leftAction(`${box.def.lootVerb} ${box.def.displayName}`),
-          inReach: this.lootSystem.nearest === box,
+          inReach: this.inHandReach(box),
         };
       },
       act: (target) => this.openLoot(target.ref),

@@ -28,7 +28,6 @@ const BACK_HIT_DOT = -0.2;
 const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
 const CREATURE_EYE_SHARE = 0.6;
-const CORPSE_STAND = 0.9;
 const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
 const AIM_SHOW_RANGE = 6;
 const AIM_RING_SCALE = 1.2;
@@ -572,11 +571,13 @@ export default {
     this.tooltipPanel.hide();
     this.decoHighlight.setHover(null);
     const title = corpse.type ? corpse.type.label : 'Tvor';
-    this.approachLoot(corpse.x, corpse.z, CORPSE_STAND, () => {
+    return this.approachByHand(corpse, this.lootDistance(corpse), () => {
+      if (!this.creatureSystem.loot(corpse)) return;
       if (this.lootSource && this.lootSource.ref === corpse) return;
       this.beginLootPickup(corpse.x, corpse.z, () => {
         const contents = this.creatureSystem.loot(corpse);
-        if (contents && !contents.length) {
+        if (!contents) return;
+        if (!contents.length) {
           this.creatureSystem.finishLoot(corpse);
           this.log.add(`Prohledáno: ${title} — nic u sebe nemá.`, 'info');
           return;
@@ -584,7 +585,6 @@ export default {
         this.showLoot({ kind: 'corpse', ref: corpse, x: corpse.x, z: corpse.z, title });
       }, this.lootSound({ kind: 'corpse' }));
     });
-    return true;
   },
 
   updatePlayerAttack(dt) {

@@ -4,7 +4,6 @@ import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 
 const REACH = PLAYER_BASE.handReach.distance;
-const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const BARE_COOLDOWN = 0.62;
 const BARE_SOUND = 'bare';
 const PICKUP_SOUND = 'grassRip';
@@ -21,7 +20,6 @@ export default class GatherSystem {
     this.s = scene;
     this.entries = [];
     this.target = null;
-    this.playerPos = null;
     this.player = null;
     this.cooldown = 0;
     this.cooldownTotal = 0;
@@ -39,7 +37,6 @@ export default class GatherSystem {
   clear() {
     this.entries = [];
     this.target = null;
-    this.playerPos = null;
     this.cooldown = 0;
     this.pending = null;
     this.falls = [];
@@ -140,54 +137,21 @@ export default class GatherSystem {
     return best;
   }
 
-  inReach(item) {
-    if (!item || !this.playerPos) return false;
-    const dx = item.x - this.playerPos.x;
-    const dz = item.z - this.playerPos.z;
-    if (Math.abs(item.y - this.playerPos.y) > REACH_HEIGHT) return false;
-    return dx * dx + dz * dz <= REACH * REACH;
-  }
-
-  hitItem(item) {
-    this.target = item || null;
-    return this.beginHit();
-  }
-
-  syncPlayerPos(player) {
-    const root = player && player.root ? player.root : null;
-    if (!root || root.isDisposed()) return this.playerPos;
-    this.playerPos = { x: root.position.x, y: root.position.y, z: root.position.z };
-    return this.playerPos;
-  }
-
-  update(dt, player, cell) {
+  update(dt, cell = null) {
     if (this.cooldown > 0) this.cooldown -= dt;
     this.syncEntryPositions();
-    this.syncPlayerPos(player);
     this.target = cell ? this.itemAtCell(cell.cx, cell.cz, cell.point) : null;
     this.updateFalls(dt);
     this.updateSway(dt);
     return this.target;
   }
 
-  beginHit() {
-    const item = this.target;
-    if (!item || item.left <= 0 || this.cooldown > 0) {
-      this.pending = null;
-      return false;
-    }
-    this.syncPlayerPos(this.player);
-    if (!this.playerPos) {
-      this.pending = null;
-      return false;
-    }
-    if (!this.inReach(item)) {
-      this.pending = null;
-      this.target = null;
-      return false;
-    }
-    const reachX = item.x - this.playerPos.x;
-    const reachZ = item.z - this.playerPos.z;
+  hitItem(item) {
+    const pos = this.player?.root?.position;
+    if (!pos || !this.canHarvest(item) || item.left <= 0 || this.cooldown > 0 || this.pending) return false;
+    this.target = item;
+    const reachX = item.x - pos.x;
+    const reachZ = item.z - pos.z;
     const len = Math.sqrt(reachX * reachX + reachZ * reachZ);
     if (len > 0.001) {
       item.axisX = reachX / len;

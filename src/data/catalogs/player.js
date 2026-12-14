@@ -55,6 +55,9 @@ export const PLAYER_BASE = {
   handReach: {
     distance: 2.6,
     heightLimit: 1,
+    pickup: 0.8,
+    harvest: 1.4,
+    standGap: 0.45,
   },
   punch: {
     skill: 'brawl',

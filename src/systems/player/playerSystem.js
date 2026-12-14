@@ -112,7 +112,7 @@ const REACH_BEND = 0.4;
 const REACH_AHEAD = 0.3;
 const REACH_LIFT = 0.08;
 const REACH_FADE = 0.3;
-const AUTO_WALK_DONE = 0.06;
+export const AUTO_WALK_DONE = 0.06;
 const AUTO_WALK_LIMIT = 2;
 const AUTO_WALK_STUCK = 0.2;
 const AUTO_WALK_PROGRESS = 0.01;
@@ -1412,11 +1412,11 @@ export default class PlayerSystem {
     const dirZ = distance > 0 ? dz / distance : 0;
     const startX = pos.x;
     const startZ = pos.z;
-    const arrived = distance < AUTO_WALK_DONE || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
-      || !this.tryMove(pos.x + dirX * step, pos.z + dirZ * step, dirX, dirZ, step);
-    if (arrived) {
+    const arrived = distance < AUTO_WALK_DONE;
+    if (arrived || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
+      || !this.tryMove(pos.x + dirX * step, pos.z + dirZ * step, dirX, dirZ, step)) {
       this.autoWalk = null;
-      if (walk.onArrive) walk.onArrive();
+      if (walk.onArrive) walk.onArrive(arrived);
       return true;
     }
     this.finishMove(startX, startZ, dirX, dirZ, dt, false);

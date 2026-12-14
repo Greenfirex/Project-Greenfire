@@ -211,6 +211,8 @@ export const PLAYER_ANIM_SPEEDS = {
   feed: 1.2,
   pickup: 2.0,
   pickupRise: 2.0,
+  lootDown: 2.0,
+  lootUp: 2.0,
   swig: 1.3,
   evade: 2.2,
   sitDown: 1.3,

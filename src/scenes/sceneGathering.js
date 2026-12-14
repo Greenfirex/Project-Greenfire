@@ -1,11 +1,15 @@
 // Část herní scény: sběr, kácení a těžba — načasování úderu, výnos a obnova sebraných věcí.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { PLAYER_BASE } from '../data/catalogs/player.js';
+import { levelOfEntry } from '../data/maps/areaShape.js';
+import { decoRadius } from '../data/catalogs/decorations.js';
+import { AUTO_WALK_DONE } from '../systems/player/playerSystem.js';
 
 const IMPACT_DELAY = 0.28;
 const LOOT_LEAVE_MARGIN = 1.2;
 const LOOT_LEAVE_DISTANCE = PLAYER_BASE.handReach.distance + LOOT_LEAVE_MARGIN;
-const LOOT_STAND_GAP = 0.4;
+const REACH = PLAYER_BASE.handReach;
+const HAND_RADIUS = 0.06;
 const CORPSE_SOUND = 'corpseSearch';
 
 export default {
@@ -13,8 +17,9 @@ export default {
     const active = this.loaded && !this.editor.active && !this.dying;
     this.gatherSystem.setPlayer(active ? this.playerSystem : null);
     this.gatherSystem.setTool(this.harvestTool());
-    this.gatherSystem.update(dt, this.playerSystem, active ? this.inputSystem.lastCell : null);
-    if (active) this.holdStrikeReady();
+    this.gatherSystem.update(dt, active ? this.inputSystem.lastCell : null);
+    if (active && this.inputSystem.leftDown) this.holdStrikeReady();
+    else this.heldGather = null;
     this.updateGatherImpact(dt);
     this.updateLootPickup(dt);
     this.updateLootWindow();
@@ -29,20 +34,73 @@ export default {
     return '';
   },
 
+  inHandReach(target) {
+    const player = this.playerSystem;
+    const from = player.root?.position;
+    const level = target.level ?? levelOfEntry(target.entry);
+    if (!from || level !== player.level || Math.abs(target.y - from.y) > REACH.heightLimit) return false;
+    const middle = target.center || target;
+    const dx = middle.x - from.x;
+    const dz = middle.z - from.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > REACH.distance) return false;
+    const steps = Math.ceil(distance / (2 * HAND_RADIUS));
+    for (let i = 1; i < steps; i++) {
+      const x = from.x + dx * i / steps;
+      const z = from.z + dz * i / steps;
+      if (this.navigation.buildingGapAt(x, z, from.y, level) < HAND_RADIUS) return false;
+      if (this.standHeightAt(x, z, level) > from.y + REACH.heightLimit) return false;
+      if (this.decoSystem.overlaps(x, z, HAND_RADIUS, level, from.y, target.entry)) return false;
+    }
+    return true;
+  },
+
+  approachByHand(target, distance, act, allowWalk = true) {
+    const player = this.playerSystem;
+    if (!this.inHandReach(target)) return false;
+    const from = player.root.position;
+    const { x, z } = target.center || target;
+    const away = Math.hypot(from.x - x, from.z - z);
+    if (away <= distance + AUTO_WALK_DONE) {
+      player.autoWalk = null;
+      return act() !== false;
+    }
+    if (!allowWalk || player.wantsMove()) return false;
+    this.approachLoot(x, z, distance, (arrived) => {
+      if (!arrived || !this.loaded || this.dying || this.editor.active || !this.inHandReach(target)) return;
+      const pos = player.root.position;
+      const middle = target.center || target;
+      if (Math.hypot(pos.x - middle.x, pos.z - middle.z) > distance + AUTO_WALK_DONE) return;
+      act();
+    });
+    return true;
+  },
+
+  lootDistance(target) {
+    const from = this.playerSystem.root.position;
+    const middle = target.center || target;
+    const dx = Math.abs(from.x - middle.x);
+    const dz = Math.abs(from.z - middle.z);
+    const length = Math.hypot(dx, dz);
+    if (!length || !target.halfWidth || !target.halfDepth) return REACH.pickup;
+    const edge = length / Math.max(dx / target.halfWidth, dz / target.halfDepth);
+    return Math.max(REACH.pickup, Math.max(edge, target.def?.radius || 0) + REACH.standGap);
+  },
+
   openLoot(box) {
     if (this.lootSource && this.lootSource.ref === box) return true;
     if (this.lootSystem.isEmpty(box)) return false;
-    const spot = this.lootSystem.standSpot(box, LOOT_STAND_GAP, this.playerSystem.root.position);
-    if (!spot) return this.openBox(box);
-    this.playerSystem.walkTo(spot.x, spot.z, () => this.openBox(box));
-    return true;
+    return this.approachByHand(box, this.lootDistance(box), () => {
+      if (!this.lootSystem.boxes.includes(box) || this.lootSystem.isEmpty(box)) return false;
+      return this.openBox(box);
+    });
   },
 
   approachLoot(x, z, distance, onArrive) {
     const from = this.playerSystem.root.position;
     const away = Math.hypot(from.x - x, from.z - z);
     if (away <= distance || away < 1e-3) {
-      onArrive();
+      onArrive(true);
       return;
     }
     const share = distance / away;
@@ -192,20 +250,27 @@ export default {
     return `${verb} ${target.def.displayName} (${target.left}/${target.total})`;
   },
 
-  strikeGather(item) {
-    const swung = item ? this.gatherSystem.hitItem(item) : this.gatherSystem.beginHit();
-    if (swung) this.playerStats.spendGather();
-    return swung;
+  strikeGather(item, allowWalk = true) {
+    const gather = this.gatherSystem;
+    if (allowWalk) this.heldGather = null;
+    if (gather.pending || gather.cooldown > 0 || !gather.canHarvest(item) || item.left <= 0) return false;
+    const distance = Math.max(item.def.byHand ? REACH.pickup : REACH.harvest, decoRadius(item.def) + REACH.standGap);
+    return this.approachByHand(item, distance, () => {
+      if (!gather.entries.includes(item) || gather.covered(item.entry) || !gather.hitItem(item)) return false;
+      this.heldGather = item;
+      this.playerStats.spendGather();
+      return true;
+    }, allowWalk);
   },
 
   holdStrikeReady() {
-    if (!this.inputSystem.leftDown || this.editor.active) return false;
+    if (!this.heldGather || this.playerSystem.autoWalk) return false;
     if (this.campfireSystem.pending) return false;
     if (this.attackHeld) return false;
     if (this.creatureSystem.hovered || this.creatureSystem.hoveredNpc || this.creatureSystem.hoveredCorpse) return false;
     const gather = this.gatherSystem;
-    if (!gather.target || gather.cooldown > 0 || gather.pending) return false;
-    return this.strikeGather();
+    if (gather.target !== this.heldGather || gather.cooldown > 0 || gather.pending) return false;
+    return this.strikeGather(gather.target, false);
   },
 
   onGatherImpact(result) {
@@ -288,7 +353,7 @@ export default {
 
   refreshGatherTargets() {
     this.gatherSystem.setTool(this.harvestTool());
-    this.gatherSystem.update(0, this.playerSystem);
+    this.gatherSystem.update(0);
   },
 
   harvestedEntry(cell) {
