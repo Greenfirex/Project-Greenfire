@@ -64,6 +64,37 @@ function planeView(field, level) {
   };
 }
 
+function surfaceLookups(field, keys, cliffPoints, cliffShifts, welded) {
+  const keyAt = (cx, cz) => keys.get(`${cx},${cz}`) || null;
+  const positionOf = (point) => {
+    const id = pointId(point.gx, point.gz);
+    const shift = cliffPoints.has(id) ? cliffShifts.get(id) : null;
+    return {
+      px: point.gx + (shift ? shift.x : 0),
+      pz: point.gz + (shift ? shift.z : 0),
+    };
+  };
+  const heightOf = (point, cx, cz) => {
+    const pos = positionOf(point);
+    return field.heightAtSide(pos.px, pos.pz, cx, cz);
+  };
+  const weldedAt = (id, cx, cz) => {
+    const value = welded.get(`${id}|${cx},${cz}`);
+    return value === undefined ? null : value;
+  };
+  return { keyAt, positionOf, heightOf, weldedAt };
+}
+
+function compactSurfaceData(group) {
+  const data = new VertexData();
+  data.positions = new Float32Array(group.positions);
+  data.indices = new Uint32Array(group.indices);
+  data.uvs = new Float32Array(group.uvs);
+  data.colors = new Float32Array(group.colors);
+  data.normals = new Float32Array(group.normals);
+  return data;
+}
+
 function cliffOffset(x, z) {
   return (valueNoise(x * CLIFF_WAVE_SCALE + 11.3, z * CLIFF_WAVE_SCALE - 7.1) - 0.5) * 2 * CLIFF_WAVE;
 }
@@ -257,11 +288,14 @@ export default class TerrainSystem {
       keys.set(`${cx},${cz}`, floorKeys.get(`${cx},${cz}`) || DEFAULT_FLOOR);
     }
     if (level === 0) this.floorKeys = keys;
-    const keyAt = (cx, cz) => keys.get(`${cx},${cz}`) || null;
+    const field = planeView(this.field, level);
+    const cliffPoints = new Set();
+    const cliffShifts = new Map();
+    const welded = new Map();
+    const { keyAt, positionOf, heightOf, weldedAt } = surfaceLookups(field, keys, cliffPoints, cliffShifts, welded);
     const thresholdKeys = this.thresholdKeys(level);
     const thresholds = new Set([...thresholdKeys.keys()].map((id) => id.split('>')[0]));
     const neighbourKey = (cx, cz, nx, nz) => thresholdKeys.get(`${cx},${cz}>${nx},${nz}`) || keyAt(nx, nz);
-    const field = planeView(this.field, level);
     const caveColumns = columnsByCell(this.layout || {});
     const overCaveAt = (cx, cz) => {
       const planes = caveColumns.get(`${cx},${cz}`) || [];
@@ -497,8 +531,6 @@ export default class TerrainSystem {
       return index;
     };
 
-    const cliffPoints = new Set();
-    const cliffShifts = new Map();
     for (const [cx, cz] of cells) {
       if (!keyAt(cx, cz)) continue;
       const x0 = cx * CELL_SIZE - half;
@@ -540,18 +572,6 @@ export default class TerrainSystem {
     }
     if (level === 0) this.surfaceShift = cliffShifts;
 
-    const positionOf = (point) => {
-      const id = pointId(point.gx, point.gz);
-      const shift = cliffPoints.has(id) ? cliffShifts.get(id) : null;
-      return {
-        px: point.gx + (shift ? shift.x : 0),
-        pz: point.gz + (shift ? shift.z : 0),
-      };
-    };
-    const heightOf = (point, cx, cz) => {
-      const pos = positionOf(point);
-      return field.heightAtSide(pos.px, pos.pz, cx, cz);
-    };
     const cliffValues = new Map();
     for (const [cx, cz] of cells) {
       const key = keyAt(cx, cz);
@@ -572,7 +592,6 @@ export default class TerrainSystem {
       }
     }
 
-    const welded = new Map();
     for (const [id, list] of cliffValues) {
       const groupOf = list.map(() => -1);
       let groupCount = 0;
@@ -605,11 +624,6 @@ export default class TerrainSystem {
         welded.set(`${id}|${list[i].cx},${list[i].cz}`, groupTops[groupOf[i]]);
       }
     }
-
-    const weldedAt = (id, cx, cz) => {
-      const value = welded.get(`${id}|${cx},${cz}`);
-      return value === undefined ? null : value;
-    };
 
     this.surfaceEdge.set(level, { weldedAt, cliffPoints, heightOf });
 
@@ -790,13 +804,7 @@ export default class TerrainSystem {
       const base = key === DEFAULT_FLOOR ? 'terrainSurface' : `terrainSurface_${key}`;
       if (group.roof) {
         const roof = new Mesh(`${base}_roof${suffix}`, this.s);
-        const roofData = new VertexData();
-        roofData.positions = group.positions;
-        roofData.indices = group.indices;
-        roofData.uvs = group.uvs;
-        roofData.colors = group.colors;
-        roofData.normals = group.normals;
-        roofData.applyToMesh(roof);
+        compactSurfaceData(group).applyToMesh(roof);
         roof.isPickable = false;
         roof.receiveShadows = true;
         roof.metadata = { level, roof: true };
@@ -806,13 +814,7 @@ export default class TerrainSystem {
         continue;
       }
       const mesh = new Mesh(`${base}_c${group.chunkX}_${group.chunkZ}${suffix}`, this.s);
-      const data = new VertexData();
-      data.positions = group.positions;
-      data.indices = group.indices;
-      data.uvs = group.uvs;
-      data.colors = group.colors;
-      data.normals = group.normals;
-      data.applyToMesh(mesh);
+      compactSurfaceData(group).applyToMesh(mesh);
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = {

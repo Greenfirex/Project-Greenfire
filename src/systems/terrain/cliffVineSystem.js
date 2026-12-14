@@ -5,12 +5,11 @@
 // (swag, girlanda podél hrany útesu a přes vchod do jeskyně; jen listové liany). Na útesu se vodorovná
 // i U dají jen tam, kde hrana po celé délce pokračuje, jinak by na rohu visely do vzduchu.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
-import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { flowerTemplate } from '../../utils/flowerFactory.js';
 import { loadModel } from '../../utils/assetLoader.js';
+import { shareGeometry } from '../../utils/sharedGeometry.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
@@ -201,19 +200,7 @@ export default class CliffVineSystem {
     for (const chunk of this.chunks) {
       const vine = this.vines[chunk.vineIndex];
       chunk.mesh = vine.mesh.clone(`cliffVine_${chunk.vineIndex}_${chunk.minX}_${chunk.minZ}`, null, false);
-      const geometry = new Geometry(Geometry.RandomId(), this.s);
-      for (const [kind, buffer] of Object.entries(vine.mesh.geometry.getVertexBuffers())) {
-        geometry.setVerticesBuffer(new VertexBuffer(this.s.getEngine(), buffer.getWrapperBuffer(), kind, {
-          useBytes: true,
-          offset: buffer.byteOffset,
-          stride: buffer.byteStride,
-          size: buffer.getSize(),
-          type: buffer.type,
-          normalized: buffer.normalized,
-        }), vine.mesh.getTotalVertices());
-      }
-      geometry.setIndices(vine.mesh.getIndices());
-      geometry.applyToMesh(chunk.mesh);
+      shareGeometry(vine.mesh, chunk.mesh, this.s);
       chunk.mesh.isPickable = false;
       chunk.mesh.receiveShadows = false;
       chunk.mesh.metadata = { ...(vine.mesh.metadata || {}) };

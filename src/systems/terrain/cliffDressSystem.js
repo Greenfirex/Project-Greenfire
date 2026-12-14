@@ -9,6 +9,7 @@ import { rockModelUrl } from '../../data/catalogs/rocks.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
+import { shareGeometry } from '../../utils/sharedGeometry.js';
 
 const PIECES = {
   stone: {
@@ -305,7 +306,7 @@ export default class CliffDressSystem {
         continue;
       }
       const mesh = shape.source.clone(`cliffDress_${area.key}_${area.mossy ? 'moss_' : ''}${area.wet ? 'wet_' : ''}${area.areaX}_${area.areaZ}`, null, false);
-      mesh.makeGeometryUnique();
+      shareGeometry(shape.source, mesh, this.s);
       mesh.parent = null;
       mesh.material = materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
       mesh.isPickable = false;

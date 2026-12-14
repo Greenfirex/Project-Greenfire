@@ -116,6 +116,10 @@ na čtverce (`SURFACE_CHUNK`). Při přestavbě si sítě hmoty (`volumePool`), 
 a tráva nechají čtverec, který vyšel stejně (`sameValues`). **Past:** `clear()` a `resetSurfaces()`
 sítě z `volumePool` nezahazují, zahodí je až `createVolumeMass`; nová cesta stavby bez hmoty je musí
 pustit sama (`dropVolumePool`). Čáry mřížky (G) se stavějí jen zapnuté.
+**Paměť:** body terénu jdou do sítí jako `Float32Array`/`Uint32Array` (obyčejné pole čísel bere
+dvojnásobek). Funkce, které po stavbě zůstávají (`surfaceEdge`, plány mostů), se tvoří mimo
+`createSurface` (`surfaceLookups`): funkce vzniklá uvnitř by v paměti držela všechna pomocná
+data stavby povrchu (seznamy bodů, mapy přechodů) přes celý ostrov.
 
 - **Přechody povrchů** (`weightsFor` v `createSurface`): váhy až tří sousedů v jednom obrázku
   (`packWeights`, R/G/B), přes práh vchodu se míchá i s podlahou v jiném patře (`thresholdKeys`).

@@ -60,16 +60,24 @@ export default {
     for (const group of buckets) {
       if (!group.positions.length) continue;
       const id = this.volumeMeshName(group);
+      const packed = {
+        kind: group.kind,
+        name: group.name,
+        positions: new Float32Array(group.positions),
+        indices: new Uint32Array(group.indices),
+        uvs: new Float32Array(group.uvs),
+        shades: group.shades ? new Float32Array(group.shades) : null,
+      };
       const kept = old.get(id);
       let mesh;
-      if (kept && sameList(kept.positions, group.positions) && sameList(kept.indices, group.indices)
-        && sameList(kept.uvs, group.uvs) && sameList(kept.shades, group.shades)) {
+      if (kept && sameList(kept.positions, packed.positions) && sameList(kept.indices, packed.indices)
+        && sameList(kept.uvs, packed.uvs) && sameList(kept.shades, packed.shades)) {
         old.delete(id);
         mesh = kept.mesh;
       } else {
-        mesh = this.buildVolumeMesh(group, id, Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1);
+        mesh = this.buildVolumeMesh(packed, id, Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1);
       }
-      if (!next.has(id)) next.set(id, { mesh, positions: group.positions, indices: group.indices, uvs: group.uvs, shades: group.shades });
+      if (!next.has(id)) next.set(id, { mesh, positions: packed.positions, indices: packed.indices, uvs: packed.uvs, shades: packed.shades });
       if (group.kind === 'cliff') {
         mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
       } else if (CAVE_ROCK_KINDS.includes(group.kind)) {
@@ -102,8 +110,8 @@ export default {
 
   buildVolumeMesh(group, name, factor) {
     const total = group.positions.length / 3;
-    const colors = new Array(total * 4);
-    const mosses = group.kind === 'cliff' ? new Array(total) : null;
+    const colors = new Float32Array(total * 4);
+    const mosses = group.kind === 'cliff' ? new Float32Array(total) : null;
     for (let i = 0; i < total; i += 1) {
       const px = group.positions[i * 3];
       const pz = group.positions[i * 3 + 2];
@@ -128,11 +136,11 @@ export default {
     data.indices = group.indices;
     data.uvs = group.uvs;
     data.colors = colors;
-    data.normals = [];
+    data.normals = new Float32Array(group.positions.length);
     VertexData.ComputeNormals(group.positions, group.indices, data.normals);
     if (group.kind === 'cave') for (let i = 0; i < data.normals.length; i += 1) data.normals[i] = -data.normals[i];
     data.applyToMesh(mesh);
-    if (mosses && group.name !== 'dirt') mesh.setVerticesData('mossMask', new Float32Array(mosses), false, 1);
+    if (mosses && group.name !== 'dirt') mesh.setVerticesData('mossMask', mosses, false, 1);
     else if (CAVE_ROCK_KINDS.includes(group.kind)) mesh.setVerticesData('mossMask', new Float32Array(total), false, 1);
     return mesh;
   },
