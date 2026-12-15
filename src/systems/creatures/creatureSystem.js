@@ -9,7 +9,7 @@ import '@babylonjs/core/Materials/PBR/pbrMaterial';
 import '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Rendering/outlineRenderer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -150,8 +150,14 @@ const SLEEP_HOME = 1.5;
 const SLEEP_MARK_SHARE = 0.4;
 const SLEEP_MARK_RISE = 0.12;
 const SLEEP_MARK_SPEED = 0.6;
-const SLEEP_MARK_ABOVE_HEAD = 0.35;
-const SLEEP_MARK_FRAME = new Matrix();
+const SLEEP_MARK_ABOVE_HEAD = 0.25;
+
+function bedHeight(spot, standY) {
+  return Number.isFinite(spot.y) && Number.isFinite(standY) ? spot.y + spot.top - standY : spot.top;
+}
+const SLEEP_MARK_SCALE = new Vector3();
+const SLEEP_MARK_TURN = new Quaternion();
+const SLEEP_MARK_AT = new Vector3();
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
 const SPOT_BODY = 0.3;
@@ -2486,7 +2492,7 @@ export default class CreatureSystem {
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
           sit: creature.seated && creature.mode === 'idle',
-          bed: creature.spot && creature.spot.lie ? creature.spot.top : null,
+          bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : null,
           talking: Boolean(creature.talkWith),
           chore: creature.chore && creature.mode === 'idle' ? creature.chore.kind : null,
           engaged: Boolean(creature.engaged),
@@ -2707,9 +2713,12 @@ export default class CreatureSystem {
       marker.scaling.setAll(0.6 + 0.4 * drift);
       const head = rig && rig.sleepHead && creature.rig ? rig.sleepHead(creature.rig) : null;
       if (head && marker.parent) {
-        marker.parent.getWorldMatrix().invertToRef(SLEEP_MARK_FRAME);
-        Vector3.TransformCoordinatesToRef(head, SLEEP_MARK_FRAME, marker.position);
-        marker.position.y += SLEEP_MARK_ABOVE_HEAD + drift * SLEEP_MARK_RISE;
+        marker.parent.getWorldMatrix().decompose(SLEEP_MARK_SCALE, SLEEP_MARK_TURN, SLEEP_MARK_AT);
+        marker.position.set(
+          (head.x - SLEEP_MARK_AT.x) / SLEEP_MARK_SCALE.x,
+          (head.y - SLEEP_MARK_AT.y + SLEEP_MARK_ABOVE_HEAD + drift * SLEEP_MARK_RISE) / SLEEP_MARK_SCALE.y,
+          (head.z - SLEEP_MARK_AT.z) / SLEEP_MARK_SCALE.z,
+        );
         return;
       }
       marker.position.x = 0;

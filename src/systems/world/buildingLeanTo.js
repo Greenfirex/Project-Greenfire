@@ -1,7 +1,8 @@
 // Rybářský přístřešek z modelu z Meshy (připraví tools/prepareShelter.mjs): prkenné stěny do U, podlaha a šikmá střecha,
-// na kterou se nahází pár kapradinových listů. Podlaha je zapuštěná do země, aby se do ní nic nebořilo. Střecha i listí zmizí, když pod ni postava vejde.
+// na kterou se nahází pár kapradinových listů. Podlaha leží na nejvyšším místě pod stavbou a má vlastní chodicí plochu. Střecha i listí zmizí, když pod ni postava vejde.
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { loadModel, instantiateModel, MODEL_SCALE } from '../../utils/assetLoader.js';
 import { createBuffer, pushSheet } from '../../utils/buildingGeometry.js';
 
 const MODEL_LOWER = 'hut_lower';
@@ -55,15 +56,20 @@ export function buildLeanTo(system, plan, cfg) {
   const { shape, wall } = cfg;
   const corners = [[shape.back, -shape.side], [shape.back, shape.side], [shape.front, -shape.side], [shape.front, shape.side]];
   const ground = Math.min(...corners.map(([x, z]) => plan.groundAt(x, z)));
-  const base = ground - shape.floor;
+  const base = -shape.floor;
   loadModel(system.s, cfg.model.src).then((template) => {
     if (!template || plan.root.isDisposed()) return;
     const node = instantiateModel(system.s, template, `${plan.name}_shelter`);
     if (!node) return;
     node.parent = plan.root;
+    node.scaling.scaleInPlace(1 / MODEL_SCALE);
     node.position.set(0, base, 0);
-    for (const mesh of node.getChildMeshes()) system.addPartMesh(plan, mesh, mesh.name.includes(MODEL_LOWER) ? 'lower' : 'roof');
+    for (const mesh of node.getChildMeshes()) {
+      if (cfg.model.tint && mesh.material && mesh.material.albedoColor) mesh.material.albedoColor = new Color3(...cfg.model.tint);
+      system.addPartMesh(plan, mesh, mesh.name.includes(MODEL_LOWER) ? 'lower' : 'roof');
+    }
   });
+  plan.walk.push({ x0: shape.back, x1: shape.front, z0: -shape.side, z1: shape.side, y: 0 });
   const top = base + shape.wallTop;
   const back = shape.back + wall / 2;
   const side = shape.side - wall / 2;

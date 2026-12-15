@@ -50,8 +50,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 ### Rybářský kemp (−38, 49)
 
-- [ ] **Přístřešek dodělat (dnes nefunguje dobře):** model z Meshy (`tools/prepareShelter.mjs`, `buildingLeanTo.js`) je pořád moc velký; postava i věci se do podlahy pořád propadají (zapuštění podlahy do země nepomohlo, příčinu nejdřív najít v kódu a ověřit ve hře); kapradiny visí ve vzduchu místo na střeše (tvar střechy `leanTo.shape` v katalogu asi nesedí na model, nebo je špatně výška či otočení).
-- [ ] V editoru nahradit dvě postele slamníky (`furniture_mattress`) a ve hře projít, jestli na nich piráti leží ve správné výšce.
 - [ ] Vlastní ikona kempu na mapu (dnes chatka): kresba z Gemini, prompt je v konverzaci ze 14. 12. 2026.
 
 ### Výkon

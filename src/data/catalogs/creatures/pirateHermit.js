@@ -1,6 +1,8 @@
 // Starý pirát — první postava, se kterou se dá mluvit. Přes den sedí u táboráku před srubem, občas si sedne ke stolu
 // ve srubu a v noci spí v posteli (bez postele na zemi doma, domov je buňka v mapě). Nejde napadnout; rozhovor je `hermit`.
-// Animace lehnutí se sama neotočí podél postele: `bed.turn` ji v daném úseku (`window`) dotočí a `slide` posune na matraci, `lift` zvedne na výšku matrace (v úseku `settle`, kdy si sedá); `rise` totéž při vstávání (otočka do místnosti a krok z postele).
+// Animace lehnutí se sama neotočí podél postele: `bed.turn` ji v daném úseku (`window`) dotočí a `slide` posune na matraci, `lift` je výška pánve nad matrací (výšku matrace rig bere z postele, dosedne v úseku `settle`); `rise` totéž při vstávání (otočka do místnosti a krok z postele).
+// Na posteli nižší než `floor.below` (slamník) si pirát sedne na zem zády ke slamníku a lehne dozadu: `settle` ho zvedne na slamník,
+// `slide` posune dozadu na slamník, spánek se prolne za `fade` sekund; vstávání ho `riseSlide` posune ze slamníku a v `dropWindow` sundá z jeho výšky.
 // Jména pohybů a postel sdílejí i piráti z rybářského kempu, kteří mají pohyby převzaté od něj; ti si navíc sami udržují
 // oheň (`keepFire`: do jaké dálky od ohně, čím přikládají a pod kolik hodin paliva přiloží; `stand` jak daleko od středu ohně
 // při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne).
@@ -32,9 +34,19 @@ export const PIRATE_BED = {
   lift: 0.1,
   settle: [0.22, 0.36],
   rise: { turn: Math.PI / 2, window: [0.4, 0.7], slide: [-0.75, 0] },
+  floor: {
+    below: 0.4,
+    settle: [0.18, 0.3],
+    slide: 0.75,
+    slideWindow: [0.3, 0.55],
+    fade: 1.2,
+    riseSlide: 0.88,
+    riseWindow: [0.29, 0.51],
+    dropWindow: [0.49, 0.62],
+  },
 };
 
-export const PIRATE_KEEPER_CLIPS = { ...PIRATE_CLIPS, feed: 'Adding_to_campfire', light: 'Light_campfire' };
+export const PIRATE_KEEPER_CLIPS = { ...PIRATE_CLIPS, feed: 'Adding_to_campfire', light: 'Light_campfire', lieFloor: 'Lie_on_the_ground', riseFloor: 'Standing_up' };
 
 export const PIRATE_FIRE_KEEPING = { reach: 6, fuel: 'wood', below: 6, stand: 0.8, hit: { feed: 0.47, light: 0.6 } };
 

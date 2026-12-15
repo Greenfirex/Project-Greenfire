@@ -26,7 +26,7 @@ const SIT_FADE = 0.45;
 const SLEEP_FOLLOW = 1.4;
 const SLEEP_DOWN = 0.95;
 const COUGH_GAP = [12, 30];
-const SNORE_GAP = [3.5, 6];
+const SNORE_GAP = [9, 16];
 const COUGH_FADE = 0.3;
 const TALK_FOLLOW = 3;
 const TALK_FADE = 0.6;
@@ -108,11 +108,38 @@ function bedPlan(spec, clips, hips, base) {
   const rest = turnFlat(base.x, base.z, yaw);
   const stood = turnFlat(risePivot.x, risePivot.z, end.yaw);
   return {
+    floor: null,
+    clips: { down: clips.lieDown, up: clips.wakeUp },
+    lieY: lieEnd.position.y,
     pivot: { x: lieEnd.position.x, z: lieEnd.position.z },
     risePivot,
     sleep: lyingPose(sleepStart, headYaw, goal),
     wake,
     leave: { x: stood.x + end.x - rest.x, z: stood.z + end.z - rest.z, yaw },
+  };
+}
+
+function floorPlan(spec, clips, hips, base) {
+  const floor = spec.bed && spec.bed.floor;
+  const lieEnd = hipsKey(clips.lieFloor, hips, true);
+  const sleepStart = hipsKey(clips.sleep, hips, false);
+  const riseStart = hipsKey(clips.riseFloor, hips, false);
+  const riseEnd = hipsKey(clips.riseFloor, hips, true);
+  const stand = hipsKey(clips.stand, hips, false);
+  if (!floor || !lieEnd || !sleepStart || !riseStart || !riseEnd || !stand || !base) return null;
+  const goal = { x: lieEnd.position.x, y: lieEnd.position.y, z: lieEnd.position.z - floor.slide };
+  const headYaw = axisYaw(lieEnd.rotation, Vector3.Up());
+  const wake = lyingPose(riseStart, headYaw, goal);
+  const end = turnFlat(riseEnd.position.x, riseEnd.position.z, wake.yaw);
+  const yaw = axisYaw(riseEnd.rotation, Vector3.Forward()) + wake.yaw - axisYaw(stand.rotation, Vector3.Forward());
+  const rest = turnFlat(base.x, base.z, yaw);
+  return {
+    floor,
+    clips: { down: clips.lieFloor, up: clips.riseFloor },
+    lieY: 0,
+    sleep: lyingPose(sleepStart, headYaw, goal),
+    wake,
+    leave: { x: end.x + wake.x - rest.x, z: end.z + wake.z + floor.riseSlide - rest.z, yaw },
   };
 }
 
@@ -168,6 +195,7 @@ function build(spec, mesh, skeleton, animationGroups) {
     limbs: BONES.limbs.map(({ upper, tips, margin, onlyUp }) => ({ upper: node(upper), tips: tips.map(node).filter(Boolean), margin, onlyUp: Boolean(onlyUp) })).filter((limb) => limb.upper && limb.tips.length),
     bedTop: 0,
     bedPlan: bed,
+    floorPlan: floorPlan(spec, clips, hips, base),
     bed: null,
     walkCycle: spec.walkCycle * scale,
     feet: BONES.feet.map(node),
@@ -278,11 +306,11 @@ function updateSnore(rig, seconds) {
   rig.sound = 'snore';
 }
 
-function sleepLayers(rig, weight = rig.sleepWeight, place = null) {
+function sleepLayers(rig, weight = rig.sleepWeight, place = null, drop = 0) {
   const { clips } = rig;
   if (weight < 0.001 || !clips.sleep) return [];
   const lay = place
-    ? { shift: { node: rig.hips, x: place.x, z: place.z, yaw: place.yaw }, raise: place.raise }
+    ? { shift: { node: rig.hips, x: place.x, z: place.z, yaw: place.yaw }, raise: place.raise + drop }
     : { inPlace: true };
   const layers = [{ clip: clips.sleep, time: loopTime(clips.sleep, rig.time), weight, ...lay }];
   if (rig.cough && clips.cough) {
@@ -292,15 +320,21 @@ function sleepLayers(rig, weight = rig.sleepWeight, place = null) {
   return layers;
 }
 
+function chooseBedPlan(rig) {
+  const floor = rig.floorPlan;
+  return floor && (rig.bedTop < floor.floor.below || !rig.bedPlan) ? floor : rig.bedPlan;
+}
+
 function updateBed(rig, seconds, wantBed, turning) {
-  const { clips } = rig;
   if (!rig.bed) {
-    if (wantBed && !turning && rig.bedPlan) rig.bed = { phase: 'down', time: 0 };
+    const plan = wantBed && !turning ? chooseBedPlan(rig) : null;
+    if (plan) rig.bed = { phase: 'down', time: 0, plan };
     return null;
   }
   const bed = rig.bed;
+  const { clips } = bed.plan;
   bed.time += seconds;
-  if (bed.phase === 'down' && bed.time >= clips.lieDown.duration) {
+  if (bed.phase === 'down' && bed.time >= clips.down.duration) {
     bed.phase = 'loop';
     bed.time = 0;
   }
@@ -308,9 +342,9 @@ function updateBed(rig, seconds, wantBed, turning) {
     bed.phase = 'up';
     bed.time = 0;
   }
-  if (bed.phase !== 'up' || bed.time < clips.wakeUp.duration) return null;
+  if (bed.phase !== 'up' || bed.time < clips.up.duration) return null;
   rig.bed = null;
-  return rig.bedPlan.leave;
+  return bed.plan.leave;
 }
 
 function lieShare(rig, time, window = rig.spec.bed.window) {
@@ -326,23 +360,57 @@ function lieShift(rig, time) {
   return { node: rig.hips, x: pivot.x - turned.x + slide[0] * share, z: pivot.z - turned.z + slide[1] * share, yaw };
 }
 
+function bedDrop(rig, plan) {
+  const frame = rig.hips.parent;
+  if (frame) freshWorld(frame);
+  const unit = frame ? Vector3.TransformNormal(Vector3.Up(), frame.getWorldMatrix()).length() : 1;
+  return rig.bedTop / (unit > 1e-6 ? unit : 1) - plan.lieY;
+}
+
+function windowShare(time, clip, window) {
+  return smoothStep((time / clip.duration - window[0]) / (window[1] - window[0]));
+}
+
+function floorLayers(rig, bed, plan, drop) {
+  const { floor, clips } = plan;
+  if (bed.phase === 'down') {
+    const length = clips.down.duration;
+    const back = floor.slide * windowShare(bed.time, clips.down, floor.slideWindow);
+    return [
+      { clip: clips.down, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: { node: rig.hips, x: 0, z: -back, yaw: 0 }, raise: drop * windowShare(bed.time, clips.down, floor.settle) },
+      ...sleepLayers(rig, smoothStep((bed.time - (length - floor.fade)) / floor.fade), plan.sleep, drop),
+    ];
+  }
+  if (bed.phase === 'loop') return sleepLayers(rig, 1, plan.sleep, drop);
+  const out = floor.riseSlide * windowShare(bed.time, clips.up, floor.riseWindow);
+  const stay = 1 - windowShare(bed.time, clips.up, floor.dropWindow);
+  const { wake } = plan;
+  return [
+    ...sleepLayers(rig, 1, plan.sleep, drop),
+    { clip: clips.up, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: { node: rig.hips, x: wake.x, z: wake.z + out, yaw: wake.yaw }, raise: (wake.raise + drop) * stay },
+  ];
+}
+
 function bedLayers(rig) {
   const bed = rig.bed;
   if (!bed) return [];
-  const { clips, bedPlan: plan } = rig;
+  const { plan } = bed;
+  const drop = bedDrop(rig, plan);
+  if (plan.floor) return floorLayers(rig, bed, plan, drop);
+  const { clips } = rig;
   if (bed.phase === 'down') {
     const length = clips.lieDown.duration;
     return [
-      { clip: clips.lieDown, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: lieShift(rig, bed.time), raise: rig.spec.bed.lift * lieShare(rig, bed.time, rig.spec.bed.settle) },
-      ...sleepLayers(rig, smoothStep((bed.time - (length - BED_FADE)) / BED_FADE), plan.sleep),
+      { clip: clips.lieDown, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: lieShift(rig, bed.time), raise: (rig.spec.bed.lift + drop) * lieShare(rig, bed.time, rig.spec.bed.settle) },
+      ...sleepLayers(rig, smoothStep((bed.time - (length - BED_FADE)) / BED_FADE), plan.sleep, drop),
     ];
   }
-  if (bed.phase === 'loop') return sleepLayers(rig, 1, plan.sleep);
+  if (bed.phase === 'loop') return sleepLayers(rig, 1, plan.sleep, drop);
   const { rise } = rig.spec.bed;
   const share = smoothStep((bed.time / clips.wakeUp.duration - rise.window[0]) / (rise.window[1] - rise.window[0]));
   return [
-    ...sleepLayers(rig, 1, plan.sleep),
-    { clip: clips.wakeUp, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: { node: rig.hips, ...riseShift(plan.wake, plan.risePivot, rise, share) }, raise: plan.wake.raise * (1 - share) },
+    ...sleepLayers(rig, 1, plan.sleep, drop),
+    { clip: clips.wakeUp, time: bed.time, weight: smoothStep(bed.time / BED_FADE), shift: { node: rig.hips, ...riseShift(plan.wake, plan.risePivot, rise, share) }, raise: (plan.wake.raise + drop) * (1 - share) },
   ];
 }
 
@@ -440,7 +508,7 @@ function pose(rig, dt, info) {
   const turning = Boolean(info && info.turning);
   const seconds = Number.isFinite(dt) && dt > 0 ? dt : 0;
   const asleep = mode === 'sleep';
-  const wantBed = asleep && Number.isFinite(info && info.bed) && Boolean(rig.bedPlan);
+  const wantBed = asleep && Number.isFinite(info && info.bed) && Boolean(rig.bedPlan || rig.floorPlan);
   if (wantBed) rig.bedTop = info.bed;
   rig.time += seconds;
 
@@ -480,7 +548,7 @@ function pose(rig, dt, info) {
     else node.rotationQuaternion = state.rotation.clone();
     node.position.copyFrom(state.position);
   }
-  if (rig.bed && rig.bed.phase !== 'loop') keepLimbsOnBed(rig);
+  if (rig.bed && rig.bed.phase !== 'loop' && !rig.bed.plan.floor) keepLimbsOnBed(rig);
   return { bob: 0, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
 }
 
@@ -491,7 +559,11 @@ export function createNpcRig(spec) {
     busy: (rig) => Boolean(rig && (rig.seat || rig.bed)),
     dozing: (rig) => Boolean(rig) && sleeping(rig),
     choreLength: (rig, kind) => (rig && rig.clips[kind] ? rig.clips[kind].duration : 0),
-    sleepHead: (rig) => (rig && rig.bed && rig.head ? rig.head.getAbsolutePosition() : null),
+    sleepHead: (rig) => {
+      if (!rig || !rig.bed || !rig.head) return null;
+      freshWorld(rig.head);
+      return rig.head.getAbsolutePosition();
+    },
     summary(rig) {
       if (!rig) return 'bez kostry';
       return `animací ${Object.keys(rig.clips).length}/${Object.keys(flatNames(spec.clips)).length}, sedání ${rig.seatShift ? 'ano' : 'chybí'}, postel ${rig.bedPlan ? 'ano' : 'chybí'}`;

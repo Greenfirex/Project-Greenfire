@@ -688,12 +688,12 @@ export const BUILDINGS = {
     displayName: 'Rybářský přístřešek', mapSite: 'fishing_camp', width: 1, depth: 2, age: HARBOR_AGE,
     leanTo: {
       lift: 0,
-      model: { src: `${ASSET_DIRS.props}fishing_shelter/fishing_shelter.glb`, length: 2.7, stretch: 1.25, cut: 1.45 },
+      model: { src: `${ASSET_DIRS.props}fishing_shelter/fishing_shelter.glb`, length: 2.7, stretch: 1.25, cut: 1.45, tint: [1.3, 1, 0.72] },
       shape: { back: -0.95, front: 0.95, side: 1.35, floor: 0.21, roofBack: 1.65, roofFront: 2.49, wallTop: 1.47 },
       wall: 0.12,
       fern: {
         texture: `${ASSET_DIRS.textures}fern_frond.png`, frames: [[0, 0.6009, 0.512], [0.6009, 1, 0.34]],
-        count: 20, length: 0.85, lift: 0.05, step: 0.002, arch: 0.07, curl: 0.1, bend: 0.3, droop: 0.9, root: 0.75,
+        count: 40, length: 0.85, lift: 0.05, step: 0.002, arch: 0.07, curl: 0.1, bend: 0.3, droop: 0.9, root: 0.75,
       },
       ferns: [[1.55, 1.65, 1.2], [1.75, 1.85, 1.3], [1.4, 1.55, 1.1]],
       dry: [[1.95, 1.8, 1], [2.1, 1.85, 1.05]], dryChance: 0.15,

@@ -22,6 +22,10 @@ const FIRE_MOVES = {
   clips: ['Adding_to_campfire', 'Light_campfire'],
   bones: MESHY_FROM_MIXAMO,
 };
+const FLOOR_MOVES = [
+  { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (2).glb', clips: ['Lie_on_the_ground'] },
+  { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (3).glb', clips: ['Standing_up'] },
+];
 
 const CREATURES = {
   gnaw_rat: {
@@ -70,7 +74,7 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Pirát Bručoun',
     dropAnimations: ['Running'],
-    borrow: [NPC_MOVES, FIRE_MOVES],
+    borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES],
   },
   pirate_deckhand: {
     source: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate.glb',
@@ -78,7 +82,7 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Pirát Ukecanec',
     dropAnimations: ['Running'],
-    borrow: [NPC_MOVES, FIRE_MOVES],
+    borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES],
   },
 };
 const SKIN_SHARE = 0.6;
