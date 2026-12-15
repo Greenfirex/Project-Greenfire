@@ -300,6 +300,7 @@ export default {
     }
     this.exploration.reveal(cx, cz, MAP_REVEAL_RADIUS);
     this.discoverNear(cx, cz, root.position.y);
+    this.reachQuestSpots(cx, cz);
   },
 
   refreshMapWindow() {

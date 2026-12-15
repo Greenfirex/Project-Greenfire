@@ -227,7 +227,7 @@ export default class GameScene {
     };
     this.buildingSystem.onMesh = (mesh) => this.addShadowCaster(mesh);
     this.buildingSystem.doorShutLead = DOOR_SHUT_LEAD;
-    this.buildingSystem.onDoorShut = () => this.audioSystem.play('doorClose');
+    this.buildingSystem.onDoorShut = (door) => this.playDoorShut(door);
     this.floraSystem = new FloraSystem(scene);
     this.floraSystem.floorKeyAt = (cx, cz) => this.terrainSystem.floorKeyAt(cx, cz);
     this.cliffVineSystem = new CliffVineSystem(scene);
@@ -358,6 +358,7 @@ export default class GameScene {
     this.dialogues.questStage = (key) => this.questStage(key);
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
     this.dialogues.onReport = (key) => this.questEvent('talk', key);
+    this.dialogues.onHandOver = (key) => this.handOver(key);
     this.dialogues.teachOffers = (npc) => this.teachOffers(npc);
     this.dialogues.onTeach = (npc, skill) => this.teachSkill(npc, skill);
     this.dialogueWindow = new DialogueWindow();
@@ -1068,6 +1069,7 @@ export default class GameScene {
       },
       act: (target) => {
         this.playerSystem.useToward(target.ref.x, target.ref.z);
+        if (this.doorLocked(target.ref)) return true;
         if (this.buildingSystem.toggleDoor(target.ref)) this.audioSystem.play('doorOpen');
         return true;
       },
@@ -1904,6 +1906,7 @@ export default class GameScene {
     this.discoverRecipes(yields.map(({ itemKey }) => itemKey));
     this.refreshInventory();
     this.logGain(yields);
+    if (yields.some(({ itemKey }) => itemFood(itemKey) && itemFood(itemKey).hunger > 0)) this.questFound('food');
   }
 
   logGain(yields) {

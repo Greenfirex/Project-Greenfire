@@ -79,7 +79,7 @@ export default {
     system.onBite = (creature, damage, crit, damageType, graze, poison) => this.onCreatureBite(creature, damage, crit, damageType, graze, poison);
     system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
     system.campSpots = () => this.campSpots();
-    system.fireChores = (fuelKey) => this.fireChores(fuelKey);
+    system.fireChores = (keeper) => this.fireChores(keeper);
     system.onFireChore = (key, fuelKey) => this.tendFire(key, fuelKey);
     this.playerAttackSystem.onStruck = (struck) => this.focusCreature(struck[0]);
     this.playerAttackSystem.surprised = (creature) => this.creatureSystem.asleep(creature);

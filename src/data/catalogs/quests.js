@@ -1,30 +1,45 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
-// Krok má type (kill, have, craft, visit, read, talk), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
-// Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru).
+// Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
+// Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
+// Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
+// úkol s trigger se objeví při prvním nálezu té věci (food = první sebrané jídlo) a jeho krok find se tím hned splní;
+// food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
 export const QUESTS = {
   castaway: {
     kind: 'main',
     chapter: 'Prolog',
     title: 'Vyplavený',
-    text: 'Moře mě vyplivlo na pláž s prázdnýma rukama. Z lodi nezbylo nic, co bych poznal. Než se pustím dál, potřebuju aspoň provázek.',
+    text: 'Moře mě vyplivlo na pláž s prázdnýma rukama. Na severu nad útesem stoupá tenký sloupec kouře. Někde tam hoří oheň, a kde je oheň, bývá člověk.',
     steps: [
-      { type: 'have', target: 'palm_leaf', count: 4, text: 'Nasbírej palmové listy' },
-      { type: 'craft', target: 'twine', text: 'Spleť provázek (okno Výroba, V)' },
       {
         type: 'visit',
-        target: 'pirate_cabin',
-        text: 'Najdi, kdo tu žil přede mnou',
-        note: 'Nad útesem stojí srub. Dveře visí na jednom pantu a uvnitř je všechno pokryté prachem. Kdo tu žil, odešel ve spěchu, a nevypadá to, že by se dostal z ostrova.',
+        target: 'wayside_ruins',
+        text: 'Najdi cestu do vnitrozemí',
+        note: 'Útes nad pláží je moc strmý, tudy nahoru nevylezu. Mezi stromy stojí zbytky staré kamenné stavby. Kdo je postavil, tu byl dávno před piráty. Za nimi se dá jít dál na západ.',
+      },
+      {
+        type: 'reach',
+        target: 'inland_valley',
+        at: [-25, -4],
+        reach: 3,
+        text: 'Pokračuj do vnitrozemí',
+        note: 'Na rozcestí pod skalami se cesty rozbíhají. Ze západu se ozývá podivné pokřikování a jinde to taky nevypadá bezpečně. Nejlíp bude držet se na sever a vystoupat údolím nahoru, odkud stoupá kouř.',
+      },
+      {
+        type: 'talk',
+        target: 'hermit',
+        text: 'Vystoupej údolím ke kouři',
+        note: 'U ohně na útesu sedí starý pirát. Prý tu zbyl jako poslední ze své posádky. Srub hned vedle patřil kapitánovi, který se z ostrova pokoušel dostat. Pirát mi dal klíč, ať se tam porozhlédnu.',
       },
     ],
-    reward: { xp: 30 },
+    reward: { xp: 30, items: { cabin_key: 1 } },
   },
   captain_log: {
     kind: 'main',
     after: ['castaway'],
     chapter: 'Kapitola 1',
     title: 'Kapitánův deník',
-    text: 'Srub patřil někomu, kdo se z ostrova pokoušel dostat. Jestli po sobě nechal nějaké zápisky, chci je najít. Třeba zjistím, proč se mu to nepovedlo.',
+    text: 'Srub patřil kapitánovi, který se z ostrova pokoušel dostat. Jestli po sobě nechal nějaké zápisky, chci je najít. Třeba zjistím, proč se mu to nepovedlo.',
     steps: [
       {
         type: 'read',
@@ -49,14 +64,33 @@ export const QUESTS = {
     ],
     reward: { xp: 60 },
   },
+  find_water: {
+    kind: 'side',
+    title: 'Žízeň',
+    text: 'Po slané vodě mám v puse sucho. Mořská voda se pít nedá, musím najít řeku nebo jezero.',
+    steps: [
+      {
+        type: 'drink',
+        target: 'fresh_water',
+        text: 'Najdi sladkou vodu a napij se',
+        note: 'Voda je studená a čistá. Konečně. Kdybych měl do čeho nabrat, vzal bych si ji s sebou.',
+      },
+    ],
+    reward: { xp: 20 },
+  },
   first_meal: {
     kind: 'side',
-    after: ['castaway'],
+    trigger: 'food',
     title: 'Hlad',
-    text: 'Kručí mi v břiše. Syrové maso by mi neudělalo dobře, musím ho upéct u ohně.',
+    text: 'Kručí mi v břiše. Od ztroskotání jsem nic nejedl.',
     steps: [
-      { type: 'have', target: 'meat', text: 'Ulov zvíře a vezmi si maso' },
-      { type: 'craft', target: 'cooked_meat', text: 'Upeč maso u hořícího táboráku' },
+      {
+        type: 'find',
+        target: 'food',
+        text: 'Najdi něco k jídlu',
+        note: 'Tohle se dá sníst. Syrové maso bych ale radši upekl u ohně, neudělalo by mi dobře.',
+      },
+      { type: 'eat', target: 'food', text: 'Najez se' },
     ],
     reward: { xp: 25 },
   },
@@ -69,6 +103,22 @@ export const QUESTS = {
       { type: 'kill', target: 'sand_devil', count: 3, text: 'Ulov písečné běsy' },
     ],
     reward: { xp: 40, items: { herb: 2 } },
+  },
+  hermit_firewood: {
+    kind: 'side',
+    giver: 'hermit',
+    title: 'Oheň pro starého piráta',
+    text: 'Starému pirátovi došlo dřevo na oheň. Bez ohně prý v noci nepřežije. Slíbil jsem, že mu nějaké přinesu.',
+    steps: [
+      { type: 'have', target: 'wood', count: 5, text: 'Nasbírej suché dřevo' },
+      {
+        type: 'talk',
+        target: 'hermit',
+        text: 'Odnes dřevo starému pirátovi',
+        note: 'Pirát dřevo složil k ohništi. Teď už si oheň prý pohlídá sám.',
+      },
+    ],
+    reward: { xp: 30, items: { gold: 15 } },
   },
   hermit_rats: {
     kind: 'side',

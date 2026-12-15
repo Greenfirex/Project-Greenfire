@@ -51,6 +51,14 @@ export const ITEM_TYPES = {
     weight: 0,
     kind: 'money',
   },
+  cabin_key: {
+    displayName: 'Klíč od srubu',
+    description: 'Velký železný klíč na kousku provázku. Starý pirát ho nosil na krku.',
+    icon: '🗝',
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'quest',
+  },
   lighthouse_key: {
     displayName: 'Kapitánův klíč',
     description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',

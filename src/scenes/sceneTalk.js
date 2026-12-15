@@ -2,12 +2,15 @@
 // a dveře, které si postava cestou do stavby nebo ven sama otevře. Postava při oslovení a rozloučení promluví (`greet`, `bye`),
 // uzel rozhovoru s `voice` přehraje svůj zvuk postavy. Obchod (sceneTrade.js) běží jako pokračování rozhovoru a končí s ním.
 // Postava s `camp.keepFire` dojde k ohni poblíž a zapálí ho či přiloží; scéna jí říká, které ohně to potřebují (`fireChores`),
-// a v pravou chvíli animace oheň zapálí (`tendFire`).
-// Patří ke GameScene (sdílí její this).
+// a v pravou chvíli animace oheň zapálí (`tendFire`); s `afterQuest` až po splnění toho úkolu. Zamčenou stavbu (`lock` v katalogu staveb)
+// otevře jen hráč s klíčem a její dveře se za procházející postavou samy zavřou, jinak by jimi hráč vešel. Patří ke GameScene (sdílí její this).
+import { getBuilding } from '../data/catalogs/buildings.js';
+
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
 const TALK_LEAVE = 4.5;
 const NPC_DOOR_MARGIN = 1.2;
+const LOCKED_DOOR_CLEAR = 3;
 
 export default {
   npcInReach(npc) {
@@ -83,6 +86,7 @@ export default {
 
   tickTalk() {
     this.openDoorsForNpcs();
+    this.closeLockedDoors();
     const talk = this.talk;
     if (!talk) return;
     const root = this.playerSystem.root;
@@ -90,8 +94,10 @@ export default {
     if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > TALK_LEAVE) this.endTalk();
   },
 
-  fireChores(fuelKey) {
+  fireChores(keeper) {
     const fires = this.campfireSystem;
+    const fuelKey = keeper.fuel;
+    if (keeper.afterQuest && this.questStage(keeper.afterQuest) !== 'done') return [];
     return fires.fires.filter((item) => item.level === 0).map((item) => ({
       key: `${item.cx}|${item.cz}`,
       x: item.x,
@@ -124,5 +130,35 @@ export default {
         this.audioSystem.play('doorOpen', { distance: Math.hypot(door.x - ear.x, door.z - ear.z) });
       }
     }
+  },
+
+  doorLock(door) {
+    const building = getBuilding(door.building);
+    const lock = building && building.lock;
+    return lock && this.inventorySystem.count(lock.key) <= 0 ? lock : null;
+  },
+
+  doorLocked(door) {
+    const lock = this.doorLock(door);
+    const root = this.playerSystem.root;
+    if (!lock || door.goal > 0 || (root && this.buildingSystem.insideAt(root.position.x, root.position.z))) return false;
+    this.log.add(lock.note, 'warn');
+    this.audioSystem.play('denied');
+    return true;
+  },
+
+  closeLockedDoors() {
+    const root = this.playerSystem.root;
+    if (!root) return;
+    const clear = (x, z) => Math.hypot(x - root.position.x, z - root.position.z) > LOCKED_DOOR_CLEAR
+      && this.creatureSystem.npcs.every((npc) => Math.hypot(x - npc.x, z - npc.z) > LOCKED_DOOR_CLEAR);
+    for (const door of this.buildingSystem.doors) {
+      if (door.kind === 'hinge' && door.goal > 0 && this.doorLock(door) && clear(door.x, door.z)) this.buildingSystem.toggleDoor(door);
+    }
+  },
+
+  playDoorShut(door) {
+    const ear = this.listener();
+    this.audioSystem.play('doorClose', { distance: Math.hypot(door.x - ear.x, door.z - ear.z) });
   },
 };

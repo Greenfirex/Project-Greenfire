@@ -3,9 +3,10 @@
 // Animace lehnutí se sama neotočí podél postele: `bed.turn` ji v daném úseku (`window`) dotočí a `slide` posune na matraci, `lift` je výška pánve nad matrací (výšku matrace rig bere z postele, dosedne v úseku `settle`); `rise` totéž při vstávání (otočka do místnosti a krok z postele).
 // Na posteli nižší než `floor.below` (slamník) si pirát sedne na zem zády ke slamníku a lehne dozadu: `settle` ho zvedne na slamník,
 // `slide` posune dozadu na slamník, spánek se prolne za `fade` sekund; vstávání ho `riseSlide` posune ze slamníku a v `dropWindow` sundá z jeho výšky.
-// Jména pohybů a postel sdílejí i piráti z rybářského kempu, kteří mají pohyby převzaté od něj; ti si navíc sami udržují
+// Jména pohybů a postel sdílejí i piráti z rybářského kempu, kteří mají pohyby převzaté od něj. Všichni si sami udržují
 // oheň (`keepFire`: do jaké dálky od ohně, čím přikládají a pod kolik hodin paliva přiloží; `stand` jak daleko od středu ohně
-// při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne).
+// při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne). Starý pirát se o oheň
+// stará až poté, co mu hráč přinese dřevo (`afterQuest`); do té doby jeho oheň z mapy dohoří. Animaci přikládání zatím nemá.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 
@@ -72,7 +73,7 @@ export const PIRATE_HERMIT = {
   idleSeconds: [8, 16],
   respawnDays: 1,
   sleeps: { from: 0.9, to: 0.22, wakeRange: 0, wakeSeconds: Infinity, spread: 0.02 },
-  camp: { reach: 16, seat: 0.75, chair: 0.15, seatSeconds: [60, 150], sitReach: 0.46 },
+  camp: { reach: 16, seat: 0.75, chair: 0.15, seatSeconds: [60, 150], sitReach: 0.46, keepFire: { ...PIRATE_FIRE_KEEPING, afterQuest: 'hermit_firewood' } },
   footprint: { kind: 'human', scale: 0.9 },
   defaultTier: 'adult',
   tiers: {

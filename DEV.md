@@ -801,7 +801,12 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 
 - Kroky jdou po sobě. Zabití a výrobu systém počítá z událostí (`questEvent`), „měj u sebe“
   a „navštiv“ se ptá scény na skutečný stav (`questStepState`). Proto se navštívené místo nebo
-  věc v batohu započítá, i když ji hráč měl dřív, než krok začal.
+  věc v batohu započítá, i když ji hráč měl dřív, než krok začal. „Dojdi na místo“ (`reach`) je
+  naopak událost při změně buňky (`reachQuestSpots`): počítá se, jen když tam hráč dojde během kroku.
+  Buňka je v katalogu úkolů, takže po přestavbě mapy v tom místě zkontroluj `at`.
+- Pořadí příběhu hlídá i zámek stavby (`lock` v katalogu staveb: klíč a hláška). Srub otevře až klíč, který dá
+  starý pirát na konci úvodu. Postavy zamčenými dveřmi procházejí a dveře se za nimi samy zavřou, jinak by
+  hráč vešel, když jimi pirát večer projde do postele. Zevnitř jdou dveře otevřít vždy (za knihovnou vede chodba do jeskyně).
 - Stav se dorovnává (`settleQuests`) po každé změně batohu a objevení místa, **ne během načítání**
   (`loaded`, `reloadingSave`): batoh se nanáší dřív než úkoly a odměny by se vyplatily podruhé.
 - Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po

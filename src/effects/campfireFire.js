@@ -1,6 +1,7 @@
 // Oheň v táboráku — široký nízký plamen, který se po zapálení postupně rozhořívá a při dohořívání slábne.
 // Drží částice a míru rozhoření a hlásí zdroj světla (skutečné světlo přidělí systém světel ohně);
 // kde táborák stojí, mu řekne scéna. V dešti se plamen přikrčí a stoupá z něj pára; uhašení deštěm vypustí oblak páry.
+// Z hořícího ohně venku stoupá vysoký sloup kouře, aby byl vidět zdálky; v jeskyni ne, prošel by stropem.
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -70,6 +71,22 @@ const STEAM = {
 const STEAM_ALPHA = 0.32;
 const STEAM_PUFF = 45;
 
+const SMOKE = {
+  boxHeight: 0.2,
+  capacity: 110,
+  rate: 11,
+  size: [0.35, 0.55],
+  grow: 5,
+  life: [7, 9.5],
+  rise: [0.75, 1.05],
+  spread: 0.12,
+  drift: 0.08,
+  colors: [[0.62, 0.62, 0.62], [0.55, 0.55, 0.56], [0.7, 0.7, 0.72]],
+};
+const SMOKE_ALPHA = 0.2;
+const SMOKE_START_Y = 0.7;
+const SMOKE_WIND = new Vector3(0.05, 0.02, 0.03);
+
 const IGNITE = {
   boxHeight: 0.03,
   capacity: 30,
@@ -103,6 +120,16 @@ export default class CampfireFire {
     this.steam.color2.a = STEAM_ALPHA * 0.8;
     this.steam.emitRate = 0;
     this.steam.start();
+    this.smoke = fireLayer(scene, 'campfireSmoke', this.emitter, this.texture, SMOKE, SMOKE_WIND);
+    this.smoke.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+    this.smoke.minEmitBox = new Vector3(-SMOKE.spread, SMOKE_START_Y, -SMOKE.spread);
+    this.smoke.maxEmitBox = new Vector3(SMOKE.spread, SMOKE_START_Y + SMOKE.boxHeight, SMOKE.spread);
+    this.smoke.color1.a = SMOKE_ALPHA;
+    this.smoke.color2.a = SMOKE_ALPHA * 0.8;
+    this.smoke.addSizeGradient(0, SMOKE.size[0], SMOKE.size[1]);
+    this.smoke.addSizeGradient(1, SMOKE.size[0] * SMOKE.grow, SMOKE.size[1] * SMOKE.grow);
+    this.smoke.emitRate = 0;
+    this.smoke.start();
     this.wet = 0;
     this.puffLeft = 0;
     this.source = { x: 0, y: 0, z: 0, intensity: 0, color: LIGHT_COLOR, range: LIGHT_RANGE, shadow: 'prefer', level: 0, refresh: SHADOW_REFRESH_SECONDS, dirty: true, own: null };
@@ -187,6 +214,7 @@ export default class CampfireFire {
 
   update(dt) {
     this.updateSteam(dt);
+    this.smoke.emitRate = this.source.level < 0 ? 0 : SMOKE.rate * this.heat * this.strength;
     if (this.heat <= 0) return;
     this.heat = Math.min(1, this.heat + dt / LIT_SECONDS);
     const heat = this.heat * this.strength;
@@ -215,6 +243,7 @@ export default class CampfireFire {
     for (const system of this.layers) system.dispose();
     this.igniteSparks.dispose();
     this.steam.dispose();
+    this.smoke.dispose();
     this.texture.dispose();
     this.emitter.dispose();
     this.layers.length = 0;

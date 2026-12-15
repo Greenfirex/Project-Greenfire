@@ -286,6 +286,7 @@ export const BUILDINGS = {
   pirate_cabin: {
     displayName: 'Opuštěný pirátský srub',
     mapIcon: 'cabin.png',
+    lock: { key: 'cabin_key', note: 'Zamčeno. Klíč bude mít nejspíš ten, kdo hlídá oheň venku.' },
     width: 4,
     depth: 3,
     shift: [0, 0.25],
@@ -681,6 +682,38 @@ export const BUILDINGS = {
       ],
     },
     growth: { ...RUIN_GROWTH, nearWall: 0.6, open: 0.04 },
+  },
+  wayside_ruins: {
+    displayName: 'Rozvaliny u cesty',
+    mapIcon: 'ruins.png',
+    width: 3,
+    depth: 3,
+    age: { ...RUIN_AGE, mossAmount: 0.55, mossHeight: 0.8 },
+    ruins: {
+      ...RUIN_STONE,
+      levels: { floor: [0, 0] },
+      walls: [
+        { from: [-2.6, -2.4], to: [0.3, -2.4], height: 1.2, thickness: 0.55, low: [[1.2, 2.2, 0.2]] },
+        { from: [-2.6, -2], to: [-2.6, 1], height: 0.9, thickness: 0.55, low: [[1, 2, 0.15]] },
+      ],
+      arches: [
+        { at: [1.5, -2.4], alongX: true, span: 1.2, spring: 1.2, thickness: 0.55, right: 0.4, keep: [0, 0.35] },
+      ],
+      columns: [
+        { at: [1.6, 1.4], height: 1.4, capital: true },
+        { at: [-0.6, 1.8], fallen: 1, drums: 3 },
+      ],
+      paving: [
+        { area: [-2.2, -2, 2.4, 2.2], missing: 0.45, fade: [0.8, 3] },
+      ],
+      stairs: [],
+      altars: [],
+      rubble: [
+        { at: [2.4, -1.4], radius: 0.6, count: 3 },
+        { at: [-2.4, 2], radius: 0.6, count: 3 },
+      ],
+    },
+    growth: { ...RUIN_GROWTH, nearWall: 0.5, open: 0.03 },
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },

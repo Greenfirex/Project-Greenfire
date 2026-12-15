@@ -1837,7 +1837,7 @@ export default class CreatureSystem {
   firesToTend(creature) {
     const keeper = creature.type.camp && creature.type.camp.keepFire;
     if (!keeper || !this.fireChores || creature.homeLevel !== 0) return [];
-    return this.fireChores(keeper.fuel).map((fire) => ({
+    return this.fireChores(keeper).map((fire) => ({
       ...fire,
       chore: fire.lit ? (fire.fuel < keeper.below && fire.canFeed ? 'feed' : null) : (fire.canLight ? 'light' : null),
       spotKey: `tend|${fire.key}`,

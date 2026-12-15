@@ -3,6 +3,7 @@
 // Palivo se počítá v herních hodinách a ubývá všem hořícím ohňům; poslední hodinu oheň slábne, pak zhasne.
 // Ohni bez střechy déšť ubírá palivo rychleji a občas zasyčí, liják ho uhasí; střechu nad ohněm zjistí scéna.
 // Oheň zapálí a přiloží i postava, která se o něj stará (`kindle`, `addFuel`); kdy, rozhoduje scéna.
+// Oheň se `startLit` v mapě hoří od začátku nové hry s plným palivem; uložená hra ho pak řídí jako každý jiný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import CampfireFire from '../../effects/campfireFire.js';
@@ -40,6 +41,7 @@ export default class CampfireSystem {
     this.dayness = 1;
     this.hoursPerSecond = 0;
     this.keptFuel = new Map();
+    this.started = new Set();
     this.rain = 0;
     this.shelterAt = null;
     this.onHiss = null;
@@ -87,6 +89,11 @@ export default class CampfireSystem {
     const item = { entry, cx: entry.cx, cz: entry.cz, offsetX: entry.offsetX || 0, offsetZ: entry.offsetZ || 0, level, x, y: surfaceY, z, fire, lift: cfg.y, lit: false, fuel: 0, fuelMax, wet: 0, rate: 1, roofed: false, hissIn: 0 };
     item.fuel = Math.max(0, Math.min(fuelMax, this.keptFuel.get(fireKey(item)) || 0));
     this.fires.push(item);
+    if (!entry.startLit || this.started.has(fireKey(item))) return;
+    this.started.add(fireKey(item));
+    item.fuel = fuelMax;
+    this.light(item);
+    item.fire.heat = 1;
   }
 
   reseatHeights(heightForEntry, entries) {
@@ -320,7 +327,10 @@ export default class CampfireSystem {
     const fuel = data && data.fuel && typeof data.fuel === 'object' ? data.fuel : {};
     for (const item of this.fires) {
       const key = fireKey(item);
-      if (!list.includes(key)) continue;
+      if (!list.includes(key)) {
+        if (item.lit) this.douse(item);
+        continue;
+      }
       const saved = Number(fuel[key]);
       item.fuel = Number.isFinite(saved) && saved > 0 ? Math.min(item.fuelMax, saved) : item.fuelMax;
       this.light(item);
@@ -342,6 +352,7 @@ export default class CampfireSystem {
     for (const item of this.fires) this.dropFire(item);
     this.fires = [];
     this.keptFuel.clear();
+    this.started.clear();
     this.nearest = null;
     this.burning = null;
     this.pending = null;

@@ -1,5 +1,5 @@
 // Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá nálezy ke čtení, rozdává odměny, ohlašuje novinky,
-// plní okno deníku (záložky Úkoly a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
+// bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
@@ -13,6 +13,42 @@ export default {
   questEvent(type, target, amount = 1) {
     if (!target) return;
     this.handleQuestChanges(this.quests.record(type, target, amount));
+  },
+
+  questTrigger(kind, alreadyFound) {
+    const fresh = Object.keys(QUESTS).filter((key) => QUESTS[key].trigger === kind && !this.quests.quests.has(key));
+    if (!fresh.length) return;
+    for (const key of fresh) this.handleQuestChanges(this.quests.give(key));
+    if (alreadyFound()) this.questEvent('find', kind);
+  },
+
+  questFound(kind) {
+    this.questTrigger(kind, () => false);
+    this.questEvent('find', kind);
+  },
+
+  reachQuestSpots(cx, cz) {
+    for (const key of [...this.quests.quests.keys()]) {
+      const step = this.quests.currentStep(key);
+      if (!step || step.type !== 'reach' || Math.hypot(step.at[0] - cx, step.at[1] - cz) > step.reach) continue;
+      this.questEvent('reach', step.target);
+    }
+  },
+
+  handOver(key) {
+    const quest = QUESTS[key];
+    if (!quest) return;
+    const given = [];
+    for (const step of quest.steps) {
+      if (step.type !== 'have' || !ITEM_TYPES[step.target]) continue;
+      const amount = Math.min(questStepNeed(step), this.inventorySystem.count(step.target));
+      if (amount <= 0) continue;
+      this.inventorySystem.remove(step.target, amount);
+      given.push(`${amount > 1 ? `${amount}× ` : ''}${ITEM_TYPES[step.target].displayName}`);
+    }
+    if (!given.length) return;
+    this.log.add(`Předáno: ${given.join(', ')}`, 'info');
+    this.refreshInventory();
   },
 
   settleQuests() {
@@ -79,6 +115,7 @@ export default {
       });
       return entry ? { cx: entry.cx + (entry.offsetX || 0) / CELL_SIZE, cz: entry.cz + (entry.offsetZ || 0) / CELL_SIZE } : null;
     }
+    if (step.type === 'reach') return { cx: step.at[0], cz: step.at[1] };
     if (step.type === 'talk') {
       const npc = this.creatureSystem.npcs.find((item) => item.type.npc.dialogue === step.target);
       return npc ? { cx: npc.homeX / CELL_SIZE, cz: npc.homeZ / CELL_SIZE } : null;
@@ -225,6 +262,7 @@ export default {
       const place = getMapSite(step.target) || getBuilding(step.target);
       if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
     }
+    if (step.type === 'reach') return { icon: 'visit' };
     return { icon: step.type };
   },
 

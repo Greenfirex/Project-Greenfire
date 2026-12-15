@@ -1,6 +1,6 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“.
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
 // `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
@@ -10,11 +10,21 @@ const HERMIT_TOPICS = [
   { text: 'Ten srub je tvůj?', next: 'cabin' },
   { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
   { text: 'Můžeš mě něco naučit?', next: 'teach' },
-  { text: 'Potřebuješ s něčím pomoct?', next: 'rats', when: { quest: 'hermit_rats', stage: 'new' } },
+  { text: 'Potřebuješ s něčím pomoct?', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
+  { text: 'Ještě k tomu dřevu…', next: 'wood_wait', when: { quest: 'hermit_firewood', stage: 'active' } },
+  { text: 'Potřebuješ s něčím pomoct?', next: 'rats', when: { has: 'hermit_warm', quest: 'hermit_rats', stage: 'new' } },
   { text: 'Ještě k těm krysám…', next: 'rats_wait', when: { quest: 'hermit_rats', stage: 'active' } },
 ];
 
 const HERMIT_BACK = [...HERMIT_TOPICS, { text: 'Měj se.', end: true }];
+const HERMIT_GREETING = [
+  'Ha! Živá duše. Viděl jsi můj kouř, co? Tak to tě moře nechtělo, kamaráde.',
+  'Neboj, nekoušu. Tady na ostrově koušou jiní.',
+];
+const HERMIT_KEY = [
+  'Hledáš, kde složit hlavu? Srub tady vedle patřil kapitánovi. Na, tady máš klíč.',
+  'Porozhlédni se tam, jestli chceš. Já na jeho věci nesahám.',
+];
 
 const COOK_TOPICS = [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Ukaž, co máš na prodej.', trade: true }];
 
@@ -22,18 +32,39 @@ export const DIALOGUES = {
   hermit: {
     speaker: 'Starý pirát',
     starts: [
+      { when: { not: 'hermit_met', quest: 'castaway', stage: 'report' }, node: 'first_key' },
       { when: { not: 'hermit_met' }, node: 'first' },
+      { when: { quest: 'castaway', stage: 'report' }, node: 'key' },
+      { when: { quest: 'hermit_firewood', stage: 'report' }, node: 'wood_done' },
       { when: { quest: 'hermit_rats', stage: 'report' }, node: 'rats_done' },
       { node: 'again' },
     ],
     nodes: {
+      first_key: {
+        text: [...HERMIT_GREETING, ...HERMIT_KEY],
+        set: 'hermit_met',
+        report: true,
+        choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
+      },
       first: {
-        text: [
-          'Ha! Živá duše. A po svých, ne vyplavená v pěně jako ti ostatní.',
-          'Neboj, nekoušu. Tady na ostrově koušou jiní.',
-        ],
+        text: HERMIT_GREETING,
         set: 'hermit_met',
         choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
+      },
+      key: {
+        text: HERMIT_KEY,
+        report: true,
+        choices: HERMIT_BACK,
+      },
+      wood: {
+        text: [
+          'Pomoct? Jo, dřevo. Došlo mi a oheň mi bez něj dlouho nevydrží.',
+          'Přines mi trochu suchýho, najdeš ho v houští a na pláži. A jestli si chceš něco vyrobit, kapitán měl ve srubu ponk.',
+        ],
+        choices: [
+          { text: 'Přinesu ti ho.', next: 'more', give: 'hermit_firewood' },
+          { text: 'Teď na to nemám čas.', next: 'more' },
+        ],
       },
       again: {
         text: ['Zase ty? Sedni si, oheň hřeje pro oba.'],
@@ -104,6 +135,23 @@ export const DIALOGUES = {
           'Až budeš hotovej, přijď. Něco dobrýho pro tebe najdu.',
         ],
         choices: [{ text: 'Jdu na to.', end: true }],
+      },
+      wood_wait: {
+        text: [
+          'Bez ohně tu v noci dlouho nevydržím. Suchý dřevo najdeš v houští a na pláži.',
+          'A jestli si chceš něco vyrobit, zkus kapitánův ponk ve srubu.',
+        ],
+        choices: HERMIT_BACK,
+      },
+      wood_done: {
+        text: [
+          'No konečně! Pořádný suchý dřevo.',
+          'Dík, kamaráde. Teď už si oheň pohlídám sám.',
+        ],
+        set: 'hermit_warm',
+        report: true,
+        handOver: 'hermit_firewood',
+        choices: [{ text: 'Rádo se stalo.', next: 'more' }, { text: 'Měj se.', end: true }],
       },
       rats_wait: {
         text: ['Pořád je slyším, jak šmejdí kolem srubu. Pět, říkal jsem. Pět!'],

@@ -1,6 +1,6 @@
 // Část staveb: dveře v otvorech stěn — křídlo ze svislých prken se dvěma příčkami na pantu, otáčí se dovnitř;
 // stejně se chová i posuvný kus nábytku (knihovna na páku). Zavřené jsou pro postavu i tvory zeď;
-// které dveře jsou otevřené, drží BuildingSystem (ukládá se).
+// které dveře jsou otevřené, drží BuildingSystem (ukládá se). Dveře si pamatují svou stavbu (zámek stavby hlídá scéna).
 // Patří k BuildingSystem (sdílí jeho this).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -71,7 +71,7 @@ export default {
     hinge.parent = plan.root;
     hinge.position.copyFrom(local(hingeEnd < 0 ? from : to, bottom, across));
     const middle = Vector3.TransformCoordinates(local(opening.at, bottom, run.at), plan.world);
-    const door = { id, kind: 'hinge', node: hinge, yaw, sign, style, pieces: [{ buffer, material: 'planks', handle: true }], part: plan.layer, mesh: null, open: 0, goal: 0, x: middle.x, y: middle.y, z: middle.z };
+    const door = { id, kind: 'hinge', building: plan.key, node: hinge, yaw, sign, style, pieces: [{ buffer, material: 'planks', handle: true }], part: plan.layer, mesh: null, open: 0, goal: 0, x: middle.x, y: middle.y, z: middle.z };
     plan.doorList.push(door);
     plan.blocks.push({
       alongX: run.alongX,

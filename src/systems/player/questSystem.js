@@ -80,7 +80,7 @@ export default class QuestSystem {
   unlock(changes) {
     let started = false;
     for (const key of QUEST_KEYS) {
-      if (this.quests.has(key) || QUESTS[key].giver) continue;
+      if (this.quests.has(key) || QUESTS[key].giver || QUESTS[key].trigger) continue;
       const after = QUESTS[key].after || [];
       if (!after.every((need) => this.isDone(need))) continue;
       this.begin(key, changes);
