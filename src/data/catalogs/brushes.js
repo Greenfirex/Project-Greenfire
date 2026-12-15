@@ -253,6 +253,7 @@ export const BRUSHES = {
       'fallen_log_pine_a', 'fallen_log_pine_b', 'fallen_log_pine_c', 'fallen_log_pine_d',
       'fallen_log_palm_a', 'fallen_log_palm_b', 'fallen_log_palm_c',
       'dead_branch_a', 'dead_branch_b', 'tree_stump',
+      'stump_broken', 'stump_hollow', 'stump_weathered', 'log_mossy',
     ],
     options: [RANDOM_OPTION],
     deco: true,

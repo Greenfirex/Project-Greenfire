@@ -19,3 +19,4 @@ elephant_ear_a.glb, elephant_ear_b.glb — Meshy AI, vygenerováno pro tento pro
 fern_nest.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)
 mushroom_glow.glb — Meshy AI (image to 3D z obrázku z Gemini), vygenerováno pro tento projekt (svítící vrstva z klobouků, tools/prepareFlowers.mjs)
 rare_bull_flower.glb, rare_wind_orchid.glb, rare_iron_lotus.glb, rare_moon_flower.glb — Meshy AI (image to 3D z obrázků z Gemini), vygenerováno pro tento projekt (svítící vrstva na květech, tools/prepareFlowers.mjs)
+stump_broken.glb, stump_hollow.glb, stump_weathered.glb, log_mossy.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)

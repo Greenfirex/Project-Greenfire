@@ -1,4 +1,4 @@
-// Připraví drobné rostliny z Meshy (heliconia, bromélie, kapradina, sloní uši a liána ze stromů do džungle, lučné kvítky): zjednoduší je na `triangles`
+// Připraví drobné rostliny z Meshy (heliconia, bromélie, kapradina, sloní uši a liána ze stromů do džungle, lučné kvítky, pařezy a padlý kmen): zjednoduší je na `triangles`
 // trojúhelníků, zmenší na výšku v metrech, postaví na zem se středem v nule, textura 1024 px WebP; `tone` zesvětlí tmavé,
 // `matte` vypne lesk a nerovnosti z Meshy (velké listy jinak šednou), `cutWood` z vršku vyřízne dřevo (kůl v liáně);
 // `glow` udělá ze sytě barevných míst textury svítící vrstvu (klobouky svítivé houby, bledé nožičky ne),
@@ -27,6 +27,10 @@ const FLOWERS = [
   { source: '_sources/Meshy_AI_White_Lilies_on_Magenta_20261214_texture.glb', target: 'rare_wind_orchid.glb', height: 0.6, triangles: 3000, matte: true, shine: ([r, g, b]) => Math.min(r, g, b) > 150 },
   { source: '_sources/Meshy_AI_Paradise_in_Bloom_20261214_texture.glb', target: 'rare_iron_lotus.glb', height: 0.65, triangles: 3500, matte: true, shine: ([r, g, b]) => r > 140 && r > g * 1.15 && g > b * 1.2 },
   { source: '_sources/Meshy_AI_Moonlit_Bluebells_20261214_texture.glb', target: 'rare_moon_flower.glb', height: 0.62, triangles: 5000, matte: true, shine: ([r, g, b]) => b > 140 && b > r * 1.25 },
+  { source: '_sources/Meshy_AI_Shattered_Stump_20261215_texture.glb', target: 'stump_broken.glb', height: 1.3, triangles: 4000 },
+  { source: '_sources/Meshy_AI_Mossy_Hollow_Stump_20261215_texture.glb', target: 'stump_hollow.glb', height: 0.8, triangles: 6000 },
+  { source: '_sources/Meshy_AI_Weathered_Tree_Stump_20261215_texture.glb', target: 'stump_weathered.glb', height: 0.6, triangles: 6000 },
+  { source: '_sources/Meshy_AI_Mossbound_Fallen_Log_20261215_texture.glb', target: 'log_mossy.glb', height: 0.8, triangles: 4000 },
 ];
 const ONLY = process.argv.slice(2);
 
