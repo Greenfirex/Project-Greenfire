@@ -5,7 +5,8 @@ import { decorationModelUrl } from '../utils/decoTemplate.js';
 import { grassModelUrls } from '../data/catalogs/grass.js';
 import { getMap } from '../data/catalogs/maps.js';
 import { mapFileFromLayout, layoutFromMapFile, isMapFile, MAP_VERSION, quantizeMapFileHeights, defaultSpawn } from '../data/catalogs/mapFile.js';
-import { describeWorld, stagePieces, TERRAIN_STEP_LABELS } from '../data/catalogs/worldStages.js';
+import { describeWorld, stagePieces } from '../data/catalogs/worldStages.js';
+import { loadingLine } from '../data/catalogs/loadingLines.js';
 import { PAINT_TERRAIN, PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CRABS, PAINT_ALL } from '../data/catalogs/brushes.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { fillLakes } from '../utils/lakeFill.js';
@@ -94,7 +95,7 @@ export default {
   },
 
   async terrainStep(kind, run) {
-    this.loader.terrainLabel(TERRAIN_STEP_LABELS[kind] || 'Chystám ostrov');
+    this.loader.terrainLabel(loadingLine(kind, 'terrain'));
     await this.announceStage();
     this.timed(kind, run);
     this.loader.terrainProgress();

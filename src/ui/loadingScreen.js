@@ -2,6 +2,7 @@
 // Za pruhem běží pozadí z hlavního menu (video ostrova s logem), pod ním vtipné popisky aktuální fáze a střídající se rady.
 import { releaseFrame } from '../utils/assetLoader.js';
 import { LOADING_TIPS, LOADING_TIP_INTERVAL_MS } from '../data/catalogs/loadingTips.js';
+import { loadingLine } from '../data/catalogs/loadingLines.js';
 import MenuBackdrop from './menuBackdrop.js';
 
 const MIN_VISIBLE_MS = 600;
@@ -86,7 +87,7 @@ export default class LoadingScreen {
 
   plan(count) {
     if (this.assetStep) return;
-    this.assetStep = { label: 'Šourám modely ze sklepa…', total: Math.max(count, 1), done: 0, note: '' };
+    this.assetStep = { label: `${loadingLine('assets')}…`, total: Math.max(count, 1), done: 0, note: '' };
     this.mount();
     this.paint();
   }
@@ -100,7 +101,10 @@ export default class LoadingScreen {
     step.note = this.missing
       ? `${this.missing} modelů se nenačetlo — hra pokračuje bez nich`
       : step.done < step.total && url ? shortName(url) : '';
-    if (step.done >= step.total) step.label = 'Modely jsou venku';
+    if (step.done >= step.total && !step.finished) {
+      step.finished = true;
+      step.label = loadingLine('assetsDone');
+    }
     this.setOverall(this.assetPercent());
     this.lastProgressAt = performance.now();
     this.paint();
@@ -144,7 +148,7 @@ export default class LoadingScreen {
   }
 
   beginMap() {
-    this.mapStep = { label: 'Rozvíjím mapu…', note: '' };
+    this.mapStep = { label: `${loadingLine('map')}…`, note: '' };
     this.setOverall(MAP_END);
     this.paint();
   }
@@ -157,7 +161,7 @@ export default class LoadingScreen {
   }
 
   beginTerrain(count) {
-    this.terrainStep = { label: 'Chystám ostrov…', done: 0, total: Math.max(count, 1), note: '' };
+    this.terrainStep = { label: `${loadingLine('terrain')}…`, done: 0, total: Math.max(count, 1), note: '' };
     this.paint();
   }
 

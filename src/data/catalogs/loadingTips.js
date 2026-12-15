@@ -17,4 +17,11 @@ export const LOADING_TIPS = [
   'Klávesa M otevře mapu. Pravým tlačítkem si na ni dáš vlastní křížek.',
   'Sytý se rychleji hojíš. Hladový nebo žíznivý jsi slabší.',
   'F1 ukáže celé ovládání.',
+  'Spícího tvora zasáhneš vždycky naplno. Našlapuj potichu.',
+  'Silný déšť uhasí táborák, který nehoří pod střechou. Za deště taky rychleji spotřebuje palivo.',
+  'Promoklé šaty uschnou samy, pod střechou rychleji a u ohně nejrychleji.',
+  'Mokrého tě oheň pálí méně, ale blesk víc.',
+  'Divoké prase se před útokem rozběhne. Uskoč mu z cesty.',
+  'Vzácné rostliny ti natrvalo zvednou některou vlastnost.',
+  'Techniky zbraní tě naučí postavy ve světě za body učení a zlaťáky.',
 ];

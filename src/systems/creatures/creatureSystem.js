@@ -222,6 +222,7 @@ export default class CreatureSystem {
     this.pickOwner = new Map();
     this.slots = new Map();
     this.containers = new Map();
+    this.tierMaterials = new Map();
     this.groundHeightAt = null;
     this.groundDistanceAt = null;
     this.walkableAt = null;
@@ -550,7 +551,6 @@ export default class CreatureSystem {
       holder,
       root,
       instance,
-      tintMaterials: [...tinted.values()].filter(Boolean),
       meshes: [...solid, ...heldMeshes],
       rig,
       marker,
@@ -653,9 +653,17 @@ export default class CreatureSystem {
 
   tintMaterial(material, tint) {
     if (!material || !material.clone) return null;
+    let byTint = this.tierMaterials.get(material);
+    if (!byTint) {
+      byTint = new Map();
+      this.tierMaterials.set(material, byTint);
+    }
+    const key = `${tint.r},${tint.g},${tint.b}`;
+    if (byTint.has(key)) return byTint.get(key);
     const clone = material.clone(`${material.name}_tier`);
     if (clone.albedoColor !== undefined) clone.albedoColor = new Color3(tint.r, tint.g, tint.b);
     else if (clone.diffuseColor !== undefined) clone.diffuseColor = new Color3(tint.r, tint.g, tint.b);
+    byTint.set(key, clone);
     return clone;
   }
 
@@ -3011,7 +3019,6 @@ export default class CreatureSystem {
     creature.wardEffect = null;
     const markMaterial = creature.marker ? creature.marker.material : null;
     if (creature.holder && !creature.holder.isDisposed()) creature.holder.dispose();
-    for (const material of creature.tintMaterials || []) material.dispose();
     if (markMaterial) markMaterial.dispose(false, false);
     if (creature.instance) {
       for (const group of creature.instance.animationGroups || []) group.dispose();

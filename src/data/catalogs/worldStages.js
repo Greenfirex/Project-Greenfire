@@ -1,28 +1,11 @@
-// Etapy stavby světa pro načítací obrazovku — názvy i pořadí vycházejí z druhů
-// objektů v katalogu dekorací, takže nová kategorie se objeví sama. Navíc nápisy kroků stavby terénu.
+// Etapy stavby světa pro načítací obrazovku — pořadí vychází z druhů objektů v katalogu
+// dekorací, takže nová kategorie se objeví sama. Nápisy etap jsou v loadingLines.js.
 import { getDecoration } from './decorations.js';
+import { loadingLine } from './loadingLines.js';
 
 const KIND_ORDER = ['floor', 'path', 'ground', 'tree', 'prop', 'rock'];
 
-const KIND_LABELS = {
-  floor: 'Rovnám podlahu, ať si nezvrtneš kotník',
-  path: 'Ušlapávám cestičky',
-  tree: 'Sázím stromy, jen ať mi neutečou',
-  ground: 'Rozhazuji kvítí a keře',
-  prop: 'Stavím tábor, táta kuchtí',
-  rock: 'Kulím balvany',
-};
-
 const KIND_GROUP = { campfire: 'prop' };
-
-export const TERRAIN_STEP_LABELS = {
-  field: 'Měřím, kde je kopec a kde důlek',
-  caveSurface: 'Hloubím jeskyně',
-  surface: 'Kladu trávu a písek',
-  mass: 'Podkládám ostrov skálou',
-  grid: 'Kreslím čtverečky do mapy',
-  water: 'Napouštím moře a řeky',
-};
 
 function entriesOf(layout, part) {
   if (part === 'deco') return layout.decorations || [];
@@ -47,7 +30,7 @@ export function describeWorld(layout) {
   const stages = [];
   const push = (kind, keys) => {
     const total = countPieces(layout, new Set(keys));
-    if (total > 0) stages.push({ kind, label: labelFor(kind), total, keys });
+    if (total > 0) stages.push({ kind, label: loadingLine(kind), total, keys });
   };
   for (const kind of KIND_ORDER) {
     const keys = groups.get(kind);
@@ -83,8 +66,4 @@ function countPieces(layout, keys) {
     }
   }
   return total;
-}
-
-function labelFor(kind) {
-  return KIND_LABELS[kind] || 'Stavím svět';
 }
