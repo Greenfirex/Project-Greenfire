@@ -250,7 +250,7 @@ export default {
     const station = RECIPE_STATIONS[recipe.station];
     const amount = recipe.amount || 1;
     this.log.add(`${station ? station.done : 'Vyrobeno'}: ${ITEM_TYPES[key].displayName}${amount > 1 ? ` ×${amount}` : ''}`, 'action');
-    this.audioSystem.play(station && station.sound ? station.sound : 'craft');
+    this.audioSystem.play(station ? station.sound || 'craft' : 'handCraft');
     if (job.done < job.count && this.canCraftRecipe(key)) {
       job.elapsed = 0;
     } else {

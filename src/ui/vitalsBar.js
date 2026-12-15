@@ -26,6 +26,7 @@ export default class VitalsBar {
     this.staminaFill = null;
     this.staminaValue = null;
     this.flashEl = null;
+    this.poisonEl = null;
     this.levelEl = null;
     this.lastHealthText = '';
     this.lastStaminaText = '';
@@ -62,6 +63,9 @@ export default class VitalsBar {
     flash.className = 'hud-damage-flash';
     layer.appendChild(flash);
     this.flashEl = flash;
+    this.poisonEl = document.createElement('div');
+    this.poisonEl.className = 'hud-poison-edge';
+    layer.appendChild(this.poisonEl);
     return root;
   }
 
@@ -124,6 +128,11 @@ export default class VitalsBar {
     const top = Number.isFinite(max) && max > 0 ? max : 1;
     const clamped = Number.isFinite(value) ? Math.max(0, Math.min(top, value)) : top;
     return { value: clamped, top };
+  }
+
+  setPoisoned(active) {
+    this.mount();
+    this.poisonEl.classList.toggle('is-active', active);
   }
 
   flash() {

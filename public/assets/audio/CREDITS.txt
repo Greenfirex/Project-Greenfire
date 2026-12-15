@@ -33,9 +33,11 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   gather/   treefall_1–3 (začátek zkrácený, aby dopad vyšel 0,95 s od začátku),
             pickup_shell_1–2, pickup_coconut_1–2
   player/   grunt_1–4, player_hurt_1–4, player_death_1–2, out_of_breath_1–2, wake_up_1
+            stomach_1–4, heartbeat (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost a doznění)
   loot/     chest_open_1–2, chest_close_1–2, rummage_1–3
   ui/       window_open, window_close, item_grab, item_drop, equip_cloth_1–2,
-            craft_1–2, denied (výroba a „nejde to“ zatím ve hře nejsou zapojené)
+            craft_1–2 (ponk), denied
+            hand_craft_1–2, quest_start, quest_complete (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost)
   ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_2, frog_1–3, cave_drip_1–3,
             cave_pebble_1–2, toucan_1–2, insect_flyby_1–2, palm_rustle_1–3, owl_night_1–2,
             nightbird_1–2, treefrog_night_1–2, surf_rocks_1–2, jungle_bird_1–2, parrot_1–3,

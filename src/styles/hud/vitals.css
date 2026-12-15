@@ -389,6 +389,19 @@
   transition: width 300ms ease-out;
 }
 
+.hud-poison-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  opacity: 0;
+  box-shadow: inset 0 0 9vmin 1vmin rgba(122, 199, 54, 0.27);
+  transition: opacity 0.8s ease;
+}
+
+.hud-poison-edge.is-active {
+  opacity: 1;
+}
+
 .hud-damage-flash {
   position: absolute;
   inset: 0;
@@ -399,6 +412,7 @@
 }
 
 #hud-layer > .hud-vitals,
+#hud-layer > .hud-poison-edge,
 #hud-layer > .hud-damage-flash {
   pointer-events: none;
 }

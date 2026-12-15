@@ -397,6 +397,9 @@ export default class GameScene {
     this.vitalsBar = new VitalsBar();
     this.effectsBar = new EffectsBar();
     this.timedEffects = [];
+    this.stomachWait = 0;
+    this.heartbeatWait = 0;
+    this.beatsLeft = 0;
     this.playerWard = null;
     this.scrollRead = null;
     this.castGesture = null;
@@ -1845,7 +1848,7 @@ export default class GameScene {
     this.applyEffects();
     this.creatureHealthBar.mount();
     this.log.mount();
-    this.toasts.onShow = () => this.audioSystem.play('notice');
+    this.toasts.onShow = ({ sound = 'notice' }) => this.audioSystem.play(sound);
     this.hoverHint.mount();
     this.deathScreen.onRespawn = () => this.respawnPlayer();
     this.deathScreen.mount();

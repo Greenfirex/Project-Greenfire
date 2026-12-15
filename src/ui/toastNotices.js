@@ -31,9 +31,9 @@ export default class ToastNotices {
     return root;
   }
 
-  push(title, text = '') {
+  push(title, text = '', sound) {
     if (!title) return;
-    this.queue.push({ title, text });
+    this.queue.push({ title, text, sound });
     this.next();
   }
 

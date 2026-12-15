@@ -160,7 +160,7 @@ export default {
       const quest = QUESTS[change.key];
       if (change.kind === 'start') {
         this.log.add(`Nový úkol: ${quest.title}`, 'gain');
-        this.toasts.push(quest.kind === 'main' ? 'Hlavní příběh' : 'Nový úkol', quest.title);
+        this.toasts.push(quest.kind === 'main' ? 'Hlavní příběh' : 'Nový úkol', quest.title, 'questStart');
       } else if (change.kind === 'progress' && !finished.has(change.key)) {
         this.log.add(`${quest.title}: ${quest.steps[change.step].text} ${change.count}/${change.need}`, 'action');
       } else if (change.kind === 'step') {
@@ -172,7 +172,7 @@ export default {
       } else if (change.kind === 'done') {
         const reward = this.questRewardText(quest);
         this.log.add(`Úkol splněn: ${quest.title}${reward ? ` (${reward})` : ''}`, 'gain');
-        this.toasts.push('Úkol splněn', reward ? `${quest.title} · ${reward}` : quest.title);
+        this.toasts.push('Úkol splněn', reward ? `${quest.title} · ${reward}` : quest.title, 'questComplete');
         this.grantQuestReward(quest);
       }
     }

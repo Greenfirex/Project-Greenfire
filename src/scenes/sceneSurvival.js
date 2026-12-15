@@ -29,6 +29,35 @@ export default {
     const { drainPerSecond } = this.survival.mods();
     if (drainPerSecond > 0) this.playerStats.drain(drainPerSecond * dt);
     if (this.playerStats.health <= 0) this.onPlayerDeath(false);
+    else this.tickBodySounds(dt / this.simSystem.speed);
+  },
+
+  tickBodySounds(dt) {
+    const health = this.playerStats.health / this.playerStats.maxHealth;
+    if (health <= 0.2) {
+      this.stomachWait = 0;
+      this.heartbeatWait -= dt;
+      if (this.heartbeatWait <= 0) {
+        if (!this.beatsLeft) this.beatsLeft = 3;
+        this.audioSystem.play('heartbeat');
+        this.beatsLeft -= 1;
+        this.heartbeatWait = this.beatsLeft ? 0.85 : 5 + health * 25;
+      }
+      return;
+    }
+    this.heartbeatWait = 0;
+    this.beatsLeft = 0;
+    const starving = this.survival.effects.includes('starving');
+    if (!starving && !this.survival.effects.includes('hungry')) {
+      this.stomachWait = 0;
+      return;
+    }
+    if (!this.stomachWait) this.stomachWait = 8 + Math.random() * 8;
+    this.stomachWait -= dt;
+    if (this.stomachWait <= 0) {
+      this.audioSystem.play('stomachGrowl');
+      this.stomachWait = (starving ? 45 : 90) * (1 + Math.random());
+    }
   },
 
   soakPlayer(dt) {
@@ -79,6 +108,7 @@ export default {
       this.applyEffects();
     }
     const { healing, poisoned } = timed;
+    this.vitalsBar.setPoisoned(Boolean(poisoned) && !this.dying);
     if (healing) this.effectsBar.setProgress('healing', healing.left / healing.total, `Doplní ještě ${Math.ceil(healing.left)} zdraví (${Math.ceil(healing.seconds)} s).`);
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
     for (const meal of this.survival.mealStates()) {
