@@ -310,6 +310,7 @@ export default class GameScene {
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);
     this.playerAttackSystem.candidates = () => this.attackCandidates();
     this.skills = new SkillSystem();
+    this.playerSystem.skillLevel = (key) => this.skills.levelOf(key);
     this.playerAttackSystem.skillOf = (key) => this.weaponSkill(key);
     this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');

@@ -652,6 +652,14 @@ export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key])
 export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key].burnHours > 0)
   .sort((a, b) => ITEM_TYPES[b].burnHours - ITEM_TYPES[a].burnHours);
 
+const BASIC_GUARD = { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] };
+const BLADE_GUARDS = [
+  { hand: [0.19, -0.62, 0.13], elbow: [0.12, -0.32, -0.04], club: [0.28, -0.52, 0.85], leftHand: [0.12, -0.51, 0.24], leftElbow: [0.14, -0.31, 0] },
+  BASIC_GUARD,
+  { hand: [0.05, -0.17, 0.52], elbow: [0.21, -0.25, 0.1], club: [-0.38, 0.86, 0.56], leftHand: [-0.08, -0.14, 0.43], leftElbow: [0.1, -0.28, 0.1] },
+  { hand: [0.31, 0.02, 0.08], elbow: [0.29, -0.15, -0.07], club: [0.15, 0.56, -0.9], leftHand: [0.02, -0.12, 0.62], leftElbow: [0.12, -0.22, 0.24] },
+];
+
 export const TOOL_TYPES = {
   torch: {
     item: 'torch',
@@ -669,7 +677,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}club/stick.glb`,
     grip: { scale: 1.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.07, wrist: 1, toThumb: 0.4 },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06 },
-    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    guards: BLADE_GUARDS,
     weapon: {
       skill: 'blade', damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
       primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
@@ -683,7 +691,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}saber/saber.glb`,
     grip: { scale: 0.72, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.15, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
-    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    guards: BLADE_GUARDS,
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
       primary: { reach: 1.8, arc: 80, cooldown: 0.85, anim: ['slash', 'double1', 'triple3'] },
@@ -697,7 +705,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}spear/spear.glb`,
     grip: { scale: 1.3, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.3, wrist: 1, toThumb: 0.4 },
     sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
-    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    guard: BASIC_GUARD,
     weapon: {
       skill: 'spear', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
       primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
@@ -727,7 +735,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}stone_axe/stone_axe.glb`,
     grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
-    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    guards: BLADE_GUARDS,
     harvest: { kinds: ['tree'], cooldown: 0.8 },
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
@@ -742,7 +750,7 @@ export const TOOL_TYPES = {
     file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
     grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
-    guard: { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] },
+    guards: BLADE_GUARDS,
     harvest: { kinds: ['rock'], cooldown: 1.4 },
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',

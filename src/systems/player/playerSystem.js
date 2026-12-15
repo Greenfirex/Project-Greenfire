@@ -93,7 +93,7 @@ const STRIKE_IMPACT_SHARE = {
   heavyKick: 0.3,
   slash: 0.8,
   double1: 0.58,
-  triple3: 0.53,
+  triple3: 0.47,
   smash: 0.512,
   thrust: 0.86,
   spin: 0.63,
@@ -101,6 +101,7 @@ const STRIKE_IMPACT_SHARE = {
   bowShot: 0.9,
   throwSpell: 0.33,
 };
+const STRIKE_TRAIL_FROM = { double1: 0.32, triple3: 0.32 };
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
 const SWING_HOLD_FADE = 0.1;
@@ -247,6 +248,7 @@ export default class PlayerSystem {
     this.wadeAt = null;
     this.bodyFacing = 0;
     this.inCombat = null;
+    this.skillLevel = null;
     this.canSprint = null;
     this.staminaShare = null;
     this.healthShare = null;
@@ -792,6 +794,7 @@ export default class PlayerSystem {
   setHeldTool(key, instant = false, fromHip = false) {
     if (this.heldToolKey === (key || null)) return;
     this.heldToolKey = key || null;
+    this.guardWrist = null;
     this.finishHipSwap();
     if (fromHip && !instant && this.ready && !this.lying && !this.dead && this.sheathSlot && this.armNodes) {
       this.strikeTimer = 0;
@@ -851,7 +854,9 @@ export default class PlayerSystem {
     const held = tool && tool.weapon && this.toolNodeKey === this.heldToolKey && this.toolSwapLeft <= 0 ? this.toolNode : null;
     if (!this.root || (!held && !this.swingTrail)) return;
     if (!this.swingTrail) this.swingTrail = new SwingTrail(this.s, this.root);
-    this.swingTrail.update(dt, held, this.strikeTimer > 0);
+    const trailFrom = STRIKE_TRAIL_FROM[this.strikeAnim] ?? 0;
+    const swinging = this.strikeTimer > 0 && this.strikeTotal - this.strikeTimer >= this.strikeTotal * trailFrom;
+    this.swingTrail.update(dt, held, swinging);
   }
 
   holdInFist(dt) {
@@ -911,7 +916,8 @@ export default class PlayerSystem {
     if (!swing || !this.strikeTotal) return;
     const progress = this.strikeTimer > 0 ? 1 - this.strikeTimer / this.strikeTotal : 1;
     const ramp = Math.max(0, Math.min(1, (progress - swing.from) / Math.max(0.01, swing.full - swing.from)));
-    const along = swing.share * Math.min(1, ramp / (swing.grab || 1)) * this.swingHold;
+    const release = swing.release ? Math.max(0, Math.min(1, (swing.release - progress) / (swing.release - swing.full))) : 1;
+    const along = swing.share * Math.min(1, ramp / (swing.grab || 1)) * release * this.swingHold;
     if (!along) return;
     const { fore, hand } = this.armNodes;
     refreshChain(this.handSlot);
@@ -1155,7 +1161,7 @@ export default class PlayerSystem {
 
   holdGuard(dt) {
     const tool = TOOL_TYPES[this.heldToolKey];
-    const guard = tool && tool.guard;
+    const guard = tool?.guards ? tool.guards[this.skillLevel?.(tool.weapon.skill) ?? 0] : tool?.guard;
     const ready = Boolean(guard) && this.weaponDrawn && this.currentKey === 'combatStance'
       && this.strikeTimer <= 0 && this.pickupTimer <= 0 && this.toolSwapLeft <= 0
       && this.toolNodeKey === this.heldToolKey;
@@ -1188,7 +1194,7 @@ export default class PlayerSystem {
       refreshChain(tip);
     }
     if (guard.club) this.turnGrip(at(Vector3.Zero(), guard.club, 1).normalize(), tool.grip || {}, weight);
-    if (weight >= 1 && hand.rotationQuaternion) this.guardWrist = hand.rotationQuaternion.clone();
+    if (!tool.guards && weight >= 1 && hand.rotationQuaternion) this.guardWrist = hand.rotationQuaternion.clone();
   }
 
   gripAxis(grip, arm = this.armNodes) {

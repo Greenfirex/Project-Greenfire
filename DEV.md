@@ -415,7 +415,9 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 - Pochodeň je vždy v levé ruce, pravá zůstává pro zbraň. Její světlo existuje od startu.
 - **Ruce kódem** (`playerGestures.js`): jídlo k puse, pití (ruce na hladinu), použití věcí,
   sáhnutí k boku. Úchop zbraně (`gripAxis`, `holdInFist`, `guard`, `sheath`) se ladí jen
-  v bojovém postoji; během rány se zápěstí zamkne (`guardWrist`).
+  v bojovém postoji. Kopí při ráně drží zápěstí z krytu (`guardWrist`). Jednoruční zbraně
+  mají postoje podle dovednosti (`guards`), při švihu vycházejí ze stejné klidové polohy
+  zápěstí, aby výška krytu neměnila dráhu úderu.
 - Model je **zrcadlený**: kost `RightHand` je z pohledu `front` vpravo, prsty pravé ruky se
   ohýbají opačně (`RIGHT_CURL_SIGN` = −1), dopředu boků je `Cross(side, up)`.
 

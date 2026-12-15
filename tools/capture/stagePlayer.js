@@ -125,7 +125,11 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     if (!(await waitFor(() => player.offNode))) return { error: `nástroj v levé ruce se neukázal: ${offHandKey}` };
   }
   if (options.bow) player.setBow(options.bow, 'bow');
-  if (options.combat) player.inCombat = () => true;
+  if (options.combat) {
+    player.inCombat = () => true;
+    if (TOOL_TYPES[toolKey]?.weapon) player.weaponDrawn = true;
+    player.skillLevel = () => Number(options.skill || 0);
+  }
   if (options.curlaxis) {
     const local = Vector3.FromArray(JSON.parse(options.curlaxis)).normalize();
     player.closeFist = function (curl, arm = this.armNodes) {

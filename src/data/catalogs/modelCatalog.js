@@ -272,6 +272,7 @@ export const PLAYER_CAST_PEAKS = { castSpell: 0.8, summonSpell: 10.25 };
 
 export const PLAYER_ANIM_SWING_ALONG = {
   slash: { share: 0.8, from: 0.6, full: 0.72 },
+  double1: { share: 1, from: 0.51, full: 0.625, grab: 0.45, pitch: [110, -35], release: 0.71, limit: 2 },
   thrust: { share: 1, from: 0.7, full: 0.82 },
   smash: { share: 1, from: 0.43, full: 0.534, grab: 0.15, pitch: [165, -25], limit: 3 },
 };
