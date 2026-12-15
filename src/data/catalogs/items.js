@@ -653,6 +653,13 @@ export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key]
   .sort((a, b) => ITEM_TYPES[b].burnHours - ITEM_TYPES[a].burnHours);
 
 const BASIC_GUARD = { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] };
+const BLADE_COMBOS = [
+  ['slash'],
+  ['slash', 'double1'],
+  ['slash', 'double1', 'triple3'],
+  ['slash', 'double1', 'double2'],
+];
+
 const BLADE_GUARDS = [
   { hand: [0.19, -0.62, 0.13], elbow: [0.12, -0.32, -0.04], club: [0.28, -0.52, 0.85], leftHand: [0.12, -0.51, 0.24], leftElbow: [0.14, -0.31, 0] },
   BASIC_GUARD,
@@ -680,7 +687,7 @@ export const TOOL_TYPES = {
     guards: BLADE_GUARDS,
     weapon: {
       skill: 'blade', damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
+      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
       secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },
@@ -694,7 +701,7 @@ export const TOOL_TYPES = {
     guards: BLADE_GUARDS,
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
-      primary: { reach: 1.8, arc: 80, cooldown: 0.85, anim: ['slash', 'double1', 'triple3'] },
+      primary: { reach: 1.8, arc: 80, cooldown: 0.85, combos: BLADE_COMBOS },
       secondary: { reach: 1.9, arc: 50, cooldown: 1.5, anim: 'smash' },
     },
   },
@@ -739,7 +746,7 @@ export const TOOL_TYPES = {
     harvest: { kinds: ['tree'], cooldown: 0.8 },
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
+      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
       secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },
@@ -754,7 +761,7 @@ export const TOOL_TYPES = {
     harvest: { kinds: ['rock'], cooldown: 1.4 },
     weapon: {
       skill: 'blade', damage: [40, 60], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, anim: ['slash', 'double1', 'triple3'] },
+      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
       secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
     },
   },

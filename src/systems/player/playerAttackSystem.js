@@ -11,6 +11,7 @@ import { weaponBlows } from '../../utils/weaponBlows.js';
 import { angleGap } from '../../utils/angles.js';
 
 const BODY_SHARE = 0.3;
+const COMBO_GRACE = 0.5;
 
 export default class PlayerAttackSystem {
 
@@ -23,6 +24,7 @@ export default class PlayerAttackSystem {
     this.tool = null;
     this.reload = 1;
     this.heightLimit = this.number(punch.heightLimit);
+    this.endCombo();
     this.setWeapon(null);
     this.cooldown = 0;
     this.cooldownTotal = 0;
@@ -38,7 +40,6 @@ export default class PlayerAttackSystem {
     this.onLoose = null;
     this.surprised = null;
     this.armorOf = null;
-    this.lastAnims = {};
   }
 
   number(value) {
@@ -46,6 +47,7 @@ export default class PlayerAttackSystem {
   }
 
   reset() {
+    this.endCombo();
     this.cooldown = 0;
     this.pending = null;
     this.impactTimer = 0;
@@ -71,16 +73,18 @@ export default class PlayerAttackSystem {
   }
 
   setWeapon(tool) {
+    const skill = this.skillFor(tool);
+    if (this.tool?.weapon !== tool?.weapon || this.skill?.level !== skill.level) this.endCombo();
     this.tool = tool || null;
     this.ranged = tool && tool.bow ? tool.bow : null;
     const weapon = tool && tool.weapon ? tool.weapon : null;
     const source = weapon || PLAYER_BASE.punch || {};
     this.hitSound = source.hitSound || (PLAYER_BASE.punch || {}).hitSound || null;
     this.damageType = source.damageType || null;
-    this.skill = this.skillFor(tool);
+    this.skill = skill;
     this.attack = this.weaponStats(tool).attack;
     const scale = this.skillScale(this.skill);
-    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1);
+    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1, skill.level);
     const inRadians = (blow) => (blow ? { ...blow, damage: scaleDamage(blow.damage, scale), arc: blow.arc * Math.PI / 180 } : null);
     this.blows = { primary: inRadians(blows.primary), secondary: inRadians(blows.secondary) };
     this.reach = this.blows.primary.reach;
@@ -145,7 +149,7 @@ export default class PlayerAttackSystem {
     if (!blow) return false;
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
-    player.strike(this.pickAnim(kind, blow.anim));
+    player.strike(this.nextStrike(blow));
     this.pending = { player, blow, ranged: this.ranged, aim: { x, z, creature } };
     this.impactTimer = 0;
     this.impactDelay = player.strikeImpactTime();
@@ -158,16 +162,29 @@ export default class PlayerAttackSystem {
     return this.cooldownTotal > 0 ? Math.max(0, this.cooldown) / this.cooldownTotal : 0;
   }
 
-  pickAnim(kind, anim) {
-    const list = Array.isArray(anim) ? anim : [anim];
-    const fresh = list.length > 1 ? list.filter((key) => key !== this.lastAnims[kind]) : list;
-    const pick = fresh[Math.floor(Math.random() * fresh.length)];
-    this.lastAnims[kind] = pick;
-    return pick;
+  endCombo() {
+    this.comboIndex = 0;
+    this.comboTime = 0;
+  }
+
+  nextStrike(blow) {
+    const sequence = blow.anim;
+    if (!Array.isArray(sequence)) {
+      this.endCombo();
+      return sequence;
+    }
+    const anim = sequence[this.comboIndex];
+    this.comboIndex = (this.comboIndex + 1) % sequence.length;
+    this.comboTime = blow.cooldown + COMBO_GRACE;
+    return anim;
   }
 
   update(dt) {
     const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
+    if (this.comboTime > 0) {
+      this.comboTime -= step;
+      if (this.comboTime <= 0) this.endCombo();
+    }
     if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - step);
     const pending = this.pending;
     if (!pending) return;

@@ -143,6 +143,7 @@ export const PLAYER_ANIM_NAMES = {
   smash: PLAYER_ANIM_LIBRARY.attack,
   slash: PLAYER_ANIM_LIBRARY.swordSlash,
   double1: PLAYER_ANIM_LIBRARY.doubleCombo,
+  double2: PLAYER_ANIM_LIBRARY.doubleCombo,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
   spin: PLAYER_ANIM_LIBRARY.axeSpin,
   spinLunge: PLAYER_ANIM_LIBRARY.spinLunge,
@@ -204,6 +205,7 @@ export const PLAYER_ANIM_SPEEDS = {
   smash: 1.0,
   slash: 0.7,
   double1: 1.25,
+  double2: 1,
   thrust: 1,
   spin: 1.2,
   heavyKick: 0.9,
@@ -238,6 +240,7 @@ export const PLAYER_ANIM_RANGES = {
   smash: { start: 0.2, end: 2.5 },
   slash: { start: 0.0, end: 0.7 },
   double1: { start: 0.0, end: 1.02 },
+  double2: { start: 1.02, end: 1.82 },
   thrust: { start: 0.0, end: 1.0 },
   spin: { start: 0.1, end: 1.6 },
   roll: { start: 0.4, end: 1.8 },
@@ -273,13 +276,14 @@ export const PLAYER_CAST_PEAKS = { castSpell: 0.8, summonSpell: 10.25 };
 export const PLAYER_ANIM_SWING_ALONG = {
   slash: { share: 0.8, from: 0.6, full: 0.72 },
   double1: { share: 1, from: 0.51, full: 0.625, grab: 0.45, pitch: [110, -35], release: 0.71, limit: 2 },
+  double2: { share: 1, from: 0.11, full: 0.36, grab: 0.4, pitch: [-66, 75], release: 0.58, limit: 2 },
   thrust: { share: 1, from: 0.7, full: 0.82 },
   smash: { share: 1, from: 0.43, full: 0.534, grab: 0.15, pitch: [165, -25], limit: 3 },
 };
 
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'triple3', 'smash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'double2', 'triple3', 'smash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
@@ -303,6 +307,7 @@ export const PLAYER_ANIM_FALLBACKS = {
   smash: ['smash', 'mine', 'chop'],
   slash: ['slash', 'chop'],
   double1: ['double1', 'chop'],
+  double2: ['double2', 'slash', 'chop'],
   thrust: ['thrust', 'slash', 'chop'],
   spin: ['spin', 'smash', 'chop'],
   spinLunge: ['spinLunge', 'spin', 'smash'],

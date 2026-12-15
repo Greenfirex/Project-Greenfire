@@ -143,6 +143,9 @@ animace, např. `double1`, `triple3` nebo `smash`), `dodge` (kotoul dopředu),
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
 postoje s tasenou zbraní, `--skill 0` až `--skill 3` vybere stupeň dovednosti pro tento postoj.
+U `strike` přidá `--combo 4` čtyři po sobě jdoucí rány jako při držení tlačítka. Například
+`node tools/capture.cjs player strike --tool club --combat 1 --skill 3 --combo 4 --lead 0.4 --frames 40 --view side2`.
+`--anim` má přednost a přehraje jen jeden pohyb.
 `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i přechod tam a zpět),
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
 podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání

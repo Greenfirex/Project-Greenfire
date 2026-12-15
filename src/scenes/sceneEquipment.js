@@ -134,6 +134,7 @@ export default {
   sheathWeapon(how = 'hip') {
     if (!this.playerSystem.weaponDrawn) return false;
     this.playerSystem.weaponDrawn = false;
+    this.playerAttackSystem.endCombo();
     this.drawStrike = null;
     this.weaponSwap = null;
     this.refreshHands(how);

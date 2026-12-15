@@ -77,6 +77,7 @@ const STRIKE_PLAY_SHARE = {
   heavyKick: 1,
   slash: 1,
   double1: 1,
+  double2: 1,
   triple3: 1,
   smash: 1,
   thrust: 1,
@@ -93,6 +94,7 @@ const STRIKE_IMPACT_SHARE = {
   heavyKick: 0.3,
   slash: 0.8,
   double1: 0.58,
+  double2: 0.23,
   triple3: 0.47,
   smash: 0.512,
   thrust: 0.86,
@@ -101,7 +103,7 @@ const STRIKE_IMPACT_SHARE = {
   bowShot: 0.9,
   throwSpell: 0.33,
 };
-const STRIKE_TRAIL_FROM = { double1: 0.32, triple3: 0.32 };
+const STRIKE_TRAIL_FROM = { double1: 0.32, double2: 0.11, triple3: 0.32 };
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
 const SWING_HOLD_FADE = 0.1;

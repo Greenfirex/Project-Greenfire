@@ -19,11 +19,12 @@ function blowOf(data, damage, cost, base) {
   };
 }
 
-export function weaponBlows(weapon, technique = null, reload = 1) {
+export function weaponBlows(weapon, technique = null, reload = 1, level = 0) {
   const source = weapon || PLAYER_BASE.punch || {};
   const [low, high] = normalizeRange(source.damage);
   const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
   const primary = blowOf(source.primary, [low, high], attackCost, null);
+  if (source.primary?.combos) primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
   const timed = (blow) => ({ ...blow, cooldown: blow.cooldown * amount(reload, 1) });
   if (!technique) return { primary: timed(primary), secondary: null };
   const scale = amount(technique.damage, 1);

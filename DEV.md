@@ -559,6 +559,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   se mezi ně dělí. Rána zbraně a technika na pravé tlačítko (`utils/weaponBlows.js`): pohyb techniky
   (dosah, úhel, animace) je u zbraně v `secondary`, sílu a cenu dává dovednost zbraně (`weapon.skill`).
   Bez naučené dovednosti technika není (`blow('secondary')` vrací null).
+- Pořadí běžných ran určuje `BLADE_COMBOS` v katalogu předmětů podle stupně dovednosti.
+  Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
+  výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.
+  Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.
 - Útok proti obraně rozhodne kvalitu (`rollQuality` v `combatRoll.js`): kritická, běžná,
   škrábnutí, minutí. Poškození: los → kritický násobek → odolnost → zbroj → nejméně 1
   (`damageBreakdown` v `damage.js`). Záporná odolnost je slabina.

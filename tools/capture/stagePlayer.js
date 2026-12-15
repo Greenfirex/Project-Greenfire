@@ -5,6 +5,7 @@ import PlayerSystem, { WALK_SPEED, MOVE_SPEED } from '../../src/systems/player/p
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../src/data/catalogs/items.js';
 import { PLAYER_BASE } from '../../src/data/catalogs/player.js';
+import PlayerAttackSystem from '../../src/systems/player/playerAttackSystem.js';
 import { warmScrollInk } from '../../src/effects/scrollInk.js';
 
 const STEP = 1 / 60;
@@ -163,14 +164,20 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const foodDef = ITEM_TYPES[options.food || 'mushroom_tan'];
   if (scenario === 'eat' && !(foodDef && foodDef.food)) return { error: `neznámé jídlo: ${options.food}` };
   const mealHold = foodDef && foodDef.food ? foodDef.food.hold || null : null;
-  const weaponAnim = tool && tool.weapon && tool.weapon.primary ? tool.weapon.primary.anim : undefined;
+  const attack = new PlayerAttackSystem();
+  attack.skillOf = () => ({ level: Number(options.skill || 0) });
+  attack.setWeapon(tool);
+  const primary = attack.blow('primary');
+  const weaponAnim = primary.anim;
+  const strikes = scenario === 'strike' && !options.anim ? Number(options.combo || 0) : 0;
+  let strikesLeft = strikes;
   const anim = options.anim || (Array.isArray(weaponAnim) ? weaponAnim[0] : weaponAnim);
   const craftKind = options.craft || 'hand';
   const craftLoops = options.loops || 1.5;
   let craftEnd = 0;
   if (scenario === 'craft' && !CRAFT_KEYS[craftKind]) return { error: 'výroba potřebuje --craft hand|bench|fire' };
   const actions = {
-    strike: () => player.strike(anim),
+    strike: () => strikes ? primary.cooldown * strikes : player.strike(anim),
     dodge: () => {
       player.dodge(0, 1);
       return player.dodgeTimer;
@@ -288,6 +295,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       if (!started && clock >= lead - 1e-9) {
         action();
         started = true;
+      }
+      if (started && strikes) {
+        attack.update(STEP);
+        if (strikesLeft > 0 && attack.swingAt(root.position.x, root.position.z + 1, player)) strikesLeft--;
       }
       player.kneeling = scenario === 'loot' && clock < lead + craftEnd;
       if (scenario === 'craft' && player.craftPose && player.craftPose.phase === 'work' && clock >= lead + craftEnd) player.endCraftPose();
