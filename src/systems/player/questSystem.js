@@ -1,5 +1,7 @@
 // Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
 // Kroky jdou po sobě. Zabití, výrobu a rozhovor počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
+// Krok s `keep` musí platit až do konce úkolu (suroviny pro postavu): když hráč věci ztratí, úkol se k němu vrátí.
+// Kroky se `skippable` se přeskočí, když hráč rovnou splní první další krok bez toho označení (třeba došel k cíli jinudy).
 // Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
 import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
 import { READINGS } from '../../data/catalogs/readings.js';
@@ -41,13 +43,26 @@ export default class QuestSystem {
     const changes = [];
     if (!Number.isFinite(amount) || amount <= 0) return changes;
     for (const [key, quest] of this.quests) {
-      const step = this.currentStep(key);
-      if (!step || step.type !== type || step.target !== target) continue;
+      let step = this.currentStep(key);
+      if (step && (step.type !== type || step.target !== target)) step = this.skipAhead(key, type, target, changes);
+      if (!step) continue;
       const need = questStepNeed(step);
       quest.count = Math.min(need, quest.count + amount);
       if (quest.count < need) changes.push({ key, kind: 'progress', step: quest.step, count: quest.count, need });
     }
     return this.settle(changes);
+  }
+
+  skipAhead(key, type, target, changes) {
+    const quest = this.quests.get(key);
+    const steps = QUESTS[key].steps;
+    let index = quest.step;
+    while (index < steps.length && steps[index].skippable) index += 1;
+    const step = steps[index];
+    if (index === quest.step || !step || step.type !== type || step.target !== target) return null;
+    for (; quest.step < index; quest.step += 1) changes.push({ key, kind: 'step', step: quest.step });
+    quest.count = 0;
+    return step;
   }
 
   settle(changes = []) {
@@ -62,7 +77,24 @@ export default class QuestSystem {
     return changes;
   }
 
+  stepBack(key, changes) {
+    const quest = this.quests.get(key);
+    if (!quest || quest.status !== 'active' || !this.stateOf) return false;
+    const steps = QUESTS[key].steps;
+    for (let index = 0; index < quest.step; index += 1) {
+      const step = steps[index];
+      if (!step.keep || this.stateOf(step) >= questStepNeed(step)) continue;
+      quest.step = index;
+      quest.count = 0;
+      this.unseen.add(key);
+      changes.push({ key, kind: 'back', step: index });
+      return true;
+    }
+    return false;
+  }
+
   advance(key, changes) {
+    if (this.stepBack(key, changes)) return true;
     const step = this.currentStep(key);
     if (!step || this.progress(key) < questStepNeed(step)) return false;
     const quest = this.quests.get(key);

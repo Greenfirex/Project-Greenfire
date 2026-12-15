@@ -1,16 +1,26 @@
 // Kniha receptů — které předměty už hráč někdy měl a které recepty tím objevil.
 // Recept se objeví, jakmile hráč poprvé získá kteroukoli z jeho surovin; pak už zůstane známý.
+// Recept s `taught` se takhle neobjeví: hráč se ho musí naučit (třeba jako odměnu za úkol) a kniha si to pamatuje.
 import { RECIPES, RECIPE_KEYS } from '../../data/catalogs/items.js';
 
 export default class RecipeBookSystem {
 
   constructor() {
     this.seen = new Set();
+    this.learned = new Set();
   }
 
   knows(recipeKey) {
     const recipe = RECIPES[recipeKey];
-    return Boolean(recipe) && Object.keys(recipe.cost).some((key) => this.seen.has(key));
+    if (!recipe) return false;
+    if (recipe.taught) return this.learned.has(recipeKey);
+    return Object.keys(recipe.cost).some((key) => this.seen.has(key));
+  }
+
+  learn(recipeKey) {
+    if (!RECIPES[recipeKey] || this.learned.has(recipeKey)) return false;
+    this.learned.add(recipeKey);
+    return true;
   }
 
   notice(itemKeys) {
@@ -22,15 +32,17 @@ export default class RecipeBookSystem {
   }
 
   serialize() {
-    return { seen: [...this.seen] };
+    return { seen: [...this.seen], learned: [...this.learned] };
   }
 
   apply(data) {
     const saved = data && Array.isArray(data.seen) ? data.seen : [];
     this.seen = new Set(saved.filter((key) => typeof key === 'string' && key));
+    const learned = data && Array.isArray(data.learned) ? data.learned : [];
+    this.learned = new Set(learned.filter((key) => typeof key === 'string' && RECIPES[key]));
   }
 
   defaultState() {
-    return { seen: [] };
+    return { seen: [], learned: [] };
   }
 }

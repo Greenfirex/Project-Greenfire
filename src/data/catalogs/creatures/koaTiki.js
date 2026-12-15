@@ -1,4 +1,4 @@
-// Koa'tiki — dvounohý dravý ještěr s dlouhým ocasem a otevíratelnou čelistí.
+// Koa'tiki — přerostlý nelétavý dravý pták s dlouhým ocasem a otevíratelným zobákem.
 // Model nemá animace ani čitelné názvy kostí, pohyb se odvozuje z tvaru kostry.
 import { randomIn } from '../../../utils/rng.js';
 import { Quaternion, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';

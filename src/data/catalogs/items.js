@@ -346,6 +346,15 @@ export const ITEM_TYPES = {
     kind: 'product',
     food: { hunger: 35, buff: 'meal_strength', sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
   },
+  meat_stew: {
+    displayName: 'Bručounův guláš',
+    description: 'Maso, byliny a vejce Koa\'tiki povařené v kokosové misce. Hustý, voňavý a ani trochu nesmrdí rybou.',
+    icon: '🍲',
+    stackSize: 5,
+    weight: 0.5,
+    kind: 'product',
+    food: { hunger: 60, thirst: 10, buff: 'meal_strength', sound: 'eatEgg' },
+  },
   cooked_fish: {
     displayName: 'Pečená ryba',
     description: 'Upečená na rožni, kůrčička křupe. Kosti si vyber sám.',
@@ -599,6 +608,7 @@ export const RECIPES = {
   cooked_fish: { cost: { raw_fish: 1 }, station: 'fire', time: 5 },
   herb_mash: { cost: { coconut_bowl: 1, herb: 3 }, station: 'fire', time: 8 },
   roast_mushroom: { cost: { mushroom_tan: 2, stick: 1 }, station: 'fire', time: 4 },
+  meat_stew: { cost: { meat: 2, herb: 1, koa_egg: 1, coconut_bowl: 1 }, station: 'fire', time: 10, taught: true },
 };
 
 export const RECIPE_STATIONS = {

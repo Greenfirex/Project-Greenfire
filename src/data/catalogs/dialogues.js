@@ -28,15 +28,22 @@ const HERMIT_KEY = [
   'Porozhlédni se tam, jestli chceš. Já na jeho věci nesahám.',
 ];
 
-const COOK_TOPICS = [{ text: 'Co tu děláte?', next: 'camp' }, { text: 'Ukaž, co máš na prodej.', trade: true }];
+const COOK_TOPICS = [
+  { text: 'Co tu děláte?', next: 'camp' },
+  { text: 'Nepotřebuješ s něčím pomoct?', next: 'stew', when: { quest: 'cook_stew', stage: 'new' } },
+  { text: 'Ještě k tomu guláši…', next: 'stew_wait', when: { quest: 'cook_stew', stage: 'active' } },
+  { text: 'Ukaž, co máš na prodej.', trade: true },
+];
 
 export const DIALOGUES = {
   hermit: {
     speaker: 'Starý pirát',
     starts: [
       { when: { not: 'hermit_met', quest: 'castaway', stage: 'report' }, node: 'first_key' },
+      { when: { not: 'hermit_met', quest: 'castaway', stage: 'active' }, node: 'first_key' },
       { when: { not: 'hermit_met' }, node: 'first' },
       { when: { quest: 'castaway', stage: 'report' }, node: 'key' },
+      { when: { quest: 'castaway', stage: 'active' }, node: 'key' },
       { when: { quest: 'hermit_firewood', stage: 'report' }, node: 'wood_done' },
       { when: { quest: 'hermit_rats', stage: 'report' }, node: 'rats_done' },
       { node: 'again' },
@@ -144,7 +151,7 @@ export const DIALOGUES = {
         text: [
           'E. B.? Ten vždycky věděl, co dělá. Aspoň to tak vypadalo.',
           'Když Volavce praskl kýl, vzal tesaře Hobbse a šli do přístavu. Kolem rybářskýho kempu a pak dál na severozápad.',
-          'Piráti, co tam sedí, už dávno nevěřej, že se odsud dostanou. Zeptej se v hospodě U Rezavé kotvy, kapitán tam určitě nechal stopu. A drž si ruku na měšci.',
+          'Piráti, co tam sedí, už dávno nevěřej, že se odsud dostanou. Porozhlédni se tam, kapitán po sobě určitě nechal stopu. A drž si ruku na měšci.',
         ],
         choices: [{ text: 'Díky, podívám se tam.', next: 'more' }],
       },
@@ -183,6 +190,7 @@ export const DIALOGUES = {
     speaker: 'Pirát Bručoun',
     starts: [
       { when: { not: 'cook_met' }, node: 'first' },
+      { when: { quest: 'cook_stew', stage: 'report' }, node: 'stew_done' },
       { node: 'again' },
     ],
     nodes: {
@@ -206,6 +214,37 @@ export const DIALOGUES = {
           'Jestli chceš rybu, plať. Zadarmo jen rady.',
         ],
         choices: [{ text: 'Ukaž, co máš na prodej.', trade: true }, { text: 'Měj se.', end: true }],
+      },
+      stew: {
+        text: [
+          'Pomoct? Hrmph. Víš, co je nejhorší na rybářským kempu? Ryby. Ráno ryba, večer ryba, ve snu ryba.',
+          'Chci uvařit pořádnej guláš. Do kotlíku pro celej kemp. Potřebuju hromadu masa, pár bylinek, hnědý houby a vejce od Koa\'tiki, těch přerostlejch slepic. Vejce dělaj omáčku hustou, to ti řeknu.',
+          'Jenže ty potvory hlídaj hnízda jak čerti. Já na to nemám nohy. Ty jo.',
+        ],
+        choices: [
+          { text: 'Seženu ti to.', next: 'stew_yes', give: 'cook_stew' },
+          { text: 'Na Koa\'tiki teď nemám čas.', next: 'again' },
+        ],
+      },
+      stew_yes: {
+        voice: 'laugh',
+        text: ['Tak jo. A neutíkej s tím vejcem moc rychle, ať ho nerozbiješ.'],
+        choices: [{ text: 'Uvidíme se.', end: true }],
+      },
+      stew_wait: {
+        text: ['Maso, bylinky, houby a vejce. Kotlík už mám vydrhnutej, tak nezdržuj.'],
+        choices: [...COOK_TOPICS, { text: 'Měj se.', end: true }],
+      },
+      stew_done: {
+        voice: 'laugh',
+        text: [
+          'No to se podívejme! Maso, bylinky, houby… a vejce všechny celý!',
+          'Sedni si a počkej. Tohle bude první jídlo po měsících, který nesmrdí mořem.',
+          'A koukej, jak to dělám. Kokosová miska, maso, bylinky, vejce a pomalu u ohně. Až budeš mít hlad, uvař si sám.',
+        ],
+        report: true,
+        handOver: 'cook_stew',
+        choices: [{ text: 'Dobrou chuť.', end: true }],
       },
     },
   },

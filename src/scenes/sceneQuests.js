@@ -2,7 +2,7 @@
 // bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
-import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPES } from '../data/catalogs/items.js';
 import { READINGS } from '../data/catalogs/readings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { getBuilding, getMapSite } from '../data/catalogs/buildings.js';
@@ -167,6 +167,8 @@ export default {
         const step = quest.steps[change.step];
         if (change.step < quest.steps.length - 1) this.log.add(`${quest.title}: splněno — ${step.text}`, 'gain');
         if (step.note) this.toasts.push('Nový zápis v deníku', quest.title);
+      } else if (change.kind === 'back') {
+        this.log.add(`${quest.title}: zase ti něco chybí — ${quest.steps[change.step].text}`, 'warn');
       } else if (change.kind === 'done') {
         const reward = this.questRewardText(quest);
         this.log.add(`Úkol splněn: ${quest.title}${reward ? ` (${reward})` : ''}`, 'gain');
@@ -187,13 +189,25 @@ export default {
     const xp = quest.reward && Number.isFinite(quest.reward.xp) ? quest.reward.xp : 0;
     const parts = xp > 0 ? [`+${xp} zkušeností`] : [];
     for (const { itemKey, amount } of this.questRewardItems(quest)) parts.push(`${amount}× ${ITEM_TYPES[itemKey].displayName}`);
+    for (const key of this.questRewardRecipes(quest)) parts.push(`recept ${ITEM_TYPES[key].displayName}`);
     return parts.join(', ');
+  },
+
+  questRewardRecipes(quest) {
+    return ((quest.reward && quest.reward.recipes) || []).filter((key) => RECIPES[key] && ITEM_TYPES[key]);
   },
 
   grantQuestReward(quest) {
     const items = this.questRewardItems(quest);
     if (items.length) this.receiveItems(items);
     if (quest.reward && Number.isFinite(quest.reward.xp)) this.gainXp(quest.reward.xp);
+    const learned = this.questRewardRecipes(quest).filter((key) => this.recipeBook.learn(key));
+    if (!learned.length) return;
+    const names = learned.map((key) => ITEM_TYPES[key].displayName).join(', ');
+    this.log.add(`${learned.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
+    this.toasts.push(learned.length === 1 ? 'Nový recept' : 'Nové recepty', names);
+    this.audioSystem.play('recipeLearn');
+    this.refreshCrafting();
   },
 
   questEntries() {
@@ -230,7 +244,10 @@ export default {
         goal: currentStep ? this.questGoalPicture(currentStep) : null,
         reward: {
           xp,
-          items: this.questRewardItems(quest).map(({ itemKey, amount }) => ({ key: itemKey, amount, name: ITEM_TYPES[itemKey].displayName })),
+          items: [
+            ...this.questRewardItems(quest).map(({ itemKey, amount }) => ({ key: itemKey, amount, name: ITEM_TYPES[itemKey].displayName })),
+            ...this.questRewardRecipes(quest).map((key) => ({ key, amount: 1, name: `Recept: ${ITEM_TYPES[key].displayName}` })),
+          ],
         },
         at: state.at,
       });

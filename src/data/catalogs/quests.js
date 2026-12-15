@@ -1,6 +1,7 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
 // Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat, equip), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
-// `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
+// `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok se `skippable`
+// se přeskočí, když hráč rovnou splní další krok (k pirátovi se dostal jinudy). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
 // food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
@@ -14,12 +15,14 @@ export const QUESTS = {
       {
         type: 'visit',
         target: 'wayside_ruins',
+        skippable: true,
         text: 'Najdi cestu do vnitrozemí',
         note: 'Útes nad pláží je moc strmý, tudy nahoru nevylezu. Mezi stromy stojí zbytky staré kamenné stavby. Kdo je postavil, tu byl dávno před piráty. Za nimi se dá jít dál na západ.',
       },
       {
         type: 'reach',
         target: 'inland_valley',
+        skippable: true,
         at: [-25, -4],
         reach: 3,
         text: 'Pokračuj do vnitrozemí',
@@ -51,7 +54,7 @@ export const QUESTS = {
       {
         type: 'read',
         target: 'log_tavern',
-        text: 'Hledej kapitánovu stopu v hospodě U Rezavé kotvy',
+        text: 'Hledej v přístavu kapitánovu stopu',
         note: 'V přístavu kapitánovi nikdo nepomohl, žádná loď odsud prý z ostrova neodpluje. Koupil aspoň trám na nový kýl a vrátil se k Volavce. Vrak na pobřeží by mohl být ona.',
       },
       { type: 'visit', target: 'shipwreck', text: 'Najdi vrak lodi na pobřeží' },
@@ -137,7 +140,7 @@ export const QUESTS = {
     title: 'Oheň pro starého piráta',
     text: 'Starému pirátovi došlo dřevo na oheň. Bez ohně prý v noci nepřežije. Slíbil jsem, že mu nějaké přinesu.',
     steps: [
-      { type: 'have', target: 'wood', count: 5, text: 'Nasbírej suché dřevo' },
+      { type: 'have', target: 'wood', count: 5, keep: true, text: 'Nasbírej suché dřevo' },
       {
         type: 'talk',
         target: 'hermit',
@@ -146,6 +149,25 @@ export const QUESTS = {
       },
     ],
     reward: { xp: 30, items: { gold: 15 } },
+  },
+  cook_stew: {
+    kind: 'side',
+    giver: 'cook',
+    title: 'Něco jinýho než ryby',
+    text: 'Bručoun už ryby nemůže ani cítit. Chce uvařit pořádný guláš a potřebuje na něj hodně masa, bylinky, houby a vejce Koa\'tiki, těch přerostlých ptáků. Svá hnízda prý hlídají a návštěvy nemají rádi.',
+    steps: [
+      { type: 'have', target: 'meat', count: 8, keep: true, text: 'Sežeň syrové maso' },
+      { type: 'have', target: 'herb', count: 2, keep: true, text: 'Natrhej léčivé byliny' },
+      { type: 'have', target: 'mushroom_tan', count: 2, keep: true, text: 'Nasbírej hnědé houby' },
+      { type: 'have', target: 'koa_egg', count: 4, keep: true, text: 'Ukradni vejce z hnízd Koa\'tiki' },
+      {
+        type: 'talk',
+        target: 'cook',
+        text: 'Odnes suroviny Bručounovi',
+        note: 'Bručoun všechno hodil do kotlíku a poprvé za celou dobu se usmál. Ukázal mi, jak se guláš dělá: v kokosové misce u ohně.',
+      },
+    ],
+    reward: { xp: 60, recipes: ['meat_stew'] },
   },
   hermit_rats: {
     kind: 'side',
