@@ -32,6 +32,24 @@ const THICKET_CROWN = { from: 0.05, spots: 170, spacing: 0.22, cardsPerSpot: 5, 
 const BROAD_THICKET_UV = leafColumnsUv(2);
 const BROAD_THICKET_STEMS = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, -1], [-1, -1]];
 const BROAD_THICKET_CROWN = { ...THICKET_CROWN, cardsPerSpot: 4, cardSize: 0.8 };
+const BAMBOO = {
+  shape: 'bamboo',
+  clumpRadius: 0.55,
+  culmRadius: 0.055,
+  culmSides: 6,
+  lean: 0.12,
+  nodeSpacing: 0.42,
+  leafFrom: 0.45,
+  spraysPerNode: 1.3,
+  spraySize: 1.1,
+  barkTexture: 'bamboo_stalk.jpg',
+  leafTexture: 'bamboo_leaf.png',
+  leafUv: leafColumnsUv(3),
+  barkTint: [0.9, 0.92, 0.85],
+  barkTintTop: [0.98, 1.0, 0.92],
+  leafTint: [0.42, 0.62, 0.26],
+  leafTintTop: [0.48, 0.7, 0.3],
+};
 const SPRAY_ATLAS_UV = [
   [0.004, 0.006, 0.996, 0.244],
   [0.004, 0.256, 0.996, 0.494],
@@ -484,6 +502,9 @@ const TREE_RECIPES = {
     bark: { saturation: 1, gain: 1.1, tint: [0.88, 0.67, 0.5] },
     crown: { from: 0.45, spots: 120, spacing: 0.4, cardsPerSpot: 6, cardSize: 1.3, tilt: 0.5, spread: 1.8, twist: 0.5, scatter: 0.25, lift: 0.3, jitter: 0.2 },
   },
+  bamboo_a: { ...BAMBOO, seed: 8101, height: 7, culms: 11 },
+  bamboo_b: { ...BAMBOO, seed: 8102, height: 5.2, culms: 7, clumpRadius: 0.4 },
+  bamboo_c: { ...BAMBOO, seed: 8103, height: 8.5, culms: 15, clumpRadius: 0.7, culmRadius: 0.065 },
   thicket_a: {
     file: 'thicket_a.glb',
     height: 1.7,

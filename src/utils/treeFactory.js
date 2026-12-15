@@ -74,6 +74,8 @@ function buildTree(scene, key, recipe) {
     buildPalmCrown(leaves, recipe, rng);
   } else if (recipe.shape === 'skeleton') {
     buildSkeletonTree(bark, leaves, recipe);
+  } else if (recipe.shape === 'bamboo') {
+    buildBambooClump(bark, leaves, recipe, rng);
   } else {
     buildTrunk(bark, recipe, rng);
     buildBranches(bark, leaves, recipe, rng);
@@ -83,7 +85,7 @@ function buildTree(scene, key, recipe) {
   const root = new TransformNode(`tplTree_${key}`, scene);
   const barkMesh = buildMesh(scene, `tree_${key}_bark`, bark, barkMaterial(scene, key, recipe));
   const leafMesh = buildMesh(scene, `tree_${key}_leaves`, leaves, leafMaterial(scene, key, recipe));
-  const flatLeaves = recipe.shape === 'palm' || recipe.shape === 'skeleton';
+  const flatLeaves = recipe.shape === 'palm' || recipe.shape === 'skeleton' || recipe.shape === 'bamboo';
   if (flatLeaves) leafMesh.receiveShadows = false;
   barkMesh.parent = root;
   leafMesh.parent = root;
@@ -436,6 +438,56 @@ function buildTop(buffer, recipe, rng) {
   }
 }
 
+
+function buildBambooClump(bark, leaves, recipe, rng) {
+  for (let i = 0; i < recipe.culms; i += 1) {
+    const angle = rng() * Math.PI * 2;
+    const spot = recipe.clumpRadius * Math.sqrt(rng());
+    const outward = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+    const base = outward.scale(spot).add(new Vector3(0, -0.1, 0));
+    const height = recipe.height * (0.55 + rng() * 0.45);
+    const lean = height * recipe.lean * (0.3 + rng()) + spot * 0.4;
+    const radius = recipe.culmRadius * (0.75 + rng() * 0.5);
+    const axis = (t) => base.add(outward.scale(lean * Math.pow(t, 1.6))).add(new Vector3(0, height * t, 0));
+    const radiusAt = (t) => radius * (1 - 0.45 * t);
+    const nodes = Math.max(3, Math.round(height / (recipe.nodeSpacing * (0.9 + rng() * 0.2))));
+    const tOf = (k) => Math.pow(k / nodes, 1.1);
+    for (let k = 0; k < nodes; k += 1) {
+      const t0 = tOf(k);
+      const t1 = tOf(k + 1);
+      addTube(bark, [axis(t0), axis(t1)], [radiusAt(t0), radiusAt(t1)], recipe.culmSides,
+        (t) => barkShade(recipe, t0 + (t1 - t0) * t, rng), [1, 1]);
+      if (!k) continue;
+      const at = axis(t0);
+      const along = axis(Math.min(1, t0 + 0.01)).subtract(at).normalize().scale(0.025);
+      const node = radiusAt(t0);
+      const shade = barkShade(recipe, t0, rng).scale(0.8);
+      addTube(bark, [at.subtract(along), at, at.add(along)], [node, node * 1.13, node], recipe.culmSides, () => shade, [1, 0.08]);
+    }
+    addCap(bark, axis(1), axis(1).subtract(axis(0.98)).normalize(), radiusAt(1), recipe.culmSides, barkShade(recipe, 1, rng));
+    for (let k = 1; k <= nodes; k += 1) {
+      const t = tOf(k);
+      if (t < recipe.leafFrom) continue;
+      const count = Math.floor(recipe.spraysPerNode + rng()) + (k === nodes ? 2 : 0);
+      for (let s = 0; s < count; s += 1) {
+        const turn = angle + (rng() - 0.5) * 3.4;
+        const side = new Vector3(Math.cos(turn), 0, Math.sin(turn));
+        const size = recipe.spraySize * (0.75 + rng() * 0.5) * (0.7 + 0.5 * t);
+        addBambooSpray(leaves, axis(t).add(side.scale(radiusAt(t))), side, size, leafShade(recipe, t, rng), pickLeafUv(recipe, rng), rng);
+      }
+    }
+  }
+}
+
+function addBambooSpray(buffer, attach, side, size, color, uv, rng) {
+  const droop = 0.25 + rng() * 0.35;
+  const up = Vector3.Up().scale(Math.cos(droop)).subtract(side.scale(Math.sin(droop))).normalize();
+  const across = Vector3.Cross(Vector3.Up(), side).normalize();
+  const height = size * CARD_ASPECT;
+  const center = attach.add(side.scale(size * 0.1)).subtract(up.scale(height * 0.5));
+  addBentCard(buffer, center, across, up, size, height, color, uv, CARD_BEND);
+  addBentCard(buffer, center, Vector3.Cross(up, across).normalize(), up, size, height, color, uv, CARD_BEND);
+}
 
 function buildStump(scene, key, recipe) {
   const sides = Math.max(6, recipe.trunkSides);

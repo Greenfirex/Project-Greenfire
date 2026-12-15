@@ -18,6 +18,7 @@ const RARE_PLANT = {
   fixedScale: true,
   kind: 'bush',
 };
+const BAMBOO = { scale: 1, radius: 0.8, blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
 const REED = { kind: 'ground', plant: true, scale: 1, radius: 0.45, blocks: false, stackable: true, noTint: true, castsShadow: false };
 const WOOD_LOG_MODEL = `${ASSET_DIRS.props}wood_log/wood_log.glb`;
 const WOOD_POLE_MODEL = `${ASSET_DIRS.props}wood_pole/wood_pole.glb`;
@@ -259,6 +260,9 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'tree',
   },
+  tree_bamboo_a: { ...BAMBOO, displayName: 'Bambus', tree: 'bamboo_a' },
+  tree_bamboo_b: { ...BAMBOO, displayName: 'Nízký bambus', tree: 'bamboo_b', radius: 0.6 },
+  tree_bamboo_c: { ...BAMBOO, displayName: 'Vysoký bambus', tree: 'bamboo_c', radius: 0.95 },
   tree_palm_cluster: {
     gather: { wood: 6 },
     displayName: 'Palma v trsu',

@@ -41,3 +41,5 @@ fig_leaf.png - AI generated, upraveno: dva obrázky se 3 trsy složené do atlas
 thicket_leaf.png - AI generated, upraveno: tři obrázky se 3 trsy dlouhých listů složené do atlasu (tools/leafAtlas.mjs), odstraněné purpurové pozadí a stíny
 Ground024_1K-JPG_Color.jpg – ambientCG (https://ambientcg.com/view?id=Ground024), licence CC0
 Ground024_1K-JPG_NormalGL.jpg – ambientCG (https://ambientcg.com/view?id=Ground024), licence CC0
+bamboo_leaf.png - AI generated (Gemini), upraveno: tři obrázky se 3 snítkami složené do atlasu (tools/leafAtlas.mjs), odstraněné fialové pozadí
+bamboo_stalk.jpg - AI generated (Gemini), upraveno: okraje prolnuté, aby navazovaly dokola stébla (tools/bambooTexture.mjs), zmenšeno na 512 px

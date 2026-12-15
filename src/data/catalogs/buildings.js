@@ -647,6 +647,41 @@ export const BUILDINGS = {
     },
     growth: { ...RUIN_GROWTH, nearWall: 0.5, open: 0.03 },
   },
+  meadow_shrine: {
+    displayName: 'Zapomenutá kaple',
+    mapIcon: 'ruins.png',
+    width: 4,
+    depth: 3,
+    age: { ...RUIN_AGE, mossAmount: 0.6, mossHeight: 0.9 },
+    ruins: {
+      ...RUIN_STONE,
+      levels: { floor: [0, 0] },
+      walls: [
+        { from: [-3.6, -2.6], to: [0.2, -2.6], height: 1.5, thickness: 0.6, low: [[1.4, 2.6, 0.2]] },
+        { from: [-3.6, -2.2], to: [-3.6, 1.2], height: 1.1, thickness: 0.6, low: [[1.2, 2.4, 0.25]] },
+        { from: [3.4, -2.4], to: [3.4, -0.8], height: 0.7, thickness: 0.55 },
+      ],
+      arches: [
+        { at: [1.7, -2.6], alongX: true, span: 1.3, spring: 1.4, thickness: 0.6, right: 0.4, keep: [0, 0.35] },
+      ],
+      columns: [
+        { at: [-1.6, 1.8], height: 1.9, capital: true },
+        { at: [1.4, 1.8], height: 0.6 },
+        { at: [2.4, 0.9], fallen: 1.2, drums: 3 },
+      ],
+      paving: [
+        { area: [-3.2, -2.2, 3, 2.4], missing: 0.4, fade: [1, 3.5] },
+      ],
+      stairs: [],
+      altars: [{ at: [-1.2, -1.4], yaw: 0, tiers: [[0.9, 0.2, 0.7, 0.3], [0.6, 0.38, 0.5, 0.2]] }],
+      rubble: [
+        { at: [-3.9, 2.1], radius: 0.8, count: 4 },
+        { at: [2.9, -1.9], radius: 0.7, count: 4 },
+        { at: [0.3, 2.7], radius: 0.6, count: 3 },
+      ],
+    },
+    growth: { ...RUIN_GROWTH, nearWall: 0.6, open: 0.04 },
+  },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   lean_to: {

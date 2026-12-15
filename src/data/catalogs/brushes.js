@@ -182,6 +182,16 @@ export const BRUSHES = {
     jumble: true,
     deco: true,
   },
+  bamboo: {
+    label: 'Bambus',
+    note: 'Nasadí trsy bambusu, nejlépe do vlhkých míst u vody a na kraj džungle. Náhoda střídá tři velikosti trsu a k tomu i natočení, posun na buňce a velikost.',
+    shape: 'blob',
+    pool: ['tree_bamboo_a', 'tree_bamboo_b', 'tree_bamboo_c'],
+    options: [RANDOM_OPTION],
+    rotate: true,
+    jumble: true,
+    deco: true,
+  },
   broadleaf: {
     label: 'Listnáče',
     note: 'Nasadí listnaté stromy (mořské hrozno, mandlovník, kapok, deštníková akácie).',
