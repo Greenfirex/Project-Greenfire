@@ -1,6 +1,6 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
 // Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat, equip), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
-// Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
+// `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
 // food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
@@ -47,7 +47,7 @@ export const QUESTS = {
         text: 'Prohledej srub a najdi kapitánovy zápisky',
         note: 'Kapitán se podepisuje E. B. Jeho loď Volavka měla prasklý kýl a on s tesařem Hobbsem odešel hledat pomoc do pirátského přístavu na severozápadě.',
       },
-      { type: 'visit', target: 'pirate_harbor', text: 'Najdi pirátský přístav na severozápadě' },
+      { type: 'visit', target: 'pirate_harbor', text: 'Najdi pirátský přístav na severozápadě', tip: 'Volitelně: poptej se starého piráta na přístav' },
       {
         type: 'read',
         target: 'log_tavern',

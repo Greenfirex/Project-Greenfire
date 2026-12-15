@@ -425,6 +425,14 @@
   color: var(--text-dim);
 }
 
+.journal-step__tip {
+  grid-column: 2 / 4;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(var(--gold-bright-rgb), 0.7);
+}
+
 .journal-step__note {
   grid-column: 2 / 4;
   margin-top: 6px;

@@ -1,6 +1,6 @@
 // Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
-// a přes questStage / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
+// a přes questStage / questAt (cíl právě běžícího kroku) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
 // `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci.
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
@@ -19,6 +19,7 @@ export default class DialogueSystem {
     this.heard = new Set();
     this.current = null;
     this.questStage = null;
+    this.questAt = null;
     this.onGive = null;
     this.onReport = null;
     this.onHandOver = null;
@@ -32,6 +33,7 @@ export default class DialogueSystem {
     if (when.has && !this.flags.has(when.has)) return false;
     if (when.not && this.flags.has(when.not)) return false;
     if (when.quest && (this.questStage ? this.questStage(when.quest) : 'new') !== when.stage) return false;
+    if (when.at && (this.questAt ? this.questAt(when.quest) : null) !== when.at) return false;
     return true;
   }
 

@@ -212,6 +212,7 @@ export default {
           done: !current,
           count: need > 1 ? `${have}/${need}` : '',
           note: !current && step.note ? step.note : '',
+          tip: current && step.tip ? step.tip : '',
         };
       });
       const currentStep = done ? null : quest.steps[state.step];

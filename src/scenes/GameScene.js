@@ -356,6 +356,10 @@ export default class GameScene {
     this.readingWindow = new ReadingWindow();
     this.dialogues = new DialogueSystem();
     this.dialogues.questStage = (key) => this.questStage(key);
+    this.dialogues.questAt = (key) => {
+      const step = this.quests.currentStep(key);
+      return step ? step.target : null;
+    };
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
     this.dialogues.onReport = (key) => this.questEvent('talk', key);
     this.dialogues.onHandOver = (key) => this.handOver(key);

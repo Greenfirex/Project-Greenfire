@@ -1,6 +1,6 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
@@ -10,6 +10,7 @@ const HERMIT_TOPICS = [
   { text: 'Co je tohle za ostrov?', next: 'island' },
   { text: 'Ten srub je tvůj?', next: 'cabin' },
   { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
+  { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Můžeš mě něco naučit?', next: 'teach' },
   { text: 'Potřebuješ s něčím pomoct?', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
   { text: 'Ještě k tomu dřevu…', next: 'wood_wait', when: { quest: 'hermit_firewood', stage: 'active' } },
@@ -138,6 +139,14 @@ export const DIALOGUES = {
           'Až budeš hotovej, přijď. Něco dobrýho pro tebe najdu.',
         ],
         choices: [{ text: 'Jdu na to.', end: true }],
+      },
+      captain: {
+        text: [
+          'E. B.? Ten vždycky věděl, co dělá. Aspoň to tak vypadalo.',
+          'Když Volavce praskl kýl, vzal tesaře Hobbse a šli do přístavu. Kolem rybářskýho kempu a pak dál na severozápad.',
+          'Piráti, co tam sedí, už dávno nevěřej, že se odsud dostanou. Zeptej se v hospodě U Rezavé kotvy, kapitán tam určitě nechal stopu. A drž si ruku na měšci.',
+        ],
+        choices: [{ text: 'Díky, podívám se tam.', next: 'more' }],
       },
       wood_wait: {
         text: [

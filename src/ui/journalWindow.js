@@ -272,6 +272,7 @@ export default class JournalWindow {
     for (const step of entry.steps) {
       const row = element('li', `journal-step ${step.done ? 'is-done' : 'is-now'}`);
       row.append(element('span', 'journal-step__mark'), element('span', 'journal-step__text', step.text), element('span', 'journal-step__count', step.count));
+      if (step.tip) row.appendChild(element('div', 'journal-step__tip', step.tip));
       if (step.note) row.appendChild(element('div', 'journal-step__note', step.note));
       steps.appendChild(row);
     }
