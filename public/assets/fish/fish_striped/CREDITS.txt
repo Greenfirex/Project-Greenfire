@@ -1,0 +1,2 @@
+Model Pruhovaná ryba — zdroj: Meshy AI (stříbrná ryba Meshy_AI_Silver_Jack_Fish přebarvená v Meshy, soubor Meshy_AI_fish_blue_20261215_texture.glb), upraveno pro tento projekt (textura zmenšena na 512 px WebP).
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

@@ -614,6 +614,17 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
 - Batoh hlídá políčka (`hasRoomFor`): plný batoh nákup nové věci nepustí. Váhu jen ukáže jako varování,
   protože přetížení zatím nic nedělá a sběr ho taky nehlídá.
 
+## Kořist v kontejnerech
+
+- Druh kontejneru má buď pevný obsah (`loot: { předmět: počet }`), nebo náhodnou tabulku (`loot: { table }`
+  v `catalogs/lootTables.js`). Tabulka drží seznam možných věcí s počty a kvality (obyčejná, střežená, poklad).
+- Vzácnost je vlastnost předmětu (`rarity` v katalogu předmětů, bez ní běžná), ne tabulky: nový předmět
+  v tabulce se tak sám zařadí. Kvalita určuje počet losů, šance na vzácnosti a zlaťáky navrch (truhla nikdy
+  není prázdná). Jeden předmět padne v truhle nejvýš jednou.
+- Kvalitu kusu nastavuje editor (`grade` u kusu v mapě), výchozí se do mapy nezapisuje. Ručně nastavený
+  obsah (`loot` u kusu) má přednost a kvalita se pak nepoužije.
+- Losuje se až při prvním otevření a výsledek se uloží jako zbytek obsahu, takže načtení hry ho nepřelosuje.
+
 ## Stavby
 
 První stavba je opuštěný pirátský srub (−20…−18, 11…14). Stavba se **skládá z dílů v kódu**,

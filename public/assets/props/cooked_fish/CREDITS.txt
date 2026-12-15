@@ -1,0 +1,2 @@
+Pečená ryba na klacku — zdroj: Meshy AI (_sources/Meshy_AI_Spearbitten_Fish_20261215_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

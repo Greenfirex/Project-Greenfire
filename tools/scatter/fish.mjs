@@ -15,6 +15,8 @@ const BASE_PLAN = [
   { kind: 'fish_red', band: 'mid', mode: 'wander' },
   { kind: 'fish_red', band: 'mid', mode: 'wander' },
   { kind: 'fish_blue', band: 'mid', mode: 'wander' },
+  { kind: 'fish_striped', band: 'mid', mode: 'wander' },
+  { kind: 'fish_striped', band: 'deep', mode: 'wander' },
   { kind: 'fish_blue', band: 'deep', mode: 'orbit' },
   { kind: 'fish_blue', band: 'deep', mode: 'wander' },
   { kind: 'fish_blue', band: 'deep', mode: 'wander' },

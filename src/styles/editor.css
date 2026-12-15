@@ -995,7 +995,8 @@
   font-style: italic;
 }
 
-.loot-panel__add {
+.loot-panel__add,
+.loot-panel__grade {
   width: 100%;
   margin-bottom: 6px;
   background: rgba(0, 0, 0, 0.45);
@@ -1004,6 +1005,10 @@
   color: var(--text-main);
   font-size: 11px;
   padding: 4px;
+}
+
+.loot-panel__grade[hidden] {
+  display: none;
 }
 
 .walk-panel__label {

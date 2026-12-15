@@ -37,6 +37,14 @@ export const FISH_TYPES = {
     speed: 1.05,
     depth: 0.32,
   },
+  fish_striped: {
+    label: 'Pruhované',
+    length: 0.42,
+    radius: 6,
+    count: 12,
+    speed: 0.95,
+    depth: 0.4,
+  },
   fish_micro: {
     label: 'Drobné',
     length: 0.15,

@@ -1,6 +1,8 @@
 // Část editoru: obsah kontejnerů (truhla, goblinský koš, kostlivec) — který kus je pod myší a co v něm leží.
-// Vlastní obsah se ukládá u kusu v mapě (`loot`); bez něj platí výchozí obsah druhu z katalogu dekorací.
+// Vlastní obsah se ukládá u kusu v mapě (`loot`); bez něj platí výchozí obsah druhu z katalogu dekorací,
+// u náhodné truhly losovaný podle kvality kusu (`grade`).
 import { getDecoration } from '../data/catalogs/decorations.js';
+import { getLootTable } from '../data/catalogs/lootTables.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { cellToWorld } from '../utils/gridMath.js';
 import { lootOf } from '../utils/lootContents.js';
@@ -69,6 +71,20 @@ export default {
     this.pushHistory([]);
     if (next) entry.loot = next;
     else delete entry.loot;
+    this.repaint([]);
+    return true;
+  },
+
+  setLootGrade(entry, grade) {
+    if (!this.layout || !entry || !(this.layout.decorations || []).includes(entry)) return false;
+    const def = getDecoration(entry.key);
+    const table = def && def.loot ? getLootTable(def.loot.table) : null;
+    if (!table || !table.grades[grade]) return false;
+    const next = grade === table.defaultGrade ? undefined : grade;
+    if (entry.grade === next) return false;
+    this.pushHistory([]);
+    if (next) entry.grade = next;
+    else delete entry.grade;
     this.repaint([]);
     return true;
   },

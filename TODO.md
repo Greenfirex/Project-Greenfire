@@ -17,6 +17,7 @@ Zachovat okamžitou odezvu ovládání. Boj zatím neřešit.
 - [ ] Začít rozběhem, zastavením a přechody mezi chůzí a během. Při rychlých změnách směru o 90° a 180° zkontrolovat, jestli chodidla nekloužou a trup se neotáčí trhavě.
 - [ ] Doladit sbírání ze země. Natočit hlavu k předmětu, jednou rukou sáhnout na jeho skutečnou polohu a ve chvíli sebrání sevřít prsty. Druhou rukou vyvažovat tělo.
 - [ ] Vyzkoušet okamžitý odchod od truhly, přerušení přistoupení a návrat do běhu po sběru. Zopakovat na svahu, v mělčině a při únavě nebo zranění.
+- [ ] Nové držení jídla „z boku“ pro pečenou rybu na klacku: pěst vedle tváře, ryba naležato přes ústa a kousnutí do jejího boku. Dnes jde pěst vždy těsně před pusu a ryba je jen nakloněná v pěsti (`tilt`), takže končí asi 8 cm před ústy. Změna je ve společném výpočtu jídla; po ní v ateliéru znovu projít houby, vejce, maso a rum.
 
 ### Vzácné rostliny na vlastnosti
 

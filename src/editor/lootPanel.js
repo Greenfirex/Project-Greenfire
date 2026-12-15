@@ -1,4 +1,5 @@
-// Plovoucí okénko s obsahem jednoho kontejneru (truhla, koš, kostlivec) — počty předmětů, přidání a návrat k výchozímu obsahu.
+// Plovoucí okénko s obsahem jednoho kontejneru (truhla, koš, kostlivec) — počty předmětů, přidání, návrat k výchozímu obsahu
+// a u náhodné truhly její kvalita.
 // Sám nic nemění, každou úpravu pošle editoru jako celý nový obsah.
 import { ITEM_TYPES, BAG_FILTERS, bagFilterOf } from '../data/catalogs/items.js';
 import { makeDraggable } from '../ui/draggable.js';
@@ -17,6 +18,7 @@ export default class LootPanel {
     this.items = {};
     this.onChange = null;
     this.onReset = null;
+    this.onGrade = null;
     this.onUndo = null;
     this.onClose = null;
   }
@@ -31,6 +33,7 @@ export default class LootPanel {
         <button type="button" class="area-panel__close" title="Zavřít okénko">×</button>
       </div>
       <div class="area-panel__count loot-panel__where"></div>
+      <select class="loot-panel__grade" title="Kvalita určuje, kolik věcí se vylosuje a jak vzácné budou"></select>
       <div class="loot-panel__list"></div>
       <select class="loot-panel__add"></select>
       <div class="area-panel__actions">
@@ -47,6 +50,10 @@ export default class LootPanel {
     this.list = root.querySelector('.loot-panel__list');
     this.add = root.querySelector('.loot-panel__add');
     this.reset = root.querySelector('.loot-panel__reset');
+    this.grade = root.querySelector('.loot-panel__grade');
+    this.grade.addEventListener('change', () => {
+      if (this.onGrade) this.onGrade(this.grade.value);
+    });
     root.querySelector('.area-panel__close').addEventListener('click', () => {
       if (this.onClose) this.onClose();
     });
@@ -78,12 +85,14 @@ export default class LootPanel {
     if (this.onChange) this.onChange(next);
   }
 
-  show({ title, where, items, custom }) {
+  show({ title, where, items, custom, grades, grade }) {
     this.mount();
     this.items = { ...items };
+    this.random = Boolean(grades);
     this.title.textContent = title;
-    this.where.textContent = `${where} · ${custom ? 'vlastní obsah' : 'výchozí obsah'}`;
+    this.where.textContent = `${where} · ${custom ? 'vlastní obsah' : this.random ? 'náhodný obsah' : 'výchozí obsah'}`;
     this.reset.disabled = !custom;
+    this.buildGrades(grades, grade);
     this.buildList();
     this.buildAdd();
     this.root.classList.add('is-open');
@@ -95,7 +104,7 @@ export default class LootPanel {
     if (!keys.length) {
       const empty = document.createElement('div');
       empty.className = 'loot-panel__empty';
-      empty.textContent = 'Prázdné — hráč nic nenajde';
+      empty.textContent = this.random ? 'Vylosuje se při prvním otevření — přidáním předmětu nastavíš pevný obsah' : 'Prázdné — hráč nic nenajde';
       this.list.appendChild(empty);
       return;
     }
@@ -123,6 +132,18 @@ export default class LootPanel {
       row.append(icon, name, this.button(itemKey, -1, '−', 'Ubrat kus'), amount, this.button(itemKey, 1, '+', 'Přidat kus'), this.button(itemKey, 0, '×', 'Odebrat úplně'));
       this.list.appendChild(row);
     }
+  }
+
+  buildGrades(grades, current) {
+    this.grade.innerHTML = '';
+    this.grade.hidden = !grades;
+    for (const { key, label } of grades || []) {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = `Kvalita: ${label}`;
+      this.grade.appendChild(option);
+    }
+    if (grades) this.grade.value = current;
   }
 
   button(itemKey, step, text, title) {

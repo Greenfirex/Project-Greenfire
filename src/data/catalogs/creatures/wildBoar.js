@@ -489,7 +489,7 @@ export const WILD_BOAR = {
   respawnDays: 3,
   idleSeconds: [6, 14],
   defaultTier: 'adult',
-  loot: { meat: { count: [1, 2] } },
+  loot: { meat: { count: [1, 2] }, leather: { chance: 0.7 } },
   tiers: {
     young: {
       label: 'Sele',

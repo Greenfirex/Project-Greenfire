@@ -4,6 +4,9 @@ meat.png a cooked_meat.png jsou vyrenderované v Babylon.js z modelů z Meshy AI
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png, herb_paste.png, herb_mash.png a plank.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z modelů z Meshy AI (public/assets/props/<předmět>).
 stone_pick.png a roast_mushroom.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z modelů z Meshy AI (public/assets/props/<předmět>); opečené houby natočené o 40° kvůli místu v políčku.
 mushroom_red.png, mushroom_tan.png a mushroom_glow.png jsou vyrenderované v Blenderu (tools/bl_icon.py, pitch 14) z modelů houby v public/assets/nature/plants.
+leather.png je vyrenderovaný v Blenderu (tools/bl_icon.py, yaw 55) z modelu z Meshy AI (public/assets/props/leather).
+raw_fish.png je vyrenderovaný v Blenderu (tools/bl_icon.py, yaw 20, pitch 28) z modelu stříbrné ryby z hejna z Meshy AI (public/assets/fish/fish_blue).
+cooked_fish.png je vyrenderovaný v Blenderu (tools/bl_icon.py, yaw 20, pitch 28) z modelu z Meshy AI (_sources/Meshy_AI_Spearbitten_Fish, ve hře public/assets/props/cooked_fish).
 rum.png je vyrenderovaný v Blenderu (tools/bl_icon.py) z modelu z Meshy AI (public/assets/props/pirate/bottle_green.glb).
 gold_one.png, gold_small.png, gold_medium.png a gold_large.png jsou mince a hromádky poskládané a vyrenderované v Blenderu (tools/bl_coins.py) z modelu mince z Meshy AI.
 Formát: čtvercové PNG 256 × 256, průhledné pozadí, bez textu a rámečku.
@@ -14,6 +17,6 @@ stick.png, torch.png, meat.png, turtle_shell.png, pirate_hat.png, rusty_saber.pn
 pirate_coat.png, pirate_pants.png, pirate_boots.png, koa_egg.png, palm_leaf.png, cooked_meat.png,
 cooked_egg.png, twine.png, rope.png, sharp_stone.png, stone_axe.png, coconut_bowl.png,
 herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, rum.png,
-gold_one.png, gold_small.png, gold_medium.png, gold_large.png,
+gold_one.png, gold_small.png, gold_medium.png, gold_large.png, leather.png, raw_fish.png, cooked_fish.png,
 scroll_magic_armor.png (prázdný svitek z Meshy, znak kouzla nakreslený nástrojem tools/scrollIcons.mjs)
 bow.png, arrow.png (z modelů luku a šípu v public/assets/props, tools/bl_icon.py)

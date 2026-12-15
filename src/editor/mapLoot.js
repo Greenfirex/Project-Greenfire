@@ -20,13 +20,14 @@ export default {
       return;
     }
     this.lootLabels.show(this.mode.lootBoxes().map((entry) => {
-      const { custom } = this.mode.lootContents(entry);
+      const { custom, table, grade } = this.mode.lootContents(entry);
+      const gradeText = table && grade !== table.defaultGrade ? ` · ${table.grades[grade].label}` : '';
       return {
         x: entry.cx * CELL_SIZE + (entry.offsetX || 0),
         y: this.s.decoEntryHeight(entry) + LOOT_MARK_LIFT,
         z: entry.cz * CELL_SIZE + (entry.offsetZ || 0),
         dir: custom ? 'loot-custom' : 'loot',
-        text: custom ? `${lootName(entry)} ✎` : lootName(entry),
+        text: custom ? `${lootName(entry)} ✎` : `${lootName(entry)}${gradeText}`,
       };
     }));
     if (this.lootRef) this.showLootPanel();
@@ -57,9 +58,10 @@ export default {
       this.closeLootPanel();
       return;
     }
-    const { items, custom } = this.mode.lootContents(entry);
+    const { items, custom, table, grade } = this.mode.lootContents(entry);
     const floor = this.lootRef.level ? ` · ${floorName(this.lootRef.level, ((this.mode.layout || {}).floorNames || {})[this.lootRef.level])}` : '';
-    this.lootPanel.show({ title: lootName(entry), where: `${entry.cx}, ${entry.cz}${floor}`, items, custom });
+    const grades = table ? Object.entries(table.grades).map(([key, value]) => ({ key, label: value.label })) : null;
+    this.lootPanel.show({ title: lootName(entry), where: `${entry.cx}, ${entry.cz}${floor}`, items, custom, grades, grade });
   },
 
   changeLoot(items) {
@@ -67,6 +69,15 @@ export default {
     if (!entry || !this.mode.setLootContents(entry, items)) return;
     this.refreshUndoButton();
     this.hud.setReadout(items === null ? `${lootName(entry)}: vrácen výchozí obsah` : `${lootName(entry)}: obsah upraven`);
+    this.syncLootMarks();
+  },
+
+  changeLootGrade(grade) {
+    const entry = this.mode.findLootEntry(this.lootRef);
+    if (!entry || !this.mode.setLootGrade(entry, grade)) return;
+    this.refreshUndoButton();
+    const { table } = this.mode.lootContents(entry);
+    this.hud.setReadout(`${lootName(entry)}: kvalita ${table.grades[grade].label.toLowerCase()}`);
     this.syncLootMarks();
   },
 

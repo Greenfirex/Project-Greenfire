@@ -5,7 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
-import { lootOf } from '../../utils/lootContents.js';
+import { freshLoot } from '../../utils/lootContents.js';
 
 const OPEN_SECONDS = 0.7;
 const CLOSE_SECONDS = 0.5;
@@ -151,7 +151,7 @@ export default class LootSystem {
     if (!box || this.isEmpty(box)) return null;
     if (!this.opened.has(box.key)) {
       this.opened.add(box.key);
-      const fresh = lootOf(box.entry, box.def).items;
+      const fresh = freshLoot(box.entry, box.def);
       if (Object.keys(fresh).length) this.remaining.set(box.key, fresh);
     }
     return this.contentsOf(box);

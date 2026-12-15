@@ -5,6 +5,7 @@
 // `triangles` zjednoduší model na tolik trojúhelníků, `tone` zesvětlí tmavou texturu, `lean` model nakloní, `pole` postaví
 // na střed sloup (průměr bodů ve spodní části výšky, třeba 0.15) místo středu celého modelu,
 // `copies` přidá další kusy téhož modelu (posun a výška v metrech), třeba bednu na bednu nebo hromádku pytlů.
+// `stretchBelow` protáhne spodní část modelu (`share` výšky) `times`krát dolů, třeba krátký klacek pod rybou na rukojeť.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -53,6 +54,12 @@ const ITEMS = {
     roughness: 0.7,
     credit: 'Želví krunýř',
   },
+  leather: {
+    source: '_sources/Meshy_AI_Fur_Bedroll_20261215_texture.glb',
+    size: 0.5,
+    roughness: 0.9,
+    credit: 'Srolovaná kůže',
+  },
   sharp_stone: {
     source: '_sources/Meshy_AI_Flint_Arrowhead_20261126_texture.glb',
     turn: 'flat',
@@ -80,6 +87,16 @@ const ITEMS = {
     triangles: 2000,
     roughness: 0.7,
     credit: 'Opečené houby na klacku',
+  },
+  cooked_fish: {
+    source: '_sources/Meshy_AI_Spearbitten_Fish_20261215_texture.glb',
+    turn: 'side',
+    stretchBelow: { share: 0.13, times: 2.8 },
+    pole: 0.1,
+    height: 0.43,
+    triangles: 2000,
+    roughness: 0.7,
+    credit: 'Pečená ryba na klacku',
   },
   blowgun: {
     source: '_sources/Meshy_AI_Feathered_Spirit_Staff_20261130_texture.glb',
@@ -508,6 +525,19 @@ function leanMatrix(angle) {
   return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1];
 }
 
+function stretchBelow(root, { share, times }) {
+  const bounds = getBounds(sceneOf(root));
+  const at = bounds.min[1] + (bounds.max[1] - bounds.min[1]) * share;
+  const v = [];
+  for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const pos = prim.getAttribute('POSITION');
+    for (let i = 0; i < pos.getCount(); i++) {
+      pos.getElement(i, v);
+      if (v[1] < at) pos.setElement(i, [v[0], at - (at - v[1]) * times, v[2]]);
+    }
+  }
+}
+
 function handleAxis(root, below) {
   let x = 0;
   let z = 0;
@@ -537,6 +567,7 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
   }
   if (item.turn) for (const mesh of root.listMeshes()) transformMesh(mesh, TURNS[item.turn]);
   if (item.lean) for (const mesh of root.listMeshes()) transformMesh(mesh, leanMatrix(item.lean));
+  if (item.stretchBelow) stretchBelow(root, item.stretchBelow);
   const bounds = getBounds(sceneOf(root));
   const height = bounds.max[1] - bounds.min[1];
   const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]);

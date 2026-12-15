@@ -31,6 +31,13 @@ export const ITEM_TAG_LABELS = {
 
 export const MONEY_ITEM = 'gold';
 
+export const RARITIES = ['common', 'uncommon', 'rare'];
+
+export function itemRarity(itemKey) {
+  const rarity = ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].rarity;
+  return RARITIES.includes(rarity) ? rarity : RARITIES[0];
+}
+
 export const BAG_FILTERS = [
   { key: 'all', label: 'Vše' },
   { key: 'weapon', label: 'Zbraně' },
@@ -161,6 +168,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.4,
     kind: 'product',
+    rarity: 'uncommon',
   },
   sharp_stone: {
     displayName: 'Ostrý kámen',
@@ -248,6 +256,7 @@ export const ITEM_TYPES = {
     stackSize: 1,
     weight: 1.4,
     kind: 'product',
+    rarity: 'rare',
     slot: 'weapon',
   },
   spear: {
@@ -258,6 +267,7 @@ export const ITEM_TYPES = {
     stackSize: 1,
     weight: 1.1,
     kind: 'product',
+    rarity: 'uncommon',
     slot: 'weapon',
   },
   bow: {
@@ -279,6 +289,7 @@ export const ITEM_TYPES = {
     stackSize: 50,
     weight: 0.05,
     kind: 'product',
+    rarity: 'uncommon',
   },
   stone_axe: {
     displayName: 'Kamenná sekera',
@@ -308,6 +319,7 @@ export const ITEM_TYPES = {
     stackSize: 5,
     weight: 0.7,
     kind: 'tool',
+    rarity: 'uncommon',
     lightHours: 6,
   },
   meat: {
@@ -323,6 +335,7 @@ export const ITEM_TYPES = {
     displayName: 'Syrová ryba',
     description: 'Ještě se třpytí. Bez ohně se nejí, leda bys byl racek.',
     icon: '🐟',
+    image: `${ASSET_DIRS.itemIcons}raw_fish.png`,
     stackSize: 20,
     weight: 0.4,
     kind: 'raw',
@@ -359,10 +372,11 @@ export const ITEM_TYPES = {
     displayName: 'Pečená ryba',
     description: 'Upečená na rožni, kůrčička křupe. Kosti si vyber sám.',
     icon: '🐠',
+    image: `${ASSET_DIRS.itemIcons}cooked_fish.png`,
     stackSize: 20,
     weight: 0.35,
     kind: 'product',
-    food: { hunger: 28, sound: 'eatMeat' },
+    food: { hunger: 28, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}cooked_fish/cooked_fish.glb`, scale: 0.75, grip: 0.15, thickness: 0.006, tilt: [-1.9, 0] } },
   },
   cooked_egg: {
     displayName: 'Pečené vejce',
@@ -392,6 +406,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.6,
     kind: 'product',
+    rarity: 'uncommon',
     food: { thirst: 5, buff: 'drink_courage', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, scale: 0.42, grip: 0.73, thickness: 0.025, neck: 0.61, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 } },
   },
   coconut_bowl: {
@@ -411,6 +426,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.15,
     kind: 'product',
+    rarity: 'uncommon',
     food: { heal: 100, perSecond: 10, hunger: 3, medicine: { seconds: 2.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
   },
   herb_mash: {
@@ -421,6 +437,7 @@ export const ITEM_TYPES = {
     stackSize: 5,
     weight: 0.4,
     kind: 'product',
+    rarity: 'uncommon',
     food: { heal: 225, perSecond: 12.5, hunger: 15, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
   scroll_magic_armor: {
@@ -431,6 +448,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.05,
     kind: 'scroll',
+    rarity: 'rare',
     spell: 'magic_armor',
     read: { seconds: 2.5, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
   },
@@ -442,6 +460,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.05,
     kind: 'scroll',
+    rarity: 'rare',
     spell: 'magic_light',
     read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
   },
@@ -453,6 +472,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.05,
     kind: 'scroll',
+    rarity: 'rare',
     spell: 'sixth_sense',
     read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
   },
@@ -464,6 +484,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.05,
     kind: 'scroll',
+    rarity: 'rare',
     spell: 'fire_arrow',
     read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
   },
@@ -474,6 +495,15 @@ export const ITEM_TYPES = {
     image: `${ASSET_DIRS.itemIcons}turtle_shell.png`,
     stackSize: 20,
     weight: 1.2,
+    kind: 'raw',
+  },
+  leather: {
+    displayName: 'Kůže',
+    description: 'Stažená zvířecí kůže, tuhá a ještě neočištěná. Komu patřila, už se nepozná.',
+    icon: '🟫',
+    image: `${ASSET_DIRS.itemIcons}leather.png`,
+    stackSize: 20,
+    weight: 0.6,
     kind: 'raw',
   },
   pirate_hat: {
@@ -581,6 +611,7 @@ export const ITEM_PRICES = {
   scroll_sixth_sense: 45,
   scroll_fire_arrow: 50,
   turtle_shell: 15,
+  leather: 6,
   pirate_hat: 20,
   pirate_coat: 35,
   pirate_pants: 25,

@@ -185,6 +185,22 @@ export const QUESTS = {
     ],
     reward: { xp: 40, items: { cooked_meat: 2, gold: 40 } },
   },
+  deckhand_furs: {
+    kind: 'side',
+    giver: 'deckhand',
+    title: 'Zima na lehátku',
+    text: 'Ukecanec spí v kempu venku na lehátku a v noci se klepe zimou. Jedinou deku si zabral Bručoun. Chce pár kůží, aby si ušil pořádnou přikrývku.',
+    steps: [
+      { type: 'have', target: 'leather', count: 3, keep: true, text: 'Sežeň kůže', tip: 'Kůži mívají divoká prasata v lesích. Občas se prý válí i v truhlách.' },
+      {
+        type: 'talk',
+        target: 'deckhand',
+        text: 'Odnes kůže Ukecancovi',
+        note: 'Ukecanec si kůže hned přehodil přes ramena a celý večer mluvil o tom, jak teď konečně vyspí. Bručoun prý chrápe dál.',
+      },
+    ],
+    reward: { xp: 45, items: { gold: 20, cooked_fish: 2 } },
+  },
 };
 
 export const QUEST_KEYS = Object.keys(QUESTS);

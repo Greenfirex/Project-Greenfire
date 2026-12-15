@@ -35,6 +35,11 @@ const COOK_TOPICS = [
   { text: 'Ukaž, co máš na prodej.', trade: true },
 ];
 
+const DECKHAND_TOPICS = [
+  { text: 'Nepotřebuješ s něčím pomoct?', next: 'furs', when: { quest: 'deckhand_furs', stage: 'new' } },
+  { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
+];
+
 export const DIALOGUES = {
   hermit: {
     speaker: 'Starý pirát',
@@ -252,6 +257,7 @@ export const DIALOGUES = {
     speaker: 'Pirát Ukecanec',
     starts: [
       { when: { not: 'deckhand_met' }, node: 'first' },
+      { when: { quest: 'deckhand_furs', stage: 'report' }, node: 'furs_done' },
       { node: 'again' },
     ],
     nodes: {
@@ -261,11 +267,41 @@ export const DIALOGUES = {
           'Vidíš tu vodu? Žije v ní ryba velká jako člun. Fakt! Jednou ji chytím.',
         ],
         set: 'deckhand_met',
-        choices: [{ text: 'Velká jako člun?', next: 'fish' }, { text: 'Hodně štěstí.', end: true }],
+        choices: [{ text: 'Velká jako člun?', next: 'fish' }, ...DECKHAND_TOPICS, { text: 'Hodně štěstí.', end: true }],
       },
       again: {
         text: ['Nazdar! Ještě pořád nic. Ale dneska to cítím, dneska zabere!'],
+        choices: [{ text: 'Ta velká ryba?', next: 'fish' }, ...DECKHAND_TOPICS, { text: 'Měj se.', end: true }],
+      },
+      furs: {
+        text: [
+          'Pomoct? No… když už se ptáš. Víš, jaká je tu v noci zima? Ve dne pečeš, v noci mrzneš. To je celej ostrov.',
+          'Bručoun spí u ohně pod jedinou dekou, co v kempu je. A já? Já mám lehátko a vítr od moře. Drkotám zubama tak, že mi utíkaj ryby i ve snu.',
+          'Kdybys mi sehnal pár kůží, ušil bych si pořádnou přikrývku. Tři by stačily. Kanci v lese jich maj dost, ale mně se k nim moc nechce.',
+        ],
+        choices: [
+          { text: 'Seženu ti je.', next: 'furs_yes', give: 'deckhand_furs' },
+          { text: 'Teď na to nemám čas.', next: 'again' },
+        ],
+      },
+      furs_yes: {
+        voice: 'laugh',
+        text: ['Fakt? Ty jsi kamarád! Hlavně kance nedráždi, když hrabe nohou. To pak běž. Rychle.'],
+        choices: [{ text: 'Budu si dávat pozor.', end: true }],
+      },
+      furs_wait: {
+        text: ['Tři kůže, víc nechci. Dneska v noci jsem se zase klepal jak rybí ocas.'],
         choices: [{ text: 'Ta velká ryba?', next: 'fish' }, { text: 'Měj se.', end: true }],
+      },
+      furs_done: {
+        voice: 'laugh',
+        text: [
+          'Kůže! Tři! A jak hřejou, to je jak ležet v teplým písku!',
+          'Dneska konečně vyspím. Bručoun ať si tu svoji deku nechá. Na, tady něco máš, ryby jsem pekl já, ne on.',
+        ],
+        report: true,
+        handOver: 'deckhand_furs',
+        choices: [{ text: 'Ať se ti dobře spí.', end: true }],
       },
       fish: {
         voice: 'laugh',
