@@ -862,13 +862,14 @@ export default class DecoSystem {
 
   overlaps(x, z, bodyRadius, level = 0, feetY = -Infinity, ignore = null) {
     const blocked = this.blockedOn(level);
+    const ignoreKey = ignore ? entryMatchKey(ignore) : null;
     const { cx, cz } = indexToCellCoords(x, z);
     for (let ix = cx - 2; ix <= cx + 2; ix++) {
       for (let iz = cz - 2; iz <= cz + 2; iz++) {
         const shapes = blocked.get(cellKey(ix, iz));
         if (!shapes) continue;
         for (const shape of shapes) {
-          if (ignore && shape.entry === ignore) continue;
+          if (ignore && shape.entry && (shape.entry === ignore || entryMatchKey(shape.entry) === ignoreKey)) continue;
           if (missesBody(shape.bottom, shape.top, feetY)) continue;
           const dx = x - shape.cx * CELL_SIZE - shape.offsetX;
           const dz = z - shape.cz * CELL_SIZE - shape.offsetZ;
