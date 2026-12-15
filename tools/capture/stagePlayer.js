@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import PlayerSystem, { WALK_SPEED, MOVE_SPEED } from '../../src/systems/player/playerSystem.js';
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../src/data/catalogs/items.js';
+import { PLAYER_BASE } from '../../src/data/catalogs/player.js';
 import { warmScrollInk } from '../../src/effects/scrollInk.js';
 
 const STEP = 1 / 60;
@@ -170,7 +171,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       player.dodge(0, 1);
       return player.dodgeTimer;
     },
-    pickup: () => player.pickUp(),
+    pickup: () => player.pickUp('pickup', root.position.add(new Vector3(0, 0.05, PLAYER_BASE.handReach.pickup))),
     evade: () => player.evade() + 0.3,
     talk: () => {
       player.talkKey = options.talk === 'B' ? 'talkA' : 'talkB';

@@ -80,6 +80,7 @@ export default {
     this.mealCurl = !hold ? EAT_CURL : Number.isFinite(hold.curl) ? hold.curl : WRAP_CURL;
     this.mealThickness = hold && Number.isFinite(hold.thickness) ? hold.thickness : MEAL_THICKNESS;
     this.mealInPalm = Boolean(hold && hold.palm);
+    this.mealSideBite = null;
     this.mealTurn = hold && Number.isFinite(hold.turn) ? hold.turn : 0;
     this.mealPalmAt = hold && Number.isFinite(hold.at) ? hold.at : PALM_AT;
     this.mealThumbward = hold && Number.isFinite(hold.thumbward) ? hold.thumbward : 0;
@@ -218,6 +219,9 @@ export default {
       node.scaling.scaleInPlace(factor);
       const bounds = node.getHierarchyBoundingVectors(true);
       const size = bounds.max.subtract(bounds.min);
+      if (Number.isFinite(hold.sideBite)) {
+        this.mealSideBite = { reach: (hold.sideBite - meal.grip) * size.y, depth: hold.biteDepth };
+      }
       const local = 1 / (node.scaling.x || 1);
       node.metadata = {
         lift: (0.5 - meal.grip) * size.y - ((bounds.min.y + bounds.max.y) * 0.5 - node.getAbsolutePosition().y),
@@ -293,6 +297,12 @@ export default {
       this.placeMeal(eating ? mouth : null);
       return;
     }
+    if (this.mealSideBite) {
+      const lips = mouth.subtract(ahead.scale(size * 0.17));
+      this.feedSide(lips, ahead, pole);
+      this.placeMeal(eating && this.eatClock < EAT_BITE_AT ? lips : null);
+      return;
+    }
     const fist = mouth.add(ahead.scale(size * HAND_AHEAD));
     this.reachPoint(this.leftArm, fist, pole, { curl: this.mealCurl ?? EAT_CURL }, null, this.eatBlend);
     this.aimMealFist(mouth, this.eatBlend);
@@ -309,6 +319,31 @@ export default {
       }
     }
     this.placeMeal(eating && this.eatClock < EAT_BITE_AT ? mouth : null);
+  },
+
+  feedSide(mouth, ahead, pole) {
+    const { reach, depth } = this.mealSideBite;
+    const along = Vector3.Cross(ahead, Vector3.Up()).normalize();
+    const approach = clamp01((EAT_BITE_AT - this.eatClock) / EAT_FADE);
+    const target = mouth.subtract(along.scale(reach)).add(ahead.scale(depth + 0.12 * approach ** 2));
+    const arm = this.leftArm;
+    const bones = [arm.upper, arm.fore, arm.hand];
+    const before = bones.map((bone) => bone.rotationQuaternion.clone());
+    this.reachPoint(arm, target, pole, { curl: this.mealCurl * this.eatBlend }, null, 1);
+    this.aimMealFist(mouth, 1, along);
+    for (let pass = 0; pass < 3; pass++) {
+      const hand = this.palmFrame();
+      if (!hand) break;
+      const offset = this.mealChannel(hand).subtract(hand.wrist);
+      this.reachArm(arm.upper, arm.fore, arm.hand, target.subtract(offset), pole, 1);
+      this.aimMealFist(mouth, 1, along);
+    }
+    const weight = this.eatBlend ** 2 * (3 - 2 * this.eatBlend);
+    bones.forEach((bone, index) => {
+      Quaternion.SlerpToRef(before[index], bone.rotationQuaternion, weight, bone.rotationQuaternion);
+      const turned = this.boneTurns.get(bone);
+      if (turned) turned.turned = bone.rotationQuaternion.clone();
+    });
   },
 
   swigLift() {
@@ -332,14 +367,14 @@ export default {
     return arm.gripFront && arm.gripBack ? this.gripAxis({}, arm) : this.mealToward(mouth);
   },
 
-  aimMealFist(mouth, weight) {
+  aimMealFist(mouth, weight, direction = null) {
     const arm = this.leftArm;
     if (!arm.gripFront || !arm.gripBack) return;
     const now = this.mealInPalm ? this.palmFrame()?.palm : this.gripAxis({}, arm);
     if (!now) return;
-    const wanted = this.mealInPalm
+    const wanted = direction || (this.mealInPalm
       ? new Vector3(-Math.sin(this.bodyFacing), 1, -Math.cos(this.bodyFacing)).normalize()
-      : this.mealToward(mouth);
+      : this.mealToward(mouth));
     const axis = Vector3.Cross(now, wanted);
     if (axis.lengthSquared() < 1e-8) return;
     const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(now, wanted))));
@@ -395,8 +430,12 @@ export default {
     return { wrist, knuckle, fingers, palm, thumbward };
   },
 
+  mealChannel(hand) {
+    return Vector3.Lerp(hand.wrist, hand.knuckle, FIST_AT).add(hand.palm.scale(this.mealThickness + PALM_DEPTH));
+  },
+
   placeInFist(node, hand, mouth) {
-    const channel = Vector3.Lerp(hand.wrist, hand.knuckle, FIST_AT).add(hand.palm.scale(this.mealThickness + PALM_DEPTH));
+    const channel = this.mealChannel(hand);
     const along = this.mealSwig ? mouth.subtract(channel).normalize() : this.mealAxis(mouth);
     this.tiltInFist(along, hand);
     if (this.mealSwig) {
@@ -416,6 +455,11 @@ export default {
     }
     const reach = this.mealThickness + FINGER_PAD;
     const shape = node.metadata || {};
+    const thumb = this.leftArm.thumb;
+    if (this.mealSideBite && thumb?.parent) {
+      this.refreshNode(thumb);
+      this.aimBone(thumb.parent, thumb, channel.add(along.scale(0.035)), 0.65 * this.eatBlend);
+    }
     if (Number.isFinite(shape.neck) && shape.half) {
       node.setAbsolutePosition(channel);
       node.computeWorldMatrix(true);

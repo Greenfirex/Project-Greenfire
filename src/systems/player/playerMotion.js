@@ -16,7 +16,18 @@ function stridePhase(group, key) {
 }
 
 export default {
-  playStride(key, scale, heading) {
+  updateStrideBlend() {
+    const motion = this.motion;
+    if (!motion.blendTime) return;
+    const dt = this.s.getEngine().getDeltaTime() / 1000;
+    const before = motion.blendElapsed;
+    motion.blendElapsed += dt;
+    this.current.blendingSpeed = smoothstep(0, motion.blendTime, motion.blendElapsed)
+      - smoothstep(0, motion.blendTime, before);
+    if (motion.blendElapsed >= motion.blendTime) motion.blendTime = 0;
+  },
+
+  playStride(key, scale, heading, stride) {
     const group = this.anims[key];
     if (!group) return;
     const motion = this.motion;
@@ -29,11 +40,17 @@ export default {
     const speed = PLAYER_ANIM_SPEEDS[key] * Math.min(1, scale);
     if (Math.abs(group.speedRatio - speed) > 0.001) group.speedRatio = speed;
     if (this.currentKey !== key) {
+      const blend = stride && (this.currentKey === 'idle' || this.currentKey === 'walk' || this.currentKey === 'run');
       this.nextBlend = moving ? 0.22 : 0.16;
       this.play(key);
+      if (blend) {
+        motion.blendTime = moving ? 0.09 : 0.11;
+        group.blendingSpeed = 0;
+      }
       if (moving) group.goToFrame(group.from + ((phase + CONTACT[key]) % 1) * (group.to - group.from));
     }
     motion.phase = phase ?? stridePhase(group, key);
+    motion.strideTurn = stride;
     motion.heading = heading;
   },
 
@@ -217,8 +234,9 @@ export default {
       return;
     }
     const speed = run ? 1 : walking ? 0.55 : 0;
-    motion.lean += (speed - motion.speed) * 0.15;
-    motion.speed = speed;
+    const change = (speed - motion.speed) * (1 - Math.exp(-22 * dt));
+    motion.lean += change * 0.23;
+    motion.speed += change;
     motion.lean *= Math.exp(-9 * dt);
     const gap = walking ? angleGap(this.bodyFacing, motion.heading ?? this.facing) : 0;
     const bend = Math.max(-1, Math.min(1, gap)) * speed;

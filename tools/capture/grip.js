@@ -29,6 +29,8 @@ const auto = (hold) => !Array.isArray(hold.fingers);
 const PARAMS = [
   { key: 'scale', label: 'Velikost předmětu', min: 0.05, max: 2, step: 0.01, fallback: 1, when: () => true },
   { key: 'grip', label: 'Kde ho drží (0 = spodek, 1 = vršek)', min: 0, max: 1, step: 0.01, when: fist },
+  { key: 'sideBite', label: 'Místo kousnutí z boku (0 = spodek, 1 = vršek)', min: 0, max: 1, step: 0.01, when: (hold) => Number.isFinite(hold.sideBite) },
+  { key: 'biteDepth', label: 'Vzdálenost osy od rtů (m)', min: 0, max: 0.1, step: 0.001, when: (hold) => Number.isFinite(hold.sideBite) },
   { key: 'thickness', label: 'Tloušťka v místě úchopu (m)', min: 0, max: 0.1, step: 0.001, when: fist },
   { key: 'neck', label: 'Kde začíná hrdlo (0 = dno, 1 = vršek)', min: 0, max: 1, step: 0.01, when: (hold) => Number.isFinite(hold.neck) },
   { key: 'twist', label: 'Pootočení kolem své osy (u kulaté láhve jen otočí etiketu)', min: -3.14, max: 3.14, step: 0.01, when: fist },

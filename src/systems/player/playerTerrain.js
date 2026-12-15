@@ -31,9 +31,27 @@ function footSupport(player, side, forward, idle) {
   if (toeOff === 1) along.copyFrom(forward);
   else along.scaleInPlace((1 - toeOff) / length).addInPlace(forward.scale(toeOff)).normalize();
   const across = new Vector3(along.z, 0, -along.x);
-  const sample = (z, x) => player.groundY(ankle.x + along.x * z + across.x * x, ankle.z + along.z * z + across.z * x);
-  const heel = sample(-HALF_WIDTH, 0);
   const contact = 1 - smoothstep(0.032, 0.115, clearance);
+  const target = ankle.clone();
+  const pose = player.terrainPose;
+  const anchor = pose[side];
+  const motion = player.motion;
+  const turn = motion.strideTurn ? Math.min(1, Math.abs(motion.turn) * 2) : 0;
+  const progress = motion.blendTime ? motion.blendElapsed / motion.blendTime : 1;
+  const blend = 1 - smoothstep(0.5, 1, progress);
+  const hold = Math.max(turn, blend);
+  let liftFoot = 0;
+  if (anchor && contact && hold) {
+    const dx = anchor.x - ankle.x;
+    const dz = anchor.z - ankle.z;
+    const distance = Math.hypot(dx, dz);
+    const scale = contact * hold * Math.min(1, 0.12 / Math.max(distance, 0.001));
+    target.x += dx * scale;
+    target.z += dz * scale;
+    liftFoot = turn * contact * smoothstep(0.10, 0.21, distance);
+  }
+  const sample = (z, x) => player.groundY(target.x + along.x * z + across.x * x, target.z + along.z * z + across.z * x);
+  const heel = sample(-HALF_WIDTH, 0);
   if (!idle && !contact && heel < base + clearance + player.terrainPose.lift - 0.07) return null;
   const front = sample(SOLE_LENGTH - HALF_WIDTH, 0);
   const outer = sample(0, HALF_WIDTH);
@@ -46,12 +64,18 @@ function footSupport(player, side, forward, idle) {
   const bank = limit((outer - height) / HALF_WIDTH, 0.45);
   const grade = slope * Vector3.Dot(along, forward) + bank * Vector3.Dot(across, forward);
   const pitch = Math.atan2(ankle.y - tip.y, length);
-  const flat = idle ? 1 : contact * (1 - smoothstep(0.18, 0.46, Math.abs(pitch - FOOT_PITCH)));
-  const target = ankle.clone();
+  const planted = contact * (1 - smoothstep(0.18, 0.46, Math.abs(pitch - FOOT_PITCH)));
+  const flat = idle ? 1 - blend * (1 - planted) : planted;
   target.y = height + ANKLE_HEIGHT * Math.hypot(1, slope, bank);
   const rolling = ankle.y - base - ANKLE_HEIGHT - clearance;
   target.y += (1 - flat) * rolling;
   if (!idle) target.y += Math.max(0, clearance - 0.032) * contact;
+  if (idle && blend) {
+    const swing = (motion.phase < 0.5) === (side === 'right');
+    const step = swing ? smoothstep(0, 0.56, progress) : smoothstep(0.48, 1, progress);
+    const arc = Math.sin(Math.PI * step) * (swing ? 0.07 : 0.045);
+    target.y += Math.max(arc, Math.max(0, clearance) * blend);
+  }
   const hip = thigh.getAbsolutePosition();
   const knee = shin.getAbsolutePosition();
   const reach = Vector3.Distance(hip, knee) + Vector3.Distance(knee, ankle) - 0.003;
@@ -60,7 +84,7 @@ function footSupport(player, side, forward, idle) {
   const bend = knee.subtract(hip);
   const pole = bend.subtract(leg.scale(Vector3.Dot(bend, leg))).add(forward.scale(0.025));
   return {
-    thigh, shin, foot, target, pole, along, across, grade, weight,
+    thigh, shin, foot, target, pole, along, across, grade, weight, contact, liftFoot,
     lift: target.y + vertical - hip.y,
     pitch: limit((FOOT_PITCH - pitch) * flat - Math.atan(slope) * (1 - toeOff), 0.55),
     roll: Math.atan(bank) * (1 - toeOff),
@@ -74,11 +98,19 @@ export default {
     const moving = this.currentKey === 'walk' || this.currentKey === 'run';
     if ((!idle && !moving) || !this.freeToRelax() || !this.groundHeightAt || !this.hipsNode) {
       pose.blend = pose.lean = pose.lift = 0;
+      pose.left = pose.right = null;
+      pose.leftLift = pose.rightLift = 0;
       return;
     }
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
     const left = footSupport(this, 'left', forward, idle);
     const right = footSupport(this, 'right', forward, idle);
+    pose.leftLift = Math.max(left?.liftFoot || 0, pose.leftLift - dt * 10);
+    pose.rightLift = Math.max(right?.liftFoot || 0, pose.rightLift - dt * 10);
+    if (left) left.target.y += 0.075 * pose.leftLift;
+    if (right) right.target.y += 0.075 * pose.rightLift;
+    pose.left = left?.contact ? left.target : null;
+    pose.right = right?.contact ? right.target : null;
     const legs = [left, right].filter(Boolean);
     let lift = idle && legs.length === 2 ? 0.022 * this.motion.rest : 0;
     let grade = 0;

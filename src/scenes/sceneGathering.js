@@ -197,7 +197,7 @@ export default {
     if (!source) return;
     const root = this.playerSystem.root;
     const away = !root || Math.hypot(root.position.x - source.x, root.position.z - source.z) > source.leaveAt;
-    if (away || this.dying || this.editor.active || !this.lootContents(source).length) this.closeLoot();
+    if (away || this.playerSystem.wantsMove() || this.dying || this.editor.active || !this.lootContents(source).length) this.closeLoot();
   },
 
   beginLootPickup(x, z, onImpact, sound) {
@@ -210,6 +210,10 @@ export default {
 
   updateLootPickup(dt) {
     if (!this.lootPickup) return;
+    if (this.playerSystem.wantsMove()) {
+      this.lootPickup = null;
+      return;
+    }
     this.lootPickup.left -= dt;
     if (this.lootPickup.left <= 0) this.finishLootPickup();
   },

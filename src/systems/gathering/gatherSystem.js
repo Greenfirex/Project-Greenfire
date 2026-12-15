@@ -168,11 +168,22 @@ export default class GatherSystem {
     return true;
   }
 
+  pickupPoint(item) {
+    const { min, max } = item.anchor.getHierarchyBoundingVectors();
+    const point = item.anchor.position.clone();
+    if (max.y >= min.y) {
+      point.x = (min.x + max.x) / 2;
+      point.z = (min.z + max.z) / 2;
+      point.y = Math.max(point.y + 0.045, Math.min(point.y + 0.65, (min.y + max.y) / 2));
+    }
+    return point;
+  }
+
   startSwing(item) {
     if (!item) return 0;
     this.pending = { item };
     const swing = item.def.byHand && this.player && this.player.pickUp
-      ? this.player.pickUp()
+      ? this.player.pickUp('pickup', this.pickupPoint(item))
       : this.player && this.player.strike ? this.player.strike() : 0;
     const duration = Number.isFinite(swing) && swing > 0 ? swing : FALLBACK_DURATION;
     this.cooldown = Math.max(this.hitCooldown, duration);

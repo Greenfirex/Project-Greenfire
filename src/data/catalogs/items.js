@@ -376,7 +376,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.35,
     kind: 'product',
-    food: { hunger: 28, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}cooked_fish/cooked_fish.glb`, scale: 0.75, grip: 0.15, thickness: 0.006, tilt: [-1.9, 0] } },
+    food: { hunger: 28, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}cooked_fish/cooked_fish.glb`, scale: 0.75, grip: 0.15, thickness: 0.006, sideBite: 0.47, biteDepth: 0.029 } },
   },
   cooked_egg: {
     displayName: 'Pečené vejce',

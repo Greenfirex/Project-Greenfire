@@ -9,6 +9,7 @@ import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { worldToCellCoords, cellToWorldCoords } from '../../utils/gridMath.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { smoothstep } from '../../utils/noise.js';
+import { angleGap } from '../../utils/angles.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
 import { TOOL_TYPES } from '../../data/catalogs/items.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
@@ -169,6 +170,7 @@ export const STEP_LIMIT = 0.55;
 export const WALK_SPEED = 2.4;
 const CROUCH_PACE = 0.55;
 const TURN_SPEED = 12;
+const STRIDE_TURN_SPEED = 20;
 const BODY_TURN_SPEED = 14;
 const DODGE_TURN_SPEED = 30;
 const MODEL_HEIGHT = 2.0;
@@ -350,7 +352,7 @@ export default class PlayerSystem {
     this.dodgeSpeed = 0;
     this.pickupKey = 'pickup';
     this.footBones = { left: null, right: null };
-    this.terrainPose = { lean: 0, lift: 0, blend: 0 };
+    this.terrainPose = { lean: 0, lift: 0, blend: 0, leftLift: 0, rightLift: 0 };
     this.toeBones = { left: null, right: null };
     this.motion = {
       rest: 0, lean: 0, turn: 0, speed: 0, wade: 0, hipOffset: Vector3.Zero(),
@@ -438,7 +440,10 @@ export default class PlayerSystem {
 
     this.loadAnimations(loaded.slice(1));
     this.cacheFootBones();
-    this.s.onBeforeAnimationsObservable.add(() => this.restoreHipPosition());
+    this.s.onBeforeAnimationsObservable.add(() => {
+      this.restoreHipPosition();
+      this.updateStrideBlend();
+    });
     this.reportProgress(this.progressTotal);
     await this.attachToolNode();
     this.attachHeadSlot();
@@ -972,6 +977,13 @@ export default class PlayerSystem {
   reachDown(dt) {
     if (!this.armNodes || !this.idleNodes || !this.root) return;
     const reaching = this.pickupTimer > 0 && this.pickupKey === 'pickup';
+    if (this.pickupPoint) {
+      if (reaching || this.currentKey === 'pickupRise') {
+        this.reachPickup(reaching);
+        return;
+      }
+      this.pickupPoint = null;
+    }
     this.reach = Math.max(0, Math.min(1, this.reach + (reaching ? dt : -dt) / REACH_FADE));
     if (!this.reach) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
@@ -991,6 +1003,74 @@ export default class PlayerSystem {
       refreshChain(hand);
       this.aimBone(fore, hand, target);
     });
+  }
+
+  reachPickup(reaching) {
+    const point = this.pickupPoint;
+    const time = reaching ? -this.pickupImpactAt : PICKUP_HOLD + this.pickupRiseLength - this.riseTimer;
+    const release = 1 - smoothstep(PICKUP_HOLD, PICKUP_HOLD + 0.24, time);
+    if (!release) return;
+    const weight = smoothstep(-0.49, -0.035, time) * release;
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const right = new Vector3(forward.z, 0, -forward.x);
+    const sign = this.pickupLeft ? 1 : -1;
+    const arm = this.pickupLeft ? this.leftArm : this.armNodes;
+    const balance = this.pickupLeft ? this.armNodes : this.leftArm;
+    const { spine, head } = this.idleNodes;
+    const delta = point.subtract(this.root.position);
+    const bend = Math.max(0.2, Math.min(1, 0.78 - delta.y));
+    for (const node of spine) {
+      this.turnBone(node, right, bend * weight / spine.length);
+      this.turnBone(node, forward, -sign * 0.58 * weight / spine.length);
+      this.turnBone(node, Vector3.Up(), -sign * 0.44 * weight / spine.length);
+    }
+    if (weight && this.hipsNode) {
+      refreshChain(arm.upper);
+      const gap = point.subtract(arm.upper.getAbsolutePosition());
+      const excess = Math.min(0.23, Math.max(0, gap.length() - 0.61));
+      const shift = gap.normalize().scale(excess * weight * weight);
+      shift.y = Math.max(-0.115, Math.min(0, shift.y));
+      this.shiftPickupHips(shift);
+    }
+    if (head && this.headSlot) {
+      const { ahead } = this.mouthFrame();
+      const look = point.subtract(head.getAbsolutePosition()).normalize();
+      const axis = Vector3.Cross(ahead, look);
+      const angle = Math.atan2(axis.length(), Vector3.Dot(ahead, look));
+      if (axis.lengthSquared() > 1e-8) this.turnBone(head, axis.normalize(), Math.min(1.35, angle) * smoothstep(-0.6, -0.28, time) * release);
+    }
+    if (!weight) return;
+    if (balance?.upper && balance.fore && balance.hand) {
+      refreshChain(balance.hand);
+      const out = balance.upper.getAbsolutePosition().add(right.scale(-sign * 0.36)).subtract(forward.scale(0.22));
+      out.y -= 0.29;
+      this.reachArm(balance.upper, balance.fore, balance.hand, out, right.scale(-sign).subtract(forward), weight * 0.84);
+    }
+    const curl = smoothstep(-0.105, 0.035, time) * release;
+    const target = point.clone();
+    target.y += 0.14 * smoothstep(0, PICKUP_HOLD + 0.1, time);
+    const pole = right.scale(sign).subtract(forward.scale(0.55));
+    this.reachPoint(arm, target, pole, { curl }, null, weight);
+  }
+
+  shiftPickupHips(shift) {
+    if (shift.lengthSquared() < 1e-6) return;
+    const legs = [];
+    for (const foot of Object.values(this.footBones)) {
+      if (!foot?.parent?.parent) continue;
+      refreshChain(foot);
+      const shin = foot.parent;
+      const pole = shin.getAbsolutePosition().subtract(shin.parent.getAbsolutePosition());
+      legs.push({ foot, shin, pole, ankle: foot.getAbsolutePosition().clone(), rotation: shin.absoluteRotationQuaternion.clone() });
+    }
+    const parent = this.hipsNode.parent.computeWorldMatrix(true);
+    Vector3.TransformNormalToRef(shift, Matrix.Invert(parent), this.motion.hipOffset);
+    this.hipsNode.position.addInPlace(this.motion.hipOffset);
+    for (const { foot, shin, pole, ankle, rotation } of legs) {
+      this.reachArm(shin.parent, shin, foot, ankle, pole, 1);
+      const undo = rotation.multiply(shin.absoluteRotationQuaternion.conjugate()).toAxisAngle();
+      this.turnBone(foot, undo.axis, undo.angle);
+    }
   }
 
   reachHip(dt) {
@@ -1366,7 +1446,7 @@ export default class PlayerSystem {
     return this.igniteTimer;
   }
 
-  pickUp(key = 'pickup') {
+  pickUp(key = 'pickup', point = null) {
     this.finishHipSwap();
     this.finishPocket();
     this.stopEating();
@@ -1375,6 +1455,12 @@ export default class PlayerSystem {
     this.strikeTimer = 0;
     this.flinchTimer = 0;
     this.pickupKey = this.anims[key] ? key : 'pickup';
+    this.pickupPoint = point;
+    if (point) {
+      this.reach = 0;
+      this.pickupLeft = Boolean(this.heldToolKey && this.leftArm && !this.offNode && this.bowState !== 'hand');
+      this.pickupRiseLength = this.animLength('pickupRise', 0);
+    }
     const length = this.animLength(this.pickupKey, PICKUP_FALLBACK);
     this.pickupTimer = Math.max(0.18, length + PICKUP_HOLD);
     this.pickupImpactAt = Math.max(0.12, length * PICKUP_SHARE);
@@ -1485,7 +1571,7 @@ export default class PlayerSystem {
 
   turnBody(dt) {
     if (this.turning()) return;
-    const speed = this.dodgeTimer > 0 ? DODGE_TURN_SPEED : BODY_TURN_SPEED;
+    const speed = this.dodgeTimer > 0 ? DODGE_TURN_SPEED : this.motion.strideTurn ? STRIDE_TURN_SPEED : BODY_TURN_SPEED;
     this.bodyFacing = turnToward(this.bodyFacing, this.facing, speed * dt);
     this.root.rotation.y = this.bodyFacing + MODEL_YAW;
   }
@@ -1790,6 +1876,10 @@ export default class PlayerSystem {
       if (otherKey === key || other === group) continue;
       other.stop();
     }
+    this.motion.strideTurn = false;
+    const stop = key === 'idle' && (this.currentKey === 'walk' || this.currentKey === 'run');
+    this.motion.blendTime = stop && !this.nextBlend && this.freeToRelax() ? 0.16 : 0;
+    this.motion.blendElapsed = 0;
     group.blendingSpeed = this.nextBlend || ANIM_BLEND;
     this.nextBlend = 0;
     group.start(loop, group.speedRatio, group.from, group.to);
@@ -2083,9 +2173,11 @@ export default class PlayerSystem {
       this.endStrike();
     }
     if (this.pickupTimer > 0) {
-      const stay = this.kneeling && !this.wantsMove();
-      this.pickupTimer = stay ? Math.max(this.pickupTimer - dt, dt) : this.pickupTimer - dt;
       this.pickupImpactAt -= dt;
+      const moving = this.wantsMove();
+      const stay = this.kneeling && !moving;
+      const leave = moving && (this.pickupKey === 'lootDown' || (this.pickupPoint && this.pickupImpactAt <= 0));
+      this.pickupTimer = leave ? 0 : stay ? Math.max(this.pickupTimer - dt, dt) : this.pickupTimer - dt;
       if (this.pickupTimer > 0) {
         const searching = stay && this.pickupKey === 'lootDown' && this.pickupImpactAt <= 0 && this.anims.lootSearch;
         this.play(searching ? 'lootSearch' : this.pickupKey);
@@ -2153,9 +2245,16 @@ export default class PlayerSystem {
 
   finishMove(x, z, dirX, dirZ, dt, sprint) {
     const target = Math.atan2(dirX, dirZ);
-    this.facing = turnToward(this.facing, target, TURN_SPEED * dt);
     const pos = this.root.position;
     const distance = Math.hypot(pos.x - x, pos.z - z);
+    const stride = distance >= 1e-6 && !this.crouching && this.freeToRelax() && !this.inCombat?.();
+    if (stride) {
+      const gap = Math.abs(angleGap(this.facing, target));
+      const step = Math.min(STRIDE_TURN_SPEED * dt, gap * (1 - Math.exp(-24 * dt)));
+      this.facing = gap < 0.005 ? target : turnToward(this.facing, target, step);
+    } else {
+      this.facing = turnToward(this.facing, target, TURN_SPEED * dt);
+    }
     if (distance < 1e-6 || dt <= 0) {
       this.flushFootprints();
       this.footInitialized = false;
@@ -2164,7 +2263,7 @@ export default class PlayerSystem {
     }
     this.updateHome();
     const pace = sprint ? MOVE_SPEED : this.crouching ? WALK_SPEED * CROUCH_PACE : WALK_SPEED;
-    this.playStride(sprint ? 'run' : this.crouching ? 'crouchWalk' : 'walk', distance / (dt * pace), target);
+    this.playStride(sprint ? 'run' : this.crouching ? 'crouchWalk' : 'walk', distance / (dt * pace), target, stride);
     this.updateFootprints(dt, sprint);
   }
 
