@@ -278,7 +278,7 @@ const PIRATE_SHELF = {
 const MAP_SITES = {
   swamp_village: { displayName: 'Osada na kůlech', mapIcon: 'cabin.png', lamplighter: { dayness: [0.35, 0.6], reach: 1 } },
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
-  fishing_camp: { displayName: 'Rybářský kemp', mapIcon: 'cabin.png' },
+  fishing_camp: { displayName: 'Rybářský kemp', mapIcon: 'fishing_camp.png' },
   pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
 

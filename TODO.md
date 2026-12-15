@@ -48,10 +48,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
 - [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
 
-### Rybářský kemp (−38, 49)
-
-- [ ] Vlastní ikona kempu na mapu (dnes chatka): kresba z Gemini, prompt je v konverzaci ze 14. 12. 2026.
-
 ### Výkon
 
 - [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
