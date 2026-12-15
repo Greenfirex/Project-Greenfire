@@ -359,6 +359,9 @@ export default class GameScene {
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
     this.dialogues.onReport = (key) => this.questEvent('talk', key);
     this.dialogues.onHandOver = (key) => this.handOver(key);
+    this.dialogues.onGiveItems = (items) => this.receiveItems(Object.entries(items)
+      .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && amount > 0)
+      .map(([itemKey, amount]) => ({ itemKey, amount })));
     this.dialogues.teachOffers = (npc) => this.teachOffers(npc);
     this.dialogues.onTeach = (npc, skill) => this.teachSkill(npc, skill);
     this.dialogueWindow = new DialogueWindow();
@@ -1900,13 +1903,12 @@ export default class GameScene {
       this.inventorySystem.add(itemKey, amount);
       const tool = toolForItem(itemKey);
       if (fresh && tool) this.heldItemSystem.keep(tool);
-      const def = ITEM_TYPES[itemKey];
-      if (fresh && def && def.slot === 'weapon' && !this.equipmentSystem.get('weapon')) this.equipItem(itemKey, 'weapon');
     }
     this.discoverRecipes(yields.map(({ itemKey }) => itemKey));
     this.refreshInventory();
     this.logGain(yields);
     if (yields.some(({ itemKey }) => itemFood(itemKey) && itemFood(itemKey).hunger > 0)) this.questFound('food');
+    if (yields.some(({ itemKey }) => ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].slot === 'weapon')) this.questFound('weapon');
   }
 
   logGain(yields) {

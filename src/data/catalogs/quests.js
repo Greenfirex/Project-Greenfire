@@ -1,8 +1,8 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
-// Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
+// Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat, equip), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
 // Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
-// úkol s trigger se objeví při prvním nálezu té věci (food = první sebrané jídlo) a jeho krok find se tím hned splní;
+// krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
 // food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
 export const QUESTS = {
   castaway: {
@@ -32,7 +32,7 @@ export const QUESTS = {
         note: 'U ohně na útesu sedí starý pirát. Prý tu zbyl jako poslední ze své posádky. Srub hned vedle patřil kapitánovi, který se z ostrova pokoušel dostat. Pirát mi dal klíč, ať se tam porozhlédnu.',
       },
     ],
-    reward: { xp: 30, items: { cabin_key: 1 } },
+    reward: { xp: 30 },
   },
   captain_log: {
     kind: 'main',
@@ -45,7 +45,14 @@ export const QUESTS = {
         type: 'read',
         target: 'log_cabin',
         text: 'Prohledej srub a najdi kapitánovy zápisky',
-        note: 'Kapitán se podepisuje E. B. Jeho muži chtěli opravit loď jménem Volavka a odplout. Vrak na pobřeží by mohl být ona.',
+        note: 'Kapitán se podepisuje E. B. Jeho loď Volavka měla prasklý kýl a on s tesařem Hobbsem odešel hledat pomoc do pirátského přístavu na severozápadě.',
+      },
+      { type: 'visit', target: 'pirate_harbor', text: 'Najdi pirátský přístav na severozápadě' },
+      {
+        type: 'read',
+        target: 'log_tavern',
+        text: 'Hledej kapitánovu stopu v hospodě U Rezavé kotvy',
+        note: 'V přístavu kapitánovi nikdo nepomohl, žádná loď odsud prý z ostrova neodpluje. Koupil aspoň trám na nový kýl a vrátil se k Volavce. Vrak na pobřeží by mohl být ona.',
       },
       { type: 'visit', target: 'shipwreck', text: 'Najdi vrak lodi na pobřeží' },
       {
@@ -77,6 +84,26 @@ export const QUESTS = {
       },
     ],
     reward: { xp: 20 },
+  },
+  arm_yourself: {
+    kind: 'side',
+    title: 'Vyzbroj se',
+    text: 'Tenhle ostrov nevypadá bezpečně. Mám pocit, že mě tu všechno bude chtít sežrat, a já jsem tu sám s holýma rukama.',
+    steps: [
+      {
+        type: 'find',
+        target: 'weapon',
+        text: 'Najdi nějakou zbraň',
+        note: 'Není to nic moc, ale i obyčejný klacek je lepší než holá ruka.',
+      },
+      {
+        type: 'equip',
+        target: 'weapon',
+        text: 'Otevři batoh (I) a pravým klikem nasaď zbraň',
+        note: 'Se zbraní v ruce se cítím o kus jistěji. Při útoku ji tasím sám, klávesou X ji zase schovám.',
+      },
+    ],
+    reward: { xp: 15 },
   },
   first_meal: {
     kind: 'side',

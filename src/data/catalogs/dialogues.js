@@ -1,6 +1,7 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done); `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
 // `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
@@ -44,6 +45,7 @@ export const DIALOGUES = {
         text: [...HERMIT_GREETING, ...HERMIT_KEY],
         set: 'hermit_met',
         report: true,
+        gives: { cabin_key: 1 },
         choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
       },
       first: {
@@ -54,6 +56,7 @@ export const DIALOGUES = {
       key: {
         text: HERMIT_KEY,
         report: true,
+        gives: { cabin_key: 1 },
         choices: HERMIT_BACK,
       },
       wood: {

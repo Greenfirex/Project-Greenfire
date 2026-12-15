@@ -113,6 +113,7 @@ export const FURNITURE_PIECES = {
 export const TRINKET_PIECES = {
   furniture_map: { kind: 'map', displayName: 'Mapa pokladu s dýkou', height: 0.02, seed: 73 },
   furniture_page_cabin: { kind: 'page', displayName: 'Stránka deníku (srub)', height: 0.01, seed: 137, use: { kind: 'read', reading: 'log_cabin', hint: 'přečíst stránku deníku' } },
+  furniture_page_tavern: { kind: 'page', displayName: 'Stránka deníku (hospoda)', height: 0.01, seed: 149, use: { kind: 'read', reading: 'log_tavern', hint: 'přečíst stránku deníku' } },
   furniture_page_wreck: { kind: 'page', displayName: 'Stránka deníku (vrak)', height: 0.01, seed: 139, use: { kind: 'read', reading: 'log_wreck', hint: 'přečíst stránku deníku' } },
   furniture_bottle: { kind: 'bottle', displayName: 'Zelená láhev', model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, height: 0.31, seed: 79 },
   furniture_bottle_brown: { kind: 'bottle', displayName: 'Hnědá láhev', model: `${ASSET_DIRS.props}pirate/bottle_brown.glb`, height: 0.28, seed: 83 },

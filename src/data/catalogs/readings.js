@@ -6,9 +6,20 @@ export const READINGS = {
     title: 'Kapitánův deník — stránka ze srubu',
     text: [
       'Den dvacátý třetí na tomhle prokletém kusu skály.',
-      'Srub stojí, střecha drží a chlapi se konečně vyspali v suchu. Volavka leží na pobřeží s prasklým kýlem a Hobbs přísahá, že ji do úplňku dá dohromady.',
-      'Nevím, jestli je to dobrý nápad. Od té noci ve svatyni se moře chová divně. Proudy se točí dokola, ryby odplavaly a vítr se mění, jako by nás někdo pozoroval.',
+      'Srub stojí, střecha drží a chlapi se konečně vyspali v suchu. Volavka leží na pobřeží s prasklým kýlem. Hobbs říká, že bez nového trámu ji nespraví.',
+      'Na severozápadě je prý pirátský přístav. Zítra tam s Hobbsem vyrazím. Buď nás někdo vezme na palubu, nebo seženeme dřevo na kýl.',
+      'Spěchat musíme tak jako tak. Od té noci ve svatyni se moře chová divně. Proudy se točí dokola, ryby odplavaly a vítr se mění, jako by nás někdo pozoroval.',
       'Jestli tohle čte někdo jiný než já: neber si nic, co ti nepatří.',
+      '— E. B.',
+    ],
+  },
+  log_tavern: {
+    title: 'Kapitánův deník — stránka z hospody',
+    text: [
+      'Přístav tu opravdu je. Lodě taky. Jenže žádná nevyplouvá.',
+      'Ptal jsem se v hospodě, kdo nás vezme na pevninu. Smáli se mi. Prý to tu zkoušel každý a každého moře vrátilo. Jejich lodě hnijí u mola a oni pijí, protože nic jiného jim nezbylo.',
+      'Hostinský mi za poslední zlaťáky z lodní pokladny prodal dubový trám na kýl. Hobbs přísahá, že s ním Volavka vydrží cokoli.',
+      'Vracíme se k ní. Já tomu ostrovu ale nevěřím.',
       '— E. B.',
     ],
   },

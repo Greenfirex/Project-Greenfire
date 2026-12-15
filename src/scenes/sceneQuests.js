@@ -62,6 +62,7 @@ export default {
     if (step.type === 'have') return this.inventorySystem.count(step.target);
     if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
     if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
+    if (step.type === 'equip') return this.equipmentSystem.get(step.target) ? 1 : 0;
     return null;
   },
 
