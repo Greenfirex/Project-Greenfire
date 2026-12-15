@@ -64,6 +64,10 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
     material.specularPower = gloss + (RAIN_GLOSS - gloss) * this.rain;
   }
 
+  wetShine(shine) {
+    return shine + (RAIN_SHINE - shine) * this.rain;
+  }
+
   getClassName() {
     return 'TerrainWetPlugin';
   }

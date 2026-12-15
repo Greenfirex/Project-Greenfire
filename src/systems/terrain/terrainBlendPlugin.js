@@ -67,7 +67,9 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
 
   bindForSubMesh(ubo) {
     const weights = this.weights;
-    ubo.updateFloat3('blendShine', this.blends[0].shine, this.blends[1]?.shine ?? 0, this.blends[2]?.shine ?? 0);
+    const wet = this._material.pluginManager?.getPlugin('TerrainWet');
+    const shine = (slot) => (slot ? (wet ? wet.wetShine(slot.shine) : slot.shine) : 0);
+    ubo.updateFloat3('blendShine', shine(this.blends[0]), shine(this.blends[1]), shine(this.blends[2]));
     ubo.updateFloat3('blendWet', this.blends[0].wet, this.blends[1]?.wet ?? 0, this.blends[2]?.wet ?? 0);
     ubo.updateFloat2('blendOrigin', weights.origin.x, weights.origin.y);
     ubo.updateFloat2('blendScale', weights.scale.x, weights.scale.y);
