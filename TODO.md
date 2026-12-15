@@ -2,6 +2,22 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Animace hráče mimo boj
+
+**Hotovo k 15. 12. 2026**
+
+- Vzpřímenější postoj, přirozenější pohyb paží a natočení dlaní při chůzi, upravený běh, gesta a sladění zvuků s došlapem.
+- Chodidla, kolena a pánev se přizpůsobují terénu. Postava se ve svahu naklání a při brodění mění krok podle hloubky vody.
+- Postava reaguje na únavu, vyčerpání, zranění, hlad, žízeň a déšť. Pod střechou, v jeskyni a pod stromy zohledňuje míru ochrany před deštěm.
+- Při sběru, těžbě, kácení a prohledávání postava sama přistoupí k cíli. Ruční pohyb přistoupení ihned zruší. Při prohledávání kontejnerů a těl trvá pokleknutí 0,65 s a vstávání 0,95 s.
+
+**Doporučené pořadí dalších úprav**
+Zachovat okamžitou odezvu ovládání. Boj zatím neřešit.
+
+- [ ] Začít rozběhem, zastavením a přechody mezi chůzí a během. Při rychlých změnách směru o 90° a 180° zkontrolovat, jestli chodidla nekloužou a trup se neotáčí trhavě.
+- [ ] Doladit sbírání ze země. Natočit hlavu k předmětu, jednou rukou sáhnout na jeho skutečnou polohu a ve chvíli sebrání sevřít prsty. Druhou rukou vyvažovat tělo.
+- [ ] Vyzkoušet okamžitý odchod od truhly, přerušení přistoupení a návrat do běhu po sběru. Zopakovat na svahu, v mělčině a při únavě nebo zranění.
+
 ### Vzácné rostliny na vlastnosti
 
 Býčí květ (síla), Větrná orchidej (obratnost), Železný lotos (výdrž), Měsíční květ (inteligence): snězení dá natrvalo +1 a nedorůstají. 2–3 kusy od každé na mapě.
