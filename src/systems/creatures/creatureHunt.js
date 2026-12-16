@@ -1,6 +1,6 @@
 // Lov postavy (Kaimo): když má úkol kořist, tasí zbraň ze zad, doběhne k nejbližšímu tvoru u stanoviště a bodá (zásah dostane scéna
 // přes `onNpcStrike`). Bez kořisti zbraň schová, a když žádná není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
-// Zraněný tvor jde po ní (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
+// Tvor ji se zbraní v ruce bere jako hráče: zpozoruje, varuje a vrhne se na ni (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
 import { angleGap } from '../../utils/angles.js';
 import { rollDamage } from '../../utils/combatRoll.js';
 
@@ -26,10 +26,30 @@ export default {
     return best;
   },
 
+  fighting(npc, creature) {
+    return npc.health > 0 && !npc.down && Boolean(npc.armed || npc.draw) && this.npcs.includes(npc) && (npc.level || 0) === creature.level;
+  },
+
+  armedNear(creature, player) {
+    const aggro = Number.isFinite(creature.tier.aggroRange) ? creature.tier.aggroRange : creature.type.aggroRange;
+    const playerGap = player ? Math.hypot(player.x - creature.x, player.z - creature.z) : Infinity;
+    let best = null;
+    let nearest = Math.min(aggro, playerGap);
+    for (const npc of this.npcs) {
+      if (!npc.type.fight || !this.fighting(npc, creature)) continue;
+      const gap = Math.hypot(npc.x - creature.x, npc.z - creature.z);
+      if (gap >= nearest) continue;
+      nearest = gap;
+      best = npc;
+    }
+    return best;
+  },
+
   targetOf(creature, player) {
+    if (!creature.foe) creature.foe = this.armedNear(creature, player);
     const foe = creature.foe;
     if (!foe) return player;
-    const fighting = foe.health > 0 && !foe.down && (foe.armed || foe.draw) && this.npcs.includes(foe) && (foe.level || 0) === creature.level;
+    const fighting = this.fighting(foe, creature);
     const gap = Math.hypot(foe.x - creature.x, foe.z - creature.z);
     if (!fighting || (player && Math.hypot(player.x - creature.x, player.z - creature.z) + FOE_SWITCH < gap)) {
       creature.foe = null;

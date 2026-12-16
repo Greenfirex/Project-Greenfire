@@ -2549,7 +2549,7 @@ export default class CreatureSystem {
     for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;
       creature.renderZ += (creature.z - creature.renderZ) * blend;
-      const turnSpeed = creature.mode === 'emerging' ? EMERGE_TURN_SPEED : TURN_SPEED;
+      const turnSpeed = creature.mode === 'emerging' ? EMERGE_TURN_SPEED : creature.type.npc ? creature.type.turnRate : TURN_SPEED;
       creature.renderFacing = turnToward(creature.renderFacing, creature.facing, turnSpeed * seconds);
       let faceGap = creature.facing - creature.renderFacing;
       while (faceGap > Math.PI) faceGap -= Math.PI * 2;

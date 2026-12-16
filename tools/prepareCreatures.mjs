@@ -3,7 +3,8 @@
 // Tvor se `skinTint` dostane do zelena jen kůži: šedé pixely textury na místech rukou, hlavy a nohou (podle kostí).
 // Tvor s `borrow` dostane vyjmenované pohyby jiných postav z Meshy, převedené na svou kostru
 // (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak; `skeleton` dá pohybům ze souboru bez kostry kostru z jiného modelu). `cuts` vystřihne z animace úsek jako novou animaci (i pozpátku),
-// `lean` v animaci předkloní páteř (s `ramp` jen v části animace) a `attach` připevní ke kosti pevný předmět (kopí na záda).
+// `lean` v animaci předkloní páteř (s `ramp` jen v části animace), `plant` drží útok na místě jako u hráče (boky se otočí jen
+// z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda).
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -107,6 +108,7 @@ const CREATURES = {
       { clip: 'Sit_Cross_Legged', bones: ['Spine02', 'Spine01'], angle: 28 },
       { clip: 'Vstavani_z_tureckeho_sedu', bones: ['Spine02', 'Spine01'], angle: 28, ramp: [0.35, 0] },
     ],
+    plant: [{ clip: 'Spear_Thrust', hips: 0.5, legs: 0.5 }],
     attach: [
       { model: 'public/assets/props/kaimo/kaimo_spear.glb', name: 'spear_back', bone: 'Spine', at: [0, 1.33, -0.22], dir: [-0.42, 1, 0], length: 1.9 },
       { model: 'public/assets/props/kaimo/kaimo_spear.glb', name: 'spear_hand', bone: 'RightHand', at: [-0.52, 0.885, 0.22], dir: [0, 0, 1], length: 1.9 },
@@ -296,6 +298,63 @@ function leanClip(doc, lean) {
   }
 }
 
+const qSlerp = (a, b, t) => {
+  let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const end = dot < 0 ? b.map((v) => -v) : b;
+  dot = Math.abs(dot);
+  if (dot > 0.9995) {
+    const mix = a.map((v, i) => v + (end[i] - v) * t);
+    const length = Math.hypot(...mix);
+    return mix.map((v) => v / length);
+  }
+  const angle = Math.acos(dot);
+  const wa = Math.sin((1 - t) * angle) / Math.sin(angle);
+  const wb = Math.sin(t * angle) / Math.sin(angle);
+  return a.map((v, i) => v * wa + end[i] * wb);
+};
+const LEG_BONE = /(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
+
+function plantClip(doc, plant) {
+  const clip = doc.getRoot().listAnimations().find((animation) => animation.getName() === plant.clip);
+  if (!clip) throw new Error(`v modelu chybí animace ${plant.clip}`);
+  const channelOf = (node, path) => clip.listChannels().find((item) => item.getTargetNode() === node && item.getTargetPath() === path);
+  const nodeOf = (name) => doc.getRoot().listNodes().find((item) => item.getName() === name);
+  const hips = nodeOf('Hips');
+  const hipsTurn = channelOf(hips, 'rotation');
+  const spineTurn = channelOf(nodeOf('Spine'), 'rotation');
+  const hipsAt = (time) => rotationAt(clip, hips, time);
+  const start = hipsAt(0);
+  const pelvis = (time) => qSlerp(start, hipsAt(time), plant.hips);
+  if (spineTurn) {
+    const times = spineTurn.getSampler().getInput().getArray();
+    const values = spineTurn.getSampler().getOutput().getArray().slice();
+    times.forEach((time, i) => values.set(qMul(qMul(qInv(pelvis(time)), hipsAt(time)), [...values.slice(i * 4, i * 4 + 4)]), i * 4));
+    spineTurn.getSampler().getOutput().setArray(values);
+  }
+  if (hipsTurn) {
+    const times = hipsTurn.getSampler().getInput().getArray();
+    const values = new Float32Array(times.length * 4);
+    times.forEach((time, i) => values.set(pelvis(time), i * 4));
+    hipsTurn.getSampler().getOutput().setArray(values);
+  }
+  const hipsMove = channelOf(hips, 'translation');
+  if (hipsMove) {
+    const values = hipsMove.getSampler().getOutput().getArray().slice();
+    for (let i = 0; i < values.length; i += 3) {
+      values[i] = values[0];
+      values[i + 2] = values[2];
+    }
+    hipsMove.getSampler().getOutput().setArray(values);
+  }
+  for (const channel of clip.listChannels()) {
+    if (channel.getTargetPath() !== 'rotation' || !LEG_BONE.test(channel.getTargetNode().getName())) continue;
+    const values = channel.getSampler().getOutput().getArray().slice();
+    const still = [...values.slice(0, 4)];
+    for (let i = 0; i < values.length; i += 4) values.set(qSlerp(still, [...values.slice(i, i + 4)], plant.legs), i);
+    channel.getSampler().getOutput().setArray(values);
+  }
+}
+
 async function attachProp(doc, prop) {
   const bone = doc.getRoot().listNodes().find((item) => item.getName() === prop.bone);
   if (!bone) throw new Error(`v modelu chybí kost ${prop.bone}`);
@@ -379,6 +438,7 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
     }
   }
   for (const lean of creature.lean || []) leanClip(doc, lean);
+  for (const plant of creature.plant || []) plantClip(doc, plant);
   for (const prop of creature.attach || []) await attachProp(doc, prop);
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
   await doc.transform(
