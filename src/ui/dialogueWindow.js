@@ -1,4 +1,4 @@
-// Okno rozhovoru dole uprostřed — jméno postavy, její věty (vypisují se postupně, klik nebo mezerník je dopíše)
+// Okno rozhovoru dole uprostřed — jméno postavy, její věty (vypisují se postupně, klik kamkoli nebo mezerník je dopíše)
 // a očíslované odpovědi (klik nebo klávesy 1–9). Co odpověď udělá, rozhodne scéna přes onChoose; zavření hlásí onClose.
 import { CRAFT_ICONS } from './craftIcons.js';
 
@@ -38,6 +38,12 @@ export default class DialogueWindow {
     root.querySelector('.talk-window__close').addEventListener('click', () => this.close());
     this.textEl.addEventListener('click', () => this.finishTyping());
     root.addEventListener('pointerdown', (evt) => evt.stopPropagation());
+    window.addEventListener('pointerdown', (evt) => {
+      if (!this.open || !this.typing || root.contains(evt.target)) return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      this.finishTyping();
+    }, true);
     (document.getElementById('hud-layer') || document.body).appendChild(root);
     this.root = root;
     return root;

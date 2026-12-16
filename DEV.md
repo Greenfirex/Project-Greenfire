@@ -562,6 +562,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Výška pod tvorem je jedna funkce (`sceneCombat.creatureGroundAt`), i podlahy staveb.
 - Do jiného patra jen s `entersCaves`; míří nejdřív na vchod (`floorWaypoint`), protože
   hledání cesty vchody nezná a má omezený počet kroků.
+- Rovnou k cíli (bez hledání cesty) jde tvor, jen když mu v přímce nestojí zeď, terén ani předmět
+  (`directReach`). Bez předmětů do nich narážel a kličkoval na místě. Vyjít z předmětu (postel)
+  a vejít do něj na konci smí.
 - Smečka (`pack`), hnízda (`utils/nestGuard.js`, jedno pravidlo pro hru i editor), bestiář
   (`bestiarySystem.js`: popis podle celkových zabití `LORE_UNLOCKS`, statistiky podle zabití
   dané úrovně `STAT_UNLOCKS`, aby mladá neodkryla starou). Bestiář je záložka deníku (`ui/bestiaryPages.js`);

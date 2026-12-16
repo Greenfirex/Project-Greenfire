@@ -6,6 +6,15 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
 
+### Lovec Kaimo (rozvaliny u cesty)
+
+- [ ] Kaimo na lovu: ptáci po jeho zásahu jdou po hráči, na Kaima samotného neútočí. Rozhodnout, jestli mají útočit i na něj.
+- [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).
+
+### Železo
+
+- [ ] Ložiska železa po mapě, aby šlo železo těžit.
+
 ### Vzácné rostliny na vlastnosti
 
 - [ ] Rozmístit štětcem Květiny (Býčí květ u goblinů a kanců, orchidej na římsách u vodopádů, lotos v bažině, květ v jeskyních a ruinách).

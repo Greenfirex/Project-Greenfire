@@ -5,10 +5,13 @@
 // a v pravou chvíli animace oheň zapálí (`tendFire`); s `afterQuest` až po splnění toho úkolu. Zamčenou stavbu (`lock` v katalogu staveb)
 // otevře jen hráč s klíčem a její dveře se za procházející postavou samy zavřou, jinak by jimi hráč vešel. Patří ke GameScene (sdílí její this).
 import { getBuilding } from '../data/catalogs/buildings.js';
+import { QUESTS } from '../data/catalogs/quests.js';
+import { CELL_SIZE } from '../utils/gridMath.js';
 
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
 const TALK_LEAVE = 4.5;
+const HAIL_LEAVE_SLACK = 1.5;
 const NPC_DOOR_MARGIN = 1.2;
 const LOCKED_DOOR_CLEAR = 3;
 
@@ -18,6 +21,10 @@ export default {
     if (!root || !npc || (npc.level || 0) !== (this.playerSystem.level || 0)) return false;
     const feet = this.creatureSystem.footY(npc);
     return Math.hypot(npc.x - root.position.x, npc.z - root.position.z) <= TALK_REACH && Math.abs(feet - root.position.y) <= TALK_HEIGHT;
+  },
+
+  npcName(npc) {
+    return this.dialogues.speakerOf(npc.type.npc.dialogue) || npc.type.label;
   },
 
   npcHint(npc) {
@@ -30,7 +37,7 @@ export default {
     this.decoHighlight.setHover(null);
     this.crabSystem.clearHover();
     this.creatureTooltipOn = true;
-    this.tooltipPanel.show(npc.type.label, this.creatureSystem.asleep(npc) ? 'Spí' : 'Kliknutím promluvíš');
+    this.tooltipPanel.show(this.npcName(npc), this.creatureSystem.asleep(npc) ? 'Spí' : 'Kliknutím promluvíš');
     this.setHoverHint(target);
     this.gameCursor.setState('default');
   },
@@ -38,7 +45,7 @@ export default {
   talkTo(npc) {
     if (!npc || (this.talk && this.talk.npc === npc)) return true;
     if (this.creatureSystem.asleep(npc)) {
-      this.log.add(`${npc.type.label} spí. Teď ho nevzbudíš.`, 'info');
+      this.log.add(`${this.npcName(npc)} spí. Teď ho nevzbudíš.`, 'info');
       return true;
     }
     this.endTalk();
@@ -88,10 +95,46 @@ export default {
     this.openDoorsForNpcs();
     this.closeLockedDoors();
     const talk = this.talk;
-    if (!talk) return;
+    if (!talk) {
+      this.hailPlayer();
+      return;
+    }
+    if (talk.hold && !this.playerSystem.wantsMove()) talk.hold = false;
     const root = this.playerSystem.root;
     const gone = !root || this.editor.active || this.dying || !this.creatureSystem.npcs.includes(talk.npc);
-    if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > TALK_LEAVE) this.endTalk();
+    if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > Math.max(TALK_LEAVE, talk.leave || 0)) this.endTalk();
+  },
+
+  hailPlayer() {
+    const root = this.playerSystem.root;
+    if (!root || this.editor.active || this.dying || this.playerSystem.lying || this.playerSystem.inCombat()) return;
+    for (const npc of this.creatureSystem.npcs) {
+      if ((npc.level || 0) !== (this.playerSystem.level || 0) || npc.engaged || this.creatureSystem.asleep(npc)) continue;
+      const distance = Math.hypot(npc.x - root.position.x, npc.z - root.position.z);
+      const hail = (npc.type.npc.hail || []).find((item) => distance <= item.reach && this.dialogues.passes(item.when));
+      if (!hail) continue;
+      if (!this.talkTo(npc)) return;
+      this.talk.hold = true;
+      this.talk.leave = distance + HAIL_LEAVE_SLACK;
+      return;
+    }
+  },
+
+  npcErrand(npc) {
+    const errand = npc.type.npc.errand;
+    const now = errand ? this.quests.currentStep(errand.quest) : null;
+    if (!now || now.type === 'talk') return null;
+    const step = QUESTS[errand.quest].steps.find((item) => item.type === 'reach');
+    const prey = now.type === 'kill' ? now.target : null;
+    return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey } : null;
+  },
+
+  npcPreyGone(npc) {
+    const errand = npc.type.npc.errand;
+    const step = errand ? this.quests.currentStep(errand.quest) : null;
+    if (!step || step.type !== 'kill') return;
+    if (errand.empty) this.log.add(`${this.npcName(npc)}: „${errand.empty}“`, 'info');
+    this.questEvent('kill', step.target, step.count - this.quests.progress(errand.quest));
   },
 
   fireChores(keeper) {

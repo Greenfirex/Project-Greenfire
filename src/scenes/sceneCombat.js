@@ -80,6 +80,9 @@ export default {
     system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
+    system.npcErrand = (npc) => this.npcErrand(npc);
+    system.onNpcStrike = (npc, creature, amount) => this.npcStrike(npc, creature, amount);
+    system.onPreyGone = (npc) => this.npcPreyGone(npc);
     system.onFireChore = (key, fuelKey) => this.tendFire(key, fuelKey);
     this.playerAttackSystem.onStruck = (struck) => {
       this.focusCreature(struck[0]);
@@ -750,6 +753,22 @@ export default {
     const critText = crit ? ' kriticky' : graze ? ' (škrábnutí)' : '';
     this.log.combat(`${label} — ${Math.round(amount)} poškození${critText}${this.absorbedText(absorbed)}${suffix}`, 'action', this.damageDetailText(detail));
     return false;
+  },
+
+  npcStrike(npc, creature, amount) {
+    const blow = { crit: false, fromX: npc.x, fromZ: npc.z, armor: 0 };
+    const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
+    const sound = npc.type.fight.hitSound;
+    if (sound) this.playCreatureSound(sound, creature);
+    this.showFloatingDamage(creature, amount, false);
+    const who = this.npcName(npc);
+    const label = creature.type ? creature.type.label : 'Tvor';
+    if (!killed) {
+      this.log.combat(`${who} zasáhl: ${label} — ${Math.round(amount)} poškození`, 'action');
+      return;
+    }
+    this.log.combat(`${who} ulovil: ${label}`, 'warn');
+    this.questEvent('kill', creature.kind);
   },
 
   absorbedText(absorbed) {

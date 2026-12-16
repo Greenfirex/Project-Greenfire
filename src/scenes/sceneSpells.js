@@ -208,6 +208,7 @@ export default {
     const found = [
       ...this.decoHighlight.takeableAround(root.position, range),
       ...this.creatureSystem.senseSpots(root.position, range),
+      ...this.bundleSystem.senseAround(root.position, range),
     ];
     return found.map((target) => ({ ...target, strength }));
   },
@@ -215,6 +216,7 @@ export default {
   clearSensed() {
     this.decoHighlight.clearSense();
     this.creatureSystem.clearSense();
+    this.bundleSystem.clearSense();
   },
 
   clearSpellVisuals() {

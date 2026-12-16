@@ -2,14 +2,15 @@
 // a z animací zmizí stopy, které nic nemění (měřítko, posun kostí mimo kořen).
 // Tvor se `skinTint` dostane do zelena jen kůži: šedé pixely textury na místech rukou, hlavy a nohou (podle kostí).
 // Tvor s `borrow` dostane vyjmenované pohyby jiných postav z Meshy, převedené na svou kostru
-// (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak).
+// (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak; `skeleton` dá pohybům ze souboru bez kostry kostru z jiného modelu). `cuts` vystřihne z animace úsek jako novou animaci (i pozpátku),
+// `lean` v animaci předkloní páteř (s `ramp` jen v části animace) a `attach` připevní ke kosti pevný předmět (kopí na záda).
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { prune, resample, textureCompress } from '@gltf-transform/functions';
+import { mergeDocuments, prune, resample, textureCompress } from '@gltf-transform/functions';
 import { MESHY_FROM_MIXAMO, adoptJointNames, retargetClip } from './retarget.mjs';
 
 const NPC_CLIPS = [
@@ -83,6 +84,37 @@ const CREATURES = {
     credit: 'Pirát Ukecanec',
     dropAnimations: ['Running'],
     borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES],
+  },
+  native_hunter: {
+    source: '_sources/Meshy_AI_Ancient_Warrior_20261216_animate (4).glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Lovec Kaimo',
+    cuts: [
+      { from: 'Calm_sit', name: 'Sit_Down_Cross_Legged', start: 0, end: 3.6 },
+      { from: 'Calm_sit', name: 'Sit_Cross_Legged', start: 4, end: 8.97 },
+      { from: 'Stand_To_Side_Lying', name: 'Lie_Down_Side', start: 0, end: 7 },
+      { from: 'Stand_To_Side_Lying', name: 'Sleep_Side', start: 7, end: 9.67 },
+      { from: 'Stand_To_Side_Lying', name: 'Rise_From_Side', start: 0, end: 7, reverse: true, speed: 1.3 },
+      { from: 'Thrust_Slash', name: 'Spear_Thrust', start: 0, end: 1 },
+      { from: 'Draw_and_Shoot_from_Back_2', name: 'Spear_Draw', start: 0.2, end: 1.5 },
+    ],
+    dropAnimations: ['Thrust_Slash', 'Draw_and_Shoot_from_Back_2', 'Calm_sit', 'Stand_To_Side_Lying', 'Sit_Cross_Legged_on_Floor', 'Stand_Up3', 'Stand_Up4', 'Waking_up_from_side'],
+    lean: [
+      { clip: 'Sit_Down_Cross_Legged', bones: ['Spine02', 'Spine01'], angle: 28, ramp: [0.5, 1] },
+      { clip: 'Sit_Cross_Legged', bones: ['Spine02', 'Spine01'], angle: 28 },
+      { clip: 'Vstavani_z_tureckeho_sedu', bones: ['Spine02', 'Spine01'], angle: 28, ramp: [0.35, 0] },
+    ],
+    attach: [
+      { model: 'public/assets/props/kaimo/kaimo_spear.glb', name: 'spear_back', bone: 'Spine', at: [0, 1.33, -0.22], dir: [-0.42, 1, 0], length: 1.9 },
+      { model: 'public/assets/props/kaimo/kaimo_spear.glb', name: 'spear_hand', bone: 'RightHand', at: [-0.52, 0.885, 0.22], dir: [0, 0, 1], length: 1.9 },
+    ],
+    borrow: [
+      { ...NPC_MOVES, clips: ['Idle_3', 'Idle_4', 'Idle_7', 'Idle_9', 'Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'] },
+      FIRE_MOVES,
+      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Thrust_Slash', 'Combat_Stance'] },
+      { from: 'public/assets/animations/humanoid/bow.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Draw_and_Shoot_from_Back_2'] },
+    ],
   },
 };
 const SKIN_SHARE = 0.6;
@@ -173,12 +205,163 @@ async function tintSkin(doc, tint) {
   texture.setImage(new Uint8Array(png)).setMimeType('image/png');
 }
 
+function cutClip(doc, cut) {
+  const root = doc.getRoot();
+  const source = root.listAnimations().find((animation) => animation.getName() === cut.from);
+  if (!source) throw new Error(`v modelu chybí animace ${cut.from}`);
+  const speed = cut.speed || 1;
+  const clip = doc.createAnimation(cut.name);
+  for (const channel of source.listChannels()) {
+    const sampler = channel.getSampler();
+    const times = sampler.getInput().getArray();
+    const values = sampler.getOutput().getArray();
+    const size = sampler.getOutput().getElementSize();
+    const keep = [];
+    for (let i = 0; i < times.length; i++) if (times[i] >= cut.start - 1e-4 && times[i] <= cut.end + 1e-4) keep.push(i);
+    if (!keep.length) continue;
+    if (cut.reverse) keep.reverse();
+    const input = new Float32Array(keep.map((i) => (cut.reverse ? cut.end - times[i] : times[i] - cut.start) / speed));
+    const output = new Float32Array(keep.length * size);
+    keep.forEach((i, k) => output.set(values.slice(i * size, (i + 1) * size), k * size));
+    const buffer = sampler.getInput().getBuffer();
+    const copy = doc.createAnimationSampler()
+      .setInterpolation(sampler.getInterpolation())
+      .setInput(doc.createAccessor().setType('SCALAR').setArray(input).setBuffer(buffer))
+      .setOutput(doc.createAccessor().setType(sampler.getOutput().getType()).setArray(output).setBuffer(buffer));
+    clip.addSampler(copy).addChannel(doc.createAnimationChannel().setTargetNode(channel.getTargetNode()).setTargetPath(channel.getTargetPath()).setSampler(copy));
+  }
+}
+
+const qMul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+const qInv = (q) => [-q[0], -q[1], -q[2], q[3]];
+const qTurn = (q, v) => qMul(qMul(q, [...v, 0]), qInv(q)).slice(0, 3);
+const qAxis = (axis, degrees) => {
+  const half = (degrees * Math.PI) / 360;
+  return [axis[0] * Math.sin(half), axis[1] * Math.sin(half), axis[2] * Math.sin(half), Math.cos(half)];
+};
+const smooth = (x) => {
+  const k = Math.min(1, Math.max(0, x));
+  return k * k * (3 - 2 * k);
+};
+
+function parents(doc) {
+  const map = new Map();
+  for (const node of doc.getRoot().listNodes()) for (const child of node.listChildren()) map.set(child, node);
+  return map;
+}
+
+function rotationAt(clip, node, time) {
+  const channel = clip.listChannels().find((item) => item.getTargetNode() === node && item.getTargetPath() === 'rotation');
+  if (!channel) return node.getRotation();
+  const times = channel.getSampler().getInput().getArray();
+  const values = channel.getSampler().getOutput().getArray();
+  let i = 0;
+  while (i < times.length - 1 && times[i + 1] <= time) i++;
+  return [...values.slice(i * 4, i * 4 + 4)];
+}
+
+function worldRotation(clip, node, up, time) {
+  if (!node) return [0, 0, 0, 1];
+  return qMul(worldRotation(clip, up.get(node), up, time), rotationAt(clip, node, time));
+}
+
+function leanClip(doc, lean) {
+  const clip = doc.getRoot().listAnimations().find((animation) => animation.getName() === lean.clip);
+  if (!clip) throw new Error(`v modelu chybí animace ${lean.clip}`);
+  const up = parents(doc);
+  const share = lean.angle / lean.bones.length;
+  for (const name of lean.bones) {
+    const node = doc.getRoot().listNodes().find((item) => item.getName() === name);
+    const channel = clip.listChannels().find((item) => item.getTargetNode() === node && item.getTargetPath() === 'rotation');
+    if (!channel) throw new Error(`animace ${lean.clip} nehýbe kostí ${name}`);
+    const output = channel.getSampler().getOutput();
+    const times = channel.getSampler().getInput().getArray();
+    const values = output.getArray().slice();
+    const length = times[times.length - 1] || 1;
+    times.forEach((time, i) => {
+      const weight = lean.ramp ? smooth((time / length - lean.ramp[0]) / (lean.ramp[1] - lean.ramp[0])) : 1;
+      const above = worldRotation(clip, up.get(node), up, time);
+      const turn = qMul(qMul(qInv(above), qAxis([1, 0, 0], share * weight)), above);
+      values.set(qMul(turn, [...values.slice(i * 4, i * 4 + 4)]), i * 4);
+    });
+    output.setArray(values);
+  }
+}
+
+async function attachProp(doc, prop) {
+  const bone = doc.getRoot().listNodes().find((item) => item.getName() === prop.bone);
+  if (!bone) throw new Error(`v modelu chybí kost ${prop.bone}`);
+  const up = parents(doc);
+  const chain = [];
+  for (let node = bone; node; node = up.get(node)) chain.unshift(node);
+  let place = [0, 0, 0];
+  let turn = [0, 0, 0, 1];
+  for (const node of chain) {
+    place = qTurn(turn, node.getTranslation()).map((value, i) => value + place[i]);
+    turn = qMul(turn, node.getRotation());
+  }
+  const size = Math.hypot(...prop.dir);
+  const dir = prop.dir.map((value) => value / size);
+  const cross = [dir[2], 0, -dir[0]];
+  const sin = Math.hypot(...cross);
+  const along = sin > 1e-6 ? qAxis(cross.map((value) => value / sin), (Math.atan2(sin, dir[1]) * 180) / Math.PI) : [0, 0, 0, 1];
+  const base = prop.at.map((value, i) => value - (dir[i] * prop.length) / 2);
+  const holder = doc.createNode(prop.name || `${path.basename(prop.model, '.glb')}_attached`)
+    .setTranslation(qTurn(qInv(turn), base.map((value, i) => value - place[i])))
+    .setRotation(qMul(qInv(turn), along))
+    .setScale([prop.length, prop.length, prop.length]);
+  bone.addChild(holder);
+  const scenes = new Set(doc.getRoot().listScenes());
+  mergeDocuments(doc, await io.read(prop.model));
+  for (const scene of doc.getRoot().listScenes()) {
+    if (scenes.has(scene)) continue;
+    for (const child of scene.listChildren()) holder.addChild(child);
+    scene.dispose();
+  }
+  const [buffer, ...extra] = doc.getRoot().listBuffers();
+  for (const accessor of doc.getRoot().listAccessors()) accessor.setBuffer(buffer);
+  for (const item of extra) item.dispose();
+}
+
+async function clipsOnSkeleton(moves) {
+  const doc = await io.read(moves.skeleton);
+  const source = await io.read(moves.from);
+  const nodes = new Map(doc.getRoot().listNodes().map((node) => [node.getName(), node]));
+  const buffer = doc.getRoot().listBuffers()[0];
+  const copy = (accessor) => doc.createAccessor().setType(accessor.getType()).setArray(accessor.getArray().slice()).setBuffer(buffer);
+  for (const name of moves.clips) {
+    const from = source.getRoot().listAnimations().find((animation) => animation.getName() === name);
+    if (!from) throw new Error(`${moves.from}: chybí animace ${name}`);
+    const clip = doc.createAnimation(name);
+    for (const channel of from.listChannels()) {
+      const node = channel.getTargetNode() && nodes.get(channel.getTargetNode().getName());
+      if (!node) continue;
+      const original = channel.getSampler();
+      const sampler = doc.createAnimationSampler().setInterpolation(original.getInterpolation())
+        .setInput(copy(original.getInput())).setOutput(copy(original.getOutput()));
+      clip.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(channel.getTargetPath()).setSampler(sampler));
+    }
+  }
+  return doc;
+}
+
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const only = process.argv[2];
 
 for (const [kind, creature] of Object.entries(CREATURES)) {
   if (only && only !== kind) continue;
   const doc = await io.read(creature.source);
+  for (const moves of creature.borrow || []) {
+    const donor = moves.skeleton ? await clipsOnSkeleton(moves) : await io.read(moves.from);
+    if (moves.bones) adoptJointNames(donor, moves.bones);
+    for (const clip of moves.clips) retargetClip(doc, donor, clip, moves.from);
+  }
+  for (const cut of creature.cuts || []) cutClip(doc, cut);
   for (const animation of doc.getRoot().listAnimations()) {
     if ((creature.dropAnimations || []).includes(animation.getName())) {
       for (const channel of animation.listChannels()) channel.dispose();
@@ -192,12 +375,9 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
       if (target === 'scale' || (target === 'translation' && bone !== creature.movingBone)) channel.dispose();
     }
   }
+  for (const lean of creature.lean || []) leanClip(doc, lean);
+  for (const prop of creature.attach || []) await attachProp(doc, prop);
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
-  for (const moves of creature.borrow || []) {
-    const donor = await io.read(moves.from);
-    if (moves.bones) adoptJointNames(donor, moves.bones);
-    for (const clip of moves.clips) retargetClip(doc, donor, clip, moves.from);
-  }
   await doc.transform(
     resample(),
     prune(),

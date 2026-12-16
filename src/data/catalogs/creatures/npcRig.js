@@ -1,8 +1,10 @@
-// Společný rig lidských postav z Meshy (pirát a další): chůze, stání se střídáním klidových animací, sednutí na lavičku
+// Společný rig lidských postav z Meshy (pirát a další): chůze (s `run: { cycle, from, full }` a animací `run` přejde od rychlosti `from` do běhu), stání se střídáním klidových animací, sednutí na lavičku
 // či židli, spánek na zemi nebo v posteli (lehnutí, spánek, vstávání) a mluvení. Postava si pošle jména svých animací;
 // o kolik se pánev při sednutí posune nad sedátko a jak navázat lehnutí, spánek a vstávání, si rig přečte z animací samotných.
 // Ve spánku ohlásí zvuky `snore` a `cough` (zazní, jen když je postava má v `sounds`). Práci u ohně (`chore`: `feed` přiložení,
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
+// Se zbraní (`weapon: { back, hand, grab }` jména kopií v modelu): `draw` tasí ze zad (pozpátku schová) a zbraň přehodí v podílu `grab`,
+// `stance` je postoj se zbraní v ruce a `attack` úder, který se přehraje jako práce.
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
@@ -32,6 +34,8 @@ const TALK_FOLLOW = 3;
 const TALK_FADE = 0.6;
 const BED_FADE = 0.5;
 const CHORE_FADE = 0.35;
+const STANCE_FOLLOW = 5;
+const DRAW_FADE = 0.25;
 const BED_REACH_FROM = { down: 0.2, up: 0.05 };
 const UP = Vector3.Up();
 const armVector = new Vector3();
@@ -159,6 +163,18 @@ function hipsEnds(clip, hips) {
   return { first: { x: first.x, z: first.z }, last: { x: last.x, z: last.z } };
 }
 
+function weaponParts(spec, mesh) {
+  if (!spec.weapon) return null;
+  let top = mesh;
+  while (top.parent) top = top.parent;
+  const nodes = top.getDescendants(false);
+  const find = (name) => nodes.find((node) => node.name === name) || null;
+  const parts = { back: find(spec.weapon.back), hand: find(spec.weapon.hand), inHand: false };
+  if (!parts.back || !parts.hand) console.warn(`[${spec.kind}] v modelu chybí zbraň: ${spec.weapon.back}, ${spec.weapon.hand}`);
+  if (parts.hand) parts.hand.setEnabled(false);
+  return parts;
+}
+
 function build(spec, mesh, skeleton, animationGroups) {
   if (!mesh || !skeleton || !Array.isArray(skeleton.bones)) return null;
   const bones = skeleton.bones;
@@ -198,6 +214,9 @@ function build(spec, mesh, skeleton, animationGroups) {
     floorPlan: floorPlan(spec, clips, hips, base),
     bed: null,
     walkCycle: spec.walkCycle * scale,
+    runCycle: spec.run ? spec.run.cycle * scale : 0,
+    runPhase: Math.random(),
+    run: 0,
     feet: BONES.feet.map(node),
     feetMirror: FEET_MIRROR,
     time: Math.random() * 10,
@@ -216,6 +235,8 @@ function build(spec, mesh, skeleton, animationGroups) {
     talkClip: null,
     talkTime: 0,
     chore: null,
+    weapon: weaponParts(spec, mesh),
+    stance: 0,
   };
 }
 
@@ -501,6 +522,36 @@ function choreLayer(rig) {
   return { clip, time: chore.time, weight: smoothStep(Math.min(chore.time, clip.duration - chore.time) / CHORE_FADE) };
 }
 
+function holdWeapon(rig, inHand) {
+  const parts = rig.weapon;
+  if (!parts || parts.inHand === inHand) return;
+  parts.inHand = inHand;
+  if (parts.back) parts.back.setEnabled(!inHand);
+  if (parts.hand) parts.hand.setEnabled(inHand);
+}
+
+function drawLayer(rig, draw) {
+  const clip = rig.clips.draw;
+  if (!draw || !clip) return null;
+  const time = Math.min(clip.duration, Math.max(0, draw.back ? clip.duration - draw.time : draw.time));
+  const edge = smoothStep(Math.min(draw.time, clip.duration - draw.time) / DRAW_FADE);
+  return { clip, time, weight: edge };
+}
+
+function updateWeapon(rig, seconds, info, standing) {
+  if (!rig.weapon) return;
+  const draw = info && info.draw;
+  const clip = rig.clips.draw;
+  const armed = Boolean(info && info.armed);
+  rig.stance = approach(rig.stance, armed && standing && !draw ? 1 : 0, seconds, STANCE_FOLLOW);
+  if (!draw || !clip) {
+    holdWeapon(rig, armed);
+    return;
+  }
+  const grab = clip.duration * rig.spec.weapon.grab;
+  holdWeapon(rig, draw.back ? draw.time < clip.duration - grab : draw.time >= grab);
+}
+
 function pose(rig, dt, info) {
   if (!rig) return { bob: 0 };
   const mode = info && info.mode ? info.mode : 'idle';
@@ -518,6 +569,9 @@ function pose(rig, dt, info) {
   rig.loco = approach(rig.loco, stepping ? (moving ? 1 : TURN_SWING) : 0, seconds, LOCO_FOLLOW);
   const turnStep = !moving && stepping ? TURN_CYCLE * seconds : 0;
   rig.phase = (rig.phase + (rig.speed * seconds) / Math.max(0.01, rig.walkCycle) + turnStep) % 1;
+  const run = rig.spec.run;
+  rig.run = run && rig.clips.run ? smoothStep((rig.speed - run.from) / (run.full - run.from)) : 0;
+  rig.runPhase = (rig.runPhase + (rig.speed * seconds) / Math.max(0.01, rig.runCycle || rig.walkCycle)) % 1;
 
   const wantSit = Boolean(info && info.sit) && !moving && !asleep && !rig.bed;
   updateSeat(rig, seconds, wantSit, turning);
@@ -528,17 +582,22 @@ function pose(rig, dt, info) {
   updateSnore(rig, seconds);
   const standing = !rig.seat && !rig.bed && rig.sleepWeight < 0.001;
   updateChore(rig, seconds, standing && info ? info.chore : null);
+  updateWeapon(rig, seconds, info, standing);
+  const armed = rig.stance > 0.001 || Boolean(info && (info.draw || info.armed));
   const talking = Boolean(info && info.talking) && standing && !rig.chore;
   updateTalk(rig, seconds, talking);
-  updateFidget(rig, seconds, standing && !talking && !rig.chore && !moving && !turning);
+  updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning);
 
   const { clips } = rig;
   blendPose(rig.rest, rig.pose, [
     { clip: clips.stand, time: loopTime(clips.stand, rig.time), weight: 1 },
     fidgetLayer(rig),
     talkLayer(rig),
+    rig.stance > 0.001 && clips.stance ? { clip: clips.stance, time: loopTime(clips.stance, rig.time), weight: rig.stance } : null,
     choreLayer(rig),
-    { clip: clips.walk, time: loopTime(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco, inPlace: true },
+    standing ? drawLayer(rig, info && info.draw) : null,
+    { clip: clips.walk, time: loopTime(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco * (1 - rig.run), inPlace: true },
+    rig.run > 0 ? { clip: clips.run, time: loopTime(clips.run, rig.runPhase * clips.run.duration), weight: rig.loco * rig.run, inPlace: true } : null,
     ...seatLayers(rig),
     ...sleepLayers(rig),
     ...bedLayers(rig),

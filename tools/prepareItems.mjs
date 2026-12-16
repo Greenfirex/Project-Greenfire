@@ -365,6 +365,13 @@ const ITEMS = {
     copies: [{ at: [0.42, 0.08], scale: 0.9, yaw: 1.3 }, { at: [0.2, 0.05], lift: 0.42, scale: 0.85, yaw: 2.6 }],
     credit: 'Hromádka zavázaných pytlů',
   },
+  bundle: {
+    source: '_sources/Meshy_AI_Traveler_s_Bundle_20261216_texture.glb',
+    height: 0.3,
+    triangles: 2000,
+    roughness: 0.95,
+    credit: 'Uzlík se zahozenými věcmi',
+  },
   sack_grain: {
     source: '_sources/Meshy_AI_Sack_of_Grain_20261207_texture.glb',
     folder: 'pirate',
@@ -444,6 +451,22 @@ const ITEMS = {
     triangles: 2500,
     roughness: 0.95,
     credit: 'Slamník z plachtoviny na zem',
+  },
+  hide_bed: {
+    source: '_sources/Meshy_AI_Rustic_Hide_on_Woven_Reed_Mat_20261216_texture.glb',
+    folder: 'kaimo',
+    size: 1.9,
+    triangles: 3000,
+    roughness: 0.95,
+    credit: 'Kůže na rákosové rohoži (Kaimovo lůžko)',
+  },
+  kaimo_spear: {
+    source: '_sources/Meshy_AI_Featherbound_Spear_20261216_texture.glb',
+    folder: 'kaimo',
+    turn: 'side',
+    hold: true,
+    roughness: 0.6,
+    credit: 'Kaimovo železné kopí',
   },
   bow: {
     source: '_sources/Meshy_AI_Curved_Wooden_Bow_20261208_texture.glb',

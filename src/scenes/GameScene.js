@@ -634,6 +634,7 @@ export default class GameScene {
       this.updateCanopyShade(dt);
       this.updateRain(dt);
       this.decoHighlight.update(dt);
+      this.bundleSystem.update(dt, this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position, this.playerSystem.level);
       this.decoSystem.updateWind(this.floraSystem.clock, this.weatherSystem.mix().wind);
       if (this.isLoading) {
         this.audioSystem.update(dt);
@@ -959,6 +960,7 @@ export default class GameScene {
     const live = target && !this.editor.active;
     this.buildingSystem.setHover(live && target.id === 'door' ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
+    this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
     if (!target || !target.inReach || this.editor.active || this.dying) {
       this.hoverHint.hide();
       return;
@@ -1155,7 +1157,7 @@ export default class GameScene {
 
   async setupPlayer() {
     this.playerSystem.inputBlocked = () => this.dialog.open || this.dying || this.reloadingSave;
-    this.playerSystem.moveBlocked = () => this.editor.active;
+    this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
     this.playerSystem.bodyFree = (x, z, level, here, body) => this.navigation.bodyFree(x, z, level, here, body);

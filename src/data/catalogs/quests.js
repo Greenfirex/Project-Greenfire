@@ -185,6 +185,23 @@ export const QUESTS = {
     ],
     reward: { xp: 40, items: { cooked_meat: 2, gold: 40 } },
   },
+  kaimo_hunt: {
+    kind: 'side',
+    giver: 'kaimo',
+    title: 'Lov s Kaimem',
+    text: 'Kaimo, lovec z rozvalin u cesty, jde lovit Koa\'tiki k jejich hnízdům na skalách. Prý to zvládne sám, ale druhý pár očí se hodí. Půjdu s ním a budu mu krýt záda.',
+    steps: [
+      { type: 'reach', target: 'koa_nests', at: [-10, -12], reach: 3, text: 'Dojdi za Kaimem k hnízdům Koa\'tiki' },
+      { type: 'kill', target: 'koa_tiki', count: 3, text: 'Ulovte Koa\'tiki' },
+      {
+        type: 'talk',
+        target: 'kaimo',
+        text: 'Vrať se za Kaimem k ohni v rozvalinách',
+        note: 'Kaimo šel na Koa\'tiki první a bojoval, jako by tančil. Kořist se mnou rozdělil a nabídl, že mě naučí pořádně zacházet se zbraní.',
+      },
+    ],
+    reward: { xp: 50, items: { meat: 3 } },
+  },
   deckhand_furs: {
     kind: 'side',
     giver: 'deckhand',

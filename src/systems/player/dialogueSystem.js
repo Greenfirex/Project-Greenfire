@@ -75,12 +75,18 @@ export default class DialogueSystem {
     return [...offers, ...(def.choices || []).filter((choice) => this.passes(choice.when))];
   }
 
+  speakerOf(key) {
+    const talk = getDialogue(key);
+    if (!talk) return null;
+    return talk.stranger && !this.flags.has(talk.stranger.until) ? talk.stranger.name : talk.speaker;
+  }
+
   view() {
     if (!this.current) return null;
     const { key, node } = this.current;
     const talk = getDialogue(key);
     return {
-      speaker: talk.speaker,
+      speaker: this.speakerOf(key),
       text: talk.nodes[node].text || [],
       voice: talk.nodes[node].voice || null,
       choices: this.choices().map((choice) => ({

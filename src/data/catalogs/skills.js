@@ -42,7 +42,7 @@ export const SKILLS = {
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 2 }],
+    teachers: [{ npc: 'kaimo', upTo: 1 }],
   },
   spear: {
     group: 'weapon',
@@ -53,7 +53,7 @@ export const SKILLS = {
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -12 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 1 }],
+    teachers: [{ npc: 'kaimo', upTo: 2 }],
   },
   bow: {
     group: 'weapon',
@@ -64,7 +64,7 @@ export const SKILLS = {
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 1 }],
+    teachers: [],
   },
   brawl: {
     group: 'weapon',
@@ -75,7 +75,7 @@ export const SKILLS = {
       { attack: 1, damage: 10, speed: 10 },
       { attack: 4, damage: 40, speed: 25, techniqueCost: -6 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 2 }],
+    teachers: [],
   },
   tough: {
     group: 'body',
@@ -85,7 +85,7 @@ export const SKILLS = {
       { health: 50 },
       { health: 200 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 2 }],
+    teachers: [{ npc: 'hermit', upTo: 1 }],
   },
   breath: {
     group: 'body',
@@ -95,7 +95,7 @@ export const SKILLS = {
       { stamina: 10 },
       { stamina: 30, staminaRegen: 20, sprintCost: 25 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 2 }],
+    teachers: [],
   },
   agile: {
     group: 'body',
@@ -105,7 +105,7 @@ export const SKILLS = {
       { dodgeCost: -4 },
       { dodgeCost: -10 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 1 }],
+    teachers: [],
   },
   mule: {
     group: 'body',
@@ -115,7 +115,7 @@ export const SKILLS = {
       { carry: 10 },
       { carry: 35 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 2 }],
+    teachers: [],
   },
 };
 

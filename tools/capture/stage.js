@@ -20,7 +20,7 @@ import { loadContainer, instantiateModel } from '../../src/utils/assetLoader.js'
 import { decorationTemplate } from '../../src/utils/decoTemplate.js';
 import { getDecoration } from '../../src/data/catalogs/decorations.js';
 import {
-  getCreatureType, getCreatureTier, creatureLength, creatureScale,
+  getCreatureType, getCreatureTier, creatureLength, creatureScale, creatureBounds,
 } from '../../src/data/catalogs/creatures/index.js';
 import { runPlayer } from './stagePlayer.js';
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
@@ -67,7 +67,7 @@ function placeModel(type, tier, container, held = {}) {
     if (node.getChildMeshes) solid.push(...node.getChildMeshes().filter((mesh) => mesh.getTotalVertices() > 0));
   }
   const root = instance.rootNodes.find((node) => node.getChildMeshes().length) || instance.rootNodes[0];
-  const bounds = root.getHierarchyBoundingVectors(true);
+  const bounds = creatureBounds(type, root);
   const spanZ = Math.max(0.001, bounds.max.z - bounds.min.z);
   const scale = (creatureLength(type) / spanZ) * creatureScale(type, tier);
   const holder = new TransformNode('holder', scene);

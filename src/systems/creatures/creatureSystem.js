@@ -20,6 +20,7 @@ import {
   getCreatureType,
   getCreatureTier,
   creatureLength,
+  creatureBounds,
   creatureStat,
   creatureScale,
   tierTint,
@@ -38,9 +39,13 @@ import { findCellPath } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
 import creatureRush from './creatureRush.js';
+import creatureHunt from './creatureHunt.js';
 
 const TURN_SPEED = 7;
 const PICK_GROUND_SLACK = 0.3;
+const HURRY_ARRIVE = 2;
+const NPC_PICK_SIZE = 1.1;
+const NPC_PICK_ABOVE_HIPS = 0.2;
 const EMERGE_TURN_SPEED = 18;
 const TURN_STEP_GAP = 0.12;
 const RENDER_SMOOTHING = 0.001;
@@ -160,6 +165,7 @@ const SLEEP_MARK_TURN = new Quaternion();
 const SLEEP_MARK_AT = new Vector3();
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
+const LIE_ARRIVE = 0.8;
 const SPOT_BODY = 0.3;
 const SIT_BODY = 0.18;
 const TALK_RESUME = [3, 6];
@@ -249,6 +255,9 @@ export default class CreatureSystem {
     this.onBiteMiss = null;
     this.onSound = null;
     this.fireChores = null;
+    this.npcErrand = null;
+    this.onNpcStrike = null;
+    this.onPreyGone = null;
     this.onFireChore = null;
     this.onMeshReady = null;
     this.onMeshGone = null;
@@ -454,7 +463,7 @@ export default class CreatureSystem {
       return null;
     }
 
-    const bounds = root.getHierarchyBoundingVectors(true);
+    const bounds = creatureBounds(type, root);
     const centerX = (bounds.min.x + bounds.max.x) / 2;
     const centerZ = (bounds.min.z + bounds.max.z) / 2;
     const spanZ = Math.max(0.001, bounds.max.z - bounds.min.z);
@@ -512,7 +521,7 @@ export default class CreatureSystem {
     marker.position.set(0, markHeight, 0);
     this.meshes.add(marker);
 
-    const pickSize = Math.max(0.9, Math.min(2.4, creatureLength(type) * 1.4));
+    const pickSize = Math.max(type.npc ? NPC_PICK_SIZE : 0.9, Math.min(2.4, creatureLength(type) * 1.4));
     const pickProxy = MeshBuilder.CreateSphere(`creaturePick_${type.label}_${this.creatures.length}`, {
       diameter: pickSize,
       segments: 8,
@@ -539,6 +548,8 @@ export default class CreatureSystem {
       guard: Boolean(entry.guard),
       postX: spot.x,
       postZ: spot.z,
+      originX: spot.x,
+      originZ: spot.z,
       spot: null,
       seated: false,
       restFacing: null,
@@ -648,6 +659,12 @@ export default class CreatureSystem {
     if (!proxy || proxy.isDisposed()) return;
     const holder = creature.holder;
     const baseY = holder && !holder.isDisposed() ? holder.position.y : this.groundAt(creature.renderX, creature.renderZ, creature.level, creature.y);
+    const hips = creature.type.npc && creature.rig ? creature.rig.hips : null;
+    if (hips && !hips.isDisposed()) {
+      const at = hips.getAbsolutePosition();
+      proxy.position.set(at.x, at.y + NPC_PICK_ABOVE_HIPS, at.z);
+      return;
+    }
     proxy.position.set(creature.renderX, baseY + creature.pickHeight, creature.renderZ);
   }
 
@@ -1011,7 +1028,24 @@ export default class CreatureSystem {
   directReach(creature, targetX, targetZ, targetLevel, targetY) {
     if (targetLevel !== creature.level) return false;
     const y = this.walkLine(creature.x, creature.z, this.footY(creature), targetX, targetZ, creature.level);
-    return y !== null && (!Number.isFinite(targetY) || Math.abs(y - targetY) <= ATTACK_HEIGHT);
+    if (y === null || (Number.isFinite(targetY) && Math.abs(y - targetY) > ATTACK_HEIGHT)) return false;
+    return this.lineMissesObjects(creature.x, creature.z, targetX, targetZ, creature.level);
+  }
+
+  lineMissesObjects(fromX, fromZ, toX, toZ, level) {
+    if (!this.objectInWay) return true;
+    const distance = Math.hypot(toX - fromX, toZ - fromZ);
+    const samples = Math.ceil(distance / PATH_SAMPLE);
+    let outside = false;
+    let entered = false;
+    for (let index = 1; index <= samples; index += 1) {
+      const t = index / samples;
+      const blocked = this.objectInWay(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, CREATURE_BODY.radius, level);
+      if (blocked && outside) entered = true;
+      if (!blocked && entered) return false;
+      if (!blocked) outside = true;
+    }
+    return true;
   }
 
   moveTo(creature, targetX, targetZ, speed, dt, targetLevel = creature.level, targetY = null) {
@@ -1639,14 +1673,15 @@ export default class CreatureSystem {
         this.beginWard(creature, null, Infinity);
         return;
       }
-      const speed = type.walkSpeed * creature.tier.speed * 0.6;
+      const speed = creature.hurry || type.walkSpeed * creature.tier.speed * 0.6;
       const floorY = creature.spot && Number.isFinite(creature.spot.y) ? creature.spot.y : null;
       const arrived = this.moveTo(creature, creature.targetX, creature.targetZ, speed, dt, creature.homeLevel, floorY);
       const headingHome = Math.abs(creature.targetX - creature.homeX) < 0.01
         && Math.abs(creature.targetZ - creature.homeZ) < 0.01;
       const gaveUp = creature.timer <= 0 && (!headingHome || creature.timer < -HOME_PATIENCE);
       const stuck = !headingHome && !creature.walking && (creature.stuckTime || 0) > ROAM_STUCK_SECONDS;
-      if (arrived || gaveUp || stuck) {
+      const atBed = Boolean(creature.spot && creature.spot.lie) && Math.hypot(creature.spot.x - creature.x, creature.spot.z - creature.z) <= LIE_ARRIVE;
+      if (arrived || atBed || gaveUp || stuck) {
         const nearHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ) <= 0.6;
         if (type.buried && nearHome) {
           this.beginBury(creature);
@@ -1712,9 +1747,26 @@ export default class CreatureSystem {
     return type && type.npc ? this.npcs : this.creatures;
   }
 
+  followErrand(npc) {
+    const errand = this.npcErrand ? this.npcErrand(npc) : null;
+    const goal = errand || { x: npc.originX, z: npc.originZ };
+    npc.prey = errand ? errand.prey || null : null;
+    npc.onErrand = Boolean(errand);
+    if (npc.hurry && Math.hypot(npc.x - goal.x, npc.z - goal.z) <= (npc.type.roamRadius || HURRY_ARRIVE)) npc.hurry = null;
+    if (npc.postX === goal.x && npc.postZ === goal.z) return;
+    npc.hurry = errand ? errand.pace : null;
+    npc.postX = goal.x;
+    npc.postZ = goal.z;
+    npc.homeX = goal.x;
+    npc.homeZ = goal.z;
+    this.leaveSpot(npc);
+    if (npc.mode === 'idle') npc.timer = 0;
+  }
+
   thinkNpc(npc, dt) {
     if (!npc.talkWith) {
-      this.think(npc, dt, null);
+      this.followErrand(npc);
+      if (!this.hunt(npc, dt)) this.think(npc, dt, null);
       return;
     }
     npc.walking = false;
@@ -1730,7 +1782,7 @@ export default class CreatureSystem {
 
   beginTalk(npc, listener) {
     if (!npc || !this.npcs.includes(npc) || npc.mode === 'sleep' || !listener) return false;
-    if (npc.chore) this.leaveSpot(npc);
+    if (npc.chore || (npc.seated && npc.type.npc.stand)) this.leaveSpot(npc);
     npc.talkWith = listener;
     return true;
   }
@@ -1778,7 +1830,7 @@ export default class CreatureSystem {
 
   reachSpot(creature, arrived) {
     const spot = creature.spot;
-    if (!arrived && Math.hypot(spot.x - creature.x, spot.z - creature.z) > SPOT_ARRIVE) {
+    if (!arrived && Math.hypot(spot.x - creature.x, spot.z - creature.z) > this.spotArrive(spot)) {
       creature.badSpot = { key: spot.key, until: this.now + BAD_SPOT_SECONDS };
       this.leaveSpot(creature);
       return;
@@ -1791,10 +1843,14 @@ export default class CreatureSystem {
     creature.timer = randomBetween(camp.seatSeconds[0], camp.seatSeconds[1]);
   }
 
+  spotArrive(spot) {
+    return spot.lie ? LIE_ARRIVE : SPOT_ARRIVE;
+  }
+
   goToBed(creature) {
     const bed = creature.spot && creature.spot.kind === 'bed' ? creature.spot : this.freeSpot(creature, 'bed');
     const place = bed || { x: creature.homeX, z: creature.homeZ };
-    if (Math.hypot(creature.x - place.x, creature.z - place.z) > (bed ? SPOT_ARRIVE : SLEEP_HOME)) {
+    if (Math.hypot(creature.x - place.x, creature.z - place.z) > (bed ? this.spotArrive(bed) : SLEEP_HOME)) {
       if (bed) this.walkToSpot(creature, bed);
       else {
         this.walkToSpot(creature, null, place);
@@ -1918,7 +1974,7 @@ export default class CreatureSystem {
       && !taken.has(spot.key)
       && reach(spot) <= camp.reach
       && this.canStand(spot.x, spot.z, 0)
-      && !(this.objectInWay && this.objectInWay(spot.x, spot.z, spot.sit ? SIT_BODY : SPOT_BODY, 0)));
+      && (spot.lie || !(this.objectInWay && this.objectInWay(spot.x, spot.z, spot.sit ? SIT_BODY : SPOT_BODY, 0))));
     if (!options.length) return null;
     if (kind === 'bed') return options.reduce((best, spot) => (reach(spot) < reach(best) ? spot : best));
     return options[Math.floor(Math.random() * options.length)];
@@ -1926,7 +1982,7 @@ export default class CreatureSystem {
 
   sleepingHours(creature) {
     const sleeps = creature.type.sleeps;
-    if (!sleeps || !this.dayTimeAt) return false;
+    if (!sleeps || !this.dayTimeAt || creature.onErrand) return false;
     const day = this.dayTimeAt();
     if (!Number.isFinite(day)) return false;
     if (!Number.isFinite(creature.sleepShift)) creature.sleepShift = (Math.random() * 2 - 1) * (sleeps.spread || 0);
@@ -2500,9 +2556,11 @@ export default class CreatureSystem {
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
           sit: creature.seated && creature.mode === 'idle',
-          bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : null,
+          bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
-          chore: creature.chore && creature.mode === 'idle' ? creature.chore.kind : null,
+          chore: creature.strike ? 'attack' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
+          armed: Boolean(creature.armed),
+          draw: creature.draw || null,
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,
@@ -3112,4 +3170,4 @@ export default class CreatureSystem {
   }
 }
 
-Object.assign(CreatureSystem.prototype, creatureRush);
+Object.assign(CreatureSystem.prototype, creatureRush, creatureHunt);

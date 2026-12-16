@@ -4,6 +4,7 @@
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
+// `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
 // `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
 const HERMIT_TOPICS = [
   { text: 'Kdo vlastně jsi?', next: 'who' },
@@ -40,7 +41,143 @@ const DECKHAND_TOPICS = [
   { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
 ];
 
+const KAIMO_TOPICS = [
+  { text: 'Kdo jsi?', next: 'who' },
+  { text: 'Co je tohle za místo?', next: 'ruins' },
+  { text: 'Kudy dál do vnitrozemí?', next: 'way', when: { quest: 'castaway', stage: 'active' } },
+  { text: 'Co si myslíš o pirátech?', next: 'pirates', when: { has: 'kaimo_way' } },
+  { text: 'Co si myslíš o pirátech?', next: 'pirates', when: { has: 'hermit_met', not: 'kaimo_way' } },
+  { text: 'Ještě platí ten lov?', next: 'hunt_again', when: { has: 'kaimo_hunt_asked', quest: 'kaimo_hunt', stage: 'new' } },
+  { text: 'Ještě k tomu lovu…', next: 'hunt_wait', when: { quest: 'kaimo_hunt', stage: 'active' } },
+  { text: 'Naučíš mě bojovat?', next: 'teach', when: { quest: 'kaimo_hunt', stage: 'done' } },
+];
+
+const KAIMO_BYE = (text) => [
+  { text, next: 'hunt', when: { not: 'kaimo_hunt_asked' } },
+  { text, end: true, when: { has: 'kaimo_hunt_asked' } },
+];
+const KAIMO_BACK = [...KAIMO_TOPICS, ...KAIMO_BYE('Sbohem.')];
+const KAIMO_HUNT_CHOICES = [
+  { text: 'Půjdu s tebou.', next: 'hunt_yes', give: 'kaimo_hunt' },
+  { text: 'Teď ne.', next: 'hunt_no' },
+];
+
 export const DIALOGUES = {
+  kaimo: {
+    speaker: 'Kaimo',
+    stranger: { name: 'Domorodec', until: 'kaimo_name' },
+    starts: [
+      { when: { not: 'kaimo_met' }, node: 'first' },
+      { when: { quest: 'kaimo_hunt', stage: 'report' }, node: 'hunt_done' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Stůj. Ruce vidět.',
+          'Hm. Ty ne pirát. Ty mokrý, ty prázdný ruce. Moře tě plivnout, jo?',
+          'Tady můj oheň. Sedni, když chceš. Nekrást, nebude zle.',
+        ],
+        set: 'kaimo_met',
+        choices: [...KAIMO_TOPICS, ...KAIMO_BYE('Už půjdu.')],
+      },
+      again: {
+        text: ['Ty zase. Oheň hoří, sedni.'],
+        choices: KAIMO_BACK,
+      },
+      more: {
+        text: ['Ještě co?'],
+        choices: KAIMO_BACK,
+      },
+      who: {
+        text: [
+          'Já Kaimo. Lovec. Z osady na kůlech, v bažině.',
+          'Starší vyprávět o předcích, ale každý jinak. Kaimo chtít vědět, jak bylo doopravdy. Tak vzít oštěp a jít sám hledat.',
+        ],
+        set: 'kaimo_name',
+        choices: [{ text: 'A něco jsi našel?', next: 'who_found' }, { text: 'Rozumím.', next: 'more' }],
+      },
+      who_found: {
+        text: [
+          'Tyhle kameny. Znaky na nich, slunce a voda. Stejné jako na velký chrám v bažině.',
+          'Kaimo číst pomalu. Kameny mluvit ještě pomaleji. Ale mluvit.',
+        ],
+        choices: KAIMO_BACK,
+      },
+      ruins: {
+        text: [
+          'Kameny staré. Staví předkové, dávno. Ještě než první loď.',
+          'Tady oni modlit se ke slunci. Teď tady jen já a kapradí.',
+        ],
+        choices: [{ text: 'A co se s nimi stalo?', next: 'ruins_fate' }, { text: 'Zajímavé.', next: 'more' }],
+      },
+      ruins_fate: {
+        text: [
+          'Odejít do bažiny, k velký chrám. Proč, to nikdo neví. To já hledat.',
+          'Ostrov pamatuje. Jen musíš umět poslouchat.',
+        ],
+        choices: KAIMO_BACK,
+      },
+      way: {
+        text: [
+          'Na sever, kde kouř. Tam starý pirát sedět u ohně. Dobrý člověk, dá ti střechu a jídlo. A řekne ti víc. On mluví rád. Moc rád.',
+          'Na západ nechoď. Zelení malí lidé, goblini. Ty bez zbraň, oni tě sníst.',
+        ],
+        set: 'kaimo_way',
+        choices: KAIMO_BACK,
+      },
+      pirates: {
+        text: [
+          'Piráti… pfff. Přijít s lodí, brát, co se jim líbí. Smrdět rumem, řvát, plivat do posvátné vody.',
+          'Jen ten starý u ohně jiný. Dát mi sůl a nic nechtít. On už unavený z pirátství, já myslím.',
+          'Ostatním pirátům se vyhni. V přístavu, u moře. Usmívat se, a ruka u nože.',
+        ],
+        choices: KAIMO_BACK,
+      },
+      hunt: {
+        text: [
+          'Počkej, než půjdeš. Já Kaimo. Ty chceš jít se mnou na lov?',
+          'Koa\'tiki, velký ptáci, hnízdo nahoře na skále, tam. Kaimo zvládne sám. Ale dvě oči víc, to vždycky dobře. A ty uvidíš, jak se bojuje.',
+          'Kaimo jde první. Ty za zády. Moc hrrr nedělej, Koa\'tiki zobák jako sekera.',
+        ],
+        set: ['kaimo_hunt_asked', 'kaimo_name'],
+        choices: KAIMO_HUNT_CHOICES,
+      },
+      hunt_again: {
+        text: ['Platí. Koa\'tiki pořád na skále. Kaimo jde první, ty za zády.'],
+        choices: KAIMO_HUNT_CHOICES,
+      },
+      hunt_yes: {
+        text: ['Dobře. Pojď za mnou. U hnízda budeš potichu, ať je nevyplašíme.'],
+        choices: [{ text: 'Jdu za tebou.', end: true }],
+      },
+      hunt_no: {
+        text: ['Jak chceš. Kdyby sis to rozmyslel, Kaimo tady u ohně.'],
+        choices: [{ text: 'Sbohem.', end: true }],
+      },
+      hunt_wait: {
+        text: ['Koa\'tiki nečekat věčně. Kaimo taky ne. Nahoru, k hnízdům.'],
+        choices: KAIMO_BACK,
+      },
+      hunt_done: {
+        text: [
+          'Dobrý lov. Ty neutéct, ty nepadnout. To málo cizinců umí.',
+          'Vezmi maso, polovina tvoje. A jestli chceš, Kaimo ukáže, jak se drží oštěp. Pořádně, ne jako pirát.',
+        ],
+        report: true,
+        choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
+      },
+      teach: {
+        text: [
+          'Ruka pevná, ale ne tvrdá. Zbraň je pokračování ruky, ne kámen v ruce.',
+          'Kaimo ukáže. Ty dáš něco za to, tak je to správně.',
+        ],
+        teach: true,
+        choices: [{ text: 'Možná jindy.', next: 'more' }],
+      },
+    },
+  },
+
   hermit: {
     speaker: 'Starý pirát',
     starts: [
@@ -128,8 +265,8 @@ export const DIALOGUES = {
       },
       teach: {
         text: [
-          'Naučit? Hehe. Dvacet let jsem sekal šavlí a rval se po hospodách od Tortugy po tenhle šutr.',
-          'Něco ti ukážu. Ale zadarmo nic, kamaráde. Jen co pochopíš, to tvoje hlava unese.',
+          'Naučit? Hehe. Šavli už dneska sotva zvednu, na to si najdi někoho mladšího.',
+          'Ale rány jsem schytal víc, než kolik jsi ty viděl. Jak nepadnout po první, to ti ukázat můžu.',
         ],
         teach: true,
         choices: [{ text: 'Možná jindy.', next: 'more' }],

@@ -11,6 +11,7 @@ import { GOBLIN_SHAMAN } from './goblinShaman.js';
 import { PIRATE_HERMIT } from './pirateHermit.js';
 import { PIRATE_COOK } from './pirateCook.js';
 import { PIRATE_DECKHAND } from './pirateDeckhand.js';
+import { NATIVE_HUNTER } from './nativeHunter.js';
 import { zeroResistances } from '../damage.js';
 
 export const CREATURE_TYPES = {
@@ -25,6 +26,7 @@ export const CREATURE_TYPES = {
   pirate_hermit: PIRATE_HERMIT,
   pirate_cook: PIRATE_COOK,
   pirate_deckhand: PIRATE_DECKHAND,
+  native_hunter: NATIVE_HUNTER,
 };
 
 export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);
@@ -74,6 +76,16 @@ export function creatureResistances(type, tier) {
 
 export function creatureLength(type) {
   return Number.isFinite(type && type.length) ? type.length : 1;
+}
+
+export function creatureBounds(type, root) {
+  const loose = (type && type.looseParts) || [];
+  if (!loose.length) return root.getHierarchyBoundingVectors(true);
+  const fixed = (mesh) => {
+    for (let node = mesh; node; node = node.parent) if (loose.includes(node.name)) return false;
+    return true;
+  };
+  return root.getHierarchyBoundingVectors(true, fixed);
 }
 
 export function creatureStat(type, tier, key) {
