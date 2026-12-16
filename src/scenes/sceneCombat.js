@@ -81,7 +81,10 @@ export default {
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
     system.onFireChore = (key, fuelKey) => this.tendFire(key, fuelKey);
-    this.playerAttackSystem.onStruck = (struck) => this.focusCreature(struck[0]);
+    this.playerAttackSystem.onStruck = (struck) => {
+      this.focusCreature(struck[0]);
+      this.wearWeapon();
+    };
     this.playerAttackSystem.surprised = (creature) => this.creatureSystem.asleep(creature);
     this.playerAttackSystem.armorOf = (creature) => this.creatureSystem.armorOf(creature);
     system.setNests(nestSpots(this.mapLayout));
@@ -924,11 +927,11 @@ export default {
     this.creatureHealthBar.update(items);
   },
 
-  hurtPlayer(amount, crit = false, fromBehind = false, damageType = null) {
+  hurtPlayer(amount, crit = false, fromBehind = false, damageType = null, from = null) {
     if (!this.loaded || this.paused || this.dying) return 0;
     const dealt = this.playerStats.hurt(amount, damageType);
     if (!dealt) return 0;
-    if (this.playerStats.lastHit && this.playerStats.lastHit.armor > 0) this.wardStruck();
+    if (this.playerStats.lastHit && this.playerStats.lastHit.armor > 0) this.wardStruck(from);
     this.playerSystem.stopDrinking();
     this.interruptMedicine('přikládání přerušil zásah');
     this.interruptScroll('čtení přerušil zásah');
@@ -963,7 +966,7 @@ export default {
     const who = creature && creature.type ? creature.type.label : 'Útok';
     const critText = crit ? ' kriticky' : graze ? ' (škrábnutí)' : '';
     const behind = this.isBehindPlayer(creature);
-    const dealt = this.hurtPlayer(damage, crit, behind, damageType);
+    const dealt = this.hurtPlayer(damage, crit, behind, damageType, creature);
     if (!dealt) return;
     const blocked = Math.round(damage) - dealt;
     this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt',this.damageDetailText(this.playerStats.lastHit));

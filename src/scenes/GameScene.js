@@ -63,6 +63,7 @@ import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
 import QuestSystem from '../systems/player/questSystem.js';
 import DialogueSystem from '../systems/player/dialogueSystem.js';
 import HeldItemSystem from '../systems/player/heldItemSystem.js';
+import DurabilitySystem from '../systems/player/durabilitySystem.js';
 import PortraitSystem from '../systems/player/portraitSystem.js';
 import WaveSpraySystem from '../systems/water/waveSpraySystem.js';
 import AudioSystem from '../systems/atmosphere/audioSystem.js';
@@ -116,6 +117,7 @@ import { CRAB } from '../data/catalogs/crabs.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 import { NO_FLOOR_PICK_HEIGHT } from './sceneSettings.js';
 import { mergeSavedOptions, OPTIONS_STORAGE_KEY, QUALITY_SCALES } from '../data/catalogs/optionsSchema.js';
+import { rebindAfterOutlines } from '../utils/outlineStyle.js';
 import OptionsPanel from '../ui/optionsPanel.js';
 import BusyNotice from '../ui/busyNotice.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
@@ -143,6 +145,7 @@ import sceneCharacterParts from './sceneCharacter.js';
 import sceneWeatherParts from './sceneWeather.js';
 import sceneTorchParts from './sceneTorch.js';
 import sceneTradeParts from './sceneTrade.js';
+import sceneDurabilityParts from './sceneDurability.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -185,6 +188,7 @@ export default class GameScene {
 
   constructor(scene, engine, canvas) {
     this.s = scene;
+    rebindAfterOutlines(scene);
     this.engine = engine;
     this.canvas = canvas;
     this.canvasRect = null;
@@ -454,6 +458,7 @@ export default class GameScene {
     this.camera = null;
     this.fxaa = null;
     this.heldItemSystem = new HeldItemSystem();
+    this.durability = new DurabilitySystem();
     this.heldItemSystem.onChange = () => this.onHeldItemChange();
     this.heldItemSystem.onBarChange = (bar) => {
       this.hotbar.setSlots(bar);
@@ -646,6 +651,7 @@ export default class GameScene {
       this.campfireSystem.update(dt, root, this.playerSystem.level);
       this.campfireSystem.burn(this.simSystem.halted ? 0 : dt * this.simSystem.speed, this.weatherSystem.mix().rain);
       this.updateTorch(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
+      this.updateItemWear();
       this.stationSystem.setRain(this.weatherSystem.mix().rain);
       this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.lootSystem.update(dt);
@@ -1820,7 +1826,7 @@ export default class GameScene {
     };
     this.characterPanel.onTab = () => this.syncCharacterTab();
     this.characterPanel.onTurn = (angle) => this.portraitSystem.rotate(angle);
-    this.characterPanel.onUnequip = (slot) => this.unequipSlot(slot);
+    this.characterPanel.onUnequip = (slot, index) => this.unequipSlot(slot, index);
     this.characterPanel.onMove = (from, to) => {
       if (!this.inventorySystem.move(from, to)) return;
       this.audioSystem.play('itemDrop');
@@ -1934,7 +1940,7 @@ export default class GameScene {
 
   ownsBarItem(key) {
     const entry = barEntry(key);
-    return Boolean(entry) && this.ownedItemKeys().includes(entry.item);
+    return Boolean(entry) && this.ownedItemKeys().includes(entry.item) && this.usableCount(entry.item) > 0;
   }
 
   assignBarSlot(index, toolKey) {
@@ -1953,6 +1959,7 @@ export default class GameScene {
   }
 
   refreshInventory() {
+    this.durability.fit((itemKey) => this.ownedCounts(itemKey));
     this.warmOwnedItems();
     this.characterPanel.updateInventory(this.inventorySystem, this.carriedLoad());
     this.refreshQuiverArrows();
@@ -2089,6 +2096,15 @@ export default class GameScene {
         this.refreshCrafting();
       },
       defaults: () => this.recipeBook.defaultState(),
+      order: 10,
+    });
+    this.saveSystem.register('durability', {
+      serialize: () => this.durability.serialize(),
+      apply: (data) => {
+        this.durability.apply(data);
+        this.refreshInventory();
+      },
+      defaults: () => this.durability.defaultState(),
       order: 10,
     });
   }
@@ -2610,4 +2626,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts);

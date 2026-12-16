@@ -257,16 +257,38 @@ je nejbližší hořící zdroje kolem postavy: tři se stínem (krychlová mapa
 - **Déšť a táborák** (čísla ve `WEATHER_FIRE`): bere celkovou sílu deště, ne déšť kolem postavy,
   protože oheň hoří i bez hráče. Střechu nad ohněm hlásí `buildingSystem.shelterAt`, oheň v jeskyni
   je vždy suchý. Liják (jen bouřka, `douseFrom`) oheň uhasí a nedá ho zapálit.
-- **Výdrž pochodně** (`lightHours`, `scenes/sceneTorch.js`): ubývá jen, když plamen hoří v ruce. Načatá je
-  vždy jen jedna, pamatuje si ji `heldItemSystem.torchLeft` a spotřebuje se první, proto pochodně
-  sdílejí jedno políčko batohu. Budoucí obchod nebo vyhazování mají brát načatou až jako poslední.
-  Déšť bere u postavy (déšť venku, střecha), ne celkový jako táborák. Zapíchnuté pochodně (lampy
-  ve `stationSystem`) palivo nemají, v bouřce venku jen ztlumí plamen a světlo (`stormDim`).
+- **Výdrž pochodně** (`durability.hours`, `scenes/sceneTorch.js`): ubývá jen, když plamen hoří v ruce,
+  hodiny drží opotřebení předmětů (níže). Déšť bere u postavy (déšť venku, střecha), ne celkový jako
+  táborák. Zapíchnuté pochodně (lampy ve `stationSystem`) palivo nemají, v bouřce venku jen ztlumí
+  plamen a světlo (`stormDim`).
+- **Opotřebení předmětů** (`durability` u předmětu, `player/durabilitySystem.js`, `scenes/sceneDurability.js`):
+  batoh drží jen počty, proto je od každého druhu načatý nejvýš jeden kus a používá se první;
+  rozbité kusy jsou jen počet a leží vždy v batohu. Po každé změně batohu `fit` srovná čísla
+  s tím, co hráč má, takže prodej či spotřeba bere nejdřív nové kusy, pak načatý, rozbité poslední.
+  Úder do stromu či skály, rána, která zasáhne tvora (jednou za švih), a výstřel z luku ubírají 1.
+  Ubrání se jen zařadí (`queue`) a vyúčtuje se až po aktualizaci útoku (`updateItemWear`): rozbití
+  sundá zbraň, a kdyby se to stalo uprostřed švihu, zbytek rány by počítal s pěstmi. Co má `repair`,
+  zůstane rozbité a opraví se u ponku (řádky „Oprava: …“ v okně výroby, klíč `repair:…`);
+  co ho nemá (klacek, pochodeň), zmizí. Uložení starší hry bez opotřebení dá všem věcem plnou
+  výdrž, proto se kvůli tomu nezvyšovala verze uložení.
 - **Kouzelné světlo** (`effects/lightOrb.js`) je zdroj s `lead`: jediné světlo bez stínu dostane
   před pochodní, jinak by se o ně podle vzdálenosti přetahovaly a blikaly. Stín nemá, protože
   seznam věcí vrhajících stín se počítá jen při přidělení světla a koule se pořád hýbe.
   Šestý smysl dává viditelným věcem tenký obrys a navíc měkkou záři (`effects/senseMarks.js`), sprity
   ve vrstvě 1, ta se kreslí přes všechno. Velké kruhy byly moc rušivé, samotné tečky málo vidět.
+- **Obrysy a sdílené materiály** (`rebindAfterOutlines` v `utils/outlineStyle.js`): obrys Babylonu si
+  nastaví vlastní textury (kosti), ale nezruší paměť posledního materiálu. Další model se stejným
+  materiálem (třeba druhé mládě téhož tvora) pak textury znovu nenastaví a místo barvy kreslí data
+  kostí jako barevný šum. Proto se po každém obrysu paměť materiálu zruší.
+- **Zářící efekty s obrázkem** (např. `effects/arcaneWard.js`): obrázek je světlý vzor na černé
+  a kreslí se sčítáním (`ALPHA_ADD`), takže černá zmizí. Pozor na tři věci:
+  - Obrázek patří do `emissiveTexture` s černou `emissiveColor`. Standardní materiál barvu
+    a obrázek sčítá, ne násobí; `diffuseTexture` bez světel zase zčerná.
+  - Název materiálu musí být v `OVERLAY_MATERIALS` (`revealSystem.js`). Jinak mu rentgen
+    přebarví černou na barvu mlhy mimo dohled a kolem obrázku je vidět světlý čtverec.
+  - Efekt nesmí být potomkem kořene hráče. Portrét v okně postavy kopíruje celý kořen,
+    a kopie částic pak zkusí načíst svou kreslenou texturu jako soubor (chyba „Textura se
+    nenačetla“). Efekt se k nositeli jen připojuje přes vlastní uzel, který ho sleduje.
 - Plamen se staví do bodu `flame.x/z` v souřadnicích modelu, ne do středu obrysu: u táboráku obrys
   posouvají klacky ležící za kruhem kamenů.
 

@@ -236,6 +236,11 @@
   box-shadow: 0 0 4px rgba(110, 170, 220, 0.7);
 }
 
+.item-wear.is-broken {
+  background: rgba(190, 48, 36, 0.85);
+  box-shadow: 0 0 4px rgba(220, 60, 40, 0.7);
+}
+
 .bag-cell__count {
   position: absolute;
   top: 4px;

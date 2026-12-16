@@ -59,13 +59,21 @@ function skillNote(weapon, skills) {
 function weaponRows(weapon, stats, other, otherStats) {
   const blow = weaponBlows(weapon, null, stats.reload).primary;
   const before = other === undefined ? null : weaponBlows(other, null, otherStats.reload).primary;
-  const pick = (value) => (before ? value : null);
+  if (!before) {
+    return [
+      row('Rána', damageText(stats.damage)),
+      row('Útok', decimal(stats.attack)),
+      row('Dosah', `${decimal(blow.reach)} m`),
+      row('Úhel rány', `${Math.round(blow.arc)}°`),
+      row('Prodleva', `${decimal(blow.cooldown)} s`),
+    ];
+  }
   return [
-    row('Rána', damageText(stats.damage), pick(damageText(otherStats.damage)), before ? middle(stats.damage) - middle(otherStats.damage) : 0),
-    row('Útok', decimal(stats.attack), pick(decimal(otherStats.attack)), before ? stats.attack - otherStats.attack : 0),
-    row('Dosah', `${decimal(blow.reach)} m`, pick(before && `${decimal(before.reach)} m`), before ? blow.reach - before.reach : 0),
-    row('Úhel rány', `${Math.round(blow.arc)}°`, pick(before && `${Math.round(before.arc)}°`), before ? blow.arc - before.arc : 0),
-    row('Prodleva', `${decimal(blow.cooldown)} s`, pick(before && `${decimal(before.cooldown)} s`), before ? before.cooldown - blow.cooldown : 0),
+    row('Rána', damageText(stats.damage), damageText(otherStats.damage), middle(stats.damage) - middle(otherStats.damage)),
+    row('Útok', decimal(stats.attack), decimal(otherStats.attack), stats.attack - otherStats.attack),
+    row('Dosah', `${decimal(blow.reach)} m`, `${decimal(before.reach)} m`, blow.reach - before.reach),
+    row('Úhel rány', `${Math.round(blow.arc)}°`, `${Math.round(before.arc)}°`, blow.arc - before.arc),
+    row('Prodleva', `${decimal(blow.cooldown)} s`, `${decimal(before.cooldown)} s`, before.cooldown - blow.cooldown),
   ];
 }
 
@@ -125,7 +133,7 @@ export function itemTipView(key, ctx) {
   else if (def.slot) view = wearView(def, ctx);
   else view = { tag: tags[0] || 'Předmět', sections: itemStatSections(key) };
   if (amount > 1) view.tag = `${view.tag} · ${amount} ks`;
-  if (ctx.wear && ctx.wear[key]) view.tag = `${view.tag} · ${ctx.wear[key].text}`;
+  if (ctx.wear && ctx.wear[key] && ctx.wear[key].text) view.condition = ctx.wear[key].text;
   return {
     icon: itemIconElement(key, 'item-tip__icon', amount),
     name: def.displayName,

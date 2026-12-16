@@ -279,6 +279,7 @@ export default {
 
   onGatherImpact(result) {
     this.audioSystem.play(result.sound);
+    this.wearHarvestTool(result.item);
     if (!result.exhausted) return;
     const isTree = result.item.def.kind === 'tree';
     const cell = { cx: result.item.entry.cx, cz: result.item.entry.cz };

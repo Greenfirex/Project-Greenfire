@@ -43,6 +43,7 @@ export default {
     const grip = player.bowRelease();
     const root = player.root;
     if (!root || !this.inventorySystem.remove(bow.ammo, 1)) return;
+    this.wearWeapon();
     this.refreshInventory();
     const from = { x: root.position.x, y: grip ? grip.y : root.position.y + RELEASE_HEIGHT, z: root.position.z };
     this.arrowSystem.fire({

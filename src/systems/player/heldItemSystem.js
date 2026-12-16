@@ -1,6 +1,5 @@
 // Co má hráč právě v ruce a co má rozložené na liště dole (klávesy 1–9 a 0): nástroje, zbraně a jídlo. V ruce drží jen nástroj; zbraň z lišty scéna nasadí do výbavy a tasí.
 // Drží jen klíče nástrojů a umí se uložit, ať po obnovení stránky zůstane stejná věc v ruce i na liště.
-// Pamatuje si i, kolik herních hodin zbývá načaté pochodni (torchLeft; null = žádná načatá).
 import { getTool, hotbarTool, barItem, HOTBAR_SLOTS } from '../../data/catalogs/items.js';
 
 export default class HeldItemSystem {
@@ -8,7 +7,6 @@ export default class HeldItemSystem {
   constructor() {
     this.key = null;
     this.bar = new Array(HOTBAR_SLOTS).fill(null);
-    this.torchLeft = null;
     this.onChange = null;
     this.onBarChange = null;
   }
@@ -61,13 +59,12 @@ export default class HeldItemSystem {
   }
 
   serialize() {
-    return { key: this.key, bar: [...this.bar], torchLeft: this.torchLeft };
+    return { key: this.key, bar: [...this.bar] };
   }
 
   apply(data) {
     const key = data && typeof data.key === 'string' ? data.key : null;
     this.key = hotbarTool(key) ? key : null;
-    this.torchLeft = data && Number.isFinite(data.torchLeft) && data.torchLeft > 0 ? data.torchLeft : null;
     const saved = data && Array.isArray(data.bar) ? data.bar : [];
     this.bar = new Array(HOTBAR_SLOTS).fill(null);
     saved.slice(0, HOTBAR_SLOTS).forEach((toolKey, index) => {
@@ -78,6 +75,6 @@ export default class HeldItemSystem {
   }
 
   defaultState() {
-    return { key: null, bar: [], torchLeft: null };
+    return { key: null, bar: [] };
   }
 }

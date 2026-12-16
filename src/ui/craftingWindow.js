@@ -229,7 +229,7 @@ export default class CraftingWindow {
     row.dataset.key = recipe.key;
     if (recipe.key === this.selected) row.classList.add('is-selected');
     if (!recipe.max && !recipe.busy) row.classList.add('is-off');
-    const icon = itemIconElement(recipe.key, 'craft-row__icon');
+    const icon = itemIconElement(recipe.icon, 'craft-row__icon');
     if (recipe.amount > 1) icon.appendChild(element('span', 'craft-row__amount', String(recipe.amount)));
     row.appendChild(icon);
     row.appendChild(element('span', 'craft-row__name', recipe.name));
@@ -258,7 +258,7 @@ export default class CraftingWindow {
 
     const top = element('div', 'craft-top');
     const hero = element('div', `pane-hero${recipe.busy ? ' is-busy' : ''}`, ringSvg());
-    hero.appendChild(itemIconElement(recipe.key, 'pane-hero__pic'));
+    hero.appendChild(itemIconElement(recipe.icon, 'pane-hero__pic'));
     if (recipe.amount > 1) hero.appendChild(element('span', 'pane-hero__amount', `×${recipe.amount}`));
     top.appendChild(hero);
     top.appendChild(element('div', 'craft-name', recipe.name));
@@ -267,7 +267,7 @@ export default class CraftingWindow {
     top.appendChild(element('div', 'craft-meta', `${CRAFT_ICONS.clock}<span>${recipe.time} s${total}</span>`));
     detail.appendChild(top);
 
-    const sections = itemStatSections(recipe.key, this.damageScale);
+    const sections = itemStatSections(recipe.icon, this.damageScale);
     if (sections.length) appendStatSections(detail.appendChild(element('div', 'craft-stats')), sections);
 
     const costs = element('div', 'pane-section');
@@ -294,7 +294,7 @@ export default class CraftingWindow {
     }
     const button = element('button', `pane-button${recipe.busy ? ' is-stop' : ''}`);
     button.type = 'button';
-    button.textContent = recipe.busy ? 'Přestat' : `${this.verb}${qty > 1 ? ` ${qty}×` : ''}`;
+    button.textContent = recipe.busy ? 'Přestat' : `${recipe.verb || this.verb}${qty > 1 ? ` ${qty}×` : ''}`;
     button.disabled = !recipe.busy && (!free || !recipe.max);
     button.addEventListener('click', () => {
       if (recipe.busy) {

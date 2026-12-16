@@ -1,5 +1,5 @@
 // Popisek předmětu u kurzoru — vyskočí hned vedle políčka, na které hráč najel (v batohu i na postavě), u lišty nad ním.
-// Ukáže obrázek, jméno, druh, popis, čísla nebo porovnání s tím, co má hráč na sobě, a co s věcí jde udělat.
+// Ukáže obrázek, jméno, druh, popis, čísla nebo porovnání s tím, co má hráč na sobě, stav opotřebení a co s věcí jde udělat.
 import { appendStatSections } from './itemStats.js';
 
 const GAP = 10;
@@ -59,6 +59,13 @@ export default class ItemTooltip {
       const stats = element('div', 'item-tip__stats');
       appendStatSections(stats, view.sections);
       parts.push(stats);
+    }
+    if (view.condition) {
+      const rows = element('div', 'item-tip__rows');
+      const line = element('div', 'item-tip__row');
+      line.append(element('span', '', 'Stav'), element('span', 'item-tip__was', ''), element('strong', '', view.condition));
+      rows.appendChild(line);
+      parts.push(rows);
     }
     if (view.warn) parts.push(element('div', 'item-tip__note is-warn', view.warn));
     if (view.good) parts.push(element('div', 'item-tip__note is-good', view.good));

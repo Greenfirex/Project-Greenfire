@@ -340,6 +340,10 @@ export default class CharacterPanel {
       btn.draggable = Boolean(itemKey);
       if (itemKey) fillItemIcon(icon, itemKey);
       else fillIcon(icon, slot.image, slot.icon);
+      const old = btn.querySelector('.item-wear');
+      if (old) old.remove();
+      const bar = itemKey ? wearBar(itemKey, this.wear) : null;
+      if (bar) btn.appendChild(bar);
     }
   }
 
@@ -352,7 +356,7 @@ export default class CharacterPanel {
       const types = evt.dataTransfer.types;
       if (!types.includes(SLOT_DRAG_TYPE) && !types.includes(BAR_DRAG_TYPE)) return;
       evt.preventDefault();
-      target.classList.add('is-drop');
+      target.classList.toggle('is-drop', types.includes(BAR_DRAG_TYPE) || !evt.target.closest('.bag-cell'));
     });
     target.addEventListener('dragleave', () => target.classList.remove('is-drop'));
     target.addEventListener('drop', (evt) => {
@@ -368,13 +372,22 @@ export default class CharacterPanel {
 
   watchMoveDrop(cell, index) {
     cell.addEventListener('dragover', (evt) => {
-      if (!evt.dataTransfer.types.includes(BAG_DRAG_TYPE)) return;
+      const types = evt.dataTransfer.types;
+      if (!types.includes(BAG_DRAG_TYPE) && !types.includes(SLOT_DRAG_TYPE)) return;
       evt.preventDefault();
       cell.classList.add('is-drop');
     });
     cell.addEventListener('dragleave', () => cell.classList.remove('is-drop'));
     cell.addEventListener('drop', (evt) => {
       cell.classList.remove('is-drop');
+      const slot = evt.dataTransfer.getData(SLOT_DRAG_TYPE);
+      if (slot) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.itemsEl.classList.remove('is-drop');
+        if (this.onUnequip) this.onUnequip(slot, index);
+        return;
+      }
       const from = evt.dataTransfer.getData(BAG_DRAG_TYPE);
       if (from === '') return;
       evt.preventDefault();
@@ -415,7 +428,7 @@ export default class CharacterPanel {
     cell.draggable = true;
     cell.append(itemIconElement(key, 'bag-cell__icon', amount));
     if (amount > 1) cell.appendChild(element('span', 'bag-cell__count', String(amount)));
-    const bar = wearBar(key, this.wear);
+    const bar = wearBar(key, this.wear, 'bag');
     if (bar) cell.appendChild(bar);
     cell.dataset.index = String(index);
     cell.addEventListener('pointerenter', () => this.hoverItem(cell, key, amount));
@@ -443,13 +456,13 @@ export default class CharacterPanel {
   setWear(wear) {
     this.wear = wear || {};
     const sign = wearSign(this.wear, false);
-    if (sign === this.wearSign || !this.bagLayout) {
-      this.wearSign = sign;
-      refreshWearBars(this.itemsEl, this.wear);
+    if (sign === this.wearSign) {
+      refreshWearBars(this.root, this.wear);
       return;
     }
     this.wearSign = sign;
-    this.renderBag();
+    if (this.bagLayout) this.renderBag();
+    this.paintSlots();
   }
 
   updateInventory(inventory, load) {

@@ -17,6 +17,7 @@ export const ASSET_DIRS = {
   equipIcons: 'assets/ui/equip/',
   bestiary: 'assets/ui/bestiary/',
   mapArt: 'assets/ui/map/',
+  effects: 'assets/effects/',
 };
 
 export const PLANKS_TEXTURE = `${ASSET_DIRS.textures}planks_meshy.jpg`;
@@ -29,3 +30,5 @@ export const POLE_TEXTURE = `${ASSET_DIRS.textures}pole_meshy.jpg`;
 export const POLE_NORMAL = `${ASSET_DIRS.textures}pole_meshy_normal.jpg`;
 export const CLIFF_TEXTURE = `${ASSET_DIRS.textures}Rock050_1K-JPG_Color.jpg`;
 export const CLIFF_NORMAL = `${ASSET_DIRS.textures}Rock050_1K-JPG_NormalGL.jpg`;
+export const WARD_RING_TEXTURE = `${ASSET_DIRS.effects}ward_ring.jpg`;
+export const WARD_RUNES_TEXTURE = `${ASSET_DIRS.effects}ward_runes.jpg`;

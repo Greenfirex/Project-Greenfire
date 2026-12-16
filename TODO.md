@@ -4,17 +4,13 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Vzácné rostliny na vlastnosti
 
-Býčí květ (síla), Větrná orchidej (obratnost), Železný lotos (výdrž), Měsíční květ (inteligence): snězení dá natrvalo +1 a nedorůstají. 2–3 kusy od každé na mapě.
-- [ ] Modely a ikony jsou ve hře (`tools/prepareFlowers.mjs`): projít velikost, záři květů a světlo na zem, úchop při jídle.
 - [ ] Rozmístit štětcem Květiny (Býčí květ u goblinů a kanců, orchidej na římsách u vodopádů, lotos v bažině, květ v jeskyních a ruinách).
-- [ ] Ve hře vyzkoušet sebrání, snězení, přírůstek v knize postavy a že po uložení a načtení nedorostou.
 
 ### Počasí
 
 Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js`, Shift+N přepne). Jasno a oblačno asi 60–70 % času, déšť jen pár minut.
 - [ ] Později k dešti: mokrá tráva.
 - [ ] Zvážit záblesk blesku i na vodě.
-- [ ] Později: opotřebení nástrojů (sekera, krumpáč, zbraně) jako společný systém předmětů s výdrží; pochodeň do něj převést. Souvisí s obchodem a vyhazováním z batohu (načatá pochodeň jde vždy poslední).
 - [ ] Později k promoknutí: v bouřce občas blesk udeří do mokré postavy venku (vzácně, ne smrtelně).
 - [ ] Další vliv počasí na hraní: dešťová voda do nádoby (až půjde z batohu vyndávat věci), zvířata se schovají.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).

@@ -247,6 +247,7 @@ export const ITEM_TYPES = {
     kind: 'product',
     slot: 'weapon',
     burnHours: 2,
+    durability: { uses: 40 },
   },
   rusty_saber: {
     displayName: 'Rezavá pirátská šavle',
@@ -258,6 +259,7 @@ export const ITEM_TYPES = {
     kind: 'product',
     rarity: 'rare',
     slot: 'weapon',
+    durability: { uses: 300, repair: { cost: { sharp_stone: 1 }, time: 5 } },
   },
   spear: {
     displayName: 'Kopí',
@@ -269,6 +271,7 @@ export const ITEM_TYPES = {
     kind: 'product',
     rarity: 'uncommon',
     slot: 'weapon',
+    durability: { uses: 150, repair: { cost: { shell: 1, twine: 1 }, time: 4 } },
   },
   bow: {
     displayName: 'Luk',
@@ -279,6 +282,7 @@ export const ITEM_TYPES = {
     weight: 0.9,
     kind: 'product',
     slot: 'weapon',
+    durability: { uses: 150, repair: { cost: { twine: 2 }, time: 4 } },
   },
   arrow: {
     displayName: 'Šíp',
@@ -300,6 +304,7 @@ export const ITEM_TYPES = {
     weight: 1.3,
     kind: 'product',
     slot: 'weapon',
+    durability: { uses: 200, repair: { cost: { sharp_stone: 1, twine: 1 }, time: 4 } },
   },
   stone_pick: {
     displayName: 'Kamenný krumpáč',
@@ -310,6 +315,7 @@ export const ITEM_TYPES = {
     weight: 1.6,
     kind: 'product',
     slot: 'weapon',
+    durability: { uses: 150, repair: { cost: { stone: 2, twine: 1 }, time: 5 } },
   },
   torch: {
     displayName: 'Pochodeň',
@@ -320,7 +326,7 @@ export const ITEM_TYPES = {
     weight: 0.7,
     kind: 'tool',
     rarity: 'uncommon',
-    lightHours: 6,
+    durability: { hours: 6 },
   },
   meat: {
     displayName: 'Maso',
@@ -647,6 +653,8 @@ export const RECIPE_STATIONS = {
   workbench: { title: 'Ponk', label: 'Ponk', where: 'u ponku', done: 'Vyrobeno', stopped: 'Výroba přerušena' },
 };
 
+export const REPAIR_STATION = 'workbench';
+
 export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key]);
 
 export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key].burnHours > 0)
@@ -817,6 +825,13 @@ export function itemWeapon(itemKey) {
   const toolKey = toolForItem(itemKey);
   const tool = toolKey ? TOOL_TYPES[toolKey] : null;
   return tool && tool.weapon ? tool.weapon : null;
+}
+
+export function itemDurability(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  const durability = def ? def.durability : null;
+  const max = durability ? durability.uses || durability.hours : 0;
+  return max > 0 ? { ...durability, max } : null;
 }
 
 export function itemWeight(itemKey) {

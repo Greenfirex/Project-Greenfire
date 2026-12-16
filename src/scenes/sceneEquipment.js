@@ -53,6 +53,11 @@ export default {
   equipItem(itemKey, slot) {
     const def = ITEM_TYPES[itemKey];
     if (!def || def.slot !== slot) return false;
+    if (this.onlyBroken(itemKey)) {
+      this.log.add(`Rozbité, nejdřív oprav u ponku: ${def.displayName}`, 'warn');
+      this.audioSystem.play('denied');
+      return false;
+    }
     if (!this.inventorySystem.remove(itemKey, 1)) return false;
     const previous = this.equipmentSystem.set(slot, itemKey);
     if (previous) this.inventorySystem.add(previous, 1);
@@ -79,10 +84,12 @@ export default {
     return true;
   },
 
-  unequipSlot(slot) {
+  unequipSlot(slot, index = null) {
     const itemKey = this.equipmentSystem.set(slot, null);
     if (!itemKey) return false;
+    const stacked = this.inventorySystem.count(itemKey) > 0;
     this.inventorySystem.add(itemKey, 1);
+    if (!stacked && Number.isInteger(index)) this.inventorySystem.move(this.inventorySystem.slots.indexOf(itemKey), index);
     const def = ITEM_TYPES[itemKey];
     this.log.add(`Sundáno: ${def ? def.displayName : itemKey}`, 'action');
     this.audioSystem.play('itemDrop');

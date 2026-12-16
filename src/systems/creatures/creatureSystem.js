@@ -2066,7 +2066,7 @@ export default class CreatureSystem {
       creature.wardEffect = createArcaneWard(creature.holder, creature.markHeight - MARK_HEIGHT);
     }
     if (creature.wardHit) {
-      creature.wardEffect.flash();
+      creature.wardEffect.flash(creature.wardHit);
       this.spellSound(creature, spell, 'hit');
     }
     creature.wardHit = false;
@@ -2753,7 +2753,7 @@ export default class CreatureSystem {
     creature.health = Math.max(0, creature.health - amount);
     if (blow && blow.quiet) return creature.health > 0 ? false : this.kill(creature, now);
     creature.hitPulse = true;
-    if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = true;
+    if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = { x: blow.fromX, z: blow.fromZ };
     const knocks = creature.health > 0 && Boolean(blow && blow.crit && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
     this.playSound(creature, knocks && creature.type.sounds && creature.type.sounds.knock ? 'knock' : 'hit');
     if (creature.health > 0) {

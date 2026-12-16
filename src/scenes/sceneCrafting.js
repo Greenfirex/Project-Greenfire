@@ -1,10 +1,11 @@
 // Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (kus po kuse, suroviny se odeberou na konci každého kusu).
 // Recept může chtít nástroj (nespotřebuje se) a místo (ponk, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
+// U ponku jsou mezi recepty i opravy opotřebených a rozbitých nástrojů; běží stejně jako výroba.
 // Postava při práci pracuje rukama (u ponku vestoje u desky, u ohně v podřepu); když se hráč rozejde, výroba se přeruší.
 // U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo. Před zapálením i přiložením
 // hráč dojde k ohni na dosah ruky; palivo ubude a oheň se rozhoří až ve chvíli, kdy ho postava v animaci hodí do ohně.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, FUEL_KEYS, bagFilterOf } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, REPAIR_STATION, FUEL_KEYS, bagFilterOf, itemDurability } from '../data/catalogs/items.js';
 
 const BURN_OUT_HEARING = 14;
 const FIRE_STAND = 0.8;
@@ -32,19 +33,32 @@ export default {
   },
 
   hasCraftTool(itemKey) {
-    return this.ownedItemKeys().includes(itemKey);
+    return this.ownedItemKeys().includes(itemKey) && this.usableCount(itemKey) > 0;
+  },
+
+  craftPlan(key) {
+    const recipe = RECIPES[key];
+    if (recipe) return { ...recipe, item: key, amount: recipe.amount || 1, tools: recipe.tools || [] };
+    const itemKey = this.repairedItem(key);
+    const durability = itemKey ? itemDurability(itemKey) : null;
+    if (!durability || !durability.repair) return null;
+    return { cost: durability.repair.cost, tools: [], station: REPAIR_STATION, time: durability.repair.time, item: itemKey, amount: 1, repair: true };
   },
 
   canCraftRecipe(key) {
-    const recipe = RECIPES[key];
-    return Boolean(recipe) && this.stationReady(recipe.station)
-      && (recipe.tools || []).every((tool) => this.hasCraftTool(tool))
-      && this.inventorySystem.canCraft(key);
+    const plan = this.craftPlan(key);
+    return Boolean(plan) && this.stationReady(plan.station)
+      && plan.tools.every((tool) => this.hasCraftTool(tool))
+      && Object.entries(plan.cost).every(([itemKey, need]) => this.inventorySystem.count(itemKey) >= need)
+      && (!plan.repair || this.durability.repairsOf(plan.item) > 0);
   },
 
   craftLimit(key) {
     if (!this.canCraftRecipe(key)) return 0;
-    return Math.min(...Object.entries(RECIPES[key].cost).map(([itemKey, need]) => Math.floor(this.inventorySystem.count(itemKey) / need)));
+    const plan = this.craftPlan(key);
+    const limits = Object.entries(plan.cost).map(([itemKey, need]) => Math.floor(this.inventorySystem.count(itemKey) / need));
+    if (plan.repair) limits.push(this.durability.repairsOf(plan.item));
+    return Math.min(...limits);
   },
 
   igniteFuelKey() {
@@ -178,23 +192,33 @@ export default {
     this.audioSystem.play('recipeLearn');
   },
 
+  craftName(key) {
+    const plan = this.craftPlan(key);
+    const def = plan ? ITEM_TYPES[plan.item] : null;
+    return def ? def.displayName : key;
+  },
+
   craftingRecipes(cooking = false) {
     const job = this.craftJob;
     const itemName = (itemKey) => (ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey);
-    return RECIPE_KEYS.filter((key) => (RECIPES[key].station === 'fire') === cooking && this.recipeBook.knows(key)).map((key) => {
-      const recipe = RECIPES[key];
-      const station = RECIPE_STATIONS[recipe.station];
-      const tools = (recipe.tools || []).map((tool) => ({ key: tool, name: itemName(tool), ok: this.hasCraftTool(tool) }));
-      if (station) tools.unshift({ key: recipe.station, name: station.label, where: station.where, station: true, ok: this.stationReady(recipe.station) });
+    const keys = RECIPE_KEYS.filter((key) => (RECIPES[key].station === 'fire') === cooking && this.recipeBook.knows(key));
+    if (!cooking) keys.push(...this.repairKeys());
+    return keys.map((key) => {
+      const plan = this.craftPlan(key);
+      const station = RECIPE_STATIONS[plan.station];
+      const tools = plan.tools.map((tool) => ({ key: tool, name: itemName(tool), ok: this.hasCraftTool(tool) }));
+      if (station) tools.unshift({ key: plan.station, name: station.label, where: station.where, station: true, ok: this.stationReady(plan.station) });
       const busy = Boolean(job) && job.key === key;
       return {
         key,
-        name: itemName(key),
-        description: ITEM_TYPES[key].description || '',
-        filter: bagFilterOf(key),
-        amount: recipe.amount || 1,
-        time: recipe.time || 0,
-        cost: Object.entries(recipe.cost).map(([itemKey, need]) => ({ key: itemKey, name: itemName(itemKey), need, have: this.inventorySystem.count(itemKey) })),
+        icon: plan.item,
+        verb: plan.repair ? 'Opravit' : null,
+        name: plan.repair ? `Oprava: ${itemName(plan.item)}` : itemName(key),
+        description: plan.repair ? 'Vrátí plnou výdrž jednomu kusu. Rozbité kusy přijdou na řadu první.' : ITEM_TYPES[key].description || '',
+        filter: bagFilterOf(plan.item),
+        amount: plan.amount,
+        time: plan.time || 0,
+        cost: Object.entries(plan.cost).map(([itemKey, need]) => ({ key: itemKey, name: itemName(itemKey), need, have: this.inventorySystem.count(itemKey) })),
         tools,
         max: this.craftLimit(key),
         busy,
@@ -225,13 +249,13 @@ export default {
   },
 
   craftRecipe(key, count = 1) {
-    const recipe = RECIPES[key];
+    const plan = this.craftPlan(key);
     const limit = this.craftLimit(key);
-    if (this.craftJob || (this.meal && this.meal.medicine) || !recipe || !limit) return false;
-    this.craftJob = { key, elapsed: 0, total: Math.max(0.1, recipe.time || 0), count: Math.max(1, Math.min(limit, Math.floor(count) || 1)), done: 0 };
-    const station = RECIPE_STATIONS[recipe.station];
+    if (this.craftJob || (this.meal && this.meal.medicine) || !plan || !limit) return false;
+    this.craftJob = { key, elapsed: 0, total: Math.max(0.1, plan.time || 0), count: Math.max(1, Math.min(limit, Math.floor(count) || 1)), done: 0 };
+    const station = RECIPE_STATIONS[plan.station];
     if (station && station.sound) this.audioSystem.play(station.sound);
-    this.startCraftWork(recipe.station);
+    this.startCraftWork(plan.station);
     this.refreshCrafting();
     return true;
   },
@@ -239,17 +263,18 @@ export default {
   finishCrafting() {
     const job = this.craftJob;
     const key = job.key;
-    if (!this.inventorySystem.craft(key)) {
+    const plan = this.craftPlan(key);
+    if (!plan || !(plan.repair ? this.repairItem(plan.item) : this.inventorySystem.craft(key))) {
       this.craftJob = null;
       this.playerSystem.endCraftPose();
       this.refreshCrafting();
       return;
     }
     job.done += 1;
-    const recipe = RECIPES[key];
-    const station = RECIPE_STATIONS[recipe.station];
-    const amount = recipe.amount || 1;
-    this.log.add(`${station ? station.done : 'Vyrobeno'}: ${ITEM_TYPES[key].displayName}${amount > 1 ? ` ×${amount}` : ''}`, 'action');
+    const station = RECIPE_STATIONS[plan.station];
+    const amount = plan.amount;
+    if (plan.repair) this.log.add(`Opraveno: ${this.craftName(key)}`, 'action');
+    else this.log.add(`${station ? station.done : 'Vyrobeno'}: ${this.craftName(key)}${amount > 1 ? ` ×${amount}` : ''}`, 'action');
     this.audioSystem.play(station ? station.sound || 'craft' : 'handCraft');
     if (job.done < job.count && this.canCraftRecipe(key)) {
       job.elapsed = 0;
@@ -257,8 +282,10 @@ export default {
       this.craftJob = null;
       this.playerSystem.endCraftPose();
     }
-    this.discoverRecipes([key]);
-    this.questEvent('craft', key);
+    if (!plan.repair) {
+      this.discoverRecipes([key]);
+      this.questEvent('craft', key);
+    }
     this.refreshInventory();
   },
 
@@ -268,8 +295,10 @@ export default {
     this.craftJob = null;
     this.playerSystem.endCraftPose();
     if (tell) {
-      const station = RECIPE_STATIONS[RECIPES[job.key].station];
-      this.log.add(`${station ? station.stopped : 'Výroba přerušena'}: ${ITEM_TYPES[job.key].displayName}`, 'warn');
+      const plan = this.craftPlan(job.key);
+      const station = plan ? RECIPE_STATIONS[plan.station] : null;
+      const stopped = plan && plan.repair ? 'Oprava přerušena' : station ? station.stopped : 'Výroba přerušena';
+      this.log.add(`${stopped}: ${this.craftName(job.key)}`, 'warn');
     }
     this.refreshCrafting();
   },

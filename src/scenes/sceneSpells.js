@@ -227,10 +227,10 @@ export default {
     if (this.senseMarks) this.senseMarks.update(HIDE_AT_ONCE_SECONDS, [], false);
   },
 
-  wardStruck() {
+  wardStruck(from = null) {
     const ward = this.playerWard;
     if (!ward || !ward.shown) return;
-    ward.effect.flash();
+    ward.effect.flash(from);
     this.spellSound(ward.spellKey, 'hit');
   },
 };
