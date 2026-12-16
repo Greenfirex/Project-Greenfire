@@ -68,7 +68,9 @@ export const DIALOGUES = {
     stranger: { name: 'Domorodec', until: 'kaimo_name' },
     starts: [
       { when: { not: 'kaimo_met' }, node: 'first' },
-      { when: { quest: 'kaimo_hunt', stage: 'report' }, node: 'hunt_done' },
+      { when: { quest: 'kaimo_hunt', stage: 'report', has: 'kaimo_hunt_helped' }, node: 'hunt_done' },
+      { when: { quest: 'kaimo_hunt', stage: 'report', has: 'kaimo_hunt_empty' }, node: 'hunt_empty' },
+      { when: { quest: 'kaimo_hunt', stage: 'report' }, node: 'hunt_watched' },
       { node: 'again' },
     ],
     nodes: {
@@ -163,6 +165,22 @@ export const DIALOGUES = {
         text: [
           'Dobrý lov. Ty neutéct, ty nepadnout. To málo cizinců umí.',
           'Vezmi maso, polovina tvoje. A jestli chceš, Kaimo ukáže, jak se drží oštěp. Pořádně, ne jako pirát.',
+        ],
+        report: true,
+        choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
+      },
+      hunt_empty: {
+        text: [
+          'Koa\'tiki dnes nebýt. Lov prázdný, ale ty přijít, ty stát se mnou. To dobré.',
+          'Vezmi maso ze zásob, Kaimo má dost. A jestli chceš, Kaimo ukáže, jak se drží oštěp.',
+        ],
+        report: true,
+        choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
+      },
+      hunt_watched: {
+        text: [
+          'Hm. Kaimo bojovat, ty dívat. Zbraň v ruce, ale ruka spát.',
+          'Maso stejně polovina tvoje, Kaimo není lakomý. Ale příště ty bojovat taky. Kaimo může ukázat, jak se drží oštěp. Ty to potřebovat.',
         ],
         report: true,
         choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],

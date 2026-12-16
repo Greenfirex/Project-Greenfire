@@ -125,8 +125,14 @@ export default {
     const now = errand ? this.quests.currentStep(errand.quest) : null;
     if (!now || now.type === 'talk') return null;
     const step = QUESTS[errand.quest].steps.find((item) => item.type === 'reach');
-    const prey = now.type === 'kill' ? now.target : null;
-    return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey } : null;
+    const root = this.playerSystem.root;
+    const follower = root && (this.playerSystem.level || 0) === (npc.level || 0)
+      ? { x: root.position.x, z: root.position.z }
+      : null;
+    const beside = follower && Math.hypot(follower.x - npc.x, follower.z - npc.z) <= (errand.lead ? errand.lead.stop : Infinity);
+    const prey = now.type === 'kill' && beside ? now.target : null;
+    const via = now.type === 'reach' && errand.via ? { x: errand.via[0] * CELL_SIZE, z: errand.via[1] * CELL_SIZE } : null;
+    return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey, follower, via } : null;
   },
 
   npcPreyGone(npc) {
@@ -134,6 +140,7 @@ export default {
     const step = errand ? this.quests.currentStep(errand.quest) : null;
     if (!step || step.type !== 'kill') return;
     if (errand.empty) this.log.add(`${this.npcName(npc)}: „${errand.empty}“`, 'info');
+    if (errand.emptyMark && this.quests.progress(errand.quest) === 0) this.dialogues.remember(errand.emptyMark);
     this.questEvent('kill', step.target, step.count - this.quests.progress(errand.quest));
   },
 

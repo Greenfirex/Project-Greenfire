@@ -35,6 +35,13 @@ export default {
     }
   },
 
+  questHit(kind) {
+    for (const key of this.quests.quests.keys()) {
+      const step = this.quests.currentStep(key);
+      if (step && step.type === 'kill' && step.target === kind && step.helped) this.dialogues.remember(step.helped);
+    }
+  },
+
   handOver(key) {
     const quest = QUESTS[key];
     if (!quest) return;
@@ -120,7 +127,7 @@ export default {
     if (step.type === 'reach') return { cx: step.at[0], cz: step.at[1] };
     if (step.type === 'talk') {
       const npc = this.creatureSystem.npcs.find((item) => item.type.npc.dialogue === step.target);
-      return npc ? { cx: npc.homeX / CELL_SIZE, cz: npc.homeZ / CELL_SIZE } : null;
+      return npc ? { cx: npc.originX / CELL_SIZE, cz: npc.originZ / CELL_SIZE } : null;
     }
     return null;
   },

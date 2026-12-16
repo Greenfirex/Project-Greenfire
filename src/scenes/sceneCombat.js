@@ -735,6 +735,7 @@ export default {
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
     const blow = from ? { crit, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
+    this.questHit(creature.kind);
     if (sound) this.audioSystem.play(sound);
     if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';

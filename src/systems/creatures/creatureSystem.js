@@ -1751,25 +1751,59 @@ export default class CreatureSystem {
   }
 
   followErrand(npc) {
-    const errand = this.npcErrand ? this.npcErrand(npc) : null;
-    const goal = errand || { x: npc.originX, z: npc.originZ };
+    const asked = this.npcErrand ? this.npcErrand(npc) : null;
+    const errand = asked && !asked.prey && this.bedtime(npc) ? null : asked;
+    const arrive = npc.type.roamRadius || HURRY_ARRIVE;
+    const via = errand && errand.via;
+    if (!via) npc.viaPassed = false;
+    else if (!npc.viaPassed) {
+      npc.viaPassed = Math.hypot(npc.x - via.x, npc.z - via.z) <= arrive || Math.hypot(npc.x - errand.x, npc.z - errand.z) <= arrive;
+    }
+    const goal = via && !npc.viaPassed ? via : errand || { x: npc.originX, z: npc.originZ };
     npc.prey = errand ? errand.prey || null : null;
     npc.onErrand = Boolean(errand);
-    if (npc.hurry && Math.hypot(npc.x - goal.x, npc.z - goal.z) <= (npc.type.roamRadius || HURRY_ARRIVE)) npc.hurry = null;
-    if (npc.postX === goal.x && npc.postZ === goal.z) return;
+    if (npc.hurry && Math.hypot(npc.x - goal.x, npc.z - goal.z) <= arrive) npc.hurry = null;
+    if (npc.postX === goal.x && npc.postZ === goal.z) return errand;
     npc.hurry = errand ? errand.pace : null;
     npc.postX = goal.x;
     npc.postZ = goal.z;
     npc.homeX = goal.x;
     npc.homeZ = goal.z;
     this.leaveSpot(npc);
-    if (npc.mode === 'idle') npc.timer = 0;
+    if (npc.mode === 'idle' || npc.mode === 'roam') {
+      npc.mode = 'idle';
+      npc.timer = 0;
+    }
+    return errand;
+  }
+
+  laggingFollower(npc, errand) {
+    const lead = npc.type.npc.errand && npc.type.npc.errand.lead;
+    const follower = errand && errand.follower;
+    if (!lead || !follower || !npc.hurry || npc.mode !== 'roam') {
+      npc.lagging = false;
+      return null;
+    }
+    const gap = Math.hypot(follower.x - npc.x, follower.z - npc.z);
+    npc.lagging = gap <= lead.lost && gap > (npc.lagging ? lead.go : lead.stop);
+    return npc.lagging ? follower : null;
+  }
+
+  faceToward(npc, point, dt) {
+    const dx = point.x - npc.x;
+    const dz = point.z - npc.z;
+    if (Math.hypot(dx, dz) > 0.001) npc.facing = turnToward(npc.facing, Math.atan2(dx, dz), npc.type.turnRate * dt);
   }
 
   thinkNpc(npc, dt) {
     this.regenerate(npc, dt);
     if (!npc.talkWith) {
-      this.followErrand(npc);
+      const follower = this.laggingFollower(npc, this.followErrand(npc));
+      if (follower) {
+        npc.walking = false;
+        this.faceToward(npc, follower, dt);
+        return;
+      }
       if (!this.hunt(npc, dt)) this.think(npc, dt, null);
       return;
     }
@@ -1779,9 +1813,7 @@ export default class CreatureSystem {
       if (npc.spot && !npc.seated) this.leaveSpot(npc);
     }
     if (npc.seated || this.idleBusy(npc)) return;
-    const dx = npc.talkWith.x - npc.x;
-    const dz = npc.talkWith.z - npc.z;
-    if (Math.hypot(dx, dz) > 0.001) npc.facing = turnToward(npc.facing, Math.atan2(dx, dz), npc.type.turnRate * dt);
+    this.faceToward(npc, npc.talkWith, dt);
   }
 
   beginTalk(npc, listener) {
@@ -1985,8 +2017,12 @@ export default class CreatureSystem {
   }
 
   sleepingHours(creature) {
+    return !creature.onErrand && this.bedtime(creature);
+  }
+
+  bedtime(creature) {
     const sleeps = creature.type.sleeps;
-    if (!sleeps || !this.dayTimeAt || creature.onErrand) return false;
+    if (!sleeps || !this.dayTimeAt) return false;
     const day = this.dayTimeAt();
     if (!Number.isFinite(day)) return false;
     if (!Number.isFinite(creature.sleepShift)) creature.sleepShift = (Math.random() * 2 - 1) * (sleeps.spread || 0);
@@ -2681,6 +2717,11 @@ export default class CreatureSystem {
       if (ratio >= 0.999 && !this.isHostile(creature) && this.hovered !== creature) continue;
       out.push({ creature, ratio });
     }
+    for (const npc of this.npcs) {
+      if (!npc.type.fight || !npc.slotKey || npc.unseen || !(npc.tier.health > 0)) continue;
+      const ratio = npc.health / npc.tier.health;
+      if (ratio < 0.999 || npc.armed) out.push({ creature: npc, ratio });
+    }
     return out;
   }
 
@@ -2775,7 +2816,7 @@ export default class CreatureSystem {
       return;
     }
     creature.markTimer = Math.max(0, creature.markTimer - seconds);
-    const doubt = creature.mode === 'confused';
+    const doubt = creature.mode === 'confused' || creature.preyWait > 0;
     const alert = creature.mode === 'alert' || creature.mode === 'rally';
     const rig = creature.type.rig;
     const asleep = creature.mode === 'sleep' && !(rig && rig.dozing && creature.rig && !rig.dozing(creature.rig));

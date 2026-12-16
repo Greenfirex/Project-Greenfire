@@ -1,5 +1,5 @@
 // Lov postavy (Kaimo): když má úkol kořist, tasí zbraň ze zad, doběhne k nejbližšímu tvoru u stanoviště a bodá (zásah dostane scéna
-// přes `onNpcStrike`). Bez kořisti zbraň schová, a když žádná není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
+// přes `onNpcStrike`). Bez kořisti zbraň schová a s otazníkem nad hlavou čeká; když žádná není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
 // Tvor ji se zbraní v ruce bere jako hráče: zpozoruje, varuje a vrhne se na ni (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
 import { angleGap } from '../../utils/angles.js';
 import { rollDamage } from '../../utils/combatRoll.js';

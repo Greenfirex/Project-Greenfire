@@ -5,6 +5,7 @@
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
 // food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
+// Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
     kind: 'main',
@@ -191,8 +192,8 @@ export const QUESTS = {
     title: 'Lov s Kaimem',
     text: 'Kaimo, lovec z rozvalin u cesty, jde lovit Koa\'tiki k jejich hnízdům na skalách. Prý to zvládne sám, ale druhý pár očí se hodí. Půjdu s ním a budu mu krýt záda.',
     steps: [
-      { type: 'reach', target: 'koa_nests', at: [-10, -12], reach: 3, text: 'Dojdi za Kaimem k hnízdům Koa\'tiki' },
-      { type: 'kill', target: 'koa_tiki', count: 3, text: 'Ulovte Koa\'tiki' },
+      { type: 'reach', target: 'koa_nests', at: [-12, -13], reach: 3, text: 'Dojdi za Kaimem k hnízdům Koa\'tiki' },
+      { type: 'kill', target: 'koa_tiki', count: 3, helped: 'kaimo_hunt_helped', text: 'Ulovte Koa\'tiki' },
       {
         type: 'talk',
         target: 'kaimo',
