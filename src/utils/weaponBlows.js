@@ -1,5 +1,5 @@
 // Rána zbraně (bez zbraně pěsti) a technika na pravé tlačítko — dosah, úhel výseče, prodleva, cena v energii a poškození.
-// Pohyb techniky (dosah, úhel, animace) patří zbrani; sílu a cenu dává naučená dovednost. Bez ní technika není.
+// Pohyb techniky (dosah, úhel, animace) patří zbrani; sílu, cenu a rychlost útoků dává naučená dovednost. Bez ní technika není.
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { normalizeRange } from './combatRoll.js';
 
@@ -19,13 +19,14 @@ function blowOf(data, damage, cost, base) {
   };
 }
 
-export function weaponBlows(weapon, technique = null, reload = 1, level = 0) {
+export function weaponBlows(weapon, technique = null, reload = 1, level = 0, speed = 0) {
   const source = weapon || PLAYER_BASE.punch || {};
   const [low, high] = normalizeRange(source.damage);
   const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
   const primary = blowOf(source.primary, [low, high], attackCost, null);
   if (source.primary?.combos) primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
-  const timed = (blow) => ({ ...blow, cooldown: blow.cooldown * amount(reload, 1) });
+  const pace = 1 + amount(speed, 0) / 100;
+  const timed = (blow) => ({ ...blow, pace, cooldown: blow.cooldown * amount(reload, 1) / pace });
   if (!technique) return { primary: timed(primary), secondary: null };
   const scale = amount(technique.damage, 1);
   const strong = [Math.round(low * scale), Math.round(high * scale)];

@@ -43,7 +43,7 @@ export default class SkillSystem {
   weapon(key) {
     const level = this.levelOf(key);
     const stage = skillStage(key, level);
-    return { level, attack: stage.attack || 0, damage: stage.damage || 0, technique: skillTechnique(key, level) };
+    return { level, attack: stage.attack || 0, damage: stage.damage || 0, speed: stage.speed || 0, technique: skillTechnique(key, level) };
   }
 
   serialize() {

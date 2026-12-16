@@ -86,20 +86,20 @@ Podklady pro kroky 2 a 3 z ateliéru bez cíle. Časy od začátku rány porovn�
   - `double1` — schválené zápěstí, kyj míří vpřed kolem 0,53–0,58 s, hra 0,543 s. Čas ponechat.
   - `triple3` — zpětný švih 0,47–0,50 s, hra 0,477 s. V ateliéru zmizela stopa při nápřahu. Čeká na kontrolu proti goblinovi a nízkému cíli, protože kyj prochází ve výšce hlavy.
   - `smash` — Drtivá rána 0,93–0,97 s, hra 0,945 s. Ponechat od Učně. Zrychlení v 1,15 s patří návratu, dopad neposouvat.
-  - Pro krok 3 dohledat odlišné postoje a návraty do krytu, opačný švih pro případ náhrady `double1`, úspornou sérii, zakončení a variantu Drtivé rány pro Mistra.
+  - Pro krok 3 dohledat odlišné postoje a návraty do krytu, opačný švih pro případ náhrady `double1`, úspornou sérii, zakončení a variantu Drtivé rány pro Bojovníka.
   - Předvýběr Meshy pro krok 3 (dočasná galerie `tools/_temp/meshy-boj/index.html`). Nejdřív projít celé uložené kombinace 92 a 105 včetně dosud nevyužitých úderů. Pak podle potřeby vyzkoušet 97 (sek se štítem), 241 (série), 242 a 221 (silné seky). Čtyři postoje zkusit odvodit z 89. Náhled 85 ukazuje zvedání zbraně ze země. Úchop a návaznost na trosečníkovi zatím neověřeny.
   - Celé kombinace 92 a 105 už prohlédnuty na trosečníkovi s kyjem (dočasně `tools/_temp/kyj-cele.html`). Časy v původních animacích při rychlosti 1, bez cíle. U 92 zkusit navázat kolem 1,0 s švihem vzhůru (1,2–1,4 s). U 105 zkusit rozdělení kolem 1,0 a 1,9 s, po 2,7 s návrat. Každou část spouštět zvlášť, ověřit zastavení po každé ráně a zachovat interval mezi útoky.
-**Navázat kontrolou sérií jednoručních zbraní ve hře.** Postoje schválené. V ateliéru ověřeno pořadí čtyř ran pro všechny stupně (`--combat 1 --skill 0` až `--skill 3` s `--combo 4`). Mistr zakončuje švihem zdola `double2` z druhé části kombinace 92. Výšku zpětného švihu zatím ponechat.
+**Navázat kontrolou sérií jednoručních zbraní ve hře.** Stupně jsou jen tři: Neučený 2 rány, Učeň 3, Bojovník 4 se zakončením zdola `double2` a postojem bývalého Mistra. Ověřit návaznost `triple3` → `double2` (`--combat 1 --skill 0` až `--skill 2` s `--combo 4`). Výšku zpětného švihu zatím ponechat.
 
 - [ ] 2. Při zkoušce kombinací proti goblinovi ověřit soulad zvuku, stopy, poškození a reakce, minutí, více cílů, techniku i těžbu.
-- [ ] 3. Poustevník učí jednoruční zbraně jen po Bojovníka. Nové pohyby z Meshy zkoušet podle potřeby po vyhodnocení stávajících kombinací.
+- [ ] 3. Nové pohyby z Meshy zkoušet podle potřeby po vyhodnocení stávajících kombinací.
 - [ ] 4. Prověřit jednotlivá kliknutí i držení, pauzu po každé ráně, změnu cíle, techniku, schování a výměnu zbraně. U Neučeného doladit srovnání rovnováhy po minutí.
-- [ ] 5. U Mistra později přidat další návaznosti a vlastní Drtivou ránu.
+- [ ] 5. U Bojovníka později přidat další návaznosti a vlastní Drtivou ránu.
 - [ ] 6. Doladit přenos váhy, práci ramen a pánve, úkroky, couvání a přechod do kotoulu. Při změně směru nesmí nohy klouzat ani postava poskočit. Porovnat všechny stupně ze stejné kamery.
 
 **Praxe mezi stupni — až po schválení rozdílů na kyji**
 
-- [ ] 7. Na jednoručních zbraních navrhnout tempo praxe za skutečný boj. Vyřešit minutí, více cílů jednou ranou, přechod k učiteli a strop u Mistra. Máchání do prázdna nic nepřidá. Praxe sama neodemkne vyšší stupeň.
+- [ ] 7. Na jednoručních zbraních navrhnout tempo praxe za skutečný boj. Vyřešit minutí, více cílů jednou ranou, přechod k učiteli a strop u Bojovníka. Máchání do prázdna nic nepřidá. Praxe sama neodemkne vyšší stupeň.
 - [ ] 8. Propojit praxi s pohybem a přehledem v Dovednostech. Porovnat 0, 25, 50, 75 a 100 % od nejistého provedení přes postoj, návrat a návaznost až po zvládnutí. Po výuce se postava nesmí pohybově zhoršit. Ověřit uložení a návrat podle pravidel ukládání v DEV.md a .clinerules.
 
 **Rozšíření — vždy jedna zbraň nebo dovednost na kontrolu**

@@ -346,6 +346,7 @@ export default class PlayerSystem {
     this.glance = { wait: randomIn(LOOK_PAUSE), hold: 0, target: 0, yaw: 0 };
     this.strikeTimer = 0;
     this.strikeAnim = 'punch';
+    this.strikePace = 1;
     this.flinchTimer = 0;
     this.flinchKey = 'flinch';
     this.talkKey = 'talkA';
@@ -1402,18 +1403,19 @@ export default class PlayerSystem {
     return Number.isFinite(length) && length > 0 ? length : fallback;
   }
 
-  strike(animKey) {
+  strike(animKey, pace = 1) {
     this.finishHipSwap();
     this.stopEating();
     this.stopDrinking();
     this.flinchTimer = 0;
     this.strikeAnim = animKey || this.strikeAnimationForTool();
+    this.strikePace = Number.isFinite(pace) && pace > 0 ? pace : 1;
     const group = this.anims[this.strikeAnim];
     const snap = PLAYER_ANIM_SNAP[this.strikeAnim];
-    const base = Number(PLAYER_ANIM_SPEEDS[this.strikeAnim]) || 1;
-    if (group && snap) group.speedRatio = base;
+    const rate = (Number(PLAYER_ANIM_SPEEDS[this.strikeAnim]) || 1) * this.strikePace;
+    if (group) group.speedRatio = rate;
     let length = this.animLength(this.strikeAnim, STRIKE_FALLBACK);
-    if (group && snap) length = Math.min(length * base, snap.at) / base + Math.max(0, length * base - snap.at) / snap.speed;
+    if (group && snap) length = Math.min(length * rate, snap.at) / rate + Math.max(0, length * rate - snap.at) / (snap.speed * this.strikePace);
     const playShare = STRIKE_PLAY_SHARE[this.strikeAnim] || STRIKE_IMPACT_SHARE[this.strikeAnim] || 1;
     this.strikeTimer = Math.max(0.15, length * playShare + STRIKE_HOLD);
     this.strikeTotal = this.strikeTimer;
@@ -1425,8 +1427,9 @@ export default class PlayerSystem {
     const snap = PLAYER_ANIM_SNAP[this.strikeAnim];
     const group = this.anims[this.strikeAnim];
     if (!snap || !group) return;
-    const base = Number(PLAYER_ANIM_SPEEDS[this.strikeAnim]) || 1;
-    group.speedRatio = this.strikeTotal - this.strikeTimer >= snap.at / base ? snap.speed : base;
+    const pace = this.strikePace || 1;
+    const rate = (Number(PLAYER_ANIM_SPEEDS[this.strikeAnim]) || 1) * pace;
+    group.speedRatio = this.strikeTotal - this.strikeTimer >= snap.at / rate ? snap.speed * pace : rate;
   }
 
   strikeAnimationForTool() {

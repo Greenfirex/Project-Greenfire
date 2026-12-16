@@ -559,6 +559,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   se mezi ně dělí. Rána zbraně a technika na pravé tlačítko (`utils/weaponBlows.js`): pohyb techniky
   (dosah, úhel, animace) je u zbraně v `secondary`, sílu a cenu dává dovednost zbraně (`weapon.skill`).
   Bez naučené dovednosti technika není (`blow('secondary')` vrací null).
+  `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
+  jinak by kratší prodleva usekla švih dřív, než doběhne.
 - Pořadí běžných ran určuje `BLADE_COMBOS` v katalogu předmětů podle stupně dovednosti.
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.

@@ -142,9 +142,9 @@ animace, např. `double1`, `triple3` nebo `smash`), `dodge` (kotoul dopředu),
 `pickup`, `read` (čtení svitku magické zbroje se svitkem v levé ruce), `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
-postoje s tasenou zbraní, `--skill 0` až `--skill 3` vybere stupeň dovednosti pro tento postoj.
+postoje s tasenou zbraní, `--skill 0` až `--skill 2` vybere stupeň dovednosti pro tento postoj.
 U `strike` přidá `--combo 4` čtyři po sobě jdoucí rány jako při držení tlačítka. Například
-`node tools/capture.cjs player strike --tool club --combat 1 --skill 3 --combo 4 --lead 0.4 --frames 40 --view side2`.
+`node tools/capture.cjs player strike --tool club --combat 1 --skill 2 --combo 4 --lead 0.4 --frames 40 --view side2`.
 `--anim` má přednost a přehraje jen jeden pohyb.
 `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i přechod tam a zpět),
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje

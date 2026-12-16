@@ -148,7 +148,7 @@ export default class SkillsPages {
       section.appendChild(next);
       section.appendChild(element('div', 'skills-hint', 'Dovednosti se učí v rozhovoru s učitelem.'));
     } else {
-      section.appendChild(element('div', 'skills-hint', 'Tuhle dovednost už ovládáš mistrovsky.'));
+      section.appendChild(element('div', 'skills-hint', 'Tuhle dovednost už ovládáš naplno.'));
     }
     return section;
   }

@@ -62,16 +62,18 @@ export default class Hotbar {
     btn.type = 'button';
     btn.className = 'hotbar__slot';
     btn.tabIndex = -1;
-    btn.addEventListener('focus', () => btn.blur());
     btn.addEventListener('pointerenter', () => this.point(index));
     btn.addEventListener('pointerleave', () => this.point(null));
+    btn.addEventListener('dragend', () => btn.blur());
     btn.addEventListener('click', () => {
+      btn.blur();
       const key = this.bar[index];
       if (!key || btn.classList.contains('is-locked')) return;
       if (this.onSelect) this.onSelect(key);
     });
     btn.addEventListener('contextmenu', (evt) => {
       evt.preventDefault();
+      btn.blur();
       if (this.bar[index] && this.onClear) this.onClear(index);
     });
     btn.addEventListener('dragstart', (evt) => {

@@ -1,5 +1,5 @@
 // Dovednosti, které hráče učí postavy ve světě: zacházení se zbraněmi (s technikou na pravé tlačítko) a tělo.
-// Každá má tři stupně; stupeň říká, co dává celkem (ne navíc k předchozímu). Cena stupně je v bodech učení a zlaťácích.
+// Kromě Neučeného má každá dva stupně k naučení (Učeň, Bojovník); stupeň říká, co dává celkem (ne navíc k předchozímu). Cena stupně je v bodech učení a zlaťácích.
 // Kdo učí, je u dovednosti (klíč rozhovoru postavy a nejvyšší stupeň, který naučí).
 
 export const SKILL_PROGRESS = {
@@ -7,11 +7,10 @@ export const SKILL_PROGRESS = {
   start: { brawl: 1 },
 };
 
-export const SKILL_STAGE_NAMES = ['Neučený', 'Učeň', 'Bojovník', 'Mistr'];
+export const SKILL_STAGE_NAMES = ['Neučený', 'Učeň', 'Bojovník'];
 
 export const SKILL_COSTS = [
   { points: 1, gold: 0 },
-  { points: 2, gold: 50 },
   { points: 3, gold: 150 },
 ];
 
@@ -23,6 +22,7 @@ export const SKILL_GROUPS = [
 export const SKILL_EFFECT_TEXT = {
   attack: (value) => `útok +${value}`,
   damage: (value) => `rána +${value} %`,
+  speed: (value) => `útoky o ${value} % rychlejší`,
   techniqueCost: (value) => `technika o ${-value} energie levnější`,
   health: (value) => `zdraví +${value}`,
   stamina: (value) => `energie +${value}`,
@@ -39,9 +39,8 @@ export const SKILLS = {
     lore: 'Šavle, sekery, kyje i krumpáč. Kdo se nenaučí držet čepel, toho čepel naučí krvácet.',
     technique: { label: 'Drtivá rána', text: 'Silný úder přes kryt nepřítele.', damage: 1.5, cost: 22 },
     stages: [
-      { attack: 2, damage: 10 },
-      { attack: 4, damage: 20, techniqueCost: -6 },
-      { attack: 6, damage: 30, techniqueCost: -10 },
+      { attack: 2, damage: 10, speed: 10 },
+      { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
     ],
     teachers: [{ npc: 'hermit', upTo: 2 }],
   },
@@ -51,9 +50,8 @@ export const SKILLS = {
     lore: 'Dlouhá zbraň drží zubaté tlamy dál od tvého hrdla.',
     technique: { label: 'Otočka s výpadem', text: 'Úder kolem dokola, zasáhne všechny kolem.', damage: 1.5, cost: 30 },
     stages: [
-      { attack: 2, damage: 10 },
-      { attack: 4, damage: 20, techniqueCost: -8 },
-      { attack: 6, damage: 30, techniqueCost: -12 },
+      { attack: 2, damage: 10, speed: 10 },
+      { attack: 6, damage: 30, speed: 25, techniqueCost: -12 },
     ],
     teachers: [{ npc: 'hermit', upTo: 1 }],
   },
@@ -63,9 +61,8 @@ export const SKILLS = {
     lore: 'Šíp nedělá hluk, dokud nenajde cíl.',
     technique: { label: 'Mířený výstřel', text: 'Pomalejší, ale silnější výstřel.', damage: 1.5, cost: 22 },
     stages: [
-      { attack: 2, damage: 10 },
-      { attack: 4, damage: 20, techniqueCost: -6 },
-      { attack: 6, damage: 30, techniqueCost: -10 },
+      { attack: 2, damage: 10, speed: 10 },
+      { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
     ],
     teachers: [{ npc: 'hermit', upTo: 1 }],
   },
@@ -75,11 +72,10 @@ export const SKILLS = {
     lore: 'Když není po ruce šavle, poslouží pěst a podrážka.',
     technique: { label: 'Kop', text: 'Prudký kop, který odstrčí i větší tvory.', damage: 1.5, cost: 16 },
     stages: [
-      { attack: 1, damage: 10 },
-      { attack: 2, damage: 25, techniqueCost: -4 },
-      { attack: 4, damage: 40, techniqueCost: -6 },
+      { attack: 1, damage: 10, speed: 10 },
+      { attack: 4, damage: 40, speed: 25, techniqueCost: -6 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 3 }],
+    teachers: [{ npc: 'hermit', upTo: 2 }],
   },
   tough: {
     group: 'body',
@@ -87,7 +83,6 @@ export const SKILLS = {
     lore: 'Na ostrově přežije ten, kdo vydrží víc ran, než stačí rozdat.',
     stages: [
       { health: 50 },
-      { health: 120 },
       { health: 200 },
     ],
     teachers: [{ npc: 'hermit', upTo: 2 }],
@@ -98,7 +93,6 @@ export const SKILLS = {
     lore: 'Kdo umí dýchat, ten doběhne i to, co ho honí.',
     stages: [
       { stamina: 10 },
-      { stamina: 20, staminaRegen: 20 },
       { stamina: 30, staminaRegen: 20, sprintCost: 25 },
     ],
     teachers: [{ npc: 'hermit', upTo: 2 }],
@@ -109,7 +103,6 @@ export const SKILLS = {
     lore: 'Nejlepší rána je ta, která tě mine.',
     stages: [
       { dodgeCost: -4 },
-      { dodgeCost: -7 },
       { dodgeCost: -10 },
     ],
     teachers: [{ npc: 'hermit', upTo: 1 }],
@@ -120,10 +113,9 @@ export const SKILLS = {
     lore: 'Silná záda unesou víc kořisti. A víc rumu.',
     stages: [
       { carry: 10 },
-      { carry: 20 },
       { carry: 35 },
     ],
-    teachers: [{ npc: 'hermit', upTo: 3 }],
+    teachers: [{ npc: 'hermit', upTo: 2 }],
   },
 };
 

@@ -654,16 +654,14 @@ export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key]
 
 const BASIC_GUARD = { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] };
 const BLADE_COMBOS = [
-  ['slash'],
   ['slash', 'double1'],
   ['slash', 'double1', 'triple3'],
-  ['slash', 'double1', 'double2'],
+  ['slash', 'double1', 'triple3', 'double2'],
 ];
 
 const BLADE_GUARDS = [
   { hand: [0.19, -0.62, 0.13], elbow: [0.12, -0.32, -0.04], club: [0.28, -0.52, 0.85], leftHand: [0.12, -0.51, 0.24], leftElbow: [0.14, -0.31, 0] },
   BASIC_GUARD,
-  { hand: [0.05, -0.17, 0.52], elbow: [0.21, -0.25, 0.1], club: [-0.38, 0.86, 0.56], leftHand: [-0.08, -0.14, 0.43], leftElbow: [0.1, -0.28, 0.1] },
   { hand: [0.31, 0.02, 0.08], elbow: [0.29, -0.15, -0.07], club: [0.15, 0.56, -0.9], leftHand: [0.02, -0.12, 0.62], leftElbow: [0.12, -0.22, 0.24] },
 ];
 

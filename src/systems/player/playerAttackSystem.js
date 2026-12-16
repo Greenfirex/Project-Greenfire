@@ -69,7 +69,7 @@ export default class PlayerAttackSystem {
   skillFor(tool) {
     const source = (tool && tool.weapon) || PLAYER_BASE.punch || {};
     const skill = this.skillOf && source.skill ? this.skillOf(source.skill) : null;
-    return { key: source.skill || null, attack: 0, damage: 0, technique: null, ...skill };
+    return { key: source.skill || null, attack: 0, damage: 0, speed: 0, technique: null, ...skill };
   }
 
   setWeapon(tool) {
@@ -84,7 +84,7 @@ export default class PlayerAttackSystem {
     this.skill = skill;
     this.attack = this.weaponStats(tool).attack;
     const scale = this.skillScale(this.skill);
-    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1, skill.level);
+    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1, skill.level, skill.speed);
     const inRadians = (blow) => (blow ? { ...blow, damage: scaleDamage(blow.damage, scale), arc: blow.arc * Math.PI / 180 } : null);
     this.blows = { primary: inRadians(blows.primary), secondary: inRadians(blows.secondary) };
     this.reach = this.blows.primary.reach;
@@ -149,7 +149,7 @@ export default class PlayerAttackSystem {
     if (!blow) return false;
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
-    player.strike(this.nextStrike(blow));
+    player.strike(this.nextStrike(blow), blow.pace);
     this.pending = { player, blow, ranged: this.ranged, aim: { x, z, creature } };
     this.impactTimer = 0;
     this.impactDelay = player.strikeImpactTime();
