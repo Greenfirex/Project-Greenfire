@@ -1,5 +1,5 @@
 // Okno obchodu — vlevo zboží obchodníka, vpravo batoh hráče, uprostřed detail vybrané věci s cenou, počtem kusů a tlačítkem.
-// Najetí věc ukáže uprostřed, klik ji tam podrží (klik vedle pustí), dvojklik koupí či prodá kus, přetažení mezi stranami nabídne celý stoh (onDropStack, scéna se zeptá).
+// Najetí věc ukáže uprostřed, klik ji tam podrží (klik vedle pustí), dvojklik koupí či prodá kus, přetažení mezi stranami se zeptá posuvníkem na počet kusů (onDropStack, scéna se zeptá).
 // Obsah i ceny dodá scéna; obchod hlásí přes onTrade.
 import { BAG_FILTERS, ITEM_TYPES, MONEY_ITEM, bagFilterOf } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';

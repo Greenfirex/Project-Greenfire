@@ -77,6 +77,8 @@ export default class CharacterPanel {
     this.onClearBar = null;
     this.onPreview = null;
     this.onGrab = null;
+    this.onDrop = null;
+    this.dropping = false;
     this.onSpendPoints = null;
     this.onTurn = null;
   }
@@ -99,9 +101,12 @@ export default class CharacterPanel {
           <div class="journal-pane char-pane--bag">
             <div class="char-bag-head">
               <div class="pane-title"><span class="pane-title__gem"></span><span>Batoh</span><span class="pane-title__gem"></span></div>
-              <span class="char-gold"></span>
             </div>
-            <div class="inv-filters"></div>
+            <div class="char-bag-bar">
+              <div class="inv-filters"></div>
+              <span class="char-gold" title="Zlaťáky"><span class="char-gold__icon"></span><span class="char-gold__value"></span></span>
+              <button type="button" class="char-drop" title="Zahodit: přetáhni sem věc, nebo klikni a vyber ji (pravé tlačítko zruší). Se Shiftem celý stoh bez ptaní">${PANEL_ICONS.drop}</button>
+            </div>
             <div class="inv-grid"></div>
             <div class="char-load">
               <div class="char-load__row"><span>Nosnost</span><span class="char-load__slots"></span><strong class="char-load__value"></strong></div>
@@ -215,7 +220,8 @@ export default class CharacterPanel {
   }
 
   mountBag(root) {
-    this.goldEl = root.querySelector('.char-gold');
+    this.goldEl = root.querySelector('.char-gold__value');
+    fillItemIcon(root.querySelector('.char-gold__icon'), MONEY_ITEM);
     this.itemsEl = root.querySelector('.inv-grid');
     this.loadSlotsEl = root.querySelector('.char-load__slots');
     this.loadValueEl = root.querySelector('.char-load__value');
@@ -232,6 +238,57 @@ export default class CharacterPanel {
       this.filterEls.set(filter.key, btn);
     }
     this.watchGridDrop(this.itemsEl);
+    this.mountDropButton(root.querySelector('.char-drop'));
+    root.addEventListener('contextmenu', (evt) => {
+      if (!this.dropping) return;
+      evt.preventDefault();
+      this.setDropping(false);
+    });
+    this.watchWorldDrop();
+  }
+
+  mountDropButton(button) {
+    this.dropButton = button;
+    button.addEventListener('mousedown', (evt) => evt.preventDefault());
+    button.addEventListener('click', () => this.setDropping(!this.dropping));
+    button.addEventListener('dragover', (evt) => {
+      if (!evt.dataTransfer.types.includes(BAG_DRAG_TYPE)) return;
+      evt.preventDefault();
+      button.classList.add('is-drop');
+    });
+    button.addEventListener('dragleave', () => button.classList.remove('is-drop'));
+    button.addEventListener('drop', (evt) => {
+      button.classList.remove('is-drop');
+      evt.preventDefault();
+      this.dropDragged(evt);
+    });
+  }
+
+  watchWorldDrop() {
+    const onWorld = (evt) => evt.target instanceof HTMLCanvasElement && evt.dataTransfer.types.includes(BAG_DRAG_TYPE);
+    document.addEventListener('dragover', (evt) => {
+      if (!this.open || !onWorld(evt)) return;
+      evt.preventDefault();
+      evt.dataTransfer.dropEffect = 'move';
+    });
+    document.addEventListener('drop', (evt) => {
+      if (!this.open || evt.defaultPrevented || !onWorld(evt)) return;
+      evt.preventDefault();
+      this.dropDragged(evt);
+    });
+  }
+
+  dropDragged(evt) {
+    const from = evt.dataTransfer.getData(BAG_DRAG_TYPE);
+    const entry = from === '' ? null : this.bagLayout[Number(from)];
+    if (entry && this.onDrop) this.onDrop(entry[0], evt.shiftKey);
+  }
+
+  setDropping(on) {
+    this.dropping = Boolean(on);
+    if (!this.root) return;
+    this.root.classList.toggle('is-dropping', this.dropping);
+    this.dropButton.classList.toggle('is-active', this.dropping);
   }
 
   show(tab = this.tab) {
@@ -247,6 +304,7 @@ export default class CharacterPanel {
     this.tab = tab;
     this.pointedKey = null;
     this.tooltip.hide();
+    this.setDropping(false);
     this.paintTabs();
     if (this.onTab) this.onTab(tab);
   }
@@ -255,6 +313,7 @@ export default class CharacterPanel {
     if (!this.root || !this.open) return;
     this.open = false;
     this.root.classList.remove('is-open');
+    this.setDropping(false);
     this.pointedKey = null;
     this.tooltip.hide();
     this.setPreview(null);
@@ -440,10 +499,16 @@ export default class CharacterPanel {
     cell.addEventListener('pointerleave', () => this.leaveItem());
     const use = (evt) => {
       evt.preventDefault();
-      if (this.onUse) this.onUse(key);
+      if (this.dropping) this.setDropping(false);
+      else if (this.onUse) this.onUse(key);
     };
     cell.addEventListener('contextmenu', use);
     cell.addEventListener('dblclick', use);
+    cell.addEventListener('click', (evt) => {
+      if (!this.dropping) return;
+      this.setDropping(false);
+      if (this.onDrop) this.onDrop(key, evt.shiftKey);
+    });
     const slot = def ? def.slot : null;
     const tool = barKeyForItem(key);
     cell.addEventListener('dragstart', (evt) => {
@@ -484,7 +549,7 @@ export default class CharacterPanel {
     const weight = load ? load.weight : 0;
     const capacity = load ? load.capacity : 0;
     const gold = layout.reduce((sum, entry) => sum + (entry && entry[0] === MONEY_ITEM ? entry[1] : 0), 0);
-    this.goldEl.textContent = `${gold} ${gold === 1 ? 'zlaťák' : gold >= 2 && gold <= 4 ? 'zlaťáky' : 'zlaťáků'}`;
+    this.goldEl.textContent = String(gold);
     this.loadSlotsEl.textContent = `${used} / ${layout.length} políček`;
     this.loadValueEl.textContent = `${kilos(weight)} / ${kilos(capacity)} kg`;
     this.loadValueEl.classList.toggle('is-over', capacity > 0 && weight > capacity);

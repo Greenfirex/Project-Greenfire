@@ -88,14 +88,16 @@ export default {
     }
     const buying = side === 'buy';
     const name = ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey;
-    const total = amount * (buying ? itemPrice(itemKey) : merchantPays(merchantKey, itemKey));
+    const price = buying ? itemPrice(itemKey) : merchantPays(merchantKey, itemKey);
     this.dialog.ask({
       look: 'panel',
-      title: buying ? 'Koupit celý stoh?' : 'Prodat celý stoh?',
-      text: buying ? `Koupíš ${amount}× ${name} za ${goldText(total)}.` : `Prodáš ${amount}× ${name} za ${goldText(total)}.`,
-      confirmLabel: buying ? `Koupit ${amount}×` : `Prodat ${amount}×`,
+      title: buying ? 'Kolik koupit?' : 'Kolik prodat?',
+      text: name,
+      item: itemKey,
+      count: { max: amount, value: amount, summary: (count) => `${count} ks za ${goldText(count * price)}` },
+      confirmLabel: buying ? 'Koupit' : 'Prodat',
       cancelLabel: 'Zpět',
-      onConfirm: () => this.tradeItem(side, itemKey, amount),
+      onConfirm: (count) => this.tradeItem(side, itemKey, count),
     });
   },
 

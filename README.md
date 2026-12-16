@@ -38,7 +38,8 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory s kroužkem pod nohama (tenký oblouk před postavou ukazuje dosah) a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí; s lukem ukazuje přerušovaná čára, kam šíp doletí |
 | **Pravé kliknutí v bojovém postoji** | Technika zbraně ke kurzoru (šavlí Drtivá rána, kopím otočka, lukem mířený výstřel, bez zbraně kop): o polovinu silnější, pomalejší a stojí víc energie. Funguje jen naučená: techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky, přehled je na záložce Dovednosti (K). Kop umí postava od začátku |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
-| **E** | V otevřené truhle vzít vše |
+| **Zahodit věc** | V batohu přetáhni věc ven z okna do světa nebo na tlačítko se šipkou dolů vpravo na řádku s filtry batohu; případně na tlačítko klikni a pak vyber věc (pravé tlačítko výběr zruší). U více kusů se zeptá posuvníkem, kolik zahodit; se Shiftem zahodíš celý stoh bez ptaní. Věc leží v uzlíku u nohou, kliknutím ho prohledáš |
+| **E** | V otevřené truhle nebo uzlíku vzít vše |
 | **G** | Zobrazit / skrýt mřížku |
 | **N** | Posun času o 4 hodiny (i v editoru) |
 | **Shift+N** | Další druh počasí (i v editoru) |

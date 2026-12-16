@@ -119,7 +119,14 @@ export default {
 
   lootContents(source) {
     if (source.kind === 'box') return this.lootSystem.contentsOf(source.ref);
+    if (source.kind === 'bundle') return this.bundleSystem.contentsOf(source.ref);
     return this.creatureSystem.loot(source.ref) || [];
+  },
+
+  takeFromSource(source, itemKey) {
+    if (source.kind === 'box') return this.lootSystem.take(source.ref, itemKey);
+    if (source.kind === 'bundle') return this.takeBundleItem(source.ref, itemKey);
+    return this.creatureSystem.takeLoot(source.ref, itemKey);
   },
 
   showLoot(source) {
@@ -135,15 +142,14 @@ export default {
   },
 
   lootSound(source) {
-    return source.kind === 'box' ? this.boxSound(source.ref, 'take') : CORPSE_SOUND;
+    if (source.kind === 'box') return this.boxSound(source.ref, 'take');
+    return source.kind === 'bundle' ? 'bundleSearch' : CORPSE_SOUND;
   },
 
   takeLoot(itemKey) {
     const source = this.lootSource;
     if (!source) return;
-    const taken = source.kind === 'box'
-      ? this.lootSystem.take(source.ref, itemKey)
-      : this.creatureSystem.takeLoot(source.ref, itemKey);
+    const taken = this.takeFromSource(source, itemKey);
     if (taken) {
       this.audioSystem.play(this.lootSound(source));
       this.receiveItems([taken]);
@@ -156,9 +162,7 @@ export default {
     if (!source) return;
     const taken = [];
     for (const { itemKey } of this.lootContents(source)) {
-      const item = source.kind === 'box'
-        ? this.lootSystem.take(source.ref, itemKey)
-        : this.creatureSystem.takeLoot(source.ref, itemKey);
+      const item = this.takeFromSource(source, itemKey);
       if (item) taken.push(item);
     }
     if (taken.length) {

@@ -35,7 +35,7 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   player/   grunt_1–4, player_hurt_1–4, player_death_1–2, out_of_breath_1–2, wake_up_1
             stomach_1–4, heartbeat (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost a doznění)
   loot/     chest_open_1–2, chest_close_1–2, rummage_1–3
-  ui/       window_open, window_close, item_grab, item_drop, equip_cloth_1–2,
+  ui/       window_open, window_close (dřívější item_drop), confirm (dřívější item_grab), equip_cloth_1–2,
             craft_1–2 (ponk), denied
             hand_craft_1–2, quest_start, quest_complete (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost)
   ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_2, frog_1–3, cave_drip_1–3,
@@ -143,6 +143,12 @@ Korek a vstup do vody z ElevenLabs Sound Effects v3 (originály v _sources/Eleve
             plynulé ztišení posledních 0,3 s, mono, špička −1 dB)
   steps/  water_enter_1–2 (originály water_enter_soft_1 a 2; ticho oříznuté na začátku, délka 1,3 s,
             plynulé ztišení posledních 0,5 s, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
+Zvuky rozhraní z ElevenLabs Sound Effects v3 (originály v _sources/Eleven Labs/ui, stejné podmínky jako výše):
+  ui/  item_grab_1–3 (originály grab_1–3), item_drop_1–3 (drop_1–3), tab_switch_1–3 (open_1–3); mono, ticho na začátku
+            i konci oříznuté 40 dB pod špičkou, špička −1 dB, varianty srovnané nástrojem tools/soundLevels.mjs
+Uzlík se zahozenými věcmi z ElevenLabs Sound Effects v3 (originály v _sources/Eleven Labs/bundle, stejné podmínky jako výše):
+  loot/  bundle_drop_1–2 (originály drop_2 a drop_3), bundle_search_1–2 (originály search_1 a search_4; vygenerované
+            velmi potichu, zesílené asi o 29 dB); mono, ticho na konci oříznuté 40 dB pod špičkou, špička −1 dB
 Tón smrti (player/death_sting_1.ogg) je ze skladby ElevenLabs Music
 "Tide_of_Mourning_2026-12-04T210329.mp3" v _sources: úsek 0,55–7,5 s, posledních
 1,75 s plynule ztišeno, ffmpeg libvorbis q4.

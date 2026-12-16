@@ -8,5 +8,6 @@ export const PANEL_ICONS = {
   bestiary: icon('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 3v18"/><path d="M11 9l1.5 6M13.5 8l1.5 7M16 9l1 5"/>'),
   map: icon('<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>'),
   skills: icon('<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/><path d="M12 8.5v5"/>'),
+  drop: icon('<path d="M12 3.5v10"/><path d="M8 9.5l4 4 4-4"/><path d="M4 20.5h16"/><path d="M7.5 17.5h9"/>'),
   craft: icon('<g transform="rotate(-40 12 12)"><rect x="6" y="2.5" width="12" height="5.5" rx="1"/><path d="M10.8 8v12.5a1.2 1.2 0 0 0 2.4 0V8"/></g>'),
 };

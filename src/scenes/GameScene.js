@@ -28,6 +28,7 @@ import CampfireSystem from '../systems/world/campfireSystem.js';
 import StationSystem from '../systems/world/stationSystem.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import LootSystem from '../systems/world/lootSystem.js';
+import BundleSystem from '../systems/world/bundleSystem.js';
 import PickupSparkleSystem from '../systems/world/pickupSparkleSystem.js';
 import EquipmentSystem from '../systems/player/equipmentSystem.js';
 import DayNightSystem from '../systems/atmosphere/dayNightSystem.js';
@@ -147,6 +148,7 @@ import sceneWeatherParts from './sceneWeather.js';
 import sceneTorchParts from './sceneTorch.js';
 import sceneTradeParts from './sceneTrade.js';
 import sceneDurabilityParts from './sceneDurability.js';
+import sceneDropParts from './sceneDrop.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -249,6 +251,9 @@ export default class GameScene {
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
     this.stationSystem.roomBoxOf = (room) => this.buildingSystem.roomBox(room);
     this.lootSystem = new LootSystem(scene);
+    this.bundleSystem = new BundleSystem(scene);
+    this.bundleSystem.onMesh = (mesh) => this.addShadowCaster(mesh);
+    this.bundleSystem.onMeshGone = (mesh) => this.removeShadowCaster(mesh);
     this.equipmentSystem = new EquipmentSystem();
     this.lootPickup = null;
     this.meal = null;
@@ -429,6 +434,7 @@ export default class GameScene {
     this.pauseScreen = new PauseScreen();
     this.deathScreen = new DeathScreen();
     this.dialog = new Dialog();
+    this.dialog.onConfirmed = () => this.audioSystem.play('confirm');
     this.paused = false;
     this.optionsPaused = false;
     this.dying = false;
@@ -897,7 +903,7 @@ export default class GameScene {
   }
 
   hintTarget(cell) {
-    for (const id of ['gather', 'loot', 'door', 'station', 'seat', 'campfire', 'drink']) {
+    for (const id of ['bundle', 'gather', 'loot', 'door', 'station', 'seat', 'campfire', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1131,6 +1137,14 @@ export default class GameScene {
         };
       },
       act: (target) => this.openLoot(target.ref),
+    });
+    this.interaction.register('bundle', {
+      priority: 55,
+      pick: ({ cell }) => {
+        const target = this.bundleTarget(cell);
+        return target ? { ...target, detail: leftAction(target.detail) } : null;
+      },
+      act: (target) => this.openBundle(target.ref),
     });
     this.interaction.register('drink', {
       priority: 10,
@@ -1808,7 +1822,10 @@ export default class GameScene {
       this.mapButton.setActive(false);
       this.audioSystem.play('windowClose');
     };
-    this.journalWindow.onTab = () => this.refreshJournalWindow();
+    this.journalWindow.onTab = () => {
+      this.audioSystem.play('tabSwitch');
+      this.refreshJournalWindow();
+    };
     this.journalWindow.bestiary.onSeen = (kind) => this.markBestiarySeen(kind);
     this.journalWindow.bestiary.onRevealAll = (on) => this.setBestiaryRevealAll(on);
     this.journalWindow.onClose = () => {
@@ -1830,7 +1847,10 @@ export default class GameScene {
       this.audioSystem.play('windowClose');
       this.syncCharacterTab();
     };
-    this.characterPanel.onTab = () => this.syncCharacterTab();
+    this.characterPanel.onTab = () => {
+      this.audioSystem.play('tabSwitch');
+      this.syncCharacterTab();
+    };
     this.characterPanel.onTurn = (angle) => this.portraitSystem.rotate(angle);
     this.characterPanel.onUnequip = (slot, index) => this.unequipSlot(slot, index);
     this.characterPanel.onMove = (from, to) => {
@@ -1843,6 +1863,7 @@ export default class GameScene {
       this.audioSystem.play('itemDrop');
     };
     this.characterPanel.onGrab = () => this.audioSystem.play('itemGrab');
+    this.characterPanel.onDrop = (itemKey, whole) => this.askDropCount(itemKey, whole);
     this.lootWindow.onTake = (itemKey) => this.takeLoot(itemKey);
     this.lootWindow.onTakeAll = () => this.takeAllLoot();
     this.lootWindow.onClose = () => this.closeLoot();
@@ -2041,6 +2062,7 @@ export default class GameScene {
       defaults: () => this.lootSystem.defaultState(),
       order: 13,
     });
+    this.registerSavedState(this.bundleSystem, 'bundles', 13);
     this.registerSavedState(this.fellingSystem, 'felling', 14);
     this.registerSavedState(this.harvestSystem, 'harvest', 15);
     this.registerSavedState(this.creatureSystem, 'creatures', 16);
@@ -2637,4 +2659,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts);

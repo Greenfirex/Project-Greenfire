@@ -654,6 +654,10 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
 - Kvalitu kusu nastavuje editor (`grade` u kusu v mapě), výchozí se do mapy nezapisuje. Ručně nastavený
   obsah (`loot` u kusu) má přednost a kvalita se pak nepoužije.
 - Losuje se až při prvním otevření a výsledek se uloží jako zbytek obsahu, takže načtení hry ho nepřelosuje.
+- Zahozené věci leží v uzlíku (`world/bundleSystem.js`, `scenes/sceneDrop.js`) a berou se stejným oknem jako z truhly.
+  Zahození blízko jiného uzlíku přidá věc do něj, prázdný zmizí; uzlíky nemizí časem. Uzlík nese i opotřebení
+  (`durability.part` při zahození, `mend` při sebrání), jinak by zahození a sebrání opravilo načatý nebo rozbitý kus.
+  Od druhu je načatý nejvýš jeden kus, takže při sebrání druhého načatého zůstane ten opotřebenější.
 
 ## Stavby
 
@@ -858,7 +862,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
   (v savu jen klíče), krok `read` se ptá na ně. `needs`/`takes`/`gives` platí jen při prvním přečtení.
   V deníku mají vlastní záložku Zápisky; novinky („nové“) se u nich počítají zvlášť od úkolů (klíče `read:…`).
-- Úkolové předměty mají `kind: 'quest'`: nejdou sníst ani nasadit a hra zatím nic zahodit neumí.
+- Úkolové předměty mají `kind: 'quest'`: nejdou sníst, nasadit ani zahodit (bez nich by se zasekl příběh).
 - Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
   nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
 

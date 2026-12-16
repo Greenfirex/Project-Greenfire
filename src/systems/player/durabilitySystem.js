@@ -63,6 +63,22 @@ export default class DurabilitySystem {
     else delete this.started[itemKey];
   }
 
+  part(itemKey, bag, held, amount) {
+    const broken = this.brokenOf(itemKey);
+    const leaving = Math.max(0, broken - Math.max(0, bag - amount));
+    const left = bag + held - amount - (broken - leaving) <= 0 ? this.leftOf(itemKey) : null;
+    return leaving > 0 || left !== null ? { broken: leaving, left } : null;
+  }
+
+  mend(itemKey, wear) {
+    const durability = itemDurability(itemKey);
+    if (!durability || !wear) return;
+    if (durability.repair && wear.broken >= 1) this.wrecked[itemKey] = this.brokenOf(itemKey) + Math.floor(wear.broken);
+    if (!Number.isFinite(wear.left) || wear.left <= 0) return;
+    const mine = this.leftOf(itemKey);
+    this.started[itemKey] = Math.min(durability.max, mine === null ? wear.left : Math.min(mine, wear.left));
+  }
+
   fit(countOf) {
     for (const itemKey of this.tracked()) {
       const { bag, held } = countOf(itemKey);
