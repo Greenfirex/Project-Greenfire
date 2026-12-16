@@ -75,29 +75,19 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 ### Bojové animace a viditelný pokrok postavy
 
-**Navázat prvním zbývajícím bodem.** Po každé ucelené změně uvést, co ve hře zkusit, a počkat na potvrzení hráče. Při předání sem zapsat rozpracovanou část a co zbývá ověřit. Schválené body mazat, čísla ostatních ponechat.
+**Příště začít bodem 5 — Drtivá rána s kyjem.** Po každé ucelené změně uvést, co ve hře zkusit, a počkat na potvrzení hráče. Schválené body mazat, čísla ostatních ponechat.
 
-Cíl je poznat dovednost z běžného pohledu ve hře i se zavřenou knihou. Začátečník působí nezkušeně, ale ovládání reaguje hned. Stupeň určuje učitel, druh pohybu zbraň. Zachovat body učení, zlaťáky a odemčení techniky. Při ladění vzhledu držet stejný dosah, četnost ran, poškození i spotřebu energie pro daný stupeň. Každý útok vyhodnotit jen jednou.
+- [ ] 5. Odlišit Drtivou ránu Učně a Bojovníka (pravé tlačítko). Oba ji provedou jednoručně i s volnou levou rukou. Dnes sdílejí pohyb smash. Neučený techniku neumí, jeho druhá běžná rána i čtvrtá rána Bojovníka zůstanou beze změny.
+  - Učeň spoléhá na sílu. Zkusit ponechat velký nápřah nad hlavu, výrazný předklon při dopadu a delší srovnání do krytu.
+  - Bojovník spoléhá na techniku. V Meshy nejdřív porovnat silné seky 242 a 221 (dočasná galerie tools/_temp/meshy-boj/index.html). Hledat krátký nápřah přes rameno, prudký šikmý sek s otočením trupu a plynulý návrat do krytu. Ověřit na trosečníkovi s kyjem i s pochodní.
+  - Porovnat ze stejné kamery proti goblinímu válečníkovi. F8 přepíná stupeň, Shift+F8 vrací naučené dovednosti. Rozdíl má být patrný i bez knihy. Zachovat okamžik zásahu, dosah, tempo, poškození a spotřebu energie pro každý stupeň. Každou ránu vyhodnotit jen jednou.
 
-**První souboj — kyj proti goblinímu válečníkovi**
+**Zbývá ověřit ve hře s kyjem**
 
-- [ ] Neučený s kyjem bez pochodně má u druhé rány pohyb těla z Drtivé rány. Proti goblinovi ověřit předklon, návrat do postoje a průchod rukou kolem trupu. Porovnat přes F8 s Učněm. Rozhodnout, zda Neučenému povolit kyj s pochodní (zatím drží kyj jednou rukou).
-
-Podklady pro kroky 2 a 3 z ateliéru bez cíle. Časy od začátku rány porovnávají průchod kyje před tělem s vypočteným okamžikem zásahu.
-  - `slash` — široký švih 0,67–0,70 s, hra 0,686 s. Ponechat pro Neučeného a jako první úder Učně.
-  - `double1` — schválené zápěstí, kyj míří vpřed kolem 0,53–0,58 s, hra 0,543 s. Čas ponechat.
-  - `triple3` — zpětný švih 0,47–0,50 s, hra 0,477 s. V ateliéru zmizela stopa při nápřahu. Čeká na kontrolu proti goblinovi a nízkému cíli, protože kyj prochází ve výšce hlavy.
-  - `smash` — Drtivá rána 0,93–0,97 s, hra 0,945 s. Ponechat od Učně. Zrychlení v 1,15 s patří návratu, dopad neposouvat.
-  - Pro krok 3 dohledat odlišné postoje a návraty do krytu, opačný švih pro případ náhrady `double1`, úspornou sérii, zakončení a variantu Drtivé rány pro Bojovníka.
-  - Předvýběr Meshy pro krok 3 (dočasná galerie `tools/_temp/meshy-boj/index.html`). Nejdřív projít celé uložené kombinace 92 a 105 včetně dosud nevyužitých úderů. Pak podle potřeby vyzkoušet 97 (sek se štítem), 241 (série), 242 a 221 (silné seky). Čtyři postoje zkusit odvodit z 89. Náhled 85 ukazuje zvedání zbraně ze země. Úchop a návaznost na trosečníkovi zatím neověřeny.
-  - Celé kombinace 92 a 105 už prohlédnuty na trosečníkovi s kyjem (dočasně `tools/_temp/kyj-cele.html`). Časy v původních animacích při rychlosti 1, bez cíle. U 92 zkusit navázat kolem 1,0 s švihem vzhůru (1,2–1,4 s). U 105 zkusit rozdělení kolem 1,0 a 1,9 s, po 2,7 s návrat. Každou část spouštět zvlášť, ověřit zastavení po každé ráně a zachovat interval mezi útoky.
-**Ověřit sérii Bojovníka s kyjem proti goblinovi.** F8 přepíná stupeň. V ateliéru při držení útoku navazují čtyři rány bez mezikrytu. Ve hře ověřit přechod na úder shora, okamžik zásahu a návrat do krytu po puštění tlačítka po každé ráně. Výšku zpětného švihu zatím ponechat.
-
-- [ ] 2. Při zkoušce kombinací proti goblinovi ověřit soulad zvuku, stopy, poškození a reakce, minutí, více cílů, techniku i těžbu.
-- [ ] 3. Nové pohyby z Meshy zkoušet podle potřeby po vyhodnocení stávajících kombinací.
-- [ ] 4. Prověřit jednotlivá kliknutí i držení, pauzu po každé ráně, změnu cíle, techniku, schování a výměnu zbraně. U Neučeného doladit srovnání rovnováhy po minutí.
-- [ ] 5. U Bojovníka později přidat další návaznosti a vlastní Drtivou ránu.
-- [ ] 6. Doladit přenos váhy, práci ramen a pánve, úkroky, couvání a přechod do kotoulu. Při změně směru nesmí nohy klouzat ani postava poskočit. Porovnat všechny stupně ze stejné kamery.
+- [ ] 2. Neučený má dvě rány obouruč. Zkontrolovat při druhé ráně předklon, nohy, průchod rukou kolem trupu a návrat do krytu. S pochodní vyzkoušet tasení i schování kyje, opačné pořadí a F8. Pochodeň se má schovat, přestat ubývat a po schování kyje se vrátit. Od Učně lze držet obojí.
+- [ ] 3. Učeň má tři rány, Bojovník čtyři. Ověřit vysoký zpětný švih proti goblinovi i nízkému cíli a návaznost na čtvrtý úder shora. Výšku zatím neměnit. Porovnat zvuk, stopu, poškození a reakci při zásahu, minutí i zásahu více cílů. Zkontrolovat také techniku a těžbu.
+- [ ] 4. Porovnat klikání a držení, puštění po každé ráně, změnu cíle, schování a výměnu zbraně. Zkontrolovat rovnováhu Neučeného po minutí. Další návaznosti Bojovníka zvažovat až po zkoušce celé série.
+- [ ] 6. Porovnat úkroky, couvání a přechod do kotoulu u všech stupňů. Při změně směru nesmí nohy klouzat ani postava poskočit.
 
 **Praxe mezi stupni — až po schválení rozdílů na kyji**
 

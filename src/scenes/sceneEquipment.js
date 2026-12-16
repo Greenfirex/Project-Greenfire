@@ -191,13 +191,14 @@ export default {
     const weapon = this.equippedWeapon();
     const drawn = Boolean(weapon) && this.playerSystem.weaponDrawn;
     const bow = Boolean(weapon && weapon.tool.bow);
+    const needsBothHands = bow || (weapon?.tool.grip?.noviceHold && this.skills.weaponLevel(weapon.tool.weapon.skill) === 0);
     this.playerSystem.setSheathedTool(weapon && !bow ? weapon.toolKey : null);
     this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null, how === 'hip');
     const held = this.heldItemSystem.tool();
-    const offHand = held && held.offHand && !(drawn && bow) ? this.heldItemSystem.key : null;
+    const offHand = held && held.offHand && !(drawn && needsBothHands) ? this.heldItemSystem.key : null;
     const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
-    this.playerSystem.setOffHandTool(offHand, how === 'instant' || (bow && how === 'hip'));
+    this.playerSystem.setOffHandTool(offHand, how === 'instant' || (needsBothHands && (drawn || how === 'hip')));
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.gatherSystem.setTool(this.harvestTool());
     this.hotbar.setSelected(this.activeBarKey());

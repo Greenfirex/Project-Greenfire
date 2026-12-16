@@ -2349,7 +2349,7 @@ export default class GameScene {
       const key = this.heldItemSystem.bar[index];
       if (!key) return;
       evt.preventDefault();
-      if (this.heldItemSystem.key === key) this.heldItemSystem.set(null);
+      if (this.heldItemSystem.key === key && (!this.heldItemSystem.tool()?.offHand || this.playerSystem.offHandKey === key)) this.heldItemSystem.set(null);
       else this.selectTool(key);
       return;
     }

@@ -32,7 +32,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **Levé tlačítko u houby / kokosu / klacku** | Sebrání (podržet = opakovat) |
 | **Levé tlačítko u truhly / kostry / táboráku** | Otevřít / prohledat / zapálit (stačí stát u nich) |
 | **Mezerník** | Úskok směrem, kterým jdeš (bez pohybu dozadu od kurzoru); stojí energii a na chvilku tě nic nezraní. Před kousnutím vyjede od tvora po zemi červený oblouk k hranici dosahu; těsně před ranou blikne a dá se před ní utéct i uskočit |
-| **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy (tasená = bojový postoj; bez zbraně postoj s pěstmi; pochodeň je vždy v levé ruce). Sama se zandá jen při prohledávání truhly nebo těla |
+| **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy. Bez zbraně zaujmeš postoj s pěstmi. Zbraň se sama zandá při prohledávání truhly nebo těla. Při tasení luku nebo obouručního kyje se pochodeň schová. Po zandání zbraně se vrátí do levé ruky. Od stupně Učeň můžeš držet kyj i pochodeň současně. |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
 | **Série jednoruční zbraní** | Neučený střídá široký švih se šikmou ranou. Učeň přidá zpětný švih a Bojovník sérii zakončí ranou zdola. Po delší pauze, technice, schování nebo výměně zbraně začínáš znovu. |
 | **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory s kroužkem pod nohama (tenký oblouk před postavou ukazuje dosah) a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí; s lukem ukazuje přerušovaná čára, kam šíp doletí |

@@ -59,7 +59,8 @@ export default {
   refreshSkills() {
     this.playerStats.setSkillBonus(this.skills.bodyEffects());
     const weapon = this.equippedWeapon();
-    this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
+    if (this.playerSystem.weaponDrawn && weapon?.tool.grip?.noviceHold) this.refreshHands('instant');
+    else this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.skillsButton.setBadge(this.skills.points > 0);
     this.refreshSkillsPage();
     if (this.characterPanel.open) this.refreshCharacterPanel();
