@@ -2,6 +2,10 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Před vydáním
+
+- [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
+
 ### Vzácné rostliny na vlastnosti
 
 - [ ] Rozmístit štětcem Květiny (Býčí květ u goblinů a kanců, orchidej na římsách u vodopádů, lotos v bažině, květ v jeskyních a ruinách).
@@ -77,6 +81,8 @@ Cíl je poznat dovednost z běžného pohledu ve hře i se zavřenou knihou. Za�
 
 **První souboj — kyj proti goblinímu válečníkovi**
 
+- [ ] Neučený s kyjem bez pochodně má u druhé rány pohyb těla z Drtivé rány. Proti goblinovi ověřit předklon, návrat do postoje a průchod rukou kolem trupu. Porovnat přes F8 s Učněm. Rozhodnout, zda Neučenému povolit kyj s pochodní (zatím drží kyj jednou rukou).
+
 Podklady pro kroky 2 a 3 z ateliéru bez cíle. Časy od začátku rány porovnávají průchod kyje před tělem s vypočteným okamžikem zásahu.
   - `slash` — široký švih 0,67–0,70 s, hra 0,686 s. Ponechat pro Neučeného a jako první úder Učně.
   - `double1` — schválené zápěstí, kyj míří vpřed kolem 0,53–0,58 s, hra 0,543 s. Čas ponechat.
@@ -85,7 +91,7 @@ Podklady pro kroky 2 a 3 z ateliéru bez cíle. Časy od začátku rány porovn�
   - Pro krok 3 dohledat odlišné postoje a návraty do krytu, opačný švih pro případ náhrady `double1`, úspornou sérii, zakončení a variantu Drtivé rány pro Bojovníka.
   - Předvýběr Meshy pro krok 3 (dočasná galerie `tools/_temp/meshy-boj/index.html`). Nejdřív projít celé uložené kombinace 92 a 105 včetně dosud nevyužitých úderů. Pak podle potřeby vyzkoušet 97 (sek se štítem), 241 (série), 242 a 221 (silné seky). Čtyři postoje zkusit odvodit z 89. Náhled 85 ukazuje zvedání zbraně ze země. Úchop a návaznost na trosečníkovi zatím neověřeny.
   - Celé kombinace 92 a 105 už prohlédnuty na trosečníkovi s kyjem (dočasně `tools/_temp/kyj-cele.html`). Časy v původních animacích při rychlosti 1, bez cíle. U 92 zkusit navázat kolem 1,0 s švihem vzhůru (1,2–1,4 s). U 105 zkusit rozdělení kolem 1,0 a 1,9 s, po 2,7 s návrat. Každou část spouštět zvlášť, ověřit zastavení po každé ráně a zachovat interval mezi útoky.
-**Navázat kontrolou sérií jednoručních zbraní ve hře.** Stupně jsou jen tři: Neučený 2 rány, Učeň 3, Bojovník 4 se zakončením zdola `double2` a postojem bývalého Mistra. Ověřit návaznost `triple3` → `double2` (`--combat 1 --skill 0` až `--skill 2` s `--combo 4`). Výšku zpětného švihu zatím ponechat.
+**Ověřit sérii Bojovníka s kyjem proti goblinovi.** F8 přepíná stupeň. V ateliéru při držení útoku navazují čtyři rány bez mezikrytu. Ve hře ověřit přechod na úder shora, okamžik zásahu a návrat do krytu po puštění tlačítka po každé ráně. Výšku zpětného švihu zatím ponechat.
 
 - [ ] 2. Při zkoušce kombinací proti goblinovi ověřit soulad zvuku, stopy, poškození a reakce, minutí, více cílů, techniku i těžbu.
 - [ ] 3. Nové pohyby z Meshy zkoušet podle potřeby po vyhodnocení stávajících kombinací.

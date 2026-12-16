@@ -40,8 +40,12 @@ export default class SkillSystem {
     return total;
   }
 
+  weaponLevel(key) {
+    return this.preview?.key === key ? this.preview.level : this.levelOf(key);
+  }
+
   weapon(key) {
-    const level = this.levelOf(key);
+    const level = this.weaponLevel(key);
     const stage = skillStage(key, level);
     return { level, attack: stage.attack || 0, damage: stage.damage || 0, speed: stage.speed || 0, technique: skillTechnique(key, level) };
   }
@@ -55,6 +59,7 @@ export default class SkillSystem {
   }
 
   apply(data) {
+    this.preview = null;
     const source = data || {};
     const saved = source.levels || {};
     this.points = Number.isFinite(source.points) && source.points >= 0 ? Math.floor(source.points) : 0;

@@ -664,7 +664,7 @@ const BASIC_GUARD = { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club
 const BLADE_COMBOS = [
   ['slash', 'double1'],
   ['slash', 'double1', 'triple3'],
-  ['slash', 'double1', 'triple3', 'double2'],
+  ['slash', 'double1', 'triple3', 'overhead'],
 ];
 
 const BLADE_GUARDS = [
@@ -688,7 +688,7 @@ export const TOOL_TYPES = {
     kind: 'weapon',
     model: 'stick',
     file: `${ASSET_DIRS.props}club/stick.glb`,
-    grip: { scale: 1.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.07, wrist: 1, toThumb: 0.4 },
+    grip: { scale: 1.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.07, wrist: 1, toThumb: 0.4, noviceHold: 0.17 },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06 },
     guards: BLADE_GUARDS,
     weapon: {

@@ -19,6 +19,20 @@ export function skillCostText(cost) {
 }
 
 export default {
+  previewWeaponSkill(reset) {
+    const key = this.playerAttackSystem.skill?.key;
+    if (reset) {
+      this.skills.preview = null;
+      this.log.add('Test vypnut. Platí naučené dovednosti.', 'info');
+    } else {
+      if (!SKILLS[key]) return;
+      const level = (this.skills.weaponLevel(key) + 1) % SKILL_STAGE_NAMES.length;
+      this.skills.preview = { key, level };
+      this.log.add(`Test · ${SKILLS[key].label} – ${SKILL_STAGE_NAMES[level]} (Shift+F8 vypne test)`, 'info');
+    }
+    this.refreshSkills();
+  },
+
   weaponSkill(key) {
     return SKILLS[key] ? this.skills.weapon(key) : null;
   },

@@ -315,7 +315,8 @@ export default class GameScene {
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);
     this.playerAttackSystem.candidates = () => this.attackCandidates();
     this.skills = new SkillSystem();
-    this.playerSystem.skillLevel = (key) => this.skills.levelOf(key);
+    this.playerSystem.skillLevel = (key) => this.skills.weaponLevel(key);
+    this.playerSystem.holdingCombo = () => this.attackHeld && this.inputSystem.leftDown && this.playerAttackSystem.cooldown > 0;
     this.playerAttackSystem.skillOf = (key) => this.weaponSkill(key);
     this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
@@ -2356,6 +2357,11 @@ export default class GameScene {
       if (evt.ctrlKey || evt.metaKey || evt.altKey || typing || !this.lootWindow.open) return;
       evt.preventDefault();
       if (!evt.repeat) this.takeAllLoot();
+      return;
+    }
+    if (import.meta.env.DEV && evt.key === 'F8' && !typing) {
+      evt.preventDefault();
+      if (!evt.repeat) this.previewWeaponSkill(evt.shiftKey);
       return;
     }
     if (evt.key === 'F5') {

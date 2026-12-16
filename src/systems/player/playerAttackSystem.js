@@ -149,7 +149,7 @@ export default class PlayerAttackSystem {
     if (!blow) return false;
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
-    player.strike(this.nextStrike(blow), blow.pace);
+    player.strike(this.nextStrike(blow), blow.pace, Array.isArray(blow.anim) ? this.skill.level : null);
     this.pending = { player, blow, ranged: this.ranged, aim: { x, z, creature } };
     this.impactTimer = 0;
     this.impactDelay = player.strikeImpactTime();
