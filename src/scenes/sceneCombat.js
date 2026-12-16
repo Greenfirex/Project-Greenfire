@@ -83,6 +83,7 @@ export default {
     system.npcErrand = (npc) => this.npcErrand(npc);
     system.onNpcStrike = (npc, creature, amount) => this.npcStrike(npc, creature, amount);
     system.onPreyGone = (npc) => this.npcPreyGone(npc);
+    system.onNpcWounded = (npc, creature, damage, quality, down) => this.npcWounded(npc, creature, damage, quality, down);
     system.onFireChore = (key, fuelKey) => this.tendFire(key, fuelKey);
     this.playerAttackSystem.onStruck = (struck) => {
       this.focusCreature(struck[0]);
@@ -756,7 +757,7 @@ export default {
   },
 
   npcStrike(npc, creature, amount) {
-    const blow = { crit: false, fromX: npc.x, fromZ: npc.z, armor: 0 };
+    const blow = { crit: false, fromX: npc.x, fromZ: npc.z, armor: 0, by: npc };
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     const sound = npc.type.fight.hitSound;
     if (sound) this.playCreatureSound(sound, creature);
@@ -769,6 +770,13 @@ export default {
     }
     this.log.combat(`${who} ulovil: ${label}`, 'warn');
     this.questEvent('kill', creature.kind);
+  },
+
+  npcWounded(npc, creature, damage, quality, down) {
+    this.showFloatingDamage(npc, damage, quality === 'crit', quality === 'graze');
+    const label = creature.type ? creature.type.label : 'Tvor';
+    this.log.combat(`${this.npcName(npc)} — ${Math.round(damage)} poškození (${label})`, 'action');
+    if (down && npc.type.fight.downText) this.log.combat(npc.type.fight.downText, 'warn');
   },
 
   absorbedText(absorbed) {

@@ -258,6 +258,7 @@ export default class CreatureSystem {
     this.npcErrand = null;
     this.onNpcStrike = null;
     this.onPreyGone = null;
+    this.onNpcWounded = null;
     this.onFireChore = null;
     this.onMeshReady = null;
     this.onMeshGone = null;
@@ -1167,7 +1168,7 @@ export default class CreatureSystem {
     if (Number.isFinite(now)) this.now = now;
     const player = this.playerAt ? this.playerAt() : null;
     for (const creature of this.creatures) {
-      this.think(creature, dt, player);
+      this.think(creature, dt, this.targetOf(creature, player));
       this.regenerate(creature, dt);
       this.packWatch(creature, player);
     }
@@ -1214,6 +1215,7 @@ export default class CreatureSystem {
       if (Math.hypot(mate.x - caller.x, mate.z - caller.z) > PACK_CALL_RANGE) continue;
       mate.giveUpUntil = 0;
       mate.rallyLeader = caller;
+      mate.foe = caller.foe;
       if (mate.mode === 'buried') {
         mate.mode = 'emerging';
         mate.timer = mate.emergeSeconds;
@@ -1399,15 +1401,16 @@ export default class CreatureSystem {
     if (creature.spot && !SPOT_MODES.includes(creature.mode)) this.leaveSpot(creature);
     this.idleCall(creature, dt);
     const gap = player ? Math.hypot(player.x - creature.x, player.z - creature.z) : Infinity;
+    const fightsPlayer = !(player && player.npc);
     const heightGap = this.heightGap(creature, player);
     const baseAggro = Number.isFinite(creature.tier.aggroRange) ? creature.tier.aggroRange : type.aggroRange;
     const aggro = this.provoked(creature, player) ? Math.max(baseAggro, gap + 1) : baseAggro;
     const alertSeconds = Array.isArray(type.alertSeconds) ? type.alertSeconds : ALERT_SECONDS;
-    const playerFloor = this.playerLevel ? this.playerLevel() : 0;
+    const playerFloor = fightsPlayer ? (this.playerLevel ? this.playerLevel() : 0) : player.npc.level || 0;
     const sameFloor = playerFloor === creature.level;
     const sees = sameFloor || (Boolean(player) && Boolean(this.floorsLinked) && this.canReachFloor(creature, playerFloor) && this.floorsLinked(creature.x, creature.z, creature.level, playerFloor));
     const loseRange = Number.isFinite(type.loseRange) ? Math.max(type.loseRange, aggro) : aggro * CHASE_RANGE;
-    const inView = Boolean(player) && sees && gap < loseRange && this.seesPlayerNow(creature);
+    const inView = Boolean(player) && sees && gap < loseRange && (!fightsPlayer || this.seesPlayerNow(creature));
     if (inView) {
       creature.lastSeenX = player.x;
       creature.lastSeenZ = player.z;
@@ -1624,9 +1627,9 @@ export default class CreatureSystem {
         this.beginWard(creature, player, gap);
         return;
       }
-      if (sameFloor && this.rushReady(creature, player, gap) && this.beginRush(creature, player)) return;
+      if (sameFloor && fightsPlayer && this.rushReady(creature, player, gap) && this.beginRush(creature, player)) return;
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
-        const closeShot = sameFloor && type.ranged && Math.random() < (type.ranged.closeShare || 0);
+        const closeShot = sameFloor && fightsPlayer && type.ranged && Math.random() < (type.ranged.closeShare || 0);
         if (closeShot && this.beginShot(creature, player, gap, heightGap, true)) return;
         creature.mode = 'windup';
         creature.attackKind = 'bite';
@@ -1638,7 +1641,7 @@ export default class CreatureSystem {
         if (gap > 0.001) creature.facing = Math.atan2(player.x - creature.x, player.z - creature.z);
         return;
       }
-      if (sameFloor && this.beginShot(creature, player, gap, heightGap)) return;
+      if (sameFloor && fightsPlayer && this.beginShot(creature, player, gap, heightGap)) return;
       creature.mode = 'chase';
     }
 
@@ -1650,7 +1653,7 @@ export default class CreatureSystem {
       }
       const walled = this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature)) || heightGap > ATTACK_HEIGHT;
       if (type.flip && sameFloor && !walled && this.beginFlip(creature, player, gap, dt)) return;
-      if (type.ranged && sameFloor && !walled && this.keepDistance(creature, player, gap, dt)) return;
+      if (type.ranged && fightsPlayer && sameFloor && !walled && this.keepDistance(creature, player, gap, dt)) return;
       const standoff = walled ? 0 : type.biteRange * 0.85;
       if ((sameFloor && !walled && gap <= standoff) || gap < 0.001) return;
       const dirX = (player.x - creature.x) / gap;
@@ -1764,6 +1767,7 @@ export default class CreatureSystem {
   }
 
   thinkNpc(npc, dt) {
+    this.regenerate(npc, dt);
     if (!npc.talkWith) {
       this.followErrand(npc);
       if (!this.hunt(npc, dt)) this.think(npc, dt, null);
@@ -2459,25 +2463,34 @@ export default class CreatureSystem {
   resolveBite(creature, player) {
     if (!player) return;
     if (!this.biteReaches(creature, player)) {
-      if (this.onBiteMiss) this.onBiteMiss(creature, true);
+      if (!player.npc && this.onBiteMiss) this.onBiteMiss(creature, true);
+      return;
+    }
+    if (player.npc) {
+      const blow = this.biteRoll(creature, creatureStat(player.npc.type, player.npc.tier, 'defense'), this.meleeOf(creature).damage);
+      if (blow) this.woundNpc(player.npc, creature, blow.damage, blow.quality);
       return;
     }
     this.landBlow(creature, this.meleeOf(creature).damage);
   }
 
-  landBlow(creature, power) {
-    const attack = creatureStat(creature.type, creature.tier, 'attack');
-    const defense = this.defenseAt ? this.defenseAt() : 0;
-    const quality = rollQuality(attack, defense);
-    if (quality === 'miss') {
-      if (this.onBiteMiss) this.onBiteMiss(creature, false);
-      return;
-    }
+  biteRoll(creature, defense, power) {
+    const quality = rollQuality(creatureStat(creature.type, creature.tier, 'attack'), defense);
+    if (quality === 'miss') return null;
     const bite = creature.tier && creature.tier.bite !== undefined
       ? creature.tier.bite
       : creature.type.bite;
     const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    const damage = rollDamage(bite) * scale * power;
+    return { quality, damage: rollDamage(bite) * scale * power };
+  }
+
+  landBlow(creature, power) {
+    const blow = this.biteRoll(creature, this.defenseAt ? this.defenseAt() : 0, power);
+    if (!blow) {
+      if (this.onBiteMiss) this.onBiteMiss(creature, false);
+      return;
+    }
+    const { quality, damage } = blow;
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');
   }
@@ -2558,7 +2571,7 @@ export default class CreatureSystem {
           sit: creature.seated && creature.mode === 'idle',
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
-          chore: creature.strike ? 'attack' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
+          chore: creature.down ? 'kneel' : creature.strike ? 'attack' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
           armed: Boolean(creature.armed),
           draw: creature.draw || null,
           engaged: Boolean(creature.engaged),
@@ -2679,7 +2692,7 @@ export default class CreatureSystem {
     if (!player) return false;
     return this.creatures.some((creature) => {
       if (!creature || creature.dead || creature.buried) return false;
-      if (!creature.engaged && !this.isHostile(creature)) return false;
+      if (creature.foe || (!creature.engaged && !this.isHostile(creature))) return false;
       const bite = creature.type && Number.isFinite(creature.type.biteRange)
         ? creature.type.biteRange
         : 1.2;
@@ -2809,6 +2822,8 @@ export default class CreatureSystem {
     if (!creature || creature.buried || !Number.isFinite(amount) || amount <= 0) return false;
     if (creature.health <= 0) return false;
     creature.health = Math.max(0, creature.health - amount);
+    creature.foe = blow && blow.by ? blow.by : null;
+    if (creature.foe) creature.provokedUntil = Math.max(creature.provokedUntil || 0, this.now + PACK_ANGER_SECONDS);
     if (blow && blow.quiet) return creature.health > 0 ? false : this.kill(creature, now);
     creature.hitPulse = true;
     if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = { x: blow.fromX, z: blow.fromZ };

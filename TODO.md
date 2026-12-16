@@ -8,7 +8,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Lovec Kaimo (rozvaliny u cesty)
 
-- [ ] Kaimo na lovu: ptáci po jeho zásahu jdou po hráči, na Kaima samotného neútočí. Rozhodnout, jestli mají útočit i na něj.
 - [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).
 
 ### Železo

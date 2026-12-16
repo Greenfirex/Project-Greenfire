@@ -3,8 +3,7 @@
 // o kolik se pánev při sednutí posune nad sedátko a jak navázat lehnutí, spánek a vstávání, si rig přečte z animací samotných.
 // Ve spánku ohlásí zvuky `snore` a `cough` (zazní, jen když je postava má v `sounds`). Práci u ohně (`chore`: `feed` přiložení,
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
-// Se zbraní (`weapon: { back, hand, grab }` jména kopií v modelu): `draw` tasí ze zad (pozpátku schová) a zbraň přehodí v podílu `grab`,
-// `stance` je postoj se zbraní v ruce a `attack` úder, který se přehraje jako práce.
+// Boj (`weapon`, animace `draw`, `stance`, `attack`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů.
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
@@ -36,6 +35,8 @@ const BED_FADE = 0.5;
 const CHORE_FADE = 0.35;
 const STANCE_FOLLOW = 5;
 const DRAW_FADE = 0.25;
+const DRAW_HOLD = 0.5;
+const FLINCH_FADE = 0.1;
 const BED_REACH_FROM = { down: 0.2, up: 0.05 };
 const UP = Vector3.Up();
 const armVector = new Vector3();
@@ -237,6 +238,7 @@ function build(spec, mesh, skeleton, animationGroups) {
     chore: null,
     weapon: weaponParts(spec, mesh),
     stance: 0,
+    flinch: null,
   };
 }
 
@@ -530,12 +532,20 @@ function holdWeapon(rig, inHand) {
   if (parts.hand) parts.hand.setEnabled(inHand);
 }
 
+function drawLength(rig) {
+  return rig.clips.draw ? rig.clips.draw.duration + DRAW_HOLD : 0;
+}
+
+function drawShare(rig, draw) {
+  return draw.back ? drawLength(rig) - draw.time : draw.time;
+}
+
 function drawLayer(rig, draw) {
   const clip = rig.clips.draw;
   if (!draw || !clip) return null;
-  const time = Math.min(clip.duration, Math.max(0, draw.back ? clip.duration - draw.time : draw.time));
-  const edge = smoothStep(Math.min(draw.time, clip.duration - draw.time) / DRAW_FADE);
-  return { clip, time, weight: edge };
+  const done = drawShare(rig, draw);
+  const weight = smoothStep(Math.min(done / DRAW_FADE, (drawLength(rig) - done) / DRAW_HOLD));
+  return { clip, time: Math.min(clip.duration, Math.max(0, done)), weight };
 }
 
 function updateWeapon(rig, seconds, info, standing) {
@@ -543,13 +553,26 @@ function updateWeapon(rig, seconds, info, standing) {
   const draw = info && info.draw;
   const clip = rig.clips.draw;
   const armed = Boolean(info && info.armed);
-  rig.stance = approach(rig.stance, armed && standing && !draw ? 1 : 0, seconds, STANCE_FOLLOW);
-  if (!draw || !clip) {
-    holdWeapon(rig, armed);
+  rig.stance = approach(rig.stance, armed && standing ? 1 : 0, seconds, STANCE_FOLLOW);
+  holdWeapon(rig, draw && clip ? drawShare(rig, draw) >= clip.duration : armed);
+}
+
+function updateFlinch(rig, seconds, hit, standing) {
+  const clip = rig.clips.flinch;
+  if (!clip || !standing) {
+    rig.flinch = null;
     return;
   }
-  const grab = clip.duration * rig.spec.weapon.grab;
-  holdWeapon(rig, draw.back ? draw.time < clip.duration - grab : draw.time >= grab);
+  if (hit) rig.flinch = { time: 0 };
+  else if (rig.flinch) rig.flinch.time += seconds;
+  if (rig.flinch && rig.flinch.time >= clip.duration) rig.flinch = null;
+}
+
+function flinchLayer(rig) {
+  const clip = rig.clips.flinch;
+  if (!rig.flinch || !clip) return null;
+  const time = rig.flinch.time;
+  return { clip, time, weight: smoothStep(Math.min(time, clip.duration - time) / FLINCH_FADE) };
 }
 
 function pose(rig, dt, info) {
@@ -583,6 +606,7 @@ function pose(rig, dt, info) {
   const standing = !rig.seat && !rig.bed && rig.sleepWeight < 0.001;
   updateChore(rig, seconds, standing && info ? info.chore : null);
   updateWeapon(rig, seconds, info, standing);
+  updateFlinch(rig, seconds, Boolean(info && info.hit), standing);
   const armed = rig.stance > 0.001 || Boolean(info && (info.draw || info.armed));
   const talking = Boolean(info && info.talking) && standing && !rig.chore;
   updateTalk(rig, seconds, talking);
@@ -596,6 +620,7 @@ function pose(rig, dt, info) {
     rig.stance > 0.001 && clips.stance ? { clip: clips.stance, time: loopTime(clips.stance, rig.time), weight: rig.stance } : null,
     choreLayer(rig),
     standing ? drawLayer(rig, info && info.draw) : null,
+    flinchLayer(rig),
     { clip: clips.walk, time: loopTime(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco * (1 - rig.run), inPlace: true },
     rig.run > 0 ? { clip: clips.run, time: loopTime(clips.run, rig.runPhase * clips.run.duration), weight: rig.loco * rig.run, inPlace: true } : null,
     ...seatLayers(rig),
@@ -617,7 +642,10 @@ export function createNpcRig(spec) {
     pose,
     busy: (rig) => Boolean(rig && (rig.seat || rig.bed)),
     dozing: (rig) => Boolean(rig) && sleeping(rig),
-    choreLength: (rig, kind) => (rig && rig.clips[kind] ? rig.clips[kind].duration : 0),
+    choreLength: (rig, kind) => {
+      if (!rig || !rig.clips[kind]) return 0;
+      return kind === 'draw' ? drawLength(rig) : rig.clips[kind].duration;
+    },
     sleepHead: (rig) => {
       if (!rig || !rig.bed || !rig.head) return null;
       freshWorld(rig.head);

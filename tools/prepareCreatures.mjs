@@ -97,9 +97,11 @@ const CREATURES = {
       { from: 'Stand_To_Side_Lying', name: 'Sleep_Side', start: 7, end: 9.67 },
       { from: 'Stand_To_Side_Lying', name: 'Rise_From_Side', start: 0, end: 7, reverse: true, speed: 1.3 },
       { from: 'Thrust_Slash', name: 'Spear_Thrust', start: 0, end: 1 },
-      { from: 'Draw_and_Shoot_from_Back_2', name: 'Spear_Draw', start: 0.2, end: 1.5 },
+      { from: 'Draw_and_Shoot_from_Back_2', name: 'Spear_Draw', start: 0.2, end: 1 },
+      { from: 'Hit_Reaction_1', name: 'Hit_Flinch', start: 0, end: 0.8, speed: 1.6 },
+      { from: 'Loot_Kneel', name: 'Kneel_Rest', start: 0, end: 5.4, speed: 1.3 },
     ],
-    dropAnimations: ['Thrust_Slash', 'Draw_and_Shoot_from_Back_2', 'Calm_sit', 'Stand_To_Side_Lying', 'Sit_Cross_Legged_on_Floor', 'Stand_Up3', 'Stand_Up4', 'Waking_up_from_side'],
+    dropAnimations: ['Thrust_Slash', 'Draw_and_Shoot_from_Back_2', 'Hit_Reaction_1', 'Loot_Kneel', 'Calm_sit', 'Stand_To_Side_Lying', 'Sit_Cross_Legged_on_Floor', 'Stand_Up3', 'Stand_Up4', 'Waking_up_from_side'],
     lean: [
       { clip: 'Sit_Down_Cross_Legged', bones: ['Spine02', 'Spine01'], angle: 28, ramp: [0.5, 1] },
       { clip: 'Sit_Cross_Legged', bones: ['Spine02', 'Spine01'], angle: 28 },
@@ -112,7 +114,8 @@ const CREATURES = {
     borrow: [
       { ...NPC_MOVES, clips: ['Idle_3', 'Idle_4', 'Idle_7', 'Idle_9', 'Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'] },
       FIRE_MOVES,
-      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Thrust_Slash', 'Combat_Stance'] },
+      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Thrust_Slash', 'Combat_Stance', 'Hit_Reaction_1'] },
+      { from: 'public/assets/animations/humanoid/loot.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Loot_Kneel'] },
       { from: 'public/assets/animations/humanoid/bow.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Draw_and_Shoot_from_Back_2'] },
     ],
   },

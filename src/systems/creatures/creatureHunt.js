@@ -1,12 +1,13 @@
 // Lov postavy (Kaimo): když má úkol kořist, tasí zbraň ze zad, doběhne k nejbližšímu tvoru u stanoviště a bodá (zásah dostane scéna
 // přes `onNpcStrike`). Bez kořisti zbraň schová, a když žádná není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
-// Patří k CreatureSystem (sdílí jeho this); čísla jsou u postavy v poli `fight`, kořist a stanoviště dává `npcErrand`.
+// Zraněný tvor jde po ní (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
 import { angleGap } from '../../utils/angles.js';
 import { rollDamage } from '../../utils/combatRoll.js';
 
 const AIM_GAP = 0.35;
 const REACH_SLACK = 0.6;
 const MOVE_FALLBACK = 1;
+const FOE_SWITCH = 3;
 
 export default {
   huntPrey(npc) {
@@ -25,9 +26,46 @@ export default {
     return best;
   },
 
+  targetOf(creature, player) {
+    const foe = creature.foe;
+    if (!foe) return player;
+    const fighting = foe.health > 0 && !foe.down && (foe.armed || foe.draw) && this.npcs.includes(foe) && (foe.level || 0) === creature.level;
+    const gap = Math.hypot(foe.x - creature.x, foe.z - creature.z);
+    if (!fighting || (player && Math.hypot(player.x - creature.x, player.z - creature.z) + FOE_SWITCH < gap)) {
+      creature.foe = null;
+      return player;
+    }
+    return { x: foe.x, z: foe.z, y: this.footY(foe), npc: foe };
+  },
+
+  woundNpc(npc, creature, damage, quality) {
+    if (npc.down || npc.health <= 0) return;
+    npc.health -= damage;
+    npc.hitPulse = true;
+    const down = npc.health <= 0;
+    if (down) {
+      npc.health = 1;
+      npc.strike = null;
+      npc.draw = null;
+      npc.down = { time: 0, length: this.moveLength(npc, 'kneel') };
+    }
+    if (this.onNpcWounded) this.onNpcWounded(npc, creature, damage, quality, down);
+  },
+
+  downStep(npc, dt) {
+    const down = npc.down;
+    npc.walking = false;
+    down.time += dt;
+    if (down.time < down.length) return true;
+    npc.down = null;
+    npc.health = Math.max(npc.health, npc.tier.health * npc.type.fight.rally);
+    return true;
+  },
+
   hunt(npc, dt) {
     const fight = npc.type.fight;
     if (!fight) return false;
+    if (npc.down) return this.downStep(npc, dt);
     npc.strikeWait = Math.max(0, (npc.strikeWait || 0) - dt);
     if (npc.draw) return this.drawStep(npc, dt);
     if (npc.strike) return this.strikeStep(npc, dt);

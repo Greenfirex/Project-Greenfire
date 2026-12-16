@@ -1,3 +1,3 @@
 Model a animace Lovec Kaimo — zdroj: Meshy AI (Meshy_AI_Ancient_Warrior_20261216_animate (4).glb), upraveno pro tento projekt.
 Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
-Upraveno: textura zmenšená na 1024 px (WebP), z animací odebrané stopy beze změny, vyřazené nepoužité animace, převzaté pohyby z pirate_hermit.glb a Meshy_AI_Grimjaw_the_Dockside_Brawler_20261213_animate (1).glb a combat.glb a bow.glb.
+Upraveno: textura zmenšená na 1024 px (WebP), z animací odebrané stopy beze změny, vyřazené nepoužité animace, převzaté pohyby z pirate_hermit.glb a Meshy_AI_Grimjaw_the_Dockside_Brawler_20261213_animate (1).glb a combat.glb a loot.glb a bow.glb.

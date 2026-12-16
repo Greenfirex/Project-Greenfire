@@ -1,7 +1,6 @@
-// Lovec Kaimo — domorodec, který v rozvalinách u cesty pátrá po historii svého kmene. U ohně sedí do turecka, spí na boku
-// na kůži u ohně a sám si oheň udržuje. Při prvním setkání a po lovu hráče sám osloví (`hail`). Sed a spaní má vlastní z Meshy (nastříhané a narovnané v `tools/prepareCreatures.mjs`, tam má i kopí na zádech; `MODEL_DEPTH` počítá s kopím), klidové pohyby,
-// mluvení a práci u ohně převzaté od pirátů. Na lovu (`fight`) tasí kopí ze zad pohybem hráče, kterým bere luk, a bodá jím;
-// kopí v ruce je v modelu druhá kopie (`looseParts`), ukazuje se vždy jen jedna. Nejde napadnout; rozhovor je `kaimo`.
+// Lovec Kaimo z rozvalin u cesty: u ohně sedí do turecka, spí na boku na kůži, udržuje oheň a při prvním setkání a po lovu hráče sám osloví (`hail`).
+// Animace z Meshy a půjčené od pirátů a hráče připravuje `tools/prepareCreatures.mjs` (i obě kopie kopí, na zádech a v ruce, `looseParts`; `MODEL_DEPTH` počítá s kopím).
+// Na lovu (`fight`) tasí kopí ze zad a bodá; ptáci ho koušou, ale nezemře, jen si klekne. Hráč ho napadnout nejde. Rozhovor je `kaimo`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { PIRATE_HERMIT, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
@@ -27,6 +26,8 @@ const CLIPS = {
   draw: 'Spear_Draw',
   stance: 'Combat_Stance',
   attack: 'Spear_Thrust',
+  flinch: 'Hit_Flinch',
+  kneel: 'Kneel_Rest',
 };
 
 const GROUND_BED = {
@@ -42,9 +43,12 @@ export const NATIVE_HUNTER = {
   ], stand: true, errand: { quest: 'kaimo_hunt', pace: 3, empty: 'Koa\'tiki pryč. Dnes lov konec, jdeme zpátky k ohni.' } },
   model: `${ASSET_DIRS.creatures}native_hunter/native_hunter.glb`,
   rig: createNpcRig({ kind: 'native_hunter', clips: CLIPS, walkCycle: 1.5, run: { cycle: 1.9, from: 1.8, full: 2.6 }, bed: GROUND_BED,
-    weapon: { back: 'spear_back', hand: 'spear_hand', grab: 0.58 } }),
+    weapon: { back: 'spear_back', hand: 'spear_hand' } }),
   looseParts: ['spear_hand'],
-  fight: { reach: 2.2, range: 12, pace: 3.2, damage: [170, 230], cooldown: 1.7, hit: 0.8, wait: 15, hitSound: 'hitSpear' },
+  fight: { reach: 2.2, range: 12, pace: 3.2, damage: [170, 230], cooldown: 1.7, hit: 0.8, wait: 15, hitSound: 'hitSpear',
+    rally: 0.5, downText: 'Kaimo padl na koleno! Kryj ho, než se zvedne.' },
+  tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, health: 500, defense: 18 } },
+  regenPerSecond: 4,
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 2.2,
   roamRadius: 4,
