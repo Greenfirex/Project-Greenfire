@@ -13,6 +13,7 @@ import { emptySlotTipView, itemTipView } from './itemTipViews.js';
 import { wearSign, wearBar, refreshWearBars } from './itemWear.js';
 import CharacterStats from './characterStats.js';
 import SkillsPages from './skillsPages.js';
+import { slotKey } from './hotbar.js';
 
 const TABS = [
   { key: 'gear', label: 'Výbava', hotkey: 'I', icon: PANEL_ICONS.bag },
@@ -57,6 +58,7 @@ export default class CharacterPanel {
     this.wear = {};
     this.wearSign = wearSign({}, false);
     this.bagLayout = [];
+    this.bar = [];
     this.filterEls = new Map();
     this.slotEls = new Map();
     this.chipEls = new Map();
@@ -428,6 +430,9 @@ export default class CharacterPanel {
     cell.draggable = true;
     cell.append(itemIconElement(key, 'bag-cell__icon', amount));
     if (amount > 1) cell.appendChild(element('span', 'bag-cell__count', String(amount)));
+    const barKey = barKeyForItem(key);
+    const barIndex = barKey ? this.bar.indexOf(barKey) : -1;
+    if (barIndex >= 0) cell.appendChild(element('span', 'bag-cell__bar', slotKey(barIndex)));
     const bar = wearBar(key, this.wear, 'bag');
     if (bar) cell.appendChild(bar);
     cell.dataset.index = String(index);
@@ -463,6 +468,13 @@ export default class CharacterPanel {
     this.wearSign = sign;
     if (this.bagLayout) this.renderBag();
     this.paintSlots();
+  }
+
+  setBar(bar) {
+    const next = [...(bar || [])];
+    if (next.join(',') === this.bar.join(',')) return;
+    this.bar = next;
+    if (this.root) this.renderBag();
   }
 
   updateInventory(inventory, load) {

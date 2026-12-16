@@ -7,7 +7,7 @@ import { dockArea } from './dock.js';
 import { wearSign, wearBar, refreshWearBars } from './itemWear.js';
 import ItemTooltip from './itemTooltip.js';
 
-const slotKey = (index) => String((index + 1) % 10);
+export const slotKey = (index) => String((index + 1) % 10);
 
 export default class Hotbar {
 

@@ -1,5 +1,6 @@
-// Okno deníku jako rozevřená kniha uprostřed obrazovky se záložkami nahoře: Úkoly (J) a Bestiář (B).
-// Úkoly: vlevo seznam (hlavní příběh, úkoly, nálezy, splněné) s filtrem, vpravo stránka úkolu s obrázkem cíle, kroky a odměnou, nebo text nálezu.
+// Okno deníku jako rozevřená kniha uprostřed obrazovky se záložkami nahoře: Úkoly (J), Zápisky a Bestiář (B).
+// Úkoly: vlevo seznam (hlavní příběh, úkoly, splněné) s filtrem, vpravo stránka úkolu s obrázkem cíle, kroky a odměnou.
+// Zápisky: vlevo přečtené stránky a nápisy, vpravo jejich text.
 // Postup se ukazuje jen u kroku, kde se něco počítá, aby deník neprozradil, kolik kroků úkol ještě má. Bestiář kreslí bestiaryPages.js.
 import { itemIconElement } from './itemIcons.js';
 import { readingSheet } from './readingWindow.js';
@@ -11,13 +12,13 @@ import BestiaryPages from './bestiaryPages.js';
 
 const TABS = [
   { key: 'quests', label: 'Úkoly', title: 'Deník', hotkey: 'J', icon: PANEL_ICONS.journal },
+  { key: 'notes', label: 'Zápisky', title: 'Zápisky', icon: JOURNAL_KIND_ICONS.find },
   { key: 'bestiary', label: 'Bestiář', title: 'Bestiář', hotkey: 'B', icon: PANEL_ICONS.bestiary },
 ];
 
 const GROUPS = [
   { key: 'main', label: 'Hlavní příběh' },
   { key: 'quest', label: 'Úkoly' },
-  { key: 'find', label: 'Nálezy' },
   { key: 'done', label: 'Splněné' },
 ];
 
@@ -35,7 +36,6 @@ function iconElement(className, svg) {
 }
 
 function kindOf(entry) {
-  if (entry.find) return 'find';
   if (entry.done) return 'done';
   return entry.main ? 'main' : 'quest';
 }
@@ -45,9 +45,11 @@ export default class JournalWindow {
   constructor() {
     this.root = null;
     this.tab = 'quests';
-    this.news = { quests: false, bestiary: false };
+    this.news = { quests: false, notes: false, bestiary: false };
     this.entries = [];
     this.selected = null;
+    this.notes = [];
+    this.selectedNote = null;
     this.filter = 'all';
     this.bestiary = new BestiaryPages();
     this.bestiary.onSelect = () => this.refresh();
@@ -103,7 +105,7 @@ export default class JournalWindow {
   }
 
   setNews(news) {
-    this.news = { quests: Boolean(news.quests), bestiary: Boolean(news.bestiary) };
+    this.news = { quests: Boolean(news.quests), notes: Boolean(news.notes), bestiary: Boolean(news.bestiary) };
     if (this.root) this.refresh();
   }
 
@@ -120,6 +122,11 @@ export default class JournalWindow {
     this.refresh();
   }
 
+  updateNotes(entries) {
+    this.notes = Array.isArray(entries) ? entries : [];
+    this.refresh();
+  }
+
   updateBestiary(entries) {
     this.bestiary.entries = Array.isArray(entries) ? entries : [];
     this.refresh();
@@ -127,7 +134,10 @@ export default class JournalWindow {
 
   refresh() {
     this.mount();
-    const content = this.tab === 'bestiary' ? this.bestiary.signature() : JSON.stringify([this.entries, this.selected, this.filter]);
+    let content;
+    if (this.tab === 'bestiary') content = this.bestiary.signature();
+    else if (this.tab === 'notes') content = JSON.stringify([this.notes, this.selectedNote]);
+    else content = JSON.stringify([this.entries, this.selected, this.filter]);
     const signature = JSON.stringify([this.tab, this.news, content]);
     if (signature === this.lastSignature) return;
     this.lastSignature = signature;
@@ -157,7 +167,7 @@ export default class JournalWindow {
       shownKey = this.bestiary.render(this.root, this.listEl, this.pageEl);
     } else {
       this.root.classList.remove('is-debug');
-      shownKey = this.renderQuests();
+      shownKey = tab.key === 'notes' ? this.renderNotes() : this.renderQuests();
     }
     if (this.shownKey !== shownKey) {
       this.shownKey = shownKey;
@@ -172,7 +182,7 @@ export default class JournalWindow {
     this.tabsEl.replaceChildren(...TABS.map((tab) => {
       const button = element('button', `journal-tab${tab.key === this.tab ? ' is-on' : ''}`);
       button.type = 'button';
-      button.title = `${tab.label} (${tab.hotkey})`;
+      button.title = tab.hotkey ? `${tab.label} (${tab.hotkey})` : tab.label;
       button.appendChild(iconElement('journal-tab__icon', tab.icon));
       button.appendChild(element('span', 'journal-tab__label', tab.label));
       if (this.news[tab.key]) button.appendChild(element('span', 'journal-tab__news'));
@@ -186,7 +196,7 @@ export default class JournalWindow {
     if (!kinds.some((group) => group.key === this.filter)) this.filter = 'all';
     const shown = this.entries.filter((entry) => this.filter === 'all' || kindOf(entry) === this.filter);
     if (!shown.some((entry) => entry.key === this.selected)) {
-      const first = shown.find((entry) => !entry.done && !entry.find) || shown[0];
+      const first = shown.find((entry) => !entry.done) || shown[0];
       this.selected = first ? first.key : null;
     }
     this.renderFilters(kinds);
@@ -225,7 +235,7 @@ export default class JournalWindow {
     row.appendChild(iconElement('journal-row__icon', JOURNAL_KIND_ICONS[kindOf(entry)]));
     const text = element('div', 'journal-row__text');
     text.appendChild(element('span', 'journal-row__name', entry.title));
-    const now = !entry.done && !entry.find ? entry.steps.find((step) => !step.done) : null;
+    const now = !entry.done ? entry.steps.find((step) => !step.done) : null;
     if (now) {
       text.appendChild(element('span', 'journal-row__step', now.count ? `${now.text} · ${now.count}` : now.text));
       if (entry.progress !== null) {
@@ -246,14 +256,39 @@ export default class JournalWindow {
       this.pageEl.replaceChildren(element('div', 'journal-empty', 'Zatím nemáš žádné úkoly.'));
       return null;
     }
-    this.pageEl.replaceChildren(...(entry.find ? this.findPage(entry) : this.questPage(entry)));
+    this.pageEl.replaceChildren(...this.questPage(entry));
     return entry.key;
   }
 
-  findPage(entry) {
+  renderNotes() {
+    this.filtersEl.replaceChildren();
+    if (!this.notes.some((entry) => entry.key === this.selectedNote)) this.selectedNote = this.notes.length ? this.notes[0].key : null;
+    const rows = this.notes.map((entry) => {
+      const row = element('div', 'journal-row');
+      row.classList.toggle('is-selected', entry.key === this.selectedNote);
+      row.appendChild(iconElement('journal-row__icon', JOURNAL_KIND_ICONS.find));
+      const text = element('div', 'journal-row__text');
+      text.appendChild(element('span', 'journal-row__name', entry.title));
+      row.appendChild(text);
+      if (entry.fresh) row.appendChild(element('span', 'journal-row__new')).title = 'Nové';
+      row.addEventListener('click', () => {
+        if (this.selectedNote === entry.key) return;
+        this.selectedNote = entry.key;
+        this.refresh();
+      });
+      return row;
+    });
+    if (!rows.length) rows.push(element('div', 'journal-empty', 'Zatím nemáš žádné zápisky.'));
+    this.listEl.replaceChildren(...rows);
+    const entry = this.notes.find((item) => item.key === this.selectedNote);
+    if (!entry) {
+      this.pageEl.replaceChildren(element('div', 'journal-empty', 'Zatím nemáš žádné zápisky.'));
+      return null;
+    }
     const top = element('div', 'journal-top');
-    top.append(element('div', 'journal-chapter', entry.chapter), element('div', 'journal-name', entry.title));
-    return [top, readingSheet(entry.text)];
+    top.appendChild(element('div', 'journal-name', entry.title));
+    this.pageEl.replaceChildren(top, readingSheet(entry.text));
+    return entry.key;
   }
 
   questPage(entry) {

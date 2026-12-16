@@ -1,4 +1,4 @@
-// Tlačítko okna ve svislém pruhu u pravého okraje — ikona s písmenem klávesy v rohu; jméno ukáže při najetí.
+// Tlačítko okna ve svislém pruhu u levého okraje — ikona s písmenem klávesy v rohu; jméno ukáže při najetí.
 // Jen hlásí kliknutí scéně; stav otevřeného okna si drží scéna.
 function panelStrip() {
   let strip = document.getElementById('hud-panels');

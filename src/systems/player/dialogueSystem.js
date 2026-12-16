@@ -118,6 +118,14 @@ export default class DialogueSystem {
     this.current = null;
   }
 
+  talkedWith(key) {
+    const prefix = `${key}:`;
+    for (const entry of this.heard) {
+      if (entry.startsWith(prefix)) return true;
+    }
+    return false;
+  }
+
   serialize() {
     return { flags: [...this.flags], heard: [...this.heard] };
   }

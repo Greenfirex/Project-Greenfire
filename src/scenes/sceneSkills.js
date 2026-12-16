@@ -98,7 +98,6 @@ export default {
     return {
       level: this.playerStats.level,
       points: this.skills.points,
-      gold: this.inventorySystem.count(MONEY_ITEM),
       groups: SKILL_GROUPS.map((group) => ({
         key: group.key,
         label: group.label,
@@ -132,14 +131,14 @@ export default {
           ...skillEffectText(skillStage(key, index + 1)),
         ],
         state: index < level ? 'done' : index === level ? 'next' : 'locked',
-        cost: skillCostText(cost),
+        cost: skillCostText({ points: cost.points, gold: 0 }),
       })),
-      teachers: skill.teachers.map((teacher) => ({
+      teachers: skill.teachers.filter((teacher) => this.dialogues.talkedWith(teacher.npc)).map((teacher) => ({
         name: (getDialogue(teacher.npc) || {}).speaker || teacher.npc,
         upTo: SKILL_STAGE_NAMES[teacher.upTo],
         enough: teacher.upTo > level,
       })),
-      next: next ? { text: skillCostText(next), affordable: this.canAffordSkill(next) } : null,
+      next: next ? { text: skillCostText({ points: next.points, gold: 0 }), affordable: this.skills.points >= next.points } : null,
     };
   },
 

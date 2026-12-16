@@ -1,7 +1,7 @@
-// Okno mapy — starý pergamen v ozdobném rámečku, na něm jen prozkoumaná část ostrova, značky míst, křížky hráče a šipka.
+// Okno mapy — tmavý panel jako deník, v něm starý pergamen v ozdobném rámečku: jen prozkoumaná část ostrova, značky míst, křížky hráče a šipka.
 // Kolečko přibližuje, tažení posouvá, pravé tlačítko dá nebo sebere křížek; scéně jen hlásí kliknutí.
-import WindowFrame from './windowFrame.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
+import { CRAFT_ICONS } from './craftIcons.js';
 import { paintMap, mapGridKey } from './mapPainter.js';
 
 const SCALE_MIN = 2;
@@ -36,17 +36,10 @@ const GOAL_MIN_RADIUS = 9;
 export default class MapWindow {
 
   constructor() {
-    this.frame = new WindowFrame({
-      id: 'hud-map',
-      className: 'map-window',
-      title: 'Mapa',
-      closeTitle: 'Zavřít (M)',
-    });
+    this.root = null;
+    this.open = false;
     this.onClose = null;
     this.onPinClick = null;
-    this.frame.onClose = () => {
-      if (this.onClose) this.onClose();
-    };
     this.canvas = null;
     this.ctx = null;
     this.label = null;
@@ -71,13 +64,15 @@ export default class MapWindow {
     this.drawQueued = false;
   }
 
-  get open() {
-    return this.frame.open;
-  }
-
   mount() {
-    const root = this.frame.mount();
-    if (this.canvas) return root;
+    if (this.root) return this.root;
+    const root = document.createElement('div');
+    root.className = 'map-window';
+    root.id = 'hud-map';
+    root.innerHTML = `
+      <button type="button" class="pane-close" title="Zavřít (M)">${CRAFT_ICONS.close}</button>
+      <div class="pane-title"><span class="pane-title__gem"></span><span>Mapa</span><span class="pane-title__gem"></span></div>`;
+    root.querySelector('.pane-close').addEventListener('click', () => this.close());
     const view = document.createElement('div');
     view.className = 'map-view';
     this.canvas = document.createElement('canvas');
@@ -90,8 +85,9 @@ export default class MapWindow {
     const hint = document.createElement('div');
     hint.className = 'map-hint';
     hint.textContent = 'Kolečko: přiblížit · Tažení: posunout · Pravé tlačítko: dát nebo sebrat křížek';
-    this.frame.body.appendChild(view);
-    this.frame.body.appendChild(hint);
+    root.append(view, hint);
+    (document.getElementById('hud-layer') || document.body).appendChild(root);
+    this.root = root;
     this.loadArt();
     this.bindInput();
     new ResizeObserver(() => this.requestDraw()).observe(view);
@@ -441,11 +437,16 @@ export default class MapWindow {
 
   show() {
     this.mount();
-    this.frame.show();
+    this.open = true;
+    this.root.classList.add('is-open');
     this.requestDraw();
   }
 
   close() {
-    this.frame.close();
+    if (!this.root || !this.open) return;
+    this.open = false;
+    this.root.classList.remove('is-open');
+    this.showHover(null);
+    if (this.onClose) this.onClose();
   }
 }

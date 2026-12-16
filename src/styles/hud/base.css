@@ -31,7 +31,6 @@
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
 }
 
-.hud-bar__btn,
 .confirm-card__btn,
 .pause-card__resume,
 .main-menu__btn,
@@ -52,8 +51,6 @@
   cursor: pointer;
 }
 
-.hud-bar__btn:hover,
-.hud-bar__btn.is-open,
 .confirm-card__btn:hover,
 .pause-card__resume:hover,
 .main-menu__btn:hover,
@@ -150,6 +147,9 @@
 .talk-window::before,
 .craft-pane::before,
 .journal-book::before,
+.reading-window::before,
+.map-window::before,
+.hud-menu__toggle::before,
 .creature-pane::before {
   content: '';
   position: absolute;
@@ -171,6 +171,9 @@
 .talk-window::after,
 .craft-pane::after,
 .journal-book::after,
+.reading-window::after,
+.map-window::after,
+.hud-menu__toggle::after,
 .creature-pane::after {
   content: '';
   position: absolute;
@@ -184,12 +187,18 @@
 
 .craft-pane::before,
 .journal-book::before,
+.reading-window::before,
+.map-window::before,
+.hud-menu__toggle::before,
 .creature-pane::before {
   inset: 0;
 }
 
 .craft-pane::after,
 .journal-book::after,
+.reading-window::after,
+.map-window::after,
+.hud-menu__toggle::after,
 .creature-pane::after {
   top: 0;
 }

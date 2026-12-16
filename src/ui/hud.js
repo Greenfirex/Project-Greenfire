@@ -26,9 +26,9 @@ export default class Hud {
 
     this.menuToggle = document.createElement('button');
     this.menuToggle.type = 'button';
-    this.menuToggle.className = 'hud-bar__btn hud-menu__toggle';
+    this.menuToggle.className = 'hud-menu__toggle';
     this.menuToggle.title = 'Menu a pauza (Esc)';
-    this.menuToggle.textContent = '☰ Menu';
+    this.menuToggle.innerHTML = `<svg class="hud-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>Menu</span>`;
     this.menuToggle.addEventListener('mousedown', (evt) => evt.preventDefault());
     this.menuToggle.addEventListener('click', () => {
       if (this.onMenu) this.onMenu();

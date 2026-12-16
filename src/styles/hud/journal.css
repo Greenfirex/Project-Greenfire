@@ -1,4 +1,4 @@
-/* Deník jako rozevřená kniha se záložkami nahoře (úkoly, kroky, odměny, nálezy) a okno nálezu ke čtení. */
+/* Deník jako rozevřená kniha se záložkami nahoře (úkoly, kroky, odměny, zápisky) a okno zápisku ke čtení. */
 #hud-layer > .journal-panes {
   position: absolute;
   inset: 0;
@@ -479,17 +479,38 @@
   box-shadow: inset 0 0 28px rgba(90, 55, 20, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
-.reading-window.side-window {
-  width: min(92vw, 480px);
-  min-width: 0;
-  height: auto;
+#hud-layer > .reading-window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  width: min(92vw, 500px);
   max-height: min(86vh, 640px);
-  min-height: 0;
+  padding: 18px 22px 20px;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+  z-index: 22;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
 }
 
-.reading-window .side-window__body {
+#hud-layer > .reading-window.is-open {
+  display: flex;
+  animation: journal-in 0.24s ease-out;
+}
+
+.reading-window .pane-title {
+  padding: 0 26px;
+}
+
+.reading-window__body {
+  min-height: 0;
   overflow-y: auto;
   user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--gold-rgb), 0.35) transparent;
 }
 
 .reading-sheet {
@@ -523,6 +544,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .journal-book,
+  #hud-layer > .reading-window.is-open,
   .journal-page.is-fresh,
   .journal-step.is-now .journal-step__mark,
   .journal-row__new,

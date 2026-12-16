@@ -146,8 +146,17 @@ export default class QuestSystem {
     return list;
   }
 
-  markSeen() {
-    this.unseen.clear();
+  markSeen(notes = false) {
+    for (const key of this.unseen) {
+      if (key.startsWith('read:') === notes) this.unseen.delete(key);
+    }
+  }
+
+  hasUnseen(notes = false) {
+    for (const key of this.unseen) {
+      if (key.startsWith('read:') === notes) return true;
+    }
+    return false;
   }
 
   defaultState() {

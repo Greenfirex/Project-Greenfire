@@ -82,6 +82,7 @@ import EffectsBar from '../ui/effectsBar.js';
 import XpBar from '../ui/xpBar.js';
 import ActionSlots from '../ui/actionSlots.js';
 import HoverHint from '../ui/hoverHint.js';
+import TitleTips from '../ui/titleTips.js';
 import CreatureHealthBar from '../ui/creatureHealthBar.js';
 import PlayerOverheadBars from '../ui/playerOverheadBars.js';
 import DockButton from '../ui/dockButton.js';
@@ -416,6 +417,7 @@ export default class GameScene {
     this.xpBar = new XpBar();
     this.actionSlots = new ActionSlots();
     this.hoverHint = new HoverHint();
+    this.titleTips = new TitleTips();
     this.creatureHealthBar = new CreatureHealthBar();
     this.playerOverheadBars = new PlayerOverheadBars();
     this.floatingNumbers = new FloatingNumbers();
@@ -462,6 +464,7 @@ export default class GameScene {
     this.heldItemSystem.onChange = () => this.onHeldItemChange();
     this.heldItemSystem.onBarChange = (bar) => {
       this.hotbar.setSlots(bar);
+      this.characterPanel.setBar(bar);
       for (const key of bar) if (key) this.playerSystem.prefetchTool(key);
     };
     this.playerSystem.onStep = (x, z, sprint) => this.onPlayerStep(x, z, sprint);
@@ -1760,6 +1763,7 @@ export default class GameScene {
   }
 
   setupHud() {
+    this.titleTips.mount();
     this.hud.onSpeed = (speed) => this.setSimSpeed(speed);
     this.hud.onMenu = () => {
       if (this.loaded && !this.dying) this.togglePause();
@@ -1776,6 +1780,7 @@ export default class GameScene {
     this.hotbar.onClear = (index) => this.heldItemSystem.clear(index);
     this.hotbar.onGrab = () => this.audioSystem.play('itemGrab');
     this.hotbar.setSlots(this.heldItemSystem.bar);
+    this.characterPanel.setBar(this.heldItemSystem.bar);
     this.hotbar.setSelected(this.activeBarKey());
     this.bagButton.onClick = () => this.toggleCharacterPanel('gear');
     this.bestiaryButton.onClick = () => this.toggleJournalWindow('bestiary');

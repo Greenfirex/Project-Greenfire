@@ -857,6 +857,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
   (v savu jen klíče), krok `read` se ptá na ně. `needs`/`takes`/`gives` platí jen při prvním přečtení.
+  V deníku mají vlastní záložku Zápisky; novinky („nové“) se u nich počítají zvlášť od úkolů (klíče `read:…`).
 - Úkolové předměty mají `kind: 'quest'`: nejdou sníst ani nasadit a hra zatím nic zahodit neumí.
 - Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
   nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
@@ -872,7 +873,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Styly rozhraní: každý panel má svůj soubor v `styles/hud/`, `hud.css` je jen načte. Na pořadí
   záleží (stejně silné pravidlo vyhraje pozdější), proto `base` a `panes` jsou první. Barvy patří
   do proměnných v `global.css`, průhledné varianty přes `rgba(var(--gold-rgb), 0.4)`. Hotové:
-  výroba (dvě křídla kolem postavy), deník (kniha uprostřed), kniha postavy (záložky I výbava, C postava,
+  výroba (dvě křídla kolem postavy), deník (kniha uprostřed), okno zápisku, mapa, tlačítko Menu, kniha postavy (záložky I výbava, C postava,
   K dovednosti; `characterPanel.js`, napojení `scenes/sceneCharacter.js`). Dvojník postavy se kreslí jen na
   záložce Výbava (portrét měří plátno každý snímek, skryté plátno má nulovou velikost). Body do vlastností
   se nejdřív jen rozdělí v `characterStats.js` a scéně se pošlou až po Potvrdit; zavření okna je zahodí.

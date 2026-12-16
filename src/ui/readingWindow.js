@@ -1,6 +1,6 @@
-// Okno nálezu ke čtení — stránka deníku nebo nápis na papíře, odstavec po odstavci, a pod ním, co hráč u nálezu našel.
-// Dostane hotový text od scény a jen ho ukáže; zavírá se křížkem nebo Esc.
-import WindowFrame from './windowFrame.js';
+// Okno zápisku ke čtení — stránka deníku nebo nápis na papíře, odstavec po odstavci, a pod ním, co hráč u zápisku našel.
+// Dostane hotový text od scény a jen ho ukáže; zavírá se křížkem nebo Esc. Vzhled stejný jako deník a výroba.
+import { CRAFT_ICONS } from './craftIcons.js';
 
 const SIGNATURE = /^—\s/;
 
@@ -19,25 +19,33 @@ export function readingSheet(text) {
 export default class ReadingWindow {
 
   constructor() {
-    this.frame = new WindowFrame({
-      id: 'hud-reading',
-      className: 'reading-window',
-      title: 'Nález',
-      closeTitle: 'Zavřít (Esc)',
-    });
+    this.root = null;
+    this.titleEl = null;
+    this.body = null;
+    this.open = false;
     this.onClose = null;
-    this.frame.onClose = () => {
-      if (this.onClose) this.onClose();
-    };
   }
 
-  get open() {
-    return this.frame.open;
+  mount() {
+    if (this.root) return this.root;
+    const root = document.createElement('div');
+    root.className = 'reading-window';
+    root.id = 'hud-reading';
+    root.innerHTML = `
+      <button type="button" class="pane-close" title="Zavřít (Esc)">${CRAFT_ICONS.close}</button>
+      <div class="pane-title"><span class="pane-title__gem"></span><span class="reading-window__title"></span><span class="pane-title__gem"></span></div>
+      <div class="reading-window__body"></div>`;
+    this.titleEl = root.querySelector('.reading-window__title');
+    this.body = root.querySelector('.reading-window__body');
+    root.querySelector('.pane-close').addEventListener('click', () => this.close());
+    (document.getElementById('hud-layer') || document.body).appendChild(root);
+    this.root = root;
+    return root;
   }
 
   show({ title, text, extra }) {
-    this.frame.mount();
-    this.frame.setTitle(title);
+    this.mount();
+    this.titleEl.textContent = title || '';
     const parts = [readingSheet(text)];
     if (extra) {
       const found = document.createElement('p');
@@ -45,12 +53,16 @@ export default class ReadingWindow {
       found.textContent = extra;
       parts.push(found);
     }
-    this.frame.body.replaceChildren(...parts);
-    this.frame.body.scrollTop = 0;
-    this.frame.show();
+    this.body.replaceChildren(...parts);
+    this.body.scrollTop = 0;
+    this.open = true;
+    this.root.classList.add('is-open');
   }
 
   close() {
-    this.frame.close();
+    if (!this.root || !this.open) return;
+    this.open = false;
+    this.root.classList.remove('is-open');
+    if (this.onClose) this.onClose();
   }
 }

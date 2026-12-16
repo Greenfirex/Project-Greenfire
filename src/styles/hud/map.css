@@ -1,40 +1,30 @@
-/* Okno mapy — čtvercový list pergamenu, popisek místa a nápověda ovládání. */
-.map-window.side-window {
-  --map-size: min(calc(100vh - 110px), 92vw, 820px);
-  width: auto;
-  min-width: 0;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: none;
-  border-image-source: none;
-  background: none;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
-}
-
-.map-window.side-window::after,
-.map-window .side-window__title {
-  display: none;
-}
-
-.map-window .side-window__head {
+/* Okno mapy — tmavý panel jako deník, v něm čtvercový list pergamenu, popisek místa a nápověda ovládání. */
+#hud-layer > .map-window {
+  --map-size: min(calc(100vh - 150px), calc(92vw - 40px), 780px);
   position: absolute;
-  top: 0;
-  right: 0;
-  margin: 0;
-  padding: 0;
-  background: none;
-  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 12px;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+  z-index: 22;
+  user-select: none;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
 }
 
-.map-window .side-window__close {
-  top: 8px;
-  right: 8px;
+#hud-layer > .map-window.is-open {
+  display: flex;
+  animation: journal-in 0.24s ease-out;
 }
 
-.map-window .side-window__body {
-  overflow: hidden;
-  gap: 6px;
+.map-window .pane-title {
+  align-self: stretch;
+  padding: 0 26px;
 }
 
 .map-view {
@@ -54,13 +44,15 @@
 .map-label {
   position: absolute;
   transform: translate(-50%, -100%);
-  padding: 2px 7px;
-  font-size: 12px;
-  color: #f1dfb0;
+  padding: 3px 9px;
+  border: 1px solid rgba(var(--gold-rgb), 0.6);
+  border-radius: 4px;
+  background: linear-gradient(to bottom, rgba(22, 24, 17, 0.98), rgba(9, 10, 8, 0.98));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+  color: var(--text-main);
+  font-size: 12.5px;
   white-space: nowrap;
-  background: rgba(20, 15, 10, 0.85);
-  border: 1px solid rgba(227, 194, 122, 0.4);
-  border-radius: 3px;
+  text-shadow: 0 1px 2px #000;
   pointer-events: none;
   display: none;
 }
@@ -74,5 +66,10 @@
   text-align: center;
   font-size: 11px;
   color: var(--text-dim);
-  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-layer > .map-window.is-open {
+    animation: none;
+  }
 }

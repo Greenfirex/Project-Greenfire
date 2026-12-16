@@ -1,4 +1,4 @@
-// Záložka Dovednosti v knize postavy (K): vlevo dovednosti se stupni, body učení a zlaťáky,
+// Záložka Dovednosti v knize postavy (K): vlevo dovednosti se stupni a body učení,
 // vpravo vybraná dovednost — technika na pravé tlačítko, co dává který stupeň a kdo ji učí. Učí se jen v rozhovoru s učitelem.
 import { SKILL_ICONS } from './skillIcons.js';
 
@@ -57,13 +57,13 @@ export default class SkillsPages {
   }
 
   renderSummary() {
-    const { level, points, gold } = this.view;
+    const { level, points } = this.view;
     const part = (label, value, tone) => {
       const node = element('span', `skills-summary__part${tone ? ` is-${tone}` : ''}`);
       node.append(element('span', 'skills-summary__label', label), element('strong', '', String(value)));
       return node;
     };
-    this.summaryEl.replaceChildren(part('Úroveň', level), part('Body učení', points, points > 0 ? 'fresh' : ''), part('Zlaťáky', gold));
+    this.summaryEl.replaceChildren(part('Úroveň', level), part('Body učení', points, points > 0 ? 'fresh' : ''));
   }
 
   renderIndex() {

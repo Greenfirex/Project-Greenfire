@@ -1,5 +1,5 @@
-/* Dolní lišta a okolí — tlačítko Menu, nápověda ovládání, lišta nástrojů, sloty tlačítek myši,
-   pruh tlačítek oken a nápověda myši v panelu vpravo dole. Šířku slotů myši a mezery k liště
+/* Dolní lišta a okolí — tlačítko Menu (tmavý materiál nových panelů), nápověda ovládání, lišta nástrojů, sloty tlačítek myši,
+   pruh tlačítek oken u levého okraje a nápověda myši v panelu vpravo dole. Šířku slotů myši a mezery k liště
    počítá i hudFit.js (ACTION_SIDES) — při změně upravit obojí. */
 .hud-menu {
   position: absolute;
@@ -8,11 +8,37 @@
   z-index: 12;
 }
 
-.hud-bar__btn {
+.hud-menu__toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   height: 34px;
-  padding: 0 6px;
-  font-size: 13px;
+  padding: 0 14px 0 11px;
+  isolation: isolate;
+  border: none;
+  background: none;
+  color: var(--title-gold);
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 1px;
   line-height: 1;
+  text-shadow: 0 1px 2px #000;
+  cursor: pointer;
+}
+
+.hud-menu__toggle:hover {
+  color: var(--text-hover);
+}
+
+.hud-menu__toggle:hover::before {
+  border-color: rgba(var(--gold-rgb), 0.75);
+}
+
+.hud-menu__icon {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 2px #000);
 }
 
 #hud-help {
@@ -246,11 +272,11 @@
   position: absolute;
   top: 124px;
   bottom: 234px;
-  right: 12px;
+  left: 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 6px;
   z-index: 11;
 }

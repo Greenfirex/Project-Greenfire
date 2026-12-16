@@ -1,5 +1,5 @@
-// Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá nálezy ke čtení, rozdává odměny, ohlašuje novinky,
-// bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
+// Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá zápisky ke čtení, rozdává odměny, ohlašuje novinky,
+// bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly, Zápisky a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
 import { ITEM_TYPES, RECIPES } from '../data/catalogs/items.js';
@@ -86,6 +86,7 @@ export default {
     const extra = [];
     if (first) {
       this.quests.markRead(key);
+      this.refreshJournalWindow();
       if (needs && reading.takes) {
         this.inventorySystem.remove(needs, 1);
         extra.push(`Použito: ${ITEM_TYPES[needs].displayName}.`);
@@ -94,8 +95,8 @@ export default {
         .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && Number.isFinite(amount) && amount > 0)
         .map(([itemKey, amount]) => ({ itemKey, amount: Math.floor(amount) }));
       if (gifts.length) extra.push(`Našel jsi: ${gifts.map(({ itemKey, amount }) => (amount > 1 ? `${amount}× ` : '') + ITEM_TYPES[itemKey].displayName).join(', ')}.`);
-      this.log.add(`Nový nález v deníku: ${reading.title}`, 'gain');
-      this.toasts.push('Nový nález', reading.title);
+      this.log.add(`Nový zápisek v deníku: ${reading.title}`, 'gain');
+      this.toasts.push('Nový zápisek', reading.title);
       if (gifts.length) this.receiveItems(gifts);
       else this.refreshInventory();
     }
@@ -252,26 +253,23 @@ export default {
         at: state.at,
       });
     }
+    return entries.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
+  },
+
+  noteEntries() {
+    const entries = [];
     for (const [key, at] of this.quests.read) {
       const reading = READINGS[key];
       if (!reading) continue;
       entries.push({
         key: `read:${key}`,
-        find: true,
-        main: false,
-        chapter: 'Nález',
         title: reading.title,
         text: reading.text,
-        done: false,
         fresh: this.quests.unseen.has(`read:${key}`),
-        steps: [],
-        progress: null,
-        goal: null,
-        reward: null,
         at,
       });
     }
-    return entries.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
+    return entries.sort((a, b) => b.at - a.at);
   },
 
   questGoalPicture(step) {
@@ -294,15 +292,18 @@ export default {
   refreshJournalWindow() {
     const { open, tab } = this.journalWindow;
     if (open && tab === 'bestiary') this.journalWindow.updateBestiary(this.bestiaryEntries());
-    else if (open) {
+    else if (open && tab === 'notes') {
+      this.journalWindow.updateNotes(this.noteEntries());
+      this.quests.markSeen(true);
+    } else if (open) {
       this.journalWindow.update(this.questEntries());
-      this.quests.markSeen();
+      this.quests.markSeen(false);
     }
-    const news = { quests: this.quests.unseen.size > 0, bestiary: this.bestiary.hasFresh() };
+    const news = { quests: this.quests.hasUnseen(false), notes: this.quests.hasUnseen(true), bestiary: this.bestiary.hasFresh() };
     this.journalWindow.setNews(news);
-    this.journalButton.setBadge(news.quests);
+    this.journalButton.setBadge(news.quests || news.notes);
     this.bestiaryButton.setBadge(news.bestiary);
-    this.journalButton.setActive(open && tab === 'quests');
+    this.journalButton.setActive(open && tab !== 'bestiary');
     this.bestiaryButton.setActive(open && tab === 'bestiary');
   },
 
