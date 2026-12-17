@@ -120,7 +120,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Výbava: brnění na sloty zvedá obranu o procento ze základu se stropem, zbraně útok.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.
 - [ ] Záblesk obrysu při zásahu (zvuk zásahu už mají oba tvorové).
-- [ ] Zvážit ztrátu batohu při smrti hráče.
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
 

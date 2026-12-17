@@ -1,7 +1,6 @@
 // Část herní scény: tvorové a souboj — útok, zásah, čísla poškození, ukazatele zdraví a smrt hráče.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { screenPointOf } from '../utils/screenPoint.js';
-import { cellToWorldCoords } from '../utils/gridMath.js';
 import { nestSpots } from '../utils/nestGuard.js';
 import { Ray } from '@babylonjs/core/Culling/ray';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -1038,25 +1037,6 @@ export default {
     this.deathShown = true;
     this.log.combat('Zemřel jsi', 'warn');
     this.audioSystem.play('deathSting');
-    this.deathScreen.show();
-  },
-
-  respawnPlayer() {
-    if (!this.dying) return;
-    this.dying = false;
-    this.deathShown = false;
-    this.deathTimer = 0;
-    this.deathScreen.hide();
-    const spawn = this.mapLayout && this.mapLayout.spawn ? this.mapLayout.spawn : null;
-    const spot = spawn ? cellToWorldCoords(spawn.cx, spawn.cz) : null;
-    this.playerStats.resurrect();
-    this.survival.revive();
-    this.sheathWeapon('instant');
-    this.playerSystem.revive(spot ? spot.x : null, spot ? spot.z : null);
-    this.audioSystem.play('wakeUp');
-    this.audioSystem.hushMusic(false);
-    this.simSystem.setHalted(false);
-    this.simSystem.resetAccumulator();
-    this.log.combat('Probral ses na pláži', 'warn');
+    this.deathScreen.show(this.hasAnySave());
   },
 };

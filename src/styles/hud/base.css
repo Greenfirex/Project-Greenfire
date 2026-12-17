@@ -23,8 +23,7 @@
 .side-window,
 .options-panel,
 .confirm-card,
-.pause-card,
-.death-card {
+.pause-card {
   border: 30px solid transparent;
   border-image: var(--ui-frame) 170 / 64px stretch;
   background: var(--ui-fill) center / cover padding-box;
@@ -35,7 +34,6 @@
 .pause-card__resume,
 .main-menu__btn,
 .save-slot__btn,
-.death-card__respawn,
 .options-panel__tabs button,
 .options-panel__presets button,
 .options-panel__choices button,
@@ -56,8 +54,6 @@
 .main-menu__btn:hover,
 .main-menu__btn:focus-visible,
 .save-slot__btn:hover:not(:disabled),
-.death-card__respawn:hover,
-.death-card__respawn:focus,
 .options-panel__tabs button:hover,
 .options-panel__presets button:hover,
 .options-panel__choices button:hover,
@@ -224,8 +220,7 @@
 .side-window::after,
 .options-panel::after,
 .confirm-card::after,
-.pause-card::after,
-.death-card::after {
+.pause-card::after {
   content: '';
   position: absolute;
   top: -27px;

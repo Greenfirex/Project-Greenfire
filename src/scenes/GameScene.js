@@ -1886,7 +1886,8 @@ export default class GameScene {
     this.log.mount();
     this.toasts.onShow = ({ sound = 'notice' }) => this.audioSystem.play(sound);
     this.hoverHint.mount();
-    this.deathScreen.onRespawn = () => this.respawnPlayer();
+    this.deathScreen.onLoad = () => this.openSaveSlots('load');
+    this.deathScreen.onMenu = () => this.askReturnToMenu();
     this.deathScreen.mount();
     this.refreshInventory();
     this.refreshClock();

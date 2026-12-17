@@ -1,11 +1,14 @@
-// Okno smrti — ztmaví hru, napíše Zemřel jsi a nechá hráče kliknout na Respawn.
-// Drží jen otevřený stav; oživení postavy má na starost scéna.
+// Okno smrti — ztmaví hru, napíše Zemřel jsi a nabídne načtení uložené hry.
+// Když žádné uložení není, nabídne místo toho návrat do hlavního menu. Co se pak stane, řídí scéna.
 export default class DeathScreen {
 
   constructor() {
     this.root = null;
     this.button = null;
-    this.onRespawn = null;
+    this.textEl = null;
+    this.onLoad = null;
+    this.onMenu = null;
+    this.canLoad = true;
     this.open = false;
   }
 
@@ -16,23 +19,31 @@ export default class DeathScreen {
     root.innerHTML = `
       <div class="death-card">
         <div class="death-card__title">Zemřel jsi</div>
-        <button type="button" class="death-card__respawn">Respawn</button>
+        <div class="death-card__text"></div>
+        <button type="button" class="death-card__btn"></button>
       </div>
     `;
     document.getElementById('hud-layer').appendChild(root);
     this.root = root;
-    this.button = root.querySelector('.death-card__respawn');
+    this.textEl = root.querySelector('.death-card__text');
+    this.button = root.querySelector('.death-card__btn');
     this.button.addEventListener('click', () => {
-      if (this.onRespawn) this.onRespawn();
+      const action = this.canLoad ? this.onLoad : this.onMenu;
+      if (action) action();
     });
     return root;
   }
 
-  show() {
+  show(canLoad) {
     this.mount();
+    this.canLoad = canLoad !== false;
+    this.textEl.textContent = this.canLoad
+      ? 'Vrať se k poslední uložené hře.'
+      : 'Nemáš žádnou uloženou hru.';
+    this.button.textContent = this.canLoad ? 'Načíst hru' : 'Do hlavního menu';
     this.open = true;
     this.root.classList.add('is-open');
-    if (this.button) this.button.focus();
+    this.button.focus();
   }
 
   hide() {

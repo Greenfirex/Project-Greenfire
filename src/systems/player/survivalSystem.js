@@ -14,7 +14,6 @@ export default class SurvivalSystem {
     this.hungerRate = Math.max(0, Number(config.hungerPerSecond) || 0);
     this.thirstRate = Math.max(0, Number(config.thirstPerSecond) || 0);
     this.sprintFactor = Math.max(1, Number(config.sprintFactor) || 1);
-    this.reviveAt = Number.isFinite(config.reviveAt) ? config.reviveAt : this.max;
     this.hunger = this.max;
     this.thirst = this.max;
     this.meals = {};
@@ -98,14 +97,6 @@ export default class SurvivalSystem {
 
   mods() {
     return combineEffects(this.effects);
-  }
-
-  revive() {
-    this.hunger = this.clampHunger(Math.max(this.hunger, this.reviveAt));
-    this.thirst = this.clamp(Math.max(this.thirst, this.reviveAt));
-    this.meals = {};
-    this.wetness = 0;
-    this.changed();
   }
 
   readMeals(saved) {

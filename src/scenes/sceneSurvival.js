@@ -22,7 +22,7 @@ const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} m
 
 export default {
   tickSurvival(dt) {
-    if (!this.loaded || this.dying) return;
+    if (!this.loaded || this.dying || this.editor.active) return;
     this.soakPlayer(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
     if (this.survival.hunger <= this.survival.max * HUNGER_QUEST_SHARE) this.questTrigger('food', () => this.carriesFood());

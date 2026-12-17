@@ -62,6 +62,7 @@ export default {
     this.deathShown = false;
     this.deathTimer = 0;
     this.deathScreen.hide();
+    this.audioSystem.hushMusic(false);
     this.dropCastGesture();
     this.clearBolts();
     this.playerSystem.resetActions();

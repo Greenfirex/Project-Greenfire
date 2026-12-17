@@ -51,7 +51,6 @@ export const PLAYER_BASE = {
   resistances: zeroResistances(),
   soak: { rainSeconds: 90, waterSeconds: 15, waterDepth: 0.1, drySeconds: 240, roofSeconds: 120, fireSeconds: 35, fireReach: 3.5, dampAt: 0.15, soakedAt: 0.6 },
   regenPauseAfterHitSeconds: 8,
-  reviveImmunitySeconds: 2,
   handReach: {
     distance: 2.6,
     heightLimit: 1,
@@ -90,7 +89,6 @@ export const PLAYER_BASE = {
     hungerPerSecond: 0.11,
     thirstPerSecond: 0.17,
     sprintFactor: 1.5,
-    reviveAt: 60,
   },
   drink: {
     thirst: 35,

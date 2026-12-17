@@ -352,20 +352,6 @@ export default class PlayerStatsSystem {
     return step;
   }
 
-  resurrect() {
-    this.poison = null;
-    this.heals = [];
-    this.spells = {};
-    this.setGear(this.gear);
-    this.health = this.maxHealth;
-    this.stamina = this.maxStamina;
-    this.sinceEffort = 0;
-    this.sprintLocked = false;
-    this.immunity = this.amount(PLAYER_BASE.reviveImmunitySeconds, 0, 0);
-    if (this.onChange) this.onChange(this.health, this.maxHealth);
-    this.notifyStamina();
-  }
-
   tick(dt, sprinting) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.immunity > 0) this.immunity = Math.max(0, this.immunity - dt);

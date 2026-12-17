@@ -2090,13 +2090,6 @@ export default class PlayerSystem {
     return Math.max(0.4, length * ratio);
   }
 
-  revive(x, z) {
-    this.resetActions();
-    if (Number.isFinite(x) && Number.isFinite(z)) this.apply({ x, z, facing: 0 });
-    this.play(this.idleAnim(), true);
-    return true;
-  }
-
   resetActions() {
     this.dead = false;
     this.autoWalk = null;

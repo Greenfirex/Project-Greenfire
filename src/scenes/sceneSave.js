@@ -154,6 +154,10 @@ export default {
     });
   },
 
+  hasAnySave() {
+    return LOAD_SLOTS.some((slot) => this.saveSystem.summary(slot));
+  },
+
   openSaveSlots(mode) {
     if (mode === 'save' && !this.canSaveNow()) return;
     if (this.loaded) this.playerSystem.releaseKeys();
