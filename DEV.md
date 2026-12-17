@@ -572,7 +572,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   uložené `seen`; save bez `spotted` bere vše jako viděné.
 - Kemp (`camp` u tvora): místa k sezení u ohně, pelechy a vchody chýší skládá scéna (`campSpots`)
   z ohňů a staveb při každém výběru, neukládají se. Zabrané místo tvor pustí, jakmile přejde do jiného
-  stavu než klid, procházka a spánek. Hlídka (`guard` v mapě) nespí a vrací se na svou buňku.
+  stavu než klid, procházka a spánek. Hlídka (`guard` v mapě) nespí a vrací se na svou buňku;
+  `facing` u záznamu v mapě (úhel v radiánech, editor ho zatím nenastavuje) určí, kam se na hlídce dívá.
 - Rozestupy: od hráče se odtlačí jen tvor, hráč projde vždy, aby ho smečka neuvěznila.
 - Ladicí čísla patří do souboru tvora, ne do systému.
 

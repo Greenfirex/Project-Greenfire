@@ -1,0 +1,3 @@
+Model a animace Pirát Skála — zdroj: Meshy AI (Meshy_AI_Model_for_3D_Print_20261217_animate.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
+Upraveno: textura zmenšená na 1024 px (WebP), z animací odebrané stopy beze změny, vyřazené nepoužité animace, převzaté pohyby z pirate_hermit.glb a pirate_cook.glb a Meshy_AI_Barefoot_Dockhand_20261213_animate (2).glb a Meshy_AI_Barefoot_Dockhand_20261213_animate (3).glb.

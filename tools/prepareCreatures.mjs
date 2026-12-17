@@ -4,7 +4,7 @@
 // Tvor s `borrow` dostane vyjmenované pohyby jiných postav z Meshy, převedené na svou kostru
 // (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak; `skeleton` dá pohybům ze souboru bez kostry kostru z jiného modelu). `cuts` vystřihne z animace úsek jako novou animaci (i pozpátku),
 // `lean` v animaci předkloní páteř (s `ramp` jen v části animace), `plant` drží útok na místě jako u hráče (boky se otočí jen
-// z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda).
+// z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda; `roll` ho pootočí kolem vlastní délky).
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +24,7 @@ const FIRE_MOVES = {
   clips: ['Adding_to_campfire', 'Light_campfire'],
   bones: MESHY_FROM_MIXAMO,
 };
+const COOK_FIRE_MOVES = { from: 'public/assets/creatures/pirate_cook/pirate_cook.glb', clips: FIRE_MOVES.clips };
 const FLOOR_MOVES = [
   { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (2).glb', clips: ['Lie_on_the_ground'] },
   { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (3).glb', clips: ['Standing_up'] },
@@ -85,6 +86,25 @@ const CREATURES = {
     credit: 'Pirát Ukecanec',
     dropAnimations: ['Running'],
     borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES],
+  },
+  pirate_lounger: {
+    source: '_sources/Meshy_AI_Weathered_Wayfarer_20261217_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Pirát Povaleč',
+    dropAnimations: ['Running'],
+    borrow: [NPC_MOVES, COOK_FIRE_MOVES, ...FLOOR_MOVES],
+  },
+  pirate_guard: {
+    source: '_sources/Meshy_AI_Model_for_3D_Print_20261217_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Pirát Skála',
+    dropAnimations: ['Running'],
+    attach: [
+      { model: 'public/assets/props/saber/saber.glb', name: 'saber_hip', bone: 'Hips', at: [-0.343, 0.68, -0.157], dir: [-0.1, -0.75, -0.65], length: 0.85, roll: 90 },
+    ],
+    borrow: [NPC_MOVES, COOK_FIRE_MOVES, ...FLOOR_MOVES],
   },
   native_hunter: {
     source: '_sources/Meshy_AI_Ancient_Warrior_20261216_animate (4).glb',
@@ -371,7 +391,8 @@ async function attachProp(doc, prop) {
   const dir = prop.dir.map((value) => value / size);
   const cross = [dir[2], 0, -dir[0]];
   const sin = Math.hypot(...cross);
-  const along = sin > 1e-6 ? qAxis(cross.map((value) => value / sin), (Math.atan2(sin, dir[1]) * 180) / Math.PI) : [0, 0, 0, 1];
+  const tilt = sin > 1e-6 ? qAxis(cross.map((value) => value / sin), (Math.atan2(sin, dir[1]) * 180) / Math.PI) : [0, 0, 0, 1];
+  const along = qMul(tilt, qAxis([0, 1, 0], prop.roll || 0));
   const base = prop.at.map((value, i) => value - (dir[i] * prop.length) / 2);
   const holder = doc.createNode(prop.name || `${path.basename(prop.model, '.glb')}_attached`)
     .setTranslation(qTurn(qInv(turn), base.map((value, i) => value - place[i])))

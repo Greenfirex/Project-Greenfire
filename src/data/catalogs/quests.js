@@ -219,6 +219,23 @@ export const QUESTS = {
     ],
     reward: { xp: 45, items: { gold: 20, cooked_fish: 2 } },
   },
+  lounger_rum: {
+    kind: 'side',
+    giver: 'lounger',
+    title: 'Žízeň na hlídce',
+    text: 'Povaleč u zátoky za přístavem prý drží hlídku a vyhlíží plachtu. Na hlídce má ale hroznou žízeň. Do hospody ho nepustí a na dluh mu už nikdo nenalije. Poslal mě za Bručounem do rybářského kempu.',
+    steps: [
+      { type: 'talk', target: 'cook', text: 'Zeptej se Bručouna na rum', tip: 'Rybářský kemp je po pláži na jihovýchod od Povalečovy zátoky.' },
+      { type: 'have', target: 'rum', count: 3, keep: true, text: 'Sežeň tři láhve rumu', tip: 'Bručoun ráno doplní jen dvě láhve. Rum se občas válí i v truhlách.' },
+      {
+        type: 'talk',
+        target: 'lounger',
+        text: 'Odnes rum Povalečovi',
+        note: 'Povaleč jednu láhev otevřel hned a zbytek zahrabal do písku „na horší časy“. Od té doby se mnou mluví jako s kamarádem.',
+      },
+    ],
+    reward: { xp: 40 },
+  },
 };
 
 export const QUEST_KEYS = Object.keys(QUESTS);

@@ -155,6 +155,7 @@ function timeline(type, rig, options) {
     };
   }
   if (scenario === 'sit') {
+    if (options.drink && rig && rig.drink) rig.sitLoops = [rig.drink.clip];
     return { seconds: options.seconds || 20, info: () => ({ ...idle, sit: true }) };
   }
   if (options.mode) {

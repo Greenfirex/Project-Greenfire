@@ -213,6 +213,10 @@ function outlineUnit(mesh) {
   return raw > 0 && world > 0.001 ? raw / world : null;
 }
 
+function postFacingOf(entry) {
+  return entry.guard && Number.isFinite(entry.facing) ? entry.facing : null;
+}
+
 function randomBetween(min, max) {
   return min + Math.random() * (max - min);
 }
@@ -256,6 +260,7 @@ export default class CreatureSystem {
     this.onBiteMiss = null;
     this.onSound = null;
     this.fireChores = null;
+    this.questDone = null;
     this.npcErrand = null;
     this.onNpcStrike = null;
     this.onPreyGone = null;
@@ -332,6 +337,7 @@ export default class CreatureSystem {
         if (slot.creature) {
           slot.creature.pack = Boolean(want.entry.pack);
           slot.creature.guard = Boolean(want.entry.guard);
+          slot.creature.postFacing = postFacingOf(want.entry);
         }
         continue;
       }
@@ -539,7 +545,7 @@ export default class CreatureSystem {
       : { x: Number(entry.x) || 0, z: Number(entry.z) || 0 };
     const spawnLevel = Number.isFinite(entry.level) ? entry.level : 0;
     const spot = this.nearestSpot(world.x, world.z, spawnLevel, Boolean(type.npc));
-    const facing = Math.random() * Math.PI * 2;
+    const facing = postFacingOf(entry) ?? Math.random() * Math.PI * 2;
 
     const boneSummary = type.rig ? type.rig.summary(rig) : 'bez kostry';
     console.info(`[creature] ${type.label} (${tier.label}) na ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)} — ${boneSummary}`);
@@ -548,6 +554,7 @@ export default class CreatureSystem {
       pack: Boolean(entry.pack),
       packCalled: false,
       guard: Boolean(entry.guard),
+      postFacing: postFacingOf(entry),
       postX: spot.x,
       postZ: spot.z,
       originX: spot.x,
@@ -1935,6 +1942,11 @@ export default class CreatureSystem {
     return null;
   }
 
+  npcDrinks(creature) {
+    const after = creature.type.npc && creature.type.npc.drinkAfter;
+    return !after || Boolean(this.questDone && this.questDone(after));
+  }
+
   firesToTend(creature) {
     const keeper = creature.type.camp && creature.type.camp.keepFire;
     if (!keeper || !this.fireChores || creature.homeLevel !== 0) return [];
@@ -1983,6 +1995,8 @@ export default class CreatureSystem {
   }
 
   postSpot(creature) {
+    const key = `post|${creature.slotKey}`;
+    if (creature.postFacing !== null) return { kind: 'post', key, x: creature.postX, z: creature.postZ, facing: creature.postFacing };
     let facing = null;
     let nearest = Infinity;
     const reach = creature.type.camp ? creature.type.camp.reach : NOISE_WAKE_RANGE;
@@ -1993,7 +2007,7 @@ export default class CreatureSystem {
       nearest = away;
       facing = Math.atan2(creature.postX - spot.centerX, creature.postZ - spot.centerZ);
     }
-    return { kind: 'post', key: `post|${creature.slotKey}`, x: creature.postX, z: creature.postZ, facing };
+    return { kind: 'post', key, x: creature.postX, z: creature.postZ, facing };
   }
 
   spotTaken(key) {
@@ -2606,6 +2620,7 @@ export default class CreatureSystem {
           turning,
           leaving: creature.mode === 'idle' && creature.timer <= 0,
           sit: creature.seated && creature.mode === 'idle',
+          drink: this.npcDrinks(creature),
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
           chore: creature.down ? 'kneel' : creature.strike ? 'attack' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),

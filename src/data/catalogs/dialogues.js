@@ -41,6 +41,17 @@ const DECKHAND_TOPICS = [
   { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
 ];
 
+const LOUNGER_TOPICS = [
+  { text: 'Jakou hlídku?', next: 'watch' },
+  { text: 'Proč nebydlíš v přístavu?', next: 'harbor' },
+  { text: 'Už jsi nějakou loď viděl?', next: 'ships' },
+  { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
+  { text: 'Nepotřebuješ něco?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
+  { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'active' } },
+  { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'report', at: 'cook' } },
+];
+const LOUNGER_BACK = [...LOUNGER_TOPICS, { text: 'Nechám tě hlídat.', next: 'bye' }];
+
 const KAIMO_TOPICS = [
   { text: 'Kdo jsi?', next: 'who' },
   { text: 'Co je tohle za místo?', next: 'ruins' },
@@ -353,6 +364,7 @@ export const DIALOGUES = {
   cook: {
     speaker: 'Pirát Bručoun',
     starts: [
+      { when: { quest: 'lounger_rum', stage: 'report', at: 'cook' }, node: 'lounger_rum' },
       { when: { not: 'cook_met' }, node: 'first' },
       { when: { quest: 'cook_stew', stage: 'report' }, node: 'stew_done' },
       { node: 'again' },
@@ -369,6 +381,15 @@ export const DIALOGUES = {
       again: {
         text: ['Zase ty. Ryby ještě nejsou hotový.'],
         choices: [...COOK_TOPICS, { text: 'Měj se.', end: true }],
+      },
+      lounger_rum: {
+        text: [
+          'Rum? Pro toho povaleče od zátoky, co? Hrmph. Ten mi dluží za pět lahví a tváří se, že si nevzpomíná.',
+          'Ale ty platíš, tak ti prodám. Víc než dvě denně nemám, rum se tu nerodí na stromech.',
+        ],
+        set: 'cook_met',
+        report: true,
+        choices: [{ text: 'Ukaž, co máš na prodej.', trade: true }, { text: 'Měj se.', end: true }],
       },
       camp: {
         voice: 'laugh',
@@ -469,6 +490,138 @@ export const DIALOGUES = {
           'Kdybys našel lepší vlasec nebo pořádnou návnadu, víš, kde mě hledat.',
         ],
         choices: [{ text: 'Budu mít oči otevřené.', end: true }],
+      },
+    },
+  },
+  lounger: {
+    speaker: 'Pirát Povaleč',
+    starts: [
+      { when: { not: 'lounger_met' }, node: 'first' },
+      { when: { quest: 'lounger_rum', stage: 'report', at: 'lounger' }, node: 'rum_done' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Pst. Nešlapej mi do výhledu.',
+          '…No jo, už jsem vzhůru. Nespím, držím hlídku. To je rozdíl, i když zvenku vypadá stejně.',
+        ],
+        set: 'lounger_met',
+        choices: LOUNGER_BACK,
+      },
+      again: {
+        text: ['Zase ty? Nic na obzoru. Sedni si, jestli chceš, písek je zadarmo.'],
+        choices: LOUNGER_BACK,
+      },
+      more: {
+        text: ['Ještě něco? Mluv, ale potichu. Racci poslouchaj.'],
+        choices: LOUNGER_BACK,
+      },
+      bye: {
+        text: ['Jen jdi. Kdyby něco plulo, zakřičím. Možná.'],
+        choices: [{ text: 'Měj se.', end: true }],
+      },
+      watch: {
+        text: [
+          'Vyhlížím plachtu. Sedm let. Jednou nějaká přijde, a já ji uvidím první.',
+          'Ostatní v přístavu to vzdali. Já ne. Mám dalekohled, písek a čas. Hlavně čas.',
+        ],
+        choices: [{ text: 'Rozumím.', next: 'more' }],
+      },
+      harbor: {
+        text: [
+          'V hospodě je hluk a hostinský má dlouhou paměť. Dlužím mu pár lahví… nebo pár desítek.',
+          'Tady mi nikdo nepočítá, kolik jsem vypil. Jen racci, a ti to nikomu neřeknou.',
+        ],
+        choices: [{ text: 'Chápu.', next: 'more' }],
+      },
+      ships: {
+        text: [
+          'Viděl. Víckrát, než bys čekal.',
+          'Vždycky stejně. Plachta na obzoru, já vyskočím… a ona se otočí. Jako by narazila do zdi, kterou nikdo nevidí.',
+          'Ostatní říkají, že je to slunce a rum. Možná. Ale rum nemá plachty.',
+        ],
+        choices: [{ text: 'Divné.', next: 'more' }],
+      },
+      captain: {
+        text: [
+          'Kapitán s tesařem? Šli tudy po pláži, oba zablácení až po uši. Ptali se, kde seženou loď.',
+          'Poslal jsem je do Rezavé kotvy. Kde jinde. Jestli tam po sobě něco nechali, najdeš to tam.',
+        ],
+        choices: [{ text: 'Díky.', next: 'more' }],
+      },
+      rum: {
+        text: [
+          'Víš, co je na hlídce nejhorší? Žízeň.',
+          'Nejlepší rum má hostinský v Rezavé kotvě… jenže u můstku stojí Skála a ten tě bez dvou stovek nepustí. Mě už nepustí vůbec.',
+          'Zkus Bručouna v rybářským kempu. Jdi po pláži na jihovýchod, kouř uvidíš z dálky. Tři láhve a budeme kamarádi. Na dluh ti nic nedá, to ti říkám rovnou.',
+        ],
+        choices: [
+          { text: 'Přinesu ti je.', next: 'rum_yes', give: 'lounger_rum' },
+          { text: 'Teď na to nemám čas.', next: 'more' },
+        ],
+      },
+      rum_yes: {
+        text: ['To je řeč. Já tu zatím pohlídám obzor. Za tebe i za sebe.'],
+        choices: [{ text: 'Uvidíme se.', end: true }],
+      },
+      rum_wait: {
+        text: ['Tři láhve. Bručoun je má, jen se tváří, že ne. Hrdlo mám jak písek.'],
+        choices: LOUNGER_BACK,
+      },
+      rum_done: {
+        text: [
+          'Tři! Ty jsi poklad.',
+          'Jednu otevřu hned, ať zjistím, jestli to není mořská voda. …Není. Zbytek zahrabu na horší časy.',
+          'Víš co? Ty jsi první, kdo mi tu za sedm let něco přinesl. Kdybys někdy něco potřeboval, přijď. Na tomhle ostrově se vyznám líp, než vypadám.',
+        ],
+        set: 'lounger_trust',
+        report: true,
+        handOver: 'lounger_rum',
+        choices: [{ text: 'Na zdraví.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+    },
+  },
+  guard: {
+    speaker: 'Pirát Skála',
+    starts: [
+      { when: { not: 'guard_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Stůj. Dál ani krok.',
+          'Za můstkem je přístav. Kdo chce přes, platí. Dvě stě zlatých, a ne o měďák míň.',
+        ],
+        set: 'guard_met',
+        choices: [
+          { text: 'Dvě stě? To je loupež.', next: 'toll' },
+          { text: 'Kdo vůbec jsi?', next: 'who' },
+          { text: 'Ještě se vrátím.', end: true },
+        ],
+      },
+      again: {
+        text: ['Zase ty. Máš dvě stě? Ne? Tak víš, kde je cesta zpátky.'],
+        choices: [
+          { text: 'Proč tolik?', next: 'toll' },
+          { text: 'Kdo vůbec jsi?', next: 'who' },
+          { text: 'Jdu.', end: true },
+        ],
+      },
+      toll: {
+        text: [
+          'Loupež je, když ti to vezmu. Tohle je clo. Rozdíl je v tom, že ti za to nic neudělám.',
+          'Hostinský nechce v přístavu žebráky. Kdo má dvě stě, není žebrák. Jednoduchý.',
+        ],
+        choices: [{ text: 'Hm.', next: 'again' }],
+      },
+      who: {
+        text: [
+          'Říkaj mi Skála. Protože kolem mě nikdo neprojde.',
+          'Stojím tu ve dne i v noci. Spát můžu, až tu nebude nikdo jako ty.',
+        ],
+        choices: [{ text: 'Rozumím.', next: 'again' }],
       },
     },
   },

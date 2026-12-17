@@ -79,6 +79,7 @@ export default {
     system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
+    system.questDone = (key) => this.questStage(key) === 'done';
     system.npcErrand = (npc) => this.npcErrand(npc);
     system.onNpcStrike = (npc, creature, amount) => this.npcStrike(npc, creature, amount);
     system.onPreyGone = (npc) => this.npcPreyGone(npc);

@@ -5,6 +5,7 @@
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
 // Boj (`weapon`, animace `draw`, `stance`, `attack`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů.
 // `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
+// `drink` dá při pití vsedě do ruky předmět z `held` (láhev); systém tvorů pití vypne, dokud postava nesmí pít (`info.drink`).
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
@@ -165,6 +166,43 @@ function hipsEnds(clip, hips) {
   return { first: { x: first.x, z: first.z }, last: { x: last.x, z: last.z } };
 }
 
+function drinkProp(spec, clips, node, held) {
+  const drink = spec.drink;
+  if (!drink) return null;
+  const index = (spec.clips.sitLoops || []).indexOf(drink.clip);
+  const clip = index >= 0 ? clips[`sitLoops${index}`] : null;
+  const prop = held[drink.prop] || null;
+  const hand = node(drink.bone);
+  if (!clip || !prop || !hand) {
+    console.warn(`[${spec.kind}] pití bez ${!clip ? `animace ${drink.clip}` : !prop ? `předmětu ${drink.prop}` : `kosti ${drink.bone}`}`);
+    return clip ? { clip, prop: null, shown: false } : null;
+  }
+  prop.computeWorldMatrix(true);
+  const bounds = prop.getHierarchyBoundingVectors(true);
+  const size = drink.length / Math.max(1e-6, bounds.max.y - bounds.min.y);
+  const axis = new Vector3(...drink.axis).normalize();
+  const floor = (bounds.min.y - prop.getAbsolutePosition().y) * size;
+  const bottom = new Vector3(...drink.at).subtract(axis.scale(drink.grip * drink.length + floor));
+  prop.parent = hand;
+  prop.position.copyFrom(bottom);
+  prop.rotationQuaternion = Quaternion.FromUnitVectorsToRef(Vector3.Up(), axis, new Quaternion());
+  prop.scaling.setAll(size);
+  prop.setEnabled(false);
+  return { clip, prop, shown: false };
+}
+
+function showDrink(rig) {
+  const drink = rig.drink;
+  if (!drink || !drink.prop) return;
+  const seat = rig.seat;
+  const at = seat && seat.loop === drink.clip && seat.phase === 'loop' ? loopTime(seat.loop, seat.time) : -1;
+  const [from, to] = rig.spec.drink.inHand;
+  const shown = at >= from && at <= to;
+  if (shown === drink.shown) return;
+  drink.shown = shown;
+  drink.prop.setEnabled(shown);
+}
+
 function weaponParts(spec, mesh) {
   if (!spec.weapon) return null;
   let top = mesh;
@@ -177,7 +215,7 @@ function weaponParts(spec, mesh) {
   return parts;
 }
 
-function build(spec, mesh, skeleton, animationGroups) {
+function build(spec, mesh, skeleton, animationGroups, held = {}) {
   if (!mesh || !skeleton || !Array.isArray(skeleton.bones)) return null;
   const bones = skeleton.bones;
   const clips = extractClips(animationGroups, flatNames(spec.clips));
@@ -239,6 +277,7 @@ function build(spec, mesh, skeleton, animationGroups) {
     talkTime: 0,
     chore: null,
     weapon: weaponParts(spec, mesh),
+    drink: drinkProp(spec, clips, node, held),
     stance: 0,
     flinch: null,
   };
@@ -264,10 +303,11 @@ function fidgetLayer(rig) {
   return { clip: fidget.clip, time: fidget.time, weight };
 }
 
-function updateSeat(rig, seconds, wantSit, turning) {
+function updateSeat(rig, seconds, wantSit, turning, mayDrink) {
   const { clips } = rig;
   if (!rig.seat) {
-    if (wantSit && !turning && clips.sitDown && rig.sitLoops.length) rig.seat = { phase: 'down', time: 0, loop: pick(rig.sitLoops) };
+    const loops = mayDrink || !rig.drink ? rig.sitLoops : rig.sitLoops.filter((clip) => clip !== rig.drink.clip);
+    if (wantSit && !turning && clips.sitDown && loops.length) rig.seat = { phase: 'down', time: 0, loop: pick(loops) };
     return;
   }
   const seat = rig.seat;
@@ -599,7 +639,8 @@ function pose(rig, dt, info) {
   rig.runPhase = (rig.runPhase + (rig.speed * seconds) / Math.max(0.01, rig.runCycle || rig.walkCycle)) % 1;
 
   const wantSit = Boolean(info && info.sit) && !moving && !asleep && !rig.bed;
-  updateSeat(rig, seconds, wantSit, turning);
+  updateSeat(rig, seconds, wantSit, turning, !info || info.drink !== false);
+  showDrink(rig);
   const leave = rig.seat ? null : updateBed(rig, seconds, wantBed, turning);
   rig.sleepWeight = approach(rig.sleepWeight, asleep && !wantBed && !rig.seat && !rig.bed ? 1 : 0, seconds, SLEEP_FOLLOW);
   rig.sound = null;
@@ -640,7 +681,7 @@ function pose(rig, dt, info) {
 
 export function createNpcRig(spec) {
   return {
-    build: (mesh, skeleton, animationGroups) => build(spec, mesh, skeleton, animationGroups),
+    build: (mesh, skeleton, animationGroups, held) => build(spec, mesh, skeleton, animationGroups, held),
     pose,
     busy: (rig) => Boolean(rig && (rig.seat || rig.bed)),
     dozing: (rig) => Boolean(rig) && sleeping(rig),
