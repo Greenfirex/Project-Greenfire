@@ -298,7 +298,7 @@ export default {
   },
 
   pointedCreature(mesh) {
-    return this.creatureSystem.hoverAt(mesh) || this.assistCreatureAtPointer();
+    return this.creatureSystem.hoverAt(mesh) || this.assistCreatureAtPointer() || this.creatureSystem.fighterOverCorpse(mesh);
   },
 
   aimPoint(creature, range) {

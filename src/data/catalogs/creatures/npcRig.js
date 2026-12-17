@@ -4,6 +4,7 @@
 // Ve spánku ohlásí zvuky `snore` a `cough` (zazní, jen když je postava má v `sounds`). Práci u ohně (`chore`: `feed` přiložení,
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
 // Boj (`weapon`, animace `draw`, `stance`, `attack`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů.
+// `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
@@ -207,6 +208,7 @@ function build(spec, mesh, skeleton, animationGroups) {
     downShift: down && base ? shift(base.x - down.first.x, base.z - down.first.z) : null,
     upFrom: up && seat ? { x: seat.x - up.first.x, z: seat.z - up.first.z } : null,
     upTo: up && base ? { x: base.x - up.last.x, z: base.z - up.last.z } : null,
+    upLength: clips.standUp ? Math.min(spec.standUpEnd || Infinity, clips.standUp.duration) : 0,
     hips,
     head: node(BONES.head),
     limbs: BONES.limbs.map(({ upper, tips, margin, onlyUp }) => ({ upper: node(upper), tips: tips.map(node).filter(Boolean), margin, onlyUp: Boolean(onlyUp) })).filter((limb) => limb.upper && limb.tips.length),
@@ -278,7 +280,7 @@ function updateSeat(rig, seconds, wantSit, turning) {
     seat.phase = clips.standUp ? 'up' : 'gone';
     seat.time = 0;
   }
-  if (seat.phase === 'gone' || (seat.phase === 'up' && seat.time >= clips.standUp.duration)) rig.seat = null;
+  if (seat.phase === 'gone' || (seat.phase === 'up' && seat.time >= rig.upLength)) rig.seat = null;
 }
 
 function seatLayers(rig) {
@@ -293,7 +295,7 @@ function seatLayers(rig) {
     ];
   }
   if (seat.phase === 'loop') return [{ clip: seat.loop, time: loopTime(seat.loop, seat.time), weight: 1, inPlace: true, shift: rig.seatShift }];
-  const length = clips.standUp.duration;
+  const length = rig.upLength;
   const share = smoothStep(seat.time / length);
   const shift = rig.upFrom && rig.upTo
     ? { node: rig.hips, x: rig.upFrom.x + (rig.upTo.x - rig.upFrom.x) * share, z: rig.upFrom.z + (rig.upTo.z - rig.upFrom.z) * share }

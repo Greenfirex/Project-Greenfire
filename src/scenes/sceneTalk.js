@@ -27,8 +27,13 @@ export default {
     return this.dialogues.speakerOf(npc.type.npc.dialogue) || npc.type.label;
   },
 
+  npcBusy(npc) {
+    if (this.creatureSystem.asleep(npc)) return 'Spí';
+    return this.creatureSystem.inBattle(npc) ? 'Bojuje' : null;
+  },
+
   npcHint(npc) {
-    return this.creatureSystem.asleep(npc) ? 'Spí' : 'Mluvit';
+    return this.npcBusy(npc) || 'Mluvit';
   },
 
   hoverNpc(npc) {
@@ -37,7 +42,7 @@ export default {
     this.decoHighlight.setHover(null);
     this.crabSystem.clearHover();
     this.creatureTooltipOn = true;
-    this.tooltipPanel.show(this.npcName(npc), this.creatureSystem.asleep(npc) ? 'Spí' : 'Kliknutím promluvíš');
+    this.tooltipPanel.show(this.npcName(npc), this.npcBusy(npc) || 'Kliknutím promluvíš');
     this.setHoverHint(target);
     this.gameCursor.setState('default');
   },
@@ -46,6 +51,10 @@ export default {
     if (!npc || (this.talk && this.talk.npc === npc)) return true;
     if (this.creatureSystem.asleep(npc)) {
       this.log.add(`${this.npcName(npc)} spí. Teď ho nevzbudíš.`, 'info');
+      return true;
+    }
+    if (this.creatureSystem.inBattle(npc)) {
+      this.log.add(`${this.npcName(npc)} bojuje. Teď s tebou mluvit nebude.`, 'info');
       return true;
     }
     this.endTalk();
@@ -109,7 +118,7 @@ export default {
     const root = this.playerSystem.root;
     if (!root || this.editor.active || this.dying || this.playerSystem.lying || this.playerSystem.inCombat()) return;
     for (const npc of this.creatureSystem.npcs) {
-      if ((npc.level || 0) !== (this.playerSystem.level || 0) || npc.engaged || this.creatureSystem.asleep(npc)) continue;
+      if ((npc.level || 0) !== (this.playerSystem.level || 0) || npc.engaged || this.npcBusy(npc)) continue;
       const distance = Math.hypot(npc.x - root.position.x, npc.z - root.position.z);
       const hail = (npc.type.npc.hail || []).find((item) => distance <= item.reach && this.dialogues.passes(item.when));
       if (!hail) continue;
@@ -129,7 +138,7 @@ export default {
     const follower = root && (this.playerSystem.level || 0) === (npc.level || 0)
       ? { x: root.position.x, z: root.position.z }
       : null;
-    const beside = follower && Math.hypot(follower.x - npc.x, follower.z - npc.z) <= (errand.lead ? errand.lead.stop : Infinity);
+    const beside = follower && Math.hypot(follower.x - npc.x, follower.z - npc.z) <= (errand.lead ? errand.lead.hunt : Infinity);
     const prey = now.type === 'kill' && beside ? now.target : null;
     const via = now.type === 'reach' && errand.via ? { x: errand.via[0] * CELL_SIZE, z: errand.via[1] * CELL_SIZE } : null;
     return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey, follower, via } : null;

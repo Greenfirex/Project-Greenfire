@@ -4,6 +4,7 @@
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
 // `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci.
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
+// Když hráč vybere nabídku, na kterou nemá, postava místo `text` řekne `teachBroke`.
 // Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
 import { getDialogue } from '../../data/catalogs/dialogues.js';
 
@@ -61,7 +62,7 @@ export default class DialogueSystem {
       this.current = null;
       return null;
     }
-    this.current = { key, node };
+    this.current = { key, node, broke: false };
     this.heard.add(`${key}:${node}`);
     this.remember(def.set);
     this.act(key, def);
@@ -85,14 +86,16 @@ export default class DialogueSystem {
     if (!this.current) return null;
     const { key, node } = this.current;
     const talk = getDialogue(key);
+    const def = talk.nodes[node];
     return {
       speaker: this.speakerOf(key),
-      text: talk.nodes[node].text || [],
-      voice: talk.nodes[node].voice || null,
+      text: (this.current.broke ? def.teachBroke : def.text) || [],
+      voice: def.voice || null,
       choices: this.choices().map((choice) => ({
         text: choice.text,
         end: !choice.next && !choice.teach && !choice.trade,
         off: Boolean(choice.off),
+        note: choice.note || null,
         heard: Boolean(choice.next) && this.heard.has(`${key}:${choice.next}`),
       })),
     };
@@ -103,6 +106,7 @@ export default class DialogueSystem {
     if (!choice) return null;
     if (choice.teach) {
       if (this.onTeach) this.onTeach(this.current.key, choice.teach);
+      this.current.broke = Boolean(choice.off);
       return { view: this.view() };
     }
     this.remember(choice.set);

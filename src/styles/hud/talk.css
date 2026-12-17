@@ -95,7 +95,7 @@
   visibility: hidden;
 }
 
-.talk-window.is-typing .talk-window__text {
+.talk-window.is-typing {
   cursor: pointer;
 }
 
@@ -166,4 +166,13 @@
 .talk-choice.is-off:hover .talk-choice__text {
   color: var(--text-dim);
   opacity: 0.6;
+}
+
+.talk-choice__note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--title-gold);
+  opacity: 0.75;
 }

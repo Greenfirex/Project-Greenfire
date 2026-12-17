@@ -44,6 +44,7 @@ import creatureHunt from './creatureHunt.js';
 const TURN_SPEED = 7;
 const PICK_GROUND_SLACK = 0.3;
 const HURRY_ARRIVE = 2;
+const CORPSE_FIGHT_REACH = 3;
 const NPC_PICK_SIZE = 1.1;
 const NPC_PICK_ABOVE_HIPS = 0.2;
 const EMERGE_TURN_SPEED = 18;
@@ -3077,14 +3078,35 @@ export default class CreatureSystem {
     return this.corpses.length ? this.cues : [];
   }
 
-  corpseAt(mesh) {
+  corpseEntryAt(mesh) {
     const owner = mesh ? this.pickOwner.get(mesh) : null;
-    const entry = mesh
+    return mesh
       ? this.corpses.find((item) => !item.looted && item.creature
-        && (item.creature === owner || item.creature.meshes.includes(mesh)))
+        && (item.creature === owner || item.creature.meshes.includes(mesh))) || null
       : null;
+  }
+
+  corpseAt(mesh) {
+    const entry = this.corpseEntryAt(mesh);
     this.hoveredCorpse = entry ? entry.creature : null;
     return entry ? entry.creature : null;
+  }
+
+  fighterOverCorpse(mesh) {
+    const entry = this.corpseEntryAt(mesh);
+    if (!entry) return null;
+    const body = entry.creature;
+    let best = null;
+    let nearest = CORPSE_FIGHT_REACH;
+    for (const creature of this.creatures) {
+      if (creature.dead || creature.buried || creature.health <= 0 || (creature.level || 0) !== (body.level || 0) || !this.inFight(creature)) continue;
+      const gap = Math.hypot(creature.x - body.x, creature.z - body.z);
+      if (gap >= nearest) continue;
+      nearest = gap;
+      best = creature;
+    }
+    if (best) this.hovered = best;
+    return best;
   }
 
   loot(corpse) {

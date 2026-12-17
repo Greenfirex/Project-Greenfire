@@ -79,10 +79,16 @@ export default {
       offers.push({
         teach: key,
         text: `${SKILLS[key].label}: ${SKILL_STAGE_NAMES[level + 1]} (${skillCostText(cost)})`,
+        note: this.skillStageLines(key, level + 1).join(', '),
         off: !this.canAffordSkill(cost),
       });
     }
     return offers;
+  },
+
+  skillStageLines(key, level) {
+    const technique = level === 1 && SKILLS[key].technique ? [`odemkne techniku ${SKILLS[key].technique.label}`] : [];
+    return [...technique, ...skillEffectText(skillStage(key, level))];
   },
 
   teachSkill(npc, key) {
@@ -141,10 +147,7 @@ export default {
       } : null,
       stages: SKILL_COSTS.map((cost, index) => ({
         name: SKILL_STAGE_NAMES[index + 1],
-        lines: [
-          ...(index === 0 && skill.technique ? [`odemkne techniku ${skill.technique.label}`] : []),
-          ...skillEffectText(skillStage(key, index + 1)),
-        ],
+        lines: this.skillStageLines(key, index + 1),
         state: index < level ? 'done' : index === level ? 'next' : 'locked',
         cost: skillCostText({ points: cost.points, gold: 0 }),
       })),

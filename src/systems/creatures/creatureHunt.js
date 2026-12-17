@@ -26,6 +26,10 @@ export default {
     return best;
   },
 
+  inBattle(npc) {
+    return Boolean(npc && (npc.armed || npc.draw || npc.strike || npc.down));
+  },
+
   fighting(npc, creature) {
     return npc.health > 0 && !npc.down && Boolean(npc.armed || npc.draw) && this.npcs.includes(npc) && (npc.level || 0) === creature.level;
   },

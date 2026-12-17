@@ -36,7 +36,9 @@ export default class DialogueWindow {
     this.textEl = root.querySelector('.talk-window__text');
     this.choicesEl = root.querySelector('.talk-window__choices');
     root.querySelector('.talk-window__close').addEventListener('click', () => this.close());
-    this.textEl.addEventListener('click', () => this.finishTyping());
+    root.addEventListener('click', (evt) => {
+      if (!evt.target.closest('.talk-window__close')) this.finishTyping();
+    });
     root.addEventListener('pointerdown', (evt) => evt.stopPropagation());
     window.addEventListener('pointerdown', (evt) => {
       if (!this.open || !this.typing || root.contains(evt.target)) return;
@@ -90,6 +92,12 @@ export default class DialogueWindow {
       const text = document.createElement('span');
       text.className = 'talk-choice__text';
       text.textContent = choice.text;
+      if (choice.note) {
+        const note = document.createElement('span');
+        note.className = 'talk-choice__note';
+        note.textContent = choice.note;
+        text.appendChild(note);
+      }
       button.append(key, text);
       button.addEventListener('click', () => this.choose(index));
       item.appendChild(button);

@@ -3,7 +3,7 @@
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
-// `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`).
+// `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
 // `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
 const HERMIT_TOPICS = [
@@ -189,6 +189,10 @@ export const DIALOGUES = {
         text: [
           'Ruka pevná, ale ne tvrdá. Zbraň je pokračování ruky, ne kámen v ruce.',
           'Kaimo ukáže. Ty dáš něco za to, tak je to správně.',
+        ],
+        teachBroke: [
+          'Hm. Ty ještě ne připravený. Ruka neví, hlava neví.',
+          'Jdi, bojuj, uč se. Až budeš zkušenější, přijď. Kaimo tady u ohně.',
         ],
         teach: true,
         choices: [{ text: 'Možná jindy.', next: 'more' }],
