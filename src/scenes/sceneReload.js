@@ -109,6 +109,7 @@ export default {
     const model = anchor.metadata ? anchor.metadata.model : null;
     if (!model || model.isDisposed()) return;
     model.setEnabled(true);
+    this.decoSystem.showOre(anchor, true);
     if (item.def.castsShadow && !this.underWaterLevel(anchor.position)) {
       for (const child of model.getChildMeshes()) this.addShadowCaster(child);
     }

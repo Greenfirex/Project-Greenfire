@@ -9,6 +9,7 @@ import { getDecoration, decoHeight } from '../../data/catalogs/decorations.js';
 import { deriveBlocked } from '../../data/maps/layoutStore.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { instantiateModel, whenModelsIdle } from '../../utils/assetLoader.js';
+import { isOreMesh } from '../../utils/rockFactory.js';
 import { treeStumpTemplate, treeLogTemplate, treeFrondTemplate } from '../../utils/treeFactory.js';
 import { decorationTemplate } from '../../utils/decoTemplate.js';
 import { tintTemplate, forgetTints } from '../../utils/decoTint.js';
@@ -756,6 +757,13 @@ export default class DecoSystem {
         && worldToCellCoords(node.position.x, node.position.z).cz === cz;
     });
     return anchor ? { anchor, def: anchor.metadata.def, entry: anchor.metadata.entry } : null;
+  }
+
+  showOre(anchor, visible) {
+    if (!anchor || anchor.isDisposed()) return;
+    for (const mesh of anchor.getChildMeshes()) {
+      if (isOreMesh(mesh)) mesh.setEnabled(visible);
+    }
   }
 
   showStump(anchor, def) {

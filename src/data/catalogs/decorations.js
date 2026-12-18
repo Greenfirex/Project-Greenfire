@@ -48,6 +48,7 @@ import { GRASS_GROUND, grassGroundUrl } from './grass.js';
 const IRON_VEIN = {
   gather: { iron_ore: 5 },
   once: true,
+  leavesRock: true,
   onWall: true,
   displayName: 'Ložisko železa',
   swatch: '#a8552f',

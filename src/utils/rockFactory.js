@@ -1,5 +1,6 @@
 // Kameny pro obklad útesů, rámy jeskyní a ohniště: model ze sady (načtený při startu hry),
 // nebo kámen složený z geometrie v kódu — koule rozkouskovaná šumem, potopená do země.
+// Kusy rudy (`ore` v receptu) jsou zvláštní díl, aby po vytěžení zmizely a kámen zůstal.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -10,12 +11,17 @@ import { getRockRecipe, rockModelUrl } from '../data/catalogs/rocks.js';
 import { loadedModel } from './assetLoader.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 
+const ORE_SUFFIX = '_ore';
 const templates = new WeakMap();
 const materials = new WeakMap();
 
 export function rockRoot(scene, key) {
   const url = rockModelUrl(key);
   return url ? loadedModel(url) : rockTemplate(scene, key);
+}
+
+export function isOreMesh(mesh) {
+  return mesh.name.endsWith(ORE_SUFFIX);
 }
 
 export function rockTemplate(scene, key) {
@@ -34,11 +40,13 @@ export function rockTemplate(scene, key) {
 }
 
 function buildRockTemplate(scene, key, recipe) {
-  const buffer = createBuffer();
-  fillRock(buffer, recipe);
+  const stone = createBuffer();
+  const ore = createBuffer();
+  fillRock(stone, ore, recipe);
   const root = new TransformNode(`tplRock_${key}`, scene);
-  const mesh = buildMesh(scene, `rock_${key}`, buffer, rockMaterial(scene, recipe));
-  mesh.parent = root;
+  for (const [name, buffer] of [[`rock_${key}`, stone], [`rock_${key}${ORE_SUFFIX}`, ore]]) {
+    if (buffer.indices.length) buildMesh(scene, name, buffer, rockMaterial(scene, recipe)).parent = root;
+  }
   root.setEnabled(false);
   return root;
 }
@@ -74,7 +82,7 @@ function rockMaterial(scene, recipe) {
   return material;
 }
 
-function fillRock(buffer, recipe) {
+function fillRock(stone, ore, recipe) {
   const parts = Array.isArray(recipe.parts) && recipe.parts.length
     ? recipe.parts
     : [{ seed: recipe.seed, size: recipe.size, offset: [0, 0, 0], roughness: recipe.roughness }];
@@ -100,7 +108,7 @@ function fillRock(buffer, recipe) {
         b = c;
         c = swap;
       }
-      pushFace(buffer, a, b, c, normal, project(normal), blob.tint, height, blob.noise);
+      pushFace(blob.ore ? ore : stone, a, b, c, normal, project(normal), blob.tint, height, blob.noise);
     }
   }
 }
@@ -137,7 +145,7 @@ function buildBlob(recipe, part) {
   const middle = new Vector3(offset[0], offset[1] + size[1] * 0.4, offset[2]);
   const uvScale = recipe.uvScale;
   const project = (normal) => boxProjection(normal, uvScale);
-  return { points, faces: sphere.faces, middle, noise, project, tint: part.tint || recipe.tint };
+  return { points, faces: sphere.faces, middle, noise, project, tint: part.tint || recipe.tint, ore: Boolean(part.ore) };
 }
 
 function pushFace(buffer, a, b, c, normal, project, tint, height, noise) {

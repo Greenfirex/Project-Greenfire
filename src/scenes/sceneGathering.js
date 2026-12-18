@@ -11,6 +11,7 @@ const LOOT_LEAVE_DISTANCE = PLAYER_BASE.handReach.distance + LOOT_LEAVE_MARGIN;
 const REACH = PLAYER_BASE.handReach;
 const HAND_RADIUS = 0.06;
 const CORPSE_SOUND = 'corpseSearch';
+const ROCK_TOOL = { item: 'stone_pick', name: 'krumpáč' };
 
 function staysTaken(def) {
   return Boolean(def.byHand || def.once);
@@ -262,6 +263,14 @@ export default {
     return `${verb} ${target.def.displayName} (${target.left}/${target.total})`;
   },
 
+  missingToolHint(cell) {
+    if (!cell || this.editor.active || this.playerSystem.weaponDrawn || !this.cellInSight(cell)) return null;
+    const item = this.gatherSystem.itemAtCell(cell.cx, cell.cz, cell.point, true);
+    if (!item || item.def.kind !== 'rock') return null;
+    const need = this.hasCraftTool(ROCK_TOOL.item) ? 'vezmi si do ruky' : 'potřebuješ';
+    return { detail: `${item.def.displayName}: ${need} ${ROCK_TOOL.name}`, inReach: true, note: true };
+  },
+
   strikeGather(item, allowWalk = true) {
     const gather = this.gatherSystem;
     if (allowWalk) this.heldGather = null;
@@ -291,7 +300,7 @@ export default {
     if (!result.exhausted) return;
     const isTree = result.item.def.kind === 'tree';
     const cell = { cx: result.item.entry.cx, cz: result.item.entry.cz };
-    const yields = this.gatherSystem.takeYield(result.item, !isTree);
+    const yields = this.gatherSystem.takeYield(result.item, !isTree && !result.item.def.leavesRock);
     if (!yields) return;
     if (isTree) {
       const root = this.playerSystem ? this.playerSystem.root : null;
@@ -299,7 +308,7 @@ export default {
       const fromZ = root ? root.position.z : result.item.z;
       this.gatherSystem.beginFall(result.item, fromX, fromZ);
     } else {
-      this.releaseGatherCell(result.item.anchor, cell);
+      this.releaseGatherCell(result.item.anchor, cell, result.item.def);
       const entry = result.item.entry;
       if (staysTaken(result.item.def)) this.harvestSystem.record(cell.cx, cell.cz, entry.key, this.simSystem.time, entry.offsetX, entry.offsetZ);
       if (result.item.def.nestEgg) this.onEggTaken(cell);
@@ -355,10 +364,14 @@ export default {
     }
   },
 
-  releaseGatherCell(anchor, cell) {
-    if (anchor && !anchor.isDisposed()) anchor.setEnabled(false);
+  releaseGatherCell(anchor, cell, def) {
+    if (def.leavesRock) {
+      this.decoSystem.showOre(anchor, false);
+    } else {
+      if (anchor && !anchor.isDisposed()) anchor.setEnabled(false);
+      this.decoSystem.releaseCell(cell.cx, cell.cz, anchor);
+    }
     this.decoHighlight.remove(cell.cx, cell.cz, anchor);
-    this.decoSystem.releaseCell(cell.cx, cell.cz, anchor);
     if (this.inputSystem.lastCell && this.inputSystem.lastCell.cx === cell.cx && this.inputSystem.lastCell.cz === cell.cz) {
       this.decoHighlight.setHover(null);
     }
@@ -385,11 +398,8 @@ export default {
         this.harvestSystem.drop(cell);
         continue;
       }
-      const anchor = found.anchor;
-      if (anchor && !anchor.isDisposed()) anchor.setEnabled(false);
-      this.decoHighlight.remove(cell.cx, cell.cz, anchor);
-      this.decoSystem.releaseCell(cell.cx, cell.cz, anchor);
-      this.gatherSystem.markTaken(anchor);
+      this.releaseGatherCell(found.anchor, cell, found.def);
+      this.gatherSystem.markTaken(found.anchor);
     }
   },
 

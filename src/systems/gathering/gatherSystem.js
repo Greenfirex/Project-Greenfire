@@ -119,13 +119,13 @@ export default class GatherSystem {
     return Boolean(this.tool && this.tool.harvest && this.tool.harvest.kinds.includes(item.def.kind));
   }
 
-  itemAtCell(cx, cz, point = null) {
+  itemAtCell(cx, cz, point = null, missingTool = false) {
     if (!Number.isFinite(cx) || !Number.isFinite(cz)) return null;
     const level = this.levelOf ? this.levelOf() : 0;
     let best = null;
     let bestDistance = Infinity;
     for (const item of this.entries) {
-      if (item.left <= 0 || !this.canHarvest(item)) continue;
+      if (item.left <= 0 || this.canHarvest(item) === missingTool) continue;
       if (item.entry.cx !== cx || item.entry.cz !== cz || levelOfEntry(item.entry) !== level) continue;
       if (this.covered && this.covered(item.entry)) continue;
       if (!point) return item;

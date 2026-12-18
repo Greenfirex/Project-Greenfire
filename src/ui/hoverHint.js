@@ -1,10 +1,11 @@
-// Nápověda u kurzoru — ikona levého tlačítka myši a co se stane, když hráč na to místo klikne.
+// Nápověda u kurzoru — ikona levého tlačítka myši a co se stane, když hráč na to místo klikne; pouhé sdělení je bez ikony.
 // Sám nic nehledá; dostane text a pozici, nebo pokyn se schovat.
 export default class HoverHint {
 
   constructor() {
     this.root = null;
     this.textEl = null;
+    this.icon = null;
     this.shown = false;
     this.lastText = '';
     this.lastX = null;
@@ -23,16 +24,18 @@ export default class HoverHint {
     const layer = document.getElementById('hud-layer') || document.body;
     layer.appendChild(root);
     this.root = root;
+    this.icon = icon;
     return root;
   }
 
-  show(text) {
+  show(text, clickable = true) {
     const value = text || '';
     if (!value) {
       this.hide();
       return;
     }
     this.mount();
+    this.icon.style.display = clickable ? '' : 'none';
     if (value !== this.lastText) {
       this.textEl.textContent = value;
       this.lastText = value;

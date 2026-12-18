@@ -547,7 +547,8 @@ kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen pod
   záznam zůstává v uložené hře navždy.
 - **Ložisko železa** (`onWall` u dekorace): editor ho sám přichytí k patě stěny (`utils/wallSpot.js`). Kotva leží
   v buňce pod útesem, jinak by na něj hráč nedosáhl. Klik na stěnu ale vrací buňku nahoře, proto hra nejdřív
-  zkouší paprskem samotné ložisko (`wallPieceOnRay`). Má `once`, takže vytěžené už nedoroste.
+  zkouší paprskem samotné ložisko (`wallPieceOnRay`). Má `once`, takže vytěžené už nedoroste;
+  díky `leavesRock` zmizí jen kusy rudy (`ore` v receptu kamene) a kámen zůstane stát i po načtení.
 - Na buňce smí ležet víc věcí ke sběru; sebrané se evidují i podle posunu v buňce
   (`harvestSystem`), jinak by se vejce v hnízdě pletla.
 - Tvora pod kurzorem vybere myš jen, když na něj paprsek narazí dřív než do země nebo skály.

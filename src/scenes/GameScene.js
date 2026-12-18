@@ -890,9 +890,10 @@ export default class GameScene {
       }
       this.hideCreatureTooltip();
       this.setPointerCursorState();
-      const target = this.hintTarget(this.inputSystem.cellAtPointer());
+      const pointed = this.inputSystem.cellAtPointer();
+      const target = this.hintTarget(pointed);
       this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, left: leftAction(target.detail) } : null;
-      this.setHoverHint(target);
+      this.setHoverHint(target || this.missingToolHint(pointed));
     }
     if (!moved) return;
     const pointer = this.inputSystem.lastCell;
@@ -967,7 +968,7 @@ export default class GameScene {
       this.hoverHint.hide();
       return;
     }
-    this.hoverHint.show(target.detail);
+    this.hoverHint.show(target.detail, !target.note);
     this.hoverHint.follow(this.s.pointerX, this.s.pointerY);
   }
 
