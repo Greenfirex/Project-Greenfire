@@ -1,5 +1,5 @@
 // Kniha receptů — které předměty už hráč někdy měl a které recepty tím objevil.
-// Recept se objeví, jakmile hráč poprvé získá kteroukoli z jeho surovin; pak už zůstane známý.
+// Recept se objeví, jakmile hráč poprvé získá kteroukoli z jeho surovin (s `clue` jen tu jednu); pak už zůstane známý.
 // Recept s `taught` se takhle neobjeví: hráč se ho musí naučit (třeba jako odměnu za úkol) a kniha si to pamatuje.
 import { RECIPES, RECIPE_KEYS } from '../../data/catalogs/items.js';
 
@@ -14,7 +14,8 @@ export default class RecipeBookSystem {
     const recipe = RECIPES[recipeKey];
     if (!recipe) return false;
     if (recipe.taught) return this.learned.has(recipeKey);
-    return Object.keys(recipe.cost).some((key) => this.seen.has(key));
+    const clues = recipe.clue ? [recipe.clue] : Object.keys(recipe.cost);
+    return clues.some((key) => this.seen.has(key));
   }
 
   learn(recipeKey) {

@@ -115,6 +115,7 @@ import { describeWorld } from '../data/catalogs/worldStages.js';
 import { loadingLine } from '../data/catalogs/loadingLines.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
+import { nearestWallSpot } from '../utils/wallSpot.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 import { NO_FLOOR_PICK_HEIGHT } from './sceneSettings.js';
@@ -396,7 +397,7 @@ export default class GameScene {
     this.craftingWindow = new CraftingWindow();
     this.cookingWindow = new CraftingWindow({ id: 'hud-cooking', closeTitle: 'Zavřít', title: RECIPE_STATIONS.fire.title, verb: RECIPE_STATIONS.fire.verb });
     this.craftJob = null;
-    this.craftAtBench = false;
+    this.craftPlaces = [];
     this.log = new LogPanel();
     this.toasts = new ToastNotices();
     this.characterPanel = new CharacterPanel();
@@ -497,6 +498,7 @@ export default class GameScene {
     window.addEventListener('pointerdown', this.unlockAudio);
     window.addEventListener('keydown', this.unlockAudio, { once: true });
     this.hoverCell = null;
+    this.wallFaces = [];
     this.mapLayout = null;
     this.clockText = '';
     this.impactTimer = 0;
@@ -1115,7 +1117,7 @@ export default class GameScene {
       },
       act: (target) => {
         this.playerSystem.useToward(target.ref.x, target.ref.z);
-        if (target.ref.use.kind === 'crafting' && !this.craftingWindow.open) this.toggleCraftingWindow();
+        if (this.isCraftStation(target.ref) && !this.craftingWindow.open) this.toggleCraftingWindow();
         if (target.ref.use.kind === 'lamp' && this.stationSystem.toggleLamp(target.ref)) this.audioSystem.play('ignite');
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
@@ -1355,7 +1357,8 @@ export default class GameScene {
 
   refreshCaveLighting() {
     if (!this.terrainSystem) return;
-    this.caveDressSystem.create(this.terrainSystem.caveWallFaces(), (style, mossy, source) => this.terrainSystem.caveDressMaterial(style, source));
+    const caveFaces = this.terrainSystem.caveWallFaces();
+    this.caveDressSystem.create(caveFaces, (style, mossy, source) => this.terrainSystem.caveDressMaterial(style, source));
     this.sightSystem.setBlockers(this.terrainSystem.liveSurfaces());
     this.fireLights.refreshCasters();
     this.revealSystem.setLightMap(this.terrainSystem.caveLightMap());
@@ -1367,6 +1370,7 @@ export default class GameScene {
       .filter((face) => !housed.has(`${face.cx + face.dx},${face.cz + face.dz}`))
       .map((face) => (fallCells.has(`${face.cx + face.dx},${face.cz + face.dz}`) ? { ...face, wet: true } : face));
     this.cliffDressSystem.create(faces, (style, mossy, source, wet) => this.terrainSystem.cliffDressMaterial(style, mossy, source, wet));
+    this.wallFaces = [...caveFaces, ...faces];
     this.refreshVines();
     this.editor.syncFloorView();
   }
@@ -2020,6 +2024,10 @@ export default class GameScene {
     };
     this.inputSystem.shouldPickByRay = () => this.editor.active && this.editor.mode.selectsArea;
     this.inputSystem.seesThrough = (x, y, z) => this.revealSystem.peekAt(x, y, z) >= PEEK_PICK_THROUGH;
+    this.inputSystem.wallPieceOnRay = (ray, level, ground) => {
+      if (this.editor.active) return null;
+      return this.decoSystem.wallPieceOnRay(ray, level === null ? this.playerSystem.level : level, Vector3.Distance(ray.origin, ground));
+    };
     this.inputSystem.attach(this.camera, this);
     this.inputSystem.onLeftDown = () => this.handleLeftDown();
     this.inputSystem.onHoverCell = (cell) => this.handleHover(cell);
@@ -2497,6 +2505,10 @@ export default class GameScene {
     if (spot) return spot;
     const { x, z } = cell.point;
     return { x, y: this.terrainSystem.walkHeightAt(x, z, level), z, deck: null };
+  }
+
+  wallSpotAt(x, z, level) {
+    return nearestWallSpot(this.wallFaces, x, z, level);
   }
 
   editorPointerRay() {

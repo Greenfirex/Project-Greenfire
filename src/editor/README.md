@@ -52,6 +52,8 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
   do návrhu (zelený hologram), aniž by smazal, co už na buňce je. **R** natáčí po 45°. S mazáním (**X**)
   klik dá do návrhu ke smazání nejbližší věc (červený hologram). Pravé tlačítko odebere kus z návrhu,
   **Esc** návrh zahodí, **Enter** nebo **Aplikovat** ho zapíše do mapy najednou.
+- **Ložisko železa** se samo přichytí k nejbližší stěně útesu nebo jeskyně (aspoň 1,2 m vysoké) a natočí se rudou ven;
+  **R** ho neotáčí. Dál od stěny se náhled neukáže a položit nejde.
 - Štětec **Přesun** (mezi společnými štětci): klik na věc ji zvedne, věc visí pod myší, **R** ji natáčí po 45°
   a další klik ji položí jinam; původní místo ukazuje červený hologram. **Esc** nebo pravé tlačítko nesení
   zruší. Panel vypisuje, co neseš a co je přesunuté; **Aplikovat** (Enter) přesuny zapíše, **Zpět** je vrátí.

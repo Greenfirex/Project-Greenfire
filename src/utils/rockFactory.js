@@ -100,7 +100,7 @@ function fillRock(buffer, recipe) {
         b = c;
         c = swap;
       }
-      pushFace(buffer, a, b, c, normal, project(normal), recipe, height, blob.noise);
+      pushFace(buffer, a, b, c, normal, project(normal), blob.tint, height, blob.noise);
     }
   }
 }
@@ -137,18 +137,18 @@ function buildBlob(recipe, part) {
   const middle = new Vector3(offset[0], offset[1] + size[1] * 0.4, offset[2]);
   const uvScale = recipe.uvScale;
   const project = (normal) => boxProjection(normal, uvScale);
-  return { points, faces: sphere.faces, middle, noise, project };
+  return { points, faces: sphere.faces, middle, noise, project, tint: part.tint || recipe.tint };
 }
 
-function pushFace(buffer, a, b, c, normal, project, recipe, height, noise) {
+function pushFace(buffer, a, b, c, normal, project, tint, height, noise) {
   const shadeOf = (point) => {
     const lift = Math.min(1, Math.max(0, point.y / height));
     const mottle = noise(point.x * 6 + 2, point.y * 6 + 8, point.z * 6 + 4);
     const value = (0.86 + 0.16 * lift) * (0.92 + 0.16 * mottle);
     return new Color3(
-      recipe.tint[0] * value,
-      recipe.tint[1] * value,
-      recipe.tint[2] * value,
+      tint[0] * value,
+      tint[1] * value,
+      tint[2] * value,
     );
   };
   const uvA = project(a);

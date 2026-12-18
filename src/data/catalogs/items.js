@@ -93,6 +93,24 @@ export const ITEM_TYPES = {
     weight: 1.5,
     kind: 'raw',
   },
+  iron_ore: {
+    displayName: 'Železná ruda',
+    description: 'Rezavý šutr, co váží víc, než vypadá. Do železa mu ještě kus ohně chybí.',
+    icon: '🟤',
+    stackSize: 50,
+    weight: 2,
+    kind: 'raw',
+    rarity: 'uncommon',
+  },
+  iron_bar: {
+    displayName: 'Železný ingot',
+    description: 'Z rezavého šutru poctivý kus železa. Teď už jen vymyslet, co s ním.',
+    icon: '▰',
+    stackSize: 50,
+    weight: 1.5,
+    kind: 'product',
+    rarity: 'uncommon',
+  },
   shell: {
     displayName: 'Mušle',
     description: 'Na ucho šumí moře. V batohu zabírá místo.',
@@ -273,6 +291,17 @@ export const ITEM_TYPES = {
     slot: 'weapon',
     durability: { uses: 150, repair: { cost: { shell: 1, twine: 1 }, time: 4 } },
   },
+  iron_spear: {
+    displayName: 'Železné kopí',
+    description: 'Takové nosí Kaimo. Mušle se můžou jít klouzat.',
+    icon: '🔱',
+    stackSize: 1,
+    weight: 1.6,
+    kind: 'product',
+    rarity: 'rare',
+    slot: 'weapon',
+    durability: { uses: 350, repair: { cost: { iron_bar: 1 }, time: 6 } },
+  },
   bow: {
     displayName: 'Luk',
     description: 'Ohnutá větev, která se pořád chce narovnat. Šíp jí v tom pomůže.',
@@ -316,6 +345,30 @@ export const ITEM_TYPES = {
     kind: 'product',
     slot: 'weapon',
     durability: { uses: 150, repair: { cost: { stone: 2, twine: 1 }, time: 5 } },
+  },
+  iron_axe: {
+    displayName: 'Železná sekera',
+    description: 'Stromy už nejsou nervózní. Stromy jsou smířené.',
+    icon: '🪓',
+    stackSize: 1,
+    weight: 1.8,
+    kind: 'product',
+    rarity: 'rare',
+    slot: 'weapon',
+    replaces: 'stone_axe',
+    durability: { uses: 450, repair: { cost: { iron_bar: 1 }, time: 6 } },
+  },
+  iron_pick: {
+    displayName: 'Železný krumpáč',
+    description: 'Železo, které chodí do skály pro další železo.',
+    icon: '⛏',
+    stackSize: 1,
+    weight: 2.1,
+    kind: 'product',
+    rarity: 'rare',
+    slot: 'weapon',
+    replaces: 'stone_pick',
+    durability: { uses: 400, repair: { cost: { iron_bar: 1 }, time: 6 } },
   },
   torch: {
     displayName: 'Pochodeň',
@@ -582,6 +635,8 @@ export const ITEM_TYPES = {
 export const ITEM_PRICES = {
   wood: 1,
   stone: 1,
+  iron_ore: 4,
+  iron_bar: 12,
   shell: 2,
   mushroom_tan: 1,
   mushroom_red: 2,
@@ -600,6 +655,9 @@ export const ITEM_PRICES = {
   arrow: 1,
   stone_axe: 12,
   stone_pick: 14,
+  iron_axe: 40,
+  iron_pick: 42,
+  iron_spear: 35,
   torch: 3,
   meat: 3,
   raw_fish: 2,
@@ -640,6 +698,10 @@ export const RECIPES = {
   herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },
   plank: { cost: { wood: 2 }, tools: ['stone_axe'], amount: 2, station: 'workbench', time: 6 },
   stone_pick: { cost: { stick: 1, stone: 3, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
+  iron_bar: { cost: { iron_ore: 2, wood: 2 }, clue: 'iron_ore', station: 'furnace', time: 8 },
+  iron_pick: { cost: { iron_bar: 2, stick: 1, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
+  iron_axe: { cost: { iron_bar: 2, stick: 1, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
+  iron_spear: { cost: { iron_bar: 1, stick: 2, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
   cooked_meat: { cost: { meat: 1 }, station: 'fire', time: 6 },
   cooked_egg: { cost: { koa_egg: 1 }, station: 'fire', time: 5 },
   cooked_fish: { cost: { raw_fish: 1 }, station: 'fire', time: 5 },
@@ -651,6 +713,8 @@ export const RECIPES = {
 export const RECIPE_STATIONS = {
   fire: { title: 'Vaření', label: 'Oheň', where: 'u ohně', verb: 'Upéct', done: 'Upečeno', stopped: 'Pečení přerušeno', sound: 'cookSizzle' },
   workbench: { title: 'Ponk', label: 'Ponk', where: 'u ponku', done: 'Vyrobeno', stopped: 'Výroba přerušena' },
+  furnace: { title: 'Pec', label: 'Pec', where: 'u pece', verb: 'Tavit', done: 'Vytaveno', stopped: 'Tavení přerušeno', sound: 'cookSizzle' },
+  forge: { title: 'Kovárna', label: 'Kovárna', where: 'v kovárně', verb: 'Kovat', done: 'Vykováno', stopped: 'Kování přerušeno', sound: 'mine' },
 };
 
 export const REPAIR_STATION = 'workbench';
@@ -672,6 +736,43 @@ const BLADE_GUARDS = [
   BASIC_GUARD,
   { hand: [0.31, 0.02, 0.08], elbow: [0.29, -0.15, -0.07], club: [0.15, 0.56, -0.9], leftHand: [0.02, -0.12, 0.62], leftElbow: [0.12, -0.22, 0.24] },
 ];
+
+const AXE = {
+  kind: 'weapon',
+  model: 'stone_axe',
+  file: `${ASSET_DIRS.props}stone_axe/stone_axe.glb`,
+  grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
+  sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
+  guards: BLADE_GUARDS,
+  harvest: { kinds: ['tree'], cooldown: 0.8, power: 1 },
+  weapon: {
+    skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+    primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
+    secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
+  },
+};
+
+const PICK = {
+  ...AXE,
+  model: 'stone_pick',
+  file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
+  harvest: { kinds: ['rock'], cooldown: 1.4, power: 1 },
+  weapon: { ...AXE.weapon, damageType: 'piercing', hitSound: 'hitSpear' },
+};
+
+const SPEAR = {
+  kind: 'weapon',
+  model: 'spear',
+  file: `${ASSET_DIRS.props}spear/spear.glb`,
+  grip: { scale: 1.3, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.3, wrist: 1, toThumb: 0.4 },
+  sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
+  guard: BASIC_GUARD,
+  weapon: {
+    skill: 'spear', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
+    secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
+  },
+};
 
 export const TOOL_TYPES = {
   torch: {
@@ -711,19 +812,13 @@ export const TOOL_TYPES = {
       secondary: { reach: 1.9, arc: 50, cooldown: 1.5, anim: 'smash' },
     },
   },
-  spear: {
-    item: 'spear',
-    kind: 'weapon',
-    model: 'spear',
-    file: `${ASSET_DIRS.props}spear/spear.glb`,
-    grip: { scale: 1.3, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.3, wrist: 1, toThumb: 0.4 },
-    sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
-    guard: BASIC_GUARD,
-    weapon: {
-      skill: 'spear', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
-      primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
-      secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
-    },
+  spear: { ...SPEAR, item: 'spear' },
+  iron_spear: {
+    ...SPEAR,
+    item: 'iron_spear',
+    model: 'iron_spear',
+    file: `${ASSET_DIRS.props}kaimo/kaimo_spear.glb`,
+    weapon: { ...SPEAR.weapon, damage: [60, 95] },
   },
   bow: {
     item: 'bow',
@@ -741,36 +836,10 @@ export const TOOL_TYPES = {
       secondary: { reach: 22, arc: 4, cooldown: 2.4, anim: 'bowShot' },
     },
   },
-  stone_axe: {
-    item: 'stone_axe',
-    kind: 'weapon',
-    model: 'stone_axe',
-    file: `${ASSET_DIRS.props}stone_axe/stone_axe.glb`,
-    grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
-    sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
-    guards: BLADE_GUARDS,
-    harvest: { kinds: ['tree'], cooldown: 0.8 },
-    weapon: {
-      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
-    },
-  },
-  stone_pick: {
-    item: 'stone_pick',
-    kind: 'weapon',
-    model: 'stone_pick',
-    file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
-    grip: { scale: 0.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.12, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
-    sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
-    guards: BLADE_GUARDS,
-    harvest: { kinds: ['rock'], cooldown: 1.4 },
-    weapon: {
-      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
-    },
-  },
+  stone_axe: { ...AXE, item: 'stone_axe' },
+  stone_pick: { ...PICK, item: 'stone_pick' },
+  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: { ...AXE.weapon, damage: [55, 80] } },
+  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: [55, 80] } },
 };
 
 export const HOTBAR_SLOTS = 10;

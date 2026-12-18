@@ -12,7 +12,23 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Železo
 
-- [ ] Ložiska železa po mapě, aby šlo železo těžit.
+- [ ] Rozmístit štětcem Ložisko železa ložiska po mapě (útesy, jeskyně).
+- [ ] Projít ve hře a v editoru: pokládání ložisek na útes a do jeskyně, klik na horní část ložiska, těžbu a že se vytěžené po načtení nevrátí; tavení v peci (plamen, kleknutí); železné kopí v ruce a na zádech.
+- [ ] Model hliněné pece z Meshy místo pece složené v kódu (`furniture_furnace`). Komín musí být nahoře uprostřed otevřený, plamen přidává hra.
+- [ ] Model ložiska z Meshy místo tvaru z kódu (`ore_iron_a`). Nejdřív jen první tvar, vyzkoušet na něm barvu i vytěženou verzi, teprve potom druhý. Vybrat variantu s čistě šedým kamenem a rudou v oddělených kusech.
+  - Prompt: `Iron ore deposit protruding from a cliff wall, cluster of rough rock boulders with chunky iron ore nodules and thick ore veins embedded in the front side, wider than tall, flat back side, flat bottom, plain neutral mid-grey rock with no brown or yellow tint, strongly saturated rusty orange ore, sharp clean color boundary between ore and rock, no rust stains on the grey rock, flat even lighting, no baked shadows, stylized realistic game asset, single object, no ground, no plants, no moss`
+- [ ] Barva ložiska podle útesu: šedý kámen modelu přebarvit texturou okolní stěny (kamenná i hliněná) jako u kamenů obkladu (`cliffStonePlugin.js`), oranžové rudě nechat barvu z modelu. Rozlišení rudy od kamene se musí dodělat.
+- [ ] Vytěžené ložisko: místo zmizení vyměnit po posledním úderu za vytěženou verzi, i po načtení hry. Musí mít stejný tvar jako plné, proto ji udělat v Blenderu z téhož modelu (rudu zatlačit dovnitř, díry ztmavit, nechat trochu rzi), ne zvlášť v Meshy. Rozhodnout, jestli se ložiska po čase obnoví (dnes ne).
+- [ ] Druhý tvar ložiska z Meshy (`ore_iron_b`), až se osvědčí první.
+  - Prompt: `Tall narrow iron ore outcrop leaning against a cliff wall, stacked cracked rocks split by one wide diagonal iron ore vein, smaller ore lumps at the base, flat back side, flat bottom, plain neutral mid-grey rock with no brown or yellow tint, strongly saturated rusty orange ore, sharp clean color boundary between ore and rock, no rust stains on the grey rock, flat even lighting, no baked shadows, stylized realistic game asset, single object, no ground, no plants, no moss`
+- [ ] Modely železné sekery a krumpáče z Meshy (dnes vypadají jako kamenné). Jako předlohu přiložit obrázek kamenné verze, po vložení zkontrolovat úchop.
+  - Sekera: `Hand-forged iron axe, simple single-bladed dark iron head with visible hammer marks and a brighter sharpened edge, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
+  - Krumpáč: `Hand-forged iron pickaxe, slightly curved double-pointed dark iron head with visible hammer marks and worn brighter tips, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
+- [ ] Projít kovárnu u srubu: vzhled, plamen nad výhní, postoj u kovadliny, recepty železné sekery, krumpáče a kopí.
+- [ ] Model kovárny z Meshy (dnes složená v kódu, `furniture_forge`) a zvuk kladiva na kovadlině (dnes zní úder krumpáče).
+- [ ] Rozhodnout, jestli kovárnu přesunout do přístavu, kde by kovat naučil některý z pirátů (železné nástroje jako odměna za cestu).
+- [ ] Ikony: železná ruda, ingot, železná sekera, krumpáč a kopí.
+- [ ] Další recepty ze železa: železné šípy (luk dnes zná jen jeden druh střeliva), šavle.
 
 ### Vzácné rostliny na vlastnosti
 

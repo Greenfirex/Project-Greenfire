@@ -1,4 +1,4 @@
-// Pracovní místa z dekorací — ponk (otevře výrobu), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
+// Pracovní místa z dekorací — ponk (otevře výrobu), pec a kovárnu (hoří, jen když se v nich pracuje), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
 // zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
 // V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Lucerna ve stavbě svítí jen do místnosti.
 // Otevřený plamen venku bez střechy (pochodeň v zemi) v bouřce ztlumí; střechu zjistí scéna.
@@ -65,14 +65,14 @@ export default class StationSystem {
     const id = stationId(entry);
     const old = this.stations.find((station) => station.id === id);
     if (old) this.drop(old);
-    const station = { id, use: def.use, anchor, meshes: [], outline: [], lamp: null, x: 0, y: 0, z: 0, level: levelOfEntry(entry) };
+    const station = { id, use: def.use, anchor, node, work: null, meshes: [], outline: [], lamp: null, x: 0, y: 0, z: 0, level: levelOfEntry(entry) };
     for (const mesh of node.getChildMeshes()) {
       mesh.isPickable = true;
       mesh.metadata = { ...(mesh.metadata || {}), station };
       station.meshes.push(mesh);
       station.outline.push(mesh);
     }
-    if (def.use.kind === 'lamp') this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
+    if (def.use.kind === 'lamp' || def.lamp) this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
     this.place(station);
     this.stations.push(station);
   }
@@ -81,7 +81,7 @@ export default class StationSystem {
     const style = FURNITURE_STYLES[kind];
     const lift = height || lampLift(kind);
     const scale = node.scaling.y || 1;
-    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), lift: lift.light * scale, flameLift: lift.flame * scale, fire: null, lighter: undefined, wanted: false };
+    const lamp = { style, glow: 0, lit: this.litIds.has(station.id), lift: lift.light * scale, flameLift: lift.flame * scale, at: lift.at || null, fire: null, lighter: undefined, wanted: false };
     if (style.fire) lamp.fire = this.makeFire(station, 'stationFlame', (name, emitter, texture) => torchFlameLayers(this.s, name, emitter, texture));
     if (style.candleFlame) {
       const cfg = style.candleFlame;
@@ -120,19 +120,28 @@ export default class StationSystem {
     }
   }
 
+  partSpot(station, at) {
+    if (!at) return { x: station.x, z: station.z };
+    station.anchor.computeWorldMatrix(true);
+    const spot = Vector3.TransformCoordinates(new Vector3(at[0], 0, at[1]), station.node.computeWorldMatrix(true));
+    return { x: spot.x, z: spot.z };
+  }
+
   place(station) {
     const at = station.anchor.position;
     if (station.x === at.x && station.y === at.y && station.z === at.z) return;
     station.x = at.x;
     station.y = at.y;
     station.z = at.z;
+    station.work = this.partSpot(station, station.use.at);
     if (!station.lamp) return;
-    station.lamp.source.x = at.x;
+    const fireAt = this.partSpot(station, station.lamp.at);
+    station.lamp.source.x = fireAt.x;
     station.lamp.source.y = at.y + station.lamp.lift;
-    station.lamp.source.z = at.z;
+    station.lamp.source.z = fireAt.z;
     station.lamp.source.dirty = true;
     station.lamp.roofed = undefined;
-    for (const fire of this.flamesOf(station.lamp)) fire.emitter.position = new Vector3(at.x, at.y + station.lamp.flameLift, at.z);
+    for (const fire of this.flamesOf(station.lamp)) fire.emitter.position = new Vector3(fireAt.x, at.y + station.lamp.flameLift, fireAt.z);
   }
 
   drop(station) {
@@ -193,7 +202,7 @@ export default class StationSystem {
   }
 
   hint(station) {
-    if (!station.lamp) return station.use.hint;
+    if (station.use.kind !== 'lamp') return station.use.hint;
     return station.lamp.lit ? station.use.offHint : station.use.onHint;
   }
 
@@ -206,6 +215,14 @@ export default class StationSystem {
     if (lamp.lit) this.litIds.add(station.id);
     else this.litIds.delete(station.id);
     return lamp.lit;
+  }
+
+  setWorkFire(active) {
+    for (const station of this.stations) {
+      if (!station.lamp || station.use.kind === 'lamp' || station.lamp.lit === (station === active)) continue;
+      station.lamp.lit = station === active;
+      station.lamp.source.dirty = true;
+    }
   }
 
   nearestFire(x, z, level) {
@@ -248,7 +265,7 @@ export default class StationSystem {
     const room = this.roomOf ? this.roomOf(station) : null;
     lamp.source.room = room && this.roomBoxOf ? this.roomBoxOf(room) : null;
     lamp.source.far = station.level >= 0 && (!room || Boolean(lamp.source.room));
-    const plan = this.lamplighterAt ? this.lamplighterAt(station) : null;
+    const plan = this.lamplighterAt && station.use.kind === 'lamp' ? this.lamplighterAt(station) : null;
     lamp.lighter = plan ? between(plan.dayness, hash01(station.x, station.z)) : null;
     if (!lamp.lighter) return;
     this.litIds.delete(station.id);

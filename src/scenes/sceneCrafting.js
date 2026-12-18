@@ -1,5 +1,6 @@
 // Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (kus po kuse, suroviny se odeberou na konci každého kusu).
-// Recept může chtít nástroj (nespotřebuje se) a místo (ponk, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
+// Recept může chtít nástroj (nespotřebuje se) a místo (ponk, pec, kovárna, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
+// Okno ukáže nejdřív recepty nejbližšího místa. Pec při tavení a výheň při kování hoří; železné nástroje zastoupí v receptech kamenné (`replaces`).
 // U ponku jsou mezi recepty i opravy opotřebených a rozbitých nástrojů; běží stejně jako výroba.
 // Postava při práci pracuje rukama (u ponku vestoje u desky, u ohně v podřepu); když se hráč rozejde, výroba se přeruší.
 // U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo. Před zapálením i přiložením
@@ -9,31 +10,49 @@ import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, REPAIR_STATION, FUEL
 
 const BURN_OUT_HEARING = 14;
 const FIRE_STAND = 0.8;
+const STATION_USE = { workbench: 'crafting', furnace: 'smelting', forge: 'forging' };
+const STATION_POSE = { workbench: 'bench', furnace: 'fire', forge: 'bench', fire: 'fire' };
 
 export default {
   stationReady(station) {
     if (!station) return true;
     if (station === 'fire') return Boolean(this.campfireSystem.burning);
-    if (station === 'workbench') return Boolean(this.craftSpot(station));
-    return false;
+    return Boolean(this.craftSpot(station));
   },
 
   craftSpot(station) {
     const root = this.playerSystem.root;
     if (!root) return null;
     if (station === 'fire') return this.campfireSystem.burning;
-    if (station === 'workbench') return this.stationSystem.nearestUse('crafting', root.position);
-    return null;
+    return this.stationSystem.nearestUse(STATION_USE[station], root.position);
+  },
+
+  craftPlacesNow() {
+    const root = this.playerSystem.root;
+    const gap = (station) => {
+      const spot = this.craftSpot(station);
+      return Math.hypot(spot.x - root.position.x, spot.z - root.position.z);
+    };
+    return Object.keys(STATION_USE).filter((station) => this.stationReady(station)).sort((a, b) => gap(a) - gap(b));
+  },
+
+  isCraftStation(station) {
+    return Object.values(STATION_USE).includes(station.use.kind);
+  },
+
+  syncWorkFire() {
+    const plan = this.craftJob ? this.craftPlan(this.craftJob.key) : null;
+    this.stationSystem.setWorkFire(plan && plan.station ? this.craftSpot(plan.station) : null);
   },
 
   startCraftWork(station) {
     if (this.playerSystem.weaponDrawn) this.sheathWeapon();
-    const kind = station === 'workbench' ? 'bench' : station === 'fire' ? 'fire' : 'hand';
-    this.playerSystem.startCraftPose(kind, this.craftSpot(station));
+    const spot = this.craftSpot(station);
+    this.playerSystem.startCraftPose(STATION_POSE[station] || 'hand', spot && spot.work ? spot.work : spot);
   },
 
   hasCraftTool(itemKey) {
-    return this.ownedItemKeys().includes(itemKey) && this.usableCount(itemKey) > 0;
+    return this.ownedItemKeys().some((key) => (key === itemKey || ITEM_TYPES[key]?.replaces === itemKey) && this.usableCount(key) > 0);
   },
 
   craftPlan(key) {
@@ -161,11 +180,11 @@ export default {
 
   updateCrafting(dt) {
     this.updateFireFeed();
+    this.syncWorkFire();
     if (this.cookingWindow.open && !this.stationReady('fire')) this.cookingWindow.close();
     if (this.cookingWindow.open) this.cookingWindow.setFuel(this.campfireFuelPanel());
     if (this.craftingWindow.open) {
-      const atBench = this.stationReady('workbench');
-      if (atBench !== this.craftAtBench) this.refreshCrafting();
+      if (this.craftPlacesNow().join() !== this.craftPlaces.join()) this.refreshCrafting();
     }
     const job = this.craftJob;
     if (!job) return;
@@ -202,7 +221,11 @@ export default {
     const job = this.craftJob;
     const itemName = (itemKey) => (ITEM_TYPES[itemKey] ? ITEM_TYPES[itemKey].displayName : itemKey);
     const keys = RECIPE_KEYS.filter((key) => (RECIPES[key].station === 'fire') === cooking && this.recipeBook.knows(key));
-    if (!cooking) keys.push(...this.repairKeys());
+    if (!cooking) {
+      keys.push(...this.repairKeys());
+      const [nearest] = this.craftPlaces;
+      if (nearest) keys.sort((a, b) => (RECIPES[b]?.station === nearest) - (RECIPES[a]?.station === nearest));
+    }
     return keys.map((key) => {
       const plan = this.craftPlan(key);
       const station = RECIPE_STATIONS[plan.station];
@@ -212,7 +235,7 @@ export default {
       return {
         key,
         icon: plan.item,
-        verb: plan.repair ? 'Opravit' : null,
+        verb: plan.repair ? 'Opravit' : (station && station.verb) || null,
         name: plan.repair ? `Oprava: ${itemName(plan.item)}` : itemName(key),
         description: plan.repair ? 'Vrátí plnou výdrž jednomu kusu. Rozbité kusy přijdou na řadu první.' : ITEM_TYPES[key].description || '',
         filter: bagFilterOf(plan.item),
@@ -231,8 +254,8 @@ export default {
 
   refreshCrafting() {
     if (this.craftingWindow.open) {
-      this.craftAtBench = this.stationReady('workbench');
-      this.craftingWindow.setTitle(this.craftAtBench ? RECIPE_STATIONS.workbench.title : 'Výroba');
+      this.craftPlaces = this.craftPlacesNow();
+      this.craftingWindow.setTitle(this.craftPlaces.length ? RECIPE_STATIONS[this.craftPlaces[0]].title : 'Výroba');
       this.craftingWindow.setRecipes(this.craftingRecipes(), Boolean(this.craftJob), this.playerAttackSystem.damageScale);
     }
     if (this.cookingWindow.open) {

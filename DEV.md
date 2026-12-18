@@ -545,6 +545,9 @@ kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen pod
 - Bez nástroje jde sbírat jen `byHand`. Nástroj na sběr: tasená zbraň, jinak věc z lišty.
 - Sebrané věci po pár dnech dorostou, kromě dekorací s `once` (vzácné rostliny na vlastnosti): jejich
   záznam zůstává v uložené hře navždy.
+- **Ložisko železa** (`onWall` u dekorace): editor ho sám přichytí k patě stěny (`utils/wallSpot.js`). Kotva leží
+  v buňce pod útesem, jinak by na něj hráč nedosáhl. Klik na stěnu ale vrací buňku nahoře, proto hra nejdřív
+  zkouší paprskem samotné ložisko (`wallPieceOnRay`). Má `once`, takže vytěžené už nedoroste.
 - Na buňce smí ležet víc věcí ke sběru; sebrané se evidují i podle posunu v buňce
   (`harvestSystem`), jinak by se vejce v hnízdě pletla.
 - Tvora pod kurzorem vybere myš jen, když na něj paprsek narazí dřív než do země nebo skály.
@@ -695,8 +698,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   obrázek částic, proto `dispose(false)`, jinak jedna přestavěná lucerna zhasne všechny plameny.
 - **Výroba** (`scenes/sceneCrafting.js`, `ui/craftingWindow.js`): recept (`RECIPES`) má `cost`
   (spotřebuje se), `tools` (nespotřebují se; stačí je vlastnit, i nasazené na sobě), `station`
-  (`workbench` = ponk v dosahu, `fire` = hořící oheň) a `amount` (kolik kusů dá). Dávka víc kusů
+  (`workbench` = ponk v dosahu, `furnace` = pec v dosahu, `forge` = kovárna v dosahu, `fire` = hořící oheň) a `amount` (kolik kusů dá). Dávka víc kusů
   běží kus po kuse a každý kus odebere suroviny až na konci, takže přerušení nic nespolkne.
+  `clue` u receptu = objeví ho jen tahle surovina (jinak by tavení prozradilo už dřevo). `replaces` u předmětu =
+  zastoupí v `tools` jiný nástroj. `harvest.power` = kolik úderů vydá jeden. Pec topí dřevem z receptu; pec i výheň hoří jen při práci.
+  Kovárna je jeden kus: `lamp.at` říká, kde v něm hoří výheň, `use.at`, ke které jeho části si postava stoupne (kovadlina).
   Postava při tom pracuje (`player/playerCraft.js`): u ponku a ohně nejdřív dojde na dosah rukou
   (`near`), práce je smyčka vystřižená z animace Meshy (`craftWork`, `benchWork`, `cookWork` v
   `PLAYER_ANIM_RANGES`, místa smyčky hledána podle nejpodobnější pózy). Rozejití výrobu přeruší.

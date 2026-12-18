@@ -12,6 +12,10 @@ const REACH = PLAYER_BASE.handReach;
 const HAND_RADIUS = 0.06;
 const CORPSE_SOUND = 'corpseSearch';
 
+function staysTaken(def) {
+  return Boolean(def.byHand || def.once);
+}
+
 export default {
   updateGathering(dt) {
     const active = this.loaded && !this.editor.active && !this.dying;
@@ -297,7 +301,7 @@ export default {
     } else {
       this.releaseGatherCell(result.item.anchor, cell);
       const entry = result.item.entry;
-      if (result.item.def.byHand) this.harvestSystem.record(cell.cx, cell.cz, entry.key, this.simSystem.time, entry.offsetX, entry.offsetZ);
+      if (staysTaken(result.item.def)) this.harvestSystem.record(cell.cx, cell.cz, entry.key, this.simSystem.time, entry.offsetX, entry.offsetZ);
       if (result.item.def.nestEgg) this.onEggTaken(cell);
     }
     this.refreshGatherTargets();
@@ -366,7 +370,7 @@ export default {
   },
 
   harvestedEntry(cell) {
-    return this.decoSystem.entryAt(cell.cx, cell.cz, (def, entry) => def.byHand && entry && entry.key === cell.key
+    return this.decoSystem.entryAt(cell.cx, cell.cz, (def, entry) => staysTaken(def) && entry && entry.key === cell.key
       && (entry.offsetX || 0) === (cell.offsetX || 0) && (entry.offsetZ || 0) === (cell.offsetZ || 0));
   },
 

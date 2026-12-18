@@ -50,6 +50,7 @@ export default {
             foot: plane.lift,
             lintel: false,
             inside: true,
+            level: plane.level,
             style: 'stone',
             doorBefore: doorSides.has(`${wallX - alongX},${wallZ - alongZ}|${-dx},${-dz}`),
             doorAfter: doorSides.has(`${wallX + alongX},${wallZ + alongZ}|${-dx},${-dz}`),

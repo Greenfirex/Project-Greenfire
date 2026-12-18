@@ -240,7 +240,8 @@ export default {
     const erasing = this.mode.erasing && !carrying;
     const entry = erasing ? this.mode.markFree(spot) : this.mode.addFree(spot);
     if (!entry) {
-      this.hud.setReadout(erasing ? 'Pod myší není nic ke smazání' : 'Sem nejde nic položit');
+      const missed = this.mode.freeOnWall() ? 'Ložisko patří na stěnu — miř na útes nebo zem těsně u něj' : 'Sem nejde nic položit';
+      this.hud.setReadout(erasing ? 'Pod myší není nic ke smazání' : missed);
       return;
     }
     const def = getDecoration(entry.key);

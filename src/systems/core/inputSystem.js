@@ -46,6 +46,7 @@ export default class InputSystem {
     this.lastMoveY = null;
     this.shouldPickByRay = null;
     this.seesThrough = null;
+    this.wallPieceOnRay = null;
   }
 
   hitsUi(evt) {
@@ -195,8 +196,9 @@ export default class InputSystem {
     const ray = this.s.createPickingRay(this.s.pointerX, this.s.pointerY, null, this.camera);
     const point = this.surfacePoint(ray, level) || (level === null ? this.fallbackPoint(ray) : null);
     if (!point) return null;
-    const { cx, cz } = worldToCellCoords(point.x, point.z);
-    return { cx, cz, point };
+    const at = (this.wallPieceOnRay && this.wallPieceOnRay(ray, level, point)) || point;
+    const { cx, cz } = worldToCellCoords(at.x, at.z);
+    return { cx, cz, point: at };
   }
 
   surfacePoint(ray, level = null) {

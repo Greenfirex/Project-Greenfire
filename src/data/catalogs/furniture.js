@@ -1,5 +1,5 @@
 // Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, postel, slamník, dělo s koulemi, sušáky, rozcestník, vesla, rožeň),
-// drobností na něj a pracovních míst (ponk, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
+// drobností na něj a pracovních míst (ponk, hliněná pec, kovárna, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
 // `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`),
 // `use` dělá z kusu pracovní místo na klik (výroba, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS } from './assetPaths.js';
@@ -52,6 +52,29 @@ export const FURNITURE_STYLES = {
       { at: [0.45, -0.08], size: [0.5, 0.025, 0.2], yaw: -0.15 },
       { at: [0.6, 0.15], size: [0.22, 0.16, 0.18], yaw: 0.5 },
     ],
+  },
+  furnace: {
+    height: 1.45,
+    clay: [0.6, 0.4, 0.28], soot: [0.13, 0.11, 0.1], ember: [0.42, 0.12, 0.04], stone: [0.5, 0.49, 0.46],
+    sides: 18, body: { radius: 0.47, taper: 0.5, bulge: 0.12 }, rim: 0.045,
+    mouth: { y: 0.3, radius: 0.17, front: 0.52 },
+    stones: { count: 11, ring: 0.5, size: [0.27, 0.2, 0.2], shade: 0.3 },
+    light: { color: [1, 0.55, 0.2], range: 7, day: 0.3, night: 1.6, flicker: 0.2, shadow: 'prefer' },
+    halo: { size: 1.3, strength: 0.55, color: [1, 0.62, 0.28] },
+    fire: true,
+  },
+  forge: {
+    stone: [0.5, 0.49, 0.46], soot: [0.13, 0.11, 0.1], ember: [0.62, 0.17, 0.04], iron: [0.24, 0.24, 0.26], leather: [0.36, 0.22, 0.13],
+    tint: [0.62, 0.53, 0.43], tile: 1.2,
+    logTint: [0.72, 0.6, 0.46], logShadeSpread: 0.1, logTile: 1.2, weather: 0.4,
+    hearth: { x: -0.2, size: [0.8, 0.6, 0.7], rows: 3, backRows: 5, stone: 0.2, shade: 0.3, coals: 22 },
+    stump: { x: 0.68, radius: 0.2, height: 0.5 },
+    anvil: { face: [0.4, 0.1, 0.16], waist: [0.18, 0.09, 0.11], foot: [0.28, 0.06, 0.18], horn: 0.18 },
+    bellows: { from: -1.03, to: -0.66, y: 0.42, radius: 0.18, board: 0.03, pipe: 0.03 },
+    hammer: { x: 0.05, z: 0.26, handle: 0.34, head: [0.07, 0.06, 0.14] },
+    light: { color: [1, 0.55, 0.2], range: 7, day: 0.3, night: 1.6, flicker: 0.2, shadow: 'prefer' },
+    halo: { size: 1.3, strength: 0.55, color: [1, 0.62, 0.28] },
+    fire: true,
   },
   lantern: {
     light: { color: [1, 0.68, 0.36], range: 7, day: 0.15, night: 1.4, flicker: 0.12 },
@@ -132,5 +155,7 @@ export const TRINKET_PIECES = {
 
 export const STATION_PIECES = {
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
+  furniture_furnace: { kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
+  furniture_forge: { kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },
   furniture_torch: { kind: 'torch', displayName: 'Pochodeň v zemi', box: [0.08, 0.08], height: 1.35, seed: 113, use: { kind: 'lamp', onHint: 'zapálit pochodeň', offHint: 'uhasit pochodeň' } },
 };

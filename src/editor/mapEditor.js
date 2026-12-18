@@ -142,6 +142,7 @@ export default class MapEditor {
     this.mode.onDraftChange = (draft) => this.updateDraftView(draft);
     this.mode.onFreeDraftChange = () => this.showFreeDraft();
     this.mode.entryHeightOf = (entry) => this.s.decoEntryHeight(entry);
+    this.mode.wallSpotAt = (x, z, level) => this.s.wallSpotAt(x, z, level);
     this.mode.deckUnder = (x, z) => this.s.editorDeckUnder(x, z);
     this.mode.onHeightsChange = () => this.s.renderHeights();
     this.mode.onHeightDraftChange = () => this.refreshHeightDraftView();

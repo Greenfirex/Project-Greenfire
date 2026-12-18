@@ -1,4 +1,4 @@
-// Šablona nábytku (stůl, výčepní pult, truhla, loďka, vesla), drobností, ponku, pochodně v zemi a sušáku na sítě, složených z prken, válců a kvádrů.
+// Šablona nábytku (stůl, výčepní pult, truhla, loďka, vesla), drobností, ponku, hliněné pece, kovárny, pochodně v zemi a sušáku na sítě, složených z prken, válců a kvádrů.
 // Dřevo má pevné opotřebení (mech a špína dole), každý kus se staví jednou. Kusy s modelem z Meshy sem nepatří.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -15,6 +15,7 @@ import { plankMaterial } from './plankFactory.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
+import { signedNoise, smoothstep } from './noise.js';
 import { LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
 
@@ -249,6 +250,100 @@ function buildTorch(out, style, place) {
 }
 
 
+function buildFurnace(out, style, place) {
+  const { height, body, mouth, stones } = style;
+  const clay = (x, y, z) => {
+    const smoke = Math.max(
+      smoothstep(height * 0.72, height, y),
+      z > 0 ? 1 - smoothstep(mouth.radius * 0.9, mouth.radius * 2, Math.hypot(x, y - mouth.y - 0.08)) : 0,
+    ) * 0.75;
+    const shade = 1 + signedNoise(x * 5 + y * 3, z * 5 - y * 4) * 0.12;
+    return style.clay.map((value, i) => (value * (1 - smoke) + style.soot[i] * smoke) * shade);
+  };
+  const soot = flatPaint(style.soot);
+  const top = body.radius * (1 - body.taper);
+  pushCylinder(out.painted, place, [0, -0.1, 0], [0, height - style.rim, 0], body.radius, clay, { sides: style.sides, segments: 10, taper: body.taper, bulge: body.bulge });
+  pushHoop(out.painted, place, [0, height - style.rim, 0], top, style.rim, 'xz', clay, style.sides);
+  pushCylinder(out.painted, place, [0, height - style.rim, 0], [0, height - style.rim + 0.01, 0], top * 0.85, soot, { sides: style.sides });
+  pushCylinder(out.painted, place, [0, mouth.y, 0], [0, mouth.y, mouth.front], mouth.radius, soot, { sides: 14 });
+  pushCylinder(out.painted, place, [0, mouth.y - 0.03, 0], [0, mouth.y - 0.03, mouth.front + 0.006], mouth.radius * 0.6, flatPaint(style.ember), { sides: 12 });
+  pushHoop(out.painted, place, [0, mouth.y, mouth.front], mouth.radius + style.rim * 0.5, style.rim, 'xy', clay, 14);
+  for (let k = 1; k < stones.count; k += 1) {
+    const yaw = (k / stones.count) * Math.PI * 2;
+    const shade = 1 + (out.rng() - 0.5) * stones.shade;
+    const tint = style.stone.map((value) => value * shade);
+    const paint = (x, y, z, up) => out.paint(tint, x, y, z, up);
+    pushPlacedBox(out.painted, place, [Math.sin(yaw) * stones.ring, stones.size[1] * 0.35, Math.cos(yaw) * stones.ring],
+      [stones.size[0], stones.size[1] * (0.85 + out.rng() * 0.4), stones.size[2]], paint, { yaw: yaw + (out.rng() - 0.5) * 0.3, tiltX: (out.rng() - 0.5) * 0.2 });
+  }
+}
+
+function buildForge(out, style, place) {
+  const { rng } = out;
+  const { hearth, stump, anvil, bellows, hammer } = style;
+  const iron = flatPaint(style.iron);
+  const soot = flatPaint(style.soot);
+  const wood = (x, y, z, up) => out.paint(style.tint, x, y, z, up);
+  const [w, h, d] = hearth.size;
+  const rowHeight = h / hearth.rows;
+  const stone = (x, y, z, size) => {
+    const shade = 1 + (rng() - 0.5) * hearth.shade;
+    const tint = style.stone.map((value) => value * shade);
+    pushPlacedBox(out.painted, place, [x, y, z], size, (px, py, pz, up) => out.paint(tint, px, py, pz, up), { yaw: (rng() - 0.5) * 0.08 });
+  };
+  const wall = (z, rows) => {
+    for (let row = 0; row < rows; row += 1) {
+      const count = row % 2 ? 4 : 3;
+      for (let k = 0; k < count; k += 1) {
+        stone(hearth.x - w / 2 + (w / count) * (k + 0.5), rowHeight * (row + 0.5), z, [w / count - 0.012, rowHeight - 0.01, hearth.stone + (rng() - 0.5) * 0.03]);
+      }
+    }
+  };
+  wall(d / 2 - hearth.stone / 2, hearth.rows);
+  wall(-d / 2 + hearth.stone / 2, hearth.backRows);
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < hearth.rows; row += 1) {
+      stone(hearth.x + side * (w / 2 - hearth.stone / 2), rowHeight * (row + 0.5), 0, [hearth.stone + (rng() - 0.5) * 0.03, rowHeight - 0.01, d - hearth.stone * 2 + 0.02]);
+    }
+  }
+  const bed = h - 0.08;
+  pushPlacedBox(out.painted, place, [hearth.x, bed / 2, 0], [w - 0.06, bed, d - 0.06], soot);
+  for (let k = 0; k < hearth.coals; k += 1) {
+    const size = 0.05 + rng() * 0.04;
+    const paint = k % 3 === 0 ? flatPaint(style.ember) : soot;
+    pushPlacedBox(out.painted, place, [hearth.x + (rng() - 0.5) * (w - hearth.stone * 2), bed + size * 0.35, (rng() - 0.5) * (d - hearth.stone * 2)], [size, size, size], paint, { yaw: rng() * Math.PI, tiltX: rng() - 0.5 });
+  }
+
+  const trunk = { from: -0.1, to: stump.height, radius: stump.radius, startLift: 0, endLift: 0, sag: 0, bow: 0, taper: 0.06, bulge: 0.04, bulgeWaves: 2, bulgePhase: 0.3, segments: 4, sides: 12, shiftU: 0, shiftV: 0 };
+  addLog(out, trunk, placeUpright(stump.x, 0), logShade(out, style), style, false, true);
+  let level = stump.height;
+  for (const size of [anvil.foot, anvil.waist, anvil.face]) {
+    pushPlacedBox(out.painted, place, [stump.x, level + size[1] / 2, 0], size, iron);
+    level += size[1];
+  }
+  const hornY = level - anvil.face[1] / 2;
+  const hornX = stump.x + anvil.face[0] / 2 - 0.01;
+  pushCylinder(out.painted, place, [hornX, hornY, 0], [hornX + anvil.horn, hornY + 0.015, 0], anvil.face[1] / 2, iron, { sides: 10, taper: 0.8 });
+
+  const { from, to, y, radius, board, pipe } = bellows;
+  const leather = flatPaint(style.leather);
+  pushCylinder(out.painted, place, [from, y, 0], [to, y, 0], radius * 0.9, leather, { sides: 14, segments: 4, taper: 0.65 });
+  pushCylinder(out.planks, place, [from - board, y, 0], [from, y, 0], radius, wood, { sides: 14 });
+  for (const along of [0.3, 0.6]) {
+    pushHoop(out.painted, place, [from + (to - from) * along, y, 0], radius * 0.9 * (1 - 0.65 * along), 0.012, 'yz', flatPaint(style.leather.map((value) => value * 0.6)), 14);
+  }
+  pushCylinder(out.painted, place, [to - 0.02, y, 0], [hearth.x - w / 2 + 0.03, y, 0], pipe, iron, { sides: 8 });
+  for (const side of [-1, 1]) {
+    pushPlacedBox(out.planks, place, [from + 0.08, y / 2, side * (radius + 0.01)], [0.06, y, 0.05], wood, {}, style.tile);
+  }
+  pushPlacedBox(out.planks, place, [from + 0.08, y - radius - 0.02, 0], [0.06, 0.05, radius * 2], wood, {}, style.tile);
+
+  const hammerY = h + hammer.head[1] / 2;
+  const hammerX = hearth.x + hammer.x;
+  pushCylinder(out.planks, place, [hammerX - hammer.handle / 2, hammerY, hammer.z], [hammerX + hammer.handle / 2, hammerY, hammer.z], 0.014, wood, { sides: 8 });
+  pushPlacedBox(out.painted, place, [hammerX + hammer.handle / 2, hammerY, hammer.z], hammer.head, iron);
+}
+
 function buildPiece(out, piece) {
   const style = FURNITURE_STYLES[piece.kind];
   const place = { x: 0, y: piece.lift || 0, z: 0, yaw: 0, tilt: piece.tilt || 0 };
@@ -258,6 +353,8 @@ function buildPiece(out, piece) {
   } else if (piece.kind === 'page') out.sheet = mapSheet(style, place);
   else if (piece.kind === 'mug') pushMug(out.painted, style, place);
   else if (piece.kind === 'torch') buildTorch(out, style, place);
+  else if (piece.kind === 'furnace') buildFurnace(out, style, place);
+  else if (piece.kind === 'forge') buildForge(out, style, place);
   else if (piece.kind === 'workbench') buildWorkbench(out, style, place);
   else if (piece.kind === 'table') buildTable(out, style, place);
   else if (piece.kind === 'bar') buildBar(out, style, place);

@@ -45,6 +45,22 @@ const PALM_FROND_LOOKS = ['green', 'dry'];
 export const PALM_FROND_KEYS = PALM_FROND_LOOKS.map((look) => `palm_frond_${look}`);
 import { GRASS_GROUND, grassGroundUrl } from './grass.js';
 
+const IRON_VEIN = {
+  gather: { iron_ore: 5 },
+  once: true,
+  onWall: true,
+  displayName: 'Ložisko železa',
+  swatch: '#a8552f',
+  scale: 1,
+  radius: 0.8,
+  box: [0.85, 0.42],
+  blocks: true,
+  castsShadow: true,
+  noTint: true,
+  fixedScale: true,
+  kind: 'rock',
+};
+
 export const DECORATION_TYPES = {
   tree_araucaria_a: {
     gather: { wood: 10 },
@@ -1259,6 +1275,8 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
   },
+  ore_iron_a: { ...IRON_VEIN, rock: 'iron_vein_a' },
+  ore_iron_b: { ...IRON_VEIN, rock: 'iron_vein_b' },
   rock_large: {
     gather: { stone: 6 },
     displayName: 'Velký balvan',

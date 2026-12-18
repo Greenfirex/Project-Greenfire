@@ -245,6 +245,15 @@ export const BRUSHES = {
     options: [RANDOM_OPTION],
     deco: true,
   },
+  ironVein: {
+    label: 'Ložisko železa',
+    note: 'Přichytí ložisko železné rudy k patě útesu nebo stěně jeskyně, rudou ven. Miř na stěnu nebo zem těsně u ní. Těží se krumpáčem, po vytěžení už nedoroste.',
+    shape: 'blob',
+    pool: ['ore_iron_a', 'ore_iron_b'],
+    options: [RANDOM_OPTION],
+    wall: true,
+    deco: true,
+  },
   deadwood: {
     label: 'Mrtvé dřevo',
     note: 'Nasadí pařezy, padlé kmeny a suché větve na lesní půdu.',
@@ -630,7 +639,7 @@ export const BRUSHES = {
   },
   crafting: {
     label: 'Výroba',
-    note: 'Postaví místo pro výrobu: táborák (jde zapálit a vařit u něj) nebo ponk (otevře výrobu). Tlačítkem vybereš kus, natočením směr; položí se přesně pod myš, i na podlahu srubu.',
+    note: 'Postaví místo pro výrobu: táborák (jde zapálit a vařit u něj), ponk (otevře výrobu), hliněnou pec (taví rudu na železo) nebo kovárnu (kovou se v ní železné nástroje). Tlačítkem vybereš kus, natočením směr; položí se přesně pod myš, i na podlahu srubu.',
     shape: 'blob',
     style: CRAFTING_KEYS[0],
     styles: CRAFTING_KEYS,
@@ -776,7 +785,7 @@ export function brushOptions(brush) {
   if (!brush || brush.move) return [];
   const list = [...(Array.isArray(brush.options) ? brush.options : (brush.option ? [brush.option] : []))];
   if (brush.join || brush.bridge || brush.creature || brush.creatureSettings || brush.spawn || brush.lake || brush.river) return list;
-  if (brush.deco) list.push(CELLS_OPTION);
+  if (brush.deco && !brush.wall) list.push(CELLS_OPTION);
   if (brush.rotate) list.push(ROTATION_OPTION);
   const size = Number.isFinite(brush.radius) ? Math.max(0, Math.min(SIZE_OPTION.max, Math.round(brush.radius))) : 0;
   return [...list, { ...SIZE_OPTION, default: size }];

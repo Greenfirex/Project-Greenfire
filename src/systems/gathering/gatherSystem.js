@@ -208,7 +208,8 @@ export default class GatherSystem {
     if (!item || item.left <= 0 || !this.canHarvest(item)) return null;
     if (item.anchor && item.anchor.isDisposed()) return null;
     item.hits += 1;
-    item.left -= 1;
+    const power = item.def.byHand || !this.tool ? 1 : this.tool.harvest.power;
+    item.left = Math.max(0, item.left - power);
     this.startSway(item);
     return {
       item,

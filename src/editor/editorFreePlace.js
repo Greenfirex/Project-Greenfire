@@ -49,10 +49,22 @@ export default {
     return { key: next.key, rotation: next.turn === null ? this.decoRotation() : next.turn };
   },
 
-  freeEntry(spot) {
-    if (!spot || !this.layout) return null;
+  freeOnWall() {
     const base = this.freeBase();
+    const def = base ? getDecoration(base.key) : null;
+    return Boolean(def && def.onWall);
+  },
+
+  freeEntry(pointed) {
+    if (!pointed || !this.layout) return null;
+    let base = this.freeBase();
     if (!base || !getDecoration(base.key)) return null;
+    let spot = pointed;
+    if (this.freeOnWall()) {
+      spot = this.wallSpotAt ? this.wallSpotAt(pointed.x, pointed.z, this.paintLevel) : null;
+      if (!spot) return null;
+      base = { ...base, rotation: round3(spot.yaw / (Math.PI / 2)) };
+    }
     const { cx, cz } = worldToCellCoords(spot.x, spot.z);
     const level = this.paintLevel;
     const entry = { ...base, cx, cz, offsetX: round3(spot.x - cellToWorld(cx)), offsetZ: round3(spot.z - cellToWorld(cz)), exact: true };

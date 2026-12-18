@@ -101,6 +101,7 @@ export default class DecoSystem {
     this.nodes = [];
     this.anchors = [];
     this.flowerAnchors = [];
+    this.wallAnchors = new Set();
     this.pathNodes = [];
     this.pendingPieces = [];
     this.areas = new Map();
@@ -411,6 +412,21 @@ export default class DecoSystem {
     return best;
   }
 
+  wallPieceOnRay(ray, level, reach) {
+    let best = null;
+    let nearest = reach;
+    for (const anchor of this.wallAnchors) {
+      if (anchor.isDisposed() || !anchor.isEnabled() || levelOfEntry(anchor.metadata.entry) !== level) continue;
+      for (const mesh of anchor.getChildMeshes()) {
+        const hit = ray.intersectsMesh(mesh);
+        if (!hit.hit || hit.distance > nearest) continue;
+        nearest = hit.distance;
+        best = anchor;
+      }
+    }
+    return best ? best.position.clone() : null;
+  }
+
   standHeight(entry, extraX = 0, extraZ = 0) {
     if (entry.deck && this.deckAt) {
       const spot = cellToWorldCoords(entry.cx, entry.cz);
@@ -531,6 +547,7 @@ export default class DecoSystem {
     else if (!def.flower) anchor.rotation.y = yaw;
     if (entry.deck && this.deckAt) this.leanOnDeck(anchor, entry, spotX, spotZ, yaw);
     if (def.flower) this.flowerAnchors.push(anchor);
+    if (def.onWall) this.wallAnchors.add(anchor);
     bucket.push(anchor);
     this.anchors.push(anchor);
     return anchor;
@@ -670,6 +687,7 @@ export default class DecoSystem {
     if (index >= 0) bucket.splice(index, 1);
     const own = this.anchors.indexOf(node);
     if (own >= 0) this.anchors.splice(own, 1);
+    this.wallAnchors.delete(node);
     const flower = this.flowerAnchors.indexOf(node);
     if (flower >= 0) this.flowerAnchors.splice(flower, 1);
     node.dispose(false, false);
