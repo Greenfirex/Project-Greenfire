@@ -124,11 +124,15 @@ export default class SkillsPages {
       const side = element('span', 'skills-stage__side');
       side.append(element('span', 'skills-stage__state', STATE_TEXT[stage.state]));
       if (stage.state !== 'done') side.appendChild(element('span', 'skills-stage__cost', stage.cost));
-      row.append(element('span', 'skills-stage__name', stage.name), element('span', 'skills-stage__text', stage.lines.join(' · ')), side);
+      const effects = element('div', 'skills-stage__text');
+      if (skill.series) {
+        for (const line of stage.lines) effects.appendChild(element('div', '', `• ${line}`));
+      } else effects.textContent = stage.lines.join(' · ');
+      row.append(element('span', 'skills-stage__name', stage.name), effects, side);
       list.appendChild(row);
     }
     const section = element('div', 'pane-section');
-    section.append(element('div', 'pane-label', 'Stupně'), list);
+    section.append(element('div', 'pane-label', skill.series ? 'Celkové bonusy podle stupně' : 'Stupně'), list);
     return section;
   }
 

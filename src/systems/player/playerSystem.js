@@ -189,6 +189,13 @@ const TURN_SPEED = 12;
 const STRIDE_TURN_SPEED = 20;
 const BODY_TURN_SPEED = 14;
 const DODGE_TURN_SPEED = 30;
+const ROLL_TRAVEL = [0, 0.035, 0.096, 0.194, 0.293, 0.399, 0.506, 0.632, 0.731, 0.807, 0.855, 0.9, 0.947, 0.977, 1];
+
+function rollTravel(progress) {
+  const sample = progress * (ROLL_TRAVEL.length - 1);
+  const index = Math.min(Math.floor(sample), ROLL_TRAVEL.length - 2);
+  return ROLL_TRAVEL[index] + (ROLL_TRAVEL[index + 1] - ROLL_TRAVEL[index]) * (sample - index);
+}
 const MODEL_HEIGHT = 2.0;
 export const PLAYER_EYE_HEIGHT = MODEL_HEIGHT * 0.92;
 const MODEL_BASE_HEIGHT = PLAYER_BASE_HEIGHT;
@@ -368,7 +375,7 @@ export default class PlayerSystem {
     this.dodgeWait = 0;
     this.dodgeX = 0;
     this.dodgeZ = 0;
-    this.dodgeSpeed = 0;
+    this.dodgeDistance = 0;
     this.pickupKey = 'pickup';
     this.footBones = { left: null, right: null };
     this.terrainPose = { lean: 0, lift: 0, blend: 0, leftLift: 0, rightLift: 0 };
@@ -720,6 +727,19 @@ export default class PlayerSystem {
     const up = rise.subtract(side.scale(Vector3.Dot(rise, side))).normalize();
     const forward = Vector3.Cross(side, up).normalize();
     this.sheathFrame = { hips, middle, side, up, forward, width };
+    const chest = this.idleNodes?.spine.at(-1);
+    if (chest && this.armNodes && this.leftArm) {
+      refreshChain(this.armNodes.upper);
+      refreshChain(this.leftArm.upper);
+      const toChest = chest.getWorldMatrix().clone().invert();
+      const acrossChest = this.armNodes.upper.getAbsolutePosition().subtract(this.leftArm.upper.getAbsolutePosition());
+      const riseChest = chest.getAbsolutePosition().subtract(hips.getAbsolutePosition());
+      this.sheathFrame.back = {
+        chest,
+        right: Vector3.TransformNormal(acrossChest, toChest).normalize(),
+        up: Vector3.TransformNormal(riseChest, toChest).normalize(),
+      };
+    }
   }
 
   setSheathedTool(key) {
@@ -767,7 +787,7 @@ export default class PlayerSystem {
     this.handSlot.computeWorldMatrix(true);
     const handScale = Math.abs(this.handSlot.absoluteScaling.x) || 1;
     const hipsScale = Math.abs(hips.absoluteScaling.x) || 1;
-    const scale = handScale * TOOL_SCALE * (grip.scale || 1) / hipsScale;
+    const scale = handScale * TOOL_SCALE * (grip.scale || 1) * (sheath.scale ?? 1) / hipsScale;
     node.parent = slot;
     node.scaling = new Vector3(scale, scale, scale);
     node.position = new Vector3(0, -(grip.hold || 0) * scale, 0);
@@ -1324,12 +1344,12 @@ export default class PlayerSystem {
     const tool = TOOL_TYPES[this.sheathedKey];
     const back = tool?.sheath;
     const slot = this.sheathSlot;
-    const chest = this.idleNodes?.spine.at(-1);
-    if (!back?.onBack || !slot || !chest || !this.armNodes || !this.leftArm) return;
-    refreshChain(this.armNodes.upper);
-    refreshChain(this.leftArm.upper);
-    const right = this.armNodes.upper.getAbsolutePosition().subtract(this.leftArm.upper.getAbsolutePosition()).normalize();
-    const up = chest.getAbsolutePosition().subtract(this.hipsNode.getAbsolutePosition()).normalize();
+    const frame = this.sheathFrame?.back;
+    if (!back?.onBack || !slot || !frame) return;
+    const { chest } = frame;
+    refreshChain(chest);
+    const right = Vector3.TransformNormal(frame.right, chest.getWorldMatrix()).normalize();
+    const up = Vector3.TransformNormal(frame.up, chest.getWorldMatrix()).normalize();
     const forward = Vector3.Cross(up, right).normalize();
     const along = up.scale(-Math.cos(back.tilt)).subtract(right.scale(Math.sin(back.tilt))).normalize();
     const quiver = this.quiverWear();
@@ -2257,8 +2277,8 @@ export default class PlayerSystem {
   dodge(dirX, dirZ) {
     const length = Math.hypot(dirX, dirZ);
     if (!this.canDodge() || !(length > 0.0001)) return false;
-    const data = PLAYER_BASE.dodge || {};
-    const seconds = Number.isFinite(data.seconds) && data.seconds > 0 ? data.seconds : 0.3;
+    const data = PLAYER_BASE.dodge;
+    const seconds = data.seconds;
     this.finishHipSwap();
     this.stopEating();
     this.stopDrinking();
@@ -2266,7 +2286,7 @@ export default class PlayerSystem {
     this.autoWalk = null;
     this.dodgeX = dirX / length;
     this.dodgeZ = dirZ / length;
-    this.dodgeSpeed = (Number.isFinite(data.distance) ? data.distance : 0) / seconds;
+    this.dodgeDistance = data.distance;
     this.dodgeTimer = seconds;
     this.dodgeWait = Number.isFinite(data.cooldown) ? data.cooldown : 0;
     const roll = this.anims.roll;
@@ -2280,11 +2300,15 @@ export default class PlayerSystem {
   }
 
   stepDodge(dt) {
-    const step = this.dodgeSpeed * Math.min(dt, this.dodgeTimer);
+    const { seconds } = PLAYER_BASE.dodge;
+    const start = 1 - this.dodgeTimer / seconds;
     this.dodgeTimer = Math.max(0, this.dodgeTimer - dt);
+    const end = 1 - this.dodgeTimer / seconds;
+    const step = this.dodgeDistance * (this.anims.roll ? rollTravel(end) - rollTravel(start) : end - start);
     if (step > 0) {
+      if (this.bodyOverlaps()) this.pushOut();
       const { x, z } = this.root.position;
-      this.tryMove(x + this.dodgeX * step, z + this.dodgeZ * step, this.dodgeX, this.dodgeZ, step);
+      if (!this.commit(x + this.dodgeX * step, z + this.dodgeZ * step)) this.dodgeDistance = 0;
       this.updateHome();
     }
     this.play(this.anims.roll ? 'roll' : 'run');

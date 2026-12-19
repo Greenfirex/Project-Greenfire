@@ -36,7 +36,7 @@ export const SKILLS = {
   blade: {
     group: 'weapon',
     label: 'Jednoruční zbraně',
-    lore: 'Šavlí a sekerou sekáš, kyjem drtíš a kopím bodáš. Kopí má vlastní techniku otočky s výpadem.',
+    lore: 'Šavlí, sekerou a kyjem můžeš řetězit rány. Kopím bodáš jednotlivě.',
     technique: { label: 'Drtivá rána', text: 'U ostatních jednoručních zbraní použij pravé tlačítko.', damage: 1.5, cost: 22 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },
@@ -47,7 +47,7 @@ export const SKILLS = {
   twoHanded: {
     group: 'weapon',
     label: 'Obouruční zbraně',
-    lore: 'Těžká zbraň vyžaduje obě ruce. Učeň spojí dvě rány, Bojovník tři. Krumpáč proráží zbroj.',
+    lore: 'Krumpáčem prorážíš zbroj. S každým stupněm přidáš do série jednu ránu.',
     technique: { label: 'Průlom', text: 'Úder shora může srazit protivníka k zemi.', damage: 1.5, cost: 30 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },

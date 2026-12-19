@@ -123,7 +123,7 @@ const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
 const COMBAT_COLOR = new Color3(0.92, 0.16, 0.12);
 const RUSH_MODES = ['rushWindup', 'rush', 'rushBrake'];
-const ATTACK_MODES = ['chase', 'windup', 'recover', 'knocked', 'flip', ...RUSH_MODES];
+const ATTACK_MODES = ['chase', 'windup', 'recover', 'flinch', 'knocked', 'flip', ...RUSH_MODES];
 const HOSTILE_MODES = ['alert', ...ATTACK_MODES];
 const FIGHT_MODES = ['windup', 'recover', ...RUSH_MODES];
 const RESPAWN_CLEAR = 1.5;
@@ -613,6 +613,7 @@ export default class CreatureSystem {
       giveUpUntil: 0,
       health: tier.health,
       hitPulse: false,
+      flinchCooldown: 0,
       attackKind: null,
       corneredUntil: 0,
       retreatStuck: 0,
@@ -1405,6 +1406,7 @@ export default class CreatureSystem {
     const type = creature.type;
     creature.walking = false;
     creature.cooldown = Math.max(0, creature.cooldown - dt);
+    creature.flinchCooldown = Math.max(0, creature.flinchCooldown - dt);
     creature.timer -= dt;
     if (creature.spot && !SPOT_MODES.includes(creature.mode)) this.leaveSpot(creature);
     this.idleCall(creature, dt);
@@ -1557,7 +1559,7 @@ export default class CreatureSystem {
       return;
     }
 
-    if (creature.mode === 'recover') {
+    if (creature.mode === 'recover' || creature.mode === 'flinch') {
       if (creature.timer <= 0) creature.mode = creature.engaged ? 'chase' : 'idle';
       return;
     }
@@ -2889,7 +2891,18 @@ export default class CreatureSystem {
     if (creature.health > 0) {
       creature.giveUpUntil = 0;
       if (creature.mode === 'knocked' || creature.leashed) return false;
+      const flinch = creature.type.flinch;
       if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
+      else if (creature.mode === 'flinch') return false;
+      else if (blow?.interrupt && flinch && !creature.flinchCooldown && ['chase', 'windup', 'recover', 'alert'].includes(creature.mode)) {
+        this.engage(creature);
+        creature.mode = 'flinch';
+        creature.attackKind = null;
+        creature.lungeLeft = 0;
+        creature.walking = false;
+        creature.timer = flinch.seconds;
+        creature.flinchCooldown = flinch.cooldown;
+      }
       else if (creature.mode === 'ward') this.engage(creature);
       else if (creature.mode !== 'windup' && creature.mode !== 'flip' && !RUSH_MODES.includes(creature.mode)) this.beginCharge(creature);
       return false;

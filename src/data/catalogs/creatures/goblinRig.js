@@ -72,6 +72,7 @@ export function goblinKnockdown(standUp = {}) {
 export const GOBLIN_BASE = {
   yawOffset: YAW_OFFSET,
   knockdown: goblinKnockdown(),
+  flinch: { seconds: 0.5, cooldown: 4 },
   sleeps: { from: 0.875, to: 0.23, wakeRange: 2.5, wakeSeconds: 2.5, spread: 0.04 },
   camp: { reach: 14, seat: 0.1, visit: 0.3, seatSeconds: [35, 80] },
   slopeTilt: 0,
@@ -805,7 +806,10 @@ function pose(rig, dt, info) {
   rig.deadTime = dead ? rig.deadTime + seconds : 0;
   const landed = knocked && knockBefore < LANDING.knock && knockClipTime(rig.knockTime) >= LANDING.knock;
   if (landed || (dead && deadBefore < LANDING.dead && rig.deadTime >= LANDING.dead)) rig.sound = 'fall';
-  if (info && info.hit && !dead && !knocked) rig.hitAge = 0;
+  if (info && info.hit && !dead && !knocked) {
+    rig.hitAge = 0;
+    rig.heavyHit = mode === 'flinch';
+  }
   rig.hitAge += seconds;
 
   const travelled = moving && Number.isFinite(info && info.moved) ? Math.max(0, info.moved) : 0;
@@ -869,7 +873,7 @@ function pose(rig, dt, info) {
     lookLayer(rig),
     ...attackLayers(rig),
     ...castLayers(rig),
-    { clip: clips.hit, time: hit.from + rig.hitAge, weight: hitWeight * (hit.amount ?? 1) * (1 - rig.aim) * (1 - HIT_DURING_ATTACK * Math.max(rig.attackWeight, rig.castWeight)), inPlace: true },
+    { clip: clips.hit, time: hit.from + rig.hitAge, weight: hitWeight * (rig.heavyHit ? 1 : (hit.amount ?? 1) * (1 - rig.aim) * (1 - HIT_DURING_ATTACK * Math.max(rig.attackWeight, rig.castWeight))), inPlace: true },
     ...knockLayers(rig),
     ...flipLayers(rig),
     ...sleepLayers(rig, asleep),

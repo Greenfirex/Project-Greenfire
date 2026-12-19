@@ -148,7 +148,7 @@ export default class PlayerAttackSystem {
     let blow = this.blow(kind);
     if (!blow) return false;
     if (blow.finisher && this.comboIndex === blow.anim.length - 1) {
-      blow = { ...blow, damage: scaleDamage(blow.damage, blow.finisher.damage), pace: blow.pace * blow.finisher.pace };
+      blow = { ...blow, damage: scaleDamage(blow.damage, blow.finisher.damage), pace: blow.pace * blow.finisher.pace, interrupt: blow.finisher.interrupt };
     }
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
@@ -237,7 +237,7 @@ export default class PlayerAttackSystem {
     const armor = this.armorOf ? this.armorOf(creature) : creatureStat(creature.type, creature.tier, 'armor');
     const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor * (1 - (blow.armorBypass || 0)));
     const absorbed = Math.round(raw) - result.dealt;
-    const detail = { ...result, roll, scale, share, stagger: blow.stagger && quality !== 'graze' };
+    const detail = { ...result, roll, scale, share, stagger: blow.stagger && quality !== 'graze', interrupt: blow.interrupt && quality !== 'graze' };
     if (this.onHit) this.onHit(creature, result.dealt, quality === 'crit', quality === 'graze', absorbed, detail);
     return quality;
   }

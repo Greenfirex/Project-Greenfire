@@ -89,6 +89,18 @@ export default {
   },
 
   skillStageLines(key, level) {
+    if (key === 'blade' || key === 'twoHanded') {
+      const weapon = (key === 'blade' ? TOOL_TYPES.club : TOOL_TYPES.stone_pick).weapon;
+      const { attack, damage, speed } = skillStage(key, level);
+      const lines = [
+        `Útok +${attack}`,
+        `Poškození +${damage} %`,
+        `Rychlost útoků +${speed} %`,
+        `Počet ran v sérii: ${weapon.primary.combos[level].length}`,
+      ];
+      if (weapon.finisher) lines.push(`Poslední rána kyjem: +${Math.round((weapon.finisher.damage - 1) * 100)} % poškození, bez spotřeby energie`);
+      return lines;
+    }
     const technique = level === 1 && SKILLS[key].technique ? [`odemkne techniku ${SKILLS[key].technique.label}`] : [];
     return [...technique, ...skillEffectText(skillStage(key, level))];
   },
@@ -108,7 +120,7 @@ export default {
     if (cost.gold > 0 && !this.inventorySystem.remove(MONEY_ITEM, cost.gold)) return false;
     this.skills.learn(key);
     const level = this.skills.levelOf(key);
-    const technique = level === 1 && skill.technique ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
+    const technique = level === 1 && skill.technique && key !== 'blade' && key !== 'twoHanded' ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
     this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
     this.toasts.push(`${skill.label}: ${SKILL_STAGE_NAMES[level]}`, technique);
     this.audioSystem.play('levelUp');
@@ -132,23 +144,22 @@ export default {
   skillEntry(key, groupLabel) {
     const skill = SKILLS[key];
     const level = this.skills.levelOf(key);
-    const technique = skillTechnique(key, Math.max(1, level));
-    const club = TOOL_TYPES.club.weapon;
-    const withClub = key === club.skill;
+    const series = key === 'blade' || key === 'twoHanded';
+    const technique = series ? null : skillTechnique(key, Math.max(1, level));
     const next = this.skills.nextCost(key);
     return {
       key,
       label: skill.label,
       group: groupLabel,
       lore: skill.lore,
+      series,
       level,
       max: SKILL_MAX_LEVEL,
       stageName: SKILL_STAGE_NAMES[level],
       technique: technique ? {
         label: technique.label,
-        keyLabel: withClub ? 'Dle zbraně' : 'Pravé tl.',
-        text: (withClub ? `Kyj zakončí sérii zdarma (×${String(club.finisher.damage).replace('.', ',')}). ` : '')
-          + `${technique.text} Rána ×${String(technique.damage).replace('.', ',')} · ${technique.cost} energie`,
+        keyLabel: 'Pravé tl.',
+        text: `${technique.text} Rána ×${String(technique.damage).replace('.', ',')} · ${technique.cost} energie`,
         known: level >= 1,
       } : null,
       stages: SKILL_COSTS.map((cost, index) => ({

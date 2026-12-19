@@ -99,19 +99,17 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 ### Boj, energie a viditelný pokrok postavy
 
-**Energie a série s kyjem čekají na ověření proti goblinímu válečníkovi.** Z bodu 5c je připravený bonus, zavrávorání zatím chybí. Po každé ucelené změně uvést, co ve hře zkusit, a počkat na potvrzení hráče. Schválené body mazat, čísla ostatních ponechat.
+Po ověření ve hře mazat schválené body a ponechat číslování ostatních.
 
-- [ ] 1. Běžné útoky všemi zbraněmi i pěstmi zdarma. Ověřit útok při nulové energii a obnovu energie i během série. Zachovat spotřebu šípů, cenu sprintu, úskoku a těžby. U bezplatných ran skrýt cenu i varování o nedostatku energie.
-- [ ] 5a. Na kyji přesunout Drtivou ránu z pravého tlačítka na konec série bez dalšího kliknutí a bez ceny energie. Levé kliknutí provede jednu ránu, držení řetězí stejné rány. Pravé tažení vždy otáčí kamerou. Při přechodu zachovat ovládání dosud neupravených zbraní.
-- [ ] 5b. Neučený útočí obouruč bez pevné série. Učeň třetí ránu zakončí silovým úderem shora, Bojovník čtvrtou technickým sekem 242. Obojí zkusit jednoručně i s pochodní. F8 přepíná stupeň, Shift+F8 vrací naučené dovednosti.
-- [ ] 5b. Učeň s kyjem – ověřit proti goblinovi švih zprava, zpětný švih a Drtivou ránu shora. Zkontrolovat úchop, okamžiky zásahů, přechody mezi ranami i návrat do postoje po puštění tlačítka, s pochodní i bez ní.
-- [ ] 5c. Zkusit pro závěr série o čtvrtinu vyšší poškození. Porovnat čas porážky goblina na jednotlivých stupních. Pokud úder není dost výrazný, zkusit krátké zavrávorání bez trvalého ochromení nepřítele. Ověřit jediný zásah na cíl a rozdělení poškození mezi více cílů.
-- [ ] 5d. Po delší pauze, úskoku, schování nebo výměně zbraně začít od první rány. Zkusit, zda se nevyplatí připravovat závěr série mácháním do prázdna. Po zásahu umožnit úskok i během návratu do krytu. Před dopadem nejdřív zachovat dosavadní omezení.
-- [ ] 5e. S každou zbraní upravit výuku, popisky dovedností, ceny, ukazatele u lišty a README.md. Zachovat naučené stupně. Po převodu všech zbraní odstranit samostatný útok pravým tlačítkem a slevy na něj. Zachovat pravé kliknutí v oknech, na mapě a v editoru.
+- [ ] 1. Zrušit cenu 6 energie za běžný bojový úder krumpáčem. Ověřit útoky při nulové energii, obnovu během série a skrytí ceny i varování u bezplatných ran. Zachovat spotřebu šípů a cenu těžby.
+- [ ] 5b. Proti goblinovi ověřit trojici ran Učně (zprava, zpětný švih, úder shora) a čtyři rány Bojovníka se závěrečným sekem 242. Zkontrolovat úchop, načasování a návrat do postoje s pochodní i bez ní.
+- [ ] 5c. Porovnat čas porážky goblina podle stupně. Ověřit jeden zásah na cíl, dělení poškození mezi cíle a přerušení nápřahu goblina včetně ochrany před opakováním.
+- [ ] 5d. Zkusit, zda se vyplatí připravovat závěr série mácháním do prázdna.
+- [ ] 5e. U dalších zbraní převést zvláštní útoky na zakončení série. Sladit výuku, popisky, ceny, lištu a README.md. Pak odstranit útok pravým tlačítkem a slevy na něj. Zachovat naučené stupně a pravé kliknutí v oknech, na mapě a v editoru.
 
 **Tři styly boje zblízka — porovnat před laděním praxe**
 
-- [ ] 5f. Drtivé (kyj) — přenést váhu do rány, při dopadu krátce přibrzdit zbraň, těžký zvuk a viditelné zavrávorání po silném zakončení. Zkusit přerušení nápřahu běžného nepřítele. Omezit opakované přerušování. U seku 242 ověřit, že kyj působí těžce i bez zvuku.
+- [ ] 5f. U kyje doladit přenos váhy, krátké přibrzdění při dopadu a těžký zvuk. Ověřit, že sek 242 působí těžce i bez zvuku.
 - [ ] 5g. Sečné (šavle, sekera) — ostří plynule projde širším obloukem do dalšího nápřahu. Vyzkoušet menší ztrátu poškození při zásahu dvou sousedních cílů. Omezit celkovou škodu proti davu. Šavle rychle mění směr, sekera má delší nápřah a důraznější dopad.
 - [ ] 5h. Bodné (kopí, krumpáč) — soustředit zásah na jediný cíl v úzkém směru, který odpovídá dráze hrotu. Kopí využije odstup a rychlé stažení po výpadu, krumpáč krátký oblouk shora a vytažení hrotu. Zkusit částečné proniknutí zbrojí při přesném zakončení.
 - [ ] 5i. Kyj, šavli a kopí porovnat ze stejné kamery proti jednomu goblinovi, dvojici vedle sebe a cíli ve zbroji. Ověřit volbu podle situace, čitelnost beze zvuku a soulad dosahu se zásahem. Zachovat slabiny tvorů (želva, divočák). Nové účinky vázat na konkrétní útok zblízka, aby je nezdědily šípy, kousnutí ani těžba.
@@ -121,7 +119,7 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] 2. Neučený s kyjem střídá čtyři samostatné švihy. Při delším držení zkontrolovat práci nohou, předklon, obě ruce na násadě a návrat do krytu. S pochodní vyzkoušet tasení i schování kyje, opačné pořadí a F8. Pochodeň se má schovat, přestat ubývat a po schování kyje se vrátit. Od Učně lze držet obojí.
 - [ ] 3. Porovnat dráhu kyje proti goblinovi i nízkému cíli. Ověřit návaznost na závěr série, zvuk, stopu zbraně a reakci při zásahu i minutí. Zkontrolovat také těžbu.
 - [ ] 4. Porovnat klikání a držení, puštění po každé ráně, změnu cíle, schování a výměnu zbraně. Zkontrolovat rovnováhu Neučeného po minutí. Další návaznosti Bojovníka zvažovat až po zkoušce celé série.
-- [ ] 6. Doladit stávající úskok na mezerníku hned po kyji. Porovnat odraz, kotoul, dopad a návrat do postoje ze stání, úkroku, couvání a po ráně. Bez směru uskočit od kurzoru. Zkontrolovat klouzání, poskočení, otočení těla, průchod zbraně zemí a zastavení u překážky. Nejdřív zachovat 3 m za 0,75 s, ochranu 0,5 s a základní cenu 20 energie. Potom samostatně vyzkoušet opakované úskoky, sprint a obnovu energie v delším boji.
+- [ ] 6. Vyzkoušet opakované úskoky, sprint a obnovu energie v delším boji.
 
 **Praxe mezi stupni — až po schválení rozdílů na kyji**
 
@@ -132,8 +130,8 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 - [ ] U všech zbraní odlišit stupně už při tasení a v postoji. Neučený zkouší jednotlivé pohyby bez pevné série, Učeň zvládá základní kombinaci s obměnami, Bojovník střídá návazné kombinace se silným závěrem. U luku rozdíl vyjádřit při zakládání, míření a pohybu.
 
-- [ ] 9. Společná dovednost jednoručních zbraní, vlastní pohyb pro každou. Po kyji šavle s plynulými seky, potom sekera a krumpáč s důrazným dopadem. Při výměně zachovat praxi a rozlišit boj od práce.
-- [ ] 10. U kopí zkusit jako zakončení série přesný dlouhý výpad, u pěstí kop. Hráč už začíná jako Učeň Rvačky. Luk vyřešit samostatně podle délky držení levého tlačítka v části výše.
+- [ ] 9. Po kyji šavle s plynulými seky, potom sekera a krumpáč s důrazným dopadem. Při výměně zachovat praxi a rozlišit boj od práce.
+- [ ] 10. U kopí zkusit jako zakončení série přesný dlouhý výpad, u pěstí kop. Luk vyřešit samostatně podle délky držení levého tlačítka v části výše.
 - [ ] 11. Mrštnost promítnout do úskoku a návratu do postoje, Houževnatost do zavrávorání a Dlouhý dech do zadýchání po boji. Zachovat délku ochrany při úskoku a čitelnost zásahu.
 - [ ] 12. Reakce hráče a nepřátel podle směru a síly zásahu. Během vlastního útoku zkusit jen pohyb trupu bez zrušení rány. U nepřátel sladit nápřah s varováním na zemi a ukázat odkrytí po minutí. Ověřit na goblinovi, pak po druzích.
 - [ ] 13. Samostatně vyzkoušet krátké přibrzdění pohybu při silné ráně a jemné zachvění kamery při kritické. Ověřit, že se nerozchází obraz s bojem. Nakonec odlišit tasení, schování, ostražitost po boji, mistrovské protočení šavle a ukázku pohybu při výuce.
@@ -145,7 +143,7 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 ### Etapa 4 — doladění boje
 
-- [ ] Výbava: brnění na sloty zvedá obranu o procento ze základu se stropem, zbraně útok.
+- [ ] Brnění v jednotlivých slotech má zvyšovat obranu o procento ze základu až do stanoveného stropu.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.
 - [ ] Záblesk obrysu při zásahu (zvuk zásahu už mají oba tvorové).
 

@@ -756,7 +756,7 @@ const PICK = {
   kind: 'weapon',
   model: 'stone_pick',
   grip: { ...AXE.grip, edge: [1, 0, 0], scale: 1.02, hold: 0.13, support: 0.43, slideTo: 0.265 },
-  sheath: { onBack: true, tilt: 0.73, out: 0.23, lift: 0.56 },
+  sheath: { onBack: true, tilt: 0.73, out: 0.155, lift: 0.51, scale: 0.92 },
   file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
   harvest: { kinds: ['rock'], cooldown: 1.4, power: 1 },
   weapon: {
@@ -820,7 +820,7 @@ export const TOOL_TYPES = {
           { side: 0.7, lift: 0.36, pitch: 77, drop: -34, impact: 0.62 },
         ],
       },
-      finisher: { anim: 'smash', damage: 1.25, pace: 1.95 },
+      finisher: { anim: 'smash', damage: 1.25, pace: 1.95, interrupt: true },
     },
   },
   saber: {
