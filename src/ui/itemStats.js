@@ -77,6 +77,10 @@ function blowLines(blow, scale) {
   ];
 }
 
+export function weaponGripLabel(weapon) {
+  return weapon.hands === 2 ? 'Obouruční zbraň' : 'Jednoruční zbraň';
+}
+
 export function blowSections(weapon, scale = 1) {
   const { primary } = weaponBlows(weapon);
   const skill = SKILLS[(weapon || PLAYER_BASE.punch || {}).skill];
@@ -84,7 +88,7 @@ export function blowSections(weapon, scale = 1) {
   if (weapon?.finisher) {
     lines.push({ note: `Od stupně Učeň zakončíš sérii levým tlačítkem silnější ranou ×${decimal(weapon.finisher.damage)} bez spotřeby energie.` });
   } else if (skill && skill.technique) {
-    lines.push({ note: `Pravé tlačítko: technika ${skill.technique.label} z dovednosti ${skill.label}. Naučí ji učitel; sílu a cenu určuje stupeň dovednosti (okno Dovednosti, K).` });
+    lines.push({ note: `Pravé tlačítko spustí techniku ${weapon.techniqueLabel || skill.technique.label} z dovednosti ${skill.label}.` });
   }
   return [{ heading: 'Rána · levé tlačítko', lines }];
 }
@@ -99,7 +103,9 @@ export function itemStatSections(key, scale = 1) {
   if (weapon) {
     const type = weapon.damageType ? DAMAGE_TYPES[weapon.damageType] : null;
     const lines = [];
+    lines.push({ label: 'Úchop', value: weaponGripLabel(weapon) });
     if (type) lines.push({ label: 'Typ poškození', value: type.short });
+    if (weapon.armorBypass) lines.push({ label: 'Průraz zbroje', value: `${weapon.armorBypass * 100} %` });
     lines.push({ label: 'Útok', value: `+${Number(weapon.attack) || 0}` });
     if (SKILLS[weapon.skill]) lines.push({ label: 'Dovednost', value: SKILLS[weapon.skill].label });
     sections.push({ heading: ITEM_TAG_LABELS.weapon, lines }, ...blowSections(weapon, scale));

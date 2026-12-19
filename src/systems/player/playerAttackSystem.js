@@ -235,9 +235,9 @@ export default class PlayerAttackSystem {
     const roll = rollDamage(blow.damage);
     const raw = roll * scale * share;
     const armor = this.armorOf ? this.armorOf(creature) : creatureStat(creature.type, creature.tier, 'armor');
-    const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor);
+    const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor * (1 - (blow.armorBypass || 0)));
     const absorbed = Math.round(raw) - result.dealt;
-    const detail = { ...result, roll, scale, share };
+    const detail = { ...result, roll, scale, share, stagger: blow.stagger && quality !== 'graze' };
     if (this.onHit) this.onHit(creature, result.dealt, quality === 'crit', quality === 'graze', absorbed, detail);
     return quality;
   }

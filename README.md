@@ -34,9 +34,9 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **Mezerník** | Úskok směrem, kterým jdeš (bez pohybu dozadu od kurzoru); stojí energii a na chvilku tě nic nezraní. Před kousnutím vyjede od tvora po zemi červený oblouk k hranici dosahu; těsně před ranou blikne a dá se před ní utéct i uskočit |
 | **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy. Bez zbraně zaujmeš postoj s pěstmi. Zbraň se sama zandá při prohledávání truhly nebo těla. Při tasení luku nebo obouručního kyje se pochodeň schová. Po zandání zbraně se vrátí do levé ruky. Od stupně Učeň můžeš držet kyj i pochodeň současně. |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
-| **Série jednoruční zbraní** | Klikej nebo drž levé tlačítko. Neučený s kyjem střídá samostatné obouruční údery, s ostatními jednoručními zbraněmi má dvě rány. Učeň zvládne sérii tří ran a Bojovník čtyř. S kyjem od stupně Učeň sérii automaticky zakončíš Drtivou ranou o čtvrtinu silnější. Po delší pauze, úskoku, technice, schování nebo výměně zbraně začínáš znovu. |
-| **Levé tlačítko v bojovém postoji** | Běžný útok funguje i bez energie. Rána míří ke kurzoru a zasáhne i tvora kousek vedle něj. Tenký oblouk ukazuje dosah. Poškození se rozdělí mezi tvory s kroužkem pod nohama. Podle útoku a obrany může rána i jen škrábnout nebo minout. U luku ukazuje přerušovaná čára, kam šíp doletí. |
-| **Pravé kliknutí v bojovém postoji** | S kyjem pravé tlačítko jen otáčí kamerou při tažení. U ostatních zbraní kliknutím použiješ naučenou techniku (šavlí Drtivou ránu, kopím otočku, lukem mířený výstřel, bez zbraně kop). Rána je o polovinu silnější, pomalejší a stojí energii. Techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky. Přehled najdeš v Dovednostech (K). Kop umíš od začátku. |
+| **Série jednoruční zbraní** | Klikej nebo drž levé tlačítko. Neučený s kyjem střídá samostatné obouruční údery, se šavlí a sekerou má dvě rány. Kopí používá samostatné výpady. Učeň zvládne sérii tří ran a Bojovník čtyř. S kyjem od stupně Učeň sérii automaticky zakončíš Drtivou ranou o čtvrtinu silnější. Po delší pauze, úskoku, technice, schování nebo výměně zbraně začínáš znovu. |
+| **Levé tlačítko v bojovém postoji** | Běžný útok krumpáčem stojí 6 energie, ostatní běžné útoky fungují i bez energie. Rána míří ke kurzoru a zasáhne i tvora kousek vedle něj. Tenký oblouk ukazuje dosah. Poškození se rozdělí mezi tvory s kroužkem pod nohama. Podle útoku a obrany může rána i jen škrábnout nebo minout. U luku ukazuje přerušovaná čára, kam šíp doletí. |
+| **Pravé kliknutí v bojovém postoji** | S kyjem pravé tlačítko jen otáčí kamerou při tažení. U ostatních zbraní kliknutím použiješ naučenou techniku (šavlí Drtivou ránu, kopím otočku, krumpáčem Průlom, lukem mířený výstřel, bez zbraně kop). Rána je o polovinu silnější, pomalejší a stojí energii. Techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky. Přehled najdeš v Dovednostech (K). Kop umíš od začátku. |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
 | **Zahodit věc** | V batohu přetáhni věc ven z okna do světa nebo na tlačítko se šipkou dolů vpravo na řádku s filtry batohu; případně na tlačítko klikni a pak vyber věc (pravé tlačítko výběr zruší). U více kusů se zeptá posuvníkem, kolik zahodit; se Shiftem zahodíš celý stoh bez ptaní. Věc leží v uzlíku u nohou, kliknutím ho prohledáš |
 | **E** | V otevřené truhle nebo uzlíku vzít vše |
@@ -63,9 +63,14 @@ pochodeň nebo táborák je jediné světlo.
 
 **Sběr.** Rukou se sbírají houby, kokosy, klacky a mušle na pláži; klikneš na věc
 pod kurzorem, držené tlačítko akci opakuje. Do ruky si bereš věci z lišty dole
-(klávesy 1–9 a 0): klacek, kterým se dá bít, nebo pochodeň, kterou najdeš v truhle.
-Sekera a krumpáč na kácení a těžení přibudou později. Nasbírané věci se ukládají
+(klávesy 1–9 a 0). V nové hře máš v batohu tři pochodně.
+Stromy kácej sekerou a skálu těž krumpáčem. Nasbírané věci se ukládají
 do batohu (I), kde si je můžeš přeskládat, a vlastnosti a boj má postava na vedlejší záložce (C).
+
+**Obouruční zbraně.** Krumpáč nosíš na zádech. Jakmile ho tasíš, pochodeň se schová
+a přestane hořet. Po schování krumpáče se sama vrátí. Pochodeň můžeš přetáhnout z batohu
+do volné druhé ruky. Kaimo tě naučí bojovat krumpáčem. Učeň spojí dvě rány, Bojovník tři.
+Průlom může srazit goblina k zemi. Krumpáč při zásahu obejde 30 % zbroje.
 
 **Oheň.** Táborák se zapálí kliknutím u připraveného místa, svítí do okolí a v noci
 zahřívá. Pochodeň v ruce svítí, kam jdeš.

@@ -249,7 +249,7 @@ export default {
       if (this.playerSystem.eating()) this.playerSystem.stopEating();
       if (this.playerSystem.drinking()) this.playerSystem.stopDrinking();
     }
-    if (this.drawWeapon() || this.playerSystem.bowSwapLeft()) {
+    if (this.drawWeapon() || this.playerSystem.hipSwap?.back || this.playerSystem.bowSwapLeft()) {
       this.playerSystem.faceTo(aim.x, aim.z);
       this.drawStrike = { creature, kind, left: this.playerSystem.toolSwapLeft };
       return true;
@@ -724,7 +724,7 @@ export default {
     const queued = this.drawStrike;
     if (!queued) return;
     queued.left -= dt;
-    if (queued.left > 0 || this.playerSystem.bowSwapLeft()) return;
+    if (queued.left > 0 || this.playerSystem.hipSwap?.back || this.playerSystem.bowSwapLeft()) return;
     this.drawStrike = null;
     const creature = queued.creature;
     const alive = creature && !creature.dead && this.creatureSystem.creatures.includes(creature);
@@ -734,7 +734,7 @@ export default {
   damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false } = {}) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
-    const blow = from ? { crit, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
+    const blow = from ? { crit, stagger: detail?.stagger, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     this.questHit(creature.kind);
     if (sound) this.audioSystem.play(sound);

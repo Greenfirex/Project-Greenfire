@@ -324,7 +324,10 @@ export default class GameScene {
     this.playerSystem.skillLevel = (key) => this.skills.weaponLevel(key);
     this.playerSystem.holdingCombo = () => this.attackHeld && this.inputSystem.leftDown && this.playerAttackSystem.cooldown > 0;
     this.playerAttackSystem.skillOf = (key) => this.weaponSkill(key);
-    this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => this.damageCreature(creature, amount, crit, graze, absorbed, detail);
+    this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => {
+      this.playerSystem.strikeConnected = true;
+      return this.damageCreature(creature, amount, crit, graze, absorbed, detail);
+    };
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
     this.playerAttackSystem.onMiss = (creature) => this.missCreature(creature);
     this.setupArchery();

@@ -42,7 +42,7 @@ export function attributeBonus(attributes) {
 }
 
 export const PLAYER_BASE = {
-  startItems: { gold: 25, rusty_saber: 1, rum: 5, stone_pick: 1, roast_mushroom: 5, scroll_magic_armor: 5, scroll_magic_light: 5, scroll_sixth_sense: 5, scroll_fire_arrow: 5, bow: 1, arrow: 30, quiver: 1, leather: 3 },
+  startItems: { gold: 25, torch: 3, rusty_saber: 1, rum: 5, stone_pick: 1, roast_mushroom: 5, scroll_magic_armor: 5, scroll_magic_light: 5, scroll_sixth_sense: 5, scroll_fire_arrow: 5, bow: 1, arrow: 30, quiver: 1, leather: 3 },
   maxHealth: 500,
   attack: 12,
   defense: 10,

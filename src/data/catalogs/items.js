@@ -753,11 +753,27 @@ const AXE = {
 };
 
 const PICK = {
-  ...AXE,
+  kind: 'weapon',
   model: 'stone_pick',
+  grip: { ...AXE.grip, edge: [1, 0, 0], scale: 1.02, hold: 0.13, support: 0.43, slideTo: 0.265 },
+  sheath: { onBack: true, tilt: 0.73, out: 0.23, lift: 0.56 },
   file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
   harvest: { kinds: ['rock'], cooldown: 1.4, power: 1 },
-  weapon: { ...AXE.weapon, damageType: 'piercing', hitSound: 'hitSpear' },
+  weapon: {
+    hands: 2, skill: 'twoHanded', damage: [62, 92], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    armorBypass: 0.3,
+    primary: { reach: 2.15, arc: 80, cooldown: 1.45, cost: 6, combos: [
+      ['heavyChop'], ['heavyRight', 'heavyChop'], ['heavyRight', 'heavyLeft', 'heavyChop'],
+    ] },
+    secondary: { reach: 2.2, arc: 48, cooldown: 1.85, anim: 'heavySmash', stagger: true },
+    swings: {
+      heavyRight: { side: 0.72, lift: 0.38, pitch: 68, drop: -31, impact: 0.56 },
+      heavyLeft: { side: -0.75, lift: 0.22, pitch: 42, drop: -18, impact: 0.53 },
+      heavyChop: { side: 0, lift: 0.49, pitch: 136, drop: -39, impact: 0.59 },
+      heavySmash: { side: 0, lift: 0.55, pitch: 154, drop: -42, impact: 0.64 },
+      mine: { side: 0, lift: 0.48, pitch: 133, drop: -40, impact: 0.6, contact: -32 },
+    },
+  },
 };
 
 const SPEAR = {
@@ -768,7 +784,7 @@ const SPEAR = {
   sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
   guard: BASIC_GUARD,
   weapon: {
-    skill: 'spear', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    skill: 'blade', techniqueLabel: 'Otočka s výpadem', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
     primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
     secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
   },
@@ -840,7 +856,7 @@ export const TOOL_TYPES = {
       carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
     },
     weapon: {
-      skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
+      hands: 2, skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
       primary: { reach: 22, arc: 4, cooldown: 1.7, anim: 'bowShot' },
       secondary: { reach: 22, arc: 4, cooldown: 2.4, anim: 'bowShot' },
     },
@@ -848,7 +864,7 @@ export const TOOL_TYPES = {
   stone_axe: { ...AXE, item: 'stone_axe' },
   stone_pick: { ...PICK, item: 'stone_pick' },
   iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: { ...AXE.weapon, damage: [55, 80] } },
-  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: [55, 80] } },
+  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: [83, 120] } },
 };
 
 export const HOTBAR_SLOTS = 10;

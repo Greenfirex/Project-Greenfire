@@ -410,8 +410,22 @@ Model `characters/castaway/castaway.glb` je bez animací. Pohyby jsou v knihovn�
 jen kostra a stopy, žádné tělo. Skládá ji `tools/prepareAnimations.mjs` ze zdrojů v `_sources/castaway/`
 (seznam animací a témat je nahoře v nástroji). Nástroj dá kostem jména kostry trosečníka; export
 s jinými jmény (Meshy občas pojmenuje kosti „mixamorig:…") přejmenuje **podle pořadí kostí**, hra pak
-páruje jen podle jména. Jméno animace smí být v knihovně jen jednou. Nové pohyby se dělají v Meshy
-na téže postavě, kódem se jen dolaďují.
+páruje jen podle jména. Jméno animace smí být v knihovně jen jednou.
+
+**Bojové animace tvoříme v Blenderu.** Vždy nejprve jeden úder na kostře trosečníka
+s konkrétní zbraní v herním měřítku. Vyznač nápřah, zásah, došvih a návrat.
+V náhledu šikmo, shora a z boku zkontroluj plnou rychlost i zpomalení, přenos váhy,
+dráhu zbraně, obě zápěstí a směr sevření prstů zblízka. Po schválení náhledu
+ulož zdroj s texturami do `tools/animations/` a exportuj jen kostru a pohyb.
+Pro celou sérii Učně spusť z kořene projektu
+`blender -b tools/animations/Kyj.blend --python-exit-code 1 -P tools/animations/exportClub.py`.
+Samostatný `public/assets/animations/humanoid/club.glb` přežije obnovu knihovny Meshy.
+Export dělí sérii na snímky 1–31, 31–61 a 61–91. Krajní pózy se sdílejí včetně posunu boků.
+Zásahy jsou na snímcích 19, 45 a 80. Při změně časování uprav i podíly v `CLUB_STRIKES`.
+Hra zachovává natočení zápěstí a trupu z klipu. Násada má v pěsti stálý sklon 14°.
+Nech hráče ověřit ve hře zásah, úchop, návrat do postoje
+a návaznost série s volnou levou rukou i s pochodní.
+
 **Animace jiných postav z Meshy (pirát…) hráči jdou použít.** Kosti se jmenují stejně a postavy v klidu
 stojí stejně (směry kostí mezi klouby sedí na pár stupňů), liší se jen natočení os uvnitř kostí, takže
 přímá kopie stop nefunguje, ale převod přes klidovou pózu ano (otočení kosti vůči klidu ve světě se
@@ -628,7 +642,13 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   `creatureSystem.lodge` → kořist mrtvoly). Zapíchnuté šípy se neukládají. Dráha šípu začíná v těle ve výšce pěsti:
   natažená paže sahá až do tvora těsně u postavy a šíp z pěsti ho míjel. Modely luku a šípu z Meshy se nenatáčí ručně,
   úchop, konce ramen a hrot se změří z bodů modelu (`utils/modelPoints.js`); tětivu kreslí kód.
-- Otevřené: sekyra a krumpáč jako zbraně (odloženo).
+- Počet rukou určuje `weapon.hands` (výchozí jedna), druh poškození `damageType`, výběr pohybů
+  patří útoku. Krumpáče používají `swings` i pro těžbu. `grip.support` a `slideTo` jsou
+  polohy druhé ruky podél násady před změnou měřítka. `sheath.onBack` vede tasení oběma rukama
+  za hlavou. Krumpáč visí hlavicí dolů a pochodeň se vrátí až po uvolnění obou rukou.
+  Druhá ruka v panelu zobrazuje přiřazení z `heldItemSystem`. Při tasení zůstává přiřazení
+  uložené, zámek odvozuje `offHandBlocked` a zhasnutá pochodeň nespotřebovává životnost.
+  Starší úroveň kopí se při načtení sloučí s jednoručními zbraněmi na vyšší z obou stupňů.
 
 ## Dovednosti
 

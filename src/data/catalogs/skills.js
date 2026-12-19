@@ -36,19 +36,19 @@ export const SKILLS = {
   blade: {
     group: 'weapon',
     label: 'Jednoruční zbraně',
-    lore: 'Šavle, sekery, kyje i krumpáč. Kdo se nenaučí držet čepel, toho čepel naučí krvácet.',
+    lore: 'Šavlí a sekerou sekáš, kyjem drtíš a kopím bodáš. Kopí má vlastní techniku otočky s výpadem.',
     technique: { label: 'Drtivá rána', text: 'U ostatních jednoručních zbraní použij pravé tlačítko.', damage: 1.5, cost: 22 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
     ],
-    teachers: [{ npc: 'kaimo', upTo: 1 }],
+    teachers: [{ npc: 'kaimo', upTo: 2 }],
   },
-  spear: {
+  twoHanded: {
     group: 'weapon',
-    label: 'Kopí',
-    lore: 'Dlouhá zbraň drží zubaté tlamy dál od tvého hrdla.',
-    technique: { label: 'Otočka s výpadem', text: 'Úder kolem dokola, zasáhne všechny kolem.', damage: 1.5, cost: 30 },
+    label: 'Obouruční zbraně',
+    lore: 'Těžká zbraň vyžaduje obě ruce. Učeň spojí dvě rány, Bojovník tři. Krumpáč proráží zbroj.',
+    technique: { label: 'Průlom', text: 'Úder shora může srazit protivníka k zemi.', damage: 1.5, cost: 30 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -12 },

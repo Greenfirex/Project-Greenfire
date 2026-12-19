@@ -7,7 +7,7 @@ import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { skillStage } from '../data/catalogs/skills.js';
-import { decimal, itemStatSections } from './itemStats.js';
+import { decimal, itemStatSections, weaponGripLabel } from './itemStats.js';
 import { fillIcon, itemIconElement } from './itemIcons.js';
 import { STAT_ICONS } from './statIcons.js';
 
@@ -50,7 +50,7 @@ function row(label, now, was, better) {
 function skillNote(weapon, skills) {
   const skill = skills && weapon ? skills[weapon.skill] : null;
   if (!skill || !skill.technique) return {};
-  const { technique } = skill;
+  const technique = { ...skill.technique, label: weapon.techniqueLabel || skill.technique.label };
   if (weapon.finisher) {
     if (skill.level < 1) return { warn: `${technique.label} na konci série se odemkne na stupni Učeň.` };
     return { good: `${skill.stageName} · ${technique.label} na konci série ×${decimal(weapon.finisher.damage)} bez energie.` };
@@ -76,6 +76,7 @@ function weaponRows(skills, weapon, stats, other, otherStats) {
       row('Dosah', `${decimal(blow.reach)} m`),
       row('Úhel rány', `${Math.round(blow.arc)}°`),
       row('Prodleva', `${decimal(blow.cooldown)} s`),
+      ...(blow.cost ? [row('Energie za ránu', decimal(blow.cost))] : []),
     ];
   }
   return [
@@ -84,6 +85,7 @@ function weaponRows(skills, weapon, stats, other, otherStats) {
     row('Dosah', `${decimal(blow.reach)} m`, `${decimal(before.reach)} m`, blow.reach - before.reach),
     row('Úhel rány', `${Math.round(blow.arc)}°`, `${Math.round(before.arc)}°`, blow.arc - before.arc),
     row('Prodleva', `${decimal(blow.cooldown)} s`, `${decimal(before.cooldown)} s`, before.cooldown - blow.cooldown),
+    ...(blow.cost || before.cost ? [row('Energie za ránu', decimal(blow.cost), decimal(before.cost), before.cost - blow.cost)] : []),
   ];
 }
 
@@ -94,7 +96,7 @@ function weaponView(key, ctx) {
   const current = ctx.equipped.weapon;
   const reload = (itemKey) => (itemKey && (TOOL_TYPES[toolForItem(itemKey)] || {}).bow ? Number(data.bowReload) || 1 : 1);
   const view = {
-    tag: type ? `Zbraň · ${type.short.toLowerCase()} poškození` : 'Zbraň',
+    tag: [weaponGripLabel(weapon), type?.short.toLowerCase(), weapon.armorBypass ? `průraz ${weapon.armorBypass * 100} %` : null].filter(Boolean).join(' · '),
     ...skillNote(weapon, data.skills),
   };
   if (ctx.worn || !ctx.preview) {

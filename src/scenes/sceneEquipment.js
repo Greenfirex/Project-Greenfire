@@ -52,6 +52,12 @@ export default {
 
   equipItem(itemKey, slot) {
     const def = ITEM_TYPES[itemKey];
+    if (slot === 'offhand') {
+      const key = toolForItem(itemKey);
+      if (this.offHandBlocked() || !getTool(key)?.offHand || !this.ownsTool(key) || this.onlyBroken(itemKey)) return false;
+      this.heldItemSystem.set(key);
+      return true;
+    }
     if (!def || def.slot !== slot) return false;
     if (this.onlyBroken(itemKey)) {
       this.log.add(`Rozbité, nejdřív oprav u ponku: ${def.displayName}`, 'warn');
@@ -85,6 +91,11 @@ export default {
   },
 
   unequipSlot(slot, index = null) {
+    if (slot === 'offhand' && this.heldItemSystem.tool()?.offHand) {
+      if (this.offHandBlocked()) return false;
+      this.heldItemSystem.set(null);
+      return true;
+    }
     const itemKey = this.equipmentSystem.set(slot, null);
     if (!itemKey) return false;
     const stacked = this.inventorySystem.count(itemKey) > 0;
@@ -101,7 +112,6 @@ export default {
     this.playerStats.setGear(gearBonus(Object.values(this.equipmentSystem.slots)));
     this.playerAttackSystem.setReload(gearBowReload(Object.values(this.equipmentSystem.slots)));
     this.refreshInventory();
-    this.characterPanel.setEquipment(this.equipmentSystem.slots);
     for (const { key } of EQUIP_SLOTS) {
       const itemKey = this.equipmentSystem.get(key);
       const def = itemKey ? ITEM_TYPES[itemKey] : null;
@@ -187,18 +197,27 @@ export default {
     return this.heldItemSystem.key;
   },
 
+  offHandBlocked(weapon = this.equippedWeapon()) {
+    const tool = weapon?.tool;
+    return this.playerSystem.weaponDrawn && Boolean(tool?.weapon.hands === 2
+      || (tool?.grip?.noviceHold && this.skills.weaponLevel(tool.weapon.skill) === 0));
+  },
+
   refreshHands(how = null) {
     const weapon = this.equippedWeapon();
     const drawn = Boolean(weapon) && this.playerSystem.weaponDrawn;
     const bow = Boolean(weapon && weapon.tool.bow);
-    const needsBothHands = bow || (weapon?.tool.grip?.noviceHold && this.skills.weaponLevel(weapon.tool.weapon.skill) === 0);
+    const blocked = this.offHandBlocked(weapon);
     this.playerSystem.setSheathedTool(weapon && !bow ? weapon.toolKey : null);
     this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null, how === 'hip');
     const held = this.heldItemSystem.tool();
-    const offHand = held && held.offHand && !(drawn && needsBothHands) ? this.heldItemSystem.key : null;
+    const offHand = held?.offHand && !blocked ? this.heldItemSystem.key : null;
+    this.characterPanel.setEquipment({ ...this.equipmentSystem.slots, offhand: held?.offHand ? held.item : null },
+      blocked ? weapon.tool.displayName : null, weapon?.tool.weapon.hands === 2);
     const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
-    this.playerSystem.setOffHandTool(offHand, how === 'instant' || (needsBothHands && (drawn || how === 'hip')));
+    const restore = how === 'hip' && !drawn && (weapon?.tool.weapon.hands === 2 || weapon?.tool.grip?.noviceHold);
+    this.playerSystem.setOffHandTool(offHand, how === 'instant' || blocked || restore);
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.gatherSystem.setTool(this.harvestTool());
     this.hotbar.setSelected(this.activeBarKey());

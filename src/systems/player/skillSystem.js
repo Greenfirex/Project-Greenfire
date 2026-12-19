@@ -61,7 +61,8 @@ export default class SkillSystem {
   apply(data) {
     this.preview = null;
     const source = data || {};
-    const saved = source.levels || {};
+    const saved = { ...source.levels };
+    if (Number.isFinite(saved.spear)) saved.blade = Math.max(Number(saved.blade) || 0, saved.spear);
     this.points = Number.isFinite(source.points) && source.points >= 0 ? Math.floor(source.points) : 0;
     this.levels = {};
     for (const key of SKILL_KEYS) {

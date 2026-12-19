@@ -15,6 +15,7 @@ const HUMANOID_ANIM_DIR = `${ASSET_DIRS.animations}humanoid/`;
 export const HUMANOID_ANIMS = {
   move: `${HUMANOID_ANIM_DIR}move.glb`,
   combat: `${HUMANOID_ANIM_DIR}combat.glb`,
+  club: `${HUMANOID_ANIM_DIR}club.glb`,
   everyday: `${HUMANOID_ANIM_DIR}everyday.glb`,
   sit: `${HUMANOID_ANIM_DIR}sit.glb`,
   talk: `${HUMANOID_ANIM_DIR}talk.glb`,
@@ -25,7 +26,7 @@ export const HUMANOID_ANIMS = {
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.bow];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.bow];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -146,6 +147,10 @@ export const PLAYER_ANIM_NAMES = {
   slash: PLAYER_ANIM_LIBRARY.swordSlash,
   double1: PLAYER_ANIM_LIBRARY.doubleCombo,
   noviceSwing: PLAYER_ANIM_LIBRARY.combatStance,
+  clubSweep: PLAYER_ANIM_LIBRARY.combatStance,
+  clubForehand: 'Club_Forehand',
+  clubBackhand: 'Club_Backhand',
+  clubSmash: 'Club_Smash',
   overhead: PLAYER_ANIM_LIBRARY.attack,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
   spin: PLAYER_ANIM_LIBRARY.axeSpin,

@@ -1,6 +1,6 @@
 // Kniha postavy se záložkami: Výbava (I) — postava s výbavou a batoh, Postava (C) — vlastnosti a boj, Dovednosti (K).
 // Jen zobrazuje a hlásí callbacky; co hráč nese, má na sobě a umí, drží systémy scény. Popisek předmětu kreslí itemTooltip.js.
-import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, MONEY_ITEM, bagFilterOf, barKeyForItem, toolForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, MONEY_ITEM, bagFilterOf, barKeyForItem, toolForItem, getTool } from '../data/catalogs/items.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
@@ -192,7 +192,16 @@ export default class CharacterPanel {
     btn.addEventListener('pointerenter', () => {
       const itemKey = this.equipped[slot.key];
       this.pointedKey = itemKey || null;
-      this.tooltip.show(btn, itemKey ? itemTipView(itemKey, this.tipContext(1, true)) : emptySlotTipView(slot, this.characterData));
+      const tip = itemKey ? itemTipView(itemKey, this.tipContext(1, true)) : emptySlotTipView(slot, this.characterData);
+      if (slot.key === 'offhand' && this.handLock) {
+        tip.tag = 'Druhá ruka je obsazená';
+        tip.warn = `${this.handLock} vyžaduje obě ruce.`;
+        tip.hint = itemKey ? 'Po schování zbraně se předmět vrátí do ruky.' : 'Nejdřív schovej zbraň.';
+      } else if (slot.key === 'offhand' && this.twoHanded) {
+        tip.tag = 'Volná do tasení';
+        tip.hint = 'Při tasení se druhá ruka zamkne a pochodeň se dočasně schová.';
+      }
+      this.tooltip.show(btn, tip);
     });
     btn.addEventListener('pointerleave', () => {
       this.pointedKey = null;
@@ -200,7 +209,7 @@ export default class CharacterPanel {
     });
     const takeOff = (evt) => {
       evt.preventDefault();
-      if (this.equipped[slot.key] && this.onUnequip) this.onUnequip(slot.key);
+      if (!btn.disabled && this.equipped[slot.key] && this.onUnequip) this.onUnequip(slot.key);
     };
     btn.addEventListener('contextmenu', takeOff);
     btn.addEventListener('dblclick', takeOff);
@@ -363,7 +372,7 @@ export default class CharacterPanel {
   watchSlot(btn, slot) {
     const wanted = wearDragType(slot.key);
     btn.addEventListener('dragover', (evt) => {
-      if (!evt.dataTransfer.types.includes(wanted)) return;
+      if (btn.disabled || !evt.dataTransfer.types.includes(wanted)) return;
       evt.preventDefault();
       btn.classList.add('is-drop');
     });
@@ -371,12 +380,12 @@ export default class CharacterPanel {
     btn.addEventListener('drop', (evt) => {
       btn.classList.remove('is-drop');
       const itemKey = evt.dataTransfer.getData(wanted);
-      if (!itemKey) return;
+      if (btn.disabled || !itemKey) return;
       evt.preventDefault();
       if (this.onEquip) this.onEquip(itemKey, slot.key);
     });
     btn.addEventListener('dragstart', (evt) => {
-      if (!this.equipped[slot.key]) {
+      if (btn.disabled || !this.equipped[slot.key]) {
         evt.preventDefault();
         return;
       }
@@ -389,7 +398,9 @@ export default class CharacterPanel {
     });
   }
 
-  setEquipment(slots) {
+  setEquipment(slots, handLock = null, twoHanded = false) {
+    this.twoHanded = twoHanded;
+    this.handLock = handLock;
     this.equipped = { ...(slots || {}) };
     this.paintSlots();
   }
@@ -398,7 +409,14 @@ export default class CharacterPanel {
     for (const { btn, icon, slot } of this.slotEls.values()) {
       const itemKey = this.equipped[slot.key];
       btn.classList.toggle('is-empty', !itemKey);
-      btn.draggable = Boolean(itemKey);
+      btn.disabled = slot.key === 'offhand' && Boolean(this.handLock);
+      if (slot.key === 'offhand') {
+        btn.classList.toggle('is-reserved', this.twoHanded && !btn.disabled);
+        const label = btn.disabled ? 'Zamčeno' : this.twoHanded ? 'Do tasení' : slot.label;
+        btn.querySelector('.equip-slot__name').textContent = label;
+        btn.setAttribute('aria-label', label === slot.label ? label : `${slot.label} · ${label}`);
+      }
+      btn.draggable = Boolean(itemKey) && !btn.disabled;
       if (itemKey) fillItemIcon(icon, itemKey);
       else fillIcon(icon, slot.image, slot.icon);
       const old = btn.querySelector('.item-wear');
@@ -459,7 +477,7 @@ export default class CharacterPanel {
   hoverItem(cell, key, amount) {
     const def = ITEM_TYPES[key];
     this.pointedKey = key;
-    this.markSlot(def ? def.slot : null);
+    this.markSlot(getTool(toolForItem(key))?.offHand && !this.handLock ? 'offhand' : def?.slot);
     this.setPreview(this.onPreview ? this.onPreview(key) : null);
     this.tooltip.show(cell, itemTipView(key, this.tipContext(amount, false)));
   }
@@ -509,7 +527,7 @@ export default class CharacterPanel {
       this.setDropping(false);
       if (this.onDrop) this.onDrop(key, evt.shiftKey);
     });
-    const slot = def ? def.slot : null;
+    const slot = getTool(toolForItem(key))?.offHand ? 'offhand' : def?.slot;
     const tool = barKeyForItem(key);
     cell.addEventListener('dragstart', (evt) => {
       this.tooltip.hide();

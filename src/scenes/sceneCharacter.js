@@ -70,7 +70,7 @@ export default {
       baseDamage: source.damage,
       weaponName: tool ? tool.displayName : null,
       technique: technique ? {
-        label: technique.label, damage: source.finisher?.damage ?? technique.damage,
+        label: source.techniqueLabel || technique.label, damage: source.finisher?.damage ?? technique.damage,
         finisher: Boolean(source.finisher), known: skill.level >= 1,
       } : null,
       attackSources: this.attackSources(tool, skill),

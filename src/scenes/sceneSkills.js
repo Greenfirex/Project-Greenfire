@@ -43,6 +43,8 @@ export default {
   },
 
   techniqueLabel() {
+    const label = this.playerAttackSystem.tool?.weapon?.techniqueLabel;
+    if (label) return label;
     const skill = SKILLS[this.playerAttackSystem.skill && this.playerAttackSystem.skill.key];
     return skill && skill.technique ? skill.technique.label : 'Technika';
   },
@@ -53,7 +55,7 @@ export default {
     this.noTechniqueAt = now;
     const skill = SKILLS[this.playerAttackSystem.skill && this.playerAttackSystem.skill.key];
     if (!skill) return;
-    this.log.add(`Techniku ${skill.technique.label} ještě neumíš. Nauč se dovednost ${skill.label} u učitele.`, 'info');
+    this.log.add(`Techniku ${this.techniqueLabel()} ještě neumíš. Nauč se dovednost ${skill.label} u učitele.`, 'info');
   },
 
   refreshSkills() {

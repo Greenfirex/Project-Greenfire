@@ -110,6 +110,55 @@
   cursor: pointer;
 }
 
+.equip-slot.is-reserved {
+  border: 2px dashed #e2b363;
+  background: radial-gradient(circle, #62451c80, #251c10);
+}
+
+.equip-slot.is-reserved .equip-slot__name {
+  color: #ffd48b;
+}
+
+.equip-slot:disabled, .equip-slot:disabled:hover {
+  cursor: not-allowed;
+  border: 2px solid #e07d64;
+  background: repeating-linear-gradient(-45deg, #281816 0 6px, #47221e 6px 10px);
+  opacity: 1;
+}
+
+.equip-slot:disabled .equip-slot__name {
+  color: #ff9a81;
+  font-weight: bold;
+}
+
+.equip-slot:disabled .equip-slot__icon {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.equip-slot:disabled::after, .equip-slot.is-reserved::after {
+  content: '🔓';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: #201812;
+  border: 1px solid #e2b363;
+  border-radius: 6px;
+  font: 16px/24px "Segoe UI Emoji", sans-serif;
+  width: 24px;
+  pointer-events: none;
+}
+
+.equip-slot:disabled::after {
+  content: '🔒';
+  border-color: #e07d64;
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  line-height: 28px;
+  font-size: 20px;
+}
+
 .equip-slot:hover {
   border-color: var(--gold-bright);
 }
