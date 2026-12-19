@@ -181,8 +181,8 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   oříznout na mezní hodnotu a stín zůstane vidět. Objekt mimo obraz kamery proto
   může dál vrhat stín. U kostry a instancí nemusí meze jednoho modelu stačit.
 - Schod ve stropě má stěnku jen pro stíny (`SHADOW_ONLY_LAYER`), jinak škvírou svítí slunce.
-- Stěny jeskyně se kreslí odvrácenou stranou (blízká stěna zmizí); Babylon pak pro světlo
-  stranu neotočí, proto mají normály otočené do jeskyně už v datech (`terrainMass.js`).
+- Stěny jeskyně se kreslí oboustranně. Ve hře mají stěna, obklad a horní řez společný
+  průhled kolem postavy, pilíř užší. V editoru se dál schovává celá bližší strana.
 
 ### Rentgen, dohled a průhled
 

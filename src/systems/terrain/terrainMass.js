@@ -11,7 +11,7 @@ import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
 const SURFACE_DEPTH = 1;
-const RING_KINDS = ['ringWall', 'ringCap'];
+const RING_KINDS = ['ringWall', 'ringCap', 'pillar', 'rim'];
 const CAVE_ROCK_KINDS = ['cave', 'ceiling', 'ceilingStep', ...RING_KINDS];
 const SHADOW_ONLY_KINDS = ['ceilingStep'];
 
@@ -36,7 +36,8 @@ function wallTint(x, y, z, t) {
 
 export default {
   createVolumeMass(map) {
-    const shade = { cave: 0.62, ceiling: 0.42, ringWall: 0.62, ringCap: 0.3 };
+    const shade = { cave: 0.62, ceiling: 0.42, ringWall: 0.62, ringCap: 0.3, pillar: 0.7, rim: 0.48 };
+    this.cavePillars = new Set();
     const buckets = buildRunVolumeBuckets(this.layout || {}, {
       chunkSize: SURFACE_CHUNK,
       cellSize: CELL_SIZE,
@@ -81,7 +82,8 @@ export default {
       if (group.kind === 'cliff') {
         mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
       } else if (CAVE_ROCK_KINDS.includes(group.kind)) {
-        mesh.material = RING_KINDS.includes(group.kind) ? this.caveRingMaterial() : this.caveRockMaterial(group.kind === 'ceiling');
+        const cutRock = group.kind === 'pillar' || group.kind === 'rim';
+        mesh.material = RING_KINDS.includes(group.kind) ? this.caveRingMaterial(cutRock) : this.caveRockMaterial(group.kind === 'ceiling');
       } else if (group.kind === 'soil') {
         mesh.material = this.bandMaterialFor(group.name, map);
       } else {
@@ -98,6 +100,7 @@ export default {
         chunkZ: group.chunkZ,
       };
       if (SHADOW_ONLY_KINDS.includes(group.kind)) mesh.layerMask = SHADOW_ONLY_LAYER;
+      if (group.kind === 'pillar') this.cavePillars.add(group.name);
       if (RING_KINDS.includes(group.kind)) {
         mesh.setEnabled(Boolean(this.caveRingOn));
         this.caveRingDirty = true;
@@ -138,7 +141,6 @@ export default {
     data.colors = colors;
     data.normals = new Float32Array(group.positions.length);
     VertexData.ComputeNormals(group.positions, group.indices, data.normals);
-    if (group.kind === 'cave') for (let i = 0; i < data.normals.length; i += 1) data.normals[i] = -data.normals[i];
     data.applyToMesh(mesh);
     if (mosses && group.name !== 'dirt') mesh.setVerticesData('mossMask', mosses, false, 1);
     else if (CAVE_ROCK_KINDS.includes(group.kind)) mesh.setVerticesData('mossMask', new Float32Array(total), false, 1);
@@ -159,6 +161,7 @@ export default {
     if (group.kind === 'ceiling') return `terrainCeiling_vol_${suffix}_${group.name}`;
     if (group.kind === 'ceilingStep') return `terrainCeilingStep_vol_${suffix}_${group.name}`;
     if (group.kind === 'cave') return `terrainCaveWall_vol_${suffix}_${group.name}`;
+    if (group.kind === 'pillar') return `terrainCaveRing_pillar_${group.name}`;
     if (RING_KINDS.includes(group.kind)) return `terrainCaveRing_vol_${suffix}_${group.kind}`;
     if (group.kind === 'soil') return `terrainSoil_vol_${suffix}_${group.name}`;
     return `terrainVolume_${suffix}_${group.name}`;

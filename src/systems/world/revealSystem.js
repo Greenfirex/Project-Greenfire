@@ -41,7 +41,9 @@ function materialKind(name) {
   if (name === 'revealPeekCapMat') return 'peekCap';
   if (name.startsWith('caveFrameMat_')) return 'frame';
   if (name === 'terrainCaveCeilingMat') return 'ceiling';
+  if (name === 'terrainCaveWallMat') return 'caveWall';
   if (name === 'terrainCaveRingMat') return 'caveRing';
+  if (name === 'terrainCaveCutMat') return 'caveCut';
   if (name.startsWith('terrainCaveDressMat')) return 'caveDress';
   if (name.includes('Cave')) return 'cave';
   if (name.startsWith('terrain')) return 'terrain';

@@ -36,6 +36,7 @@ export default {
           if (doorSides.has(`${cx},${cz}|${dx},${dz}`)) continue;
           const wallX = cx + dx;
           const wallZ = cz + dz;
+          if (this.cavePillars?.has(`${wallX},${wallZ}`)) continue;
           if ((columns.get(`${wallX},${wallZ}`) || []).some((other) => other.level === plane.level)) continue;
           const alongX = dx !== 0 ? 0 : 1;
           const alongZ = dx !== 0 ? 1 : 0;

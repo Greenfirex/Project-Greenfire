@@ -13,9 +13,9 @@ const REVEAL_CODE_PBR = revealBlock('finalColor', 'vPositionW', REVEAL_RULES);
 const KEEP_UNIFORM = 'revealKeep';
 const CREATURE_UNIFORM = 'revealCreature';
 const UNDER_UNIFORM = 'revealUnder';
-const CAMERA_SIDE = 'revealCaveAhead(vPositionW, vEyePosition.xyz)';
+const WALL_CUT = 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(1.35, 2.0))';
+const wallCut = editorCut => `(revealSightDepth.w > 0.5 ? ${WALL_CUT} : ${editorCut})`;
 const BASE_VARYING = 'vRevealBase';
-const NEAR_WALL = `revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`;
 const CANOPY_CUT = `revealCanopyAt(vPositionW, ${BASE_VARYING})`;
 const RISE_BY_HEIGHT = sightRiseByHeight('vPositionW');
 const POINT_BY_HEIGHT = sightPointOf('vPositionW');
@@ -32,9 +32,11 @@ const DAYLIGHT_GATE = '#if defined(DIRLIGHT$1) || defined(HEMILIGHT$2)\ndiffuse$
 const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
 const KIND_DEFINES = {
+  caveCut: { above: '(1.0 - revealSightDepth.w)', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
   cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0' },
-  caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', sight: '0.0', cameraCut: CAMERA_SIDE },
-  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: NEAR_WALL },
+  caveWall: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut('(gl_FrontFacing ? 1.0 : 0.0)') },
+  caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '1.0', cameraCut: wallCut('revealCaveAhead(vPositionW, vEyePosition.xyz)') },
+  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut(`revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`) },
   ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0', surface: '0.0' },
   terrain: { above: '0.0', hide: KEEP_UNIFORM, keep: '0.0', inside: '0.0', restore: '0.0', column: '1.0', peek: '1.0' },
   backdrop: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },

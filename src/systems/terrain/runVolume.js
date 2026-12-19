@@ -261,6 +261,42 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   };
 
   const caveAt = (cx, cz) => (air.get(`${cx},${cz}`) || []).some((span) => span.level < 0);
+  const pillars = new Set();
+  for (const [id, spans] of air) {
+    if (spans.length !== 1 || spans[0].level !== 0 || doorOutsides.has(id)) continue;
+    const [cx, cz] = id.split(',').map(Number);
+    if (!caveAt(cx + 1, cz)) continue;
+    const neighbors = DIRECTIONS.map(([dx, dz]) => (air.get(`${cx + dx},${cz + dz}`) || []).filter(s => s.level < 0));
+    if (!neighbors.every(side => side.length === 1 && side[0].level === neighbors[0][0].level)) continue;
+    const floor = Math.min(...neighbors.map(side => side[0].bottom));
+    const top = Math.min(spans[0].bottom, ...neighbors.map(side => side[0].top), floor + ringHeight) - RING_CAP_DROP;
+    if (top - Math.max(...neighbors.map(side => side[0].bottom)) < 2) continue;
+    pillars.add(id);
+    const group = bucketOf(cx, cz, 'pillar', id);
+    const tile = tileOf('cave', 'stone');
+    const seed = cx * 13 + cz * 47;
+    const count = 14;
+    const rows = [[-0.18, 1.18], [0.09, 1.14], [0.32, 0.96], [0.38, 1.01], [0.73, 0.94], [0.92, 1.04], [1, 0.86]];
+    const rings = rows.map(([h, radius], row) => Array.from({ length: count }, (_, i) => {
+      const a = (i + hash01(seed + i) * 0.4) * Math.PI * 2 / count;
+      const r = half * radius * (0.92 + hash01(seed - i) * 0.16 + 0.07 * hash01(seed + row * count + i));
+      const y = floor + h * (top - floor) - 0.12 * hash01(seed - row * count - i);
+      return [cx * cellSize + r * Math.cos(a), y, cz * cellSize + r * Math.sin(a)];
+    }));
+    for (let i = 0; i < count; i++) {
+      const j = (i + 1) % count;
+      for (let k = 1; k < rings.length; k++) {
+        const points = [rings[k - 1][i], rings[k - 1][j], rings[k][j], rings[k][i]];
+        quad(group, points, points.flatMap((p, n) => [(i + (n === 1 || n === 2 ? 1 : 0)) * 2 / count, p[1] / tile]));
+      }
+      const start = group.positions.length / 3;
+      for (const p of [rings.at(-1)[i], rings.at(-1)[j], [cx * cellSize, top, cz * cellSize]]) {
+        group.positions.push(...p);
+        group.uvs.push(p[0] / tile, p[2] / tile);
+      }
+      group.indices.push(start, start + 1, start + 2);
+    }
+  }
 
   for (const [id, runs] of solids) {
     if (!runs.length) continue;
@@ -289,7 +325,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
             }
             const ownFloor = ownAir.find((span) => span.level === piece.level);
             if (ownFloor && piece.top <= ownFloor.bottom + EPS && !hardEdge(cx, cz, dx, dz, piece.level)) continue;
-            const ceilingStep = Boolean(ownFloor) && piece.bottom >= ownFloor.top - EPS;
+            const ceilingStep = pillars.has(id) || (Boolean(ownFloor) && piece.bottom >= ownFloor.top - EPS);
             const key = floorKey(nx, nz, piece.level);
             const caveWall = bucketOf(cx, cz, ceilingStep ? 'ceilingStep' : 'cave', key);
             const caveTile = tileOf('cave', key);
@@ -317,7 +353,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
       for (let dz = -1; dz <= 1; dz += 1) {
         if ((!dx && !dz) || caveAt(cx + dx, cz + dz)) continue;
         const ringId = `${cx + dx},${cz + dz}`;
-        if (doorOutsides.has(ringId)) continue;
+        if (doorOutsides.has(ringId) || pillars.has(ringId)) continue;
         const known = ringFloors.get(ringId);
         if (known === undefined || floor < known) ringFloors.set(ringId, floor);
       }
@@ -364,12 +400,39 @@ export function buildRunVolumeBuckets(layout, options = {}) {
       }
     }
   };
+  const cutRim = (ring, dx, dz, span) => {
+    const group = bucketOf(ring.cx, ring.cz, 'rim', 'stone');
+    const tile = tileOf('rim', 'stone');
+    let previous;
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      const { gx, gz } = boundaryAt(ring.cx, ring.cz, dx, dz, i / steps);
+      const noise = hash01(gx * 19 + gz * 53);
+      const height = span.bottom + 0.22 + 0.19 * noise;
+      const at = (offset, y) => [gx + dx * offset, y, gz + dz * offset];
+      const row = [at(0.16, span.bottom - 0.42), at(0.06 + noise * 0.07, height - 0.12),
+        at(-0.09, height), at(-0.38 - noise * 0.16, height - 0.08), at(-0.55, span.bottom - 0.42)];
+      if (previous) {
+        for (let k = 1; k < row.length; k++) {
+          const points = [previous[k - 1], row[k - 1], row[k], previous[k]];
+          quad(group, points, points.flatMap(([x, y, z]) => [(dx ? z : x) / tile, (dx * x + dz * z + y) / tile]));
+        }
+      }
+      previous = row;
+    }
+  };
   for (const ring of rings.values()) {
     ringCap(ring);
     const sides = bucketOf(ring.cx, ring.cz, 'ringWall', 'stone');
     const sideTile = tileOf('ringWall', 'stone');
     for (const [dx, dz] of DIRECTIONS) {
-      if (caveAt(ring.cx + dx, ring.cz + dz)) continue;
+      const adjacent = air.get(`${ring.cx + dx},${ring.cz + dz}`);
+      if (adjacent?.some(span => span.level < 0)) {
+        for (const span of adjacent) {
+          if (span.level < 0 && ring.top > span.bottom + 0.5) cutRim(ring, dx, dz, span);
+        }
+        continue;
+      }
       const neighbor = rings.get(`${ring.cx + dx},${ring.cz + dz}`);
       for (let i = 0; i < subdivisions; i += 1) {
         const a0 = i / subdivisions;

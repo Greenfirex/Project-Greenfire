@@ -20,6 +20,7 @@ export const FURNITURE_WEAR = {
 };
 
 export const FURNITURE_STYLES = {
+  grate: { iron: [0.24, 0.22, 0.2], rust: [0.39, 0.22, 0.13], brass: [0.58, 0.4, 0.19], bars: 9 },
   table: { size: [1.5, 0.78, 0.85], plank: 0.22, top: 0.05, leg: 0.07, inset: 0.1, rail: 0.18, tint: [0.66, 0.57, 0.47], shadeSpread: 0.15, tile: 1.2 },
   bar: {
     size: [3, 1.05, 0.6], plank: 0.2, top: 0.06, overhang: 0.1, board: 0.03, post: 0.08, shelf: 0.45,
@@ -95,6 +96,7 @@ export const FURNITURE_STYLES = {
 };
 
 export const FURNITURE_PIECES = {
+  furniture_grate: { kind: 'grate', displayName: 'Zamčená železná mříž', box: [1.18, 0.16], height: 3.08, seed: 319, barrier: true },
   furniture_table: { kind: 'table', displayName: 'Stůl', box: [0.75, 0.43], height: 0.78, surface: 0.78, seed: 11 },
   furniture_table_round: { kind: 'roundTable', displayName: 'Kulatý stůl', model: `${ASSET_DIRS.props}pirate/table_round.glb`, box: [0.58, 0.58], height: 0.76, surface: 0.76, seed: 197 },
   furniture_stool: { kind: 'stool', displayName: 'Stolička', model: `${ASSET_DIRS.props}pirate/stool.glb`, box: [0.26, 0.26], height: 0.46, seed: 199 },

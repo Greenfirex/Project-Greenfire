@@ -906,7 +906,7 @@ export default class DecoSystem {
     return false;
   }
 
-  nearestContact(x, z, bodyRadius, reachOut, level = 0, feetY = -Infinity) {
+  nearestContact(x, z, bodyRadius, reachOut, level = 0, feetY = -Infinity, barriersOnly = false) {
     const blocked = this.blockedOn(level);
     const { cx, cz } = indexToCellCoords(x, z);
     let best = null;
@@ -915,6 +915,7 @@ export default class DecoSystem {
         const shapes = blocked.get(cellKey(ix, iz));
         if (!shapes) continue;
         for (const shape of shapes) {
+          if (barriersOnly && !getDecoration(shape.entry?.key)?.furniture?.barrier) continue;
           if (missesBody(shape.bottom, shape.top, feetY)) continue;
           const dx = x - shape.cx * CELL_SIZE - shape.offsetX;
           const dz = z - shape.cz * CELL_SIZE - shape.offsetZ;

@@ -160,6 +160,16 @@ vec4 revealSampleAt(vec3 point, out vec4 own) {
   return vec4(lit, 0.0, 0.0);
 }
 
+float revealCavePlayer(vec3 point, vec3 eye, vec2 radii) {
+  if (revealSightDepth.w < 0.5) return 0.0;
+  vec3 ray = normalize(eye - point);
+  vec3 offset = point - revealCenter;
+  float ahead = dot(offset.xz, ray.xz) / max(0.001, dot(ray.xz, ray.xz));
+  vec3 body = vec3(0.0, clamp(offset.y - ahead * ray.y, 0.35, 1.8), 0.0);
+  float radius = length(cross(offset - body, ray));
+  return smoothstep(0.0, 0.35, ahead) * (1.0 - smoothstep(radii.x, radii.y, radius));
+}
+
 float revealCaveAhead(vec3 point, vec3 eye) {
   vec2 ahead = normalize(point.xz - eye.xz);
   for (int index = 1; index <= 5; index += 1) {
@@ -204,6 +214,13 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
     float revealWithoutSight = revealSightEye.w > 0.001 ? 0.0 : 1.0;
     float revealColumnFloor = mix(revealParams.w + 0.2, max(revealParams.w + 0.2, revealSightEye.y), revealOwnLit);
     float revealColumn = ${column} * step(revealColumnFloor, ${position}.y) * (1.0 - revealOwnLit * revealWithoutSight);
+    if ((${column} > 0.5 || ${restore} * ${hide} > 0.5) && revealSightDepth.w > 0.5) {
+      float doorway = smoothstep(0.58, 0.9, revealNear);
+      float nearPlayer = 1.0 - smoothstep(3.0, 7.0, length(revealDelta.xz));
+      ${color}.rgb *= mix(1.0, doorway * nearPlayer, revealAmount);
+      revealColumn = max(revealColumn, 1.0 - revealOwnLit);
+      revealRestore *= doorway * nearPlayer;
+    }
     float revealHide = ${hide} * (1.0 - revealRestore);
     float revealHole = max(max(max(revealAbove, revealHide), revealColumn), ${cameraCut}) * revealAmount;
     float revealGrain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));

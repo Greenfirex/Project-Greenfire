@@ -344,6 +344,37 @@ function buildForge(out, style, place) {
   pushPlacedBox(out.painted, place, [hammerX + hammer.handle / 2, hammerY, hammer.z], hammer.head, iron);
 }
 
+function buildGrate(out, piece, style, place) {
+  const [half, depth] = piece.box;
+  const iron = flatPaint(style.iron);
+  const rust = flatPaint(style.rust);
+  const brass = flatPaint(style.brass);
+  const box = (at, size, paint) => pushPlacedBox(out.painted, place, at, size, paint);
+  const span = half - 0.12;
+  for (let i = 0; i < style.bars; i++) {
+    const x = span * (2 * i / (style.bars - 1) - 1);
+    const width = i === 0 || i === style.bars - 1 ? 0.15 : 0.075;
+    const shade = 0.8 + out.rng() * 0.4;
+    box([x, (piece.height - 0.14) / 2, 0], [width, piece.height + 0.14, width], flatPaint(style.iron.map(c => c * shade)));
+    box([x, 0.1, 0], [width + 0.02, 0.25 + out.rng() * 0.2, width + 0.02], rust);
+    for (const y of [0.52, 2.26]) {
+      box([x, y, 0], [width + 0.04, 0.21, 0.19], rust);
+      pushCylinder(out.painted, place, [x, y, -0.115], [x, y, 0.115], 0.035, iron, { sides: 6 });
+    }
+  }
+  for (const y of [0.52, 2.26]) box([0, y, 0], [half * 2, 0.13, 0.17], iron);
+  box([0, 1.35, 0], [half * 2, 0.085, 0.13], rust);
+  for (const side of [-1, 1]) {
+    const z = side * depth;
+    for (let i = -4; i <= 4; i++) {
+      pushHoop(out.painted, place, [i * 0.135, 1.23 + i * i * 0.009, z], 0.075, 0.016, i % 2 ? 'xz' : 'xy', iron, 8);
+    }
+    pushHoop(out.painted, place, [0, 1.17, z], 0.09, 0.029, 'xy', rust);
+    box([0, 1.02, z], [0.28, 0.23, 0.1], brass);
+    box([0, 1.02, z + side * 0.052], [0.042, 0.1, 0.01], iron);
+  }
+}
+
 function buildPiece(out, piece) {
   const style = FURNITURE_STYLES[piece.kind];
   const place = { x: 0, y: piece.lift || 0, z: 0, yaw: 0, tilt: piece.tilt || 0 };
@@ -353,6 +384,7 @@ function buildPiece(out, piece) {
   } else if (piece.kind === 'page') out.sheet = mapSheet(style, place);
   else if (piece.kind === 'mug') pushMug(out.painted, style, place);
   else if (piece.kind === 'torch') buildTorch(out, style, place);
+  else if (piece.kind === 'grate') buildGrate(out, piece, style, place);
   else if (piece.kind === 'furnace') buildFurnace(out, style, place);
   else if (piece.kind === 'forge') buildForge(out, style, place);
   else if (piece.kind === 'workbench') buildWorkbench(out, style, place);

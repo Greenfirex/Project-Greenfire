@@ -143,12 +143,12 @@ export default class NavigationSystem {
       const gap = this.buildingGapAt(x, z, here.feetY, level);
       if (gap < reach && gap < this.buildingGapAt(here.x, here.z, here.feetY, here.level)) return false;
     }
-    if (relaxed) return true;
-    if (!this.isWalkableAt(x, z, level)) return false;
+    if (!relaxed && !this.isWalkableAt(x, z, level)) return false;
     if (this.objectGapAt) {
-      const gap = this.objectGapAt(x, z, reach, level, here.feetY);
-      if (gap < 0 && gap < this.objectGapAt(here.x, here.z, reach, here.level, here.feetY)) return false;
+      const gap = this.objectGapAt(x, z, reach, level, here.feetY, relaxed);
+      if (gap < 0 && gap < this.objectGapAt(here.x, here.z, reach, here.level, here.feetY, relaxed)) return false;
     }
+    if (relaxed) return true;
     if (this.isPassageAt(x, z, level)) return true;
     const worse = (measure) => {
       const there = measure(x, z, level);

@@ -119,24 +119,25 @@ export default {
     if (!this.cliffMaterials[key]) {
       const material = ceiling ? this.stoneCliffMaterial(false) : this.dirtCliffMaterial(false);
       material.name = ceiling ? 'terrainCaveCeilingMat' : 'terrainCaveWallMat';
-      material.backFaceCulling = true;
-      material.cullBackFaces = ceiling;
+      material.backFaceCulling = ceiling;
       material.twoSidedLighting = !ceiling;
       this.cliffMaterials[key] = material;
     }
     return this.cliffMaterials[key];
   },
 
-  caveRingMaterial() {
+  caveRingMaterial(cutRock) {
     if (!this.cliffMaterials) this.cliffMaterials = {};
-    if (!this.cliffMaterials.caveRing) {
+    const key = cutRock ? 'caveCut' : 'caveRing';
+    if (!this.cliffMaterials[key]) {
       const material = this.dirtCliffMaterial(false);
-      material.name = 'terrainCaveRingMat';
+      material.name = cutRock ? 'terrainCaveCutMat' : 'terrainCaveRingMat';
+      if (cutRock) material.emissiveColor = new Color3(0.085, 0.076, 0.068);
       material.backFaceCulling = false;
       material.twoSidedLighting = true;
-      this.cliffMaterials.caveRing = material;
+      this.cliffMaterials[key] = material;
     }
-    return this.cliffMaterials.caveRing;
+    return this.cliffMaterials[key];
   },
 
   stoneCliffMaterial(nearWater = true) {
