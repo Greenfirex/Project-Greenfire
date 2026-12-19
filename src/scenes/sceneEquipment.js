@@ -198,9 +198,7 @@ export default {
   },
 
   offHandBlocked(weapon = this.equippedWeapon()) {
-    const tool = weapon?.tool;
-    return this.playerSystem.weaponDrawn && Boolean(tool?.weapon.hands === 2
-      || (tool?.grip?.noviceHold && this.skills.weaponLevel(tool.weapon.skill) === 0));
+    return this.playerSystem.weaponDrawn && weapon?.tool.weapon.hands === 2;
   },
 
   refreshHands(how = null) {
@@ -216,7 +214,7 @@ export default {
       blocked ? weapon.tool.displayName : null, weapon?.tool.weapon.hands === 2);
     const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
-    const restore = how === 'hip' && !drawn && (weapon?.tool.weapon.hands === 2 || weapon?.tool.grip?.noviceHold);
+    const restore = how === 'hip' && !drawn && weapon?.tool.weapon.hands === 2;
     this.playerSystem.setOffHandTool(offHand, how === 'instant' || blocked || restore);
     this.playerAttackSystem.setWeapon(weapon ? weapon.tool : null);
     this.gatherSystem.setTool(this.harvestTool());

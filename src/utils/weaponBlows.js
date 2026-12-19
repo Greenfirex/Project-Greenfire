@@ -28,7 +28,6 @@ export function weaponBlows(weapon, technique = null, reload = 1, level = 0, spe
   primary.armorBypass = source.armorBypass || 0;
   if (level === 0 && source.primary?.noviceSwings) {
     primary.anim = 'noviceSwing';
-    primary.cooldown += source.primary.noviceRecovery;
     primary.noviceSwings = source.primary.noviceSwings;
   } else if (source.primary?.combos) {
     primary.anim = source.primary.combos[level] ?? source.primary.combos[0];

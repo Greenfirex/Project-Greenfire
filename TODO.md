@@ -5,6 +5,9 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Před vydáním
 
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
+- [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
+- [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
+- [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
 
 ### Lovec Kaimo (rozvaliny u cesty)
 
@@ -56,11 +59,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
 - [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
 
-### Výkon
-
-- [ ] Změřit, jestli spojení drobných částí terénu do větších celků zrychlí výběr viditelných objektů. Ověřit i výhled na okraji obrazovky a odkrývání jeskyní.
-- [ ] Prověřit ryby (v původním měření asi 3 % času procesoru).
-
 ### Luk a šípy
 - [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
@@ -74,28 +72,9 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] **Zásah** – když šíp zasáhne tvora, bojové statistiky určí poškození. I nejhorší hod znamená slabý zásah místo „Minul“.
 - [ ] **Výuka luku** – zkusit naučené soustředění při delším držení levého tlačítka. Ukázat připravenost, porovnat přesnost, sílu a pomalejší pohyb. Základní výstřel stojí jen šíp. Případnou cenu soustředění řešit až po zkoušce.
 
-### Až později
-- [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
-- [ ] Goblinský kemp: kůly s lebkami.
-- [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
-
-## Postava
-
-- [ ] Nová postava s oddělenými prsty: vygenerovat znovu v Meshy (obrázky zepředu, z boku a zezadu kvůli textuře zad; přirozený postoj a normálně silná zápěstí; prsty od sebe), kostru udělat v Meshy. Zkouška z 9. 12. 2026 (zahozená) ověřila postup: v Blenderu přejmenovat kosti na jména trosečníka, doplnit `head_end`, `headfront` a kost pusy, srovnat klidovou pózu na trosečníka (i natočení dlaní) a pohyby z knihovny přenést přes klidovou pózu. V kódu je potřeba ohýbat prsty napříč dlaní (od ukazováčku k malíčku), ne podle osy kosti ruky, a láhev držet z boku osou pěsti. Tělo na díly pro zbroje rozřezat v Blenderu (Tripo kvůli tomu není potřeba); každý kus zbroje řekne, které díly těla schová.
-- [ ] Úchopy předmětů spolehlivěji (až s novou postavou; dnes prsty kolem pochodně a luku nesedí a násada nejde dlaní):
-  - Hotové pózy úchopu z Blenderu (pěst na tyč, luk, láhev…) se skutečně ohnutými klouby místo dnešního ohnutí všech kloubů o stejný úhel; hra vybere pózu a jen ji dotáhne.
-  - Modely držených věcí připravit s počátkem uprostřed madla a osou podél madla (skript v Blenderu), aby nová věc „zacvakla“ do ruky bez ladění čísel u předmětu.
-  - Pomocný uzel na dlani pro zbraň už hra má (hand slot). Ohýbání se zachováním objemu (Preserve Volume) se do hry nepřenese; ověřit, jestli ho Babylon neumí.
-- [ ] Zvážit zmenšení 2K textur nebo celého GLB, pokud bude start hry pomalý.
-- [ ] Update animací hráče: knihovna Meshy má spoustu nových animací, které hráč nemá. Projít je a vybrat nové nebo lepší (až po prvním NPC, pirátovi).
-
 ## Voda
 
 - [ ] Doladit po novém vlnění: sytost barvy podle hloubky, síla nábřežní pěny a lesk slunce.
-
-### Etapa 3 — kořist
-
-- [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
 
 ### Boj, energie a viditelný pokrok postavy
 
@@ -116,7 +95,7 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 **Zbývá ověřit ve hře s kyjem**
 
-- [ ] 2. Neučený s kyjem střídá čtyři samostatné švihy. Při delším držení zkontrolovat práci nohou, předklon, obě ruce na násadě a návrat do krytu. S pochodní vyzkoušet tasení i schování kyje, opačné pořadí a F8. Pochodeň se má schovat, přestat ubývat a po schování kyje se vrátit. Od Učně lze držet obojí.
+- [ ] 2. U Neučeného ověřit všechny čtyři švihy kyjem v pravé ruce, práci nohou, předklon a návrat do krytu. Pochodeň má zůstat v levé ruce při tasení, útoku, schování kyje i změně stupně přes F8.
 - [ ] 3. Porovnat dráhu kyje proti goblinovi i nízkému cíli. Ověřit návaznost na závěr série, zvuk, stopu zbraně a reakci při zásahu i minutí. Zkontrolovat také těžbu.
 - [ ] 4. Porovnat klikání a držení, puštění po každé ráně, změnu cíle, schování a výměnu zbraně. Zkontrolovat rovnováhu Neučeného po minutí. Další návaznosti Bojovníka zvažovat až po zkoušce celé série.
 - [ ] 6. Vyzkoušet opakované úskoky, sprint a obnovu energie v delším boji.
@@ -173,21 +152,7 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
-- [ ] Kameny ke sběru: projít ve hře velikost obyčejného kamene (`loose_stone`, zmenšený `rock_small`), hromádku kamínků za 5 kusů a kolik jich na mapě leží.
-- [ ] Prkna: na zemi jsou modely z Meshy (dva tvary, čtyři velikosti), sbírají se jako předmět Prkno; šest jich leží u vraku. Projít ve hře velikosti. Nový obrázek prken z pěti modelů (`planks_meshy.jpg`) projít na srubu, vraku, mostě, nábytku a dřevěné cestě; jas a rozptyl se ladí v `tools/plankAtlas.mjs`. Lana mostu a vraku mají obrázek z rovného lana (`rope_meshy.jpg`): projít barvu (`ropeTint` mostu, `rope.color` vraku) a hustotu pramenů (`ROPE_TEXTURE_TILE`). Kulatiny (srub, vrak, lavičky) a kmínky chýší mají kresbu z modelů (`tools/logTexture.mjs`); projít jas a barvu. Skutečné modely kmínků v zábradlí a schodech srubu zkoušeny 3. 12. 2026 a vráceny: tmavá kůra a pahýly k srubu nesedí, z dálky je vidět jen barva a silueta. Dřevo ke sběru (`tools/scatter/wood.mjs`): 47 suchých kmínků s kůrou (`props/wood_pole`) v hustém porostu (štětec Dřevo ke sběru) a 24 kusů vybledlého vyplaveného dřeva (`props/wood_log`) na pláži (štětec Vyplavené dřevo ke sběru); trám ve štětci Naplavené dřevo. Projít velikosti a kolik dřeva dávají. Modely kmínků se hodí i na goblinský kemp (sušák, kůly s lebkami). Dál: drobnosti z prken kolem srubu, modely drobností na stůl, kotvy, loďky a děl. Dál: model dřeva (dělá uživatel), nakonec oprava lanového mostu (−55…−51, 3) prkny a lany.
-- [ ] Modely z Meshy (obrázek v Gemini na purpurovém pozadí → Image to 3D; trojúhelníky, ~2 000, textura 1024, GLB do `_sources/`; do hry přes `tools/prepareItems.mjs`, ikona z modelu přes `tools/bl_icon.py`). Prompty jsou v konverzaci z 26. 11. 2026.
   - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
-  - Na vyhazování z inventáře: kabát, kalhoty a boty (u oblečení přiložit ikonu jako předlohu barev). Kámen na zemi = dekorace `loose_stone`.
   - Výbava (až na ni dojde): nůž, štít z krunýře, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
-
-- [ ] Dekorace: léčivé byliny mohou být špatně umístěné ve skále (na strmých/útesových buňkách) — přeskočit nebo odsunout od stěny; dořešit s novým (objemovým) terénem.
-- [ ] Pirátský srub u útesu (−20…−18, 11…14): pravidla v `DEV.md`, sekce „Stavby". Přízemí, patro s pavlačí, schody, střecha a porůstání jsou hotové jako pokus; chůze dovnitř, dveře, nábytek a knihovna na páku hotové. V editoru hotový pohled do staveb, volné pokládání dekorací i na podlahy srubu a štětec Přesun (Shift + klik). Později zvuk odsouvání knihovny a vybavení z Meshy (chodba −21,12 se dá v editoru prodloužit). Okenice ne (piráti na tropickém ostrově je neřešili).
-  - [ ] Nábytek srubu jako dekorace. Volně stojící kusy a drobnosti jsou hotové. Pracovní místa jsou hotová jako pokus (ponk ve štětci Výroba spolu s táborákem, lucerna v Drobnostech, `DEV.md`, „Pracovní místa“); vyzkoušet ve hře a v editoru. Další etapa:
-    4. Ve srubu zatím zůstává knihovna s pákou (tajné dveře), houpací síť, police, sítě a vlajka — vyřeší stavění po dílech v editoru (rozhodnuto: podlaha po buňkách, stěny po hranách, otvory, patro; zábradlí, schody a střechu dopočítá stavba, nábytek jako volně položené dekorace).
-  - [ ] Stavby, otevřené otázky: stěny srubu vrhají stín a zastaví dohled (`metadata.volume`); tvor u zavřených dveří (dnes je zmatený a vzdá to — obléhání nebo vyražení?); zvednutá podlaha (dnes jen pár cm, výš chce výšku chůze ze stavby a schod u dveří); tráva a dekorace pod podlahou se neschovávají; veranda.
-  - [ ] Doplňky volného pokládání: jemnější otáčení než po 45°, drobnosti přenášet spolu se stolem, na kterém leží. Vyzkoušet kokosy a listy u volně položené palmy a vejce v hnízdě.
-- [ ] Pirátský přístav (−107…−75, 73…87): budovy mají jako pokus plné stěny s okny a střechy z prken; hospoda je dvoupatrová (výklenek s cedulí „U Rezavé kotvy“, menší patro s pavlačí, venkovní schody), uvnitř kulaté stoly, výčepní pult se stoličkami a police; sklad je vyšší s mezipatrem a žebříkem. Projít ve hře. Uživatel doplní palmy a porost. Štětec Dřevěné lávky vyzkoušet v editoru, i nové nástroje Schody (klik na okraj lávky) a Kůly a slévání dotýkajících se lávek do jedné stavby.
   - [ ] Přístav bude živý: až budou modely pirátů, přidat hostinského a další obyvatele. Hostinský si pamatuje kapitána E. B. (prodal mu trám na kýl) a krok kapitoly 1 v hospodě („Hledej kapitánovu stopu“) může vést přes rozhovor s ním místo stránky na stole.
-- [ ] Světla v přístavu: lucerny ve stavbách svítí i z dálky jen do své místnosti — vyzkoušet, jestli zdí nic neprosvítá.
-- [ ] Rozhodnout o šířce plynulého okraje pláže.
-- [ ] Světla znovu od základu: vymyslet praktičtější systém, ve kterém může svítit víc luceren, táboráků a pochodní najednou a světlo neprojde zdí. Dnes jsou jen dvě přidělovaná světla ohně (jedno se stínem pro nejbližší lucernu či táborák, jedno bez stínu pro pochodeň), takže druhá rozsvícená lucerna do okolí nesvítí. Druhé světlo se stínem zkoušeno 26. 11. 2026: materiály země pak mají 17 textur z 16 možných a nábytek, lucerny a tvorové (max 4 světla) by přišli o slunce. Podklady v `DEV.md`, „Světla ohně“.
+
