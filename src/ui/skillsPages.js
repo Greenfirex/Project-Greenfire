@@ -113,7 +113,7 @@ export default class SkillsPages {
     const card = element('div', `skills-technique${technique.known ? ' is-known' : ''}`);
     const text = element('div', 'skills-technique__text');
     text.append(element('span', 'skills-technique__name', `Technika: ${technique.label}`), element('span', 'skills-technique__desc', technique.text));
-    card.append(element('span', 'skills-technique__key', 'Pravé tl.'), text, element('span', 'skills-technique__state', technique.known ? 'umíš' : 'neumíš'));
+    card.append(element('span', 'skills-technique__key', technique.keyLabel), text, element('span', 'skills-technique__state', technique.known ? 'umíš' : 'neumíš'));
     return card;
   }
 

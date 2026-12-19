@@ -1,7 +1,7 @@
 // Část herní scény: dovednosti — učení u postav za body učení a zlaťáky, co dovednosti dávají postavě a zbrani a záložka Dovednosti (K) v knize postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL_MAX_LEVEL, skillStage, skillTechnique, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
-import { MONEY_ITEM } from '../data/catalogs/items.js';
+import { MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
 
@@ -106,7 +106,7 @@ export default {
     if (cost.gold > 0 && !this.inventorySystem.remove(MONEY_ITEM, cost.gold)) return false;
     this.skills.learn(key);
     const level = this.skills.levelOf(key);
-    const technique = level === 1 && skill.technique ? `Nová technika na pravé tlačítko: ${skill.technique.label}` : 'Dovednosti (K)';
+    const technique = level === 1 && skill.technique ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
     this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
     this.toasts.push(`${skill.label}: ${SKILL_STAGE_NAMES[level]}`, technique);
     this.audioSystem.play('levelUp');
@@ -131,6 +131,8 @@ export default {
     const skill = SKILLS[key];
     const level = this.skills.levelOf(key);
     const technique = skillTechnique(key, Math.max(1, level));
+    const club = TOOL_TYPES.club.weapon;
+    const withClub = key === club.skill;
     const next = this.skills.nextCost(key);
     return {
       key,
@@ -142,7 +144,9 @@ export default {
       stageName: SKILL_STAGE_NAMES[level],
       technique: technique ? {
         label: technique.label,
-        text: `${technique.text} Rána ×${String(technique.damage).replace('.', ',')} · ${technique.cost} energie`,
+        keyLabel: withClub ? 'Dle zbraně' : 'Pravé tl.',
+        text: (withClub ? `Kyj zakončí sérii zdarma (×${String(club.finisher.damage).replace('.', ',')}). ` : '')
+          + `${technique.text} Rána ×${String(technique.damage).replace('.', ',')} · ${technique.cost} energie`,
         known: level >= 1,
       } : null,
       stages: SKILL_COSTS.map((cost, index) => ({

@@ -28,6 +28,7 @@ const LIBRARY = {
     ['castaway.glb', ['Attack', 'Boxing_Guard_Prep_Straight_Punch', 'Boxing_Guard_Right_Straight_Kick', 'Combat_Stance', 'Face_Punch_Reaction', 'Heavy_Hammer_Swing', 'Right_Hand_Sword_Slash', 'Shot_in_the_Back_and_Fall', 'dying_backwards']],
     ['castaway_combat.glb', ['Axe_Spin_Attack', 'Hit_Reaction_1', 'Roll_Dodge_2', 'Stand_Dodge', 'Thrust_Slash', 'Triple_Combo_Attack']],
     ['castaway_double.glb', ['Double_Combo_Attack']],
+    ['_sources/Meshy_AI_CASTAWAY_All_Animations.glb', ['Charged_Slash']],
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Skill_03']],
   ],
   everyday: [
@@ -232,11 +233,15 @@ for (const [theme, parts] of Object.entries(LIBRARY)) {
     if (!sources.has(file)) sources.set(file, missing ? await io.read(file) : await readSource(file, reference, how.bones));
     for (const entry of clips) {
       const [original, name] = clipNames(entry);
-      const clip = missing ? name : original;
+      const available = !missing && sources.get(file).getRoot().listAnimations().some((a) => a.getName() === original);
       if (seen.has(name)) throw new Error(`animace ${name} je v knihovně dvakrát (${seen.get(name)} a ${theme})`);
       seen.set(name, theme);
-      if (how.retarget && !missing) retargetClip(doc, sources.get(file), clip, file, name, reference);
-      else copyClip(doc, sources.get(file), clip, file, name);
+      if (!available && fs.existsSync(built)) {
+        if (!missing) console.log(`  ${file} neobsahuje ${original}, beru ${name} z ${built}`);
+        if (!sources.has(built)) sources.set(built, await io.read(built));
+        copyClip(doc, sources.get(built), name, built, name);
+      } else if (how.retarget) retargetClip(doc, sources.get(file), original, file, name, reference);
+      else copyClip(doc, sources.get(file), original, file, name);
     }
   }
   for (const recipe of COMPOSED[theme] || []) {

@@ -79,6 +79,7 @@ const PLAYER_ANIM_LIBRARY = {
   walking: 'Walking',
   running: 'Running',
   attack: 'Attack',
+  chargedSlash: 'Charged_Slash',
   boxingPunch: 'Boxing_Guard_Prep_Straight_Punch',
   collectObject: 'Collect_Object',
   combatStance: 'Combat_Stance',
@@ -141,9 +142,10 @@ export const PLAYER_ANIM_NAMES = {
   kick: PLAYER_ANIM_LIBRARY.kick,
   triple3: PLAYER_ANIM_LIBRARY.tripleCombo,
   smash: PLAYER_ANIM_LIBRARY.attack,
+  chargedSlash: PLAYER_ANIM_LIBRARY.chargedSlash,
   slash: PLAYER_ANIM_LIBRARY.swordSlash,
   double1: PLAYER_ANIM_LIBRARY.doubleCombo,
-  noviceOverhead: PLAYER_ANIM_LIBRARY.attack,
+  noviceSwing: PLAYER_ANIM_LIBRARY.combatStance,
   overhead: PLAYER_ANIM_LIBRARY.attack,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
   spin: PLAYER_ANIM_LIBRARY.axeSpin,
@@ -239,9 +241,10 @@ export const PLAYER_ANIM_RANGES = {
   heavyKick: { start: 0.36, end: 1.0 },
   triple3: { start: 1.85, end: 2.7 },
   smash: { start: 0.2, end: 2.5 },
+  chargedSlash: { start: 0.68, end: 1.6 },
   slash: { start: 0.0, end: 0.7 },
   double1: { start: 0.0, end: 1.02 },
-  noviceOverhead: { start: 0.46, end: 1.48 },
+  noviceSwing: { start: 0, end: 0.88 },
   overhead: { start: 0.68, end: 1.64 },
   thrust: { start: 0.0, end: 1.0 },
   spin: { start: 0.1, end: 1.6 },
@@ -281,11 +284,12 @@ export const PLAYER_ANIM_SWING_ALONG = {
   overhead: { share: 1, from: 0.33, full: 0.54, grab: 0.15, pitch: [165, -25], limit: 3 },
   thrust: { share: 1, from: 0.7, full: 0.82 },
   smash: { share: 1, from: 0.43, full: 0.534, grab: 0.15, pitch: [165, -25], limit: 3 },
+  chargedSlash: { share: 1, from: 0.32, full: 0.64, grab: 0.35, pitch: [28, -24], yaw: [105, -70], release: 0.8, limit: 3 },
 };
 
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'noviceOverhead', 'overhead', 'triple3', 'smash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'smash', 'chargedSlash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
@@ -293,7 +297,6 @@ export const PLAYER_ANIM_FACE_BACK = { spinLunge: { turn: -45, from: 0.85 } };
 
 export const PLAYER_ANIM_PLANTED = {
   thrust: { hips: 0.5, legs: 0.5 },
-  noviceOverhead: { hips: 1, legs: 0.85, anchorEnd: true },
 };
 
 export const PLAYER_ROLL_HEADING = 0.79;

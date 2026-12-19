@@ -794,8 +794,17 @@ export const TOOL_TYPES = {
     guards: BLADE_GUARDS,
     weapon: {
       skill: 'blade', damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
-      primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
-      secondary: { reach: 1.9, arc: 40, cooldown: 1.6, anim: 'smash' },
+      primary: {
+        reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS,
+        noviceRecovery: 0.2,
+        noviceSwings: [
+          { side: 1, lift: 0.03, pitch: 30, drop: -8, impact: 0.59 },
+          { side: -1, lift: -0.08, pitch: 12, drop: 8, impact: 0.54 },
+          { side: 0, lift: 0.58, pitch: 152, drop: -52, impact: 0.59 },
+          { side: 0.7, lift: 0.36, pitch: 77, drop: -34, impact: 0.62 },
+        ],
+      },
+      finisher: { anim: 'smash', damage: 1.25, pace: 1.95 },
     },
   },
   saber: {

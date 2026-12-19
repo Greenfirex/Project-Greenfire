@@ -24,10 +24,20 @@ export function weaponBlows(weapon, technique = null, reload = 1, level = 0, spe
   const [low, high] = normalizeRange(source.damage);
   const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
   const primary = blowOf(source.primary, [low, high], attackCost, null);
-  if (source.primary?.combos) primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
+  if (level === 0 && source.primary?.noviceSwings) {
+    primary.anim = 'noviceSwing';
+    primary.cooldown += source.primary.noviceRecovery;
+    primary.noviceSwings = source.primary.noviceSwings;
+  } else if (source.primary?.combos) {
+    primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
+    if (source.finisher && level > 0) {
+      primary.anim = [...primary.anim.slice(0, -1), source.finisher.anim];
+      primary.finisher = source.finisher;
+    }
+  }
   const pace = 1 + amount(speed, 0) / 100;
   const timed = (blow) => ({ ...blow, pace, cooldown: blow.cooldown * amount(reload, 1) / pace });
-  if (!technique) return { primary: timed(primary), secondary: null };
+  if (!technique || source.finisher) return { primary: timed(primary), secondary: null };
   const scale = amount(technique.damage, 1);
   const strong = [Math.round(low * scale), Math.round(high * scale)];
   const secondary = blowOf(source.secondary, strong, amount(technique.cost, 0), primary);

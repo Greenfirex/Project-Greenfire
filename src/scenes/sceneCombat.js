@@ -284,6 +284,7 @@ export default {
         : { x: -Math.sin(player.facing), z: -Math.cos(player.facing) };
     }
     if (!player.dodge(direction.x, direction.z)) return false;
+    this.playerAttackSystem.endCombo();
     this.drawStrike = null;
     this.playerStats.spendStamina(cost);
     this.playerStats.protect(dodge.immunity);

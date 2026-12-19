@@ -6,6 +6,7 @@ import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
+import { skillStage } from '../data/catalogs/skills.js';
 import { decimal, itemStatSections } from './itemStats.js';
 import { fillIcon, itemIconElement } from './itemIcons.js';
 import { STAT_ICONS } from './statIcons.js';
@@ -50,15 +51,24 @@ function skillNote(weapon, skills) {
   const skill = skills && weapon ? skills[weapon.skill] : null;
   if (!skill || !skill.technique) return {};
   const { technique } = skill;
+  if (weapon.finisher) {
+    if (skill.level < 1) return { warn: `${technique.label} na konci série se odemkne na stupni Učeň.` };
+    return { good: `${skill.stageName} · ${technique.label} na konci série ×${decimal(weapon.finisher.damage)} bez energie.` };
+  }
   if (skill.level < 1) {
     return { warn: `${skill.label}: ${skill.stageName.toLowerCase()}. Techniku ${technique.label} (pravé tlačítko) zatím neumíš, nauč se ji u učitele.` };
   }
   return { good: `${skill.label}: ${skill.stageName}. Pravé tlačítko: ${technique.label}, rána ×${decimal(technique.damage)} za ${technique.cost} energie.` };
 }
 
-function weaponRows(weapon, stats, other, otherStats) {
-  const blow = weaponBlows(weapon, null, stats.reload).primary;
-  const before = other === undefined ? null : weaponBlows(other, null, otherStats.reload).primary;
+function weaponRows(skills, weapon, stats, other, otherStats) {
+  const primary = (source, reload) => {
+    const key = (source || PLAYER_BASE.punch).skill;
+    const level = skills?.[key]?.level ?? 0;
+    return weaponBlows(source, null, reload, level, skillStage(key, level).speed).primary;
+  };
+  const blow = primary(weapon, stats.reload);
+  const before = other === undefined ? null : primary(other, otherStats.reload);
   if (!before) {
     return [
       row('Rána', damageText(stats.damage)),
@@ -88,12 +98,12 @@ function weaponView(key, ctx) {
     ...skillNote(weapon, data.skills),
   };
   if (ctx.worn || !ctx.preview) {
-    view.rows = weaponRows(weapon, { damage: data.damage, attack: data.attack, reload: reload(key) });
+    view.rows = weaponRows(data.skills, weapon, { damage: data.damage, attack: data.attack, reload: reload(key) });
     return view;
   }
   const other = current ? itemWeapon(current) : null;
   view.rowsLabel = `Proti: ${current ? ITEM_TYPES[current].displayName : 'pěstem'}`;
-  view.rows = weaponRows(weapon, { ...ctx.preview, reload: reload(key) }, other, { damage: data.damage, attack: data.attack, reload: reload(current) });
+  view.rows = weaponRows(data.skills, weapon, { ...ctx.preview, reload: reload(key) }, other, { damage: data.damage, attack: data.attack, reload: reload(current) });
   return view;
 }
 
@@ -158,7 +168,7 @@ export function emptySlotTipView(slot, data) {
     name: 'Pěsti',
     tag: 'Bez zbraně',
     description: 'Bez nasazené zbraně se bojuje pěstmi a kopy.',
-    rows: weaponRows(null, { damage: source.damage || PLAYER_BASE.punch.damage, attack: Number(source.attack) || 0 }),
+    rows: weaponRows(source.skills, null, { damage: source.damage || PLAYER_BASE.punch.damage, attack: Number(source.attack) || 0 }),
     ...skillNote(PLAYER_BASE.punch, source.skills),
     hint: 'Přetáhni sem zbraň z batohu',
   };

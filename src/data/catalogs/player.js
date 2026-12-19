@@ -77,7 +77,7 @@ export const PLAYER_BASE = {
   stamina: {
     max: 100,
     sprintPerSecond: 18,
-    attackCost: 4,
+    attackCost: 0,
     gatherCost: 6,
     regenDelaySeconds: 1.2,
     regenPerSecond: 14,

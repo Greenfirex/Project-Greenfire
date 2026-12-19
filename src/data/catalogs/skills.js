@@ -37,7 +37,7 @@ export const SKILLS = {
     group: 'weapon',
     label: 'Jednoruční zbraně',
     lore: 'Šavle, sekery, kyje i krumpáč. Kdo se nenaučí držet čepel, toho čepel naučí krvácet.',
-    technique: { label: 'Drtivá rána', text: 'Silný úder přes kryt nepřítele.', damage: 1.5, cost: 22 },
+    technique: { label: 'Drtivá rána', text: 'U ostatních jednoručních zbraní použij pravé tlačítko.', damage: 1.5, cost: 22 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },

@@ -34,9 +34,9 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **Mezerník** | Úskok směrem, kterým jdeš (bez pohybu dozadu od kurzoru); stojí energii a na chvilku tě nic nezraní. Před kousnutím vyjede od tvora po zemi červený oblouk k hranici dosahu; těsně před ranou blikne a dá se před ní utéct i uskočit |
 | **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy. Bez zbraně zaujmeš postoj s pěstmi. Zbraň se sama zandá při prohledávání truhly nebo těla. Při tasení luku nebo obouručního kyje se pochodeň schová. Po zandání zbraně se vrátí do levé ruky. Od stupně Učeň můžeš držet kyj i pochodeň současně. |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
-| **Série jednoruční zbraní** | Neučený střídá široký švih se šikmou ranou. Učeň přidá zpětný švih a Bojovník sérii zakončí ranou zdola. Po delší pauze, technice, schování nebo výměně zbraně začínáš znovu. |
-| **Levé tlačítko v bojovém postoji** | Rána směrem ke kurzoru; dopadne na všechny tvory s kroužkem pod nohama (tenký oblouk před postavou ukazuje dosah) a poškození se mezi ně rozdělí (podle útoku a obrany může i jen škrábnout nebo minout); bez energie se útočit nedá, tvora kousek vedle kurzoru rána sama trefí; s lukem ukazuje přerušovaná čára, kam šíp doletí |
-| **Pravé kliknutí v bojovém postoji** | Technika zbraně ke kurzoru (šavlí Drtivá rána, kopím otočka, lukem mířený výstřel, bez zbraně kop): o polovinu silnější, pomalejší a stojí víc energie. Funguje jen naučená: techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky, přehled je na záložce Dovednosti (K). Kop umí postava od začátku |
+| **Série jednoruční zbraní** | Klikej nebo drž levé tlačítko. Neučený s kyjem střídá samostatné obouruční údery, s ostatními jednoručními zbraněmi má dvě rány. Učeň zvládne sérii tří ran a Bojovník čtyř. S kyjem od stupně Učeň sérii automaticky zakončíš Drtivou ranou o čtvrtinu silnější. Po delší pauze, úskoku, technice, schování nebo výměně zbraně začínáš znovu. |
+| **Levé tlačítko v bojovém postoji** | Běžný útok funguje i bez energie. Rána míří ke kurzoru a zasáhne i tvora kousek vedle něj. Tenký oblouk ukazuje dosah. Poškození se rozdělí mezi tvory s kroužkem pod nohama. Podle útoku a obrany může rána i jen škrábnout nebo minout. U luku ukazuje přerušovaná čára, kam šíp doletí. |
+| **Pravé kliknutí v bojovém postoji** | S kyjem pravé tlačítko jen otáčí kamerou při tažení. U ostatních zbraní kliknutím použiješ naučenou techniku (šavlí Drtivou ránu, kopím otočku, lukem mířený výstřel, bez zbraně kop). Rána je o polovinu silnější, pomalejší a stojí energii. Techniky učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky. Přehled najdeš v Dovednostech (K). Kop umíš od začátku. |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
 | **Zahodit věc** | V batohu přetáhni věc ven z okna do světa nebo na tlačítko se šipkou dolů vpravo na řádku s filtry batohu; případně na tlačítko klikni a pak vyber věc (pravé tlačítko výběr zruší). U více kusů se zeptá posuvníkem, kolik zahodit; se Shiftem zahodíš celý stoh bez ptaní. Věc leží v uzlíku u nohou, kliknutím ho prohledáš |
 | **E** | V otevřené truhle nebo uzlíku vzít vše |
@@ -93,7 +93,8 @@ objeví jiný.
 
 **Úrovně.** Za zabité tvory dostáváš zkušenosti (modrý proužek pod lištou nástrojů). Každá nová úroveň dá 3 body, které v okně postavy (C) rozdělíš tlačítkem + do síly, obratnosti, výdrže nebo inteligence.
 
-**Zdraví a energie.** Běh a každé máchnutí ubírá energii, ta se po chvíli doplní.
+**Zdraví a energie.** Sprint, úskok, těžba a techniky zbraní ubírají energii.
+Po chvíli se začne doplňovat i během série běžných útoků.
 Když dojde zdraví, probudíš se na startovním místě mapy.
 
 **Editor mapy.** Ve hře jde otevřít editor (F2) a malovat mapu — zóny, povrchy,

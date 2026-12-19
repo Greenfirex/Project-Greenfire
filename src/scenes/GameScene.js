@@ -933,6 +933,7 @@ export default class GameScene {
       const weapon = drawn ? drawn.tool.item : null;
       const bow = Boolean(drawn && drawn.tool.bow);
       const ammo = this.hasAmmo();
+      const finisher = attack.tool?.weapon?.finisher;
       const blow = (kind, label, glyph) => {
         const move = attack.blow(kind);
         if (!move) return { label, item: weapon, glyph, off: true };
@@ -940,12 +941,12 @@ export default class GameScene {
       };
       this.actionSlots.set({
         left: blow('primary', bow ? 'Výstřel' : weapon ? 'Rána' : 'Pěst', 'fist'),
-        right: blow('secondary', this.techniqueLabel(), 'kick'),
+        right: finisher ? null : blow('secondary', this.techniqueLabel(), 'kick'),
         offhand,
       });
       const share = attack.cooldownShare();
       this.actionSlots.setCooldown('left', share);
-      this.actionSlots.setCooldown('right', share);
+      this.actionSlots.setCooldown('right', finisher ? 0 : share);
       this.tooltipPanel.setMouse({ middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
     }
@@ -2651,7 +2652,7 @@ export default class GameScene {
   handleCellRightClick(cell) {
     if (!this.editor.active) {
       if (!this.loaded || this.dying || this.paused) return;
-      if (this.playerSystem.weaponDrawn) this.secondaryAttackToward();
+      if (this.playerSystem.weaponDrawn && !this.playerAttackSystem.tool?.weapon?.finisher) this.secondaryAttackToward();
       return;
     }
     if (!cell) return;

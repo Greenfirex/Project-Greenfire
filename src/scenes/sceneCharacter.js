@@ -69,7 +69,10 @@ export default {
       ...this.playerAttackSystem.weaponStats(tool),
       baseDamage: source.damage,
       weaponName: tool ? tool.displayName : null,
-      technique: technique ? { label: technique.label, damage: technique.damage, known: skill.level >= 1 } : null,
+      technique: technique ? {
+        label: technique.label, damage: source.finisher?.damage ?? technique.damage,
+        finisher: Boolean(source.finisher), known: skill.level >= 1,
+      } : null,
       attackSources: this.attackSources(tool, skill),
       defense: this.playerStats.defense,
       defenseSources: this.defenseSources(),

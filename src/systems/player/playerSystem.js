@@ -77,6 +77,7 @@ const STRIKE_PLAY_SHARE = {
   heavyKick: 1,
   slash: 1,
   double1: 1,
+  noviceSwing: 1,
   overhead: 1,
   triple3: 1,
   smash: 1,
@@ -104,6 +105,7 @@ const STRIKE_IMPACT_SHARE = {
   throwSpell: 0.33,
 };
 const STRIKE_TRAIL_FROM = { double1: 0.32, overhead: 0.33, triple3: 0.32 };
+const NOVICE_SWING_HALF = 0.115;
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
 const SWING_HOLD_FADE = 0.1;
@@ -859,8 +861,10 @@ export default class PlayerSystem {
     const held = tool && tool.weapon && this.toolNodeKey === this.heldToolKey && this.toolSwapLeft <= 0 ? this.toolNode : null;
     if (!this.root || (!held && !this.swingTrail)) return;
     if (!this.swingTrail) this.swingTrail = new SwingTrail(this.s, this.root);
-    const trailFrom = STRIKE_TRAIL_FROM[this.strikeAnim] ?? 0;
-    const swinging = this.strikeTimer > 0 && this.strikeTotal - this.strikeTimer >= this.strikeTotal * trailFrom;
+    const progress = this.strikeTotal > 0 ? 1 - this.strikeTimer / this.strikeTotal : 0;
+    const swinging = this.strikeTimer > 0 && (this.noviceSwing
+      ? Math.abs(progress - this.strikeImpactShare) <= NOVICE_SWING_HALF
+      : progress >= (STRIKE_TRAIL_FROM[this.strikeAnim] ?? 0));
     this.swingTrail.update(dt, held, swinging);
   }
 
@@ -879,7 +883,7 @@ export default class PlayerSystem {
     if (!fist) return;
     const support = grip.noviceHold && this.weaponDrawn && !this.offHandKey && !this.offNode && !this.hipSwap
       && !this.handoff && this.leftArm && this.skillLevel?.(tool.weapon.skill) === 0;
-    const swinging = this.strikeTimer > 0 && this.comboLevel === 0;
+    const swinging = this.strikeTimer > 0 && Boolean(this.noviceSwing);
     const ready = swinging || ['combatStance', 'walk', 'run', 'crouchWalk', 'crouchIdle', 'turnLeft', 'turnRight'].includes(this.currentKey);
     this.supportBlend = support ? Math.max(0, Math.min(1, this.supportBlend + (ready ? dt : -dt) / GUARD_FADE)) : 0;
     if (this.supportBlend) {
@@ -920,13 +924,19 @@ export default class PlayerSystem {
     const shoulders = () => right.upper.getAbsolutePosition().subtract(left.upper.getAbsolutePosition()).normalize();
     let side = shoulders();
     const t = swinging ? 1 - this.strikeTimer / this.strikeTotal : 0;
-    const impact = STRIKE_IMPACT_SHARE[this.strikeAnim];
-    if (swinging && this.strikeMotion !== 'noviceOverhead') {
+    const impact = this.strikeImpactShare;
+    const shoulderSide = Vector3.Cross(forward, side).y;
+    if (swinging) {
       const facing = Vector3.Cross(Vector3.Up(), side).normalize();
       const yaw = Math.atan2(Vector3.Cross(facing, forward).y, Vector3.Dot(facing, forward));
-      const square = smoothstep(impact - 0.3, impact, t) * (1 - smoothstep(impact + 0.1, 1, t));
-      const { spine } = this.idleNodes;
-      for (const node of spine) this.turnBone(node, Vector3.Up(), yaw * square * 0.75 / spine.length);
+      const windup = smoothstep(0, impact - 0.2, t) * (1 - smoothstep(impact - 0.16, impact, t));
+      const follow = smoothstep(impact - 0.04, impact + 0.1, t) * (1 - smoothstep(impact + 0.14, 1, t));
+      const square = smoothstep(0, impact, t) * (1 - smoothstep(impact, 1, t));
+      const twist = Math.sign(shoulderSide) * this.noviceSwing.side * (windup * 1.06 - follow * 1.14);
+      const { spine, head } = this.idleNodes;
+      const turn = yaw * square * 0.85 + twist;
+      for (const node of spine) this.turnBone(node, Vector3.Up(), turn / spine.length);
+      this.turnBone(head, Vector3.Up(), -turn * 0.65);
       refreshChain(right.hand);
       refreshChain(left.hand);
       side = shoulders();
@@ -937,28 +947,35 @@ export default class PlayerSystem {
     let axis = guard;
     let offset = forward.scale(0.36).add(new Vector3(0, -0.26, 0));
     if (swinging) {
-      const high = this.strikeAnim === 'double1';
-      const lift = smoothstep(0, impact - 0.18, t);
-      const phase = (t - impact) / (t < impact ? 0.18 : 0.11);
-      const travel = 1 - Math.max(0, 1 - Math.abs(phase)) ** 2;
-      const recover = smoothstep(impact + 0.11, 1, t);
-      const raised = chest.scale(0.32).add(side.scale(high ? 0.04 : 0.24));
-      raised.y = high ? 0.22 : 0.03;
-      const contact = forward.scale(0.5);
-      contact.y = high ? -0.2 : -0.14;
-      const finish = forward.scale(0.38).subtract(side.scale(high ? 0.04 : 0.2));
-      finish.y = high ? -0.37 : -0.24;
+      const { side: direction, lift, pitch, drop } = this.noviceSwing;
+      const overhead = direction === 0;
+      const raised = overhead ? forward.scale(0.19) : chest.scale(0.38).add(side.scale(direction * 0.34));
+      raised.y = lift;
+      const contact = forward.scale(0.62);
+      contact.y = -0.07;
+      const finish = chest.scale(0.44).subtract(side.scale(direction * 0.32));
+      finish.y = -0.13 + drop * 0.005;
+      const driveStart = impact - NOVICE_SWING_HALF;
+      const followEnd = impact + (overhead ? 0.065 : NOVICE_SWING_HALF);
+      const recover = followEnd + (overhead ? 0.12 : 0.055);
       const swing = (start, back, strike, end) => {
-        const arc = Vector3.Lerp(strike, phase < 0 ? back : end, travel);
-        return Vector3.Lerp(start, arc, lift * (1 - recover));
+        if (t < driveStart) return Vector3.Lerp(start, back, smoothstep(0, driveStart - 0.1, t));
+        if (t < impact) return Vector3.Lerp(back, strike, ((t - driveStart) / NOVICE_SWING_HALF) ** 1.65);
+        if (t < followEnd) return Vector3.Lerp(strike, end, 1 - ((followEnd - t) / (followEnd - impact)) ** 2);
+        return Vector3.Lerp(end, start, smoothstep(recover, 1, t));
       };
       offset = swing(offset, raised, contact, finish);
-      axis = swing(guard, high ? this.bodyPitch(115) : side.add(Vector3.Up()).normalize(),
-        this.bodyPitch(high ? -14 : -6), high ? this.bodyPitch(-52) : side.negate().add(forward.scale(0.7)).normalize()).normalize();
+      const sign = Math.sign(shoulderSide);
+      const guardYaw = Math.atan2(Vector3.Cross(forward, guard).y, Vector3.Dot(forward, guard));
+      const guardAngles = new Vector3(Math.asin(guard.y), guardYaw, 0).scale(180 / Math.PI);
+      const angles = swing(guardAngles, new Vector3(pitch, 154 * direction * sign, 0),
+        new Vector3(-6, 0, 0), new Vector3(drop, -145 * direction * sign, 0));
+      axis = this.bodyPitch(angles.x, angles.y);
     }
     const depth = Vector3.Dot(offset, chest);
-    if (depth < 0.32) offset.addInPlace(chest.scale(0.32 - depth));
-    if (offset.length() > 0.53) offset.normalize().scaleInPlace(0.53);
+    const minDepth = 0.32 - 0.2 * smoothstep(0.25, 0.55, offset.y);
+    if (depth < minDepth) offset.addInPlace(chest.scale(minDepth - depth));
+    if (offset.length() > 0.61) offset.normalize().scaleInPlace(0.61);
     const spacing = Vector3.TransformNormal(new Vector3(0, grip.noviceHold - grip.hold, 0), this.toolNode.computeWorldMatrix(true)).length();
     const target = center.add(offset).subtract(axis.scale(spacing / 2));
     for (const arm of [right, left]) {
@@ -1007,7 +1024,7 @@ export default class PlayerSystem {
   }
 
   alignSwing(grip) {
-    const swing = this.swingHold > 0 ? PLAYER_ANIM_SWING_ALONG[this.strikeAnim] : null;
+    const swing = this.swingHold > 0 ? PLAYER_ANIM_SWING_ALONG[this.strikeMotion] ?? PLAYER_ANIM_SWING_ALONG[this.strikeAnim] : null;
     if (!swing || !this.strikeTotal) return;
     const progress = this.strikeTimer > 0 ? 1 - this.strikeTimer / this.strikeTotal : 1;
     const ramp = Math.max(0, Math.min(1, (progress - swing.from) / Math.max(0.01, swing.full - swing.from)));
@@ -1017,7 +1034,8 @@ export default class PlayerSystem {
     const { fore, hand } = this.armNodes;
     refreshChain(this.handSlot);
     const target = swing.pitch
-      ? this.bodyPitch(swing.pitch[0] + (swing.pitch[1] - swing.pitch[0]) * ramp)
+      ? this.bodyPitch(swing.pitch[0] + (swing.pitch[1] - swing.pitch[0]) * ramp,
+        swing.yaw ? swing.yaw[0] + (swing.yaw[1] - swing.yaw[0]) * ramp : 0)
       : hand.getAbsolutePosition().subtract(fore.getAbsolutePosition()).normalize();
     const now = this.gripAxis(grip);
     const axis = Vector3.Cross(now, target);
@@ -1032,10 +1050,11 @@ export default class PlayerSystem {
     Quaternion.FromRotationMatrixToRef(world.multiply(Matrix.Invert(parent)), hand.rotationQuaternion);
   }
 
-  bodyPitch(degrees) {
+  bodyPitch(degrees, yaw = 0) {
     const pitch = degrees * Math.PI / 180;
     const ahead = Math.cos(pitch);
-    return new Vector3(Math.sin(this.bodyFacing) * ahead, Math.sin(pitch), Math.cos(this.bodyFacing) * ahead);
+    const facing = this.bodyFacing + yaw * Math.PI / 180;
+    return new Vector3(Math.sin(facing) * ahead, Math.sin(pitch), Math.cos(facing) * ahead);
   }
 
   holdSwingWrist(dt) {
@@ -1131,7 +1150,7 @@ export default class PlayerSystem {
       const excess = Math.min(0.23, Math.max(0, gap.length() - 0.61));
       const shift = gap.normalize().scale(excess * weight * weight);
       shift.y = Math.max(-0.115, Math.min(0, shift.y));
-      this.shiftPickupHips(shift);
+      this.shiftHipsOverFeet(shift);
     }
     if (head && this.headSlot) {
       const { ahead } = this.mouthFrame();
@@ -1154,7 +1173,7 @@ export default class PlayerSystem {
     this.reachPoint(arm, target, pole, { curl }, null, weight);
   }
 
-  shiftPickupHips(shift) {
+  shiftHipsOverFeet(shift, yaw = 0) {
     if (shift.lengthSquared() < 1e-6) return;
     const legs = [];
     for (const foot of Object.values(this.footBones)) {
@@ -1165,8 +1184,10 @@ export default class PlayerSystem {
       legs.push({ foot, shin, pole, ankle: foot.getAbsolutePosition().clone(), rotation: shin.absoluteRotationQuaternion.clone() });
     }
     const parent = this.hipsNode.parent.computeWorldMatrix(true);
-    Vector3.TransformNormalToRef(shift, Matrix.Invert(parent), this.motion.hipOffset);
-    this.hipsNode.position.addInPlace(this.motion.hipOffset);
+    const offset = Vector3.TransformNormal(shift, Matrix.Invert(parent));
+    this.motion.hipOffset.addInPlace(offset);
+    this.hipsNode.position.addInPlace(offset);
+    this.turnBone(this.hipsNode, Vector3.Up(), yaw);
     for (const { foot, shin, pole, ankle, rotation } of legs) {
       this.reachArm(shin.parent, shin, foot, ankle, pole, 1);
       const undo = rotation.multiply(shin.absoluteRotationQuaternion.conjugate()).toAxisAngle();
@@ -1255,21 +1276,33 @@ export default class PlayerSystem {
   }
 
   leanIntoClubStrike() {
-    if (this.strikeMotion === 'noviceOverhead') return;
     if (this.heldToolKey !== 'club' || this.strikeTimer <= 0 || !this.idleNodes) return;
     const weapon = TOOL_TYPES.club.weapon;
     const level = this.skillLevel?.(weapon.skill) ?? 0;
-    const heavy = this.strikeAnim === weapon.secondary.anim;
-    if (!heavy && !weapon.primary.combos[level].includes(this.strikeAnim)) return;
+    const heavy = this.strikeAnim === weapon.finisher.anim;
+    if (!heavy && !this.noviceSwing && !weapon.primary.combos[level].includes(this.strikeAnim)) return;
     const t = 1 - this.strikeTimer / this.strikeTotal;
-    const impact = STRIKE_IMPACT_SHARE[this.strikeAnim];
+    const impact = this.strikeImpactShare;
+    const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
+    const { spine } = this.idleNodes;
+    if (this.noviceSwing && this.hipsNode?.parent) {
+      const overhead = this.noviceSwing.side === 0;
+      const start = impact - (overhead ? 0.13 : 0.16);
+      const load = smoothstep(0, start - 0.04, t) * (1 - smoothstep(start, impact, t));
+      const drive = smoothstep(start, impact + 0.04, t) * (1 - smoothstep(impact + 0.15, 1, t));
+      const forward = new Vector3(-right.z, 0, right.x);
+      const shift = forward.scale(0.1 * drive - 0.04 * load);
+      shift.y = (overhead ? 0 : -0.025) * load - 0.075 * drive;
+      this.shiftHipsOverFeet(shift, this.noviceSwing.side * (0.12 * drive - 0.08 * load));
+      const bend = overhead ? 0.5 * drive - 0.52 * load : 0.37 * drive - 0.38 * load;
+      for (const node of spine) this.turnBone(node, right, bend / spine.length);
+      return;
+    }
     const windup = smoothstep(0, impact * 0.52, t) * (1 - smoothstep(impact * 0.52, impact, t));
     const peak = impact + (1 - impact) * 0.18;
     const follow = smoothstep(impact * 0.58, peak, t) * (1 - smoothstep(peak, 1, t));
     const strength = (0.25 - level * 0.06) * (heavy ? 1.3 : 1);
     const bend = follow - windup * 0.48;
-    const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
-    const { spine } = this.idleNodes;
     for (const node of spine) this.turnBone(node, right, bend * strength / spine.length);
   }
 
@@ -1514,7 +1547,7 @@ export default class PlayerSystem {
     return Number.isFinite(length) && length > 0 ? length : fallback;
   }
 
-  strike(animKey, pace = 1, comboLevel = null) {
+  strike(animKey, pace = 1, comboLevel = null, noviceSwing = null) {
     this.finishHipSwap();
     this.stopEating();
     this.stopDrinking();
@@ -1524,8 +1557,14 @@ export default class PlayerSystem {
     }
     this.comboLevel = comboLevel;
     this.strikeAnim = animKey || this.strikeAnimationForTool();
-    const supported = comboLevel === 0 && TOOL_TYPES[this.heldToolKey]?.grip?.noviceHold && !this.offHandKey && !this.offNode;
-    this.strikeMotion = supported && this.strikeAnim === 'double1' && this.anims.noviceOverhead ? 'noviceOverhead' : this.strikeAnim;
+    this.noviceSwing = noviceSwing ?? (this.strikeAnim === 'noviceSwing' ? TOOL_TYPES[this.heldToolKey]?.weapon?.primary.noviceSwings?.[0] : null);
+    this.strikeImpactShare = this.noviceSwing?.impact ?? STRIKE_IMPACT_SHARE[this.strikeAnim] ?? 0.6;
+    this.strikeMotion = this.strikeAnim;
+    const club = TOOL_TYPES.club.weapon;
+    if (this.heldToolKey === 'club' && this.strikeAnim === club.finisher.anim
+      && comboLevel === 2 && this.anims.chargedSlash) {
+      this.strikeMotion = 'chargedSlash';
+    }
     this.strikePace = Number.isFinite(pace) && pace > 0 ? pace : 1;
     const group = this.anims[this.strikeAnim];
     const snap = PLAYER_ANIM_SNAP[this.strikeAnim];
@@ -1536,12 +1575,17 @@ export default class PlayerSystem {
     const playShare = STRIKE_PLAY_SHARE[this.strikeAnim] || STRIKE_IMPACT_SHARE[this.strikeAnim] || 1;
     this.strikeTimer = Math.max(0.15, length * playShare + STRIKE_HOLD);
     this.strikeTotal = this.strikeTimer;
-    if (this.strikeMotion !== this.strikeAnim) this.anims[this.strikeMotion].speedRatio = rate;
+    if (this.strikeMotion === 'chargedSlash') {
+      const motion = this.anims[this.strikeMotion];
+      motion.speedRatio = 1;
+      motion.speedRatio = this.animLength(this.strikeMotion, length) / this.strikeTotal;
+    }
     this.play(this.strikeMotion, true, false);
     return this.strikeTimer;
   }
 
   applySnap() {
+    if (this.strikeMotion !== this.strikeAnim) return;
     const snap = PLAYER_ANIM_SNAP[this.strikeAnim];
     const group = this.anims[this.strikeAnim];
     if (!snap || !group) return;
@@ -1557,7 +1601,7 @@ export default class PlayerSystem {
   }
 
   strikeImpactTime() {
-    const share = STRIKE_IMPACT_SHARE[this.strikeAnim] || 0.6;
+    const share = this.strikeImpactShare;
     const impact = this.strikeTimer * share;
     return impact > 0 ? impact : STRIKE_FALLBACK * share;
   }
@@ -1844,7 +1888,7 @@ export default class PlayerSystem {
     for (const item of list) {
       const name = item && item.target ? String(item.target.name) : '';
       if (item === hips || (!isHips(name) && !LEG_BONE.test(name))) continue;
-      const still = item.animation.evaluate(plant.anchorEnd ? group.to : group.from);
+      const still = item.animation.evaluate(group.from);
       if (!still || typeof still.clone !== 'function') continue;
       const property = item.animation.targetProperty;
       const legs = Math.max(0, Math.min(1, plant.legs || 0));

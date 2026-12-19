@@ -73,7 +73,7 @@ function blowLines(blow, scale) {
     { label: 'Dosah', value: `${decimal(blow.reach)} m` },
     { label: 'Úhel', value: `${Math.round(blow.arc)}°` },
     { label: 'Prodleva', value: `${decimal(blow.cooldown)} s` },
-    { label: 'Energie', value: String(Math.round(blow.cost)) },
+    ...(blow.cost > 0 ? [{ label: 'Energie', value: String(Math.round(blow.cost)) }] : []),
   ];
 }
 
@@ -81,7 +81,9 @@ export function blowSections(weapon, scale = 1) {
   const { primary } = weaponBlows(weapon);
   const skill = SKILLS[(weapon || PLAYER_BASE.punch || {}).skill];
   const lines = blowLines(primary, scale);
-  if (skill && skill.technique) {
+  if (weapon?.finisher) {
+    lines.push({ note: `Od stupně Učeň zakončíš sérii levým tlačítkem silnější ranou ×${decimal(weapon.finisher.damage)} bez spotřeby energie.` });
+  } else if (skill && skill.technique) {
     lines.push({ note: `Pravé tlačítko: technika ${skill.technique.label} z dovednosti ${skill.label}. Naučí ji učitel; sílu a cenu určuje stupeň dovednosti (okno Dovednosti, K).` });
   }
   return [{ heading: 'Rána · levé tlačítko', lines }];

@@ -592,6 +592,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
   jinak by kratší prodleva usekla švih dřív, než doběhne.
 - Pořadí běžných ran určuje `BLADE_COMBOS` v katalogu předmětů podle stupně dovednosti.
+  Neučený s kyjem používá samostatné `noviceSwings`. Při přenosu váhy se boky posunou
+  nad opřenými chodidly. Hodnota `impact` řídí průchod kyje cílem, stopu i vyhodnocení zásahu.
+  Kyj má místo pravého tlačítka `finisher`. Od Učně nahradí poslední pohyb série.
+  Síla a tempo se upravují jen pro tuto ránu, aby nezměnily další sérii.
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.
   Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.

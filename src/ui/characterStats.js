@@ -339,9 +339,10 @@ export default class CharacterStats {
     rows.push({ label: 'Rána', value: damageText(next.damage), tone: 'total' });
     const technique = data.technique;
     if (technique) {
+      const action = technique.finisher ? 'konec série' : 'pravé tl.';
       rows.push(technique.known
-        ? { label: `${technique.label} · pravé tl. ×${decimal(technique.damage)}`, value: damageText(scaleDamage(next.damage, technique.damage)) }
-        : { label: `${technique.label} · pravé tl.`, value: 'neumíš', tone: 'off' });
+        ? { label: `${technique.label} · ${action} ×${decimal(technique.damage)}`, value: damageText(scaleDamage(next.damage, technique.damage)) }
+        : { label: `${technique.label} · ${action}`, value: 'neumíš', tone: 'off' });
     }
     return rows;
   }

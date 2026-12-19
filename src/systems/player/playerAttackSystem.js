@@ -145,11 +145,16 @@ export default class PlayerAttackSystem {
 
   swingAt(x, z, player, kind = 'primary', creature = null) {
     if (!this.canSwing() || !player) return false;
-    const blow = this.blow(kind);
+    let blow = this.blow(kind);
     if (!blow) return false;
+    if (blow.finisher && this.comboIndex === blow.anim.length - 1) {
+      blow = { ...blow, damage: scaleDamage(blow.damage, blow.finisher.damage), pace: blow.pace * blow.finisher.pace };
+    }
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
-    player.strike(this.nextStrike(blow), blow.pace, Array.isArray(blow.anim) ? this.skill.level : null);
+    const level = Array.isArray(blow.anim) || blow.noviceSwings ? this.skill.level : null;
+    const anim = this.nextStrike(blow);
+    player.strike(anim, blow.pace, level, blow.noviceSwings ? this.lastSwing : null);
     this.pending = { player, blow, ranged: this.ranged, aim: { x, z, creature } };
     this.impactTimer = 0;
     this.impactDelay = player.strikeImpactTime();
@@ -163,12 +168,26 @@ export default class PlayerAttackSystem {
   }
 
   endCombo() {
+    this.lastSwing = null;
+    this.previousSwing = null;
+    this.unusedSwings = [];
     this.comboIndex = 0;
     this.comboTime = 0;
   }
 
   nextStrike(blow) {
     const sequence = blow.anim;
+    if (blow.noviceSwings) {
+      if (!this.unusedSwings.length) this.unusedSwings = [...blow.noviceSwings];
+      const fresh = this.unusedSwings.filter((swing) => swing !== this.lastSwing && swing !== this.previousSwing);
+      const options = fresh.filter((swing) => swing.side * (this.lastSwing?.side ?? 0) <= 0);
+      const choices = options.length ? options : fresh;
+      this.previousSwing = this.lastSwing;
+      this.lastSwing = choices[Math.floor(Math.random() * choices.length)];
+      this.unusedSwings.splice(this.unusedSwings.indexOf(this.lastSwing), 1);
+      this.comboTime = blow.cooldown + COMBO_GRACE;
+      return sequence;
+    }
     if (!Array.isArray(sequence)) {
       this.endCombo();
       return sequence;
