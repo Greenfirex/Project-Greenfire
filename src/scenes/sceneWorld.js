@@ -11,7 +11,7 @@ import { PAINT_TERRAIN, PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CR
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { fillLakes } from '../utils/lakeFill.js';
 import { riverCells, riverFalls } from '../utils/riverPlan.js';
-import { cellKey, worldToCellCoords } from '../utils/gridMath.js';
+import { cellKey, cellToWorldCoords, worldToCellCoords } from '../utils/gridMath.js';
 import { nestSpots } from '../utils/nestGuard.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 
@@ -21,6 +21,7 @@ const WORLD_BATCH_BULK = 1500;
 const STAGE_LEAD_FRAMES = 2;
 const MODEL_LANES = 4;
 const LOAD_RETRIES = 2;
+const VIEW_WARMUP_MS = 2500;
 const REBUILD_HEIGHTS = 'heights';
 const RESEAT_DECORATIONS = 'reseat';
 const REBUILD_LABELS = [
@@ -57,7 +58,61 @@ export default {
       await whenModelsIdle();
       await releaseFrame();
     }
+    this.gatherSystem.syncFromDeco();
+    this.prepareMap();
+    await this.warmWorldViews();
     this.loader.finish();
+  },
+
+  async warmWorldViews() {
+    const root = this.playerSystem.root;
+    if (!root || document.hidden) return;
+    const start = this.cameraSystem.target.clone();
+    let entrance = null;
+    let nearest = this.viewCircle().radius * 2;
+    if (this.playerSystem.level === 0) {
+      for (const door of this.caveDoorsAround()) {
+        const { x, z } = cellToWorldCoords(door.cx, door.cz);
+        const distance = Math.hypot(start.x - x, start.z - z);
+        if (distance >= nearest || door.sunk) continue;
+        nearest = distance;
+        entrance = { x, z, y: door.floor };
+      }
+    }
+    if (entrance) {
+      try {
+        this.cameraSystem.snapTo(entrance.x, entrance.z, entrance.y);
+        this.warmingCave = this.cameraSystem.target;
+        await this.warmVisibleView();
+      } finally {
+        this.warmingCave = null;
+        this.cameraSystem.snapTo(start.x, start.z, start.y);
+      }
+    }
+    await this.warmVisibleView();
+  },
+
+  async warmVisibleView() {
+    const view = this.viewCircle();
+    this.decoSystem.updateView(view);
+    this.cliffDressSystem.updateView(view);
+    this.caveDressSystem.updateView(view);
+    this.cliffVineSystem.updateView(view);
+    this.floraSystem.updateView(view);
+    let quietFrames = 0;
+    const compiling = this.engine.onBeforeShaderCompilationObservable.add(() => { quietFrames = 0; });
+    await new Promise(resolve => {
+      const finish = () => {
+        clearTimeout(timeout);
+        this.s.onAfterRenderObservable.remove(rendered);
+        this.engine.onBeforeShaderCompilationObservable.remove(compiling);
+        resolve();
+      };
+      const timeout = setTimeout(finish, VIEW_WARMUP_MS);
+      const rendered = this.s.onAfterRenderObservable.add(() => {
+        if (++quietFrames >= 4 || document.hidden) finish();
+      });
+    });
   },
 
   refreshTerrain() {
@@ -81,6 +136,8 @@ export default {
 
   async setupTerrain() {
     this.bodyCache = null;
+    const floor = this.mapFile?.floor || [];
+    await Promise.all([this.caveDressSystem.loadCaveDetails(floor), this.terrainSystem.loadCoastalPillar(floor)]);
     const steps = this.terrainSystem.createSteps(this.mapKey, this.mapFile) || [];
     this.loader.beginTerrain(steps.length + 1);
     for (const step of steps) {

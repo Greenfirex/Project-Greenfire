@@ -16,6 +16,8 @@ import { getMap } from '../../data/catalogs/maps.js';
 import { DEFAULT_FLOOR, surfaceEntries } from '../../data/catalogs/decorations.js';
 import { groundCells, worldCells, planeLevels, levelOfEntry, columnsByCell } from '../../data/maps/areaShape.js';
 import { buildColumnRuns } from '../../utils/terrainRuns.js';
+import { caveVolumePlan } from './runVolume.js';
+import { REVEAL_CUT_ABOVE_FLOOR } from '../../utils/revealGlsl.js';
 import { buildCornerDebugMeshes, buildSolidBlockMesh } from './terrainDebug.js';
 import { valueNoise } from '../../utils/noise.js';
 import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, pointId } from './terrainSettings.js';
@@ -220,6 +222,7 @@ export default class TerrainSystem {
   createSteps(mapKey, world = null) {
     const map = getMap(mapKey);
     if (!map) return null;
+    let plan;
     const prepare = () => {
       if (this.mapKey && this.mapKey !== mapKey) this.disposeMaterials();
       this.mapKey = mapKey;
@@ -230,7 +233,10 @@ export default class TerrainSystem {
       this.columnRuns = null;
       const vents = this.connectorInfo();
       this.mouths = vents.mouths;
-      this.field.setDoorBlends(this.caveDoors(true));
+      const doors = this.caveDoors(true);
+      this.field.setDoorBlends(doors);
+      plan = caveVolumePlan(world || {}, doors, REVEAL_CUT_ABOVE_FLOOR);
+      this.cavePillars = plan.pillars;
       this.resetSurfaces();
     };
     const finish = () => {
@@ -257,7 +263,7 @@ export default class TerrainSystem {
     for (const level of planeLevels(world)) {
       steps.push({ kind: level === 0 ? 'surface' : 'caveSurface', run: () => this.createSurface(map, groundCells(world, level), level) });
     }
-    steps.push({ kind: 'mass', run: () => this.createVolumeMass(map) });
+    steps.push({ kind: 'mass', run: () => this.createVolumeMass(map, plan) });
     steps.push({
       kind: 'grid',
       run: () => {
@@ -269,6 +275,16 @@ export default class TerrainSystem {
       },
     });
     return steps;
+  }
+
+  surfaceWeights(packed, width, height, x, z, texelX, texelZ) {
+    const origin = new Vector2(x, z);
+    const scale = new Vector2(1 / (width * texelX), 1 / (height * texelZ));
+    const texture = new RawTexture(packed, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
+    texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+    texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    this.weightTextures.push(texture);
+    return { texture, origin, scale };
   }
 
   createSurface(map, cells, level = 0) {
@@ -296,6 +312,7 @@ export default class TerrainSystem {
     const thresholdKeys = this.thresholdKeys(level);
     const thresholds = new Set([...thresholdKeys.keys()].map((id) => id.split('>')[0]));
     const neighbourKey = (cx, cz, nx, nz) => thresholdKeys.get(`${cx},${cz}>${nx},${nz}`) || keyAt(nx, nz);
+    const coastal = level < 0 ? this.coastalFloorBlend(map, level, neighbourKey, cells, keys) : null;
     const caveColumns = columnsByCell(this.layout || {});
     const overCaveAt = (cx, cz) => {
       const planes = caveColumns.get(`${cx},${cz}`) || [];
@@ -491,23 +508,20 @@ export default class TerrainSystem {
           }
         }
       }
-      const origin = new Vector2(x0 + i0 * texelX, z0 + j0 * texelZ);
-      const scale = new Vector2(1 / (cropW * texelX), 1 / (cropH * texelZ));
-      const texture = new RawTexture(packed, cropW, cropH, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.BILINEAR_SAMPLINGMODE);
-      texture.wrapU = Texture.CLAMP_ADDRESSMODE;
-      texture.wrapV = Texture.CLAMP_ADDRESSMODE;
-      this.weightTextures.push(texture);
-      return { texture, origin, scale };
+      return this.surfaceWeights(packed, cropW, cropH, x0 + i0 * texelX, z0 + j0 * texelZ, texelX, texelZ);
     };
     const groupFor = (key, cx, cz, roof = false) => {
+      const shore = coastal?.cells.has(`${cx},${cz}`);
+      if (shore) key = coastal.key;
       const chunkX = Math.floor(cx / SURFACE_CHUNK);
       const chunkZ = Math.floor(cz / SURFACE_CHUNK);
-      const id = roof ? `${key}|roof` : `${key}|${chunkX}|${chunkZ}`;
+      const id = `${shore ? 'coastal' : key}|${roof ? 'roof' : chunkX + '|' + chunkZ}`;
       let group = groups.get(id);
       if (!group) {
         const cfg = this.surfaceConfig(key);
         group = {
           key,
+          shore,
           roof: Boolean(roof),
           chunkX: roof ? 0 : chunkX,
           chunkZ: roof ? 0 : chunkZ,
@@ -730,7 +744,7 @@ export default class TerrainSystem {
       return blend;
     };
     const floorKinds = new Set();
-    for (const group of groups.values()) floorKinds.add(group.key);
+    for (const group of groups.values()) if (!group.shore) floorKinds.add(group.key);
     const surfaceSeeds = new Map(surfaceEntries().map(({ key }, index) => [key, index + 1]));
     const kindPartners = new Map();
     for (const key of floorKinds) kindPartners.set(key, partnerFor(key));
@@ -740,7 +754,7 @@ export default class TerrainSystem {
     }
     const chunkPartners = new Map();
     for (const group of groups.values()) {
-      if (group.roof || !group.positions.length) continue;
+      if (group.shore || group.roof || !group.positions.length) continue;
       const partners = partnerFor(group.key, group);
       chunkPartners.set(group, partners);
       widenRegion(
@@ -801,14 +815,14 @@ export default class TerrainSystem {
     for (const group of groups.values()) {
       if (!group.positions.length) continue;
       const key = group.key;
-      const base = key === DEFAULT_FLOOR ? 'terrainSurface' : `terrainSurface_${key}`;
+      const base = group.shore ? 'terrainSurface_coastal' : key === DEFAULT_FLOOR ? 'terrainSurface' : `terrainSurface_${key}`;
       if (group.roof) {
         const roof = new Mesh(`${base}_roof${suffix}`, this.s);
         compactSurfaceData(group).applyToMesh(roof);
         roof.isPickable = false;
         roof.receiveShadows = true;
         roof.metadata = { level, roof: true };
-        roof.material = this.materialFor(key, map, blends.get(key), level);
+        roof.material = this.materialFor(key, map, group.shore ? coastal : blends.get(key), level);
         this.surfaces.push(roof);
         this.roofMeshes.push(roof);
         continue;
@@ -827,7 +841,7 @@ export default class TerrainSystem {
         minCz: group.chunkZ * SURFACE_CHUNK,
         maxCz: (group.chunkZ + 1) * SURFACE_CHUNK - 1,
       };
-      mesh.material = this.materialFor(key, map, blendFor(key, chunkPartners.get(group)), level);
+      mesh.material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level);
       this.surfaces.push(mesh);
       this.surfaceChunks.push(mesh);
     }

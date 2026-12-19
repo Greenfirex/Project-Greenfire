@@ -12,7 +12,7 @@ import TerrainReliefPlugin from './terrainReliefPlugin.js';
 import TerrainCausticPlugin from './terrainCausticPlugin.js';
 import TerrainWetPlugin from './terrainWetPlugin.js';
 import CliffSurfacePlugin from './cliffSurfacePlugin.js';
-import CliffStonePlugin from './cliffStonePlugin.js';
+import CliffStonePlugin, { CoastalRockPlugin } from './cliffStonePlugin.js';
 import CliffMossPlugin from './cliffMossPlugin.js';
 import { SURFACE_VERTEX_TINT, WALL_TILE, color3 } from './terrainSettings.js';
 
@@ -40,7 +40,31 @@ export default {
     return this.cliffMaterials[key];
   },
 
+  coastalRockMaterial(name) {
+    if (!this.cliffMaterials) this.cliffMaterials = {};
+    if (this.cliffMaterials[name]) return this.cliffMaterials[name];
+    if (!this.coastalTextures) {
+      const load = map => this.cliffBlendTexture(`${ASSET_DIRS.textures}rock_face_03_${map}_1k.jpg`);
+      this.coastalTextures = {
+        color: load('diff'), normal: load('nor_gl'), surface: load('arm'),
+        dark: this.cliffMaterialFor('stone').diffuseTexture,
+      };
+      this.coastalTextures.normal.gammaSpace = false;
+      this.coastalTextures.surface.gammaSpace = false;
+    }
+    const material = new StandardMaterial(name, this.s);
+    material.diffuseTexture = this.coastalTextures.color;
+    material.backFaceCulling = false;
+    material.twoSidedLighting = !name.startsWith('terrainCaveDressMat_');
+    material.specularPower = 36;
+    if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
+    new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE);
+    this.cliffMaterials[name] = material;
+    return material;
+  },
+
   caveDressMaterial(style, source = null) {
+    if (style === 'coastal') return this.coastalRockMaterial('terrainCaveDressMat_coastal');
     if (!this.cliffMaterials) this.cliffMaterials = {};
     const key = `caveDress_${style}${source ? `_${source.name}` : ''}`;
     if (!this.cliffMaterials[key] && source) this.cliffMaterials[key] = this.dressStoneMaterial(`terrainCaveDressMat_${style}_${source.name}`, style, source);
@@ -58,6 +82,7 @@ export default {
   },
 
   caveFrameMaterial(style, source) {
+    if (style === 'coastal') return this.coastalRockMaterial('caveFrameMat_coastal');
     if (!this.cliffMaterials) this.cliffMaterials = {};
     const key = `frame_${style}_${source.name}`;
     if (!this.cliffMaterials[key]) this.cliffMaterials[key] = this.dressStoneMaterial(`caveFrameMat_${style}_${source.name}`, style, source, { shade: FRAME_STONE_SHADE, relief: true });
@@ -126,11 +151,11 @@ export default {
     return this.cliffMaterials[key];
   },
 
-  caveRingMaterial(cutRock) {
+  caveRingMaterial(cutRock, pillar) {
     if (!this.cliffMaterials) this.cliffMaterials = {};
-    const key = cutRock ? 'caveCut' : 'caveRing';
+    const key = pillar ? 'cavePillar' : cutRock ? 'caveCut' : 'caveRing';
     if (!this.cliffMaterials[key]) {
-      const material = this.dirtCliffMaterial(false);
+      const material = pillar ? this.stoneCliffMaterial(false) : this.dirtCliffMaterial(false);
       material.name = cutRock ? 'terrainCaveCutMat' : 'terrainCaveRingMat';
       if (cutRock) material.emissiveColor = new Color3(0.085, 0.076, 0.068);
       material.backFaceCulling = false;
@@ -215,7 +240,7 @@ export default {
       wet: this.surfaceConfig(partner.key).wet ?? DEFAULT_SURFACE_WET,
       scatter: this.surfaceConfig(partner.key).scatterTexture,
     }));
-    return { blends, weights: blend.weights };
+    return { blends, weights: blend.weights, coastal: blend.coastal };
   },
 
   bandMaterialFor(key, map) {
@@ -248,7 +273,7 @@ export default {
   materialFor(key, map, blend = null, level = 0) {
     const underground = level < 0;
     const baseKey = blend ? `${key}|${blend.partners.map((partner) => partner.key).join('+')}` : key;
-    const cavePrefix = blend ? `Cave${level}` : 'Cave';
+    const cavePrefix = blend?.coastal ? `CaveCoastal${level}` : blend ? `Cave${level}` : 'Cave';
     const cacheKey = underground ? `${cavePrefix}|${baseKey}` : baseKey;
     let material = this.materials.get(cacheKey);
     if (!material) {
@@ -420,6 +445,7 @@ export default {
       if (texture) texture.dispose();
     }
     this.cliffBlendTextures.length = 0;
+    this.coastalTextures = null;
   },
 
   tintOf(map) {

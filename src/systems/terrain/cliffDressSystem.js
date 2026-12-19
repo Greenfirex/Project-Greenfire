@@ -3,9 +3,13 @@
 // Stejně obloží i stěny jeskyní (strana s inside: bez teras a mechu); za vodopádem jsou kameny ploché a mokré.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { rockRoot } from '../../utils/rockFactory.js';
 import { rockModelUrl } from '../../data/catalogs/rocks.js';
+import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
+import { loadModel } from '../../utils/assetLoader.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
@@ -25,6 +29,7 @@ const PIECES = {
     moss: 0,
   },
 };
+PIECES.coastal = PIECES.stone;
 const TERRACE_MIN_WALL = 2.5;
 const TERRACE_CHANCE = 0.3;
 const TERRACE_HEIGHT = [0.35, 0.65];
@@ -71,6 +76,28 @@ export default class CliffDressSystem {
     this.terraceAnchors = [];
   }
 
+  async loadCaveDetails(floor) {
+    const keys = new Set();
+    for (const cell of floor) {
+      for (const detail of cell.caveDetails || []) keys.add(detail.key);
+    }
+    await Promise.all([...keys].map(async key => {
+      if (this.shapes.has(key) || !['roots', 'stalactites', 'stalagmites'].includes(key)) return;
+      const root = await loadModel(this.s, `${ASSET_DIRS.rocks}cave_${key}.glb`);
+      const source = root?.getChildMeshes()[0];
+      if (!source) return;
+      const box = source.getBoundingInfo().boundingBox;
+      const material = new StandardMaterial(`terrainCaveDressMat_${key}`, this.s);
+      material.diffuseTexture = source.material.albedoTexture;
+      material.bumpTexture = source.material.bumpTexture;
+      material.invertNormalMapX = source.material.invertNormalMapX;
+      material.invertNormalMapY = source.material.invertNormalMapY;
+      material.backFaceCulling = false;
+      material.specularColor = new Color3(0.08, 0.075, 0.065);
+      this.shapes.set(key, { source, height: box.maximum.y - box.minimum.y, detailMaterial: material });
+    }));
+  }
+
   shapeFor(key) {
     const known = this.shapes.get(key);
     if (known) return known;
@@ -99,10 +126,66 @@ export default class CliffDressSystem {
     for (const face of placed) this.dressFace(face, sides, wetSides);
     this.dressCorners(placed);
     for (const face of placed) {
+      for (const detail of face.caveDetails || []) this.dressCaveDetail(face, detail);
+      if (face.caveRock && !face.doorBefore && !face.doorAfter) this.dressCaveBase(face);
       if (face.lintel || face.inside || face.wet || face.top - face.foot < TERRACE_MIN_WALL) continue;
       if (hashValues(face.x, face.z, 40) < TERRACE_CHANCE) this.dressTerrace(face);
     }
     this.buildChunks(materialFor);
+  }
+
+  dressCaveDetail(face, { key, height, along, out, turn }) {
+    const shape = this.shapes.get(key);
+    if (!shape?.detailMaterial) return;
+    const size = Math.min(height, face.top - face.foot);
+    const scale = size / shape.height;
+    const standing = key === 'stalagmites';
+    this.pieces.push({
+      key, style: face.style, mossy: false,
+      x: face.x + face.dx * out + face.dz * along,
+      y: standing ? face.foot + size * 0.39 : face.top - size * 0.52,
+      z: face.z + face.dz * out - face.dx * along,
+      yaw: Math.atan2(face.dx, face.dz) + turn, pitch: 0, roll: 0,
+      scaleX: scale, scaleY: scale, scaleZ: scale,
+    });
+  }
+
+  dressCaveBase(face) {
+    const noise = salt => hashValues(face.x, face.z, face.level, salt);
+    const side = noise(52) < 0.5 ? -1 : 1;
+    const center = side * (0.16 + noise(53) * 0.22);
+    const yaw = Math.atan2(face.dx, face.dz);
+    const add = (key, along, out, lift, width, height, depth, turn, roll) => {
+      const shape = this.shapeFor(key);
+      if (!shape) return;
+      this.pieces.push({
+        key, style: face.style, mossy: false,
+        x: face.x + face.dx * out + face.dz * along,
+        y: face.foot + lift,
+        z: face.z + face.dz * out - face.dx * along,
+        yaw: yaw + turn, pitch: 0, roll,
+        scaleX: width / (2 * shape.side), scaleY: height / shape.height, scaleZ: depth / (2 * shape.front),
+      });
+    };
+    if (face.caveRock === 'stack') {
+      const height = Math.min(face.top - face.foot - 0.25, 1.65 + noise(54) * 0.95);
+      add('cliff_stone_stack', center, 0.04, -0.14, 1.26, height, 0.86, side * 0.19, side * 0.1);
+      add('cliff_stone_block', center - side * 0.48, 0.22, -0.17, 0.85, height * 0.42, 0.74, -side * 0.28, -side * 0.12);
+    } else if (face.caveRock === 'shelf') {
+      const lift = 0.32 + noise(55) * 0.42;
+      add('cliff_stone_wide_b', center, 0.03, -0.15, 1.58, lift + 0.34, 0.84, 0.12, side * 0.09);
+      add('cliff_stone_ledge', center * 0.5, 0.07, lift, 1.84, 0.44, 0.81, -0.06, side * 0.08);
+    }
+    const base = face.caveRock === 'scree' ? 0.19 : 0.43;
+    for (let i = 0; i < 7; i++) {
+      const salt = 60 + i * 5;
+      const width = (0.46 + noise(salt) * 0.22) * Math.pow(0.75, i);
+      const along = center + (noise(salt + 1) - 0.5) * 1.14;
+      const out = base + noise(salt + 2) * 0.29;
+      const height = width * (0.35 + noise(salt + 3) * 0.4);
+      add(i % 2 ? 'cliff_stone_slab' : 'cliff_stone_block', along, out, -height * 0.31,
+        width, height, width * 0.77, noise(salt + 4) * Math.PI, 0.15 * side);
+    }
   }
 
   dressTerrace(face) {
@@ -292,6 +375,7 @@ export default class CliffDressSystem {
     this.chunks = [];
     for (const [id, area] of byArea) {
       const shape = this.shapeFor(area.key);
+      const material = shape.detailMaterial || materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
       const buffer = new Float32Array(area.matrices.length * 16);
       area.matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
       const kept = old.get(id);
@@ -301,14 +385,14 @@ export default class CliffDressSystem {
           kept.mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
           kept.buffer = buffer;
         }
-        kept.mesh.material = materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
+        kept.mesh.material = material;
         this.chunks.push(kept);
         continue;
       }
       const mesh = shape.source.clone(`cliffDress_${area.key}_${area.mossy ? 'moss_' : ''}${area.wet ? 'wet_' : ''}${area.areaX}_${area.areaZ}`, null, false);
       shareGeometry(shape.source, mesh, this.s);
       mesh.parent = null;
-      mesh.material = materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
+      mesh.material = material;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);

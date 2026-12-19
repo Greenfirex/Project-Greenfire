@@ -3,9 +3,7 @@
 // a mech jako na stěně, nebo i hrubý reliéf a kolísání odstínu stěny (rámy vchodů).
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 
-const DEFINITIONS = `uniform sampler2D cliffStoneStrataSampler;
-uniform sampler2D cliffStoneMossSampler;
-uniform sampler2D cliffStoneReliefSampler;
+const NOISE = `
 float cliffStoneHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -15,6 +13,78 @@ float cliffStoneNoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cliffStoneHash(i), cliffStoneHash(i + vec2(1.0, 0.0)), f.x), mix(cliffStoneHash(i + vec2(0.0, 1.0)), cliffStoneHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }`;
+
+const DEFINITIONS = `uniform sampler2D cliffStoneStrataSampler;
+uniform sampler2D cliffStoneMossSampler;
+uniform sampler2D cliffStoneReliefSampler;
+${NOISE}`;
+
+const COASTAL_DEFINITIONS = `
+${NOISE}
+uniform sampler2D coastalNormal;
+uniform sampler2D coastalSurface;
+uniform sampler2D coastalDark;
+vec3 coastalSample(sampler2D tex, vec3 point, vec3 weights) {
+  return texture2D(tex, point.zy).rgb * weights.x
+    + texture2D(tex, point.xz).rgb * weights.y
+    + texture2D(tex, point.xy).rgb * weights.z;
+}`;
+
+const COASTAL_CODE = `
+vec3 rockPoint = vPositionW / COASTAL_TILE;
+vec3 rockWeights = pow(abs(normalW), vec3(4.0));
+rockWeights /= max(dot(rockWeights, vec3(1.0)), 0.0001);
+vec3 rockColor = coastalSample(diffuseSampler, rockPoint, rockWeights);
+vec2 rockSurface = coastalSample(coastalSurface, rockPoint, rockWeights).rg;
+float rockPatch = cliffStoneNoise(vPositionW.xz * 0.49 + vec2(3.7, 9.2));
+float rockBand = sin(vPositionW.y * 3.6 + rockPatch * 4.1 + vPositionW.x * 0.27);
+float rockVein = smoothstep(0.35, 1.0, rockBand) * (0.18 + 0.34 * rockPatch);
+vec3 rockDark = coastalSample(coastalDark, rockPoint * 0.69, rockWeights);
+float rockSeep = cliffStoneNoise(vPositionW.xz * 2.4 + vPositionW.y * 0.14);
+float rockLow = 1.0 - smoothstep(0.45, 1.65, vPositionW.y);
+float rockWet = smoothstep(0.5, 0.86, 0.52 * rockPatch + 0.38 * rockSeep + 0.21 * rockLow);
+float rockCavity = mix(0.48, 1.0, rockSurface.r);
+baseColor.rgb = mix(rockColor * vec3(0.86, 0.96, 1.04), rockDark, rockVein);
+baseColor.rgb *= rockCavity * mix(vec3(1.0), vec3(0.59, 0.66, 0.72), rockWet);
+float rockShine = mix(0.025, 0.32, rockWet) * (1.45 - rockSurface.g) * rockCavity;
+vec2 rockX = texture2D(coastalNormal, rockPoint.zy).rg * 2.0 - 1.0;
+vec2 rockY = texture2D(coastalNormal, rockPoint.xz).rg * 2.0 - 1.0;
+vec2 rockZ = texture2D(coastalNormal, rockPoint.xy).rg * 2.0 - 1.0;
+vec3 rockSlope = vec3(0.0, rockX.y, rockX.x) * rockWeights.x
+  + vec3(rockY.x, 0.0, rockY.y) * rockWeights.y
+  + vec3(rockZ.x, rockZ.y, 0.0) * rockWeights.z;
+normalW = normalize(normalW + (rockSlope - normalW * dot(normalW, rockSlope)) * 0.91);
+`;
+
+export class CoastalRockPlugin extends MaterialPluginBase {
+  constructor(material, textures, tile) {
+    super(material, 'CoastalRock', 200, { COASTAL_TILE: tile.toFixed(3) }, true, true);
+    this.textures = textures;
+  }
+
+  getClassName() {
+    return 'CoastalRockPlugin';
+  }
+
+  getSamplers(samplers) {
+    samplers.push('coastalNormal', 'coastalSurface', 'coastalDark');
+  }
+
+  bindForSubMesh(ubo) {
+    ubo.setTexture('coastalNormal', this.textures.normal);
+    ubo.setTexture('coastalSurface', this.textures.surface);
+    ubo.setTexture('coastalDark', this.textures.dark);
+  }
+
+  getCustomCode(shaderType) {
+    if (shaderType !== 'fragment') return null;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: COASTAL_DEFINITIONS,
+      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: COASTAL_CODE,
+      '!vec3 specularColor=vSpecularColor\\.rgb;': 'vec3 specularColor = vec3(rockShine);',
+    };
+  }
+}
 
 const STONE_CODE = `
 vec3 stoneWeights = pow(abs(normalW), vec3(4.0));

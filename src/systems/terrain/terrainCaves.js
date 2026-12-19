@@ -1,6 +1,7 @@
 // Část terénu: jeskyně — spoje mezi patry, vchody a strop, který se nad hráčem odkryje.
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { CELL_SIZE } from '../../utils/gridMath.js';
+import { smoothstep, valueNoise } from '../../utils/noise.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
 import { columnsByCell, layerLiftAt, floorCellAt, caveOpensInto, doorFrameStyleOf } from '../../data/maps/areaShape.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
@@ -9,8 +10,86 @@ const OUTER_LIGHT_CELLS = 6;
 const INNER_LIGHT_CELLS = 3;
 const ROCK_MAX_ABOVE_CEILING = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const COASTAL_FLOORS = ['floor_sand', 'floor_gravel', 'floor_clay'];
 
 export default {
+  coastalFloorBlend(map, level, neighbourKey, surfaceCells, surfaceKeys) {
+    const cells = new Map();
+    for (const entry of this.layout.floor || []) {
+      if (entry.level === level && entry.caveSurface === 'coastal' && COASTAL_FLOORS.includes(entry.key)) {
+        cells.set(`${entry.cx},${entry.cz}`, entry);
+      }
+    }
+    const pillars = [];
+    for (const [id, pillar] of this.cavePillars) {
+      if (pillar.level !== level || pillar.surface !== 'coastal') continue;
+      const { cx, cz } = pillar;
+      const key = 'floor_gravel';
+      surfaceCells.push([cx, cz]);
+      surfaceKeys.set(id, key);
+      cells.set(id, { cx, cz, key });
+      pillars.push(pillar);
+    }
+    if (!cells.size) return null;
+    const entries = [...cells.values()];
+    const xs = entries.map(entry => entry.cx);
+    const zs = entries.map(entry => entry.cz);
+    const left = Math.min(...xs);
+    const back = Math.min(...zs);
+    const samples = 16;
+    const step = CELL_SIZE / samples;
+    const width = (Math.max(...xs) - left + 1) * samples;
+    const height = (Math.max(...zs) - back + 1) * samples;
+    const packed = new Uint8Array(width * height * 4);
+    for (const { cx, cz, key } of entries) {
+      const nearby = [];
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          const other = neighbourKey(cx, cz, cx + dx, cz + dz);
+          nearby.push({ dx, dz, layer: COASTAL_FLOORS.indexOf(other), wall: !other });
+        }
+      }
+      for (let j = 0; j < samples; j++) {
+        for (let i = 0; i < samples; i++) {
+          const u = (i + 0.5) * step - CELL_SIZE / 2;
+          const v = (j + 0.5) * step - CELL_SIZE / 2;
+          const x = cx * CELL_SIZE + u;
+          const z = cz * CELL_SIZE + v;
+          const patch = valueNoise(x * 0.83, z * 0.83);
+          const grain = valueNoise(x * 3.6, z * 3.6);
+          const sx = u + (patch - 0.5) * 0.74 + (grain - 0.5) * 0.22;
+          const sz = v + (valueNoise(z, x + 17) - 0.5) * 0.72;
+          const weights = [0, 0, 0];
+          let gap = CELL_SIZE;
+          for (const { dx, dz, layer, wall } of nearby) {
+            const ax = Math.abs(u - dx * CELL_SIZE) - CELL_SIZE / 2;
+            const az = Math.abs(v - dz * CELL_SIZE) - CELL_SIZE / 2;
+            if (wall) gap = Math.min(gap, Math.hypot(Math.max(0, ax), Math.max(0, az)));
+            if (layer < 0) continue;
+            const distance = Math.hypot(sx - dx * CELL_SIZE, sz - dz * CELL_SIZE);
+            weights[layer] += 1 - smoothstep(0.25, CELL_SIZE, distance);
+          }
+          for (const pillar of pillars) {
+            const radius = CELL_SIZE * (0.39 + 0.12 * grain);
+            gap = Math.min(gap, Math.hypot(x - pillar.cx * CELL_SIZE, z - pillar.cz * CELL_SIZE) - radius);
+          }
+          const edge = 1 - smoothstep(0.08, 0.7 + patch * 0.65, gap);
+          const gravel = edge * (0.25 + 0.65 * grain);
+          const sum = weights[0] + weights[1] + weights[2] + gravel;
+          const wet = edge * (0.38 + patch * 0.62) + (key === 'floor_sand' ? 0 : 0.22 * patch);
+          const offset = 4 * (((cz - back) * samples + j) * width + (cx - left) * samples + i);
+          packed[offset] = Math.round(255 * (weights[1] + gravel) / sum);
+          packed[offset + 1] = Math.round(255 * weights[2] / sum);
+          packed[offset + 2] = Math.round(255 * Math.min(1, wet));
+          packed[offset + 3] = Math.round(255 * weights[0] / sum);
+        }
+      }
+    }
+    const partners = COASTAL_FLOORS.slice(1).map(key => ({ key, tile: this.surfaceConfig(key).tile, color: this.surfaceColor(key, map) }));
+    const weights = this.surfaceWeights(packed, width, height, (left - 0.5) * CELL_SIZE, (back - 0.5) * CELL_SIZE, step, step);
+    return { cells, key: COASTAL_FLOORS[0], partners, weights, coastal: true };
+  },
+
   showCaveRing(on) {
     const show = Boolean(on);
     if (show === this.caveRingOn && !this.caveRingDirty) return;
@@ -51,8 +130,10 @@ export default {
             foot: plane.lift,
             lintel: false,
             inside: true,
+            caveRock: plane.entries.find(entry => entry.caveRock)?.caveRock,
+            caveDetails: plane.entries.flatMap(entry => entry.caveDetails || []).filter(detail => detail.dx === dx && detail.dz === dz),
             level: plane.level,
-            style: 'stone',
+            style: plane.entries.find(entry => entry.caveSurface)?.caveSurface || 'stone',
             doorBefore: doorSides.has(`${wallX - alongX},${wallZ - alongZ}|${-dx},${-dz}`),
             doorAfter: doorSides.has(`${wallX + alongX},${wallZ + alongZ}|${-dx},${-dz}`),
           });
@@ -191,8 +272,9 @@ export default {
         [outside.cx - dz, outside.cz + dx],
         [outside.cx + dz, outside.cz - dx],
       ];
-      const autoStyle = rocks.map(([cx, cz]) => (this.field ? this.field.cliffStyleAt(cx, cz) : null)).find(Boolean) || 'dirt';
-      const frameStyle = doorFrameStyleOf(floorCellAt(this.layout || {}, inside.cx, inside.cz, levelOf(inside)));
+      const entry = floorCellAt(this.layout || {}, inside.cx, inside.cz, levelOf(inside));
+      const autoStyle = entry?.caveSurface || rocks.map(([cx, cz]) => (this.field ? this.field.cliffStyleAt(cx, cz) : null)).find(Boolean) || 'dirt';
+      const frameStyle = doorFrameStyleOf(entry);
       doors.set(doorId(inside.cx, inside.cz, dx, dz), { cx: inside.cx, cz: inside.cz, dx, dz, level: levelOf(inside), otherLevel: levelOf(outside), floor: cave.lift, top: cave.ceil - DOOR_LINTEL_DEPTH, ground: ground.lift, style: frameStyle || autoStyle, autoStyle, frameStyle });
     }
     return [...doors.values()].map((door) => ({

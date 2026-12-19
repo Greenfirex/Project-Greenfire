@@ -79,6 +79,7 @@ function guideSpan(cave) {
 }
 
 function frameLabel(style, autoStyle) {
+  if (!style && autoStyle === 'coastal') return 'podle jeskyně (pobřežní skála)';
   if (!style) return `podle útesu (${FRAME_NAMES[autoStyle] || autoStyle})`;
   return FRAME_NAMES[style] || style;
 }

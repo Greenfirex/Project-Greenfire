@@ -325,9 +325,9 @@ export default class RevealSystem {
     this.backdrop = backdrop;
   }
 
-  update(dt, active, position, camera, view = null) {
+  update(dt, active, position, camera, view = null, loading = false) {
     this.attachPending();
-    const step = Math.max(0, dt) / FADE_SECONDS;
+    const step = loading ? 1 : Math.max(0, dt) / FADE_SECONDS;
     this.progress = Math.max(0, Math.min(1, this.progress + (active ? step : -step)));
     const state = this.state;
     state.amount = this.progress * this.progress * (3 - 2 * this.progress);

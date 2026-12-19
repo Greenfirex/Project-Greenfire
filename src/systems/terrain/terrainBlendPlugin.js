@@ -13,6 +13,7 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       SCATTER_BLEND: false,
       SCATTER_BLEND2: false,
       SCATTER_BLEND3: false,
+      COASTAL_FLOOR: Boolean(setup.coastal),
     }, true, true);
     this.blends = setup.blends || [];
     this.weights = setup.weights;
@@ -113,6 +114,10 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       '!vec3 specularColor=vSpecularColor\\.rgb;': 'vec3 specularColor = vec3(surfaceShine);',
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: [
         'vec4 blendWeights = texture2D(blendWeightSampler, clamp((vPositionW.xz - blendOrigin) * blendScale, vec2(0.0), vec2(1.0)));',
+        '#ifdef COASTAL_FLOOR',
+        'float dampEdge = blendWeights.b;',
+        'blendWeights.b = 0.0;',
+        '#endif',
         'float blendSum = dot(blendWeights, vec4(1.0));',
         'blendWeights = blendSum > 0.0 ? blendWeights / blendSum : vec4(0.0, 0.0, 0.0, 1.0);',
         'float surfaceShine = vSpecularColor.r * blendWeights.a;',
@@ -124,6 +129,12 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
         '#endif',
         `#ifdef ${THIRD_SLOT}`,
         this.sampleCode('3', 'b'),
+        '#endif',
+        '#ifdef COASTAL_FLOOR',
+        'float dampPatch = reliefNoise(vPositionW.xz * 4.1 + 8.3);',
+        'float damp = smoothstep(0.16, 0.86, dampEdge + (dampPatch - 0.5) * 0.24);',
+        'baseColor.rgb *= mix(vec3(1.0), vec3(0.49, 0.55, 0.61), damp);',
+        'surfaceShine = mix(surfaceShine, 0.24, damp * damp);',
         '#endif',
       ].join('\n'),
     };

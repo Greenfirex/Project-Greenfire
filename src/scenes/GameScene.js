@@ -750,8 +750,6 @@ export default class GameScene {
       this.saveHintAfterLoad = null;
       this.dialog.tell(notice);
     }
-    this.gatherSystem.syncFromDeco();
-    this.prepareMap();
     this.syncFelling();
     this.syncHarvest();
     this.gatherSystem.setPlayer(this.playerSystem);
@@ -1672,10 +1670,10 @@ export default class GameScene {
     const peeking = root && !view && !this.editor.active && level === 0;
     const eye = this.camera ? this.camera.globalPosition : null;
     if (this.editor.active) this.revealSystem.setPeek(dt, view ? null : this.editorPeekPoint(), eye, EDITOR_PEEK_RADIUS);
-    else this.revealSystem.setPeek(dt, peeking ? root.position : null, eye);
+    else this.revealSystem.setPeek(dt, this.warmingCave || (peeking ? root.position : null), eye);
     this.revealSystem.setCanopy(dt, peeking ? root.position : null);
     this.revealSystem.setCanopyAll(dt, this.editor.active && this.editor.crownsHidden);
-    this.revealSystem.update(dt, under, root ? root.position : null, this.camera, view);
+    this.revealSystem.update(dt, under || Boolean(this.warmingCave), this.warmingCave || root?.position, this.camera, view, this.isLoading);
     this.terrainSystem.showCaveRing(this.revealSystem.isOpen());
   }
 

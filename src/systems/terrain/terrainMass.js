@@ -3,10 +3,11 @@
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CELL_SIZE } from '../../utils/gridMath.js';
+import { loadModel } from '../../utils/assetLoader.js';
+import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId } from './terrainSettings.js';
-import { REVEAL_CUT_ABOVE_FLOOR } from '../../utils/revealGlsl.js';
 import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
@@ -35,9 +36,15 @@ function wallTint(x, y, z, t) {
 }
 
 export default {
-  createVolumeMass(map) {
+  async loadCoastalPillar(floor) {
+    if (this.coastalPillar || !floor.some(cell => cell.caveSurface === 'coastal')) return;
+    const root = await loadModel(this.s, `${ASSET_DIRS.rocks}cave_pillar.glb`);
+    const mesh = root?.getChildMeshes()[0];
+    if (mesh) this.coastalPillar = { positions: mesh.getVerticesData('position'), indices: mesh.getIndices() };
+  },
+
+  createVolumeMass(map, plan) {
     const shade = { cave: 0.62, ceiling: 0.42, ringWall: 0.62, ringCap: 0.3, pillar: 0.7, rim: 0.48 };
-    this.cavePillars = new Set();
     const buckets = buildRunVolumeBuckets(this.layout || {}, {
       chunkSize: SURFACE_CHUNK,
       cellSize: CELL_SIZE,
@@ -52,8 +59,8 @@ export default {
       surface: (gx, gz, cx, cz, dx, dz, fallback) => this.edgeHeightAt(gx, gz, cx, cz, dx, dz, fallback),
       hardEdge: (cx, cz, dx, dz, level = 0) => (this.field && this.field.isHardEdge ? this.field.isHardEdge(cx, cz, dx, dz, level) : false),
       shiftAt: (gx, gz) => this.surfaceShiftAt(gx, gz),
-      doors: this.caveDoors(true),
-      ringHeight: REVEAL_CUT_ABOVE_FLOOR,
+      plan,
+      coastalPillar: this.coastalPillar,
       groundAt: (gx, gz) => this.heightAt(gx, gz, 0),
     });
     const old = this.volumePool;
@@ -81,9 +88,13 @@ export default {
       if (!next.has(id)) next.set(id, { mesh, positions: packed.positions, indices: packed.indices, uvs: packed.uvs, shades: packed.shades });
       if (group.kind === 'cliff') {
         mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
+      } else if (group.kind === 'cave' && group.name === 'coastal') {
+        mesh.material = this.coastalRockMaterial('terrainCaveWallMat');
       } else if (CAVE_ROCK_KINDS.includes(group.kind)) {
         const cutRock = group.kind === 'pillar' || group.kind === 'rim';
-        mesh.material = RING_KINDS.includes(group.kind) ? this.caveRingMaterial(cutRock) : this.caveRockMaterial(group.kind === 'ceiling');
+        if (!RING_KINDS.includes(group.kind)) mesh.material = this.caveRockMaterial(group.kind === 'ceiling');
+        else if ((group.surface || group.name) === 'coastal') mesh.material = this.coastalRockMaterial(cutRock ? 'terrainCaveCutMat' : 'terrainCaveRingMat');
+        else mesh.material = this.caveRingMaterial(cutRock, group.kind === 'pillar');
       } else if (group.kind === 'soil') {
         mesh.material = this.bandMaterialFor(group.name, map);
       } else {
@@ -91,16 +102,16 @@ export default {
       }
       mesh.isPickable = false;
       mesh.receiveShadows = true;
+      const pillarCaster = group.kind === 'pillar' && group.surface === 'coastal';
       mesh.metadata = {
-        volume: !RING_KINDS.includes(group.kind),
-        shadowChunk: group.kind === 'cliff' || group.kind === 'cave' || group.kind === 'ceiling' || SHADOW_ONLY_KINDS.includes(group.kind),
+        volume: pillarCaster || !RING_KINDS.includes(group.kind),
+        shadowChunk: pillarCaster || group.kind === 'cliff' || group.kind === 'cave' || group.kind === 'ceiling' || SHADOW_ONLY_KINDS.includes(group.kind),
         kind: group.kind,
         key: group.name,
         chunkX: group.chunkX,
         chunkZ: group.chunkZ,
       };
       if (SHADOW_ONLY_KINDS.includes(group.kind)) mesh.layerMask = SHADOW_ONLY_LAYER;
-      if (group.kind === 'pillar') this.cavePillars.add(group.name);
       if (RING_KINDS.includes(group.kind)) {
         mesh.setEnabled(Boolean(this.caveRingOn));
         this.caveRingDirty = true;
@@ -162,7 +173,7 @@ export default {
     if (group.kind === 'ceilingStep') return `terrainCeilingStep_vol_${suffix}_${group.name}`;
     if (group.kind === 'cave') return `terrainCaveWall_vol_${suffix}_${group.name}`;
     if (group.kind === 'pillar') return `terrainCaveRing_pillar_${group.name}`;
-    if (RING_KINDS.includes(group.kind)) return `terrainCaveRing_vol_${suffix}_${group.kind}`;
+    if (RING_KINDS.includes(group.kind)) return `terrainCaveRing_vol_${suffix}_${group.kind}_${group.name}`;
     if (group.kind === 'soil') return `terrainSoil_vol_${suffix}_${group.name}`;
     return `terrainVolume_${suffix}_${group.name}`;
   },

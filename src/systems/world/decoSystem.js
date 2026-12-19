@@ -101,6 +101,7 @@ export default class DecoSystem {
     this.deckAt = null;
     this.nodes = [];
     this.anchors = [];
+    this.caveAnchors = new Set();
     this.flowerAnchors = [];
     this.wallAnchors = new Set();
     this.pathNodes = [];
@@ -462,7 +463,7 @@ export default class DecoSystem {
   caveDecoMeshes(level) {
     if (level === 0) return [];
     const meshes = [];
-    for (const anchor of this.anchors) {
+    for (const anchor of this.caveAnchors) {
       const entry = anchor && anchor.metadata && anchor.metadata.entry;
       if (!entry || levelOfEntry(entry) !== level || anchor.isDisposed()) continue;
       meshes.push(...anchor.getChildMeshes(false));
@@ -472,7 +473,7 @@ export default class DecoSystem {
 
   caveDecoInSight(seen) {
     const meshes = [];
-    for (const anchor of this.anchors) {
+    for (const anchor of this.caveAnchors) {
       const entry = anchor && anchor.metadata && anchor.metadata.entry;
       const floor = levelOfEntry(entry);
       if (!entry || floor === 0 || anchor.isDisposed() || !seen(anchor.position, floor)) continue;
@@ -551,6 +552,7 @@ export default class DecoSystem {
     if (def.onWall) this.wallAnchors.add(anchor);
     bucket.push(anchor);
     this.anchors.push(anchor);
+    if (levelOfEntry(entry) !== 0) this.caveAnchors.add(anchor);
     return anchor;
   }
 
@@ -682,6 +684,7 @@ export default class DecoSystem {
   }
 
   disposeAnchor(node) {
+    this.caveAnchors.delete(node);
     if (!node || node.isDisposed()) return;
     const bucket = node.metadata?.bucket;
     const index = bucket ? bucket.indexOf(node) : -1;
