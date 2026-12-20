@@ -85,6 +85,7 @@ export default class CliffDressSystem {
     this.caveBarriers = new Map();
     this.dripTips = new Map();
     this.chunks = [];
+    this.hidden = false;
     this.pieces = [];
     this.terraceAnchors = [];
   }
@@ -578,7 +579,7 @@ export default class CliffDressSystem {
       mesh.receiveShadows = true;
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
       mesh.freezeWorldMatrix();
-      mesh.setEnabled(true);
+      mesh.setEnabled(!this.hidden);
       this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
     }
     for (const chunk of old.values()) chunk.mesh.dispose(false, false);
@@ -595,7 +596,12 @@ export default class CliffDressSystem {
       const enabled = chunk.enabled ? distance <= outer : distance <= inner;
       if (enabled === chunk.enabled) continue;
       chunk.enabled = enabled;
-      chunk.mesh.setEnabled(enabled);
+      chunk.mesh.setEnabled(enabled && !this.hidden);
     }
+  }
+
+  setHidden(hidden) {
+    this.hidden = hidden;
+    for (const chunk of this.chunks) chunk.mesh.setEnabled(chunk.enabled && !hidden);
   }
 }

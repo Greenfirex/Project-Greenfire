@@ -330,7 +330,10 @@ export default class CreatureSystem {
     for (const slot of [...this.slots.values()]) {
       if (!wanted.has(slot.key)) this.dropSlot(slot);
     }
+    let built = 0;
     for (const [key, want] of wanted) {
+      built += 1;
+      if (this.onCreateProgress) await this.onCreateProgress(built, wanted.size);
       const slot = this.slots.get(key);
       if (slot) {
         slot.entry = { ...want.entry, tier: want.tierKey };
@@ -1307,17 +1310,19 @@ export default class CreatureSystem {
     const playerShare = Math.min(1, dt * PLAYER_APART_SPEED);
     const bodies = [...this.creatures, ...this.npcs].filter((creature) => !creature.dead && !creature.buried && !HIDDEN_MODES.includes(creature.mode));
     const playerLevel = player && this.playerLevel ? this.playerLevel() : 0;
+    const spacing = bodies.map((creature) => this.spacingOf(creature));
     bodies.forEach((first, index) => {
-      for (const second of bodies.slice(index + 1)) {
-        if ((first.level || 0) !== (second.level || 0) || Math.abs(this.footY(first) - this.footY(second)) > LAYER_SPLIT) continue;
-        const away = this.overlapAway(second, first.x, first.z, this.spacingOf(first) + this.spacingOf(second), index);
-        if (!away) continue;
+      for (let other = index + 1; other < bodies.length; other += 1) {
+        const second = bodies[other];
+        if ((first.level || 0) !== (second.level || 0)) continue;
+        const away = this.overlapAway(second, first.x, first.z, spacing[index] + spacing[other], index);
+        if (!away || Math.abs(this.footY(first) - this.footY(second)) > LAYER_SPLIT) continue;
         this.nudge(first, -away.x * share * 0.5, -away.z * share * 0.5);
         this.nudge(second, away.x * share * 0.5, away.z * share * 0.5);
       }
-      if (!player || (first.type.npc && (first.seated || this.idleBusy(first))) || (first.level || 0) !== playerLevel || Math.abs(this.footY(first) - player.y) > LAYER_SPLIT) return;
-      const away = this.overlapAway(first, player.x, player.z, (this.spacingOf(first) + this.playerRadius) * PLAYER_APART_REACH, index);
-      if (away) this.nudge(first, away.x * playerShare, away.z * playerShare);
+      if (!player || (first.type.npc && (first.seated || this.idleBusy(first))) || (first.level || 0) !== playerLevel) return;
+      const away = this.overlapAway(first, player.x, player.z, (spacing[index] + this.playerRadius) * PLAYER_APART_REACH, index);
+      if (away && Math.abs(this.footY(first) - player.y) <= LAYER_SPLIT) this.nudge(first, away.x * playerShare, away.z * playerShare);
     });
   }
 

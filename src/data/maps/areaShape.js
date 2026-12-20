@@ -112,6 +112,13 @@ export function floorCellAt(world, cx, cz, level = 0) {
   }
   return null;
 }
+export function floorIndex(world) {
+  const cells = new Map();
+  for (const entry of (world && world.floor) || []) {
+    if (entry) cells.set(`${entry.cx},${entry.cz},${levelOfEntry(entry)}`, entry);
+  }
+  return (cx, cz, level = 0) => cells.get(`${cx},${cz},${level}`) || null;
+}
 export function columnsByCell(world) {
   const layers = world || {};
   const grouped = new Map();

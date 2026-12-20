@@ -38,6 +38,11 @@ src/
 - Během načítání **i přestavby světa** se kreslí jen 2× za sekundu (`shouldDrawFrame`,
   `SPARSE_DRAW_MS`). Dřív se při Aplikovat kreslil celý svět mezi každou dávkou dekorací
   a na velké mapě to rostlo „na druhou".
+- Tvorové se od sebe odstrkují každý s každým (`keepApart`): nejdřív levná vzdálenost, výška země až u blízkých.
+  Obráceně to po startu bralo 30 ms ze snímku, protože tvor, který se ještě nepohnul, nemá výšku uloženou.
+- Od volby v menu do konce stavby je zapnuté `blockMaterialDirtyMechanism` (`beginGame`, `prepareGame`): každá změna
+  materiálu by jinak prošla všechny objekty ve scéně. Vypnutí označí všechny materiály najednou, proto musí přijít
+  před přípravou pohledu (`waitForWorld`), jinak se programy sestaví až ve hře.
 - Vzhled oken: barvy, písma a rám jsou proměnné v `global.css`; rám přes `border-image`,
   drahokam zvlášť. Zdroje z Gemini v `_sources/`, převod `tools/prepareUiFrames.cjs`.
 - Video v menu (`menu-loop.mp4`) má šev smyčky zapečený ve videu. Při novém videu kódovat
@@ -847,6 +852,9 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 
 - Se štětcem, který mění terén, se schovají předměty i tráva a přestavba předmětů se odloží
   (`setDecorShaping`, `decorStale`) až na přepnutí štětce nebo zavření editoru. Data se ukládají hned.
+- Oddálený editor kreslí úsporně (`scenes/sceneEditorView.js`). Stíny slunce se přitom nevypínají, v mapě stínů
+  zůstane jediný objekt: prázdný seznam by přestavěl programy všech materiálů a obraz by se zasekl.
+  Animace stojí přes `animationTimeScale = 0`, ne `animationsEnabled`: nově postavený tvor by zůstal v základní póze.
 - Aplikovat přestaví celou dotčenou část světa (terén, nebo dekorace), ne jen kus kolem změny;
   plán zrychlení a čísla pro větší ostrov jsou v TODO.
 - Minimapa (`editorMinimap.js`) kreslí stejným malířem jako herní mapa (`mapPainter.js`), jen bez mlhy.

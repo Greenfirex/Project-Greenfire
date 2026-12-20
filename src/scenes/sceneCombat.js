@@ -2,6 +2,7 @@
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { screenPointOf } from '../utils/screenPoint.js';
 import { nestSpots } from '../utils/nestGuard.js';
+import { releaseFrame } from '../utils/assetLoader.js';
 import { Ray } from '@babylonjs/core/Culling/ray';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../systems/player/playerSystem.js';
@@ -21,6 +22,7 @@ import AimMarks from '../effects/aimMarks.js';
 
 const PLAYER_FLOAT_HEIGHT = 2.55;
 const XP_FLOAT_LIFT = 0.6;
+const CREATURE_BREATH_MS = 150;
 const PLAYER_BAR_HEIGHT = 2.3;
 const CREATURE_BAR_LIFT = 0.4;
 const BACK_HIT_DOT = -0.2;
@@ -92,9 +94,19 @@ export default {
     this.playerAttackSystem.surprised = (creature) => this.creatureSystem.asleep(creature);
     this.playerAttackSystem.armorOf = (creature) => this.creatureSystem.armorOf(creature);
     system.setNests(nestSpots(this.mapLayout));
+    system.onCreateProgress = (done, total) => this.showCreatureProgress(done, total);
     await system.create(this.mapLayout);
     this.creatureLayoutKey = this.creatureLayoutSignature();
     this.refreshReflectionExclusions();
+  },
+
+  async showCreatureProgress(done, total) {
+    if (!this.isLoading) return;
+    this.loader.floatProgress(done, total);
+    const now = performance.now();
+    if (now - this.creatureBreathAt < CREATURE_BREATH_MS) return;
+    await releaseFrame();
+    this.creatureBreathAt = performance.now();
   },
 
   campSpots() {

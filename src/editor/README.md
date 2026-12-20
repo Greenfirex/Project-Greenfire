@@ -31,7 +31,9 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
   U jezera sníží hladinu, u řeky ji smaže, u mostu a spojnice zruší rozdělaný výběr.
 - **Pravé tažení** otáčí kameru.
 - **WASD / šipky** posouvají pohled, Shift zrychluje.
-- **Kolečko** zoomuje; v editoru jde oddálit víc než ve hře.
+- **Kolečko** zoomuje; v editoru jde oddálit víc než ve hře. Při velkém oddálení se kvůli
+  plynulosti samo zapne úsporné zobrazení: zmizí odraz vody, stíny slunce, tráva, liány
+  a obklad útesů a zastaví se tvorové, krabi a ryby. Po přiblížení se vše vrátí.
 - **Minimapa** vlevo nahoře ukazuje celý ostrov (bez mlhy), světlý rámeček je výřez kamery a červená
   tečka hráč. Klik do ní přenese pohled, tažením se po ostrově jede. Okénko jde přesunout za nadpis;
   po každém Aplikovat se překreslí. Zavírá a otevírá se klávesou **M** nebo řádkou **Minimapa** v panelu.

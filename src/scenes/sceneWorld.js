@@ -479,7 +479,7 @@ export default {
   hideDecor(hidden) {
     this.decorHidden = hidden;
     this.decoSystem.setHidden(hidden);
-    this.floraSystem.setHidden(hidden);
+    this.applyGrassVisibility();
   },
 
   showRebuildBusy(parts) {

@@ -71,6 +71,7 @@ export default class CliffVineSystem {
     this.edgeIndex = new Map();
     this.chunks = [];
     this.hidden = new Set();
+    this.allHidden = false;
     Promise.all(VINE_MODELS.map((model) => loadModel(this.s, model.url))).then((templates) => {
       this.vines = templates.map((template, index) => this.vineFor(template, index, VINE_MODELS[index])).filter(Boolean);
       if (this.vines.length) this.create(this.places);
@@ -211,7 +212,12 @@ export default class CliffVineSystem {
   }
 
   showChunks() {
-    for (const chunk of this.chunks) chunk.mesh.setEnabled(chunk.enabled && !chunk.hidden);
+    for (const chunk of this.chunks) chunk.mesh.setEnabled(chunk.enabled && !chunk.hidden && !this.allHidden);
+  }
+
+  setHidden(hidden) {
+    this.allHidden = hidden;
+    this.showChunks();
   }
 
   updateView(view) {

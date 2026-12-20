@@ -4,7 +4,7 @@
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { detailedCave } from './terrainSettings.js';
 import { HEIGHT_STEP } from '../../data/maps/layoutStore.js';
-import { floorCellAt } from '../../data/maps/areaShape.js';
+import { floorIndex } from '../../data/maps/areaShape.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
 import { buildColumnRuns, buildColumnAir, EDGE_DEPTH } from '../../utils/terrainRuns.js';
 
@@ -48,6 +48,7 @@ function overlapPieces(spans, y0, y1) {
 
 export function caveVolumePlan(world, doors, ringHeight) {
   const air = buildColumnAir(world);
+  const floorAt = floorIndex(world);
   const doorOutsides = new Set(doors.map(door => `${door.cx + door.dx},${door.cz + door.dz}`));
   const caveAt = (cx, cz) => (air.get(`${cx},${cz}`) || []).some(span => span.level < 0);
   const pillars = new Map();
@@ -59,7 +60,7 @@ export function caveVolumePlan(world, doors, ringHeight) {
     if (!neighbors.every(side => side.length === 1 && side[0].level === neighbors[0][0].level)) continue;
     const floor = Math.min(...neighbors.map(side => side[0].bottom));
     const level = neighbors[0][0].level;
-    const surface = floorCellAt(world, cx + 1, cz, level)?.caveSurface;
+    const surface = floorAt(cx + 1, cz, level)?.caveSurface;
     const highest = Math.max(...neighbors.map(side => side[0].bottom));
     const cut = surface === 'deep' ? Infinity : floor + ringHeight;
     const top = Math.min(spans[0].bottom, ...neighbors.map(side => side[0].top), cut) - RING_CAP_DROP;
@@ -89,6 +90,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     doorSteps.set(`${door.level}|${door.cx + door.dx},${door.cz + door.dz}|${-door.dx},${-door.dz}`, top);
   }
   const solids = buildColumnRuns(world);
+  const floorAt = floorIndex(world);
   const half = cellSize / 2;
   const buckets = [];
   const ids = new Map();
@@ -159,7 +161,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   };
 
   const floorKey = (cx, cz, level) => {
-    const entry = floorCellAt(world, cx, cz, level);
+    const entry = floorAt(cx, cz, level);
     return entry && entry.key ? entry.key : DEFAULT_FLOOR;
   };
 
@@ -359,7 +361,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
             const pillar = pillars.get(id);
             if (detailedCave(pillar?.surface) && pillar.level === piece.level) continue;
             const ceilingStep = Boolean(pillar) || (Boolean(ownFloor) && piece.bottom >= ownFloor.top - EPS);
-            const floor = floorCellAt(world, nx, nz, piece.level);
+            const floor = floorAt(nx, nz, piece.level);
             const key = floor?.caveSurface || floor?.key || DEFAULT_FLOOR;
             const caveWall = bucketOf(cx, cz, ceilingStep ? 'ceilingStep' : 'cave', key);
             const caveTile = tileOf('cave', key);
@@ -409,7 +411,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const [cx, cz] = id.split(',').map(Number);
     const lowest = caves.reduce((a, b) => a.bottom <= b.bottom ? a : b);
     const floor = lowest.bottom;
-    const rock = floorCellAt(world, cx, cz, lowest.level)?.caveSurface || 'stone';
+    const rock = floorAt(cx, cz, lowest.level)?.caveSurface || 'stone';
     if (rock === 'deep') {
       const backing = bucketOf(cx, cz, 'ringWall', rock);
       for (const [dx, dz] of DIRECTIONS) {

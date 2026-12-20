@@ -138,6 +138,7 @@ import sceneProgressParts from './sceneProgress.js';
 import sceneSurvivalParts from './sceneSurvival.js';
 import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
+import sceneEditorViewParts from './sceneEditorView.js';
 import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
@@ -214,6 +215,8 @@ export default class GameScene {
     this.decorShaping = false;
     this.decorStale = null;
     this.decorHidden = false;
+    this.editorSaving = false;
+    this.creatureBreathAt = 0;
     this.revealSystem = new RevealSystem(scene);
     this.sightSystem = new SightSystem(scene);
     this.sightSystem.groundHeightAt = (x, z) => this.terrainSystem.heightAt(x, z, 0);
@@ -534,6 +537,7 @@ export default class GameScene {
   beginGame(slot) {
     if (this.gameStarted) return;
     this.gameStarted = true;
+    this.s.blockMaterialDirtyMechanism = true;
     this.pendingLoadSlot = slot || null;
     this.loader.useBackdrop(this.menuBackdrop);
     const urls = collectStartupUrls(this.heldItemSystem.key);
@@ -623,6 +627,7 @@ export default class GameScene {
         const level = (particles.metadata || particles.emitter?.metadata)?.particleLevel;
         if (level !== undefined) particles.layerMask = level === particleLevel ? this.camera.layerMask : 0;
       }
+      this.updateEditorSaving();
       this.shadowClock += dt;
       if (floorChanged || this.shadowClock >= SHADOW_REACH_STEP) {
         this.shadowClock = 0;
@@ -685,7 +690,7 @@ export default class GameScene {
       this.hoverHint.follow(this.s.pointerX, this.s.pointerY);
       this.playerSystem.update(dt);
       this.updateDeath(dt);
-      this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
+      if (!this.editorSaving) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
       this.updateGathering(dt);
@@ -709,8 +714,10 @@ export default class GameScene {
       this.buildingSystem.updateInteractive(dt);
       this.stationSystem.update(dt, this.buildingSystem.doorsMoving());      this.waterSystem.update(dt);
       this.updateWaveSpray();
-      this.fishSystem.update(dt);
-      this.crabSystem.update(dt);
+      if (!this.editorSaving) {
+        this.fishSystem.update(dt);
+        this.crabSystem.update(dt);
+      }
       this.updateWaterCaustics();
       this.updateFireSound();
       this.updateWaterSound(dt);
@@ -753,20 +760,24 @@ export default class GameScene {
     this.saveSystem.dropLegacy();
     this.setupSave();
     if (this.pendingLoadSlot) this.loadSaveState(this.pendingLoadSlot);
-    this.loader.beginFloat(`${loadingLine('player')}…`);
+    this.loader.beginFloat(`${loadingLine('player')}…`, 0.1);
     await this.setupPlayer();
-    this.loader.floatProgress(1, 1, `${loadingLine('creatures')}…`);
+    this.loader.beginFloat(`${loadingLine('creatures')}…`, 0.8);
     await this.warmOwnedItems();
     await this.setupCreatures();
-    this.loader.floatProgress(1, 1, `${loadingLine('grass')}…`);
+    this.loader.beginFloat(`${loadingLine('grass')}…`, 0.95);
+    await this.announceStage();
     this.grassModelList = await this.loadGrassModels();
     this.floraSystem.create(this.decoSystem, this.options.grass, () => this.viewCircle(), this.grassModelList, this.grassLook());
     this.sowAnchoredGrass();
     this.floraSystem.updateView(this.viewCircle());
     this.refreshReflectionExclusions();
-    this.loader.floatProgress(1, 1, `${loadingLine('shadows')}…`);
+    this.loader.beginFloat(`${loadingLine('shadows')}…`, 1);
+    await this.announceStage();
     this.refreshShadowCasters();
-    this.loader.endFloat();
+    this.s.blockMaterialDirtyMechanism = false;
+    this.loader.endFloat(`${loadingLine('finish')}…`);
+    await this.announceStage();
     await this.waitForWorld();
     this.s.loaded = true;
   }
@@ -1270,7 +1281,7 @@ export default class GameScene {
     };
     this.playerSystem.spawnCell = this.mapLayout.spawn;
     this.refreshHands('instant');
-    this.playerSystem.onProgress = (done) => this.loader.floatProgress(done);
+    this.playerSystem.onProgress = (done, total) => this.loader.floatProgress(done, total);
     this.playerSystem.onWornMesh = (mesh) => this.addShadowCaster(mesh);
     const root = await this.playerSystem.create();
     if (!root) return;
@@ -1598,7 +1609,7 @@ export default class GameScene {
     this.gameCursor.setEnabled(this.options.customCursor);
     const densityChanged = this.floraSystem.density !== this.options.grass;
     if (densityChanged && this.grassModelList) this.rebuildGrass();
-    this.waterSystem.setReflections(this.options.reflections);
+    this.applyReflections();
     if (this.isLoading) return;
     this.audioSystem.setMasterVolume(this.options.sfxVolume / 100);
     this.audioSystem.setAmbientVolume(this.options.ambientVolume / 100);
@@ -2802,7 +2813,7 @@ export default class GameScene {
   }
 
   refreshShadowReach(force = false) {
-    this.lighting.refreshReach(this.viewCircle(), this.shadowsOn(), force);
+    this.lighting.refreshReach(this.viewCircle(), this.shadowsOn(), force, this.editorSaving);
   }
 
 
@@ -2813,4 +2824,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);

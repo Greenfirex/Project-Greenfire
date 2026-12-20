@@ -198,7 +198,7 @@ export default class LightingSystem {
     this.applyShadowFilter();
   }
 
-  refreshReach(view, shadows, force = false) {
+  refreshReach(view, shadows, force = false, sparse = false) {
     if (!this.shadowGenerator) return;
     if (this.sunLight) this.sunLight.shadowEnabled = shadows;
     const shadowMap = this.shadowGenerator.getShadowMap();
@@ -219,6 +219,7 @@ export default class LightingSystem {
         if (Math.hypot(place.x - centerX, place.z - centerZ) > reach + place.radius) continue;
       }
       next.push(mesh);
+      if (sparse) break;
     }
     if (!force && sameMeshes(next, shadowMap.renderList || [])) return;
     const bothSides = bothSidesMaterial(this.s);

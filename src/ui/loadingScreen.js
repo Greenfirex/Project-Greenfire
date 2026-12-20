@@ -14,9 +14,9 @@ const ASSET_END = 25;
 const MAP_END = 26;
 const TERRAIN_END = 50;
 const WORLD_START = TERRAIN_END;
-const WORLD_END = 95;
+const WORLD_END = 75;
 const FLOAT_START = WORLD_END;
-const FLOAT_END = 100;
+const FLOAT_END = 96;
 
 function shortName(url) {
   const parts = url.split('/');
@@ -33,6 +33,7 @@ export default class LoadingScreen {
     this.assetStep = null;
     this.stageStep = null;
     this.floatStep = null;
+    this.finishStep = null;
     this.stageClosed = 0;
     this.stageCount = 0;
     this.missing = 0;
@@ -244,26 +245,28 @@ export default class LoadingScreen {
     return WORLD_START + share * (WORLD_END - WORLD_START);
   }
 
-  beginFloat(label) {
-    this.floatStep = { label, done: 0, total: 1, note: '' };
-    this.lastProgressAt = performance.now();
-    this.paint();
-  }
-
-  floatProgress(done, total = 1, label = null) {
-    const step = this.floatStep;
-    if (!step) return;
-    step.total = Math.max(total, 1);
-    step.done = Math.min(done, step.total);
-    if (label) step.label = label;
-    if (step.done >= step.total) step.note = '';
+  beginFloat(label, until) {
+    const from = this.floatStep ? this.floatStep.until : 0;
+    this.floatStep = { label, from, until, done: 0, total: 1, note: '' };
     this.setOverall(this.floatPercent());
     this.lastProgressAt = performance.now();
     this.paint();
   }
 
-  endFloat() {
+  floatProgress(done, total) {
+    const step = this.floatStep;
+    if (!step) return;
+    step.total = Math.max(total, 1);
+    step.done = Math.min(done, step.total);
+    this.setOverall(this.floatPercent());
+    this.lastProgressAt = performance.now();
+    this.paint();
+  }
+
+  endFloat(label) {
     this.floatStep = null;
+    this.finishStep = { label, note: '' };
+    this.setOverall(FLOAT_END);
     this.lastProgressAt = performance.now();
     this.paint();
     this.logPhase('Postava, tvorové a tráva');
@@ -277,7 +280,8 @@ export default class LoadingScreen {
   }
 
   floatPercent() {
-    const floated = this.floatStep ? Math.min(this.floatStep.done / this.floatStep.total, 1) : 0;
+    const { from, until, done, total } = this.floatStep;
+    const floated = from + (until - from) * Math.min(done / total, 1);
     return FLOAT_START + floated * (FLOAT_END - FLOAT_START);
   }
 
@@ -302,7 +306,7 @@ export default class LoadingScreen {
 
   paint() {
     if (!this.root) return;
-    const step = this.stageStep || this.floatStep || this.terrainStep || this.mapStep;
+    const step = this.stageStep || this.floatStep || this.terrainStep || this.mapStep || this.finishStep;
     this.barEl.style.width = `${this.percent()}%`;
     this.labelEl.textContent = step ? step.label : (this.assetStep ? this.assetStep.label : 'Chystám svět…');
     this.detailEl.textContent = step ? (step.note || '') : (this.assetStep ? this.assetStep.note || '' : '');

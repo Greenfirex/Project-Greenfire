@@ -125,6 +125,11 @@ export const LOADING_LINES = {
     'Rozsvěcuji slunce',
     'Vrhám stíny',
   ],
+  finish: [
+    'Kreslím mapu ostrova',
+    'Rozhlížím se po okolí',
+    'Dávám ostrovu poslední nátěr',
+  ],
 };
 
 export function loadingLine(key, fallback = 'world') {
