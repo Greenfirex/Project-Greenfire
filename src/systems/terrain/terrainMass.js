@@ -9,6 +9,7 @@ import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, MESH_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
 import { valuesMark } from '../../utils/valuesMark.js';
+import { pieceOf } from './terrainChange.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
 const SURFACE_DEPTH = 1;
@@ -39,7 +40,8 @@ export default {
     if (mesh) this.coastalPillar = { positions: mesh.getVerticesData('position'), indices: mesh.getIndices() };
   },
 
-  createVolumeMass(map, plan) {
+  createVolumeMass(map, plan, change = null) {
+    const rebuilt = ({ kind, chunkX, chunkZ }) => !change || RING_KINDS.includes(kind) || change.pieces.has(`${chunkX}|${chunkZ}`);
     const shade = { cave: 0.62, ceiling: 0.42, ringWall: 0.62, ringCap: 0.3, pillar: 0.7, rim: 0.48 };
     const buckets = buildRunVolumeBuckets(this.layout || {}, {
       chunkSize: MESH_CHUNK,
@@ -59,9 +61,17 @@ export default {
       plan,
       coastalPillar: this.coastalPillar,
       groundAt: (gx, gz) => this.heightAt(gx, gz, 0),
+      wanted: change ? (cx, cz) => change.pieces.has(pieceOf(cx, cz)) : null,
     });
     const old = this.volumePool;
     const next = new Map();
+    for (const [id, entry] of old) {
+      if (rebuilt(entry.mesh.metadata)) continue;
+      old.delete(id);
+      next.set(id, entry);
+    }
+    const pooled = new Set([...old.values()].map((entry) => entry.mesh));
+    this.surfaces = this.surfaces.filter((mesh) => !pooled.has(mesh));
     for (const group of buckets) {
       if (!group.positions.length) continue;
       const id = this.volumeMeshName(group);
@@ -74,11 +84,11 @@ export default {
         shades: group.shades ? new Float32Array(group.shades) : null,
       };
       const mark = valuesMark([packed.positions, packed.indices, packed.uvs, packed.shades]);
-      const kept = old.get(id);
+      const same = old.get(id);
       let mesh;
-      if (kept && kept.mark === mark) {
+      if (same && same.mark === mark) {
         old.delete(id);
-        mesh = kept.mesh;
+        mesh = same.mesh;
       } else {
         mesh = this.buildVolumeMesh(packed, id, Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1);
       }

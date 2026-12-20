@@ -10,6 +10,7 @@ import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { flowerTemplate } from '../../utils/flowerFactory.js';
 import { loadModel } from '../../utils/assetLoader.js';
 import { shareGeometry } from '../../utils/sharedGeometry.js';
+import { sameValues } from '../../utils/sameValues.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
@@ -182,7 +183,7 @@ export default class CliffVineSystem {
   }
 
   buildChunks() {
-    for (const chunk of this.chunks) chunk.mesh.dispose(false, false);
+    const old = new Map(this.chunks.map((chunk) => [chunk.key, chunk]));
     const byArea = new Map();
     this.vines.forEach((vine, vineIndex) => {
       for (const matrix of vine.matrices) {
@@ -192,7 +193,7 @@ export default class CliffVineSystem {
         const group = matrix.group || '';
         const key = `${vineIndex}|${areaX}|${areaZ}|${group}`;
         if (!byArea.has(key)) {
-          byArea.set(key, { vineIndex, group, minX: areaX * CHUNK_WORLD, minZ: areaZ * CHUNK_WORLD, matrices: [], enabled: true, hidden: Boolean(group) && this.hidden.has(group) });
+          byArea.set(key, { key, vineIndex, group, minX: areaX * CHUNK_WORLD, minZ: areaZ * CHUNK_WORLD, matrices: [], enabled: true, hidden: Boolean(group) && this.hidden.has(group) });
         }
         byArea.get(key).matrices.push(matrix);
       }
@@ -200,14 +201,26 @@ export default class CliffVineSystem {
     this.chunks = [...byArea.values()];
     for (const chunk of this.chunks) {
       const vine = this.vines[chunk.vineIndex];
+      chunk.spots = this.matrixValues(chunk.matrices);
+      chunk.matrices = null;
+      const known = old.get(chunk.key);
+      if (known && known.template === vine.mesh && sameValues(known.spots, chunk.spots)) {
+        old.delete(chunk.key);
+        chunk.mesh = known.mesh;
+        chunk.spots = known.spots;
+        chunk.template = vine.mesh;
+        continue;
+      }
+      chunk.template = vine.mesh;
       chunk.mesh = vine.mesh.clone(`cliffVine_${chunk.vineIndex}_${chunk.minX}_${chunk.minZ}`, null, false);
       shareGeometry(vine.mesh, chunk.mesh, this.s);
       chunk.mesh.isPickable = false;
       chunk.mesh.receiveShadows = false;
       chunk.mesh.metadata = { ...(vine.mesh.metadata || {}) };
-      this.flush(chunk.mesh, chunk.matrices);
+      chunk.mesh.thinInstanceSetBuffer('matrix', chunk.spots, 16, false);
       chunk.mesh.freezeWorldMatrix();
     }
+    for (const chunk of old.values()) chunk.mesh.dispose(false, false);
     this.showChunks();
   }
 
@@ -402,18 +415,19 @@ export default class CliffVineSystem {
     }
   }
 
+  matrixValues(matrices) {
+    const values = new Float32Array(matrices.length * 16);
+    matrices.forEach((matrix, index) => matrix.copyToArray(values, index * 16));
+    return values;
+  }
+
   flush(mesh, matrices) {
-    const total = matrices.length;
-    if (!total) {
+    if (!matrices.length) {
       mesh.thinInstanceCount = 0;
       mesh.setEnabled(false);
       return;
     }
-    const buffer = new Float32Array(total * 16);
-    for (let index = 0; index < total; index += 1) {
-      matrices[index].copyToArray(buffer, index * 16);
-    }
-    mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
+    mesh.thinInstanceSetBuffer('matrix', this.matrixValues(matrices), 16, false);
     mesh.setEnabled(true);
   }
 

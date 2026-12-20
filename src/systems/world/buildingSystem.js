@@ -10,7 +10,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Material } from '@babylonjs/core/Materials/material';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { CELL_SIZE, cellKey } from '../../utils/gridMath.js';
+import { CELL_SIZE, cellKey, worldToCellCoords } from '../../utils/gridMath.js';
 import { getBuilding, buildingSize } from '../../data/catalogs/buildings.js';
 import { createRng, seedFor } from '../../utils/rng.js';
 import { agePaint } from '../../utils/agePaint.js';
@@ -75,6 +75,8 @@ export default class BuildingSystem {
     this.floorKeys = new Map();
     this.groundHeightAt = null;
     this.seaLevel = null;
+    this.groundCells = new Set();
+    this.builtFrom = null;
     this.onMesh = null;
   }
 
@@ -94,6 +96,8 @@ export default class BuildingSystem {
 
   build(layout) {
     this.clear();
+    this.groundCells.clear();
+    this.builtFrom = this.sourceMark(layout);
     this.seaLevel = layout ? layout.waterLevel : null;
     const entries = (layout && layout.buildings) || [];
     const walks = (entry) => Boolean(getBuilding(entry.key) && getBuilding(entry.key).boardwalk);
@@ -108,6 +112,22 @@ export default class BuildingSystem {
         if (Math.min(x1 - x0, z1 - z0) >= 4.5) this.buildOne(entry, deck);
       }
     }
+  }
+
+  sourceMark(layout) {
+    return JSON.stringify([(layout && layout.buildings) || [], layout ? layout.waterLevel : null]);
+  }
+
+  untouchedBy(layout, cells) {
+    if (this.builtFrom !== this.sourceMark(layout)) return false;
+    for (const id of cells) if (this.groundCells.has(id)) return false;
+    return true;
+  }
+
+  groundUnder(x, z) {
+    const { cx, cz } = worldToCellCoords(x, z);
+    this.groundCells.add(`${cx},${cz}`);
+    return this.groundHeightAt(x, z);
   }
 
   insideAt(x, z) {
@@ -540,7 +560,7 @@ export default class BuildingSystem {
     let high = -Infinity;
     for (let x = x0 + GROUND_INSET; x <= x1 - GROUND_INSET + 1e-6; x += GROUND_SAMPLE) {
       for (let z = z0 + GROUND_INSET; z <= z1 - GROUND_INSET + 1e-6; z += GROUND_SAMPLE) {
-        const y = this.groundHeightAt ? this.groundHeightAt(x, z) : 0;
+        const y = this.groundHeightAt ? this.groundUnder(x, z) : 0;
         if (!Number.isFinite(y)) continue;
         low = Math.min(low, y);
         high = Math.max(high, y);
@@ -653,7 +673,7 @@ export default class BuildingSystem {
     };
     plan.groundAt = (x, z) => {
       const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), world);
-      const y = this.groundHeightAt ? this.groundHeightAt(point.x, point.z) : top;
+      const y = this.groundHeightAt ? this.groundUnder(point.x, point.z) : top;
       return (Number.isFinite(y) ? y : top) - top;
     };
 

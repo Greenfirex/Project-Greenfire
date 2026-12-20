@@ -747,15 +747,19 @@ export default class FloraSystem {
     }
   }
 
-  reseatHeights() {
+  reseatHeights(cells = null) {
     if (!this.deco || !this.chunks.length) return;
     for (const chunk of this.chunks) {
       for (const part of chunk.parts) {
+        let moved = false;
         for (const slot of part.slots) {
-          const ground = this.groundUnder(slot.x, slot.z, worldToCell(slot.x), worldToCell(slot.z));
-          slot.y = ground + GRASS_LIFT;
+          const cx = worldToCell(slot.x);
+          const cz = worldToCell(slot.z);
+          if (cells && !cells.has(`${cx},${cz}`)) continue;
+          slot.y = this.groundUnder(slot.x, slot.z, cx, cz) + GRASS_LIFT;
+          moved = true;
         }
-        this.writePart(part);
+        if (moved) this.writePart(part);
       }
     }
   }

@@ -451,6 +451,11 @@ export default {
   },
 
   caveDoors(underground = false) {
+    if (!this.doorLists.has(underground)) this.doorLists.set(underground, this.findCaveDoors(underground));
+    return this.doorLists.get(underground);
+  },
+
+  findCaveDoors(underground) {
     const columns = columnsByCell(this.layout || {});
     const levelOf = (end) => (Number.isFinite(end.level) ? end.level : 0);
     const doors = new Map();

@@ -318,6 +318,7 @@ function createPlane(world, level, below) {
     cliffStyleAt: (cx, cz) => sharpStyles.get(cellKey(cx, cz)) || null,
     isHole: (cx, cz) => holes.has(cellKey(cx, cz)),
     cells: heights,
+    grid: { x: gridX, z: gridZ, width: gridW, height: gridH, heights: sampleGrid, hard: hardGrid },
     doorBlends,
   };
 }
@@ -352,6 +353,7 @@ export function createTerrainField(world) {
     isHardEdge: (cx, cz, dx, dz, level = 0) => planeFor(level).isHardEdge(cx, cz, dx, dz),
     cliffStyleAt: (cx, cz, level = 0) => planeFor(level).cliffStyleAt(cx, cz),
     isHole: (cx, cz, level = 0) => planeFor(level).isHole(cx, cz),
+    gridAt: (level) => planeFor(level).grid || null,
     setDoorBlends: (doors) => {
       for (const door of doors) {
         planeFor(door.level).doorBlends.push({ cx: door.cx, cz: door.cz, dx: door.dx, dz: door.dz, other: planeFor(door.otherLevel) });

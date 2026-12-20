@@ -26,6 +26,7 @@ import terrainBridgesParts from './terrainBridges.js';
 import terrainCavesParts from './terrainCaves.js';
 import terrainMassParts from './terrainMass.js';
 import terrainPickingParts from './terrainPicking.js';
+import terrainChangeParts, { pieceOf, spreadCells } from './terrainChange.js';
 
 const RISE_SAMPLES = 8;
 const CLIFF_LOW_GAP = 0.9;
@@ -151,6 +152,12 @@ export default class TerrainSystem {
     this.gridLines = null;
     this.gridVisible = false;
     this.volumePool = new Map();
+    this.track = null;
+    this.change = null;
+    this.doorLists = new Map();
+    this.bridgeMeshes = [];
+    this.surfacePieces = new Map();
+    this.surfaceStore = null;
 
     this.field = null;
     this.floorKeys = new Map();
@@ -218,21 +225,6 @@ export default class TerrainSystem {
     return this.floorKeys ? this.floorKeys.get(String(cx) + ',' + String(cz)) || null : null;
   }
 
-  clear() {
-    const kept = this.volumeMeshes();
-    for (const mesh of [this.ground, this.gridLines, ...this.surfaces]) {
-      if (mesh && !mesh.isDisposed() && !kept.has(mesh)) mesh.dispose(false, false);
-    }
-    this.ground = null;
-    this.surfaces = [];
-    this.gridLines = null;
-    this.field = null;
-    this.floorKeys.clear();
-    this.bridges = [];
-    this.groundCells = [];
-    this.realCells = [];
-  }
-
   resetSurfaces() {
     const kept = this.volumeMeshes();
     for (const mesh of this.surfaces) {
@@ -240,6 +232,9 @@ export default class TerrainSystem {
     }
     this.surfaces = [];
     this.roofMeshes = [];
+    this.bridgeMeshes = [];
+    this.surfacePieces.clear();
+    this.surfaceStore = null;
     for (const texture of this.weightTextures) texture.dispose();
     this.weightTextures = [];
     this.shelfAnchors = [];
@@ -249,11 +244,23 @@ export default class TerrainSystem {
     this.caveFloors.clear();
   }
 
+  dropSurfaces(meshes) {
+    const dropped = new Set(meshes);
+    if (!dropped.size) return;
+    for (const mesh of dropped) mesh.dispose(false, false);
+    this.surfaces = this.surfaces.filter((mesh) => !dropped.has(mesh));
+  }
+
   createSteps(mapKey, world = null) {
     const map = getMap(mapKey);
     if (!map) return null;
     let plan;
+    let track;
+    let change = null;
+    const debug = this.solidDebugEnabled() || this.urlFlag('corners');
     const prepare = () => {
+      const last = debug ? null : this.track;
+      this.track = null;
       if (this.mapKey && this.mapKey !== mapKey) this.disposeMaterials();
       this.mapKey = mapKey;
       this.layout = world;
@@ -262,6 +269,7 @@ export default class TerrainSystem {
       this.field = createTerrainField(world);
       this.columnRuns = null;
       const vents = this.connectorInfo();
+      this.doorLists.clear();
       this.mouths = vents.mouths;
       const doors = this.caveDoors(true);
       const entrance = doors.find(door => door.otherLevel === 0 && door.autoStyle === 'coastal');
@@ -276,13 +284,17 @@ export default class TerrainSystem {
       this.field.setDoorBlends(doors);
       plan = caveVolumePlan(world || {}, doors, REVEAL_CUT_ABOVE_FLOOR);
       this.cavePillars = plan.pillars;
-      this.resetSurfaces();
+      track = this.trackWorld(mapKey, world);
+      change = this.findChange(last, track);
+      this.change = change;
+      if (!change) this.resetSurfaces();
     };
     const finish = () => {
       for (const mesh of this.surfaces) {
         if (!mesh.parent && !mesh.isWorldMatrixFrozen) mesh.freezeWorldMatrix();
       }
       this.ready = Promise.resolve(this.surfaces);
+      this.track = track;
       if (this.onRebuilt) this.onRebuilt();
     };
     if (this.solidDebugEnabled()) {
@@ -300,16 +312,18 @@ export default class TerrainSystem {
     }
     const steps = [{ kind: 'field', run: prepare }];
     for (const level of planeLevels(world)) {
-      steps.push({ kind: level === 0 ? 'surface' : 'caveSurface', run: () => this.createSurface(map, groundCells(world, level), level) });
+      steps.push({ kind: level === 0 ? 'surface' : 'caveSurface', run: () => {
+        if (!change || level === 0) this.createSurface(map, groundCells(world, level), level, change);
+      } });
     }
-    steps.push({ kind: 'mass', run: () => this.createVolumeMass(map, plan) });
+    steps.push({ kind: 'mass', run: () => this.createVolumeMass(map, plan, change) });
     steps.push({
       kind: 'grid',
       run: () => {
         this.createEdgeAnchors();
-        this.createCaveCrystals();
+        if (!change) this.createCaveCrystals();
         if (this.urlFlag('corners')) this.surfaces.push(...buildCornerDebugMeshes(this));
-        this.createPicker(this.pickCells());
+        if (!change || change.shape) this.createPicker(this.pickCells());
         this.refreshGridLines();
         finish();
       },
@@ -327,7 +341,8 @@ export default class TerrainSystem {
     return { texture, origin, scale };
   }
 
-  createSurface(map, cells, level = 0) {
+  createSurface(map, cells, level = 0, change = null) {
+    const kept = change ? this.surfaceStore : null;
     const suffix = level === 0 ? '' : `_L${level}`;
     const tint = new Color3(...SURFACE_VERTEX_TINT);
     const step = CELL_SIZE / SURFACE_SUB;
@@ -345,9 +360,9 @@ export default class TerrainSystem {
     }
     if (level === 0) this.floorKeys = keys;
     const field = planeView(this.field, level);
-    const cliffPoints = new Set();
-    const cliffShifts = new Map();
-    const welded = new Map();
+    const cliffPoints = kept ? kept.cliffPoints : new Set();
+    const cliffShifts = kept ? kept.cliffShifts : new Map();
+    const welded = kept ? kept.welded : new Map();
     const { keyAt, positionOf, heightOf, weldedAt } = surfaceLookups(field, keys, cliffPoints, cliffShifts, welded);
     const thresholdKeys = this.thresholdKeys(level);
     const thresholds = new Set([...thresholdKeys.keys()].map((id) => id.split('>')[0]));
@@ -403,28 +418,29 @@ export default class TerrainSystem {
       });
       return ranked.slice(0, SURFACE_BLEND_SLOTS).map(([other]) => other);
     };
-    const weightsFor = (partner, seed) => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const [cx, cz] of cells) {
+      minX = Math.min(minX, cx);
+      maxX = Math.max(maxX, cx);
+      minZ = Math.min(minZ, cz);
+      maxZ = Math.max(maxZ, cz);
+    }
+    const mapX = minX * CELL_SIZE - half;
+    const mapZ = minZ * CELL_SIZE - half;
+    const spanX = (maxX + 1) * CELL_SIZE - half - mapX;
+    const spanZ = (maxZ + 1) * CELL_SIZE - half - mapZ;
+    const width = Math.max(2, Math.ceil(spanX / SURFACE_BLEND_TEXEL));
+    const height = Math.max(2, Math.ceil(spanZ / SURFACE_BLEND_TEXEL));
+    const texelX = spanX / width;
+    const texelZ = spanZ / height;
+    const weightsFor = (partner, seed, view) => {
+      const viewW = view.i1 - view.i0;
       const blendRadius = this.surfaceConfig(partner).blendRadius ?? SURFACE_BLEND_RADIUS;
       const spreadsPartner = spreads(partner);
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minZ = Infinity;
-      let maxZ = -Infinity;
-      for (const [cx, cz] of cells) {
-        minX = Math.min(minX, cx);
-        maxX = Math.max(maxX, cx);
-        minZ = Math.min(minZ, cz);
-        maxZ = Math.max(maxZ, cz);
-      }
-      const x0 = minX * CELL_SIZE - half;
-      const x1 = maxX * CELL_SIZE + half;
-      const z0 = minZ * CELL_SIZE - half;
-      const z1 = maxZ * CELL_SIZE + half;
-      const spanX = x1 - x0;
-      const spanZ = z1 - z0;
-      const width = Math.max(2, Math.ceil(spanX / SURFACE_BLEND_TEXEL));
-      const height = Math.max(2, Math.ceil(spanZ / SURFACE_BLEND_TEXEL));
-      const data = new Uint8Array(width * height);
+      const data = new Uint8Array(viewW * (view.j1 - view.j0));
       const smooth = (t) => t * t * (3 - 2 * t);
       const isDry = (cx, cz) => {
         if (level < 0) return true;
@@ -467,13 +483,14 @@ export default class TerrainSystem {
         return info;
       };
       const weightAt = (i, j) => {
-        const z = z0 + (j + 0.5) * (spanZ / height);
-        const x = x0 + (i + 0.5) * (spanX / width);
+        const slot = (j - view.j0) * viewW + i - view.i0;
+        const z = mapZ + (j + 0.5) * texelZ;
+        const x = mapX + (i + 0.5) * texelX;
         const cx = Math.floor((x + half) / CELL_SIZE);
         const cz = Math.floor((z + half) / CELL_SIZE);
         const info = infoAt(cx, cz);
         if (info.partner) {
-          data[j * width + i] = 255;
+          data[slot] = 255;
           return;
         }
         const near = info.near;
@@ -506,7 +523,7 @@ export default class TerrainSystem {
         const limit = smooth(Math.min(1, (CELL_SIZE - nearest) / (CELL_SIZE * 0.6)));
         const swing = valueNoise(x / SURFACE_BLEND_EDGE_WOBBLE + seed * 23.9, z / SURFACE_BLEND_EDGE_WOBBLE - seed * 61.4);
         const variation = spreadsPartner ? 1 : 1 - SURFACE_BLEND_EDGE_SWING * swing;
-        data[j * width + i] = Math.round(255 * (1 - smooth(fade)) * limit * variation);
+        data[slot] = Math.round(255 * (1 - smooth(fade)) * limit * variation);
       };
       const perCell = Math.round(CELL_SIZE / SURFACE_BLEND_TEXEL);
       const touched = new Uint8Array(cellsWide * cellsDeep);
@@ -520,36 +537,38 @@ export default class TerrainSystem {
             const index = row * cellsWide + col;
             if (touched[index]) continue;
             touched[index] = 1;
-            for (let j = row * perCell; j < Math.min(height, (row + 1) * perCell); j += 1) {
-              for (let i = col * perCell; i < Math.min(width, (col + 1) * perCell); i += 1) weightAt(i, j);
+            for (let j = Math.max(view.j0, row * perCell); j < Math.min(view.j1, (row + 1) * perCell); j += 1) {
+              for (let i = Math.max(view.i0, col * perCell); i < Math.min(view.i1, (col + 1) * perCell); i += 1) weightAt(i, j);
             }
           }
         }
       }
-      return { data, width, height, x0, z0, texelX: spanX / width, texelZ: spanZ / height };
+      return data;
     };
-    const packWeights = (layers, region, spreadIndex) => {
-      const { width, height, x0, z0, texelX, texelZ } = layers[0];
-      const clampTo = (value, size) => Math.max(0, Math.min(size, value));
-      const i0 = clampTo(Math.floor((region.minCx * CELL_SIZE - half - x0) / texelX), width);
-      const i1 = clampTo(Math.ceil(((region.maxCx + 1) * CELL_SIZE - half - x0) / texelX), width);
-      const j0 = clampTo(Math.floor((region.minCz * CELL_SIZE - half - z0) / texelZ), height);
-      const j1 = clampTo(Math.ceil(((region.maxCz + 1) * CELL_SIZE - half - z0) / texelZ), height);
-      const cropW = Math.max(2, i1 - i0);
-      const cropH = Math.max(2, j1 - j0);
-      const packed = new Uint8Array(cropW * cropH * 4);
-      for (let j = 0; j < cropH && j0 + j < height; j += 1) {
-        const from = (j0 + j) * width + i0;
-        for (let i = 0; i < cropW && i0 + i < width; i += 1) {
-          const offset = (j * cropW + i) * 4;
-          const sand = spreadIndex < 0 ? 0 : layers[spreadIndex].data[from + i];
+    const textureSpan = (from, to, origin, texel, size) => {
+      const inside = (value) => Math.max(0, Math.min(size, value));
+      return [
+        inside(Math.floor((from * CELL_SIZE - half - origin) / texel)),
+        inside(Math.ceil(((to + 1) * CELL_SIZE - half - origin) / texel)),
+      ];
+    };
+    const textureArea = (region) => {
+      const [i0, i1] = textureSpan(region.minCx, region.maxCx, mapX, texelX, width);
+      const [j0, j1] = textureSpan(region.minCz, region.maxCz, mapZ, texelZ, height);
+      return { i0, i1, j0, j1 };
+    };
+    const packWeights = (packed, crop, cropW, view, layers, spreadIndex) => {
+      const viewW = view.i1 - view.i0;
+      for (let j = Math.max(crop.j0, view.j0); j < Math.min(crop.j1, view.j1); j += 1) {
+        for (let i = Math.max(crop.i0, view.i0); i < Math.min(crop.i1, view.i1); i += 1) {
+          const from = (j - view.j0) * viewW + i - view.i0;
+          const offset = ((j - crop.j0) * cropW + i - crop.i0) * 4;
+          const sand = spreadIndex < 0 ? 0 : layers[spreadIndex][from];
           for (let k = 0; k < layers.length; k += 1) {
-            const value = layers[k].data[from + i];
-            packed[offset + (k === 0 ? 3 : k - 1)] = k === spreadIndex ? sand : Math.round(value * (1 - sand / 255));
+            packed[offset + (k === 0 ? 3 : k - 1)] = k === spreadIndex ? sand : Math.round(layers[k][from] * (1 - sand / 255));
           }
         }
       }
-      return this.surfaceWeights(packed, cropW, cropH, x0 + i0 * texelX, z0 + j0 * texelZ, texelX, texelZ);
     };
     const groupFor = (key, cx, cz, roof = false) => {
       const shore = coastal?.cells.get(`${cx},${cz}`);
@@ -588,7 +607,37 @@ export default class TerrainSystem {
       return index;
     };
 
-    for (const [cx, cz] of cells) {
+    const within = (set) => cells.filter(([cx, cz]) => set.has(`${cx},${cz}`));
+    const edgeCells = change ? within(spreadCells(change.near, 1)) : cells;
+    const freshPoints = change ? new Set() : null;
+    const cellPoints = (cx, cz, visit) => {
+      const x0 = cx * CELL_SIZE - half;
+      const z0 = cz * CELL_SIZE - half;
+      for (let i = 0; i <= SURFACE_SUB; i += 1) {
+        for (let j = 0; j <= SURFACE_SUB; j += 1) visit(pointId(x0 + i * step, z0 + j * step));
+      }
+    };
+    if (change) {
+      for (const id of change.near) {
+        cellPoints(...id.split(',').map(Number), (point) => {
+          freshPoints.add(point);
+          cliffPoints.delete(point);
+          cliffShifts.delete(point);
+        });
+      }
+      for (const id of spreadCells(change.near, 1)) {
+        cellPoints(...id.split(',').map(Number), (point) => {
+          if (freshPoints.has(point)) welded.delete(`${point}|${id}`);
+        });
+      }
+    }
+    const roofsChanged = Boolean(change) && (change.keys || within(change.near).some(([cx, cz]) => overCaveAt(cx, cz)));
+    const emitted = (cx, cz) => !change || (overCaveAt(cx, cz) ? roofsChanged : change.pieces.has(pieceOf(cx, cz)));
+    const builtCells = change
+      ? within(spreadCells(cells.filter(([cx, cz]) => emitted(cx, cz)).map(([cx, cz]) => `${cx},${cz}`), 1))
+      : cells;
+
+    for (const [cx, cz] of edgeCells) {
       if (!keyAt(cx, cz)) continue;
       const x0 = cx * CELL_SIZE - half;
       const z0 = cz * CELL_SIZE - half;
@@ -630,7 +679,7 @@ export default class TerrainSystem {
     if (level === 0) this.surfaceShift = cliffShifts;
 
     const cliffValues = new Map();
-    for (const [cx, cz] of cells) {
+    for (const [cx, cz] of edgeCells) {
       const key = keyAt(cx, cz);
       if (!this.surfaceConfig(key)) continue;
       const x0 = cx * CELL_SIZE - half;
@@ -640,7 +689,7 @@ export default class TerrainSystem {
           const gx = x0 + i * step;
           const gz = z0 + j * step;
           const id = pointId(gx, gz);
-          if (!cliffPoints.has(id)) continue;
+          if (!cliffPoints.has(id) || (freshPoints && !freshPoints.has(id))) continue;
           const value = heightOf({ gx, gz }, cx, cz);
           const list = cliffValues.get(id);
           if (list) list.push({ cx, cz, height: value });
@@ -686,7 +735,7 @@ export default class TerrainSystem {
 
     if (level === 0) this.bridges = this.bridgePlansFor(map, keyAt, positionOf, weldedAt);
 
-    for (const [cx, cz] of cells) {
+    for (const [cx, cz] of builtCells) {
       const key = keyAt(cx, cz);
       if (!this.surfaceConfig(key)) continue;
       const roof = overCaveAt(cx, cz);
@@ -747,68 +796,130 @@ export default class TerrainSystem {
       }
     }
 
-    const layerCache = new Map();
-    const blendCache = new Map();
+    const surfaceSeeds = new Map(surfaceEntries().map(({ key }, index) => [key, index + 1]));
     const usableOf = (partnerKeys) => partnerKeys.filter((partner) => {
       const cfg = this.surfaceConfig(partner);
       return cfg && cfg.texture;
     });
     const comboOf = (key, partnerKeys) => `${key}|${usableOf(partnerKeys).join('+')}`;
-    const comboRegions = new Map();
-    const widenRegion = (combo, minCx, maxCx, minCz, maxCz) => {
-      const region = comboRegions.get(combo);
-      if (!region) {
-        comboRegions.set(combo, { minCx, maxCx, minCz, maxCz });
-        return;
+    const chunkId = (key, chunkX, chunkZ) => `${key}|${chunkX}|${chunkZ}`;
+    const planBlends = () => {
+      const kinds = new Map();
+      const chunks = new Map();
+      const combos = new Map();
+      const widen = (key, partners, minCx, maxCx, minCz, maxCz) => {
+        const id = comboOf(key, partners);
+        const region = combos.get(id);
+        if (!region) {
+          combos.set(id, { key, partners: usableOf(partners), minCx, maxCx, minCz, maxCz });
+          return;
+        }
+        region.minCx = Math.min(region.minCx, minCx);
+        region.maxCx = Math.max(region.maxCx, maxCx);
+        region.minCz = Math.min(region.minCz, minCz);
+        region.maxCz = Math.max(region.maxCz, maxCz);
+      };
+      for (const [cx, cz] of cells) {
+        if (coastal?.cells.has(`${cx},${cz}`)) continue;
+        const key = keyAt(cx, cz);
+        if (!this.surfaceConfig(key)) continue;
+        if (!kinds.has(key)) kinds.set(key, partnerFor(key));
+        widen(key, kinds.get(key), cx - 1, cx + 1, cz - 1, cz + 1);
+        if (overCaveAt(cx, cz)) continue;
+        const chunkX = Math.floor(cx / SURFACE_CHUNK);
+        const chunkZ = Math.floor(cz / SURFACE_CHUNK);
+        const id = chunkId(key, chunkX, chunkZ);
+        if (chunks.has(id)) continue;
+        const partners = partnerFor(key, { chunkX, chunkZ });
+        chunks.set(id, partners);
+        widen(
+          key,
+          partners,
+          chunkX * SURFACE_CHUNK - 1,
+          (chunkX + 1) * SURFACE_CHUNK,
+          chunkZ * SURFACE_CHUNK - 1,
+          (chunkZ + 1) * SURFACE_CHUNK,
+        );
       }
-      region.minCx = Math.min(region.minCx, minCx);
-      region.maxCx = Math.max(region.maxCx, maxCx);
-      region.minCz = Math.min(region.minCz, minCz);
-      region.maxCz = Math.max(region.maxCz, maxCz);
+      return { kinds, chunks, combos };
     };
-    const blendFor = (key, partnerKeys) => {
-      const usable = usableOf(partnerKeys);
-      if (!usable.length) return null;
-      const id = comboOf(key, partnerKeys);
-      if (blendCache.has(id)) return blendCache.get(id);
-      const partners = usable.map((partner) => ({
-        key: partner,
-        tile: this.surfaceConfig(partner).tile || 1,
-        color: this.surfaceColor(partner, map),
-      }));
-      const surfaces = [key, ...usable];
-      const layers = surfaces.map((surface) => {
-        if (!layerCache.has(surface)) layerCache.set(surface, weightsFor(surface, surfaceSeeds.get(surface)));
-        return layerCache.get(surface);
-      });
-      const blend = { partners, weights: packWeights(layers, comboRegions.get(id), surfaces.findIndex(spreads)) };
-      blendCache.set(id, blend);
-      return blend;
+    const blendPlan = kept && !change.keys ? kept.blendPlan : planBlends();
+    const blendStore = kept ? kept.blendStore : new Map();
+    const layerCache = new Map();
+    const layersFor = (surfaces, view) => surfaces.map((surface) => {
+      const id = `${surface}|${view.i0}|${view.i1}|${view.j0}|${view.j1}`;
+      if (!layerCache.has(id)) layerCache.set(id, weightsFor(surface, surfaceSeeds.get(surface), view));
+      return layerCache.get(id);
+    });
+    const createBlend = ({ key, partners, ...region }) => {
+      const crop = textureArea(region);
+      const surfaces = [key, ...partners];
+      const view = change ? crop : { i0: 0, i1: width, j0: 0, j1: height };
+      const cropW = Math.max(2, crop.i1 - crop.i0);
+      const cropH = Math.max(2, crop.j1 - crop.j0);
+      const packed = new Uint8Array(cropW * cropH * 4);
+      packWeights(packed, crop, cropW, view, layersFor(surfaces, view), surfaces.findIndex(spreads));
+      return {
+        region,
+        crop,
+        cropW,
+        packed,
+        partners: partners.map((partner) => ({
+          key: partner,
+          tile: this.surfaceConfig(partner).tile || 1,
+          color: this.surfaceColor(partner, map),
+        })),
+        weights: this.surfaceWeights(packed, cropW, cropH, mapX + crop.i0 * texelX, mapZ + crop.j0 * texelZ, texelX, texelZ),
+      };
     };
-    const floorKinds = new Set();
-    for (const group of groups.values()) if (!group.shore) floorKinds.add(group.key);
-    const surfaceSeeds = new Map(surfaceEntries().map(({ key }, index) => [key, index + 1]));
-    const kindPartners = new Map();
-    for (const key of floorKinds) kindPartners.set(key, partnerFor(key));
-    for (const [cx, cz] of cells) {
-      const key = keyAt(cx, cz);
-      if (kindPartners.has(key)) widenRegion(comboOf(key, kindPartners.get(key)), cx - 1, cx + 1, cz - 1, cz + 1);
+    const dropBlend = (blend) => {
+      this.weightTextures = this.weightTextures.filter((texture) => texture !== blend.weights.texture);
+      blend.weights.texture.dispose();
+    };
+    const sameRegion = (a, b) => a.minCx === b.minCx && a.maxCx === b.maxCx && a.minCz === b.minCz && a.maxCz === b.maxCz;
+    const repaintArea = () => {
+      if (!change || !change.blendCells.size) return null;
+      const region = { minCx: Infinity, maxCx: -Infinity, minCz: Infinity, maxCz: -Infinity };
+      for (const id of change.blendCells) {
+        const [cx, cz] = id.split(',').map(Number);
+        region.minCx = Math.min(region.minCx, cx);
+        region.maxCx = Math.max(region.maxCx, cx);
+        region.minCz = Math.min(region.minCz, cz);
+        region.maxCz = Math.max(region.maxCz, cz);
+      }
+      return textureArea(region);
+    };
+    const repaint = repaintArea();
+    for (const [id, blend] of [...blendStore]) {
+      if (blendPlan.combos.has(id)) continue;
+      dropBlend(blend);
+      blendStore.delete(id);
     }
-    const chunkPartners = new Map();
-    for (const group of groups.values()) {
-      if (group.shore || group.roof || !group.positions.length) continue;
-      const partners = partnerFor(group.key, group);
-      chunkPartners.set(group, partners);
-      widenRegion(
-        comboOf(group.key, partners),
-        group.chunkX * SURFACE_CHUNK - 1,
-        (group.chunkX + 1) * SURFACE_CHUNK,
-        group.chunkZ * SURFACE_CHUNK - 1,
-        (group.chunkZ + 1) * SURFACE_CHUNK,
-      );
+    for (const [id, combo] of blendPlan.combos) {
+      if (!combo.partners.length) continue;
+      const known = blendStore.get(id);
+      if (!known || !sameRegion(known.region, combo)) {
+        if (known) dropBlend(known);
+        const blend = createBlend(combo);
+        blendStore.set(id, blend);
+        if (kept && this.blendPlugins.has(id)) this.materialFor(combo.key, map, blend, level);
+        continue;
+      }
+      if (!repaint) continue;
+      const { crop, cropW, packed, weights } = known;
+      const view = {
+        i0: Math.max(crop.i0, repaint.i0),
+        i1: Math.min(crop.i1, repaint.i1),
+        j0: Math.max(crop.j0, repaint.j0),
+        j1: Math.min(crop.j1, repaint.j1),
+      };
+      if (view.i0 >= view.i1 || view.j0 >= view.j1) continue;
+      const surfaces = [combo.key, ...combo.partners];
+      packWeights(packed, crop, cropW, view, layersFor(surfaces, view), surfaces.findIndex(spreads));
+      weights.texture.update(packed);
     }
-    const blends = new Map();
-    for (const key of floorKinds) blends.set(key, blendFor(key, kindPartners.get(key)));
+    const blendFor = (key, partners) => blendStore.get(comboOf(key, partners)) || null;
+    const blends = new Map([...blendPlan.kinds].map(([key, partners]) => [key, blendFor(key, partners)]));
 
     const borderNormals = new Map();
     const onBorder = (value) => {
@@ -854,12 +965,24 @@ export default class TerrainSystem {
       }
     }
 
+    if (change) {
+      this.dropSurfaces([...change.pieces].flatMap((id) => this.surfacePieces.get(id) || []));
+      for (const id of change.pieces) this.surfacePieces.delete(id);
+      if (roofsChanged) {
+        const roofs = this.roofMeshes.filter((mesh) => mesh.metadata.level === level);
+        this.dropSurfaces(roofs);
+        this.roofMeshes = this.roofMeshes.filter((mesh) => !roofs.includes(mesh));
+      }
+      this.dropSurfaces(this.bridgeMeshes);
+      this.bridgeMeshes = [];
+    }
     const pieces = new Map();
     for (const group of groups.values()) {
       if (!group.positions.length) continue;
       const key = group.key;
       const base = group.shore ? 'terrainSurface_coastal' : key === DEFAULT_FLOOR ? 'terrainSurface' : `terrainSurface_${key}`;
       if (group.roof) {
+        if (change && !roofsChanged) continue;
         const roof = new Mesh(`${base}_roof${suffix}`, this.s);
         joinSurfaceData([group]).applyToMesh(roof);
         roof.isPickable = false;
@@ -870,15 +993,17 @@ export default class TerrainSystem {
         this.roofMeshes.push(roof);
         continue;
       }
-      const material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level, group.deep);
       const pieceX = Math.floor(group.chunkX * SURFACE_CHUNK / MESH_CHUNK);
       const pieceZ = Math.floor(group.chunkZ * SURFACE_CHUNK / MESH_CHUNK);
+      if (change && !change.pieces.has(`${pieceX}|${pieceZ}`)) continue;
+      const blend = group.shore ? coastal : blendFor(key, blendPlan.chunks.get(chunkId(key, group.chunkX, group.chunkZ)));
+      const material = this.materialFor(key, map, blend, level, group.deep);
       const id = `${material.uniqueId}|${pieceX}|${pieceZ}`;
       const piece = pieces.get(id);
       if (piece) piece.parts.push(group);
-      else pieces.set(id, { name: `${base}_c${pieceX}_${pieceZ}${suffix}`, material, parts: [group] });
+      else pieces.set(id, { name: `${base}_c${pieceX}_${pieceZ}${suffix}`, place: `${pieceX}|${pieceZ}`, material, parts: [group] });
     }
-    for (const { name, material, parts } of pieces.values()) {
+    for (const { name, place, material, parts } of pieces.values()) {
       const mesh = new Mesh(name, this.s);
       joinSurfaceData(parts).applyToMesh(mesh);
       mesh.isPickable = false;
@@ -886,10 +1011,17 @@ export default class TerrainSystem {
       mesh.metadata = { level };
       mesh.material = material;
       this.surfaces.push(mesh);
+      if (level !== 0) continue;
+      if (this.surfacePieces.has(place)) this.surfacePieces.get(place).push(mesh);
+      else this.surfacePieces.set(place, [mesh]);
     }
 
+    if (level !== 0) return;
+    const first = this.surfaces.length;
     if (this.bridges.length) this.createBridges(map, blends);
-    if (level === 0) this.shelfAnchors = [];
+    this.bridgeMeshes = this.surfaces.slice(first);
+    this.shelfAnchors = [];
+    this.surfaceStore = { cliffPoints, cliffShifts, welded, blendPlan, blendStore };
   }
 
   walkHeightAt(x, z, level = 0) {
@@ -930,4 +1062,4 @@ export default class TerrainSystem {
   }
 }
 
-Object.assign(TerrainSystem.prototype, terrainMaterialsParts, terrainBridgesParts, terrainCavesParts, terrainMassParts, terrainPickingParts);
+Object.assign(TerrainSystem.prototype, terrainMaterialsParts, terrainBridgesParts, terrainCavesParts, terrainMassParts, terrainPickingParts, terrainChangeParts);

@@ -146,7 +146,6 @@ export default class CampfireFire {
   place(x, y, z) {
     this.emitter.position = new Vector3(x, y, z);
     this.emitter.setEnabled(true);
-    this.emit(false);
     this.source.x = x;
     this.source.y = y + LIGHT_OFFSET_Y;
     this.source.z = z;

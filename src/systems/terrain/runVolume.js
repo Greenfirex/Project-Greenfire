@@ -83,6 +83,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   const shiftAt = typeof options.shiftAt === 'function' ? options.shiftAt : null;
   const { air, doors, doorOutsides, caveAt, pillars, ringHeight } = options.plan;
   const groundAt = typeof options.groundAt === 'function' ? options.groundAt : null;
+  const wanted = typeof options.wanted === 'function' ? options.wanted : null;
   const doorSteps = new Map();
   for (const door of doors) {
     const top = Math.max(door.floor, door.ground);
@@ -334,6 +335,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   for (const [id, runs] of solids) {
     if (!runs.length) continue;
     const [cx, cz] = id.split(',').map(Number);
+    if (wanted && !wanted(cx, cz)) continue;
     const ownAir = air.get(id) || [];
     for (const [bottom, top] of runs) {
       for (const [dx, dz] of DIRECTIONS) {

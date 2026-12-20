@@ -15,6 +15,7 @@ import { cellKey, cellToWorldCoords, worldToCellCoords } from '../utils/gridMath
 import { nestSpots } from '../utils/nestGuard.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { addCaveHearth } from '../effects/caveHearth.js';
+import { spreadCells } from '../systems/terrain/terrainChange.js';
 
 const BUNDLED_MAPS = import.meta.glob('../data/maps/*/map.json', { query: '?url', import: 'default', eager: true });
 const WORLD_BATCH = 30;
@@ -23,6 +24,7 @@ const STAGE_LEAD_FRAMES = 2;
 const MODEL_LANES = 4;
 const LOAD_RETRIES = 2;
 const VIEW_WARMUP_MS = 2500;
+const WATER_REACH = 2;
 const REBUILD_HEIGHTS = 'heights';
 const RESEAT_DECORATIONS = 'reseat';
 const REBUILD_LABELS = [
@@ -119,13 +121,25 @@ export default {
   refreshTerrain() {
     this.floatingNumbers.clear();
     this.bodyCache = null;
-    this.terrainSystem.clear();
     for (const step of this.terrainSystem.createSteps(this.mapKey, this.mapFile) || []) this.timed(step.kind, () => step.run());
     this.editor.mode.assignRealCells(this.terrainSystem.realCells);
     this.navigation.resetArea();
     this.creatureSystem.clearPathCache();
     this.timed('shadows', () => this.refreshShadowCasters());
-    this.timed('water', () => this.renderWater());
+    this.timed('water', () => this.renderWater(this.terrainSystem.change));
+  },
+
+  waterKeeps(change, mark) {
+    if (!change || change.shape || mark !== this.waterMark) return false;
+    const sea = Number.isFinite(this.mapLayout.waterLevel) ? this.mapLayout.waterLevel : -Infinity;
+    if (change.lowestBefore < sea) return false;
+    const bodies = this.waterBodies().cells;
+    for (const id of spreadCells(change.near, WATER_REACH)) {
+      const [cx, cz] = id.split(',').map(Number);
+      if (bodies.has(cellKey(cx, cz)) || !this.terrainSystem.floorKeyAt(cx, cz)) return false;
+      if (this.terrainSystem.heightAtCell(cx, cz) < sea) return false;
+    }
+    return true;
   },
 
   timed(label, run) {
@@ -447,13 +461,14 @@ export default {
       this.refreshTerrain();
       await this.terrainSystem.whenReady();
     }
+    const change = terrain || heightsOnly ? this.terrainSystem.change : null;
     const decorations = parts.has(PAINT_DECORATIONS);
     const reseat = !decorations && (heightsOnly || parts.has(RESEAT_DECORATIONS));
     if (this.decorShaping && (decorations || reseat)) {
       this.decorStale = decorations || this.decorStale === 'full' ? 'full' : 'reseat';
       if (terrain || heightsOnly) this.refreshVines();
-    } else if (decorations) await this.rebuildDecorations();
-    else if (reseat) this.timed('reseat', () => this.reseatDecorations());
+    } else if (decorations) await this.rebuildDecorations(change);
+    else if (reseat) this.timed('reseat', () => this.reseatDecorations(change));
     else if (terrain) this.refreshVines();
     if (parts.has(PAINT_CREATURES)) {
       await this.refreshCreatures();
@@ -499,8 +514,9 @@ export default {
     this.renderMapLayout([REBUILD_HEIGHTS]);
   },
 
-  buildBuildings() {
-    this.buildingSystem.build(this.mapFile || {});
+  buildBuildings(change = null) {
+    const layout = this.mapFile || {};
+    if (!change || !this.buildingSystem.untouchedBy(layout, change.near)) this.buildingSystem.build(layout);
     this.waterSystem.setRocks(this.buildingSystem.waterRocks(), this.buildingSystem.waterRockEdges());
     this.waveSpray.build(this.waterSystem);
     this.cliffVineSystem.hideGroups(this.buildingSystem.hiddenGroups());
@@ -508,12 +524,12 @@ export default {
     this.refreshVines();
   },
 
-  reseatDecorations() {
+  reseatDecorations(change = null) {
     const layout = this.mapFile || {};
     this.decoSystem.beginHeights(layout, getMap(this.mapKey).colors);
-    this.buildBuildings();
+    this.buildBuildings(change);
     this.decoSystem.reseatHeights();
-    this.floraSystem.reseatHeights();
+    this.floraSystem.reseatHeights(change && change.near);
     this.campfireSystem.reseatHeights((entry) => this.decoSystem.entryHeight(entry), layout.decorations);
     this.gatherSystem.syncFromDeco();
     this.syncFelling();
@@ -523,14 +539,14 @@ export default {
     this.reportRebuild();
   },
 
-  async rebuildDecorations() {
+  async rebuildDecorations(change = null) {
     const layout = this.mapFile || {};
     const stages = describeWorld(layout);
     let models = null;
     const old = this.decoSystem.beginSync(layout, getMap(this.mapKey).colors);
     if (!old) this.decoHighlight.clear();
     this.decoSystem.buildPath();
-    this.buildBuildings();
+    this.buildBuildings(change);
     for (const stage of stages) {
       const section = this.sectionFor(stage.kind);
       const entries = stagePieces(layout, stage).filter((entry) => !this.decoSystem.keepPiece(entry, section, old));

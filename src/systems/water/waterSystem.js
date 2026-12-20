@@ -213,6 +213,7 @@ export default class WaterSystem {
     this.falls = [];
     this.mistTexture = null;
     this.groundAt = null;
+    this.rocksMark = '';
   }
 
   setSun(light) {
@@ -529,6 +530,9 @@ export default class WaterSystem {
   }
 
   setRocks(points, edges) {
+    const mark = JSON.stringify([points || [], edges || []]);
+    if (mark === this.rocksMark) return;
+    this.rocksMark = mark;
     this.rocks = points || [];
     this.rockEdges = edges || [];
     if (!this.depthArgs || !this.mesh) return;

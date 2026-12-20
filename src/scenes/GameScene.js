@@ -216,6 +216,7 @@ export default class GameScene {
     this.decorStale = null;
     this.decorHidden = false;
     this.editorSaving = false;
+    this.waterMark = null;
     this.creatureBreathAt = 0;
     this.revealSystem = new RevealSystem(scene);
     this.sightSystem = new SightSystem(scene);
@@ -1356,7 +1357,7 @@ export default class GameScene {
     return { x: target.x, z: target.z, radius: Math.hypot(halfWidth, halfHeight) };
   }
 
-  renderWater() {
+  renderWater(change = null) {
     const level = this.mapLayout && Number.isFinite(this.mapLayout.waterLevel) ? this.mapLayout.waterLevel : null;
     const quality = (this.options && this.options.quality) || 'high';
     const map = getMap(this.mapKey);
@@ -1364,7 +1365,12 @@ export default class GameScene {
     this.waterSystem.setSun(this.dayNightSystem ? this.dayNightSystem.sunLight : null);
     this.waterSystem.setDayness(this.waterDayness());
     this.waterSystem.setSkyTint(this.skySystem.tint());
-    this.waterSystem.create(this.terrainSystem.groundCells, level, (x, z) => this.terrainSystem.heightAt(x, z), rgb, quality, this.waterBodies().list, this.waterBodies().falls);
+    const { list, falls } = this.waterBodies();
+    const mark = JSON.stringify([level, rgb, quality, list, falls]);
+    if (!this.waterKeeps(change, mark)) {
+      this.waterSystem.create(this.terrainSystem.groundCells, level, (x, z) => this.terrainSystem.heightAt(x, z), rgb, quality, list, falls);
+    }
+    this.waterMark = mark;
     this.fireflySpots = [];
     for (const body of this.waterSystem.bodies) {
       for (const { cx, cz, level: y } of body.cells) {

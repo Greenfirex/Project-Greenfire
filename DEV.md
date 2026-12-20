@@ -126,13 +126,26 @@ zvlášť a změnily by se přechody mezi povrchy. Při přestavbě si kameny na
 a tráva nechají čtverec, který vyšel stejně (`sameValues`). Sítě hmoty (`volumePool`) to poznají
 podle kontrolního součtu (`valuesMark`), kopie bodů by stála přes 130 MB a editor je blízko stropu paměti.
 Výška země (`terrainField.js`) má u každé buňky poznamenáno, jestli je kolem rovina nebo aspoň
-žádný útes (`calmGrid`), a hledání útesů tam přeskočí; ptá se na ni voda a tráva milionkrát. **Past:** `clear()` a `resetSurfaces()`
+žádný útes (`calmGrid`), a hledání útesů tam přeskočí; ptá se na ni voda a tráva milionkrát. **Past:** `resetSurfaces()`
 sítě z `volumePool` nezahazují, zahodí je až `createVolumeMass`; nová cesta stavby bez hmoty je musí
 pustit sama (`dropVolumePool`). Čáry mřížky (G) se stavějí jen zapnuté.
 **Paměť:** body terénu jdou do sítí jako `Float32Array`/`Uint32Array` (obyčejné pole čísel bere
 dvojnásobek). Funkce, které po stavbě zůstávají (`surfaceEdge`, plány mostů), se tvoří mimo
 `createSurface` (`surfaceLookups`): funkce vzniklá uvnitř by v paměti držela všechna pomocná
 data stavby povrchu (seznamy bodů, mapy přechodů) přes celý ostrov.
+
+**Přestavba jen kolem změny** (`terrainChange.js`): po stavbě si terén pamatuje jen značky políček
+(otisk záznamů v mapě, mřížku výšek a útesů z `terrainField`, mokrá políčka), žádné body. Další stavba
+je porovná s novými, změněná políčka rozšíří o 3 (`CHANGE_REACH`: dosah vyhlazení výšky, svaření útesů
+a průměrování normál) a postaví znovu jen povrch a skálu dotčených kusů 32 m (`surfacePieces`, `volumePool`),
+váhy přechodů přepíše jen v dotčeném výřezu (`blendStore`). Body útesů (`surfaceStore`) se opraví na místě.
+Voda se nepřepočítá, když je změna aspoň 2 políčka od moře a jezer (`waterKeeps`), stavby, když nečetly
+výšku změněného políčka (`untouchedBy`), tráva a liány jen tam, kde se něco pohnulo.
+Celý ostrov se přestaví, když se změní jeskyně, jiné patro, most, krystal nebo přechod mezi patry, když
+je změna do 3 políček od přechodu (dveře míchají výšku obou pater), nebo když zasáhne víc než třetinu kusů.
+**Past:** cokoli nového, co povrch nebo skála čte z mapy, musí být ve značkách (`cellMarks`), jinak se
+změna nepozná. Kontrola: po přestavbě kolem změny musí otisky sítí, vah a vody sedět s `track = null`
+(plná stavba).
 
 - **Přechody povrchů** (`weightsFor` v `createSurface`): váhy až tří sousedů v jednom obrázku
   (`packWeights`, R/G/B), přes práh vchodu se míchá i s podlahou v jiném patře (`thresholdKeys`).
