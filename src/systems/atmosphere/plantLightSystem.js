@@ -13,7 +13,7 @@ export default class PlantLightSystem {
     this.onLightSource = null;
   }
 
-  update(anchors, dayness) {
+  update(anchors, dayness, level) {
     if (!this.onLightSource) return;
     const lit = new Set();
     this.cues.length = 0;
@@ -23,7 +23,9 @@ export default class PlantLightSystem {
       lit.add(anchor);
       const { sparkle } = anchor.metadata.def;
       const at = anchor.position;
-      if (sparkle) this.cues.push({ x: at.x, y: at.y + light.lift, z: at.z, width: 0.9, height: 0.9, color: sparkle });
+      if (sparkle && levelOfEntry(anchor.metadata.entry) === level) {
+        this.cues.push({ x: at.x, y: at.y + light.lift, z: at.z, width: 0.9, height: 0.9, color: sparkle });
+      }
       let source = this.sources.get(anchor);
       if (!source) {
         source = {

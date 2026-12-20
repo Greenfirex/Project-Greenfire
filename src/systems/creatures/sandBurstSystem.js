@@ -76,7 +76,7 @@ export default class SandBurstSystem {
     return item;
   }
 
-  burst(x, y, z, scale = 1, seconds = 0.5) {
+  burst(x, y, z, scale = 1, seconds = 0.5, level = 0) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
     const size = Number.isFinite(scale) && scale > 0 ? scale : 1;
     const item = this.pool.find((entry) => entry.left <= 0) || this.entry();
@@ -85,6 +85,7 @@ export default class SandBurstSystem {
     for (const { system, cfg } of item.layers) {
       const spread = 0.35 * size;
       system.emitter.set(x, y, z);
+      system.metadata = { particleLevel: level };
       system.minEmitBox = new Vector3(-spread, 0, -spread);
       system.maxEmitBox = new Vector3(spread, 0.08 * size, spread);
       system.direction1 = new Vector3(-1, 1.6, -1);

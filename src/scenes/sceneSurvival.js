@@ -137,7 +137,7 @@ export default {
     const inReach = Math.hypot(root.position.x - x, root.position.z - z) <= DRINK_REACH;
     const level = this.playerSystem.level;
     if (level !== 0) {
-      const pool = this.terrainSystem.drinkingPoolAt(x, z, level);
+      const pool = this.terrainSystem.cavePoolAt(x, z, level, true);
       return pool ? { pool, detail: 'Napít se', inReach } : null;
     }
     if (this.waterDepthAt(x, z) <= DRINK_WET_DEPTH) return null;
@@ -270,7 +270,7 @@ export default {
     const water = this.drink ? this.drink.spot.water : null;
     if (!water) return;
     const pool = this.drink.spot.pool;
-    if (pool) pool.scoopedAt = performance.now();
+    if (pool) pool.ripple = { x: pool.x, z: pool.z, at: performance.now() };
     else this.waterSystem.splash(water.x, water.z, DRINK_SPLASH);
     this.audioSystem.play('stepWater');
   },

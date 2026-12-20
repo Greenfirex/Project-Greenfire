@@ -84,6 +84,7 @@ export default class CampfireSystem {
     fire.place(x, surfaceY + cfg.y, z);
     const level = levelOfEntry(entry);
     fire.source.level = level;
+    fire.emitter.metadata = { particleLevel: level };
     if (this.onLightSource) this.onLightSource(fire.source, true);
     fire.setDayness(level < 0 ? 0 : this.dayness);
     const item = { entry, cx: entry.cx, cz: entry.cz, offsetX: entry.offsetX || 0, offsetZ: entry.offsetZ || 0, level, x, y: surfaceY, z, fire, lift: cfg.y, lit: false, fuel: 0, fuelMax, wet: 0, rate: 1, roofed: false, hissIn: 0 };

@@ -1,6 +1,6 @@
 // Část terénu: jeskyně — spoje mezi patry, vchody a strop, který se nad hráčem odkryje.
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
-import { CELL_SIZE } from '../../utils/gridMath.js';
+import { CELL_SIZE, worldToCell } from '../../utils/gridMath.js';
 import { hashValues, smoothstep, valueNoise } from '../../utils/noise.js';
 import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
@@ -12,6 +12,7 @@ const INNER_LIGHT_CELLS = 3;
 const ROCK_MAX_ABOVE_CEILING = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const COASTAL_FLOORS = ['floor_sand', 'floor_gravel', 'floor_clay'];
+const POOL_EDGE = 0.68;
 
 const floorPatch = (x, z) => valueNoise(x * 0.83, z * 0.83);
 const floorGrain = (x, z) => valueNoise(x * 3.6, z * 3.6);
@@ -34,6 +35,7 @@ function puddleMask(puddles, x, z, patch = floorPatch(x, z), grain = floorGrain(
 export default {
   caveDebris(faces) {
     const stones = [];
+    for (const floor of this.caveFloors.values()) floor.stones.length = 0;
     const scatter = (x, z, level, dx, dz, seed) => {
       const pools = this.cavePools.get(level) || [];
       const count = 5 + Math.floor(hashValues(x, z, seed) * 8);
@@ -46,6 +48,7 @@ export default {
         const pz = z + dz * out - dx * along;
         if (puddleMask(pools, px, pz) > 0.08) continue;
         const size = (0.12 + noise(3) * 0.1) * (1 - 0.76 * spread);
+        this.caveFloors.get(level)?.stones.push({ x: px, z: pz, radius: 0.12 + size / 2 });
         stones.push({
           x: px, y: this.heightAt(px, pz, level), z: pz,
           yaw: noise(4) * Math.PI * 2, pitch: noise(5) * 0.4 - 0.2, roll: noise(6) * 0.36 - 0.18,
@@ -73,12 +76,33 @@ export default {
     return stones;
   },
 
-  drinkingPoolAt(x, z, level) {
+  caveStepAt(x, z, level) {
+    const floor = this.caveFloors.get(level);
+    const id = `${worldToCell(x)},${worldToCell(z)}`;
+    let key = floor?.keys.get(id);
+    let damp = false;
+    if (floor?.blend?.cells.has(id)) {
+      const { packed, width, origin, step } = floor.blend;
+      const i = Math.floor((x - origin.x) / step);
+      const j = Math.floor((z - origin.y) / step);
+      const offset = (j * width + i) * 4;
+      const gravel = packed[offset];
+      const clay = packed[offset + 1];
+      const sand = packed[offset + 3];
+      key = COASTAL_FLOORS[sand >= Math.max(gravel, clay) ? 0 : gravel >= clay ? 1 : 2];
+      damp = packed[offset + 2] >= 64;
+    }
+    const pool = this.cavePoolAt(x, z, level);
+    const rubble = floor?.stones.some(stone => Math.hypot(stone.x - x, stone.z - z) <= stone.radius);
+    return { key, damp, pool, rubble };
+  },
+
+  cavePoolAt(x, z, level, drinking = false) {
     const pools = this.cavePools.get(level);
     if (!pools) return null;
     for (const pool of pools) {
-      if (!pool.drinkable || Math.hypot(x - pool.x, z - pool.z) > Math.max(pool.width, pool.depth)) continue;
-      if (puddleMask([pool], x, z) >= 0.68) return pool;
+      if ((drinking && !pool.drinkable) || Math.hypot(x - pool.x, z - pool.z) > Math.max(pool.width, pool.depth)) continue;
+      if (puddleMask([pool], x, z) >= POOL_EDGE) return pool;
     }
     return null;
   },
@@ -170,6 +194,7 @@ export default {
     const partners = COASTAL_FLOORS.slice(1).map(key => ({ key, tile: this.surfaceConfig(key).tile, color: this.surfaceColor(key, map) }));
     const weights = this.surfaceWeights(packed, width, height, (left - 0.5) * CELL_SIZE, (back - 0.5) * CELL_SIZE, step, step);
     this.cavePools.set(level, puddles);
+    this.caveFloors.get(level).blend = { packed, width, origin: weights.origin, step, cells };
     weights.puddles = puddles;
     return { cells, key: COASTAL_FLOORS[0], partners, weights, coastal: true };
   },

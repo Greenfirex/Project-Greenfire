@@ -74,6 +74,7 @@ export default class WaveSpraySystem {
     const system = new ParticleSystem(`waveSpray_${this.sites.length}`, CAPACITY, this.s);
     system.particleTexture = this.particleTexture();
     system.emitter = new Vector3(site.x, 0, site.z);
+    system.metadata = { particleLevel: 0 };
     system.minEmitBox = new Vector3(-0.6, 0.05, -0.6);
     system.maxEmitBox = new Vector3(0.6, 0.3, 0.6);
     system.direction1 = new Vector3(site.dirX * 0.6 - 0.45, 2.2, site.dirZ * 0.6 - 0.45);

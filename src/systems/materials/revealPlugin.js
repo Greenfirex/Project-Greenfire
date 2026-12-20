@@ -21,17 +21,22 @@ const RISE_BY_HEIGHT = sightRiseByHeight('vPositionW');
 const POINT_BY_HEIGHT = sightPointOf('vPositionW');
 const DAYLIGHT_THROUGH_DOOR = `
 float revealDaylightOpen = 1.0;
+float revealSkyOpen = 1.0;
 if (REVEAL_INSIDE > 0.5 || revealUnder > 0.5) {
   vec4 revealDaylightOwn;
   vec4 revealDaylightSample = revealSampleAt(vPositionW, revealDaylightOwn);
   revealDaylightOpen = revealDoorGlow(revealDaylightOwn, revealDaylightSample.y);
+  revealSkyOpen = revealDaylightOpen;
+  #ifdef COASTAL_TILE
+  if (revealDaylightOwn.a > 0.5) revealSkyOpen = revealDaylightSample.z * revealParams.x;
+  #endif
 }
 `;
 const DAYLIGHT_POINT = '!#define CUSTOM_LIGHT(((((\\d+)))))_COLOR';
 const DAYLIGHT_GATE = `#if defined(DIRLIGHT$1)
 diffuse$2.rgb *= revealDirectSun(vPositionW, -light$3.vLightData.xyz, revealDaylightOpen);
 #elif defined(HEMILIGHT$4)
-diffuse$5.rgb *= revealDaylightOpen;
+diffuse$5.rgb *= revealSkyOpen;
 #endif
 `;
 const DIRECT_SUN = `
@@ -57,7 +62,8 @@ const KIND_DEFINES = {
   cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0' },
   caveWall: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut('(gl_FrontFacing ? 1.0 : 0.0)') },
   caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '1.0', cameraCut: wallCut('revealCaveAhead(vPositionW, vEyePosition.xyz)') },
-  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut(`revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`) },
+  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut(`revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`),
+    point: `mix(${POINT_BY_HEIGHT}, revealSightEye.xyz, min(1.0, 0.45 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))` },
   ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0', surface: '0.0' },
   terrain: { above: '0.0', hide: KEEP_UNIFORM, keep: '0.0', inside: '0.0', restore: '0.0', column: '1.0', peek: '1.0' },
   backdrop: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },

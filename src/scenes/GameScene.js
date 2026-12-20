@@ -111,6 +111,7 @@ import { takeModelError, preloadModel, loadContainer, loadImported } from '../ut
 import { WAVE_TIME_WRAP, SEA_DIRECTION } from '../utils/waterWaves.js';
 import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
+import { caveRegion } from '../data/maps/caveNames.js';
 import { DEFAULT_MAP, getMap } from '../data/catalogs/maps.js';
 import { collectStartupUrls, CREATURE_MODEL_URLS, PLAYER_ASSET_URLS } from '../data/catalogs/modelCatalog.js';
 import { describeWorld } from '../data/catalogs/worldStages.js';
@@ -322,7 +323,10 @@ export default class GameScene {
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
     this.waterDrips = new WaterDrips(scene);
-    this.caveDrips = new CaveDrips(scene);
+    this.caveDrips = new CaveDrips(scene, (dx, dz) => {
+      const view = scene.activeCamera.getViewMatrix().m;
+      this.audioSystem.playCaveDrip(Math.hypot(dx, dz), dx * view[0] + dz * view[8]);
+    });
     this.caveSunlight = new CaveSunlight(scene);
     this.drink = null;
     this.playerAttackSystem = new PlayerAttackSystem();
@@ -604,17 +608,29 @@ export default class GameScene {
       this.caveSunlight.update(this.paused ? 0 : dt, this.playerSystem.level < 0 ? position : null, sunOpening, sunFrame,
         atEntrance ? this.dayNightSystem.sunLight : null, this.weatherSystem.mix(), amount, this.playerSystem.torchFire);
       if (pools || this.caveDrips.activePools) {
-        this.caveDrips.update(this.paused ? 0 : dt, position, pools, this.caveDressSystem.dripTips, this.playerSystem.groundHeightAt);
+        this.audioSystem.nearbyDrips = this.caveDrips.update(this.paused ? 0 : dt, position, pools,
+          this.caveDressSystem.dripTips, this.playerSystem.groundHeightAt);
+      }
+      const particleLevel = this.viewLevel();
+      const floorChanged = this.particleLevel !== particleLevel;
+      if (floorChanged) {
+        this.particleLevel = particleLevel;
+        this.plantSparkles.clear(true);
+        this.pickupSparkles.clear(true);
+      }
+      for (const particles of this.s.particleSystems) {
+        const level = (particles.metadata || particles.emitter?.metadata)?.particleLevel;
+        if (level !== undefined) particles.layerMask = level === particleLevel ? this.camera.layerMask : 0;
       }
       this.shadowClock += dt;
-      if (this.shadowClock >= SHADOW_REACH_STEP) {
+      if (floorChanged || this.shadowClock >= SHADOW_REACH_STEP) {
         this.shadowClock = 0;
         this.refreshShadowReach();
         this.cliffVineSystem.updateView(this.viewCircle());
         this.cliffDressSystem.updateView(this.viewCircle());
         this.caveDressSystem.updateView(this.viewCircle());
         if (!this.isLoading) this.decoSystem.updateView(this.viewCircle());
-        this.plantLights.update(this.decoSystem.anchors, this.waterDayness());
+        this.plantLights.update(this.decoSystem.anchors, this.waterDayness(), particleLevel);
         this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
       }
@@ -814,7 +830,7 @@ export default class GameScene {
     this.waterSoundClock += dt;
     if (this.waterSoundClock < WATER_SOUND_SECONDS) return;
     this.waterSoundClock = 0;
-    const ear = this.listener();
+    const ear = this.soundEntrance || this.listener();
     this.audioSystem.setWaterDistances(this.waterSystem.waterDistancesAt(ear.x, ear.z, ear.y));
   }
 
@@ -1390,6 +1406,9 @@ export default class GameScene {
     this.fireLights.refreshCasters();
     this.revealSystem.setLightMap(this.terrainSystem.caveLightMap());
     const doors = this.caveDoorsAround();
+    this.soundCave = null;
+    this.soundEntrance = null;
+    this.soundDoors = doors.filter(door => !door.sunk);
     this.sightSystem.exits = doors;
     this.caveFrameSystem.create(doors, (style, source) => this.terrainSystem.caveFrameMaterial(style, source));
     for (const mesh of this.caveFrameSystem.meshes()) this.addShadowCaster(mesh);
@@ -1652,6 +1671,23 @@ export default class GameScene {
     this.updateIndoor(dt);
   }
 
+  soundEntranceAt(position, level) {
+    const { cx, cz } = worldToCellCoords(position.x, position.z);
+    if (this.soundCave?.level !== level || !this.soundCave.cells.has(`${cx},${cz}`)) {
+      const cells = caveRegion(this.terrainSystem.layout, level, cx, cz);
+      const doors = this.soundDoors.filter(door => door.level === level && cells.has(`${door.cx},${door.cz}`));
+      this.soundCave = { level, cells, doors };
+    }
+    let nearest = null;
+    for (const door of this.soundCave.doors) {
+      const x = (door.cx + door.dx / 2) * CELL_SIZE;
+      const z = (door.cz + door.dz / 2) * CELL_SIZE;
+      const distance = Math.hypot(x - position.x, z - position.z);
+      if (!nearest || distance < nearest.distance) nearest = { x, y: door.ground, z, distance };
+    }
+    return nearest;
+  }
+
   updateIndoor(dt) {
     const root = this.playerSystem ? this.playerSystem.root : null;
     const level = this.playerSystem ? this.playerSystem.level : 0;
@@ -1660,11 +1696,20 @@ export default class GameScene {
     const step = Math.min(1, Math.max(0, dt) / INDOOR_FADE_SECONDS);
     this.indoor = (this.indoor || 0) + (target - (this.indoor || 0)) * step;
     if (Math.abs(target - this.indoor) < 0.001) this.indoor = target;
-    this.audioSystem.setIndoor(this.indoor);
     const sheltered = Boolean(root) && level === 0 && !this.editor.active && this.buildingSystem.shelterAt(root.position) ? 1 : 0;
     this.sheltered = (this.sheltered || 0) + (sheltered - (this.sheltered || 0)) * step;
     if (Math.abs(sheltered - this.sheltered) < 0.001) this.sheltered = sheltered;
-    this.audioSystem.setSheltered(this.sheltered);
+    const inCave = under && level < 0 && !this.editor.active;
+    this.soundEntrance = inCave ? this.soundEntranceAt(root.position, level) : null;
+    let depth = inCave ? 1 : 0;
+    let direction = 0;
+    if (this.soundEntrance) {
+      const { x, z, distance } = this.soundEntrance;
+      const view = this.camera.getViewMatrix().m;
+      depth = Math.min(1, distance / (4 * CELL_SIZE));
+      direction = ((x - root.position.x) * view[0] + (z - root.position.z) * view[8]) / Math.max(1, distance);
+    }
+    this.audioSystem.setShelter(this.indoor, this.sheltered, depth, direction, inCave && !this.soundEntrance);
     if (this.playerSystem && this.playerSystem.torchFire) this.playerSystem.torchFire.setIndoors(level < 0 || this.sheltered > 0.5);
   }
 

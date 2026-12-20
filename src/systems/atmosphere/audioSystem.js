@@ -450,6 +450,17 @@ const TWIN_DRIFT_SECONDS = [47, 83];
 const OPEN_CUTOFF = 20000;
 const SHELTER_CUTOFF = 1600;
 const SHELTER_LEVEL = 0.75;
+const CAVE_OUTDOOR_LEVEL = 0.08;
+const CAVE_IMPACTS = new Set([
+  'mine', 'chop', 'fall', 'hitPunch', 'hitClub', 'hitBlade', 'hitCrit', 'hitSpear', 'hitArrow',
+  'arrowGround', 'fireImpact', 'magicArmorHit', 'goblinBodyfall', 'boarBodyfall',
+]);
+const CAVE_SOUNDS = new Set([
+  'stepGrass', 'stepWood', 'stepStone', 'stepSand', 'stepWater', 'waterEnter', 'plankCreak',
+  'caveDrip', 'cavePebble', 'boneRattle', 'doorOpen', 'doorClose', 'bare', 'miss', 'hurt',
+  'hurtCrit', 'fleshCut', 'bowRelease', 'weaponDraw', 'weaponSheathe', 'dodgeRoll', 'grunt',
+  'playerHurt', 'playerDeath', 'fireSummon', 'fireThrow',
+]);
 const SHELTER_SMOOTHING = 0.25;
 
 const FIRE_LOOPS = {
@@ -520,6 +531,23 @@ const MUSIC_FADE_SECONDS = 3;
 const MUSIC_MAX_STEP = 0.1;
 const MUSIC_LEVEL = 0.9;
 
+function caveImpulse(ctx) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(2, Math.ceil(rate * 1.45), rate);
+  for (let side = 0; side < 2; side++) {
+    const samples = buffer.getChannelData(side);
+    for (let i = Math.floor(rate * 0.035); i < samples.length; i++) {
+      const time = i / rate - 0.035;
+      samples[i] = (Math.random() * 2 - 1) * Math.exp(-5 * time) * Math.sqrt(30 / rate);
+    }
+    for (const delay of [0.018, 0.031, 0.054, 0.083]) {
+      const index = Math.floor(rate * (delay + Math.random() * 0.006));
+      samples[index] += 0.52 * Math.exp(-14 * delay);
+    }
+  }
+  return buffer;
+}
+
 export default class AudioSystem {
 
   constructor(scene) {
@@ -539,6 +567,11 @@ export default class AudioSystem {
     this.twinClock = Math.random() * 1000;
     this.dayT = 1;
     this.indoor = 0;
+    this.nearbyDrips = false;
+    this.caveDepth = 0;
+    this.entranceDirection = 0;
+    this.sealed = false;
+    this.caveReverb = null;
     this.sheltered = 0;
     this.outdoor = null;
     this.fires = {};
@@ -574,9 +607,13 @@ export default class AudioSystem {
         this.master.connect(this.ctx.destination);
         this.outdoorFilter = this.ctx.createBiquadFilter();
         this.outdoorFilter.type = 'lowpass';
-        this.outdoorFilter.connect(this.master);
+        this.entrancePan = this.ctx.createStereoPanner?.();
+        this.outdoorFilter.connect(this.entrancePan || this.master);
+        if (this.entrancePan) this.entrancePan.connect(this.master);
         this.outdoor = this.ctx.createGain();
         this.outdoor.connect(this.outdoorFilter);
+        this.surfaceLife = this.ctx.createGain();
+        this.surfaceLife.connect(this.outdoor);
         this.applyShelter();
       } catch {
         this.disable();
@@ -638,7 +675,7 @@ export default class AudioSystem {
     for (const key of AMBIENT_LAYERS) {
       const gain = this.ctx.createGain();
       gain.gain.value = 0;
-      gain.connect(OUTDOOR_LAYERS.has(key) ? this.outdoor : this.master);
+      gain.connect(OUTDOOR_LAYERS.has(key) ? this.surfaceLife : this.master);
       this.ambient[key] = { gain, source: null, buffer: null };
       this.fetchClip(`${ASSET_DIRS.audio}${AMBIENT_FOLDER}${key}.ogg`, (buffer) => this.playLayer(key, buffer));
     }
@@ -811,10 +848,11 @@ export default class AudioSystem {
 
   weatherTargets() {
     const clamp = (value) => Math.max(0, Math.min(1, value));
-    const rain = this.rain * (1 - this.indoor);
-    const amount = clamp(rain / RAIN_FULL);
+    const rain = this.rain;
+    const exposure = 1 - this.caveDepth;
+    const amount = clamp(rain / RAIN_FULL) * exposure;
     const angle = clamp((rain - RAIN_HEAVY_FROM) / (1 - RAIN_HEAVY_FROM)) * Math.PI / 2;
-    const wind = clamp(this.wind - WIND_FROM) * (1 - this.indoor);
+    const wind = clamp(this.wind - WIND_FROM) * exposure;
     const strong = clamp((this.wind - WIND_STRONG[0]) / (WIND_STRONG[1] - WIND_STRONG[0]));
     return {
       rainLight: amount * Math.cos(angle),
@@ -872,7 +910,9 @@ export default class AudioSystem {
   }
 
   thunder(kind) {
-    this.play(kind === 'near' ? 'thunderNear' : 'thunderFar', { gain: this.ambientVolume, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: true });
+    if (!this.ambientVolume || this.sealed) return;
+    const pan = this.caveDepth > 0 ? 0 : (Math.random() * 2 - 1) * LIFE_PAN;
+    this.play(kind === 'near' ? 'thunderNear' : 'thunderFar', { gain: this.ambientVolume, pan, outdoor: true });
   }
 
   stopWeather() {
@@ -1029,22 +1069,52 @@ export default class AudioSystem {
     this.ambientTarget = this.ambientTargets();
   }
 
-  setIndoor(indoor) {
-    this.indoor = Math.max(0, Math.min(1, Number(indoor) || 0));
-    this.ambientTarget = this.ambientTargets();
-    this.applyWeatherGains();
+  createCaveReverb() {
+    const input = this.ctx.createConvolver();
+    input.normalize = false;
+    input.buffer = caveImpulse(this.ctx);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 4200;
+    const output = this.ctx.createGain();
+    output.gain.value = 0;
+    input.connect(filter);
+    filter.connect(output);
+    output.connect(this.master);
+    const send = (amount) => {
+      const gain = this.ctx.createGain();
+      gain.gain.value = amount;
+      gain.connect(input);
+      return gain;
+    };
+    return { impacts: send(0.34), sounds: send(0.2), output };
   }
 
-  setSheltered(amount) {
-    this.sheltered = Math.max(0, Math.min(1, Number(amount) || 0));
+  setShelter(indoor, sheltered, depth, direction, sealed) {
+    this.entranceDirection = direction;
+    this.sealed = sealed;
+    if (depth !== this.caveDepth && this.ctx) {
+      this.caveDepth = depth;
+      this.surfaceLife.gain.setTargetAtTime((1 - depth) ** 2, this.ctx.currentTime, SHELTER_SMOOTHING);
+      if (this.ctx.createConvolver) {
+        this.caveReverb ??= this.createCaveReverb();
+        this.caveReverb.output.gain.setTargetAtTime(depth, this.ctx.currentTime, SHELTER_SMOOTHING);
+      }
+    }
+    this.indoor = Math.max(0, Math.min(1, Number(indoor) || 0));
+    this.sheltered = Math.max(0, Math.min(1, Number(sheltered) || 0));
+    this.ambientTarget = this.ambientTargets();
     this.applyShelter();
     this.applyWeatherGains();
   }
 
   applyShelter() {
     if (!this.outdoor || !this.ctx) return;
-    const cutoff = OPEN_CUTOFF * Math.pow(SHELTER_CUTOFF / OPEN_CUTOFF, this.sheltered);
-    const level = 1 - (1 - SHELTER_LEVEL) * this.sheltered;
+    const cave = Math.max(this.caveDepth, this.indoor * 0.4);
+    const cover = Math.max(this.sheltered, cave);
+    const cutoff = OPEN_CUTOFF * Math.pow(SHELTER_CUTOFF / OPEN_CUTOFF, cover);
+    const level = this.sealed ? 0 : (1 - (1 - SHELTER_LEVEL) * this.sheltered) * (1 - (1 - CAVE_OUTDOOR_LEVEL) * cave);
+    this.entrancePan?.pan.setTargetAtTime(this.entranceDirection * LIFE_PAN, this.ctx.currentTime, 0.1);
     this.outdoorFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, SHELTER_SMOOTHING);
     this.outdoor.gain.setTargetAtTime(level, this.ctx.currentTime, SHELTER_SMOOTHING);
   }
@@ -1083,7 +1153,7 @@ export default class AudioSystem {
 
   applyLayerGains() {
     if (!this.ambient || !this.ctx) return;
-    const nearWater = Math.sqrt(this.waterMix());
+    const nearWater = Math.sqrt(this.waterMix()) * (1 - this.indoor);
     const level = this.ambientVolume * this.ambientBoost;
     const smoothing = nearWater > 0 ? WATER_FADE_SECONDS : AMBIENT_FADE_SECONDS;
     for (const key of AMBIENT_LAYERS) {
@@ -1120,21 +1190,28 @@ export default class AudioSystem {
     if (changed) this.applyLayerGains();
   }
 
+  playCaveDrip(distance, lateral) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('caveDrip', { distance, pan, gain: this.ambientVolume });
+  }
+
   updateLife(dt) {
     if (!this.ctx || this.ambientVolume <= 0) return;
-    const outside = this.indoor < 0.5;
+    const outside = this.indoor < 0.5 && this.caveDepth === 0;
     const when = !outside ? 'cave' : (this.dayT >= 0.5 ? 'day' : 'night');
     LIFE_CALLS.forEach((call, index) => {
       this.lifeTimers[index] -= dt;
       if (this.lifeTimers[index] > 0) return;
       this.lifeTimers[index] = randomIn(call.every);
+      if (call.key === 'caveDrip' && this.nearbyDrips) return;
       const inside = call.when === 'shelter' || Boolean(call.place);
       if (call.place ? call.place !== this.place : inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
       const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;
       if (water < (call.freshWater || call.sea || 0)) return;
       if (call.jungle && this.jungle < call.jungle) return;
       if (!inside && call.when !== 'cave' && Math.random() < this.rain * RAIN_HUSH) return;
-      this.play(call.key, { gain: this.ambientVolume * water * water, pan: (Math.random() * 2 - 1) * LIFE_PAN, outdoor: !inside && call.when !== 'cave' });
+      this.play(call.key, { gain: this.ambientVolume * water * water, pan: (Math.random() * 2 - 1) * LIFE_PAN, surfaceLife: !inside && call.when !== 'cave' });
     });
   }
 
@@ -1163,13 +1240,20 @@ export default class AudioSystem {
     const gain = this.ctx.createGain();
     gain.gain.value = cfg.volume * (options.gain || 1) * distanceGain;
     const panner = options.pan && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-    const out = (options.outdoor && this.outdoor) || this.master || this.ctx.destination;
+    const out = (options.surfaceLife && this.surfaceLife) || (options.outdoor && this.outdoor) || this.master || this.ctx.destination;
     if (panner) {
       panner.pan.value = Math.max(-1, Math.min(1, options.pan));
       panner.connect(out);
       gain.connect(panner);
     } else {
       gain.connect(out);
+    }
+    if (this.caveDepth > 0 && this.caveReverb && !options.outdoor && !options.surfaceLife) {
+      const signal = panner || gain;
+      if (CAVE_IMPACTS.has(key)) signal.connect(this.caveReverb.impacts);
+      else if (CAVE_SOUNDS.has(key) || /^(rat|goblin|boar|koa|turtle|devil)/.test(key)) {
+        signal.connect(this.caveReverb.sounds);
+      }
     }
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;

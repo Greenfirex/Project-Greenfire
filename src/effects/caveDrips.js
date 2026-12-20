@@ -31,8 +31,9 @@ class DropHighlight extends MaterialPluginBase {
 }
 
 export default class CaveDrips {
-  constructor(scene) {
+  constructor(scene, onImpact) {
     this.scene = scene;
+    this.onImpact = onImpact;
     this.drops = [];
     this.used = 0;
   }
@@ -65,18 +66,43 @@ export default class CaveDrips {
     drop.scaling.set(width * scale, height * Math.sqrt(scale), width * scale);
   }
 
+  splash(pool, x, y, z, sprint) {
+    pool.ripple = { x, z, at: performance.now() };
+    pool.spray = { x, y, z, age: 0, angle: Math.random() * Math.PI * 2, speed: sprint ? 1.6 : 1.25 };
+  }
+
+  showSplash(pool, dt) {
+    const spray = pool.spray;
+    spray.age += dt;
+    const { x, y, z, age, angle, speed } = spray;
+    if (age >= 2 * speed / GRAVITY) {
+      pool.spray = null;
+      return;
+    }
+    for (let i = 0; i < 7; i++) {
+      const rise = age * (speed * (1 - 0.1 * (i % 4)) - GRAVITY * age / 2);
+      if (rise <= 0) continue;
+      const direction = angle + i * 2.4;
+      const radius = 0.085 + age * speed * (0.36 + 0.11 * (i % 3));
+      this.show(x + Math.cos(direction) * radius, y + rise, z + Math.sin(direction) * radius, 0.023, 0.035);
+    }
+  }
+
   update(dt, position, pools, tips, heightAt) {
     if (this.activePools !== pools) {
       for (const pool of this.activePools || []) {
         pool.wave = 0;
         pool.tip = null;
+        pool.spray = null;
       }
       this.activePools = pools;
     }
     const previous = this.used;
     this.used = 0;
+    let nearby = false;
     if (pools) for (const pool of pools) {
       pool.wave = 0;
+      if (pool.spray && position) this.showSplash(pool, dt);
       if (!pool.drip) continue;
       if (!position || Math.hypot(position.x - pool.x, position.z - pool.z) > RANGE) {
         pool.tip = null;
@@ -84,6 +110,7 @@ export default class CaveDrips {
       }
       const tip = tips.get(pool.source);
       if (!tip) continue;
+      nearby = true;
       if (pool.tip !== tip) {
         pool.tip = tip;
         pool.surface = heightAt(tip.x, tip.z, pool.level);
@@ -91,6 +118,7 @@ export default class CaveDrips {
         pool.time = -GROW - Math.random() * 2;
         pool.angle = Math.random() * Math.PI * 2;
       }
+      const falling = pool.time < pool.fall;
       pool.time += dt;
       if (pool.time < -GROW) continue;
       if (pool.time < 0) {
@@ -101,6 +129,7 @@ export default class CaveDrips {
         const distance = GRAVITY * pool.time ** 2 / 2;
         this.show(tip.x, tip.y - RELEASE - distance, tip.z, 0.05, 0.12 + pool.time * 0.1);
       } else {
+        if (falling) this.onImpact(tip.x - position.x, tip.z - position.z);
         const age = pool.time - pool.fall;
         if (age < 0.24) {
           for (let i = 0; i < 3; i++) {
@@ -118,5 +147,6 @@ export default class CaveDrips {
       }
     }
     for (let i = this.used; i < previous; i++) this.drops[i].setEnabled(false);
+    return nearby;
   }
 }

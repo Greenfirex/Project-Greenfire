@@ -22,6 +22,22 @@ export default {
   },
 
   onPlayerStep(x, z, sprint) {
+    const level = this.playerSystem.level;
+    const gain = sprint ? 1.35 : 1;
+    if (level < 0) {
+      this.lastStepInWater = false;
+      const { key, damp, pool, rubble } = this.terrainSystem.caveStepAt(x, z, level);
+      if (pool) {
+        this.caveDrips.splash(pool, x, this.standHeightAt(x, z, level), z, sprint);
+        this.audioSystem.play('stepWater', { gain: gain * 0.8 });
+        return;
+      }
+      const sound = rubble || key === 'floor_clay' ? 'stepStone' : surfaceStepSound(key);
+      this.audioSystem.play(sound, { gain });
+      if (rubble) this.audioSystem.play('pickStone', { gain: gain * 0.24 });
+      if (damp && sound === 'stepStone') this.audioSystem.play('stepWater', { gain: gain * 0.21 });
+      return;
+    }
     const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z) : null;
     const inWater = !bridgeStyle && this.playerStepDepth(x, z) > 0;
     const key = bridgeStyle === 'rope' ? 'bridge' : this.groundKeyAt(worldToCell(x), worldToCell(z));
@@ -29,7 +45,7 @@ export default {
     this.lastStepInWater = inWater;
     if (inWater) this.waterSystem.splash(x, z, sprint ? 1.25 : 1);
     const sound = wadeIn ? 'waterEnter' : inWater ? 'stepWater' : surfaceStepSound(key);
-    this.audioSystem.play(sound, { gain: sprint ? 1.35 : 1 });
+    this.audioSystem.play(sound, { gain });
   },
 
   groundKeyAt(cx, cz) {
@@ -52,7 +68,7 @@ export default {
     if (!creature || !Number.isFinite(creature.x) || !Number.isFinite(creature.z)) return;
     const tierScale = creature.tier && Number.isFinite(creature.tier.scale) ? creature.tier.scale : 1;
     const y = this.creatureSystem.groundAt(creature.x, creature.z, creature.level, creature.y);
-    this.sandBursts.burst(creature.x, y, creature.z, tierScale, creature.emergeSeconds);
+    this.sandBursts.burst(creature.x, y, creature.z, tierScale, creature.emergeSeconds, creature.level || 0);
   },
 
   footfall(x, z, angle, scale, kind, strength = 1, mirror = false, level = 0) {

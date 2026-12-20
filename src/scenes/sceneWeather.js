@@ -47,13 +47,14 @@ export default {
     this.rainColor.set(light, light, light);
     this.rainSystem.update(dt, this.weatherSystem.mix().rain * open, this.cameraSystem.target, this.camera, this.rainColor);
     this.waterSystem.setRain(this.weatherSystem.mix().rain * this.rainOutside);
-    this.audioSystem.setWeather(this.weatherSystem.mix().rain * this.rainOutside, this.weatherSystem.mix().wind);
+    const audible = root && !this.editor.active;
+    this.audioSystem.setWeather(audible ? this.weatherSystem.mix().rain : 0, this.weatherSystem.mix().wind);
     setRainWet(this.weatherSystem.wetness);
-    this.updateLightning(dt, this.weatherSystem.mix().lightning * this.rainOutside);
+    this.updateLightning(dt, audible ? this.weatherSystem.mix().lightning : 0);
   },
 
   updateLightning(dt, amount) {
-    const flash = this.lightningSystem.update(dt, amount);
+    const flash = this.lightningSystem.update(dt, amount) * this.rainOutside;
     for (const kind of this.lightningSystem.heard) this.audioSystem.thunder(kind);
     if (flash === (this.lightningFlash || 0)) return;
     this.lightningFlash = flash;

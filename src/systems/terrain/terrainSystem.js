@@ -136,6 +136,7 @@ export default class TerrainSystem {
     this.mouths = new Map();
     this.surfaceEdge = new Map();
     this.cavePools = new Map();
+    this.caveFloors = new Map();
     this.coastalEntrance = new Float32Array(4);
     this.ready = Promise.resolve(null);
     this.waterLevelAtCell = null;
@@ -220,6 +221,7 @@ export default class TerrainSystem {
     this.bridges = [];
     this.surfaceEdge.clear();
     this.cavePools.clear();
+    this.caveFloors.clear();
   }
 
   createSteps(mapKey, world = null) {
@@ -324,6 +326,7 @@ export default class TerrainSystem {
     const thresholdKeys = this.thresholdKeys(level);
     const thresholds = new Set([...thresholdKeys.keys()].map((id) => id.split('>')[0]));
     const neighbourKey = (cx, cz, nx, nz) => thresholdKeys.get(`${cx},${cz}>${nx},${nz}`) || keyAt(nx, nz);
+    if (level < 0) this.caveFloors.set(level, { keys, stones: [] });
     const coastal = level < 0 ? this.coastalFloorBlend(map, level, neighbourKey, cells, keys) : null;
     const caveColumns = columnsByCell(this.layout || {});
     const overCaveAt = (cx, cz) => {

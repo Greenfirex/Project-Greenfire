@@ -154,14 +154,18 @@ vec4 revealSampleAt(vec3 point, out vec4 own) {
   vec2 base = floor(grid);
   vec2 frac = grid - base;
   vec2 lit = vec2(0.0);
+  float wallLight = 0.0;
   for (int index = 0; index < 4; index += 1) {
     vec2 corner = vec2(mod(float(index), 2.0), floor(float(index) / 2.0));
     vec4 texel = texture2D(${REVEAL_SAMPLER}, (base + corner + 0.5) / size);
     vec2 weights = mix(1.0 - frac, frac, corner);
     vec2 value = abs(texel.a - own.a) < 0.5 ? texel.rg : own.rg;
     lit += value * weights.x * weights.y;
+    #ifdef COASTAL_TILE
+    wallLight += texel.g * weights.x * weights.y;
+    #endif
   }
-  return vec4(lit, 0.0, 0.0);
+  return vec4(lit, wallLight, 0.0);
 }
 
 float revealCavePlayer(vec3 point, vec3 eye, vec2 radii) {

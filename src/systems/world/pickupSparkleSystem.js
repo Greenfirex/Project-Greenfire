@@ -135,7 +135,10 @@ export default class PickupSparkleSystem {
     system.colorDead.set(r, g, b, 0);
   }
 
-  clear() {
-    for (const slot of this.pool) slot.system.emitRate = 0;
+  clear(reset = false) {
+    for (const slot of this.pool) {
+      slot.system.emitRate = 0;
+      if (reset) slot.system.reset();
+    }
   }
 }

@@ -178,7 +178,14 @@ export default {
   playCreatureSound(key, creature) {
     if (!key || !creature) return;
     const ear = this.listener();
-    this.audioSystem.play(key, { distance: Math.hypot(creature.renderX - ear.x, creature.renderZ - ear.z) });
+    const level = creature.level || 0;
+    const acrossFloors = level !== ear.level;
+    if (acrossFloors && !this.navigation.sharesDoorway(ear.x, ear.z, creature.renderX, creature.renderZ, ear.level, level)) return;
+    this.audioSystem.play(key, {
+      distance: Math.hypot(creature.renderX - ear.x, creature.renderZ - ear.z),
+      gain: acrossFloors ? 0.3 : 1,
+      surfaceLife: level === 0,
+    });
   },
 
   pointerGroundPoint() {

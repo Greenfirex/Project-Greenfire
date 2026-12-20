@@ -78,8 +78,11 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
     ubo.updateFloat2('blendScale', weights.scale.x, weights.scale.y);
     if (weights.puddles) {
       const now = performance.now();
-      const pool = weights.puddles.find(p => now - p.scoopedAt < RIPPLE_MS);
-      ubo.updateFloat3('poolRipple', pool?.x ?? 0, pool?.z ?? 0, pool ? 1 - (now - pool.scoopedAt) / RIPPLE_MS : 0);
+      let ripple = null;
+      for (const pool of weights.puddles) {
+        if (pool.ripple && now - pool.ripple.at < RIPPLE_MS && (!ripple || pool.ripple.at > ripple.at)) ripple = pool.ripple;
+      }
+      ubo.updateFloat3('poolRipple', ripple?.x ?? 0, ripple?.z ?? 0, ripple ? 1 - (now - ripple.at) / RIPPLE_MS : 0);
       let waves = 0;
       for (const p of weights.puddles) {
         if (!p.wave) continue;
