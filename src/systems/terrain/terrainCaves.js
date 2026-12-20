@@ -1,7 +1,8 @@
 // Část terénu: jeskyně — spoje mezi patry, vchody a strop, který se nad hráčem odkryje.
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { CELL_SIZE } from '../../utils/gridMath.js';
-import { smoothstep, valueNoise } from '../../utils/noise.js';
+import { hashValues, smoothstep, valueNoise } from '../../utils/noise.js';
+import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
 import { columnsByCell, layerLiftAt, floorCellAt, caveOpensInto, doorFrameStyleOf } from '../../data/maps/areaShape.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
@@ -12,7 +13,10 @@ const ROCK_MAX_ABOVE_CEILING = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const COASTAL_FLOORS = ['floor_sand', 'floor_gravel', 'floor_clay'];
 
-function puddleMask(puddles, x, z, patch, grain) {
+const floorPatch = (x, z) => valueNoise(x * 0.83, z * 0.83);
+const floorGrain = (x, z) => valueNoise(x * 3.6, z * 3.6);
+
+function puddleMask(puddles, x, z, patch = floorPatch(x, z), grain = floorGrain(x, z)) {
   let mask = 0;
   for (const puddle of puddles) {
     const { dx, dz } = puddle;
@@ -28,12 +32,53 @@ function puddleMask(puddles, x, z, patch, grain) {
 }
 
 export default {
+  caveDebris(faces) {
+    const stones = [];
+    const scatter = (x, z, level, dx, dz, seed) => {
+      const pools = this.cavePools.get(level) || [];
+      const count = 5 + Math.floor(hashValues(x, z, seed) * 8);
+      for (let i = 0; i < count; i++) {
+        const noise = salt => hashValues(x, z, seed, i, salt);
+        const spread = Math.sqrt(i / count);
+        const along = (noise(1) - 0.5) * spread * 1.12;
+        const out = (noise(2) - 0.25) * spread * 0.67;
+        const px = x + dx * out + dz * along;
+        const pz = z + dz * out - dx * along;
+        if (puddleMask(pools, px, pz) > 0.08) continue;
+        const size = (0.12 + noise(3) * 0.1) * (1 - 0.76 * spread);
+        stones.push({
+          x: px, y: this.heightAt(px, pz, level), z: pz,
+          yaw: noise(4) * Math.PI * 2, pitch: noise(5) * 0.4 - 0.2, roll: noise(6) * 0.36 - 0.18,
+          scaleX: size, scaleY: size * (0.25 + noise(7) * 0.42), scaleZ: size * (0.42 + noise(8) * 0.55),
+        });
+      }
+    };
+    for (const face of faces) {
+      if (face.style !== 'coastal' || face.doorBefore || face.doorAfter) continue;
+      const { x, z, level, dx, dz } = face;
+      if (!face.caveRock && hashValues(x, z, 120) < 0.56) continue;
+      const along = hashValues(x, z, 121) - 0.5;
+      const out = CLIFF_STONE_MAX_OUT + (face.caveRock ? 0.4 : 0.12);
+      scatter(x + dx * out + dz * along, z + dz * out - dx * along, level, dx, dz, 122);
+    }
+    for (const { cx, cz, level, radius, surface } of this.cavePillars?.values() || []) {
+      if (surface !== 'coastal' || !radius) continue;
+      for (let i = 0; i < 4; i++) {
+        const angle = (i + hashValues(cx, cz, i) * 0.65) * Math.PI / 2;
+        const dx = Math.cos(angle);
+        const dz = Math.sin(angle);
+        scatter(cx * CELL_SIZE + dx * radius, cz * CELL_SIZE + dz * radius, level, dx, dz, i);
+      }
+    }
+    return stones;
+  },
+
   drinkingPoolAt(x, z, level) {
     const pools = this.cavePools.get(level);
     if (!pools) return null;
     for (const pool of pools) {
       if (!pool.drinkable || Math.hypot(x - pool.x, z - pool.z) > Math.max(pool.width, pool.depth)) continue;
-      if (puddleMask([pool], x, z, valueNoise(x * 0.83, z * 0.83), valueNoise(x * 3.6, z * 3.6)) >= 0.68) return pool;
+      if (puddleMask([pool], x, z) >= 0.68) return pool;
     }
     return null;
   },
@@ -91,8 +136,8 @@ export default {
           const v = (j + 0.5) * step - CELL_SIZE / 2;
           const x = cx * CELL_SIZE + u;
           const z = cz * CELL_SIZE + v;
-          const patch = valueNoise(x * 0.83, z * 0.83);
-          const grain = valueNoise(x * 3.6, z * 3.6);
+          const patch = floorPatch(x, z);
+          const grain = floorGrain(x, z);
           const sx = u + (patch - 0.5) * 0.74 + (grain - 0.5) * 0.22;
           const sz = v + (valueNoise(z, x + 17) - 0.5) * 0.72;
           const weights = [0, 0, 0];
@@ -169,6 +214,11 @@ export default {
             foot: plane.lift,
             lintel: false,
             inside: true,
+            entranceDistance: this.coastalEntrance[3] ? Math.hypot(
+              (cx + dx / 2) * CELL_SIZE - this.coastalEntrance[0],
+              plane.lift - this.coastalEntrance[1],
+              (cz + dz / 2) * CELL_SIZE - this.coastalEntrance[2],
+            ) : Infinity,
             caveRock: plane.entries.find(entry => entry.caveRock)?.caveRock,
             caveDetails: plane.entries.flatMap(entry => entry.caveDetails || []).filter(detail => detail.dx === dx && detail.dz === dz),
             level: plane.level,

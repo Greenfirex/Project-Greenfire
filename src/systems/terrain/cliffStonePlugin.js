@@ -26,11 +26,12 @@ ${NOISE}
 uniform sampler2D coastalNormal;
 uniform sampler2D coastalSurface;
 uniform sampler2D coastalDark;
-float seepZone(vec3 point, vec4 source, float grain) {
+float seepZone(vec3 point, vec4 source, float grain, inout float dampStone) {
   vec3 delta = point - source.xyz;
   float height = 1.0 - smoothstep(2.4, 3.35, delta.y);
   float spread = 1.0 - smoothstep(0.21, 1.36, dot(delta.xz, delta.xz));
   float wet = spread * height * smoothstep(-0.3, 0.02, delta.y) * abs(source.w);
+  dampStone = max(dampStone, wet);
   if (wet <= 0.0) return 0.0;
   float across = source.w < 0.0 ? delta.z : delta.x;
   float bend = (grain - 0.5) * 0.12 + 0.035 * sin(delta.y * 3.1 + source.x);
@@ -58,7 +59,10 @@ vec3 rockDark = coastalSample(coastalDark, rockPoint * 0.69, rockWeights);
 float rockSeep = cliffStoneNoise(vPositionW.xz * 2.4 + vPositionW.y * 0.14);
 float rockLow = 1.0 - smoothstep(0.45, 1.65, vPositionW.y);
 float rockWet = smoothstep(0.5, 0.86, 0.52 * rockPatch + 0.38 * rockSeep + 0.21 * rockLow);
-float seep = max(seepZone(vPositionW, rockSeepA, rockSeep), max(seepZone(vPositionW, rockSeepB, rockSeep), seepZone(vPositionW, rockSeepC, rockSeep)));
+float dampStone = 0.0;
+float seep = seepZone(vPositionW, rockSeepA, rockSeep, dampStone);
+seep = max(seep, seepZone(vPositionW, rockSeepB, rockSeep, dampStone));
+seep = max(seep, seepZone(vPositionW, rockSeepC, rockSeep, dampStone));
 float rockCavity = mix(0.48, 1.0, rockSurface.r);
 baseColor.rgb = mix(rockColor * vec3(0.86, 0.96, 1.04), rockDark, rockVein);
 baseColor.rgb *= rockCavity * mix(vec3(1.0), vec3(0.59, 0.66, 0.72), rockWet);
@@ -71,14 +75,32 @@ vec2 rockZ = texture2D(coastalNormal, rockPoint.xy).rg * 2.0 - 1.0;
 vec3 rockSlope = vec3(0.0, rockX.y, rockX.x) * rockWeights.x
   + vec3(rockY.x, 0.0, rockY.y) * rockWeights.y
   + vec3(rockZ.x, rockZ.y, 0.0) * rockWeights.z;
-normalW = normalize(normalW + (rockSlope - normalW * dot(normalW, rockSlope)) * 0.91);
+vec3 entranceDelta = vPositionW - coastalEntrance.xyz;
+float mossLight = coastalEntrance.w * (1.0 - smoothstep(2.0, 12.0, length(entranceDelta)));
+float moss = 0.0;
+if (mossLight > 0.0 && normalW.y > -0.5) {
+  vec2 mossPlane = vPositionW.xz + vPositionW.y * vec2(0.73, -0.86);
+  float clumps = cliffStoneNoise(mossPlane * 2.8 + rockSeep * 0.64);
+  float grain = clamp(0.5 + dot(rockSlope, vec3(0.65, 0.92, 0.51)) + rockDark.g - rockColor.g, 0.0, 1.0);
+  float ledge = smoothstep(-0.15, 0.75, normalW.y);
+  float growth = 0.44 * clumps + 0.20 * grain + 0.14 * rockSeep + 0.12 * ledge
+    + 0.18 * rockWet + 0.36 * dampStone + 0.28 * mossLight;
+  moss = smoothstep(0.72, 0.86, growth) * smoothstep(-0.5, 0.08, normalW.y)
+    * smoothstep(0.0, 0.42, mossLight) * (1.0 - smoothstep(0.28, 0.88, seep));
+  vec3 mossColor = mix(vec3(0.105, 0.15, 0.072), vec3(0.37, 0.405, 0.185),
+    clamp(0.55 * grain + 0.28 * clumps + 0.25 * mossLight - 0.22 * rockWet, 0.0, 1.0));
+  baseColor.rgb = mix(baseColor.rgb, mossColor * rockCavity, moss * 0.9);
+  rockShine *= 1.0 - 0.78 * moss;
+}
+normalW = normalize(normalW + (rockSlope - normalW * dot(normalW, rockSlope)) * (0.91 - 0.35 * moss));
 `;
 
 export class CoastalRockPlugin extends MaterialPluginBase {
-  constructor(material, textures, tile, pools) {
+  constructor(material, textures, tile, pools, entrance) {
     super(material, 'CoastalRock', 200, { COASTAL_TILE: tile.toFixed(3) }, true, true);
     this.textures = textures;
     this.pools = pools;
+    this.entrance = entrance;
   }
 
   getClassName() {
@@ -90,10 +112,11 @@ export class CoastalRockPlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    return { ubo: SEEPS.map(name => ({ name, size: 4, type: 'vec4' })) };
+    return { ubo: [...SEEPS, 'coastalEntrance'].map(name => ({ name, size: 4, type: 'vec4' })) };
   }
 
   bindForSubMesh(ubo) {
+    ubo.updateFloat4('coastalEntrance', ...this.entrance);
     let index = 0;
     for (const pools of this.pools.values()) {
       for (const p of pools) {

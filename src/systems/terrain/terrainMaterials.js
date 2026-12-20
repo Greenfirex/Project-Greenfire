@@ -58,12 +58,13 @@ export default {
     material.twoSidedLighting = !name.startsWith('terrainCaveDressMat_');
     material.specularPower = 36;
     if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
-    new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools);
+    new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools, this.coastalEntrance);
     this.cliffMaterials[name] = material;
     return material;
   },
 
   caveDressMaterial(style, source = null) {
+    if (style === 'coastalDebris') return this.coastalRockMaterial('terrainCaveDebrisMat');
     if (style === 'coastal') return this.coastalRockMaterial('terrainCaveDressMat_coastal');
     if (!this.cliffMaterials) this.cliffMaterials = {};
     const key = `caveDress_${style}${source ? `_${source.name}` : ''}`;

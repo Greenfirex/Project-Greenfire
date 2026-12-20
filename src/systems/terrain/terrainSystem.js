@@ -136,6 +136,7 @@ export default class TerrainSystem {
     this.mouths = new Map();
     this.surfaceEdge = new Map();
     this.cavePools = new Map();
+    this.coastalEntrance = new Float32Array(4);
     this.ready = Promise.resolve(null);
     this.waterLevelAtCell = null;
   }
@@ -236,6 +237,14 @@ export default class TerrainSystem {
       const vents = this.connectorInfo();
       this.mouths = vents.mouths;
       const doors = this.caveDoors(true);
+      const entrance = doors.find(door => door.otherLevel === 0 && door.autoStyle === 'coastal');
+      this.coastalEntrance.fill(0);
+      if (entrance) {
+        this.coastalEntrance.set([
+          (entrance.cx + entrance.dx / 2) * CELL_SIZE, entrance.floor,
+          (entrance.cz + entrance.dz / 2) * CELL_SIZE, 1,
+        ]);
+      }
       this.field.setDoorBlends(doors);
       plan = caveVolumePlan(world || {}, doors, REVEAL_CUT_ABOVE_FLOOR);
       this.cavePillars = plan.pillars;

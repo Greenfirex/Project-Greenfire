@@ -1372,7 +1372,10 @@ export default class GameScene {
   refreshCaveLighting() {
     if (!this.terrainSystem) return;
     const caveFaces = this.terrainSystem.caveWallFaces();
-    this.caveDressSystem.create(caveFaces, (style, mossy, source) => this.terrainSystem.caveDressMaterial(style, source));
+    this.caveDressSystem.create(caveFaces,
+      (style, mossy, source) => this.terrainSystem.caveDressMaterial(style, source),
+      (x, z, level) => this.terrainSystem.heightAt(x, z, level),
+      this.terrainSystem.caveDebris(caveFaces));
     for (const pillar of this.terrainSystem.cavePillars?.values() || []) {
       const { cx, cz, level, radius } = pillar;
       if (radius) this.caveDressSystem.addCaveBarrier(level, cx * CELL_SIZE, cz * CELL_SIZE, 1, 0, 0, radius);

@@ -1,12 +1,16 @@
 // Skalní kusy na útesech — překrývající se kameny, které rozbijí rovnou stěnu, horní hranu i rohy.
 // Skládá se sám ze stran útesů, které zná terén; nic se neukládá a pokaždé to vypadá stejně.
-// Stejně obloží i stěny jeskyní (strana s inside: bez teras a mechu); za vodopádem jsou kameny ploché a mokré.
+// Stejně obloží i stěny jeskyní, u vchodu přidá mech. Za vodopádem jsou kameny ploché a mokré.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { CreatePolyhedron } from '@babylonjs/core/Meshes/Builders/polyhedronBuilder';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { rockRoot } from '../../utils/rockFactory.js';
+import { caveMossShape } from '../../utils/mossFactory.js';
+import { DECORATION_TYPES } from '../../data/catalogs/decorations.js';
+import FloraColorPlugin from '../materials/floraColorPlugin.js';
 import { rockModelUrl } from '../../data/catalogs/rocks.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { loadModel } from '../../utils/assetLoader.js';
@@ -66,6 +70,12 @@ const INSIDE_BACK = 0.35;
 const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
 
+function caveMushroom(style, detail) {
+  if (style !== 'coastal') return null;
+  if (detail.key === 'roots') return 'mushroom_tan';
+  return detail.puddle ? 'mushroom_glow' : null;
+}
+
 export default class CliffDressSystem {
 
   constructor(scene) {
@@ -81,11 +91,17 @@ export default class CliffDressSystem {
   async loadCaveDetails(floor) {
     const keys = new Set();
     for (const cell of floor) {
-      for (const detail of cell.caveDetails || []) keys.add(detail.key);
+      for (const detail of cell.caveDetails || []) {
+        keys.add(detail.key);
+        const mushroom = caveMushroom(cell.caveSurface, detail);
+        if (mushroom) keys.add(mushroom);
+      }
     }
     await Promise.all([...keys].map(async key => {
-      if (this.shapes.has(key) || !['roots', 'stalactites', 'stalagmites'].includes(key)) return;
-      const root = await loadModel(this.s, `${ASSET_DIRS.rocks}cave_${key}.glb`);
+      if (this.shapes.has(key)) return;
+      const mushroom = key === 'mushroom_tan' || key === 'mushroom_glow';
+      if (!mushroom && !['roots', 'stalactites', 'stalagmites'].includes(key)) return;
+      const root = await loadModel(this.s, mushroom ? DECORATION_TYPES[key].model : `${ASSET_DIRS.rocks}cave_${key}.glb`);
       const source = root?.getChildMeshes()[0];
       if (!source) return;
       const box = source.getBoundingInfo().boundingBox;
@@ -105,7 +121,13 @@ export default class CliffDressSystem {
       material.invertNormalMapY = source.material.invertNormalMapY;
       material.backFaceCulling = false;
       material.specularColor = new Color3(0.08, 0.075, 0.065);
-      this.shapes.set(key, { source, tip, height: box.maximum.y - box.minimum.y, detailMaterial: material });
+      if (mushroom) {
+        const pale = key === 'mushroom_glow';
+        new FloraColorPlugin(material, { saturation: pale ? 0.06 : 0.36 });
+        material.diffuseColor = pale ? new Color3(0.94, 0.88, 0.78) : new Color3(1, 0.98, 0.94);
+        material.specularPower = 36;
+      }
+      this.shapes.set(key, { source, tip, bottom: box.minimum.y, height: box.maximum.y - box.minimum.y, detailMaterial: material });
     }));
   }
 
@@ -128,7 +150,7 @@ export default class CliffDressSystem {
     return shape;
   }
 
-  create(faces, materialFor) {
+  create(faces, materialFor, groundHeightAt, debris = []) {
     this.caveBarriers.clear();
     this.dripTips.clear();
     this.pieces = [];
@@ -142,12 +164,37 @@ export default class CliffDressSystem {
       if (face.inside && !face.lintel) {
         this.addCaveBarrier(face.level, face.x, face.z, face.dx, face.dz, CELL_SIZE / 2, CLIFF_STONE_MAX_OUT);
       }
-      for (const detail of face.caveDetails || []) this.dressCaveDetail(face, detail);
+      for (const detail of face.caveDetails || []) {
+        this.dressCaveDetail(face, detail);
+        const mushroom = caveMushroom(face.style, detail);
+        if (mushroom) this.dressMushrooms(face, detail, mushroom, groundHeightAt);
+      }
       if (face.caveRock && !face.doorBefore && !face.doorAfter) this.dressCaveBase(face);
+      if (face.style === 'coastal' && face.entranceDistance < 6) this.dressCaveMoss(face);
       if (face.lintel || face.inside || face.wet || face.top - face.foot < TERRACE_MIN_WALL) continue;
       if (hashValues(face.x, face.z, 40) < TERRACE_CHANCE) this.dressTerrace(face);
     }
+    if (debris.length) this.dressDebris(debris);
     this.buildChunks(materialFor);
+  }
+
+  dressDebris(debris) {
+    const key = 'caveChip';
+    if (!this.shapes.has(key)) {
+      const source = CreatePolyhedron(key, { custom: {
+        vertex: [
+          [-0.5, -0.3, -0.26], [0.26, -0.3, -0.5], [0.5, -0.3, 0.18], [-0.26, -0.3, 0.5],
+          [-0.33, 0.38, -0.18], [0.13, 0.66, -0.24], [0.37, 0.21, 0.12], [-0.18, 0.42, 0.28],
+        ],
+        face: [
+          [0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0],
+        ],
+      } }, this.s);
+      source.setEnabled(false);
+      source.isPickable = false;
+      this.shapes.set(key, { source });
+    }
+    for (const stone of debris) this.pieces.push({ ...stone, key, style: 'coastalDebris', mossy: false });
   }
 
   addCaveBarrier(level, x, z, dx, dz, half, depth) {
@@ -198,6 +245,56 @@ export default class CliffDressSystem {
     });
   }
 
+  dressMushrooms(face, detail, key, groundHeightAt) {
+    const shape = this.shapes.get(key);
+    if (!shape) return;
+    const noise = salt => hashValues(face.x, face.z, face.level, salt);
+    const pool = detail.puddle;
+    const center = pool ? -Math.sign(detail.along || 1) * 0.66 : detail.along;
+    const depth = pool ? pool.out + 0.14 : face.caveRock ? 0.93 : 0.59;
+    const count = pool ? 7 + Math.floor(noise(90) * 3) : 3;
+    const turn = noise(91) * Math.PI * 2;
+    for (let i = 0; i < count; i++) {
+      const angle = turn + i * 2.4;
+      const radius = Math.sqrt(i) * (pool ? 0.1 : 0.115);
+      const along = center + Math.cos(angle) * radius;
+      const out = depth + Math.sin(angle) * radius;
+      const x = face.x + face.dx * out + face.dz * along;
+      const z = face.z + face.dz * out - face.dx * along;
+      const height = (pool ? 0.162 * (1 - i * 0.065) : 0.18 * (1 - i * 0.12)) * (0.86 + noise(92 + i) * 0.26);
+      const scaleY = height / shape.height;
+      const width = scaleY * (pool ? 0.91 : 0.61) * (0.9 + noise(98 + i) * 0.2);
+      this.pieces.push({
+        key, style: face.style, mossy: false, x, z,
+        y: groundHeightAt(x, z, face.level) - shape.bottom * scaleY - 0.008,
+        yaw: noise(104 + i) * Math.PI * 2, pitch: (noise(110 + i) - 0.5) * 0.32, roll: 0,
+        scaleX: width, scaleY, scaleZ: width,
+      });
+    }
+  }
+
+  dressCaveMoss(face) {
+    const noise = salt => hashValues(face.x, face.z, face.level, salt);
+    const pool = face.caveDetails.find(detail => detail.puddle);
+    const side = pool ? Math.sign(pool.along) || 1 : noise(81) < 0.5 ? -1 : 1;
+    const center = pool ? side * 0.76 : side * (0.25 + 0.31 * noise(82));
+    const count = !pool && face.entranceDistance < 3.5 ? 2 : 1;
+    if (!this.shapes.has('caveMoss')) this.shapes.set('caveMoss', caveMossShape(this.s));
+    for (let i = 0; i < count; i++) {
+      const along = center - i * side * 0.41;
+      const out = CLIFF_STONE_MAX_OUT + (face.caveRock ? 0.24 : 0.015) + noise(83 + i) * 0.09;
+      const scale = (0.86 + 0.42 * noise(85 + i)) * (i ? 0.55 : 1) * (1 - 0.065 * face.entranceDistance);
+      this.pieces.push({
+        key: 'caveMoss', style: face.style, mossy: false,
+        x: face.x + face.dx * out + face.dz * along,
+        y: face.foot - 0.008,
+        z: face.z + face.dz * out - face.dx * along,
+        yaw: Math.atan2(face.dx, face.dz) + (noise(87 + i) - 0.5) * 0.85 + i * Math.PI,
+        pitch: 0, roll: 0, scaleX: scale, scaleY: scale, scaleZ: scale * (0.8 + noise(89 + i) * 0.5),
+      });
+    }
+  }
+
   dressCaveBase(face) {
     const noise = salt => hashValues(face.x, face.z, face.level, salt);
     const side = noise(52) < 0.5 ? -1 : 1;
@@ -208,11 +305,12 @@ export default class CliffDressSystem {
       if (!shape) return;
       const x = face.x + face.dx * out + face.dz * along;
       const z = face.z + face.dz * out - face.dx * along;
-      if (height + lift > 0.35) {
+      const lowStone = height + lift <= 0.35;
+      if (!lowStone) {
         this.addCaveBarrier(face.level, x, z, face.dx, face.dz, Math.max(0, width - depth) / 2, depth / 2);
       }
       this.pieces.push({
-        key, style: face.style, mossy: false,
+        key, style: lowStone && face.style === 'coastal' ? 'coastalDebris' : face.style, mossy: false,
         x,
         y: face.foot + lift,
         z,

@@ -12,6 +12,34 @@ import { MOSS_LOOK, getMossClump } from '../data/catalogs/moss.js';
 const templates = new WeakMap();
 const materials = new WeakMap();
 
+export function caveMossShape(scene) {
+  const buffer = createBuffer();
+  const rng = createRng(729);
+  for (let i = 0; i < 10; i++) {
+    const angle = i * 2.4;
+    const spread = Math.sqrt(i / 9);
+    const x = Math.cos(angle) * spread * 0.26;
+    const z = Math.sin(angle) * spread * 0.115;
+    const radius = (0.15 - spread * 0.088) * (0.85 + rng() * 0.3);
+    const height = radius * (0.45 + rng() * 0.28);
+    const phase = rng() * Math.PI * 2;
+    const outline = a => 1 + 0.15 * Math.sin(a * 3 + phase) + 0.18 * (rng() - 0.5);
+    const bump = () => 0.7 + rng() * 0.58;
+    const paint = (px, py, pz) => {
+      const tips = Math.max(0, py / height) * (0.44 + 0.34 * valueNoise(px * 18, pz * 18) + rng() * 0.28);
+      return [0.09 + 0.27 * tips, 0.12 + 0.31 * tips, 0.055 + 0.115 * tips];
+    };
+    pushMossPad(buffer, { x, y: 0, z, radius, height, sides: 9, rings: 3, sink: 0.035, outline, bump }, paint, 1);
+  }
+  const source = meshFromBuffer('caveMoss', buffer, scene);
+  source.setEnabled(false);
+  source.isPickable = false;
+  const detailMaterial = new StandardMaterial('terrainCaveDressMat_moss', scene);
+  detailMaterial.specularColor = new Color3(0.012, 0.014, 0.008);
+  source.material = detailMaterial;
+  return { source, detailMaterial };
+}
+
 function mossMaterial(scene) {
   const cached = materials.get(scene);
   if (cached) return cached;
