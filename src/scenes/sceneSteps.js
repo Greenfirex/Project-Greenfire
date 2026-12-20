@@ -38,7 +38,8 @@ export default {
       if (damp && sound === 'stepStone') this.audioSystem.play('stepWater', { gain: gain * 0.21 });
       return;
     }
-    const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z) : null;
+    const bridgeStyle = this.terrainSystem && this.playerSystem.level === 0 ? this.terrainSystem.bridgeStyleAt(x, z)
+      : this.terrainSystem?.caveBridgeDeckAt(x, z, this.playerSystem.level) != null ? 'rope' : null;
     const inWater = !bridgeStyle && this.playerStepDepth(x, z) > 0;
     const key = bridgeStyle === 'rope' ? 'bridge' : this.groundKeyAt(worldToCell(x), worldToCell(z));
     const wadeIn = inWater && this.lastStepInWater === false;

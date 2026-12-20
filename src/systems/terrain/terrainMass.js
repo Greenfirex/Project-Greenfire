@@ -7,7 +7,7 @@ import { loadModel } from '../../utils/assetLoader.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
-import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId } from './terrainSettings.js';
+import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
 import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
@@ -37,7 +37,7 @@ function wallTint(x, y, z, t) {
 
 export default {
   async loadCoastalPillar(floor) {
-    if (this.coastalPillar || !floor.some(cell => cell.caveSurface === 'coastal')) return;
+    if (this.coastalPillar || !floor.some(cell => detailedCave(cell.caveSurface))) return;
     const root = await loadModel(this.s, `${ASSET_DIRS.rocks}cave_pillar.glb`);
     const mesh = root?.getChildMeshes()[0];
     if (mesh) this.coastalPillar = { positions: mesh.getVerticesData('position'), indices: mesh.getIndices() };
@@ -59,6 +59,7 @@ export default {
       surface: (gx, gz, cx, cz, dx, dz, fallback) => this.edgeHeightAt(gx, gz, cx, cz, dx, dz, fallback),
       hardEdge: (cx, cz, dx, dz, level = 0) => (this.field && this.field.isHardEdge ? this.field.isHardEdge(cx, cz, dx, dz, level) : false),
       shiftAt: (gx, gz) => this.surfaceShiftAt(gx, gz),
+      caveEdge: (gx, gz, cx, cz, level) => this.edgeHeightAt(gx, gz, cx, cz, 0, 0, null, level),
       plan,
       coastalPillar: this.coastalPillar,
       groundAt: (gx, gz) => this.heightAt(gx, gz, 0),
@@ -88,12 +89,12 @@ export default {
       if (!next.has(id)) next.set(id, { mesh, positions: packed.positions, indices: packed.indices, uvs: packed.uvs, shades: packed.shades });
       if (group.kind === 'cliff') {
         mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
-      } else if (group.kind === 'cave' && group.name === 'coastal') {
-        mesh.material = this.coastalRockMaterial('terrainCaveWallMat');
+      } else if (group.kind === 'cave' && detailedCave(group.name)) {
+        mesh.material = this.coastalRockMaterial('terrainCaveWallMat', group.name === 'deep');
       } else if (CAVE_ROCK_KINDS.includes(group.kind)) {
         const cutRock = group.kind === 'pillar' || group.kind === 'rim';
         if (!RING_KINDS.includes(group.kind)) mesh.material = this.caveRockMaterial(group.kind === 'ceiling');
-        else if ((group.surface || group.name) === 'coastal') mesh.material = this.coastalRockMaterial(cutRock ? 'terrainCaveCutMat' : 'terrainCaveRingMat');
+        else if (detailedCave(group.surface || group.name)) mesh.material = this.coastalRockMaterial(cutRock ? 'terrainCaveCutMat' : 'terrainCaveRingMat', (group.surface || group.name) === 'deep');
         else mesh.material = this.caveRingMaterial(cutRock, group.kind === 'pillar');
       } else if (group.kind === 'soil') {
         mesh.material = this.bandMaterialFor(group.name, map);
@@ -102,7 +103,7 @@ export default {
       }
       mesh.isPickable = false;
       mesh.receiveShadows = true;
-      const pillarCaster = group.kind === 'pillar' && group.surface === 'coastal';
+      const pillarCaster = group.kind === 'pillar' && detailedCave(group.surface);
       mesh.metadata = {
         volume: pillarCaster || !RING_KINDS.includes(group.kind),
         shadowChunk: pillarCaster || group.kind === 'cliff' || group.kind === 'cave' || group.kind === 'ceiling' || SHADOW_ONLY_KINDS.includes(group.kind),
@@ -260,19 +261,19 @@ export default {
     });
   },
 
-  edgeHeightAt(gx, gz, cx, cz, dx, dz, fallback) {
+  edgeHeightAt(gx, gz, cx, cz, dx, dz, fallback, level = 0) {
     const field = this.field;
     if (!field || !field.heightAtSide) return fallback;
-    const source = this.surfaceEdge.get(0);
+    const source = this.surfaceEdge.get(level);
     let height;
     if (source) {
       const id = pointId(gx, gz);
       const welded = source.weldedAt(id, cx, cz);
       if (welded !== null) height = welded;
       else if (source.cliffPoints.has(id)) height = source.heightOf({ gx, gz }, cx, cz);
-      else height = field.heightAt(gx, gz);
+      else height = field.heightAt(gx, gz, level);
     } else {
-      height = field.heightAt(gx, gz);
+      height = field.heightAt(gx, gz, level);
     }
     return Number.isFinite(height) ? height : fallback;
   },

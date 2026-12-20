@@ -134,9 +134,11 @@ export default class TerrainSystem {
     this.bridges = [];
     this.seaDry = { texture: null, area: new Vector4(0, 0, 1, 1) };
     this.mouths = new Map();
+    this.setCaveBridgeRepaired();
     this.surfaceEdge = new Map();
     this.cavePools = new Map();
     this.caveFloors = new Map();
+    this.crystals = [];
     this.coastalEntrance = new Float32Array(4);
     this.ready = Promise.resolve(null);
     this.waterLevelAtCell = null;
@@ -282,6 +284,7 @@ export default class TerrainSystem {
       kind: 'grid',
       run: () => {
         this.createEdgeAnchors();
+        this.createCaveCrystals();
         if (this.urlFlag('corners')) this.surfaces.push(...buildCornerDebugMeshes(this));
         this.createPicker(this.pickCells());
         this.refreshGridLines();
@@ -338,7 +341,7 @@ export default class TerrainSystem {
     };
     const mouthFloor = new Map();
     for (const [id, mouth] of this.mouths || []) {
-      if (!mouth || !Number.isFinite(mouth.bottom)) continue;
+      if (mouth.level !== level || !Number.isFinite(mouth.bottom)) continue;
       const [cell, dir] = id.split('|');
       const [mCx, mCz] = cell.split(',').map(Number);
       const [dirX, dirZ] = dir.split(',').map(Number);
@@ -526,17 +529,19 @@ export default class TerrainSystem {
       return this.surfaceWeights(packed, cropW, cropH, x0 + i0 * texelX, z0 + j0 * texelZ, texelX, texelZ);
     };
     const groupFor = (key, cx, cz, roof = false) => {
-      const shore = coastal?.cells.has(`${cx},${cz}`);
+      const shore = coastal?.cells.get(`${cx},${cz}`);
+      const deep = shore?.caveSurface === 'deep';
       if (shore) key = coastal.key;
       const chunkX = Math.floor(cx / SURFACE_CHUNK);
       const chunkZ = Math.floor(cz / SURFACE_CHUNK);
-      const id = `${shore ? 'coastal' : key}|${roof ? 'roof' : chunkX + '|' + chunkZ}`;
+      const id = `${shore ? shore.caveSurface : key}|${roof ? 'roof' : chunkX + '|' + chunkZ}`;
       let group = groups.get(id);
       if (!group) {
         const cfg = this.surfaceConfig(key);
         group = {
           key,
-          shore,
+          shore: Boolean(shore),
+          deep,
           roof: Boolean(roof),
           chunkX: roof ? 0 : chunkX,
           chunkZ: roof ? 0 : chunkZ,
@@ -591,7 +596,7 @@ export default class TerrainSystem {
           const gz = z1 + (z2 - z1) * t;
           const id = pointId(gx, gz);
           cliffPoints.add(id);
-          if (i === 0 || i === SURFACE_SUB) continue;
+          if (level < 0 || i === 0 || i === SURFACE_SUB) continue;
           const entry = cliffShifts.get(id) || { x: 0, z: 0 };
           if (side.dx) entry.x = cliffOffset(gx, gz);
           else entry.z = cliffOffset(gx + 37.9, gz - 19.4);
@@ -837,7 +842,7 @@ export default class TerrainSystem {
         roof.isPickable = false;
         roof.receiveShadows = true;
         roof.metadata = { level, roof: true };
-        roof.material = this.materialFor(key, map, group.shore ? coastal : blends.get(key), level);
+        roof.material = this.materialFor(key, map, group.shore ? coastal : blends.get(key), level, group.deep);
         this.surfaces.push(roof);
         this.roofMeshes.push(roof);
         continue;
@@ -856,7 +861,7 @@ export default class TerrainSystem {
         minCz: group.chunkZ * SURFACE_CHUNK,
         maxCz: (group.chunkZ + 1) * SURFACE_CHUNK - 1,
       };
-      mesh.material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level);
+      mesh.material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level, group.deep);
       this.surfaces.push(mesh);
       this.surfaceChunks.push(mesh);
     }
@@ -866,7 +871,7 @@ export default class TerrainSystem {
   }
 
   walkHeightAt(x, z, level = 0) {
-    const deck = level === 0 ? this.bridgeDeckAt(x, z) : null;
+    const deck = level === 0 ? this.bridgeDeckAt(x, z) : this.caveBridgeDeckAt(x, z, level);
     return deck === null ? this.heightAt(x, z, level) : deck;
   }
 
@@ -884,7 +889,7 @@ export default class TerrainSystem {
   cliffOverlap(x, z, level = 0) {
     const field = this.field;
     if (!field) return -Infinity;
-    if (level === 0 && this.bridgeDeckAt(x, z) !== null) return -Infinity;
+    if ((level === 0 ? this.bridgeDeckAt(x, z) : this.caveBridgeDeckAt(x, z, level)) !== null) return -Infinity;
     const cx = Math.round(x / CELL_SIZE);
     const cz = Math.round(z / CELL_SIZE);
     const half = CELL_SIZE / 2;

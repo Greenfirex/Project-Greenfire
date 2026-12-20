@@ -3,7 +3,7 @@
 import { BRUSHES, getBrush, brushAboveGroundOnly } from '../data/catalogs/brushes.js';
 import { HEIGHT_STEP, formatMeters } from '../data/maps/layoutStore.js';
 import { makeDraggable } from '../ui/draggable.js';
-import { floorName } from './floorPanel.js';
+import { floorGuideToggle, floorName } from './floorPanel.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabForMode, looseBrushes } from './hudTabs.js';
 import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS } from './editorSettings.js';
 
@@ -38,6 +38,7 @@ export default class EditorHud {
     this.onMode = null;
     this.onTab = null;
     this.onFloor = null;
+    this.onGuides = null;
     this.onBuildingView = null;
     this.onCrowns = null;
     this.onMinimap = null;
@@ -269,7 +270,7 @@ export default class EditorHud {
     return btn;
   }
 
-  setFloors(floors, selected) {
+  setFloors(floors, selected, guidesShown) {
     const list = this.root && this.root.querySelector('.editor-panel__floor-list');
     if (!list) return;
     list.textContent = '';
@@ -281,6 +282,7 @@ export default class EditorHud {
       chip.classList.toggle('is-active', floor.level === selected);
       list.appendChild(chip);
     }
+    if (selected < 0) list.appendChild(floorGuideToggle(guidesShown, this.onGuides));
   }
 
   setBuildingView(storey) {

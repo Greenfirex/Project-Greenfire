@@ -75,7 +75,7 @@ export function buildRopeBridge(plan, seed) {
   let skipped = false;
   for (let i = 0; i <= count; i += 1) {
     const u = from + ((to - from) * i) / count + (rng() - 0.5) * 0.05;
-    const overGap = i >= R.bankPlanks && i <= count - R.bankPlanks;
+    const overGap = !plan.repaired && i >= R.bankPlanks && i <= count - R.bankPlanks;
     const gone = overGap && !skipped && rng() < R.missing;
     skipped = gone;
     if (gone) continue;
@@ -150,7 +150,7 @@ export function buildRopeBridge(plan, seed) {
       const u = plan.u0 + ((plan.u1 - plan.u0) * k) / hangers;
       const low = at(u, footAt(u), plan.vc + side * R.footSide);
       const high = at(u, railAt(u), plan.vc + side * R.railSide);
-      if (rng() < R.hangerLost) {
+      if (!plan.repaired && rng() < R.hangerLost) {
         const fray = R.frayLength[0] + rng() * (R.frayLength[1] - R.frayLength[0]);
         const sway = (rng() - 0.5) * 0.08;
         pushCylinder(rope, { x: 0, y: 0, z: 0 }, high, at(u + sway, railAt(u) - fray, plan.vc + side * (R.railSide + 0.02)), R.hangerRadius, ropePaint, { sides: 4, caps: false, tile: ROPE_TEXTURE_TILE });

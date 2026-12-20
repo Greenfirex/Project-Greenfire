@@ -2,10 +2,15 @@
 // Patří k TerrainSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { CELL_SIZE, worldToCell } from '../../utils/gridMath.js';
 import { hashValues, smoothstep, valueNoise } from '../../utils/noise.js';
-import { CLIFF_STONE_MAX_OUT } from './terrainSettings.js';
+import { CLIFF_STONE_MAX_OUT, detailedCave } from './terrainSettings.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
 import { columnsByCell, layerLiftAt, floorCellAt, caveOpensInto, doorFrameStyleOf } from '../../data/maps/areaShape.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { brokenCrossing, crystalMesh, DeepCavePlugin } from './deepCave.js';
+import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
+import { meshFromBuffer } from '../../utils/buildingGeometry.js';
+import { plankMaterial } from '../../utils/plankFactory.js';
 
 const OUTER_LIGHT_CELLS = 6;
 const INNER_LIGHT_CELLS = 3;
@@ -33,6 +38,79 @@ function puddleMask(puddles, x, z, patch = floorPatch(x, z), grain = floorGrain(
 }
 
 export default {
+  defaultBridgeState() {
+    return false;
+  },
+
+  setCaveBridgeRepaired(value = this.defaultBridgeState()) {
+    this.caveBridgeRepaired = value === true;
+    if (!this.caveBridge) return;
+    this.caveBridge.broken.setEnabled(!this.caveBridgeRepaired);
+    for (const mesh of this.caveBridge.parts) mesh.setEnabled(this.caveBridgeRepaired);
+  },
+
+  caveBridgeDeckAt(x, z, level) {
+    const plan = this.caveBridge?.plan;
+    if (!this.caveBridgeRepaired || !plan || plan.level !== level) return null;
+    if (x < plan.u0 - ROPE_BRIDGE.land || x > plan.u1 + ROPE_BRIDGE.land || Math.abs(z - plan.vc) > ROPE_BRIDGE.walkHalf) return null;
+    return ropeDeckAt(plan, x);
+  },
+
+  createCaveCrystals() {
+    this.crystals.length = 0;
+    for (const cell of this.layout?.floor || []) {
+      if (!cell.crystal) continue;
+      const { offsetX, offsetZ, height } = cell.crystal;
+      const x = cell.cx * CELL_SIZE + offsetX;
+      const z = cell.cz * CELL_SIZE + offsetZ;
+      const y = this.heightAt(x, z, cell.level);
+      this.crystals.push({ x, y, z, height, level: cell.level, chasm: cell.chasm });
+    }
+    const banks = this.layout?.floor?.filter(f => f.brokenBridge) || [];
+    this.caveBridge = null;
+    const west = banks.find(f => f.brokenBridge === 1);
+    const east = banks.find(f => f.brokenBridge === -1);
+    if (west && east && west.level === east.level && west.cz === east.cz && west.cx + 1 < east.cx) {
+      const wood = 'terrainCaveCrossingMat';
+      if (!this.materials.has(wood)) {
+        const material = new StandardMaterial(wood, this.s);
+        material.diffuseTexture = plankMaterial(this.s).diffuseTexture;
+        material.specularColor.set(0.04, 0.04, 0.04);
+        new DeepCavePlugin(material, this.crystals);
+        this.materials.set(wood, material);
+      }
+      const material = this.materials.get(wood);
+      const plan = {
+        axis: 'x', repaired: true, level: west.level, vc: west.cz * CELL_SIZE,
+        u0: (west.cx + 0.5) * CELL_SIZE, u1: (east.cx - 0.5) * CELL_SIZE,
+        hA: west.liftY, hB: east.liftY, groundAt: (x, z) => this.heightAt(x, z, west.level),
+      };
+      plan.sag = ropeSag(plan);
+      const broken = brokenCrossing(this.s, [west, east], material);
+      const built = buildRopeBridge(plan, Math.abs(west.cx * 31 + west.cz));
+      const parts = ['wood', 'rope'].map(key => {
+        const mesh = meshFromBuffer('caveBridge_' + key, built[key], this.s);
+        mesh.material = material;
+        mesh.isPickable = false;
+        mesh.receiveShadows = true;
+        return mesh;
+      });
+      this.surfaces.push(broken, ...parts);
+      this.caveBridge = { plan, banks: [west, east], broken, parts };
+      this.setCaveBridgeRepaired(this.caveBridgeRepaired);
+    }
+    if (!this.crystals.length) return;
+    const key = 'terrainCaveCrystalMat';
+    if (!this.materials.has(key)) {
+      const material = new StandardMaterial(key, this.s);
+      material.disableLighting = true;
+      material.emissiveColor.set(1, 1, 1);
+      material.backFaceCulling = false;
+      this.materials.set(key, material);
+    }
+    this.surfaces.push(crystalMesh(this.s, this.crystals, this.materials.get(key)));
+  },
+
   caveDebris(faces) {
     const stones = [];
     for (const floor of this.caveFloors.values()) floor.stones.length = 0;
@@ -57,7 +135,7 @@ export default {
       }
     };
     for (const face of faces) {
-      if (face.style !== 'coastal' || face.doorBefore || face.doorAfter) continue;
+      if (face.rim || !detailedCave(face.style) || face.doorBefore || face.doorAfter) continue;
       const { x, z, level, dx, dz } = face;
       if (!face.caveRock && hashValues(x, z, 120) < 0.56) continue;
       const along = hashValues(x, z, 121) - 0.5;
@@ -65,7 +143,7 @@ export default {
       scatter(x + dx * out + dz * along, z + dz * out - dx * along, level, dx, dz, 122);
     }
     for (const { cx, cz, level, radius, surface } of this.cavePillars?.values() || []) {
-      if (surface !== 'coastal' || !radius) continue;
+      if (!detailedCave(surface) || !radius) continue;
       for (let i = 0; i < 4; i++) {
         const angle = (i + hashValues(cx, cz, i) * 0.65) * Math.PI / 2;
         const dx = Math.cos(angle);
@@ -110,18 +188,18 @@ export default {
   coastalFloorBlend(map, level, neighbourKey, surfaceCells, surfaceKeys) {
     const cells = new Map();
     for (const entry of this.layout.floor || []) {
-      if (entry.level === level && entry.caveSurface === 'coastal' && COASTAL_FLOORS.includes(entry.key)) {
+      if (entry.level === level && detailedCave(entry.caveSurface) && COASTAL_FLOORS.includes(entry.key)) {
         cells.set(`${entry.cx},${entry.cz}`, entry);
       }
     }
     const pillars = [];
     for (const [id, pillar] of this.cavePillars) {
-      if (pillar.level !== level || pillar.surface !== 'coastal') continue;
+      if (pillar.level !== level || !detailedCave(pillar.surface)) continue;
       const { cx, cz } = pillar;
       const key = 'floor_gravel';
       surfaceCells.push([cx, cz]);
       surfaceKeys.set(id, key);
-      cells.set(id, { cx, cz, key });
+      cells.set(id, { cx, cz, key, caveSurface: pillar.surface });
       pillars.push(pillar);
     }
     if (!cells.size) return null;
@@ -212,8 +290,8 @@ export default {
     const columns = columnsByCell(this.layout || {});
     const doorSides = new Set();
     for (const door of this.caveDoors(true)) {
-      doorSides.add(`${door.cx},${door.cz}|${door.dx},${door.dz}`);
-      doorSides.add(`${door.cx + door.dx},${door.cz + door.dz}|${-door.dx},${-door.dz}`);
+      doorSides.add(`${door.level}|${door.cx},${door.cz}|${door.dx},${door.dz}`);
+      doorSides.add(`${door.otherLevel}|${door.cx + door.dx},${door.cz + door.dz}|${-door.dx},${-door.dz}`);
     }
     const faces = [];
     for (const [id, planes] of columns) {
@@ -221,11 +299,19 @@ export default {
       for (const plane of planes) {
         if (plane.level >= 0 || !Number.isFinite(plane.ceil)) continue;
         for (const [dx, dz] of SIDES) {
-          if (doorSides.has(`${cx},${cz}|${dx},${dz}`)) continue;
+          if (doorSides.has(`${plane.level}|${cx},${cz}|${dx},${dz}`)) continue;
           const wallX = cx + dx;
           const wallZ = cz + dz;
           if (this.cavePillars?.has(`${wallX},${wallZ}`)) continue;
-          if ((columns.get(`${wallX},${wallZ}`) || []).some((other) => other.level === plane.level)) continue;
+          const adjacent = (columns.get(`${wallX},${wallZ}`) || []).find(other => other.level === plane.level);
+          if (adjacent) {
+            if (adjacent.entries.some(cell => cell.chasm) && !plane.entries.some(cell => cell.chasm)) {
+              faces.push({ rim: true, top: plane.lift, bridge: plane.entries.some(cell => cell.brokenBridge),
+                x: (cx + dx / 2) * CELL_SIZE, z: (cz + dz / 2) * CELL_SIZE,
+                dx, dz, foot: plane.lift, level: plane.level, style: 'deep' });
+            }
+            continue;
+          }
           const alongX = dx !== 0 ? 0 : 1;
           const alongZ = dx !== 0 ? 1 : 0;
           faces.push({
@@ -248,8 +334,8 @@ export default {
             caveDetails: plane.entries.flatMap(entry => entry.caveDetails || []).filter(detail => detail.dx === dx && detail.dz === dz),
             level: plane.level,
             style: plane.entries.find(entry => entry.caveSurface)?.caveSurface || 'stone',
-            doorBefore: doorSides.has(`${wallX - alongX},${wallZ - alongZ}|${-dx},${-dz}`),
-            doorAfter: doorSides.has(`${wallX + alongX},${wallZ + alongZ}|${-dx},${-dz}`),
+            doorBefore: doorSides.has(`${plane.level}|${wallX - alongX},${wallZ - alongZ}|${-dx},${-dz}`),
+            doorAfter: doorSides.has(`${plane.level}|${wallX + alongX},${wallZ + alongZ}|${-dx},${-dz}`),
           });
         }
       }
@@ -421,12 +507,12 @@ export default {
     const layout = this.layout || {};
     const mouths = new Map();
     const levelOf = (end) => (end && Number.isFinite(end.level) ? end.level : 0);
-    const mouthFor = (end, dx, dz) => {
+    const mouthFor = (end, other, dx, dz) => {
       const entry = floorCellAt(layout, end.cx, end.cz, levelOf(end));
       if (!entry || !Number.isFinite(entry.ceilY)) return;
       const bottom = entry.liftY || 0;
       if (entry.ceilY <= bottom) return;
-      mouths.set(`${end.cx},${end.cz}|${dx},${dz}`, { bottom, top: entry.ceilY });
+      mouths.set(`${end.cx},${end.cz}|${dx},${dz}`, { bottom, level: levelOf(other) });
     };
     const liftAt = (end, loose) => {
       const lift = layerLiftAt(layout, end.cx, end.cz, levelOf(end));
@@ -448,8 +534,8 @@ export default {
       if (vertical) continue;
       const dx = Math.sign(to.cx - from.cx);
       const dz = Math.sign(to.cz - from.cz);
-      mouthFor(from, dx, dz);
-      mouthFor(to, -dx, -dz);
+      mouthFor(from, to, dx, dz);
+      mouthFor(to, from, -dx, -dz);
     }
     return { mouths };
   },

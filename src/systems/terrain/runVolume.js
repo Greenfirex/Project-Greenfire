@@ -2,6 +2,7 @@
 // Kolem jeskyní přidá prstenec skály jedno políčko tlustý; poklička kopíruje terén a usekne se ve výšce řezu kamerou.
 // Čistá data bez scény: vrací líce k vytvoření meshů, vzhled řeší terénní systém.
 import { CELL_SIZE } from '../../utils/gridMath.js';
+import { detailedCave } from './terrainSettings.js';
 import { HEIGHT_STEP } from '../../data/maps/layoutStore.js';
 import { floorCellAt } from '../../data/maps/areaShape.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
@@ -57,10 +58,12 @@ export function caveVolumePlan(world, doors, ringHeight) {
     const neighbors = DIRECTIONS.map(([dx, dz]) => (air.get(`${cx + dx},${cz + dz}`) || []).filter(s => s.level < 0));
     if (!neighbors.every(side => side.length === 1 && side[0].level === neighbors[0][0].level)) continue;
     const floor = Math.min(...neighbors.map(side => side[0].bottom));
-    const top = Math.min(spans[0].bottom, ...neighbors.map(side => side[0].top), floor + ringHeight) - RING_CAP_DROP;
-    if (top - Math.max(...neighbors.map(side => side[0].bottom)) < 2) continue;
     const level = neighbors[0][0].level;
     const surface = floorCellAt(world, cx + 1, cz, level)?.caveSurface;
+    const highest = Math.max(...neighbors.map(side => side[0].bottom));
+    const cut = surface === 'deep' ? Infinity : floor + ringHeight;
+    const top = Math.min(spans[0].bottom, ...neighbors.map(side => side[0].top), cut) - RING_CAP_DROP;
+    if (top - highest < 2) continue;
     pillars.set(id, { cx, cz, level, floor, top, surface });
   }
   return { air, doors, doorOutsides, caveAt, pillars, ringHeight };
@@ -82,8 +85,8 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   const doorSteps = new Map();
   for (const door of doors) {
     const top = Math.max(door.floor, door.ground);
-    doorSteps.set(`${door.cx},${door.cz}|${door.dx},${door.dz}`, top);
-    doorSteps.set(`${door.cx + door.dx},${door.cz + door.dz}|${-door.dx},${-door.dz}`, top);
+    doorSteps.set(`${door.otherLevel}|${door.cx},${door.cz}|${door.dx},${door.dz}`, top);
+    doorSteps.set(`${door.level}|${door.cx + door.dx},${door.cz + door.dz}|${-door.dx},${-door.dz}`, top);
   }
   const solids = buildColumnRuns(world);
   const half = cellSize / 2;
@@ -282,7 +285,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const group = bucketOf(cx, cz, 'pillar', id);
     group.surface = surface;
     const tile = tileOf('cave', 'stone');
-    if (group.surface === 'coastal' && options.coastalPillar) {
+    if (detailedCave(group.surface) && options.coastalPillar) {
       const { positions, indices } = options.coastalPillar;
       const width = cellSize * 2;
       const height = top - floor + 0.18;
@@ -343,8 +346,8 @@ export function buildRunVolumeBuckets(layout, options = {}) {
             sideFace(cx, cz, dx, dz, y0, y1, floorKey(cx, cz, 0), true);
             continue;
           }
-          const doorTop = doorSteps.get(`${id}|${dx},${dz}`);
           for (const piece of overlapPieces(neighborAir, y0, y1)) {
+            const doorTop = doorSteps.get(`${piece.level}|${id}|${dx},${dz}`);
             if (doorTop !== undefined && (piece.level < 0 || piece.top <= doorTop + EPS)) continue;
             if (piece.level >= 0) {
               const overDoor = ownAir.some((span) => span.level < 0 && Math.abs(span.top - piece.bottom) <= EPS);
@@ -354,12 +357,34 @@ export function buildRunVolumeBuckets(layout, options = {}) {
             const ownFloor = ownAir.find((span) => span.level === piece.level);
             if (ownFloor && piece.top <= ownFloor.bottom + EPS && !hardEdge(cx, cz, dx, dz, piece.level)) continue;
             const pillar = pillars.get(id);
-            if (pillar?.surface === 'coastal' && pillar.level === piece.level) continue;
+            if (detailedCave(pillar?.surface) && pillar.level === piece.level) continue;
             const ceilingStep = Boolean(pillar) || (Boolean(ownFloor) && piece.bottom >= ownFloor.top - EPS);
             const floor = floorCellAt(world, nx, nz, piece.level);
             const key = floor?.caveSurface || floor?.key || DEFAULT_FLOOR;
             const caveWall = bucketOf(cx, cz, ceilingStep ? 'ceilingStep' : 'cave', key);
             const caveTile = tileOf('cave', key);
+            if (floor?.chasm && ownFloor && !ceilingStep) {
+              const lip = (a, depth) => {
+                const { gx, gz } = boundaryAt(cx, cz, dx, dz, a);
+                const edgeY = options.caveEdge(gx, gz, cx, cz, piece.level) ?? ownFloor.bottom;
+                const drop = edgeY - piece.bottom + 0.2;
+                const rough = hash01(gx * 19 + gz * 53 + depth * 17);
+                const out = depth === 0 || a === 0 || a === 1 ? 0 : (0.15 + rough * 0.55) * (depth === 1 ? 0.45 : 1);
+                return [gx + dx * out, edgeY - depth * drop, gz + dz * out];
+              };
+              const strip = (a, b, low, high) => {
+                const points = [lip(a, low), lip(a, high), lip(b, high), lip(b, low)];
+                quad(caveWall, points, points.flatMap(([x,y,z]) => [(x + z) / caveTile, y / caveTile]));
+              };
+              for (let i = 0; i < subdivisions; i++) {
+                const a = i / subdivisions;
+                const b = (i + 1) / subdivisions;
+                strip(a, b, 0, 0.14);
+                strip(a, b, 0.14, 0.42);
+                strip(a, b, 0.42, 1);
+              }
+              continue;
+            }
             for (const [b, t] of plateBands(ceilingStep ? piece.bottom : piece.bottom - CAVE_WALL_SKIRT, piece.top)) {
               wall(caveWall, cx, cz, dx, dz, b, t, caveTile);
             }
@@ -375,6 +400,9 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   }
 
   const ringFloors = new Map();
+  const deepCells = (world.floor || []).filter(cell => cell.caveSurface === 'deep');
+  const deepBase = Math.min(...deepCells.map(cell => cell.liftY)) - CAVE_WALL_SKIRT;
+  const deepTop = Math.max(...deepCells.map(cell => cell.ceilY));
   for (const [id, spans] of air) {
     const caves = spans.filter((span) => span.level < 0);
     if (!caves.length) continue;
@@ -382,10 +410,20 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const lowest = caves.reduce((a, b) => a.bottom <= b.bottom ? a : b);
     const floor = lowest.bottom;
     const rock = floorCellAt(world, cx, cz, lowest.level)?.caveSurface || 'stone';
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dz = -1; dz <= 1; dz += 1) {
-        if ((!dx && !dz) || caveAt(cx + dx, cz + dz)) continue;
+    if (rock === 'deep') {
+      const backing = bucketOf(cx, cz, 'ringWall', rock);
+      for (const [dx, dz] of DIRECTIONS) {
+        const adjacent = air.get(`${cx + dx},${cz + dz}`);
+        if (adjacent?.some(span => span.level === lowest.level)) continue;
+        if (floor - CAVE_WALL_SKIRT > deepBase) wall(backing, cx, cz, dx, dz, deepBase, floor - CAVE_WALL_SKIRT, tileOf('ringWall', rock));
+      }
+    }
+    const width = rock === 'deep' ? 2 : 1;
+    for (let dx = -width; dx <= width; dx += 1) {
+      for (let dz = -width; dz <= width; dz += 1) {
+        if (!dx && !dz) continue;
         const ringId = `${cx + dx},${cz + dz}`;
+        if (rock === 'deep' ? air.get(ringId)?.some(span => span.level === lowest.level) : caveAt(cx + dx, cz + dz)) continue;
         if (doorOutsides.has(ringId) || pillars.has(ringId)) continue;
         const known = ringFloors.get(ringId);
         const distance = Math.abs(dx) + Math.abs(dz);
@@ -400,7 +438,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const run = (solids.get(id) || []).find(([start, end]) => start <= floor + EPS && end > floor + EPS);
     if (!run || run[1] - floor <= EPS) continue;
     const [cx, cz] = id.split(',').map(Number);
-    rings.set(id, { cx, cz, rock, bottom: Math.max(run[0], floor - CAVE_WALL_SKIRT), cut: floor + ringHeight, top: run[1] });
+    rings.set(id, { cx, cz, rock, bottom: Math.max(run[0], rock === 'deep' ? deepBase : floor - CAVE_WALL_SKIRT), cut: rock === 'deep' ? deepTop : floor + ringHeight, top: run[1] });
   }
   const ringHeightAt = (ring, gx, gz, dx, dz) => {
     const side = dx !== 0 || dz !== 0;
@@ -413,6 +451,12 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   const ringCap = (ring) => {
     const group = bucketOf(ring.cx, ring.cz, 'ringCap', ring.rock);
     const tile = tileOf('ringCap', 'stone');
+    if (ring.rock === 'deep') {
+      const limit = Math.min(ring.top, ring.cut) - RING_CAP_DROP;
+      for (let y = limit - 2 * PLATE; y > ring.bottom; y -= 2 * PLATE) {
+        cap(group, ring.cx, ring.cz, y, tile);
+      }
+    }
     const x0 = ring.cx * cellSize - half;
     const z0 = ring.cz * cellSize - half;
     const start = group.positions.length / 3;
@@ -463,7 +507,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const sideTile = tileOf('ringWall', 'stone');
     for (const [dx, dz] of DIRECTIONS) {
       const adjacent = air.get(`${ring.cx + dx},${ring.cz + dz}`);
-      if (adjacent?.some(span => span.level < 0)) {
+      if (adjacent?.some(span => span.level < 0) && !rings.has(`${ring.cx + dx},${ring.cz + dz}`)) {
         for (const span of adjacent) {
           if (span.level < 0 && ring.top > span.bottom + 0.5) cutRim(ring, dx, dz, span);
         }

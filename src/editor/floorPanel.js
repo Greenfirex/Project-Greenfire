@@ -11,6 +11,17 @@ export function floorName(level, name = null) {
   return level === 0 ? 'Povrch' : `Jeskyně ${String(level).replace('-', '−')}`;
 }
 
+export function floorGuideToggle(shown, onChange) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Zobrazit vodítka';
+  button.title = 'Obrysy pobřeží, útesů a ostatních jeskyní včetně popisků';
+  button.classList.toggle('is-active', shown);
+  button.setAttribute('aria-pressed', String(shown));
+  button.addEventListener('click', () => onChange(!shown));
+  return button;
+}
+
 function edgeWord(n) {
   return countWord(n, 'hrana', 'hrany', 'hran');
 }
@@ -20,6 +31,7 @@ export default class FloorPanel {
   constructor() {
     this.root = null;
     this.onSelect = null;
+    this.onGuides = null;
     this.onAdd = null;
     this.onTool = null;
     this.onSurface = null;
@@ -132,6 +144,7 @@ export default class FloorPanel {
     const { root } = this;
     this.renderList(view.floors, view.level);
     const underground = view.level < 0;
+    if (underground) root.querySelector('.floor-panel__list').appendChild(floorGuideToggle(view.guidesShown, this.onGuides));
     root.querySelector('.floor-panel__dig').style.display = underground ? '' : 'none';
     this.renderTarget(view.floors, view.caveTarget, !underground);
     const erasing = view.tool === 'erase';

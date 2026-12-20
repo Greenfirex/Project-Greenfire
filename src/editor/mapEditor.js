@@ -67,6 +67,7 @@ export default class MapEditor {
     this.riverDrawing = false;
     this.floorMarksReport = null;
     this.surfaceGuides = null;
+    this.guidesShown = true;
     this.floorEdgeCounts = null;
     this.buildingView = null;
     this.crownsHidden = false;
@@ -221,6 +222,10 @@ export default class MapEditor {
     this.brushPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.brushPanel.onUndo = () => this.undo();
     this.hud.onFloor = (level) => this.selectFloor(level);
+    this.hud.onGuides = this.floorPanel.onGuides = (shown) => {
+      this.guidesShown = shown;
+      this.syncFloorView();
+    };
     this.hud.onBuildingView = (storey) => this.setBuildingView(storey);
     this.hud.onCrowns = (hidden) => this.setCrownsHidden(hidden);
     this.hud.onMinimap = (shown) => this.setMinimapShown(shown);

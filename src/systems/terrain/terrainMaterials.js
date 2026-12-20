@@ -8,6 +8,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { getDecoration, surfaceEntries, DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
 import { ASSET_DIRS, CLIFF_TEXTURE, CLIFF_NORMAL } from '../../data/catalogs/assetPaths.js';
 import TerrainBlendPlugin from './terrainBlendPlugin.js';
+import { DeepCavePlugin } from './deepCave.js';
 import TerrainReliefPlugin from './terrainReliefPlugin.js';
 import TerrainCausticPlugin from './terrainCausticPlugin.js';
 import TerrainWetPlugin from './terrainWetPlugin.js';
@@ -40,9 +41,10 @@ export default {
     return this.cliffMaterials[key];
   },
 
-  coastalRockMaterial(name) {
+  coastalRockMaterial(name, deep = false) {
     if (!this.cliffMaterials) this.cliffMaterials = {};
-    if (this.cliffMaterials[name]) return this.cliffMaterials[name];
+    const id = deep ? `deep_${name}` : name;
+    if (this.cliffMaterials[id]) return this.cliffMaterials[id];
     if (!this.coastalTextures) {
       const load = map => this.cliffBlendTexture(`${ASSET_DIRS.textures}rock_face_03_${map}_1k.jpg`);
       this.coastalTextures = {
@@ -59,11 +61,13 @@ export default {
     material.specularPower = 36;
     if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
     new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools, this.coastalEntrance);
-    this.cliffMaterials[name] = material;
+    if (deep) new DeepCavePlugin(material, this.crystals);
+    this.cliffMaterials[id] = material;
     return material;
   },
 
   caveDressMaterial(style, source = null) {
+    if (style === 'deep') return this.coastalRockMaterial('terrainCaveDressMat_deep', true);
     if (style === 'coastalDebris') return this.coastalRockMaterial('terrainCaveDebrisMat');
     if (style === 'coastal') return this.coastalRockMaterial('terrainCaveDressMat_coastal');
     if (!this.cliffMaterials) this.cliffMaterials = {};
@@ -271,15 +275,16 @@ export default {
     return material;
   },
 
-  materialFor(key, map, blend = null, level = 0) {
+  materialFor(key, map, blend = null, level = 0, deep = false) {
     const underground = level < 0;
     const baseKey = blend ? `${key}|${blend.partners.map((partner) => partner.key).join('+')}` : key;
-    const cavePrefix = blend?.coastal ? `CaveCoastal${level}` : blend ? `Cave${level}` : 'Cave';
+    const cavePrefix = deep ? `CaveDeep${level}` : blend?.coastal ? `CaveCoastal${level}` : blend ? `Cave${level}` : 'Cave';
     const cacheKey = underground ? `${cavePrefix}|${baseKey}` : baseKey;
     let material = this.materials.get(cacheKey);
     if (!material) {
       const cfg = this.surfaceConfig(key);
       material = new StandardMaterial(`terrainSurfaceMat_${cacheKey}`, this.s);
+      if (deep) new DeepCavePlugin(material, this.crystals);
       material.diffuseTexture = new Texture(cfg.texture, this.s);
       const shine = cfg.shine ?? DEFAULT_SURFACE_SHINE;
       material.specularColor = new Color3(shine, shine, shine);

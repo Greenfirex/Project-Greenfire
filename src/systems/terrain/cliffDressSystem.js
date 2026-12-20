@@ -34,6 +34,7 @@ const PIECES = {
   },
 };
 PIECES.coastal = PIECES.stone;
+PIECES.deep = PIECES.stone;
 const TERRACE_MIN_WALL = 2.5;
 const TERRACE_CHANCE = 0.3;
 const TERRACE_HEIGHT = [0.35, 0.65];
@@ -174,6 +175,9 @@ export default class CliffDressSystem {
       if (face.lintel || face.inside || face.wet || face.top - face.foot < TERRACE_MIN_WALL) continue;
       if (hashValues(face.x, face.z, 40) < TERRACE_CHANCE) this.dressTerrace(face);
     }
+    for (const face of faces || []) {
+      if (face.rim) this.dressRim(face);
+    }
     if (debris.length) this.dressDebris(debris);
     this.buildChunks(materialFor);
   }
@@ -291,6 +295,27 @@ export default class CliffDressSystem {
         z: face.z + face.dz * out - face.dx * along,
         yaw: Math.atan2(face.dx, face.dz) + (noise(87 + i) - 0.5) * 0.85 + i * Math.PI,
         pitch: 0, roll: 0, scaleX: scale, scaleY: scale, scaleZ: scale * (0.8 + noise(89 + i) * 0.5),
+      });
+    }
+  }
+
+  dressRim(face) {
+    const { x, z, dx, dz, foot, style, bridge } = face;
+    for (let i = 0; i < (bridge ? 4 : 7); i++) {
+      const noise = salt => hashValues(x, z, i, salt);
+      const key = i % 2 ? 'cliff_stone_ledge' : 'cliff_stone_block';
+      const shape = this.shapeFor(key);
+      if (!shape) continue;
+      const along = (noise(1) - 0.5) * 2;
+      const width = 0.52 + noise(2) * 1.25;
+      const height = (bridge ? 0.18 : 0.33) + noise(3) * (bridge ? 0.34 : 1.04);
+      const drop = i < 3 ? 0 : noise(4) * (bridge ? 0.39 : 2.4);
+      this.pieces.push({
+        key, style, x: x + dz * along, z: z - dx * along, y: foot - height * 0.88 - drop,
+        yaw: Math.atan2(dx, dz) + (noise(5) - 0.5) * 0.48,
+        pitch: noise(6) * 0.19, roll: noise(7) * 0.23 - 0.11,
+        scaleX: width / (2 * shape.side), scaleY: height / shape.height,
+        scaleZ: (0.28 + noise(8) * (bridge ? 0.21 : 0.59)) / shape.front,
       });
     }
   }

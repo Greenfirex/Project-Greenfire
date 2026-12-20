@@ -58,7 +58,7 @@ float revealDirectSun(vec3 point, vec3 sun, float lightThroughDoor) {
 const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
 const KIND_DEFINES = {
-  caveCut: { above: '(1.0 - revealSightDepth.w)', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
+  caveCut: { above: 'step(revealParams.y + 0.9, vPositionW.y)', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
   cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0' },
   caveWall: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut('(gl_FrontFacing ? 1.0 : 0.0)') },
   caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '1.0', cameraCut: wallCut('revealCaveAhead(vPositionW, vEyePosition.xyz)') },
@@ -67,7 +67,7 @@ const KIND_DEFINES = {
   ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0', surface: '0.0' },
   terrain: { above: '0.0', hide: KEEP_UNIFORM, keep: '0.0', inside: '0.0', restore: '0.0', column: '1.0', peek: '1.0' },
   backdrop: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
-  frame: { above: '0.0', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
+  frame: { above: 'step(revealParams.y + 0.9, vPositionW.y)', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
   peekCap: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', peekOnly: '1.0' },
   overlay: { above: '1.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
   model: { above: '1.0', hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },

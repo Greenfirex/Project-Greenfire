@@ -26,7 +26,7 @@ import CliffDressSystem from '../systems/terrain/cliffDressSystem.js';
 import DecoHighlightSystem from '../systems/world/decoHighlightSystem.js';
 import CampfireSystem from '../systems/world/campfireSystem.js';
 import StationSystem from '../systems/world/stationSystem.js';
-import { levelOfEntry } from '../data/maps/areaShape.js';
+import { floorCellAt, levelOfEntry } from '../data/maps/areaShape.js';
 import LootSystem from '../systems/world/lootSystem.js';
 import BundleSystem from '../systems/world/bundleSystem.js';
 import PickupSparkleSystem from '../systems/world/pickupSparkleSystem.js';
@@ -287,7 +287,8 @@ export default class GameScene {
       const layout = this.navigation.layout() || {};
       return this.terrainSystem.movementConnectors || layout.connectors || [];
     };
-    this.navigation.bridgeDeckAt = (x, z) => this.terrainSystem.bridgeDeckAt(x, z);
+    this.navigation.bridgeDeckAt = (x, z, level) => level === 0
+      ? this.terrainSystem.bridgeDeckAt(x, z) : this.terrainSystem.caveBridgeDeckAt(x, z, level);
     this.navigation.waterDepthAt = (x, z) => (this.onBuildingDeck(x, z, 0) ? 0 : this.waterDepthAt(x, z));
     this.navigation.topAt = (cx, cz) => this.decoSystem.topAt(cx, cz);
     this.navigation.wallRiseAt = (x, z, radius, level) => this.terrainSystem.riseNear(x, z, radius, level, this.standHeightAt(x, z, level));
@@ -941,7 +942,7 @@ export default class GameScene {
   }
 
   hintTarget(cell) {
-    for (const id of ['bundle', 'gather', 'loot', 'door', 'station', 'seat', 'campfire', 'drink']) {
+    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'door', 'station', 'seat', 'campfire', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1065,6 +1066,48 @@ export default class GameScene {
   }
 
   registerInteractions() {
+    const repairCost = Object.entries({ plank: 6, rope: 2 });
+    const nearBank = (bank) => {
+      const player = this.playerSystem;
+      if (!player.root || player.level !== bank.level) return false;
+      const { x, z } = player.root.position;
+      return Math.hypot(x - bank.cx * CELL_SIZE, z - bank.cz * CELL_SIZE) <= 3;
+    };
+    this.interaction.register('caveBridge', {
+      priority: 45,
+      pick: ({ cell }) => {
+        const bridge = this.terrainSystem.caveBridge;
+        if (!bridge || this.terrainSystem.caveBridgeRepaired || this.playerSystem.level !== bridge.plan.level) return null;
+        let bank = bridge.banks.find(b => b.cx === cell?.cx && b.cz === cell?.cz);
+        if (!bank) {
+          const hit = this.s.pick(this.s.pointerX, this.s.pointerY, mesh => mesh === bridge.broken);
+          if (!hit?.hit) return null;
+          bank = bridge.banks[hit.pickedPoint.x < (bridge.plan.u0 + bridge.plan.u1) / 2 ? 0 : 1];
+        }
+        return { ref: bank, detail: 'Opravit provazovou lávku', inReach: nearBank(bank) };
+      },
+      act: ({ ref }) => {
+        const ready = () => repairCost.every(([key, n]) => this.inventorySystem.count(key) >= n);
+        const text = repairCost.map(([key, n]) => ITEM_TYPES[key].displayName + '  ' + this.inventorySystem.count(key) + '/' + n).join(' · ');
+        if (!ready()) {
+          this.dialog.tell({ title: 'Na opravu chybí materiál', text });
+          return true;
+        }
+        this.dialog.ask({
+          look: 'panel', title: 'Opravit provazovou lávku?', text,
+          confirmLabel: 'Opravit', cancelLabel: 'Zpět',
+          onConfirm: () => {
+            if (!nearBank(ref) || !ready() || this.terrainSystem.caveBridgeRepaired || !this.terrainSystem.caveBridge?.banks.includes(ref)) return;
+            for (const [key, n] of repairCost) this.inventorySystem.remove(key, n);
+            this.terrainSystem.setCaveBridgeRepaired(true);
+            this.playerSystem.useToward(ref.cx * CELL_SIZE, ref.cz * CELL_SIZE);
+            this.refreshInventory();
+            this.log.add('Provazová lávka je opravená.', 'info');
+          },
+        });
+        return true;
+      },
+    });
     this.interaction.register('npc', {
       priority: 110,
       pick: ({ creatureMesh }) => {
@@ -1401,6 +1444,9 @@ export default class GameScene {
     for (const pillar of this.terrainSystem.cavePillars?.values() || []) {
       const { cx, cz, level, radius } = pillar;
       if (radius) this.caveDressSystem.addCaveBarrier(level, cx * CELL_SIZE, cz * CELL_SIZE, 1, 0, 0, radius);
+    }
+    for (const { x, z, level, height, chasm } of this.terrainSystem.crystals) {
+      if (!chasm) this.caveDressSystem.addCaveBarrier(level, x, z, 1, 0, 0, height * 0.21);
     }
     this.sightSystem.setBlockers(this.terrainSystem.liveSurfaces());
     this.fireLights.refreshCasters();
@@ -2123,7 +2169,28 @@ export default class GameScene {
 
   setupSave() {
     this.playerSystem.walkableCells = () => this.terrainSystem.realCells || [];
-    this.registerSavedState(this.playerSystem, 'player', 5);
+    this.saveSystem.register('caveBridge', {
+      serialize: () => this.terrainSystem.caveBridgeRepaired,
+      defaults: () => this.terrainSystem.defaultBridgeState(),
+      apply: value => this.terrainSystem.setCaveBridgeRepaired(value),
+      order: 4,
+    });
+    this.saveSystem.register('player', {
+      serialize: () => this.playerSystem.serialize(),
+      defaults: () => this.playerSystem.defaultState(),
+      apply: data => {
+        const bridge = this.terrainSystem.caveBridge;
+        if (bridge && data.level === bridge.plan.level) {
+          const { cx, cz } = worldToCellCoords(data.x, data.z);
+          if (floorCellAt(this.terrainSystem.layout, cx, cz, data.level)?.chasm && !this.isWalkableAt(data.x, data.z, data.level)) {
+            const bank = bridge.banks[data.x < (bridge.plan.u0 + bridge.plan.u1) / 2 ? 0 : 1];
+            data = { ...data, x: bank.cx * CELL_SIZE, z: bank.cz * CELL_SIZE, y: bank.liftY };
+          }
+        }
+        this.playerSystem.apply(data);
+      },
+      order: 5,
+    });
     this.registerSavedState(this.heldItemSystem, 'heldItem', 7);
     this.saveSystem.register('skills', {
       serialize: () => this.skills.serialize(),

@@ -101,11 +101,11 @@ export default {
     const underground = this.mode.active && this.mode.undergroundView;
     this.s.revealSystem.setEditorMap(underground ? this.mode.floorViewMap() : null);
     this.s.gridSystem.setOverlaysOnTop(underground);
-    this.showFloorGuides(underground);
+    this.showFloorGuides(underground && this.guidesShown);
     this.syncLootMarks();
     this.refreshCreatureMarks();
     this.showFloorEdges(this.mode.getAreaSelection());
-    if (this.mode.active) this.hud.setFloors(this.mode.floorList(), this.mode.floorLevel);
+    if (this.mode.active) this.hud.setFloors(this.mode.floorList(), this.mode.floorLevel, this.guidesShown);
     const below = this.mode.floorLevel < 0;
     this.hud.setUnderground(below);
     if (below && brushAboveGroundOnly(this.mode.brushKey)) this.mode.setBrush(null);
@@ -173,6 +173,7 @@ export default {
     return {
       floors: this.mode.floorList(),
       level: this.mode.floorLevel,
+      guidesShown: this.guidesShown,
       tool: this.mode.areaTool,
       surface: this.mode.areaSurface,
       height: this.mode.floorHeight,

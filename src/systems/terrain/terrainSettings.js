@@ -2,6 +2,7 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 
+export const detailedCave = style => style === 'coastal' || style === 'deep';
 export const SURFACE_SUB = 4;
 export const SURFACE_CHUNK = 4;
 export const WALL_TILE = 3;

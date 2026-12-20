@@ -63,7 +63,7 @@ export default class NavigationSystem {
     if (!this.floorSets.has(level)) {
       const cells = new Set();
       for (const entry of (layout && layout.floor) || []) {
-        if (entry && levelOfEntry(entry) === level) cells.add(`${entry.cx},${entry.cz}`);
+        if (entry && !entry.chasm && levelOfEntry(entry) === level) cells.add(`${entry.cx},${entry.cz}`);
       }
       this.floorSets.set(level, cells);
     }
@@ -86,8 +86,8 @@ export default class NavigationSystem {
     return worldCells(this.layout());
   }
 
-  onBridge(x, z) {
-    return Boolean(this.bridgeDeckAt) && this.bridgeDeckAt(x, z) !== null;
+  onBridge(x, z, level = 0) {
+    return Boolean(this.bridgeDeckAt) && this.bridgeDeckAt(x, z, level) !== null;
   }
 
   tooDeep(x, z) {
@@ -105,15 +105,16 @@ export default class NavigationSystem {
       const dx = to.cx - from.cx;
       const dz = to.cz - from.cz;
       if (Math.abs(dx) + Math.abs(dz) !== 1) continue;
-      list.push({ x: ((from.cx + to.cx) / 2) * CELL_SIZE, z: ((from.cz + to.cz) / 2) * CELL_SIZE, dx, dz });
+      list.push({ from: levelOf(from), to: levelOf(to), x: ((from.cx + to.cx) / 2) * CELL_SIZE, z: ((from.cz + to.cz) / 2) * CELL_SIZE, dx, dz });
     }
     this.doorwayList = list;
     this.doorwayFor = records;
     return list;
   }
 
-  inDoorFrame(x, z) {
+  inDoorFrame(x, z, level) {
     for (const door of this.doorways()) {
+      if (door.from !== level && door.to !== level) continue;
       const rx = x - door.x;
       const rz = z - door.z;
       const along = Math.abs(rx * door.dx + rz * door.dz);
@@ -124,9 +125,9 @@ export default class NavigationSystem {
   }
 
   isWalkableAt(x, z, level = 0) {
-    if (level === 0 && this.onBridge(x, z)) return true;
+    if (this.onBridge(x, z, level)) return true;
     if (level === 0 && this.tooDeep(x, z)) return false;
-    if (this.inDoorFrame(x, z)) return false;
+    if (this.inDoorFrame(x, z, level)) return false;
     const { cx, cz } = worldToCellCoords(x, z);
     if (this.floorCells(level).has(`${cx},${cz}`)) return true;
     if (level !== 0) return false;
@@ -148,7 +149,7 @@ export default class NavigationSystem {
       const gap = this.objectGapAt(x, z, reach, level, here.feetY, relaxed);
       if (gap < 0 && gap < this.objectGapAt(here.x, here.z, reach, here.level, here.feetY, relaxed)) return false;
     }
-    if (relaxed) return true;
+    if (relaxed || (level < 0 && this.onBridge(x, z, level))) return true;
     if (this.isPassageAt(x, z, level)) return true;
     const worse = (measure) => {
       const there = measure(x, z, level);
