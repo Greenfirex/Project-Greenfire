@@ -6,8 +6,10 @@
 // otevře jen hráč s klíčem a její dveře se za procházející postavou samy zavřou, jinak by jimi hráč vešel. Patří ke GameScene (sdílí její this).
 import { getBuilding } from '../data/catalogs/buildings.js';
 import { QUESTS } from '../data/catalogs/quests.js';
+import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 
+const BRIDGE_COST = Object.entries({ plank: 6, rope: 2 });
 const TALK_REACH = 2.6;
 const TALK_HEIGHT = 1.2;
 const TALK_LEAVE = 4.5;
@@ -72,8 +74,54 @@ export default {
     return true;
   },
 
+  inspectBridge(bank) {
+    if (!this.bridgeInReach(bank)) return false;
+    this.endTalk();
+    this.talk = { bank };
+    this.playerSystem.faceTo((bank.cx + bank.brokenBridge) * CELL_SIZE, bank.cz * CELL_SIZE);
+    this.showBridgeRepair();
+    this.audioSystem.play('windowOpen');
+    return true;
+  },
+
+  showBridgeRepair() {
+    const supplies = BRIDGE_COST.map(([key, need]) => ({
+      name: ITEM_TYPES[key].displayName, have: this.inventorySystem.count(key), need,
+    }));
+    const missing = supplies.some(item => item.have < item.need);
+    this.dialogueWindow.show({
+      speaker: 'Stržená lávka',
+      text: [
+        'Kůly pořád drží. Stačí natáhnout nová lana a přivázat k nim prkna.',
+        supplies.map(item => `${item.name}  ${item.have}/${item.need}`).join('   ·   '),
+      ],
+      choices: [
+        { text: 'Opravit lávku', off: missing, note: missing ? 'Chybí materiál' : '' },
+        { text: 'Odejít', end: true },
+      ],
+    });
+  },
+
+  chooseBridgeRepair(index, bank) {
+    if (index !== 0 || !this.bridgeInReach(bank) || !this.terrainSystem.caveBridge?.banks.includes(bank)) {
+      this.endTalk();
+      return;
+    }
+    if (BRIDGE_COST.some(([key, n]) => this.inventorySystem.count(key) < n)) {
+      this.audioSystem.play('denied');
+      return;
+    }
+    this.endTalk();
+    for (const [key, n] of BRIDGE_COST) this.inventorySystem.remove(key, n);
+    this.terrainSystem.setCaveBridgeRepaired(true);
+    this.playerSystem.useToward((bank.cx + bank.brokenBridge) * CELL_SIZE, bank.cz * CELL_SIZE);
+    this.refreshInventory();
+    this.log.add('Provazová lávka je opravená.', 'info');
+  },
+
   chooseTalk(index) {
     if (!this.talk) return;
+    if (this.talk.bank) return this.chooseBridgeRepair(index, this.talk.bank);
     const result = this.dialogues.choose(index);
     if (!result) return;
     this.playerSystem.gesture();
@@ -94,8 +142,10 @@ export default {
     const talk = this.talk;
     if (!talk) return;
     this.talk = null;
-    this.dialogues.end();
-    this.creatureSystem.endTalk(talk.npc);
+    if (talk.npc) {
+      this.dialogues.end();
+      this.creatureSystem.endTalk(talk.npc);
+    }
     if (this.dialogueWindow.open) this.dialogueWindow.close();
     this.tradeWindow.hide();
   },
@@ -106,6 +156,10 @@ export default {
     const talk = this.talk;
     if (!talk) {
       this.hailPlayer();
+      return;
+    }
+    if (talk.bank) {
+      if (this.editor.active || this.dying || !this.bridgeInReach(talk.bank) || !this.terrainSystem.caveBridge?.banks.includes(talk.bank)) this.endTalk();
       return;
     }
     if (talk.hold && !this.playerSystem.wantsMove()) talk.hold = false;

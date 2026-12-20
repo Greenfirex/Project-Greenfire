@@ -59,33 +59,31 @@ export class DeepCavePlugin extends MaterialPluginBase {
   }
 }
 
-export function brokenCrossing(scene, banks, material) {
+export function brokenCrossing(scene, { cx, cz, liftY, brokenBridge: dir }, material) {
   const b = createBuffer();
   const r = ROPE_BRIDGE;
   const wood = () => r.postTint;
   const rope = () => r.ropeTint;
   const beam = (a, end, radius, paint = wood) => pushCylinder(b, { x: 0, y: 0, z: 0 }, a, end, radius, paint, { sides: 7 });
-  for (const { cx, cz, liftY, brokenBridge: dir } of banks) {
-    const x = (cx + dir / 2) * CELL_SIZE;
-    const z = cz * CELL_SIZE;
-    const at = (u, h, v) => [x + dir * u, liftY + h, z + v];
-    const plank = (u, y, length, tilt, yaw) => pushBox(b, {
-      center: at(u, y, 0), size: [r.plankWidth, r.plankThick, length], tiltZ: dir * tilt, yaw,
-    }, wood, r.plankTile);
-    for (let i = 0; i < 7; i++) plank(i * r.plankStep - 0.85, 0.08, 1.72, 0, 0.04 * Math.sin(i));
-    for (const side of [-1, 1]) {
-      const v = side * r.railSide;
-      beam(at(-0.88, -0.5, v), at(-0.87, 1.35, v), r.postRadius);
-      beam(at(-0.7, -0.13, v), at(1.14, -0.13, v), 0.105);
-      beam(at(-0.4, -1.83, v), at(1.05, -0.15, v), r.postRadius);
-      const points = [at(-0.88, 1.09, v), at(0.63, 0.45, v), at(1.2, 0, v), at(1.6, -1.17, v), at(1.74, -2.35, v), at(1.68, -3.1 + side * 0.21, v)];
-      for (let i = 1; i < points.length; i++) beam(points[i - 1], points[i], r.ropeRadius * 1.6, rope);
-    }
-    for (let i = 0; i < (dir > 0 ? 9 : 5); i++) {
-      if (i === 3) continue;
-      const drop = i * 0.28;
-      plank(1.2 + 0.52 * (1 - Math.exp(-drop)), -drop, i === 6 ? 0.91 : 1.62, -1.23, i * 0.023);
-    }
+  const x = (cx + dir / 2) * CELL_SIZE;
+  const z = cz * CELL_SIZE;
+  const at = (u, h, v) => [x + dir * u, liftY + h, z + v];
+  const plank = (u, y, length, tilt, yaw) => pushBox(b, {
+    center: at(u, y, 0), size: [r.plankWidth, r.plankThick, length], tiltZ: dir * tilt, yaw,
+  }, wood, r.plankTile);
+  for (let i = 0; i < 7; i++) plank(i * r.plankStep - 0.85, 0.08, 1.72, 0, 0.04 * Math.sin(i));
+  for (const side of [-1, 1]) {
+    const v = side * r.railSide;
+    beam(at(-0.88, -0.5, v), at(-0.87, 1.35, v), r.postRadius);
+    beam(at(-0.7, -0.13, v), at(1.14, -0.13, v), 0.105);
+    beam(at(-0.4, -1.83, v), at(1.05, -0.15, v), r.postRadius);
+    const points = [at(-0.88, 1.09, v), at(0.63, 0.45, v), at(1.2, 0, v), at(1.6, -1.17, v), at(1.74, -2.35, v), at(1.68, -3.1 + side * 0.21, v)];
+    for (let i = 1; i < points.length; i++) beam(points[i - 1], points[i], r.ropeRadius * 1.6, rope);
+  }
+  for (let i = 0; i < (dir > 0 ? 9 : 5); i++) {
+    if (i === 3) continue;
+    const drop = i * 0.28;
+    plank(1.2 + 0.52 * (1 - Math.exp(-drop)), -drop, i === 6 ? 0.91 : 1.62, -1.23, i * 0.023);
   }
   const mesh = meshFromBuffer('brokenCrossing', b, scene);
   mesh.material = material;

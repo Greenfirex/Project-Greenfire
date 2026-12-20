@@ -45,7 +45,7 @@ export default {
   setCaveBridgeRepaired(value = this.defaultBridgeState()) {
     this.caveBridgeRepaired = value === true;
     if (!this.caveBridge) return;
-    this.caveBridge.broken.setEnabled(!this.caveBridgeRepaired);
+    for (const mesh of this.caveBridge.broken) mesh.setEnabled(!this.caveBridgeRepaired);
     for (const mesh of this.caveBridge.parts) mesh.setEnabled(this.caveBridgeRepaired);
   },
 
@@ -86,7 +86,8 @@ export default {
         hA: west.liftY, hB: east.liftY, groundAt: (x, z) => this.heightAt(x, z, west.level),
       };
       plan.sag = ropeSag(plan);
-      const broken = brokenCrossing(this.s, [west, east], material);
+      const banks = [west, east];
+      const broken = banks.map(bank => brokenCrossing(this.s, bank, material));
       const built = buildRopeBridge(plan, Math.abs(west.cx * 31 + west.cz));
       const parts = ['wood', 'rope'].map(key => {
         const mesh = meshFromBuffer('caveBridge_' + key, built[key], this.s);
@@ -95,8 +96,8 @@ export default {
         mesh.receiveShadows = true;
         return mesh;
       });
-      this.surfaces.push(broken, ...parts);
-      this.caveBridge = { plan, banks: [west, east], broken, parts };
+      this.surfaces.push(...broken, ...parts);
+      this.caveBridge = { plan, banks, broken, parts };
       this.setCaveBridgeRepaired(this.caveBridgeRepaired);
     }
     if (!this.crystals.length) return;

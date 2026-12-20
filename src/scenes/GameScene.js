@@ -123,7 +123,7 @@ import { CRAB } from '../data/catalogs/crabs.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 import { NO_FLOOR_PICK_HEIGHT } from './sceneSettings.js';
 import { mergeSavedOptions, OPTIONS_STORAGE_KEY, QUALITY_SCALES } from '../data/catalogs/optionsSchema.js';
-import { rebindAfterOutlines } from '../utils/outlineStyle.js';
+import { OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, rebindAfterOutlines } from '../utils/outlineStyle.js';
 import OptionsPanel from '../ui/optionsPanel.js';
 import BusyNotice from '../ui/busyNotice.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
@@ -643,6 +643,7 @@ export default class GameScene {
       const portraitView = this.characterPanel.open ? this.playerSystem.portraitView() : null;
       this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot, portraitView);
       this.updateReveal(dt);
+      this.updateBridgeOutline();
       this.updateBuildingInside(dt);
       const fireFocus = this.fireFocus();
       this.fireLights.update(dt, fireFocus);
@@ -1065,14 +1066,29 @@ export default class GameScene {
     });
   }
 
+  bridgeInReach(bank, range = 3) {
+    const player = this.playerSystem;
+    if (!player.root || player.level !== bank.level || this.terrainSystem.caveBridgeRepaired) return false;
+    const { x, z } = player.root.position;
+    return Math.hypot(x - bank.cx * CELL_SIZE, z - bank.cz * CELL_SIZE) <= range;
+  }
+
+  updateBridgeOutline() {
+    const bridge = this.terrainSystem.caveBridge;
+    if (!bridge || this.terrainSystem.caveBridgeRepaired) return;
+    const enabled = this.loaded && this.options.highlights && !this.editor.active && !this.dying;
+    bridge.banks.forEach((bank, i) => {
+      const mesh = bridge.broken[i];
+      const visible = enabled && this.bridgeInReach(bank, 7) && this.cellInSight(bank);
+      if (mesh.renderOutline !== visible) mesh.renderOutline = visible;
+      if (!visible) return;
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.001 * OUTLINE_PULSE_SPEED);
+      mesh.outlineColor = OUTLINE_GOLD;
+      mesh.outlineWidth = USE_OUTLINE * (this.pointerAction?.id === 'caveBridge' ? 1.5 : 0.75) + OUTLINE_PULSE * pulse;
+    });
+  }
+
   registerInteractions() {
-    const repairCost = Object.entries({ plank: 6, rope: 2 });
-    const nearBank = (bank) => {
-      const player = this.playerSystem;
-      if (!player.root || player.level !== bank.level) return false;
-      const { x, z } = player.root.position;
-      return Math.hypot(x - bank.cx * CELL_SIZE, z - bank.cz * CELL_SIZE) <= 3;
-    };
     this.interaction.register('caveBridge', {
       priority: 45,
       pick: ({ cell }) => {
@@ -1080,33 +1096,13 @@ export default class GameScene {
         if (!bridge || this.terrainSystem.caveBridgeRepaired || this.playerSystem.level !== bridge.plan.level) return null;
         let bank = bridge.banks.find(b => b.cx === cell?.cx && b.cz === cell?.cz);
         if (!bank) {
-          const hit = this.s.pick(this.s.pointerX, this.s.pointerY, mesh => mesh === bridge.broken);
+          const hit = this.s.pick(this.s.pointerX, this.s.pointerY, mesh => bridge.broken.includes(mesh));
           if (!hit?.hit) return null;
-          bank = bridge.banks[hit.pickedPoint.x < (bridge.plan.u0 + bridge.plan.u1) / 2 ? 0 : 1];
+          bank = bridge.banks[bridge.broken.indexOf(hit.pickedMesh)];
         }
-        return { ref: bank, detail: 'Opravit provazovou lávku', inReach: nearBank(bank) };
+        return { ref: bank, detail: 'Prohlédnout lávku', inReach: this.bridgeInReach(bank) && this.cellInSight(bank) };
       },
-      act: ({ ref }) => {
-        const ready = () => repairCost.every(([key, n]) => this.inventorySystem.count(key) >= n);
-        const text = repairCost.map(([key, n]) => ITEM_TYPES[key].displayName + '  ' + this.inventorySystem.count(key) + '/' + n).join(' · ');
-        if (!ready()) {
-          this.dialog.tell({ title: 'Na opravu chybí materiál', text });
-          return true;
-        }
-        this.dialog.ask({
-          look: 'panel', title: 'Opravit provazovou lávku?', text,
-          confirmLabel: 'Opravit', cancelLabel: 'Zpět',
-          onConfirm: () => {
-            if (!nearBank(ref) || !ready() || this.terrainSystem.caveBridgeRepaired || !this.terrainSystem.caveBridge?.banks.includes(ref)) return;
-            for (const [key, n] of repairCost) this.inventorySystem.remove(key, n);
-            this.terrainSystem.setCaveBridgeRepaired(true);
-            this.playerSystem.useToward(ref.cx * CELL_SIZE, ref.cz * CELL_SIZE);
-            this.refreshInventory();
-            this.log.add('Provazová lávka je opravená.', 'info');
-          },
-        });
-        return true;
-      },
+      act: ({ ref }) => this.inspectBridge(ref),
     });
     this.interaction.register('npc', {
       priority: 110,
@@ -2114,6 +2110,7 @@ export default class GameScene {
   }
 
   refreshInventory() {
+    if (this.talk?.bank) this.showBridgeRepair();
     this.durability.fit((itemKey) => this.ownedCounts(itemKey));
     this.warmOwnedItems();
     this.characterPanel.updateInventory(this.inventorySystem, this.carriedLoad());
