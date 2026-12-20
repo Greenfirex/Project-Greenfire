@@ -7,7 +7,7 @@ import { loadModel } from '../../utils/assetLoader.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
-import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
+import { SURFACE_SUB, MESH_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
 import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
@@ -46,7 +46,7 @@ export default {
   createVolumeMass(map, plan) {
     const shade = { cave: 0.62, ceiling: 0.42, ringWall: 0.62, ringCap: 0.3, pillar: 0.7, rim: 0.48 };
     const buckets = buildRunVolumeBuckets(this.layout || {}, {
-      chunkSize: SURFACE_CHUNK,
+      chunkSize: MESH_CHUNK,
       cellSize: CELL_SIZE,
       tileOf: (kind, name) => {
         if (kind === 'cliff' || CAVE_ROCK_KINDS.includes(kind)) return WALL_TILE;

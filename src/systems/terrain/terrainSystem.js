@@ -20,7 +20,7 @@ import { caveVolumePlan } from './runVolume.js';
 import { REVEAL_CUT_ABOVE_FLOOR } from '../../utils/revealGlsl.js';
 import { buildCornerDebugMeshes, buildSolidBlockMesh } from './terrainDebug.js';
 import { valueNoise } from '../../utils/noise.js';
-import { SURFACE_SUB, SURFACE_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, pointId } from './terrainSettings.js';
+import { SURFACE_SUB, SURFACE_CHUNK, MESH_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, pointId } from './terrainSettings.js';
 import terrainMaterialsParts from './terrainMaterials.js';
 import terrainBridgesParts from './terrainBridges.js';
 import terrainCavesParts from './terrainCaves.js';
@@ -87,13 +87,37 @@ function surfaceLookups(field, keys, cliffPoints, cliffShifts, welded) {
   return { keyAt, positionOf, heightOf, weldedAt };
 }
 
-function compactSurfaceData(group) {
+function joinValues(parts, name) {
+  const joined = new Float32Array(parts.reduce((sum, part) => sum + part[name].length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    joined.set(part[name], offset);
+    offset += part[name].length;
+  }
+  return joined;
+}
+
+function joinIndices(parts) {
+  const joined = new Uint32Array(parts.reduce((sum, part) => sum + part.indices.length, 0));
+  let offset = 0;
+  let firstVertex = 0;
+  for (const part of parts) {
+    for (const index of part.indices) {
+      joined[offset] = index + firstVertex;
+      offset += 1;
+    }
+    firstVertex += part.positions.length / 3;
+  }
+  return joined;
+}
+
+function joinSurfaceData(parts) {
   const data = new VertexData();
-  data.positions = new Float32Array(group.positions);
-  data.indices = new Uint32Array(group.indices);
-  data.uvs = new Float32Array(group.uvs);
-  data.colors = new Float32Array(group.colors);
-  data.normals = new Float32Array(group.normals);
+  data.positions = joinValues(parts, 'positions');
+  data.indices = joinIndices(parts);
+  data.uvs = joinValues(parts, 'uvs');
+  data.colors = joinValues(parts, 'colors');
+  data.normals = joinValues(parts, 'normals');
   return data;
 }
 
@@ -215,7 +239,6 @@ export default class TerrainSystem {
       if (mesh && !mesh.isDisposed() && !kept.has(mesh)) mesh.dispose(false, false);
     }
     this.surfaces = [];
-    this.surfaceChunks = [];
     this.roofMeshes = [];
     for (const texture of this.weightTextures) texture.dispose();
     this.weightTextures = [];
@@ -668,7 +691,6 @@ export default class TerrainSystem {
       if (!this.surfaceConfig(key)) continue;
       const roof = overCaveAt(cx, cz);
       const group = groupFor(key, cx, cz, roof);
-      if (roof) group.overCave = true;
       const x0 = cx * CELL_SIZE - half;
       const z0 = cz * CELL_SIZE - half;
       const grid = [];
@@ -832,13 +854,14 @@ export default class TerrainSystem {
       }
     }
 
+    const pieces = new Map();
     for (const group of groups.values()) {
       if (!group.positions.length) continue;
       const key = group.key;
       const base = group.shore ? 'terrainSurface_coastal' : key === DEFAULT_FLOOR ? 'terrainSurface' : `terrainSurface_${key}`;
       if (group.roof) {
         const roof = new Mesh(`${base}_roof${suffix}`, this.s);
-        compactSurfaceData(group).applyToMesh(roof);
+        joinSurfaceData([group]).applyToMesh(roof);
         roof.isPickable = false;
         roof.receiveShadows = true;
         roof.metadata = { level, roof: true };
@@ -847,23 +870,22 @@ export default class TerrainSystem {
         this.roofMeshes.push(roof);
         continue;
       }
-      const mesh = new Mesh(`${base}_c${group.chunkX}_${group.chunkZ}${suffix}`, this.s);
-      compactSurfaceData(group).applyToMesh(mesh);
+      const material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level, group.deep);
+      const pieceX = Math.floor(group.chunkX * SURFACE_CHUNK / MESH_CHUNK);
+      const pieceZ = Math.floor(group.chunkZ * SURFACE_CHUNK / MESH_CHUNK);
+      const id = `${material.uniqueId}|${pieceX}|${pieceZ}`;
+      const piece = pieces.get(id);
+      if (piece) piece.parts.push(group);
+      else pieces.set(id, { name: `${base}_c${pieceX}_${pieceZ}${suffix}`, material, parts: [group] });
+    }
+    for (const { name, material, parts } of pieces.values()) {
+      const mesh = new Mesh(name, this.s);
+      joinSurfaceData(parts).applyToMesh(mesh);
       mesh.isPickable = false;
       mesh.receiveShadows = true;
-      mesh.metadata = {
-        level,
-        overCave: Boolean(group.overCave),
-        chunkX: group.chunkX,
-        chunkZ: group.chunkZ,
-        minCx: group.chunkX * SURFACE_CHUNK,
-        maxCx: (group.chunkX + 1) * SURFACE_CHUNK - 1,
-        minCz: group.chunkZ * SURFACE_CHUNK,
-        maxCz: (group.chunkZ + 1) * SURFACE_CHUNK - 1,
-      };
-      mesh.material = this.materialFor(key, map, group.shore ? coastal : blendFor(key, chunkPartners.get(group)), level, group.deep);
+      mesh.metadata = { level };
+      mesh.material = material;
       this.surfaces.push(mesh);
-      this.surfaceChunks.push(mesh);
     }
 
     if (this.bridges.length) this.createBridges(map, blends);

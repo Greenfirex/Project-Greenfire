@@ -5,6 +5,8 @@ import { CELL_SIZE } from '../../utils/gridMath.js';
 export const detailedCave = style => style === 'coastal' || style === 'deep';
 export const SURFACE_SUB = 4;
 export const SURFACE_CHUNK = 4;
+export const MESH_CHUNK = SURFACE_CHUNK * 4;
+export const MESH_WORLD = CELL_SIZE * MESH_CHUNK;
 export const WALL_TILE = 3;
 export const SURFACE_VERTEX_TINT = [0.72, 0.7, 0.64];
 export const CLIFF_STONE_MAX_OUT = 0.35;

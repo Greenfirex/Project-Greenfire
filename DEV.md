@@ -116,8 +116,11 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
 Terén má **skutečnou hmotu**: buňka drží plné pruhy skály po 0,25 m, mezi nimi vzduch
 (`utils/terrainRuns.js`). Viditelný vršek je hladká plocha, hmota k ní dodá boky, stěny
 jeskyní a stropy (`terrainMass.js`, `runVolume.js`). Stavba je rozdělená na kroky
-(`createSteps`: pole, povrch každého patra, hmota, mřížka a výběr myší); povrch je rozdělený
-na čtverce (`SURFACE_CHUNK`). Při přestavbě si sítě hmoty (`volumePool`), kameny na útesech
+(`createSteps`: pole, povrch každého patra, hmota, mřížka a výběr myší); vykresluje
+se po kusech 32 m (`MESH_CHUNK`), protože každý kus stojí grafickou kartu i procesor zvlášť.
+Povrch se ale připravuje po čtvercích 8 m (`SURFACE_CHUNK`) a spojí se až hotové čtverce se stejným
+materiálem. **Past:** zvětšit `SURFACE_CHUNK` nejde, sousedi přechodu se vybírají pro každý čtverec
+zvlášť a změnily by se přechody mezi povrchy. Při přestavbě si sítě hmoty (`volumePool`), kameny na útesech
 a tráva nechají čtverec, který vyšel stejně (`sameValues`). **Past:** `clear()` a `resetSurfaces()`
 sítě z `volumePool` nezahazují, zahodí je až `createVolumeMass`; nová cesta stavby bez hmoty je musí
 pustit sama (`dropVolumePool`). Čáry mřížky (G) se stavějí jen zapnuté.
