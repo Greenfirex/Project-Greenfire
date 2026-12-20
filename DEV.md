@@ -69,9 +69,11 @@ se ozve do konzole (`utils/missingWiring.js`) — nula je platná výška a chyb
   `glGetProgramiv: Program object expected` (smazaný program, který materiál ještě používal).
 - Materiály s vlastním programem (voda, tráva) se mažou **bez obrázků** (`dispose(false, false)`):
   drží sdílené mapy rentgenu a dohledu a jejich smazání by vodu i trávu tiše vypnulo všem.
-- Kopie modelů (`instantiateModel`) zahazují vlastní seznam bodů pro klikání
-  (`dropOwnPointCopy`): Babylon ho při klonu dělá každé kopii zvlášť, u stovek keřů to bylo
-  přes 1 GB paměti a editor padal na nedostatek paměti.
+- Kopie modelů, tvorové a trsy trávy zahazují vlastní seznam bodů pro klikání
+  (`pointCopy.js`): Babylon ho dělá každé kopii zvlášť, u stovek keřů to bylo přes 1 GB paměti
+  a editor padal. Vzniká při klonu, ale i při každém měření rozměru podle kostry nebo instancí,
+  proto tvorové stejného tvaru sdílejí jeden změřený seznam (`measurePosed`).
+- Klíčové polohy animací (`clipSampler.js`) mají všichni tvorové stejného modelu společné; rig je smí jen číst.
 - Kopie tvorů přes `LoadAssetContainerAsync` + `instantiateModelsToScene`; ruční `clone()`
   rozbije kostru. Loader v kontejneru sám pustí první animaci a klon měří svůj rozměr podle
   kostry vzoru v tu chvíli, takže `loadContainer` animace hned zastaví (jinak měl tvor
@@ -120,8 +122,11 @@ jeskyní a stropy (`terrainMass.js`, `runVolume.js`). Stavba je rozdělená na k
 se po kusech 32 m (`MESH_CHUNK`), protože každý kus stojí grafickou kartu i procesor zvlášť.
 Povrch se ale připravuje po čtvercích 8 m (`SURFACE_CHUNK`) a spojí se až hotové čtverce se stejným
 materiálem. **Past:** zvětšit `SURFACE_CHUNK` nejde, sousedi přechodu se vybírají pro každý čtverec
-zvlášť a změnily by se přechody mezi povrchy. Při přestavbě si sítě hmoty (`volumePool`), kameny na útesech
-a tráva nechají čtverec, který vyšel stejně (`sameValues`). **Past:** `clear()` a `resetSurfaces()`
+zvlášť a změnily by se přechody mezi povrchy. Při přestavbě si kameny na útesech
+a tráva nechají čtverec, který vyšel stejně (`sameValues`). Sítě hmoty (`volumePool`) to poznají
+podle kontrolního součtu (`valuesMark`), kopie bodů by stála přes 130 MB a editor je blízko stropu paměti.
+Výška země (`terrainField.js`) má u každé buňky poznamenáno, jestli je kolem rovina nebo aspoň
+žádný útes (`calmGrid`), a hledání útesů tam přeskočí; ptá se na ni voda a tráva milionkrát. **Past:** `clear()` a `resetSurfaces()`
 sítě z `volumePool` nezahazují, zahodí je až `createVolumeMass`; nová cesta stavby bez hmoty je musí
 pustit sama (`dropVolumePool`). Čáry mřížky (G) se stavějí jen zapnuté.
 **Paměť:** body terénu jdou do sítí jako `Float32Array`/`Uint32Array` (obyčejné pole čísel bere

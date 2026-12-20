@@ -8,17 +8,13 @@ import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { buildRunVolumeBuckets } from './runVolume.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, MESH_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
-import { sameValues } from '../../utils/sameValues.js';
+import { valuesMark } from '../../utils/valuesMark.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
 const SURFACE_DEPTH = 1;
 const RING_KINDS = ['ringWall', 'ringCap', 'pillar', 'rim'];
 const CAVE_ROCK_KINDS = ['cave', 'ceiling', 'ceilingStep', ...RING_KINDS];
 const SHADOW_ONLY_KINDS = ['ceilingStep'];
-
-function sameList(a, b) {
-  return (!a && !b) || sameValues(a, b);
-}
 
 function wallTint(x, y, z, t) {
   const grain = valueNoise(x * 0.37 + 4.1, z * 0.37 - 2.3);
@@ -77,16 +73,16 @@ export default {
         uvs: new Float32Array(group.uvs),
         shades: group.shades ? new Float32Array(group.shades) : null,
       };
+      const mark = valuesMark([packed.positions, packed.indices, packed.uvs, packed.shades]);
       const kept = old.get(id);
       let mesh;
-      if (kept && sameList(kept.positions, packed.positions) && sameList(kept.indices, packed.indices)
-        && sameList(kept.uvs, packed.uvs) && sameList(kept.shades, packed.shades)) {
+      if (kept && kept.mark === mark) {
         old.delete(id);
         mesh = kept.mesh;
       } else {
         mesh = this.buildVolumeMesh(packed, id, Number.isFinite(shade[group.kind]) ? shade[group.kind] : 1);
       }
-      if (!next.has(id)) next.set(id, { mesh, positions: packed.positions, indices: packed.indices, uvs: packed.uvs, shades: packed.shades });
+      if (!next.has(id)) next.set(id, { mesh, mark });
       if (group.kind === 'cliff') {
         mesh.material = this.cliffMaterialFor(group.name === 'dirt' ? 'dirt' : 'stone');
       } else if (group.kind === 'cave' && detailedCave(group.name)) {

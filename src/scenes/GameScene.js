@@ -1472,7 +1472,6 @@ export default class GameScene {
       .map((face) => (fallCells.has(`${face.cx + face.dx},${face.cz + face.dz}`) ? { ...face, wet: true } : face));
     this.cliffDressSystem.create(faces, (style, mossy, source, wet) => this.terrainSystem.cliffDressMaterial(style, mossy, source, wet));
     this.wallFaces = [...caveFaces, ...faces];
-    this.refreshVines();
     this.editor.syncFloorView();
   }
 

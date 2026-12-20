@@ -451,8 +451,10 @@ export default {
     const reseat = !decorations && (heightsOnly || parts.has(RESEAT_DECORATIONS));
     if (this.decorShaping && (decorations || reseat)) {
       this.decorStale = decorations || this.decorStale === 'full' ? 'full' : 'reseat';
+      if (terrain || heightsOnly) this.refreshVines();
     } else if (decorations) await this.rebuildDecorations();
     else if (reseat) this.timed('reseat', () => this.reseatDecorations());
+    else if (terrain) this.refreshVines();
     if (parts.has(PAINT_CREATURES)) {
       await this.refreshCreatures();
       this.handleHover(this.hoverCell);

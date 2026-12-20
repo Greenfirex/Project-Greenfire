@@ -2,6 +2,7 @@
 // šipky na dálku. Nedrží žádný jiný systém; výšku terénu, průchodnost, zdi staveb a hráče dostane od scény.
 // Postavy (`npc` u druhu) chodí a sedají stejně, ale mají vlastní seznam: boj o nich neví a dá se s nimi mluvit.
 import { loadContainer } from '../../utils/assetLoader.js';
+import { dropPointCopy, measurePosed } from '../../utils/pointCopy.js';
 import { guardedNest } from '../../utils/nestGuard.js';
 import '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/transformNode';
@@ -206,7 +207,7 @@ function outlineUnit(mesh) {
   const before = mesh.getBoundingInfo();
   const keptMin = before.minimum.clone();
   const keptMax = before.maximum.clone();
-  mesh.refreshBoundingInfo({ applySkeleton: true });
+  measurePosed(mesh);
   const box = mesh.getBoundingInfo().boundingBox;
   const world = Vector3.Distance(box.vectorsWorld[0], box.vectorsWorld[1]);
   mesh.getBoundingInfo().reConstruct(keptMin, keptMax, mesh.getWorldMatrix());
@@ -490,6 +491,7 @@ export default class CreatureSystem {
     for (const mesh of solid) {
       mesh.isPickable = true;
       mesh.receiveShadows = true;
+      dropPointCopy(mesh);
       const original = mesh.material;
       if (original && !tinted.has(original)) tinted.set(original, this.tintMaterial(original, tint));
       const clone = original ? tinted.get(original) : null;
@@ -510,6 +512,7 @@ export default class CreatureSystem {
         if (!mesh.getTotalVertices || mesh.getTotalVertices() === 0) continue;
         mesh.isPickable = false;
         mesh.receiveShadows = true;
+        dropPointCopy(mesh);
         heldMeshes.push(mesh);
         this.meshes.add(mesh);
         if (this.onMeshReady) this.onMeshReady(mesh);

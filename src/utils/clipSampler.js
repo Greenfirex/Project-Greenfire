@@ -1,9 +1,17 @@
 // Hotové animace z modelu (Meshy) pro rigy tvorů: vytáhne z nich klíčové polohy kostí
 // a umí je v libovolném čase přečíst a smíchat, aby je rig mohl skládat s pohybem z kódu.
+// Stejní tvorové sdílejí jedny klíčové polohy, proto se po načtení nesmějí měnit.
 // Vrstva smí celé tělo posunout a pootočit kolem svislé osy (`shift` s `yaw`), třeba když se postava v posteli dotáčí.
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 
+const tracksByAnimation = new WeakMap();
+
 function keyTrack(animation) {
+  if (!tracksByAnimation.has(animation)) tracksByAnimation.set(animation, readTrack(animation));
+  return tracksByAnimation.get(animation);
+}
+
+function readTrack(animation) {
   const keys = animation.getKeys();
   if (!keys || !keys.length) return null;
   const fps = animation.framePerSecond || 60;

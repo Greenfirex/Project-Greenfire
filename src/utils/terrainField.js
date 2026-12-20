@@ -11,6 +11,10 @@ export const AUTO_CLIFF_STEP = 2.0;
 const STEP_EPSILON = 1e-6;
 const DOOR_HALF_CELL = 0.5;
 const DOOR_SIDE_FADE = 1;
+const SMOOTH_REACH = 2;
+const NEAR_CLIFF = 0;
+const NO_CLIFF = 1;
+const FLAT = 2;
 const SAME_LEVEL_STEP = HEIGHT_STEP + 0.01;
 
 function catmull(p0, p1, p2, p3, t) {
@@ -161,6 +165,40 @@ function createPlane(world, level, below) {
 
   const cellAt = (value) => Math.floor((value + CELL_SIZE / 2) / CELL_SIZE);
 
+  const calmGrid = new Uint8Array(gridW * gridH);
+  const calmOf = (col, row) => {
+    const own = sampleGrid[row * gridW + col];
+    let calm = FLAT;
+    for (let z = row - SMOOTH_REACH; z <= row + SMOOTH_REACH; z += 1) {
+      for (let x = col - SMOOTH_REACH; x <= col + SMOOTH_REACH; x += 1) {
+        const index = z * gridW + x;
+        if (hardGrid[index]) return NEAR_CLIFF;
+        if (sampleGrid[index] !== own) calm = NO_CLIFF;
+      }
+    }
+    return calm;
+  };
+  for (let row = SMOOTH_REACH; row < gridH - SMOOTH_REACH; row += 1) {
+    for (let col = SMOOTH_REACH; col < gridW - SMOOTH_REACH; col += 1) calmGrid[row * gridW + col] = calmOf(col, row);
+  }
+
+  function smoothedCalm(ix, iz, fx, fz) {
+    let low = Infinity;
+    let high = -Infinity;
+    const rowValue = (row) => {
+      const index = (row - gridZ) * gridW + ix - gridX;
+      const a = sampleGrid[index - 1];
+      const b = sampleGrid[index];
+      const c = sampleGrid[index + 1];
+      const d = sampleGrid[index + 2];
+      low = Math.min(low, a, b, c, d);
+      high = Math.max(high, a, b, c, d);
+      return catmull(a, b, c, d, fx);
+    };
+    const value = catmull(rowValue(iz - 1), rowValue(iz), rowValue(iz + 1), rowValue(iz + 2), fz);
+    return Math.min(high, Math.max(low, value));
+  }
+
   const hardMaskAt = (cx, cz) => {
     const index = gridIndex(cx, cz);
     return index < 0 ? 0 : hardGrid[index];
@@ -221,6 +259,11 @@ function createPlane(world, level, below) {
     const fx = px - ix;
     const fz = pz - iz;
     const own = sample(cx, cz);
+    const cell = gridIndex(cx, cz);
+    const calm = cell < 0 ? NEAR_CLIFF : calmGrid[cell];
+    if (calm !== NEAR_CLIFF && (ix === cx || ix === cx - 1) && (iz === cz || iz === cz - 1)) {
+      return calm === FLAT ? own : smoothedCalm(ix, iz, fx, fz);
+    }
     const hasHardEdges = hardSides.size > 0;
     const trusted = (col, row) => (hasHardEdges && acrossHard(cx, cz, col, row) ? own : sample(col, row));
     let low = Infinity;

@@ -10,6 +10,7 @@ import { ImportMeshAsync, LoadAssetContainerAsync } from '@babylonjs/core/Loadin
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CELL_SIZE } from './gridMath.js';
+import { dropPointCopy } from './pointCopy.js';
 
 registerBuiltInLoaders();
 
@@ -193,14 +194,9 @@ export function instantiateModel(scene, template, name) {
   for (const child of node.getChildMeshes()) {
     child.setEnabled(true);
     child.isPickable = false;
-    dropOwnPointCopy(child);
+    if (!child.skeleton && !child.morphTargetManager) dropPointCopy(child);
   }
   return node;
-}
-
-function dropOwnPointCopy(mesh) {
-  const info = mesh._internalAbstractMeshDataInfo;
-  if (info && !mesh.skeleton && !mesh.morphTargetManager) info._positions = null;
 }
 
 

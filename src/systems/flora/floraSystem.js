@@ -12,6 +12,7 @@ import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { cellNoise, patchValue } from '../../utils/decoPlacement.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
+import { dropPointCopy } from '../../utils/pointCopy.js';
 import { createGrassMaterial, tickGrass } from './grassShader.js';
 import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
@@ -706,6 +707,7 @@ export default class FloraSystem {
     part.fresh = null;
     part.mesh.thinInstanceSetBuffer('matrix', part.matrices, 16, false);
     part.mesh.setBoundingInfo(this.partBounds(part.matrices));
+    dropPointCopy(part.mesh);
   }
 
   partBounds(matrices) {
