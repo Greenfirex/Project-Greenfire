@@ -1,4 +1,4 @@
-// Část herní scény: přežití — hlad, žízeň, efekt z jídla, kouzlo, léčení, odpočinek vsedě, otrava a promoknutí jako efekty na postavě, a pití z jezera nebo řeky.
+// Část herní scény: přežití, účinky jídla a kouzel, odpočinek a pití z přírodních zdrojů.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
@@ -132,10 +132,15 @@ export default {
 
   drinkTarget(cell) {
     const root = this.playerSystem.root;
-    if (!cell || !cell.point || !root || this.playerSystem.level !== 0) return null;
+    if (!cell || !cell.point || !root) return null;
     const { x, z } = cell.point;
-    if (this.waterDepthAt(x, z) <= DRINK_WET_DEPTH) return null;
     const inReach = Math.hypot(root.position.x - x, root.position.z - z) <= DRINK_REACH;
+    const level = this.playerSystem.level;
+    if (level !== 0) {
+      const pool = this.terrainSystem.drinkingPoolAt(x, z, level);
+      return pool ? { pool, detail: 'Napít se', inReach } : null;
+    }
+    if (this.waterDepthAt(x, z) <= DRINK_WET_DEPTH) return null;
     if (!this.waterSystem.bodyAt(x, z)) return { x, z, sea: true, detail: 'Mořská voda', inReach };
     return { x, z, detail: 'Napít se', inReach };
   },
@@ -165,6 +170,50 @@ export default {
     return { stand, water, tooHigh };
   },
 
+  poolDrinkSpot(pool) {
+    const player = this.playerSystem;
+    const from = player.root.position;
+    const { x, z, dx, dz, level } = pool;
+    const water = new Vector3(x, this.standHeightAt(x, z, level), z);
+    const clear = (a, b) => {
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25);
+      for (let i = 1; i <= steps; i++) {
+        if (!player.free(a.x + (b.x - a.x) * i / steps, a.z + (b.z - a.z) * i / steps, level)) return false;
+      }
+      return true;
+    };
+    const side = Math.sign((from.z - z) * dx - (from.x - x) * dz) || 1;
+    let detour = null;
+    for (const turn of [side, -side]) {
+      for (const angle of [1.32, 0.85, 0.4, 0]) {
+        const along = turn * Math.sin(angle);
+        const out = Math.cos(angle);
+        const stand = {
+          x: x - (dz * along + dx * out) * DRINK_HAND_AHEAD,
+          z: z + (dx * along - dz * out) * DRINK_HAND_AHEAD,
+        };
+        if (!player.free(stand.x, stand.z, level) || Math.abs(this.standHeightAt(stand.x, stand.z, level) - water.y) > DRINK_MAX_DROP) continue;
+        if (clear(from, stand)) return { stand, water, pool };
+        if (detour) continue;
+        for (const offset of [1.6, 2.2, 2.8]) {
+          const via = { x: x - dz * turn * offset - dx * 0.45, z: z + dx * turn * offset - dz * 0.45 };
+          if (!clear(stand, via)) continue;
+          if (clear(from, via)) {
+            detour = { stand, water, pool, path: [via] };
+            break;
+          }
+          const across = (from.x - via.x) * dx + (from.z - via.z) * dz;
+          const corner = { x: via.x + dx * across, z: via.z + dz * across };
+          if (clear(from, corner) && clear(corner, via)) {
+            detour = { stand, water, pool, path: [corner, via] };
+            break;
+          }
+        }
+      }
+    }
+    return detour;
+  },
+
   startDrink(target) {
     if (target.sea) {
       this.log.add('Mořská voda se pít nedá. Najdi jezero nebo řeku.', 'info');
@@ -172,7 +221,11 @@ export default {
       return true;
     }
     if (this.drink || this.meal) return false;
-    const spot = this.drinkSpot(target.x, target.z);
+    const spot = target.pool ? this.poolDrinkSpot(target.pool) : this.drinkSpot(target.x, target.z);
+    if (target.pool && !spot) {
+      this.log.add('Ke kaluži se odsud nedostaneš. Zkus přijít z jiné strany.', 'info');
+      return true;
+    }
     if (!spot) return false;
     if (spot.tooHigh) {
       this.log.add('Na vodu odsud nedosáhneš, je moc hluboko pod tebou.', 'info');
@@ -181,8 +234,23 @@ export default {
     }
     this.sheathWeapon('instant');
     this.drink = { spot, started: false, sipped: false };
-    this.playerSystem.walkTo(spot.stand.x, spot.stand.z, () => this.kneelToDrink());
+    if (spot.pool) this.approachPool(spot);
+    else this.playerSystem.walkTo(spot.stand.x, spot.stand.z, () => this.kneelToDrink());
     return true;
+  },
+
+  approachPool(spot) {
+    const player = this.playerSystem;
+    const next = spot.path?.shift() || spot.stand;
+    player.walkTo(next.x, next.z, arrived => {
+      if (this.drink?.spot !== spot) return;
+      if (!arrived || player.level !== spot.pool.level) {
+        this.drink = null;
+        return;
+      }
+      if (next === spot.stand) this.kneelToDrink();
+      else this.approachPool(spot);
+    }, true);
   },
 
   kneelToDrink() {
@@ -201,7 +269,9 @@ export default {
   splashDrink() {
     const water = this.drink ? this.drink.spot.water : null;
     if (!water) return;
-    this.waterSystem.splash(water.x, water.z, DRINK_SPLASH);
+    const pool = this.drink.spot.pool;
+    if (pool) pool.scoopedAt = performance.now();
+    else this.waterSystem.splash(water.x, water.z, DRINK_SPLASH);
     this.audioSystem.play('stepWater');
   },
 

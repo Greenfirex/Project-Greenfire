@@ -286,13 +286,16 @@ export function buildRunVolumeBuckets(layout, options = {}) {
       const { positions, indices } = options.coastalPillar;
       const width = cellSize * 2;
       const height = top - floor + 0.18;
+      let radiusSquared = 0;
       for (let i = 0; i < positions.length; i += 3) {
         const x = cx * cellSize - positions[i] * width;
         const y = top + (positions[i + 1] - 0.5) * height;
         const z = cz * cellSize + positions[i + 2] * width;
+        if (y >= floor && y <= floor + 1.8) radiusSquared = Math.max(radiusSquared, (x - cx * cellSize) ** 2 + (z - cz * cellSize) ** 2);
         group.positions.push(x, y, z);
         group.uvs.push(x / tile, y / tile);
       }
+      pillars.get(id).radius = Math.sqrt(radiusSquared);
       group.indices = indices;
       continue;
     }

@@ -2011,8 +2011,10 @@ export default class PlayerSystem {
     refreshChain(node);
   }
 
-  walkTo(x, z, onArrive) {
-    this.autoWalk = { x, z, onArrive, left: AUTO_WALK_LIMIT, best: Infinity, stuck: 0 };
+  walkTo(x, z, onArrive, allowLongWalk = false) {
+    const distance = allowLongWalk ? Math.hypot(this.root.position.x - x, this.root.position.z - z) : 0;
+    const left = AUTO_WALK_LIMIT + distance / (WALK_SPEED * CROUCH_PACE);
+    this.autoWalk = { x, z, onArrive, left, best: Infinity, stuck: 0 };
   }
 
   stepAutoWalk(dt) {

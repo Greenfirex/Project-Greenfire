@@ -3,6 +3,7 @@ import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase
 
 const SECOND_SLOT = 'TERRAIN_BLEND_SECOND';
 const THIRD_SLOT = 'TERRAIN_BLEND_THIRD';
+const RIPPLE_MS = 1000;
 
 export default class TerrainBlendPlugin extends MaterialPluginBase {
 
@@ -49,6 +50,7 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
     return { ubo: [
       { name: 'blendOrigin', size: 2, type: 'vec2' },
       { name: 'blendScale', size: 2, type: 'vec2' },
+      ...(this.weights.puddles ? ['poolRipple', 'dropWaveA', 'dropWaveB'].map(name => ({ name, size: 3, type: 'vec3' })) : []),
       { name: 'blendShine', size: 3, type: 'vec3' },
       { name: 'blendWet', size: 3, type: 'vec3' },
       { name: 'blendTile', size: 1, type: 'float' },
@@ -74,6 +76,19 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
     ubo.updateFloat3('blendWet', this.blends[0].wet, this.blends[1]?.wet ?? 0, this.blends[2]?.wet ?? 0);
     ubo.updateFloat2('blendOrigin', weights.origin.x, weights.origin.y);
     ubo.updateFloat2('blendScale', weights.scale.x, weights.scale.y);
+    if (weights.puddles) {
+      const now = performance.now();
+      const pool = weights.puddles.find(p => now - p.scoopedAt < RIPPLE_MS);
+      ubo.updateFloat3('poolRipple', pool?.x ?? 0, pool?.z ?? 0, pool ? 1 - (now - pool.scoopedAt) / RIPPLE_MS : 0);
+      let waves = 0;
+      for (const p of weights.puddles) {
+        if (!p.wave) continue;
+        ubo.updateFloat3(waves ? 'dropWaveB' : 'dropWaveA', p.tip.x, p.tip.z, p.wave);
+        if (++waves === 2) break;
+      }
+      if (!waves) ubo.updateFloat3('dropWaveA', 0, 0, 0);
+      if (waves < 2) ubo.updateFloat3('dropWaveB', 0, 0, 0);
+    }
     ubo.setTexture('blendWeightSampler', weights.texture);
     if (this.blends[0]) this.bindSlot(ubo, this.blends[0], '');
     if (this.blends[1]) this.bindSlot(ubo, this.blends[1], '2');
@@ -104,6 +119,16 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         uniform sampler2D blendSampler;
         uniform sampler2D blendWeightSampler;
+        #ifdef COASTAL_FLOOR
+          vec2 rippleSlope(vec2 point, vec3 wave, float speed) {
+            if (wave.z <= 0.0) return vec2(0.0);
+            vec2 delta = point - wave.xy;
+            float radius = length(delta);
+            float phase = radius - (1.0 - wave.z) * speed;
+            float slope = sin(phase * 53.0) * exp(-phase * phase * 70.0) * wave.z;
+            return delta / max(radius, 0.02) * slope;
+          }
+        #endif
         #ifdef ${SECOND_SLOT}
           uniform sampler2D blendSampler2;
         #endif
@@ -115,7 +140,8 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: [
         'vec4 blendWeights = texture2D(blendWeightSampler, clamp((vPositionW.xz - blendOrigin) * blendScale, vec2(0.0), vec2(1.0)));',
         '#ifdef COASTAL_FLOOR',
-        'float dampEdge = blendWeights.b;',
+        'float dampEdge = min(1.0, blendWeights.b * 2.0);',
+        'float poolMask = blendWeights.b;',
         'blendWeights.b = 0.0;',
         '#endif',
         'float blendSum = dot(blendWeights, vec4(1.0));',
@@ -135,8 +161,29 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
         'float damp = smoothstep(0.16, 0.86, dampEdge + (dampPatch - 0.5) * 0.24);',
         'baseColor.rgb *= mix(vec3(1.0), vec3(0.49, 0.55, 0.61), damp);',
         'surfaceShine = mix(surfaceShine, 0.24, damp * damp);',
+        'float poolEdge = poolMask + (dampPatch - 0.5) * 0.20;',
+        'float poolWater = smoothstep(0.64, 0.73, poolEdge);',
+        'float poolDepth = smoothstep(0.68, 1.0, poolMask);',
+        'float grazing = 1.0 - clamp(viewDirectionW.y, 0.0, 1.0);',
+        'baseColor.rgb *= mix(vec3(1.0), vec3(0.61, 0.73, 0.78), poolDepth);',
+        'baseColor.rgb += vec3(0.12, 0.16, 0.18) * poolWater * (0.32 + grazing * grazing);',
+        'surfaceShine = mix(surfaceShine, 0.86, poolWater);',
         '#endif',
       ].join('\n'),
+      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
+        #ifdef COASTAL_FLOOR
+          normalW = normalize(mix(normalW, vec3(0.0, 1.0, 0.0), poolWater * 0.98));
+          if (poolWater > 0.0) {
+            vec2 slope = rippleSlope(vPositionW.xz, poolRipple, 0.67) * 0.24;
+            slope += rippleSlope(vPositionW.xz, dropWaveA, 0.51) * 0.16;
+            slope += rippleSlope(vPositionW.xz, dropWaveB, 0.51) * 0.16;
+            float glint = max(0.0, dot(slope, vec2(0.48, 0.64) - viewDirectionW.xz * 0.44));
+            baseColor.rgb += vec3(0.48, 0.61, 0.68) * poolWater * (glint + 0.34 * length(slope));
+            normalW.xz += slope * poolWater;
+            normalW = normalize(normalW);
+          }
+        #endif
+      `,
     };
   }
 }

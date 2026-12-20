@@ -48,6 +48,7 @@ import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../sys
 import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
 import WaterDrips from '../effects/waterDrips.js';
+import CaveDrips from '../effects/caveDrips.js';
 import InteractionSystem from '../systems/core/interactionSystem.js';
 import PlayerAttackSystem from '../systems/player/playerAttackSystem.js';
 import SaveSystem from '../systems/core/saveSystem.js';
@@ -288,7 +289,11 @@ export default class GameScene {
     this.navigation.waterDepthAt = (x, z) => (this.onBuildingDeck(x, z, 0) ? 0 : this.waterDepthAt(x, z));
     this.navigation.topAt = (cx, cz) => this.decoSystem.topAt(cx, cz);
     this.navigation.wallRiseAt = (x, z, radius, level) => this.terrainSystem.riseNear(x, z, radius, level, this.standHeightAt(x, z, level));
-    this.navigation.cliffOverlapAt = (x, z, level) => (this.onBuildingDeck(x, z, level) ? -Infinity : this.terrainSystem.cliffOverlap(x, z, level));
+    this.navigation.cliffOverlapAt = (x, z, level, radius) => {
+      if (this.onBuildingDeck(x, z, level)) return -Infinity;
+      const overlap = this.terrainSystem.cliffOverlap(x, z, level);
+      return level < 0 ? Math.max(overlap, this.caveDressSystem.caveOverlap(x, z, level, radius)) : overlap;
+    };
     this.navigation.buildingGapAt = (x, z, feetY, level) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, feetY) : Infinity);
     this.navigation.objectGapAt = (x, z, radius, level, feetY, barriersOnly) => {
       const contact = this.decoSystem.nearestContact(x, z, radius, 0, level, feetY, barriersOnly);
@@ -316,6 +321,7 @@ export default class GameScene {
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
     this.waterDrips = new WaterDrips(scene);
+    this.caveDrips = new CaveDrips(scene);
     this.drink = null;
     this.playerAttackSystem = new PlayerAttackSystem();
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);
@@ -589,6 +595,11 @@ export default class GameScene {
 
     this.s.onBeforeRenderObservable.add(() => {
       const dt = Math.min(this.engine.getDeltaTime() / 1000, MAX_STEP_SECONDS);
+      const pools = this.terrainSystem.cavePools.get(this.playerSystem.level);
+      if (pools || this.caveDrips.activePools) {
+        const position = this.editor.active || this.isLoading ? null : this.playerSystem.root?.position;
+        this.caveDrips.update(this.paused ? 0 : dt, position, pools, this.caveDressSystem.dripTips, this.playerSystem.groundHeightAt);
+      }
       this.shadowClock += dt;
       if (this.shadowClock >= SHADOW_REACH_STEP) {
         this.shadowClock = 0;
@@ -1362,6 +1373,10 @@ export default class GameScene {
     if (!this.terrainSystem) return;
     const caveFaces = this.terrainSystem.caveWallFaces();
     this.caveDressSystem.create(caveFaces, (style, mossy, source) => this.terrainSystem.caveDressMaterial(style, source));
+    for (const pillar of this.terrainSystem.cavePillars?.values() || []) {
+      const { cx, cz, level, radius } = pillar;
+      if (radius) this.caveDressSystem.addCaveBarrier(level, cx * CELL_SIZE, cz * CELL_SIZE, 1, 0, 0, radius);
+    }
     this.sightSystem.setBlockers(this.terrainSystem.liveSurfaces());
     this.fireLights.refreshCasters();
     this.revealSystem.setLightMap(this.terrainSystem.caveLightMap());

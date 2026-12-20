@@ -12,7 +12,32 @@ const ROCK_MAX_ABOVE_CEILING = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const COASTAL_FLOORS = ['floor_sand', 'floor_gravel', 'floor_clay'];
 
+function puddleMask(puddles, x, z, patch, grain) {
+  let mask = 0;
+  for (const puddle of puddles) {
+    const { dx, dz } = puddle;
+    const u = x - puddle.x;
+    const v = z - puddle.z;
+    const side = v * dx - u * dz;
+    const out = -u * dx - v * dz;
+    const radius = Math.hypot(2 * (side + out * 0.26) / puddle.width, 2 * out / puddle.depth);
+    const edge = radius + (patch - 0.5) * 0.42 + (grain - 0.5) * 0.46;
+    mask = Math.max(mask, 1 - smoothstep(0.65, 1.65, edge));
+  }
+  return mask;
+}
+
 export default {
+  drinkingPoolAt(x, z, level) {
+    const pools = this.cavePools.get(level);
+    if (!pools) return null;
+    for (const pool of pools) {
+      if (!pool.drinkable || Math.hypot(x - pool.x, z - pool.z) > Math.max(pool.width, pool.depth)) continue;
+      if (puddleMask([pool], x, z, valueNoise(x * 0.83, z * 0.83), valueNoise(x * 3.6, z * 3.6)) >= 0.68) return pool;
+    }
+    return null;
+  },
+
   coastalFloorBlend(map, level, neighbourKey, surfaceCells, surfaceKeys) {
     const cells = new Map();
     for (const entry of this.layout.floor || []) {
@@ -32,6 +57,16 @@ export default {
     }
     if (!cells.size) return null;
     const entries = [...cells.values()];
+    const puddles = [];
+    for (const { cx, cz, caveDetails, liftY } of entries) {
+      for (const { dx, dz, along, puddle } of caveDetails || []) {
+        if (!puddle) continue;
+        const offset = CELL_SIZE / 2 - puddle.out;
+        const x = cx * CELL_SIZE + dx * offset - dz * along;
+        const z = cz * CELL_SIZE + dz * offset + dx * along;
+        puddles.push({ ...puddle, source: puddle, cx, cz, x, z, dx, dz, level, floor: liftY ?? 0 });
+      }
+    }
     const xs = entries.map(entry => entry.cx);
     const zs = entries.map(entry => entry.cz);
     const left = Math.min(...xs);
@@ -42,6 +77,7 @@ export default {
     const height = (Math.max(...zs) - back + 1) * samples;
     const packed = new Uint8Array(width * height * 4);
     for (const { cx, cz, key } of entries) {
+      const localPuddles = puddles.filter(p => Math.abs(p.cx - cx) <= 1 && Math.abs(p.cz - cz) <= 1);
       const nearby = [];
       for (let dx = -1; dx <= 1; dx++) {
         for (let dz = -1; dz <= 1; dz++) {
@@ -80,13 +116,16 @@ export default {
           const offset = 4 * (((cz - back) * samples + j) * width + (cx - left) * samples + i);
           packed[offset] = Math.round(255 * (weights[1] + gravel) / sum);
           packed[offset + 1] = Math.round(255 * weights[2] / sum);
-          packed[offset + 2] = Math.round(255 * Math.min(1, wet));
+          const pool = puddleMask(localPuddles, x, z, patch, grain);
+          packed[offset + 2] = Math.round(255 * Math.max(0.5 * Math.min(1, wet), pool));
           packed[offset + 3] = Math.round(255 * weights[0] / sum);
         }
       }
     }
     const partners = COASTAL_FLOORS.slice(1).map(key => ({ key, tile: this.surfaceConfig(key).tile, color: this.surfaceColor(key, map) }));
     const weights = this.surfaceWeights(packed, width, height, (left - 0.5) * CELL_SIZE, (back - 0.5) * CELL_SIZE, step, step);
+    this.cavePools.set(level, puddles);
+    weights.puddles = puddles;
     return { cells, key: COASTAL_FLOORS[0], partners, weights, coastal: true };
   },
 

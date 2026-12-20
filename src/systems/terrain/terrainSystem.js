@@ -135,6 +135,7 @@ export default class TerrainSystem {
     this.seaDry = { texture: null, area: new Vector4(0, 0, 1, 1) };
     this.mouths = new Map();
     this.surfaceEdge = new Map();
+    this.cavePools = new Map();
     this.ready = Promise.resolve(null);
     this.waterLevelAtCell = null;
   }
@@ -217,6 +218,7 @@ export default class TerrainSystem {
     this.shelfAnchors = [];
     this.bridges = [];
     this.surfaceEdge.clear();
+    this.cavePools.clear();
   }
 
   createSteps(mapKey, world = null) {

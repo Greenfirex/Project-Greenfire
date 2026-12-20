@@ -58,7 +58,7 @@ export default {
     material.twoSidedLighting = !name.startsWith('terrainCaveDressMat_');
     material.specularPower = 36;
     if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
-    new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE);
+    new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools);
     this.cliffMaterials[name] = material;
     return material;
   },

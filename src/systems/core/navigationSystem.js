@@ -154,7 +154,7 @@ export default class NavigationSystem {
       const there = measure(x, z, level);
       return there > 0 && there >= measure(here.x, here.z, here.level);
     };
-    if (this.cliffOverlapAt && worse((px, pz, floor) => this.cliffOverlapAt(px, pz, floor))) return false;
+    if (this.cliffOverlapAt && worse((px, pz, floor) => this.cliffOverlapAt(px, pz, floor, reach))) return false;
     if (level !== 0 && !this.bodyFits(x, z, level, body.radius) && this.bodyFits(here.x, here.z, here.level, body.radius)) return false;
     if (this.wallRiseAt) {
       const rise = this.wallRiseAt(x, z, reach, level);

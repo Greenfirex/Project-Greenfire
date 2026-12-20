@@ -71,6 +71,8 @@ export default class CliffDressSystem {
   constructor(scene) {
     this.s = scene;
     this.shapes = new Map();
+    this.caveBarriers = new Map();
+    this.dripTips = new Map();
     this.chunks = [];
     this.pieces = [];
     this.terraceAnchors = [];
@@ -87,6 +89,15 @@ export default class CliffDressSystem {
       const source = root?.getChildMeshes()[0];
       if (!source) return;
       const box = source.getBoundingInfo().boundingBox;
+      let tip = null;
+      if (key === 'stalactites') {
+        const points = source.getVerticesData('position');
+        let lowest = 0;
+        for (let i = 3; i < points.length; i += 3) {
+          if (points[i + 1] < points[lowest + 1]) lowest = i;
+        }
+        tip = Vector3.FromArray(points, lowest);
+      }
       const material = new StandardMaterial(`terrainCaveDressMat_${key}`, this.s);
       material.diffuseTexture = source.material.albedoTexture;
       material.bumpTexture = source.material.bumpTexture;
@@ -94,7 +105,7 @@ export default class CliffDressSystem {
       material.invertNormalMapY = source.material.invertNormalMapY;
       material.backFaceCulling = false;
       material.specularColor = new Color3(0.08, 0.075, 0.065);
-      this.shapes.set(key, { source, height: box.maximum.y - box.minimum.y, detailMaterial: material });
+      this.shapes.set(key, { source, tip, height: box.maximum.y - box.minimum.y, detailMaterial: material });
     }));
   }
 
@@ -118,6 +129,8 @@ export default class CliffDressSystem {
   }
 
   create(faces, materialFor) {
+    this.caveBarriers.clear();
+    this.dripTips.clear();
     this.pieces = [];
     this.terraceAnchors = [];
     const placed = (faces || []).filter((face) => PIECES[face.style] && (face.lintel ? face.top > face.foot : face.top - face.foot >= MIN_WALL));
@@ -126,6 +139,9 @@ export default class CliffDressSystem {
     for (const face of placed) this.dressFace(face, sides, wetSides);
     this.dressCorners(placed);
     for (const face of placed) {
+      if (face.inside && !face.lintel) {
+        this.addCaveBarrier(face.level, face.x, face.z, face.dx, face.dz, CELL_SIZE / 2, CLIFF_STONE_MAX_OUT);
+      }
       for (const detail of face.caveDetails || []) this.dressCaveDetail(face, detail);
       if (face.caveRock && !face.doorBefore && !face.doorAfter) this.dressCaveBase(face);
       if (face.lintel || face.inside || face.wet || face.top - face.foot < TERRACE_MIN_WALL) continue;
@@ -134,17 +150,49 @@ export default class CliffDressSystem {
     this.buildChunks(materialFor);
   }
 
-  dressCaveDetail(face, { key, height, along, out, turn }) {
+  addCaveBarrier(level, x, z, dx, dz, half, depth) {
+    const barrier = { x, z, dx, dz, half, depth };
+    const reach = half + depth + CELL_SIZE / 2;
+    for (let cx = Math.round((x - reach) / CELL_SIZE); cx <= Math.round((x + reach) / CELL_SIZE); cx++) {
+      for (let cz = Math.round((z - reach) / CELL_SIZE); cz <= Math.round((z + reach) / CELL_SIZE); cz++) {
+        const key = `${level}|${cx},${cz}`;
+        if (!this.caveBarriers.has(key)) this.caveBarriers.set(key, []);
+        this.caveBarriers.get(key).push(barrier);
+      }
+    }
+  }
+
+  caveOverlap(x, z, level, radius) {
+    const list = this.caveBarriers.get(`${level}|${Math.round(x / CELL_SIZE)},${Math.round(z / CELL_SIZE)}`);
+    let overlap = -Infinity;
+    if (!list) return overlap;
+    for (const b of list) {
+      const u = x - b.x;
+      const v = z - b.z;
+      const along = Math.max(0, Math.abs(u * b.dz - v * b.dx) - b.half);
+      const across = u * b.dx + v * b.dz;
+      overlap = Math.max(overlap, radius + b.depth - Math.hypot(along, across));
+    }
+    return overlap;
+  }
+
+  dressCaveDetail(face, { key, height, along, out, turn, puddle }) {
     const shape = this.shapes.get(key);
     if (!shape?.detailMaterial) return;
     const size = Math.min(height, face.top - face.foot);
     const scale = size / shape.height;
     const standing = key === 'stalagmites';
+    const x = face.x + face.dx * out + face.dz * along;
+    const z = face.z + face.dz * out - face.dx * along;
+    if (standing) {
+      const box = shape.source.getBoundingInfo().boundingBox.extendSize;
+      this.addCaveBarrier(face.level, x, z, face.dx, face.dz, 0, Math.min(box.x, box.z) * scale);
+    }
     this.pieces.push({
-      key, style: face.style, mossy: false,
-      x: face.x + face.dx * out + face.dz * along,
+      key, style: face.style, mossy: false, puddle,
+      x,
       y: standing ? face.foot + size * 0.39 : face.top - size * 0.52,
-      z: face.z + face.dz * out - face.dx * along,
+      z,
       yaw: Math.atan2(face.dx, face.dz) + turn, pitch: 0, roll: 0,
       scaleX: scale, scaleY: scale, scaleZ: scale,
     });
@@ -158,11 +206,16 @@ export default class CliffDressSystem {
     const add = (key, along, out, lift, width, height, depth, turn, roll) => {
       const shape = this.shapeFor(key);
       if (!shape) return;
+      const x = face.x + face.dx * out + face.dz * along;
+      const z = face.z + face.dz * out - face.dx * along;
+      if (height + lift > 0.35) {
+        this.addCaveBarrier(face.level, x, z, face.dx, face.dz, Math.max(0, width - depth) / 2, depth / 2);
+      }
       this.pieces.push({
         key, style: face.style, mossy: false,
-        x: face.x + face.dx * out + face.dz * along,
+        x,
         y: face.foot + lift,
-        z: face.z + face.dz * out - face.dx * along,
+        z,
         yaw: yaw + turn, pitch: 0, roll,
         scaleX: width / (2 * shape.side), scaleY: height / shape.height, scaleZ: depth / (2 * shape.front),
       });
@@ -365,11 +418,16 @@ export default class CliffDressSystem {
       const areaZ = Math.floor(piece.z / CHUNK_WORLD);
       const id = `${piece.key}|${piece.style}|${piece.mossy ? 1 : 0}|${piece.wet ? 1 : 0}|${areaX}|${areaZ}`;
       if (!byArea.has(id)) byArea.set(id, { key: piece.key, style: piece.style, mossy: piece.mossy, wet: piece.wet, areaX, areaZ, matrices: [] });
-      byArea.get(id).matrices.push(Matrix.Compose(
+      const matrix = Matrix.Compose(
         new Vector3(piece.scaleX, piece.scaleY, piece.scaleZ),
         Quaternion.RotationYawPitchRoll(piece.yaw, piece.pitch, piece.roll),
         new Vector3(piece.x, piece.y, piece.z),
-      ));
+      );
+      byArea.get(id).matrices.push(matrix);
+      if (piece.puddle?.drip) {
+        const tip = this.shapeFor(piece.key).tip;
+        if (tip) this.dripTips.set(piece.puddle, Vector3.TransformCoordinates(tip, matrix));
+      }
     }
     const old = new Map(this.chunks.map((chunk) => [chunk.id, chunk]));
     this.chunks = [];

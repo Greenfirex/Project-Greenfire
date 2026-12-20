@@ -19,11 +19,26 @@ uniform sampler2D cliffStoneMossSampler;
 uniform sampler2D cliffStoneReliefSampler;
 ${NOISE}`;
 
+const SEEPS = ['rockSeepA', 'rockSeepB', 'rockSeepC'];
+
 const COASTAL_DEFINITIONS = `
 ${NOISE}
 uniform sampler2D coastalNormal;
 uniform sampler2D coastalSurface;
 uniform sampler2D coastalDark;
+float seepZone(vec3 point, vec4 source, float grain) {
+  vec3 delta = point - source.xyz;
+  float height = 1.0 - smoothstep(2.4, 3.35, delta.y);
+  float spread = 1.0 - smoothstep(0.21, 1.36, dot(delta.xz, delta.xz));
+  float wet = spread * height * smoothstep(-0.3, 0.02, delta.y) * abs(source.w);
+  if (wet <= 0.0) return 0.0;
+  float across = source.w < 0.0 ? delta.z : delta.x;
+  float bend = (grain - 0.5) * 0.12 + 0.035 * sin(delta.y * 3.1 + source.x);
+  float line = across + bend;
+  float stream = 1.0 - smoothstep(0.045, 0.19, abs(line));
+  float threads = cliffStoneNoise(vec2(line * 10.5 + source.z, delta.y * 0.62));
+  return wet * max(stream, smoothstep(0.37, 0.7, threads));
+}
 vec3 coastalSample(sampler2D tex, vec3 point, vec3 weights) {
   return texture2D(tex, point.zy).rgb * weights.x
     + texture2D(tex, point.xz).rgb * weights.y
@@ -43,9 +58,12 @@ vec3 rockDark = coastalSample(coastalDark, rockPoint * 0.69, rockWeights);
 float rockSeep = cliffStoneNoise(vPositionW.xz * 2.4 + vPositionW.y * 0.14);
 float rockLow = 1.0 - smoothstep(0.45, 1.65, vPositionW.y);
 float rockWet = smoothstep(0.5, 0.86, 0.52 * rockPatch + 0.38 * rockSeep + 0.21 * rockLow);
+float seep = max(seepZone(vPositionW, rockSeepA, rockSeep), max(seepZone(vPositionW, rockSeepB, rockSeep), seepZone(vPositionW, rockSeepC, rockSeep)));
 float rockCavity = mix(0.48, 1.0, rockSurface.r);
 baseColor.rgb = mix(rockColor * vec3(0.86, 0.96, 1.04), rockDark, rockVein);
 baseColor.rgb *= rockCavity * mix(vec3(1.0), vec3(0.59, 0.66, 0.72), rockWet);
+baseColor.rgb *= mix(vec3(1.0), vec3(0.24, 0.33, 0.39), seep);
+rockWet = max(rockWet, seep);
 float rockShine = mix(0.025, 0.32, rockWet) * (1.45 - rockSurface.g) * rockCavity;
 vec2 rockX = texture2D(coastalNormal, rockPoint.zy).rg * 2.0 - 1.0;
 vec2 rockY = texture2D(coastalNormal, rockPoint.xz).rg * 2.0 - 1.0;
@@ -57,9 +75,10 @@ normalW = normalize(normalW + (rockSlope - normalW * dot(normalW, rockSlope)) * 
 `;
 
 export class CoastalRockPlugin extends MaterialPluginBase {
-  constructor(material, textures, tile) {
+  constructor(material, textures, tile, pools) {
     super(material, 'CoastalRock', 200, { COASTAL_TILE: tile.toFixed(3) }, true, true);
     this.textures = textures;
+    this.pools = pools;
   }
 
   getClassName() {
@@ -70,7 +89,22 @@ export class CoastalRockPlugin extends MaterialPluginBase {
     samplers.push('coastalNormal', 'coastalSurface', 'coastalDark');
   }
 
+  getUniforms() {
+    return { ubo: SEEPS.map(name => ({ name, size: 4, type: 'vec4' })) };
+  }
+
   bindForSubMesh(ubo) {
+    let index = 0;
+    for (const pools of this.pools.values()) {
+      for (const p of pools) {
+        const offset = p.out - 0.2;
+        const strength = p.drip ? 1 : 0.82;
+        ubo.updateFloat4(SEEPS[index++], p.x + p.dx * offset, p.floor, p.z + p.dz * offset, p.dx ? -strength : strength);
+        if (index === SEEPS.length) break;
+      }
+      if (index === SEEPS.length) break;
+    }
+    while (index < SEEPS.length) ubo.updateFloat4(SEEPS[index++], 0, 0, 0, 0);
     ubo.setTexture('coastalNormal', this.textures.normal);
     ubo.setTexture('coastalSurface', this.textures.surface);
     ubo.setTexture('coastalDark', this.textures.dark);
@@ -81,6 +115,13 @@ export class CoastalRockPlugin extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: COASTAL_DEFINITIONS,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: COASTAL_CODE,
+      CUSTOM_FRAGMENT_BEFORE_FOG: `
+        if (seep > 0.0) {
+          float facing = abs(dot(normalW, viewDirectionW));
+          float sheen = smoothstep(0.71, 0.98, facing) * (1.0 - rockSurface.g);
+          color.rgb += vec3(0.18, 0.20, 0.21) * seep * sheen * min(diffuseBase.r, 1.0);
+        }
+      `,
       '!vec3 specularColor=vSpecularColor\\.rgb;': 'vec3 specularColor = vec3(rockShine);',
     };
   }
