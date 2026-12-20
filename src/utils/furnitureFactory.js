@@ -16,7 +16,7 @@ import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
 import { signedNoise, smoothstep } from './noise.js';
-import { LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
+import { CLIFF_TEXTURE, LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
 
 const templates = new WeakMap();
@@ -375,6 +375,82 @@ function buildGrate(out, piece, style, place) {
   }
 }
 
+function buildSmugglerDoor(out, place) {
+  const iron = flatPaint([0.24, 0.22, 0.18]);
+  const wood = flatPaint([0.81, 0.62, 0.41]);
+  for (let i = 0; i < 10; i++) {
+    pushPiece(out.planks, place, [i * 0.2 - 0.9, 1.45, 0], [0.194, 3.08, 0.13], wood, 1.4, out.rng);
+  }
+  for (const side of [-1, 1]) {
+    for (const y of [0.33, 2.24, 2.82]) {
+      pushPlacedBox(out.painted, place, [0, y, side * 0.077], [1.99, 0.105, 0.038], iron);
+      for (let i = -4; i <= 4; i++) pushCylinder(out.painted, place, [i * 0.21, y, 0], [i * 0.21, y, side * 0.113], 0.031, iron, { sides: 6 });
+    }
+    pushHoop(out.painted, place, [0.64, 1.06, side * 0.12], 0.098, 0.023, 'xy', iron);
+    pushPlacedBox(out.painted, place, [0.64, 1.16, side * 0.09], [0.12, 0.13, 0.11], iron);
+  }
+  pushPiece(out.planks, place, [0, 1.38, -0.13], [2, 0.18, 0.12], wood, 1.5, out.rng);
+  for (const x of [-0.74, 0.74]) pushPlacedBox(out.painted, place, [x, 1.38, -0.2], [0.09, 0.32, 0.055], iron);
+}
+
+function buildContraband(out, place) {
+  const cord = flatPaint([0.36, 0.23, 0.11]);
+  for (let i = 0; i < 6; i++) {
+    const y = 0.05 + i * 0.087;
+    const cloth = flatPaint([[0.55, 0.31, 0.18], [0.45, 0.49, 0.38], [0.69, 0.55, 0.33]][i % 3]);
+    pushPlacedBox(out.painted, place, [0, y, 0], [0.97, 0.087, 0.62], cloth, { yaw: out.rng() * 0.05 });
+    pushCylinder(out.painted, place, [-0.48, y, -0.3], [0.48, y, -0.3], 0.045, cloth, { sides: 8 });
+  }
+  for (const x of [-0.29, 0.29]) {
+    for (const z of [-0.335, 0.32]) pushPlacedBox(out.painted, place, [x, 0.27, z], [0.042, 0.54, 0.035], cord);
+    pushPlacedBox(out.painted, place, [x, 0.532, 0], [0.042, 0.025, 0.69], cord);
+  }
+  pushPlacedBox(out.painted, place, [0, 0.54, 0], [0.98, 0.02, 0.04], cord);
+  pushCylinder(out.painted, place, [0.29, 0.54, 0], [0.29, 0.57, 0], 0.072, flatPaint([0.61, 0.12, 0.06]));
+}
+
+function buildRatNest(out, place) {
+  for (let i = 0; i < 96; i++) {
+    const a = i * 2.4;
+    const r = 0.27 + out.rng() * 0.44;
+    const h = 0.04 + (1 - Math.abs(r - 0.48) * 4) * out.rng() * 0.24;
+    const straw = flatPaint(i % 3 ? [0.47, 0.31, 0.14] : [0.71, 0.57, 0.29]);
+    pushPlacedBox(out.painted, place, [r * Math.sin(a), h, r * Math.cos(a)], [0.25 + out.rng() * 0.33, 0.042, 0.063], straw, { yaw: a + out.rng() * 0.8, tiltZ: out.rng() * 0.4 - 0.2 });
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = out.rng() - 0.5;
+    const z = out.rng() - 0.5;
+    pushCylinder(out.painted, place, [x, 0.12, z], [x + 0.22, 0.16, z + out.rng() * 0.19], 0.028, flatPaint([0.8, 0.75, 0.57]), { sides: 6 });
+  }
+}
+
+function buildBottleRack(out, place) {
+  const plank = (at, size) => pushPiece(out.planks, place, at, size, flatPaint([0.72, 0.58, 0.44]), 1.2, out.rng);
+  for (const x of [-0.74, 0.74]) plank([x, 0.82, 0], [0.09, 1.64, 0.49]);
+  for (let row = 0; row <= 3; row++) {
+    const y = 0.13 + row * 0.49;
+    plank([0, y, 0], [1.56, 0.07, 0.48]);
+    if (row === 3) break;
+    for (let i = -3; i <= 3; i++) {
+      if (out.rng() < 0.24) continue;
+      const x = i * 0.19;
+      const paint = flatPaint(i % 2 ? [0.18, 0.33, 0.21] : [0.49, 0.24, 0.09]);
+      const bottle = (lo, hi, radius, tint) => pushCylinder(out.painted, place, [x, y + lo, 0], [x, y + hi, 0], radius, tint, { sides: 8 });
+      bottle(0.035, 0.27, 0.077, paint);
+      bottle(0.27, 0.39, 0.034, paint);
+      bottle(0.39, 0.415, 0.028, flatPaint([0.67, 0.51, 0.29]));
+      bottle(0.1, 0.18, 0.079, flatPaint([0.76, 0.64, 0.4]));
+    }
+  }
+}
+
+function buildStoneSteps(out, place) {
+  for (let i = 0; i < 5; i++) {
+    const tone = 0.72 + out.rng() * 0.2;
+    pushPlacedBox(out.painted, place, [0, i * 0.1 - 0.29, i * 0.4 - 0.8], [1.43 + out.rng() * 0.25, 0.29, 0.41], flatPaint([tone, tone * 0.98, tone * 0.91]), { yaw: out.rng() * 0.045 - 0.022 });
+  }
+}
+
 function buildPiece(out, piece) {
   const style = FURNITURE_STYLES[piece.kind];
   const place = { x: 0, y: piece.lift || 0, z: 0, yaw: 0, tilt: piece.tilt || 0 };
@@ -384,6 +460,11 @@ function buildPiece(out, piece) {
   } else if (piece.kind === 'page') out.sheet = mapSheet(style, place);
   else if (piece.kind === 'mug') pushMug(out.painted, style, place);
   else if (piece.kind === 'torch') buildTorch(out, style, place);
+  else if (piece.kind === 'smugglerDoor') buildSmugglerDoor(out, place);
+  else if (piece.kind === 'contraband') buildContraband(out, place);
+  else if (piece.kind === 'ratNest') buildRatNest(out, place);
+  else if (piece.kind === 'bottleRack') buildBottleRack(out, place);
+  else if (piece.kind === 'stoneSteps') buildStoneSteps(out, place);
   else if (piece.kind === 'grate') buildGrate(out, piece, style, place);
   else if (piece.kind === 'furnace') buildFurnace(out, style, place);
   else if (piece.kind === 'forge') buildForge(out, style, place);
@@ -420,7 +501,11 @@ export function furnitureTemplate(scene, piece) {
     if (!out[part]) continue;
     const mesh = meshFromBuffer(`furniture_${piece.kind}_${piece.seed}_${part}`, out[part], scene);
     if (!mesh) continue;
-    mesh.material = part === 'sheet' ? sheetMaterial(scene, materials, piece.kind) : materials[part];
+    if (piece.kind === 'stoneSteps') {
+      mesh.material = new StandardMaterial('wornStoneSteps', scene);
+      mesh.material.diffuseTexture = new Texture(CLIFF_TEXTURE, scene);
+      mesh.material.specularColor.set(0.025, 0.025, 0.025);
+    } else mesh.material = part === 'sheet' ? sheetMaterial(scene, materials, piece.kind) : materials[part];
     mesh.parent = root;
   }
   root.setEnabled(false);

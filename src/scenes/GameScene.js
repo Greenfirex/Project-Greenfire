@@ -255,6 +255,9 @@ export default class GameScene {
     this.seatPieces = new Map();
     this.bedPieces = new Map();
     this.seatWanted = null;
+    this.stationSystem.hasKey = key => this.inventorySystem.count(key) > 0;
+    this.decoSystem.doorOpen = entry => this.stationSystem.doorOpen(entry);
+    this.stationSystem.onDoorsChanged = () => this.decoSystem.refreshBlocked(this.decoSystem.layout || {});
     this.stationSystem.roomOf = (position) => this.buildingSystem.roomAt(position);
     this.stationSystem.lamplighterAt = (station) => this.lamplighterAt(station);
     this.stationSystem.roomBoxOf = (room) => this.buildingSystem.roomBox(room);
@@ -1181,7 +1184,17 @@ export default class GameScene {
       priority: 44,
       pick: ({ cell }) => {
         const root = this.playerSystem.root;
-        if (!root || this.playerSystem.level !== 0) return null;
+        if (!root) return null;
+        const level = this.playerSystem.level;
+        if (level < 0) {
+          const door = this.buildingSystem.doors.find(d => d.secret && d.kind === 'slide'
+            && this.buildingSystem.inReach(d, root.position)
+            && this.navigation.sharesDoorway(root.position.x, root.position.z, d.x, d.z, level, 0));
+          if (!door) return null;
+          const onThreshold = cell && this.navigation.isPassageAt(cell.cx * CELL_SIZE, cell.cz * CELL_SIZE, level);
+          if (!onThreshold && this.buildingSystem.doorAt(this.s.pointerX, this.s.pointerY, null) !== door) return null;
+          return { ref: door, detail: leftAction(door.goal ? 'zavřít tajný průchod' : 'otevřít tajný průchod'), inReach: true };
+        }
         const door = this.buildingSystem.doorAt(this.s.pointerX, this.s.pointerY, cell ? cell.point : null);
         if (!door) return null;
         return { ref: door, detail: leftAction(this.buildingSystem.doorHint(door)), inReach: this.buildingSystem.inReach(door, root.position) };
@@ -1200,12 +1213,19 @@ export default class GameScene {
         if (!root) return null;
         const station = this.stationSystem.at(this.s.pointerX, this.s.pointerY, cell ? cell.point : null, this.playerSystem.level);
         if (!station) return null;
-        return { ref: station, detail: leftAction(this.stationSystem.hint(station)), inReach: this.stationSystem.inReach(station, root.position) };
+        return { ref: station, detail: leftAction(this.stationSystem.hint(station, root.position)), inReach: this.stationSystem.inReach(station, root.position) };
       },
       act: (target) => {
         this.playerSystem.useToward(target.ref.x, target.ref.z);
         if (this.isCraftStation(target.ref) && !this.craftingWindow.open) this.toggleCraftingWindow();
         if (target.ref.use.kind === 'lamp' && this.stationSystem.toggleLamp(target.ref)) this.audioSystem.play('ignite');
+        if (target.ref.use.kind === 'barredDoor') {
+          if (this.stationSystem.unbar(target.ref, this.playerSystem.root.position)) this.audioSystem.play('doorOpen');
+          else {
+            this.audioSystem.play('denied');
+            this.log.add(target.ref.use.locked || 'Závora je na druhé straně dveří.', 'info');
+          }
+        }
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
       },
@@ -1797,6 +1817,7 @@ export default class GameScene {
     }
     this.updateUndergroundMeshes(dt, root, level);
     this.updateSight(dt, view, under);
+    this.revealSystem.setCaveLevel(under && !view ? level : 0);
     const peeking = root && !view && !this.editor.active && level === 0;
     const eye = this.camera ? this.camera.globalPosition : null;
     if (this.editor.active) this.revealSystem.setPeek(dt, view ? null : this.editorPeekPoint(), eye, EDITOR_PEEK_RADIUS);

@@ -143,11 +143,27 @@ export default class RevealSystem {
       this.state.sunFrame.z = 0;
     }
     if (this.lightMapTexture) this.lightMapTexture.dispose();
+    this.lightMap = map;
+    this.ceilingLayer = null;
     this.lightMapTexture = map ? this.rawMap(map.data, map.width, map.height) : null;
     this.litCells = map ? map.lit : 0;
     this.lowestVisible = map ? map.lowestVisible : Infinity;
     if (map) this.lightBounds.set(map.minX, map.minZ, map.width, map.height);
     this.useCurrentMap();
+  }
+
+  setCaveLevel(level) {
+    const layer = this.lightMap?.ceilings.get(level) || null;
+    if (layer === this.ceilingLayer) return;
+    const { data } = this.lightMap;
+    if (this.ceilingLayer) {
+      for (const offset of this.ceilingLayer.keys()) data[offset] = 0;
+    }
+    if (layer) {
+      for (const [offset, height] of layer) data[offset] = height;
+    }
+    this.ceilingLayer = layer;
+    this.lightMapTexture.update(data);
   }
 
   setEditorMap(map) {

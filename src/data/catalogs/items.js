@@ -66,6 +66,14 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'quest',
   },
+  rat_grate_key: {
+    displayName: 'Klíč od krysí mříže',
+    description: 'Na železném klíči je vyrytá krysa. Patří k mříži mezi hnízdem a Hryzokrysím doupětem.',
+    icon: '🗝',
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'quest',
+  },
   lighthouse_key: {
     displayName: 'Kapitánův klíč',
     description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',

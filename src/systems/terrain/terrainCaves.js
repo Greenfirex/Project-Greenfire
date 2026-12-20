@@ -5,6 +5,7 @@ import { hashValues, smoothstep, valueNoise } from '../../utils/noise.js';
 import { CLIFF_STONE_MAX_OUT, detailedCave } from './terrainSettings.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
 import { columnsByCell, layerLiftAt, floorCellAt, caveOpensInto, doorFrameStyleOf } from '../../data/maps/areaShape.js';
+import { HEIGHT_STEP, MIN_HEIGHT } from '../../data/maps/layoutStore.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { brokenCrossing, crystalMesh, DeepCavePlugin } from './deepCave.js';
@@ -392,7 +393,7 @@ export default {
       const insidePlane = (columns.get(`${inside.cx},${inside.cz}`) || []).find((plane) => plane.level === levelOf(inside));
       if (insidePlane) doorFloors.push(insidePlane.lift);
     }
-    if (!outerSeeds.length) return null;
+    if (!caveCells.size) return null;
     minX -= OUTER_LIGHT_CELLS;
     maxX += OUTER_LIGHT_CELLS;
     minZ -= OUTER_LIGHT_CELLS;
@@ -404,6 +405,22 @@ export default {
     for (let cz = minZ; cz <= maxZ; cz += 1) {
       for (let cx = minX; cx <= maxX; cx += 1) {
         if (!caveCells.has(`${cx},${cz}`)) data[indexOf(cx, cz) * 4 + 3] = 255;
+      }
+    }
+    const ceilings = new Map();
+    for (const id of caveCells) {
+      const [cx, cz] = id.split(',').map(Number);
+      for (const { level, ceil } of columns.get(id)) {
+        if (level >= 0 || !Number.isFinite(ceil)) continue;
+        if (!ceilings.has(level)) ceilings.set(level, new Map());
+        const layer = ceilings.get(level);
+        const code = Math.round(ceil / HEIGHT_STEP) - MIN_HEIGHT + 1;
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            const offset = indexOf(cx + dx, cz + dz) * 4 + 2;
+            layer.set(offset, Math.max(layer.get(offset) || 0, code));
+          }
+        }
       }
     }
     const spread = (seeds, reach, channel, allowed) => {
@@ -447,7 +464,7 @@ export default {
       if (litAt(cx, cz) || SIDES.some(([dx, dz]) => litAt(cx + dx, cz + dz))) lowestVisible = Math.min(lowestVisible, ground.lift);
     }
     spread(innerSeeds, INNER_LIGHT_CELLS, 1, (id) => caveCells.has(id));
-    return { data, width, height, minX, minZ, lit, floor: lowestDoor, lowestVisible, sunDoor: this.coastalDoor };
+    return { data, ceilings, width, height, minX, minZ, lit, floor: lowestDoor, lowestVisible, sunDoor: this.coastalDoor };
   },
 
   caveDoors(underground = false) {

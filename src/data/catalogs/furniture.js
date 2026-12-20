@@ -96,7 +96,14 @@ export const FURNITURE_STYLES = {
 };
 
 export const FURNITURE_PIECES = {
+  furniture_smuggler_door: { kind: 'smugglerDoor', displayName: 'Dřevěné dveře se závorou', box: [1, 0.16], height: 3, seed: 351, barrier: true, use: { kind: 'barredDoor', hint: 'odsunout závoru' } },
+  furniture_contraband: { kind: 'contraband', displayName: 'Převázaný balík zboží', box: [0.51, 0.34], height: 0.54, seed: 353 },
+  furniture_rat_nest: { kind: 'ratNest', displayName: 'Hnízdo hryzokrys', height: 0.33, seed: 355 },
+  furniture_bottle_rack: { kind: 'bottleRack', displayName: 'Regál s pašovaným rumem', box: [0.79, 0.26], height: 1.65, seed: 357 },
+  furniture_stone_steps: { kind: 'stoneSteps', displayName: 'Vyšlapané kamenné stupně', height: 0.25, seed: 359 },
   furniture_grate: { kind: 'grate', displayName: 'Zamčená železná mříž', box: [1.18, 0.16], height: 3.08, seed: 319, barrier: true },
+  furniture_rat_grate: { kind: 'grate', displayName: 'Mříž u krysího hnízda', box: [1.03, 0.16], height: 3.08, seed: 361, barrier: true,
+    use: { kind: 'barredDoor', key: 'rat_grate_key', hint: 'odemknout mříž', locked: 'Zamčeno. Klíč mají pašeráci ve své skrýši.' } },
   furniture_table: { kind: 'table', displayName: 'Stůl', box: [0.75, 0.43], height: 0.78, surface: 0.78, seed: 11 },
   furniture_table_round: { kind: 'roundTable', displayName: 'Kulatý stůl', model: `${ASSET_DIRS.props}pirate/table_round.glb`, box: [0.58, 0.58], height: 0.76, surface: 0.76, seed: 197 },
   furniture_stool: { kind: 'stool', displayName: 'Stolička', model: `${ASSET_DIRS.props}pirate/stool.glb`, box: [0.26, 0.26], height: 0.46, seed: 199 },

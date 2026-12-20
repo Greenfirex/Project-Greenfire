@@ -442,7 +442,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const run = (solids.get(id) || []).find(([start, end]) => start <= floor + EPS && end > floor + EPS);
     if (!run || run[1] - floor <= EPS) continue;
     const [cx, cz] = id.split(',').map(Number);
-    rings.set(id, { cx, cz, rock, bottom: Math.max(run[0], rock === 'deep' ? deepBase : floor - CAVE_WALL_SKIRT), cut: rock === 'deep' ? deepTop : floor + ringHeight, top: run[1] });
+    rings.set(id, { cx, cz, rock, floor, bottom: Math.max(run[0], rock === 'deep' ? deepBase : floor - CAVE_WALL_SKIRT), cut: rock === 'deep' ? deepTop : floor + ringHeight, top: run[1] });
   }
   const ringHeightAt = (ring, gx, gz, dx, dz) => {
     const side = dx !== 0 || dz !== 0;
@@ -456,10 +456,8 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const group = bucketOf(ring.cx, ring.cz, 'ringCap', ring.rock);
     const tile = tileOf('ringCap', 'stone');
     if (ring.rock === 'deep') {
-      const limit = Math.min(ring.top, ring.cut) - RING_CAP_DROP;
-      for (let y = limit - 2 * PLATE; y > ring.bottom; y -= 2 * PLATE) {
-        cap(group, ring.cx, ring.cz, y, tile);
-      }
+      const base = Math.max(ring.bottom, ring.floor - CAVE_WALL_SKIRT);
+      if (base < Math.min(ring.top, ring.cut) - RING_CAP_DROP) cap(group, ring.cx, ring.cz, base, tile);
     }
     const x0 = ring.cx * cellSize - half;
     const z0 = ring.cz * cellSize - half;

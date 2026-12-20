@@ -14,7 +14,7 @@ import FloraColorPlugin from '../materials/floraColorPlugin.js';
 import { rockModelUrl } from '../../data/catalogs/rocks.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { loadModel } from '../../utils/assetLoader.js';
-import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS } from './terrainSettings.js';
+import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS, detailedCave } from './terrainSettings.js';
 import { hashValues, between } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
 import { shareGeometry } from '../../utils/sharedGeometry.js';
@@ -72,7 +72,7 @@ const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
 
 function caveMushroom(style, detail) {
-  if (style !== 'coastal') return null;
+  if (!detailedCave(style)) return null;
   if (detail.key === 'roots') return 'mushroom_tan';
   return detail.puddle ? 'mushroom_glow' : null;
 }

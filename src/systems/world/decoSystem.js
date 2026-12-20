@@ -350,6 +350,7 @@ export default class DecoSystem {
   }
 
   addBlockedShape(cell, level = 0) {
+    if (cell.entry && this.doorOpen && getDecoration(cell.entry.key)?.use?.kind === 'barredDoor' && this.doorOpen(cell.entry)) return;
     const blocked = this.blockedOn(level);
     const key = cellKey(cell.cx, cell.cz);
     const list = blocked.get(key);

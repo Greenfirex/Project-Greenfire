@@ -30,6 +30,10 @@ export default class StationSystem {
     this.s = scene;
     this.stations = [];
     this.litIds = new Set();
+    this.openDoors = new Set();
+    this.unlitIds = new Set();
+    this.onDoorsChanged = null;
+    this.hasKey = null;
     this.hovered = null;
     this.dayness = 1;
     this.time = 0;
@@ -72,6 +76,8 @@ export default class StationSystem {
       station.meshes.push(mesh);
       station.outline.push(mesh);
     }
+    if (def.use.kind === 'barredDoor') this.setDoorPose(station);
+    if (def.use.kind === 'lamp' && entry.lit && !this.unlitIds.has(id)) this.litIds.add(id);
     if (def.use.kind === 'lamp' || def.lamp) this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
     this.place(station);
     this.stations.push(station);
@@ -163,8 +169,33 @@ export default class StationSystem {
     }
   }
 
+  doorOpen(entry) {
+    return this.openDoors.has(stationId(entry));
+  }
+
+  setDoorPose(station) {
+    const open = this.openDoors.has(station.id);
+    const scale = station.node.scaling.x;
+    station.node.rotation.y = open ? -Math.PI / 2 : 0;
+    station.node.position.set(open ? -0.94 * scale : 0, 0, open ? scale : 0);
+  }
+
+  canUnbar(station, position) {
+    if (station.use.key) return Boolean(this.hasKey?.(station.use.key));
+    const yaw = station.anchor.rotation.y;
+    return (position.x - station.x) * Math.sin(yaw) + (position.z - station.z) * Math.cos(yaw) < 0;
+  }
+
+  unbar(station, position) {
+    if (this.openDoors.has(station.id) || !this.canUnbar(station, position)) return false;
+    this.openDoors.add(station.id);
+    this.setDoorPose(station);
+    if (this.onDoorsChanged) this.onDoorsChanged();
+    return true;
+  }
+
   at(pointerX, pointerY, point, level) {
-    const list = this.stations.filter((station) => station.level === level);
+    const list = this.stations.filter(station => station.level === level && !this.openDoors.has(station.id));
     if (!list.length) return null;
     const hit = this.s.pick(pointerX, pointerY, (mesh) => Boolean(mesh.metadata && mesh.metadata.station) && mesh.isEnabled());
     if (hit && hit.hit && hit.pickedMesh && list.includes(hit.pickedMesh.metadata.station)) return hit.pickedMesh.metadata.station;
@@ -202,7 +233,10 @@ export default class StationSystem {
     return best;
   }
 
-  hint(station) {
+  hint(station, position) {
+    if (station.use.kind === 'barredDoor' && !this.canUnbar(station, position)) {
+      return station.use.key ? 'zamčeno · chybí klíč od krysí mříže' : 'zavřeno z druhé strany';
+    }
     if (station.use.kind !== 'lamp') return station.use.hint;
     return station.lamp.lit ? station.use.offHint : station.use.onHint;
   }
@@ -213,6 +247,10 @@ export default class StationSystem {
     lamp.lit = !lamp.lit;
     lamp.source.dirty = true;
     if (lamp.lighter) return lamp.lit;
+    if (station.anchor.metadata.entry.lit) {
+      if (lamp.lit) this.unlitIds.delete(station.id);
+      else this.unlitIds.add(station.id);
+    }
     if (lamp.lit) this.litIds.add(station.id);
     else this.litIds.delete(station.id);
     return lamp.lit;
@@ -297,17 +335,22 @@ export default class StationSystem {
   }
 
   serialize() {
-    return { lit: [...this.litIds] };
+    return { lit: [...this.litIds], unlit: [...this.unlitIds], openDoors: [...this.openDoors] };
   }
 
   defaultState() {
-    return { lit: [] };
+    return { lit: [], unlit: [], openDoors: [] };
   }
 
   apply(data) {
-    const list = data && Array.isArray(data.lit) ? data.lit.filter((id) => typeof id === 'string') : [];
-    this.litIds = new Set(list);
+    const ids = list => new Set(Array.isArray(list) ? list.filter(id => typeof id === 'string') : []);
+    this.litIds = ids(data?.lit);
+    this.unlitIds = ids(data?.unlit);
+    this.openDoors = ids(data?.openDoors);
+    if (this.onDoorsChanged) this.onDoorsChanged();
     for (const station of this.stations) {
+      if (station.use.kind === 'barredDoor') this.setDoorPose(station);
+      if (station.anchor.metadata.entry.lit && !this.unlitIds.has(station.id)) this.litIds.add(station.id);
       if (!station.lamp || station.lamp.lighter) continue;
       station.lamp.lit = this.litIds.has(station.id);
       station.lamp.glow = station.lamp.lit ? 1 : 0;

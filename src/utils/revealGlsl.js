@@ -8,6 +8,7 @@
 // Průhled: co stojí mezi kamerou a postavou, blízko spojnice a výš než její nohy, se vyřízne.
 // Koruny stromů, které na obrazovce zakrývají okolí postavy, se rozpustí; spodek kmene zůstane.
 // V editoru jde schovat koruny všech stromů naráz.
+import { HEIGHT_STEP, MIN_HEIGHT } from '../data/maps/layoutStore.js';
 import { CELL_SIZE } from './gridMath.js';
 import { smoothstep } from './noise.js';
 
@@ -175,7 +176,9 @@ float revealCavePlayer(vec3 point, vec3 eye, vec2 radii) {
   float ahead = dot(offset.xz, ray.xz) / max(0.001, dot(ray.xz, ray.xz));
   vec3 body = vec3(0.0, clamp(offset.y - ahead * ray.y, 0.35, 1.8), 0.0);
   float radius = length(cross(offset - body, ray));
-  return smoothstep(0.0, 0.35, ahead) * (1.0 - smoothstep(radii.x, radii.y, radius));
+  float aboveFeet = smoothstep(0.05, 0.32, offset.y);
+  radii += 2.5 * smoothstep(2.0, 6.0, ahead);
+  return aboveFeet * smoothstep(0.0, 0.35, ahead) * (1.0 - smoothstep(radii.x, radii.y, radius));
 }
 
 float revealCaveAhead(vec3 point, vec3 eye) {
@@ -223,9 +226,13 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
       exitShare = length(revealExitView.xy);
       sightRange = revealExitView.w;
     }
-    float revealRestore = ${restore} * revealNear * revealOwnLit * (1.0 - revealOwn.b);
-    revealRestore = mix(revealRestore, ${restore} * (1.0 - revealOwn.b), exitShare);
-    float revealAbove = ${above} * step(revealParams.y, ${position}.y) * (1.0 - revealRestore);
+    float editorMask = step(0.99, revealOwn.b);
+    float revealRestore = ${restore} * revealNear * revealOwnLit * (1.0 - editorMask);
+    revealRestore = mix(revealRestore, ${restore} * (1.0 - editorMask), exitShare);
+    bool localCeiling = ${inside} > 0.5 && revealOwn.b > 0.0 && editorMask < 0.5;
+    float ceilingY = (floor(revealOwn.b * 255.0 + 0.5) + ${(MIN_HEIGHT - 1).toFixed(1)}) * ${HEIGHT_STEP.toFixed(2)};
+    float cutY = localCeiling ? ceilingY + 0.01 : revealParams.y;
+    float revealAbove = ${above} * step(cutY, ${position}.y) * (1.0 - revealRestore);
     float revealWithoutSight = revealSightEye.w > 0.001 ? 0.0 : 1.0;
     float revealColumnFloor = mix(revealParams.w + 0.2, max(revealParams.w + 0.2, revealSightEye.y), revealOwnLit);
     float revealColumn = ${column} * step(revealColumnFloor, ${position}.y) * (1.0 - revealOwnLit * revealWithoutSight);
