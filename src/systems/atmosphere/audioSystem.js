@@ -523,7 +523,7 @@ const LIFE_PAN = 0.7;
 
 const MUSIC_SETS = {
   menu: { tracks: ['music/menu_theme_1', 'music/menu_theme_2'], shuffle: false },
-  game: { tracks: ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story', 'music/island_lost_theme'], shuffle: true },
+  game: { tracks: ['music/island_bamboo', 'music/island_drift', 'music/island_journey', 'music/island_ceremony', 'music/island_story', 'music/island_lost_theme', 'music/island_uncharted'], shuffle: true },
   harbor: { tracks: ['music/harbor_song'], shuffle: false },
   tavern: { tracks: ['music/tavern_last_round'], shuffle: false },
 };

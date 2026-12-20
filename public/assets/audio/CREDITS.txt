@@ -119,6 +119,7 @@ Další hudba z ElevenLabs Music (originály v _sources, ffmpeg libvorbis q4, st
   music/harbor_song.ogg       — přístav ("harbor song.mp3", zesíleno o 1,9 dB s omezením špiček)
   music/tavern_last_round.ogg — hospoda ("Last_Round_At_The_Dock_2026-12-08T192435.mp3")
   music/island_lost_theme.ogg — hra ("Lost_Island_Theme_2026-12-08T192749.mp3")
+  music/island_uncharted.ogg  — hra ("Uncharted_Wilderness_2026-12-16T121553.mp3", ztišeno o 0,6 dB)
 Hospoda z ElevenLabs Sound Effects (originály v _sources, stejné podmínky jako výše):
   ambient/tavern.ogg (pubambience.mp3; smyčka 30 s, stereo, bez ořezu, zesíleno o 9 dB)
   ambient/harbor_day.ogg a harbor_night.ogg (dockambience.mp3 a dockambiencenight.mp3; smyčky 30 s,
