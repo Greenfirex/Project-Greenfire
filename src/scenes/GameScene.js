@@ -1885,6 +1885,16 @@ export default class GameScene {
     const root = this.playerSystem ? this.playerSystem.root : null;
     const watching = root && !view && !this.editor.active;
     const eye = watching ? { x: root.position.x, y: root.position.y + PLAYER_EYE_HEIGHT, z: root.position.z } : null;
+    const doors = [];
+    if (eye && under) {
+      for (const station of this.stationSystem.stations) {
+        if (station.use.blocksSight && !this.stationSystem.doorOpen(station.anchor.metadata.entry)) doors.push(...station.meshes);
+      }
+      for (const door of this.buildingSystem.doors) {
+        if (door.secret && door.open === 0) doors.push(...door.node.getChildMeshes());
+      }
+    }
+    this.sightSystem.setDoors(doors);
     this.sightSystem.update(dt, eye, Boolean(eye) && under, this.playerSystem?.level);
     this.revealSystem.setSight(this.sightSystem.view());
   }

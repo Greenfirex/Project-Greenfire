@@ -7,6 +7,7 @@ import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { CELL_SIZE } from '../../utils/gridMath.js';
+import { sameValues } from '../../utils/sameValues.js';
 import { smoothstep } from '../../utils/noise.js';
 
 const MAP_RANGE = 24;
@@ -34,6 +35,8 @@ export default class SightSystem {
     this.drawnAt = null;
     this.blockersAt = null;
     this.blockers = [];
+    this.doors = [];
+    this.terrain = [];
     this.active = false;
     this.mapping = false;
     this.underground = 0;
@@ -77,7 +80,18 @@ export default class SightSystem {
   }
 
   setBlockers(meshes) {
-    this.blockers = (meshes || []).filter((mesh) => mesh && mesh.metadata && mesh.metadata.volume);
+    this.terrain = (meshes || []).filter(mesh => mesh?.metadata?.volume || mesh?.metadata?.level < 0);
+    this.refreshBlockers();
+  }
+
+  setDoors(meshes) {
+    if (sameValues(this.doors, meshes)) return;
+    this.doors = meshes;
+    this.refreshBlockers();
+  }
+
+  refreshBlockers() {
+    this.blockers = this.terrain.concat(this.doors);
     this.blockersAt = null;
     this.drawnAt = null;
   }

@@ -7,7 +7,7 @@ import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase
 import { Material } from '@babylonjs/core/Materials/material';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock, sightRiseByHeight, sightPointOf } from '../../utils/revealGlsl.js';
 
-const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', surface: 'REVEAL_SURFACE', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY', canopy: 'REVEAL_CANOPY' };
+const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY', canopy: 'REVEAL_CANOPY' };
 const REVEAL_CODE_STANDARD = revealBlock('color', 'vPositionW', REVEAL_RULES, 'normalW');
 const REVEAL_CODE_PBR = revealBlock('finalColor', 'vPositionW', REVEAL_RULES);
 const KEEP_UNIFORM = 'revealKeep';
@@ -55,16 +55,16 @@ float revealDirectSun(vec3 point, vec3 sun, float lightThroughDoor) {
   return lightThroughDoor + 0.8 * lightThroughDoor * (1.0 - lightThroughDoor) * through * revealSunFrame.w;
 }
 `;
-const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
+const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
 const KIND_DEFINES = {
-  caveCut: { above: '(localCeiling ? 1.0 : step(revealParams.y + 0.9, vPositionW.y))', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
-  cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: `(step(revealCenter.y + 1.8, vPositionW.y) * ${WALL_CUT})` },
-  caveWall: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut('(gl_FrontFacing ? 1.0 : 0.0)') },
-  caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '1.0', cameraCut: wallCut('revealCaveAhead(vPositionW, vEyePosition.xyz)') },
-  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', surface: '0.0', cameraCut: wallCut(`revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`),
+  caveCut: { above: '(localCeiling ? 1.0 : step(revealParams.y + 0.9, vPositionW.y))', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
+  cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: `(step(revealCenter.y + 1.8, vPositionW.y) * ${WALL_CUT})` },
+  caveWall: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: wallCut('(gl_FrontFacing ? 1.0 : 0.0)') },
+  caveRing: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: wallCut('revealCaveAhead(vPositionW, vEyePosition.xyz)') },
+  caveDress: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: wallCut(`revealRockBehind(${BASE_VARYING}, vEyePosition.xyz)`),
     point: `mix(${POINT_BY_HEIGHT}, revealSightEye.xyz, min(1.0, 0.45 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))` },
-  ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0', surface: '0.0' },
+  ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0' },
   terrain: { above: '0.0', hide: KEEP_UNIFORM, keep: '0.0', inside: '0.0', restore: '0.0', column: '1.0', peek: '1.0' },
   backdrop: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
   frame: { above: 'step(revealParams.y + 0.9, vPositionW.y)', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
@@ -112,7 +112,6 @@ export default class RevealPlugin extends MaterialPluginBase {
     const surfaceSight = this._material.metadata?.surfaceSight;
     defines.REVEAL_RISE = surfaceSight ? '0.0' : kind.rise || RISE_BY_HEIGHT;
     defines.REVEAL_POINT = surfaceSight ? POINT_BY_HEIGHT : kind.point || POINT_BY_HEIGHT;
-    defines.REVEAL_SURFACE = kind.surface || '1.0';
     defines.REVEAL_CAMERA_CUT = kind.cameraCut || '0.0';
     defines.REVEAL_PEEK = kind.peek || '0.0';
     defines.REVEAL_PEEK_ONLY = kind.peekOnly || '0.0';

@@ -96,7 +96,7 @@ export const FURNITURE_STYLES = {
 };
 
 export const FURNITURE_PIECES = {
-  furniture_smuggler_door: { kind: 'smugglerDoor', displayName: 'Dřevěné dveře se závorou', box: [1, 0.16], height: 3, seed: 351, barrier: true, use: { kind: 'barredDoor', hint: 'odsunout závoru' } },
+  furniture_smuggler_door: { kind: 'smugglerDoor', displayName: 'Dřevěné dveře se závorou', box: [1, 0.16], height: 3, seed: 351, barrier: true, use: { kind: 'barredDoor', blocksSight: true, hint: 'odsunout závoru' } },
   furniture_contraband: { kind: 'contraband', displayName: 'Převázaný balík zboží', box: [0.51, 0.34], height: 0.54, seed: 353 },
   furniture_rat_nest: { kind: 'ratNest', displayName: 'Hnízdo hryzokrys', height: 0.33, seed: 355 },
   furniture_bottle_rack: { kind: 'bottleRack', displayName: 'Regál s pašovaným rumem', box: [0.79, 0.26], height: 1.65, seed: 357 },

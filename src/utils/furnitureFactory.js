@@ -378,6 +378,7 @@ function buildGrate(out, piece, style, place) {
 function buildSmugglerDoor(out, place) {
   const iron = flatPaint([0.24, 0.22, 0.18]);
   const wood = flatPaint([0.81, 0.62, 0.41]);
+  pushPlacedBox(out.planks, place, [0, 1.45, 0], [2, 3.08, 0.04], wood);
   for (let i = 0; i < 10; i++) {
     pushPiece(out.planks, place, [i * 0.2 - 0.9, 1.45, 0], [0.194, 3.08, 0.13], wood, 1.4, out.rng);
   }

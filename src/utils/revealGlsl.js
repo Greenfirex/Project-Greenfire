@@ -1,13 +1,5 @@
-// Výpočet rentgenu pro programy grafické karty — co v podzemí zmizí, co se ztmaví a kudy dovnitř jde světlo.
-// Sdílí ho úprava materiálů, tráva i voda; světlo u vchodů čte z mapy po buňkách, kterou spočítá terén,
-// obloha i slunce do jeskyně pronikají jen vchodem a směrem dovnitř slábnou; povrch natočený k vchodu chytí víc oblohy.
-// Co je dál, než postava dohlédne, nebo venku výrazně výš než ona, se ztratí v oparu a zešedne; pod zemí ztmavne i vše za skálou.
-// Modely se řídí místem, kde stojí; pod zemí se mimo dohled schovají, venku se v oparu rozplynou jen tvorové.
-// Model na vyšší zemi zešedne jen tam, kam postavě brání ve výhledu skála (koruna palmy nad hranou útesu je vidět).
-// Povrch, na který postava z jeskyně nevidí, je úplně černý; jeskyně sama zůstane tušená.
-// Průhled: co stojí mezi kamerou a postavou, blízko spojnice a výš než její nohy, se vyřízne.
-// Koruny stromů, které na obrazovce zakrývají okolí postavy, se rozpustí; spodek kmene zůstane.
-// V editoru jde schovat koruny všech stromů naráz.
+// Viditelnost z očí postavy, průhled kamerou a světlo z jeskynních vchodů.
+// V podzemí zakryje skála celý výhled za sebou, venku vzdálené okolí mizí v oparu.
 import { HEIGHT_STEP, MIN_HEIGHT } from '../data/maps/layoutStore.js';
 import { CELL_SIZE } from './gridMath.js';
 import { smoothstep } from './noise.js';
@@ -36,8 +28,6 @@ const SIGHT_FADE_END = '14.0';
 const SIGHT_BIAS = '0.15';
 const SIGHT_BIAS_PER_METER = '0.02';
 const SIGHT_SOFT = '0.012';
-const SIGHT_DARK = '0.22';
-const SIGHT_GREY = '0.6';
 const SIGHT_FOG_MAX = '0.6';
 export const PEEK = { chest: 1.0, frontGap: 0.6, frontSoft: 0.8, feetFrom: 0.3, feetTo: 0.7, edge: 0.55, behind: 0.9 };
 const PEEK_GLSL = Object.fromEntries(Object.entries(PEEK).map(([name, value]) => [name, value.toFixed(2)]));
@@ -206,7 +196,7 @@ float revealDoorGlow(vec4 own, float inner) {
 `;
 
 export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0)') {
-  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), surface = '1.0', cameraCut = '0.0', peek = '1.0', peekOnly = '0.0', canopy = '0.0' } = rules;
+  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), cameraCut = '0.0', peek = '1.0', peekOnly = '0.0', canopy = '0.0' } = rules;
   return `
 {
   if (${peekOnly} > 0.5 && revealPeekBehind(${position}) < 0.5) discard;
@@ -260,9 +250,8 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
     if (${sightHide} * sightHidden > sightGrain) discard;
     float sightOutdoor = 1.0 - revealSightDepth.w;
     vec3 sightGrey = vec3(dot(${color}.rgb, vec3(0.299, 0.587, 0.114)));
-    vec3 sightDim = mix(${color}.rgb, sightGrey, ${SIGHT_GREY}) * ${SIGHT_DARK} * (1.0 - ${surface} * revealSightDepth.w);
     ${color}.rgb = mix(${color}.rgb, sightGrey, sightHidden * sightOutdoor);
-    vec3 sightFar = mix(sightDim, revealSightFog, sightOutdoor);
+    vec3 sightFar = revealSightFog * sightOutdoor;
     ${color}.rgb = mix(${color}.rgb, sightFar, sightHidden * mix(${SIGHT_FOG_MAX}, 1.0, revealSightDepth.w));
   }
 }
