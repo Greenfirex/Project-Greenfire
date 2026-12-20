@@ -335,7 +335,7 @@ export default {
       if (litAt(cx, cz) || SIDES.some(([dx, dz]) => litAt(cx + dx, cz + dz))) lowestVisible = Math.min(lowestVisible, ground.lift);
     }
     spread(innerSeeds, INNER_LIGHT_CELLS, 1, (id) => caveCells.has(id));
-    return { data, width, height, minX, minZ, lit, floor: lowestDoor, lowestVisible };
+    return { data, width, height, minX, minZ, lit, floor: lowestDoor, lowestVisible, sunDoor: this.coastalDoor };
   },
 
   caveDoors(underground = false) {

@@ -5,10 +5,13 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
+import { CELL_SIZE } from '../../utils/gridMath.js';
+import { smoothstep } from '../../utils/noise.js';
 
 const MAP_RANGE = 24;
 const UNDERGROUND_RANGE = 14;
+const EXIT_FADE_DISTANCE = 6;
 const OUTDOOR_RANGE = 22;
 const SIGHT_NEAR = 0.05;
 const MAP_SIZES = { simple: 256, full: 512 };
@@ -35,6 +38,8 @@ export default class SightSystem {
     this.mapping = false;
     this.underground = 0;
     this.range = OUTDOOR_RANGE;
+    this.exitView = new Vector4();
+    this.exits = [];
     this.haze = 1;
     this.lookout = 0;
     this.lookoutGoal = 0;
@@ -77,7 +82,24 @@ export default class SightSystem {
     this.drawnAt = null;
   }
 
-  update(dt, eye, underground) {
+  updateExit(eye, level, outdoor) {
+    this.exitView.set(0, 0, 0, this.range);
+    if (!eye || level >= 0) return;
+    let nearest = EXIT_FADE_DISTANCE;
+    for (const door of this.exits) {
+      if (door.level !== level || door.sunk) continue;
+      const { dx, dz } = door;
+      const x = (door.cx + dx / 2) * CELL_SIZE;
+      const z = (door.cz + dz / 2) * CELL_SIZE;
+      const distance = Math.hypot(eye.x - x, eye.z - z);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      const share = 1 - smoothstep(1.5, EXIT_FADE_DISTANCE, distance);
+      this.exitView.set(dx * share, dz * share, (dx * x + dz * z) * share, this.range + (outdoor - this.range) * share);
+    }
+  }
+
+  update(dt, eye, underground, level) {
     const step = Math.max(0, dt) / UNDERGROUND_FADE_SECONDS;
     const goal = underground ? 1 : 0;
     this.underground = goal > this.underground ? Math.min(goal, this.underground + step) : Math.max(goal, this.underground - step);
@@ -85,12 +107,13 @@ export default class SightSystem {
     this.lookoutClock += Math.max(0, dt);
     if (this.active && this.lookoutClock >= LOOKOUT_STEP_SECONDS) {
       this.lookoutClock = 0;
-      this.lookoutGoal = this.lookoutAt(eye);
+      this.lookoutGoal = level < 0 ? 0 : this.lookoutAt(eye);
     }
     const change = LOOKOUT_CHANGE_PER_SECOND * Math.max(0, dt);
     this.lookout = this.lookoutGoal > this.lookout ? Math.min(this.lookoutGoal, this.lookout + change) : Math.max(this.lookoutGoal, this.lookout - change);
     const outdoor = (OUTDOOR_RANGE + this.lookout) * this.haze;
     this.range = outdoor + (UNDERGROUND_RANGE - outdoor) * this.underground;
+    this.updateExit(eye, level, outdoor);
     const mapping = this.active;
     if (mapping !== this.mapping) {
       this.mapping = mapping;
@@ -158,6 +181,7 @@ export default class SightSystem {
       near: SIGHT_NEAR,
       mapRange: MAP_RANGE,
       range: this.range,
+      exitView: this.exitView,
       packed: this.map.textureType === 0,
     };
   }

@@ -49,6 +49,7 @@ import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
 import WaterDrips from '../effects/waterDrips.js';
 import CaveDrips from '../effects/caveDrips.js';
+import CaveSunlight from '../effects/caveSunlight.js';
 import InteractionSystem from '../systems/core/interactionSystem.js';
 import PlayerAttackSystem from '../systems/player/playerAttackSystem.js';
 import SaveSystem from '../systems/core/saveSystem.js';
@@ -322,6 +323,7 @@ export default class GameScene {
     this.survival = new SurvivalSystem();
     this.waterDrips = new WaterDrips(scene);
     this.caveDrips = new CaveDrips(scene);
+    this.caveSunlight = new CaveSunlight(scene);
     this.drink = null;
     this.playerAttackSystem = new PlayerAttackSystem();
     this.playerAttackSystem.footHeightOf = (creature) => this.creatureSystem.footY(creature);
@@ -596,8 +598,12 @@ export default class GameScene {
     this.s.onBeforeRenderObservable.add(() => {
       const dt = Math.min(this.engine.getDeltaTime() / 1000, MAX_STEP_SECONDS);
       const pools = this.terrainSystem.cavePools.get(this.playerSystem.level);
+      const position = this.editor.active || this.isLoading ? null : this.playerSystem.root?.position;
+      const { sunOpening, sunFrame, amount } = this.revealSystem.state;
+      const atEntrance = this.terrainSystem.coastalDoor?.level === this.playerSystem.level;
+      this.caveSunlight.update(this.paused ? 0 : dt, this.playerSystem.level < 0 ? position : null, sunOpening, sunFrame,
+        atEntrance ? this.dayNightSystem.sunLight : null, this.weatherSystem.mix(), amount, this.playerSystem.torchFire);
       if (pools || this.caveDrips.activePools) {
-        const position = this.editor.active || this.isLoading ? null : this.playerSystem.root?.position;
         this.caveDrips.update(this.paused ? 0 : dt, position, pools, this.caveDressSystem.dripTips, this.playerSystem.groundHeightAt);
       }
       this.shadowClock += dt;
@@ -1383,7 +1389,9 @@ export default class GameScene {
     this.sightSystem.setBlockers(this.terrainSystem.liveSurfaces());
     this.fireLights.refreshCasters();
     this.revealSystem.setLightMap(this.terrainSystem.caveLightMap());
-    this.caveFrameSystem.create(this.caveDoorsAround(), (style, source) => this.terrainSystem.caveFrameMaterial(style, source));
+    const doors = this.caveDoorsAround();
+    this.sightSystem.exits = doors;
+    this.caveFrameSystem.create(doors, (style, source) => this.terrainSystem.caveFrameMaterial(style, source));
     for (const mesh of this.caveFrameSystem.meshes()) this.addShadowCaster(mesh);
     const fallCells = this.waterfallCells();
     const housed = buildingCellKeys((this.mapFile || {}).buildings);
@@ -1632,6 +1640,7 @@ export default class GameScene {
     setNightLight(1 - value, light.sunIntensity + light.hemiIntensity);
     this.audioSystem.setDayness(value);
     this.floraSystem.setDayness(value);
+    this.revealSystem.setDayness(value);
     const sun = this.dayNightSystem.sunLight;
     if (sun) this.floraSystem.setSunDirection(sun.direction.scale(-1));
     this.skySystem.setDayness(value, this.dayNightSystem.sunLight);
@@ -1752,7 +1761,7 @@ export default class GameScene {
     const root = this.playerSystem ? this.playerSystem.root : null;
     const watching = root && !view && !this.editor.active;
     const eye = watching ? { x: root.position.x, y: root.position.y + PLAYER_EYE_HEIGHT, z: root.position.z } : null;
-    this.sightSystem.update(dt, eye, Boolean(eye) && under);
+    this.sightSystem.update(dt, eye, Boolean(eye) && under, this.playerSystem?.level);
     this.revealSystem.setSight(this.sightSystem.view());
   }
 
@@ -1770,7 +1779,7 @@ export default class GameScene {
     const z = spot ? spot.z : cell.cz * CELL_SIZE;
     const y = spot ? spot.y : this.terrainSystem.walkHeightAt(x, z, level);
     const eye = new Vector3(root.position.x, root.position.y + PLAYER_EYE_HEIGHT, root.position.z);
-    return this.seesSpot(eye, x, y, z, sight.range);
+    return this.seesSpot(eye, x, y, z, level === 0 ? sight.exitView.w : sight.range);
   }
 
   pointedCell(cell) {

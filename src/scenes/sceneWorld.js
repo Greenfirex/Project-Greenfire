@@ -14,6 +14,7 @@ import { riverCells, riverFalls } from '../utils/riverPlan.js';
 import { cellKey, cellToWorldCoords, worldToCellCoords } from '../utils/gridMath.js';
 import { nestSpots } from '../utils/nestGuard.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
+import { addCaveHearth } from '../effects/caveHearth.js';
 
 const BUNDLED_MAPS = import.meta.glob('../data/maps/*/map.json', { query: '?url', import: 'default', eager: true });
 const WORLD_BATCH = 30;
@@ -172,6 +173,9 @@ export default {
     this.decoHighlight.add(entry, node, def);
     this.gatherSystem.ensureEntry(anchor);
     this.campfireSystem.add(entry, def, anchor);
+    if (entry.key === 'campfire' && levelOfEntry(entry) < 0) {
+      addCaveHearth(anchor, def.flame, (x, z) => this.terrainSystem.heightAt(x, z, entry.level));
+    }
     this.stationSystem.add(anchor, node, def, entry);
     const pieceId = [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|');
     if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: pieceId });

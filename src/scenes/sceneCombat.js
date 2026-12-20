@@ -877,7 +877,7 @@ export default {
         continue;
       }
       const seen = sight.hide >= 0.5
-        ? this.seesCreature(eye, creature, sight.range)
+        ? this.seesCreature(eye, creature, creature.level ? sight.range : sight.exitView.w)
         : this.creatureFogAt(eye, root.position.y, creature, sight) < CREATURE_GONE_FOG;
       system.setSeen(creature, seen);
     }

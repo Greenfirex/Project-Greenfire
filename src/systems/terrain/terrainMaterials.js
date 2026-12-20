@@ -55,7 +55,7 @@ export default {
     const material = new StandardMaterial(name, this.s);
     material.diffuseTexture = this.coastalTextures.color;
     material.backFaceCulling = false;
-    material.twoSidedLighting = !name.startsWith('terrainCaveDressMat_');
+    material.twoSidedLighting = !name.startsWith('terrainCaveDressMat_') && name !== 'terrainCaveDebrisMat';
     material.specularPower = 36;
     if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
     new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools, this.coastalEntrance);

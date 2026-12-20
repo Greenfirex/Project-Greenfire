@@ -238,6 +238,7 @@ export default class TerrainSystem {
       this.mouths = vents.mouths;
       const doors = this.caveDoors(true);
       const entrance = doors.find(door => door.otherLevel === 0 && door.autoStyle === 'coastal');
+      this.coastalDoor = entrance;
       this.coastalEntrance.fill(0);
       if (entrance) {
         this.coastalEntrance.set([

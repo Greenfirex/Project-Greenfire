@@ -27,8 +27,29 @@ if (REVEAL_INSIDE > 0.5 || revealUnder > 0.5) {
   revealDaylightOpen = revealDoorGlow(revealDaylightOwn, revealDaylightSample.y);
 }
 `;
-const DAYLIGHT_POINT = '!#define CUSTOM_LIGHT(((\\d+)))_COLOR';
-const DAYLIGHT_GATE = '#if defined(DIRLIGHT$1) || defined(HEMILIGHT$2)\ndiffuse$3.rgb *= revealDaylightOpen;\n#endif\n';
+const DAYLIGHT_POINT = '!#define CUSTOM_LIGHT(((((\\d+)))))_COLOR';
+const DAYLIGHT_GATE = `#if defined(DIRLIGHT$1)
+diffuse$2.rgb *= revealDirectSun(vPositionW, -light$3.vLightData.xyz, revealDaylightOpen);
+#elif defined(HEMILIGHT$4)
+diffuse$5.rgb *= revealDaylightOpen;
+#endif
+`;
+const DIRECT_SUN = `
+uniform vec4 revealSunOpening;
+uniform vec4 revealSunFrame;
+float revealDirectSun(vec3 point, vec3 sun, float lightThroughDoor) {
+  if (revealSunFrame.z <= 0.0 || revealSunFrame.w <= 0.0 || lightThroughDoor <= 0.0 || lightThroughDoor >= 1.0) return lightThroughDoor;
+  vec3 offset = point - revealSunOpening.xyz;
+  float depth = -dot(offset.xz, revealSunFrame.xy);
+  float facing = dot(sun.xz, revealSunFrame.xy);
+  if (depth <= 0.0 || facing <= 0.0) return lightThroughDoor;
+  vec3 hit = offset + sun * (depth / max(facing, 0.001));
+  float side = abs(dot(hit.xz, vec2(-revealSunFrame.y, revealSunFrame.x)));
+  float edge = min(revealSunFrame.z - side, min(hit.y, revealSunOpening.w - hit.y));
+  float through = smoothstep(-0.15, 0.12, edge) * smoothstep(0.0, 0.3, facing);
+  return lightThroughDoor + 0.8 * lightThroughDoor * (1.0 - lightThroughDoor) * through * revealSunFrame.w;
+}
+`;
 const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_SURFACE: '1.0', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
 const KIND_DEFINES = {
@@ -98,7 +119,7 @@ export default class RevealPlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    return { externalUniforms: [...REVEAL_UNIFORM_NAMES, KEEP_UNIFORM, CREATURE_UNIFORM, UNDER_UNIFORM] };
+    return { externalUniforms: [...REVEAL_UNIFORM_NAMES, KEEP_UNIFORM, CREATURE_UNIFORM, UNDER_UNIFORM, 'revealSunOpening', 'revealSunFrame'] };
   }
 
   hardBindForSubMesh(ubo, scene, engine, subMesh) {
@@ -109,9 +130,12 @@ export default class RevealPlugin extends MaterialPluginBase {
     effect.setFloat4('revealParams', amount, cut, sightFade, floor);
     effect.setTexture(REVEAL_SAMPLER, map);
     effect.setVector4('revealMapMin', mapMin);
+    effect.setVector4('revealSunOpening', this.state.sunOpening);
+    effect.setVector4('revealSunFrame', this.state.sunFrame);
     effect.setTexture(REVEAL_SIGHT_SAMPLER, sightMap);
     effect.setVector4('revealSightEye', sightEye);
     effect.setVector4('revealSightDepth', sightDepth);
+    effect.setVector4('revealExitView', this.state.exitView);
     effect.setColor3('revealSightFog', sightFog);
     effect.setVector4('revealPeek', peek);
     effect.setVector4('revealPeekEye', peekEye);
@@ -134,7 +158,7 @@ ${BASE_VARYING} = (world * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
       };
     }
     if (shaderType !== 'fragment') return null;
-    const definitions = `${DEFINE_FALLBACKS}\n${REVEAL_UNIFORMS}\nuniform float ${KEEP_UNIFORM};
+    const definitions = `${DEFINE_FALLBACKS}\n${REVEAL_UNIFORMS}\n${DIRECT_SUN}\nuniform float ${KEEP_UNIFORM};
 uniform float ${CREATURE_UNIFORM};
 uniform float ${UNDER_UNIFORM};
 varying vec3 ${BASE_VARYING};`;

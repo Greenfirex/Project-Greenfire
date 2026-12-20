@@ -11,7 +11,7 @@
 import { CELL_SIZE } from './gridMath.js';
 import { smoothstep } from './noise.js';
 
-export const REVEAL_UNIFORM_NAMES = ['revealCenter', 'revealParams', 'revealMapMin', 'revealSightEye', 'revealSightDepth', 'revealSightFog', 'revealPeek', 'revealPeekEye', 'revealCanopy', 'revealCanopyAll'];
+export const REVEAL_UNIFORM_NAMES = ['revealCenter', 'revealParams', 'revealMapMin', 'revealSightEye', 'revealSightDepth', 'revealExitView', 'revealSightFog', 'revealPeek', 'revealPeekEye', 'revealCanopy', 'revealCanopyAll'];
 export const REVEAL_SAMPLER = 'revealMap';
 export const REVEAL_SIGHT_SAMPLER = 'revealSightMap';
 export const REVEAL_CUT_ABOVE_FLOOR = 3;
@@ -109,6 +109,7 @@ uniform vec4 revealMapMin;
 uniform sampler2D ${REVEAL_SAMPLER};
 uniform vec4 revealSightEye;
 uniform vec4 revealSightDepth;
+uniform vec4 revealExitView;
 uniform vec3 revealSightFog;
 uniform samplerCube ${REVEAL_SIGHT_SAMPLER};
 
@@ -136,11 +137,14 @@ float revealSightBlocked(vec3 point) {
   return blocked;
 }
 
-float revealSightHidden(vec3 point) {
+float revealSightHidden(vec3 point, float range) {
   if (revealSightEye.w <= 0.001) return 0.0;
   float dist = length(point - revealSightEye.xyz);
-  float range = revealSightEye.w;
   return max(revealSightBlocked(point) * revealSightDepth.w, smoothstep(range * ${SIGHT_EDGE.toFixed(2)}, range, dist));
+}
+
+float revealSightHidden(vec3 point) {
+  return revealSightHidden(point, revealSightEye.w);
 }
 
 vec4 revealSampleAt(vec3 point, out vec4 own) {
@@ -201,6 +205,7 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
   if (${peekOnly} > 0.5 && revealPeekBehind(${position}) < 0.5) discard;
   if (max(${peek} * revealPeekAt(${position}), ${canopy}) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
   float revealAmount = revealParams.x;
+  float sightRange = revealSightEye.w;
   if (revealAmount > 0.001 || ${inside} > 0.5) {
     vec3 revealDelta = ${position} - revealCenter;
     vec4 revealOwn;
@@ -209,7 +214,13 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
     float revealNear = revealOwn.a > 0.5 ? revealLit.r : 0.0;
     float revealInner = revealOwn.a > 0.5 ? 0.0 : revealLit.g;
     float revealOwnLit = revealOwn.a > 0.5 ? step(0.001, revealOwn.r) : 0.0;
+    float exitShare = 0.0;
+    if (revealOwn.a > 0.5 && dot(revealExitView.xy, ${position}.xz) > revealExitView.z) {
+      exitShare = length(revealExitView.xy);
+      sightRange = revealExitView.w;
+    }
     float revealRestore = ${restore} * revealNear * revealOwnLit * (1.0 - revealOwn.b);
+    revealRestore = mix(revealRestore, ${restore} * (1.0 - revealOwn.b), exitShare);
     float revealAbove = ${above} * step(revealParams.y, ${position}.y) * (1.0 - revealRestore);
     float revealWithoutSight = revealSightEye.w > 0.001 ? 0.0 : 1.0;
     float revealColumnFloor = mix(revealParams.w + 0.2, max(revealParams.w + 0.2, revealSightEye.y), revealOwnLit);
@@ -217,9 +228,10 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
     if ((${column} > 0.5 || ${restore} * ${hide} > 0.5) && revealSightDepth.w > 0.5) {
       float doorway = smoothstep(0.58, 0.9, revealNear);
       float nearPlayer = 1.0 - smoothstep(3.0, 7.0, length(revealDelta.xz));
-      ${color}.rgb *= mix(1.0, doorway * nearPlayer, revealAmount);
-      revealColumn = max(revealColumn, 1.0 - revealOwnLit);
-      revealRestore *= doorway * nearPlayer;
+      float outside = mix(doorway * nearPlayer, 1.0, exitShare);
+      ${color}.rgb *= mix(1.0, outside, revealAmount);
+      revealColumn = max(revealColumn, (1.0 - revealOwnLit) * (1.0 - exitShare));
+      revealRestore *= outside;
     }
     float revealHide = ${hide} * (1.0 - revealRestore);
     float revealHole = max(max(max(revealAbove, revealHide), revealColumn), ${cameraCut}) * revealAmount;
@@ -232,7 +244,7 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
   if (${sight} > 0.5 && revealSightEye.w > 0.001) {
     float sightUp = max(normalize(${normal}).y, 0.0);
     float sightRise = ${rise} * (1.0 - revealSightDepth.w);
-    float sightHidden = max(revealSightHidden(${point}), sightRise);
+    float sightHidden = max(revealSightHidden(${point}, sightRange), sightRise);
     float sightGrain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (${sightHide} * sightHidden > sightGrain) discard;
     float sightOutdoor = 1.0 - revealSightDepth.w;

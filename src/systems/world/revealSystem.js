@@ -18,6 +18,8 @@ import RevealPlugin from '../materials/revealPlugin.js';
 import { CLIFF_TEXTURE, CLIFF_NORMAL } from '../../data/catalogs/assetPaths.js';
 import { REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, REVEAL_CUT_ABOVE_FLOOR, PEEK, peekAmount } from '../../utils/revealGlsl.js';
 import { newMaterialsOf } from '../../utils/newMaterials.js';
+import { CELL_SIZE } from '../../utils/gridMath.js';
+import { DOOR_OPEN_HALF, DOOR_OPEN_HEIGHT } from '../../data/maps/areaShape.js';
 
 const FADE_SECONDS = 0.4;
 const PEEK_RADIUS = 2.2;
@@ -65,9 +67,12 @@ export default class RevealSystem {
       underground: new Set(),
       map: null,
       mapMin: new Vector4(0, 0, 1, 1),
+      sunOpening: new Vector4(),
+      sunFrame: new Vector4(),
       sightMap: null,
       sightEye: new Vector4(0, 0, 0, 0),
       sightDepth: new Vector4(0, 1, 0, 0),
+      exitView: new Vector4(),
       sightFog: new Color3(0, 0, 0),
       peek: new Vector4(0, 0, 0, 0),
       peekEye: new Vector4(0, 0, 0, PEEK_RADIUS),
@@ -124,7 +129,19 @@ export default class RevealSystem {
     material.markAsDirty(Material.AllDirtyFlag);
   }
 
+  setDayness(value) {
+    this.state.sunFrame.w = value;
+  }
+
   setLightMap(map) {
+    const door = map?.sunDoor;
+    if (door) {
+      const base = Math.min(door.floor, door.ground);
+      this.state.sunOpening.set((door.cx + door.dx / 2) * CELL_SIZE, base, (door.cz + door.dz / 2) * CELL_SIZE, Math.min(door.top - base, DOOR_OPEN_HEIGHT));
+      this.state.sunFrame.set(door.dx, door.dz, DOOR_OPEN_HALF, this.state.sunFrame.w);
+    } else {
+      this.state.sunFrame.z = 0;
+    }
     if (this.lightMapTexture) this.lightMapTexture.dispose();
     this.lightMapTexture = map ? this.rawMap(map.data, map.width, map.height) : null;
     this.litCells = map ? map.lit : 0;
@@ -173,9 +190,11 @@ export default class RevealSystem {
       state.sightMap = this.openSight;
       state.sightEye.set(0, 0, 0, 0);
       state.sightDepth.set(0, 1, 0, 0);
+      state.exitView.set(0, 0, 0, 0);
       return;
     }
     state.sightMap = sight.map;
+    state.exitView.copyFrom(sight.exitView);
     state.sightEye.set(sight.eye.x, sight.eye.y, sight.eye.z, sight.range);
     state.sightFog.copyFrom(this.s.fogMode !== Scene.FOGMODE_NONE ? this.s.fogColor : this.s.clearColor);
     state.sightDepth.set(sight.near, sight.near + sight.mapRange, sight.packed ? 1 : 0, sight.hide);
@@ -356,6 +375,7 @@ export default class RevealSystem {
       material.setTexture(REVEAL_SIGHT_SAMPLER, sightMap);
       material.setVector4('revealSightEye', sightEye);
       material.setVector4('revealSightDepth', sightDepth);
+      material.setVector4('revealExitView', this.state.exitView);
       material.setColor3('revealSightFog', sightFog);
       material.setVector4('revealPeek', peek);
       material.setVector4('revealPeekEye', peekEye);
