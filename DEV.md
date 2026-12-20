@@ -879,6 +879,8 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Aplikovat přestaví celou dotčenou část světa (terén, nebo dekorace), ne jen kus kolem změny;
   plán zrychlení a čísla pro větší ostrov jsou v TODO.
 - Minimapa (`editorMinimap.js`) kreslí stejným malířem jako herní mapa (`mapPainter.js`), jen bez mlhy.
+  Kreslí ale jen v potřebném rozlišení (5 vzorků na bod mapky, `SAMPLES_PER_PX`), ne v plném měřítku
+  10 bodů na buňku: celý obrázek ostrova stál po každém Aplikovat skoro sekundu. Při 4 vzorcích už čáry útesů a řek tmavnou.
   Překresluje se po otevření editoru a po každé přestavbě; když se mřížka nezměnila, otisk (`mapGridKey`) ji přeskočí.
 
 ## Tráva a barvy rostlin

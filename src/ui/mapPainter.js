@@ -13,13 +13,13 @@ const FALLBACK = [140, 136, 110];
 const LAND_SATURATION = 0.55;
 const LAND_SEPIA = 0.3;
 const INK = [70, 46, 28];
-const COAST_WIDTH = 0.2 * PAINT_SCALE;
+const COAST_WIDTH = 0.2;
 const COAST_INK = 0.85;
-const RIPPLES = [[0.75 * PAINT_SCALE, 0.38], [1.5 * PAINT_SCALE, 0.26], [2.4 * PAINT_SCALE, 0.15]];
-const RIPPLE_HALF = 0.07 * PAINT_SCALE;
-const CLIFF_LINE_PX = Math.round(0.22 * PAINT_SCALE);
+const RIPPLES = [[0.75, 0.38], [1.5, 0.26], [2.4, 0.15]];
+const RIPPLE_HALF = 0.07;
+const CLIFF_LINE = 0.22;
 const CLIFF_INK = 0.82;
-const CLIFF_SHADOW_PX = Math.round(0.6 * PAINT_SCALE);
+const CLIFF_SHADOW_REACH = 0.6;
 const CLIFF_SHADOW = 0.22;
 const BORDER_INK = 0.18;
 const SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, -1], [8, 0, 1]];
@@ -110,11 +110,15 @@ export function mapGridKey(grid, bounds) {
   return `${bounds.minCx},${bounds.maxCx},${bounds.minCz},${bounds.maxCz}|${grid.palette.map(String).join(';')}|${sum}`;
 }
 
-export function paintMap(grid) {
+export function paintMap(grid, scale = PAINT_SCALE) {
+  const cliffLinePx = Math.round(CLIFF_LINE * scale);
+  const cliffShadowPx = Math.round(CLIFF_SHADOW_REACH * scale);
+  const coastPx = COAST_WIDTH * scale;
+  const ripplePx = RIPPLE_HALF * scale;
   const { width: cols, height: rows, kind, depth, palette, hard } = grid;
   const { lift, low, span } = filledLift(grid);
-  const width = cols * PAINT_SCALE;
-  const height = rows * PAINT_SCALE;
+  const width = cols * scale;
+  const height = rows * scale;
   const size = width * height;
   const category = new Uint8Array(size);
   const cliffLine = new Uint8Array(size);
@@ -125,8 +129,8 @@ export function paintMap(grid) {
   const at = (col, row) => Math.min(rows - 1, Math.max(0, row)) * cols + Math.min(cols - 1, Math.max(0, col));
   for (let py = 0; py < height; py++) {
     for (let px = 0; px < width; px++) {
-      const u0 = (px + 0.5) / PAINT_SCALE - 0.5;
-      const v0 = (py + 0.5) / PAINT_SCALE - 0.5;
+      const u0 = (px + 0.5) / scale - 0.5;
+      const v0 = (py + 0.5) / scale - 0.5;
       const u = u0 + WARP * (noise(u0 * WARP_FREQ, v0 * WARP_FREQ) * 2 - 1);
       const v = v0 + WARP * (noise(u0 * WARP_FREQ + 71.3, v0 * WARP_FREQ + 19.7) * 2 - 1);
       const c0 = Math.floor(u);
@@ -158,12 +162,12 @@ export function paintMap(grid) {
         const ov = v - row;
         for (const [bit, dc, dr] of SIDES) {
           if (!(mask & bit)) continue;
-          const gap = (0.5 - (dc ? dc * ou : dr * ov)) * PAINT_SCALE;
+          const gap = (0.5 - (dc ? dc * ou : dr * ov)) * scale;
           const other = at(col + dc, row + dr);
           if (lift[home] > lift[other]) {
-            if (gap <= CLIFF_LINE_PX) cliffLine[i] = 1;
-          } else if (gap < CLIFF_SHADOW_PX) {
-            cliffShadow[i] = Math.max(cliffShadow[i], 1 - gap / CLIFF_SHADOW_PX);
+            if (gap <= cliffLinePx) cliffLine[i] = 1;
+          } else if (gap < cliffShadowPx) {
+            cliffShadow[i] = Math.max(cliffShadow[i], 1 - gap / cliffShadowPx);
           }
         }
       }
@@ -203,10 +207,10 @@ export function paintMap(grid) {
         g = SHALLOW[1] + (DEEP[1] - SHALLOW[1]) * t;
         b = SHALLOW[2] + (DEEP[2] - SHALLOW[2]) * t;
         const gap = dist[i];
-        if (gap <= COAST_WIDTH) ink = COAST_INK;
+        if (gap <= coastPx) ink = COAST_INK;
         else {
           for (const [ring, strength] of RIPPLES) {
-            if (Math.abs(gap - ring) < RIPPLE_HALF) ink = Math.max(ink, strength);
+            if (Math.abs(gap - ring * scale) < ripplePx) ink = Math.max(ink, strength);
           }
         }
       }

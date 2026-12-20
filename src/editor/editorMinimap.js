@@ -1,9 +1,10 @@
 // Minimapa editoru — celý ostrov shora v okénku vlevo, světlý rámeček ukazuje, kam se dívá kamera, červená tečka hráče.
 // Klik nebo tažení po mapě přenese pohled; sama nic nemění, jen editoru hlásí, kam skočit.
 import { makeDraggable } from '../ui/draggable.js';
-import { paintMap, mapGridKey } from '../ui/mapPainter.js';
+import { paintMap, mapGridKey, PAINT_SCALE } from '../ui/mapPainter.js';
 
 const LONG_SIDE_PX = 240;
+const SAMPLES_PER_PX = 5;
 const VIEW_FILL = 'rgba(255, 244, 214, 0.2)';
 const VIEW_LINE = 'rgba(255, 244, 214, 0.95)';
 const VIEW_LINE_PX = 1.5;
@@ -117,7 +118,8 @@ export default class EditorMinimap {
     this.canvas.style.height = `${cssHeight}px`;
     this.canvas.width = Math.round(cssWidth * ratio);
     this.canvas.height = Math.round(cssHeight * ratio);
-    const painted = paintMap(grid);
+    const scale = Math.min(PAINT_SCALE, Math.ceil(SAMPLES_PER_PX * perCell * ratio));
+    const painted = paintMap(grid, scale);
     const base = document.createElement('canvas');
     base.width = this.canvas.width;
     base.height = this.canvas.height;
