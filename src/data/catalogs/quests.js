@@ -1,15 +1,15 @@
-// Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny.
-// Krok má type (kill, have, craft, visit, reach, read, talk, drink, find, eat, equip), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
+// Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny. Úkol hlavní linky má `chapter` (klíč z chapters.js).
+// Krok má type (kill, have, craft, visit, reach, read, talk, drink, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
 // `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok se `skippable`
 // se přeskočí, když hráč rovnou splní další krok (k pirátovi se dostal jinudy). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
-// krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
-// food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
+// krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
+// Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou.
 // Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
     kind: 'main',
-    chapter: 'Prolog',
+    chapter: 'prologue',
     title: 'Vyplavený',
     text: 'Moře mě vyplivlo na pláž s prázdnýma rukama. Na severu nad útesem stoupá tenký sloupec kouře. Někde tam hoří oheň, a kde je oheň, bývá člověk.',
     steps: [
@@ -41,7 +41,7 @@ export const QUESTS = {
   captain_log: {
     kind: 'main',
     after: ['castaway'],
-    chapter: 'Kapitola 1',
+    chapter: 'chapter1',
     title: 'Kapitánův deník',
     text: 'Srub patřil kapitánovi, který se z ostrova pokoušel dostat. Jestli po sobě nechal nějaké zápisky, chci je najít. Třeba zjistím, proč se mu to nepovedlo.',
     steps: [
@@ -77,37 +77,18 @@ export const QUESTS = {
   },
   find_water: {
     kind: 'side',
+    trigger: 'water',
     title: 'Žízeň',
-    text: 'Po slané vodě mám v puse sucho. Mořská voda se pít nedá, musím najít řeku nebo jezero.',
+    text: 'Po slané vodě mám v puse sucho. Mořská voda se pít nedá. Musím se napít z řeky, nebo sníst něco šťavnatého.',
     steps: [
       {
         type: 'drink',
-        target: 'fresh_water',
-        text: 'Najdi sladkou vodu a napij se',
-        note: 'Voda je studená a čistá. Konečně. Kdybych měl do čeho nabrat, vzal bych si ji s sebou.',
+        target: 'water',
+        text: 'Uhas žízeň',
+        note: 'Konečně. Kdybych měl do čeho nabrat vodu, vzal bych si ji s sebou.',
       },
     ],
-    reward: { xp: 20 },
-  },
-  arm_yourself: {
-    kind: 'side',
-    title: 'Vyzbroj se',
-    text: 'Tenhle ostrov nevypadá bezpečně. Mám pocit, že mě tu všechno bude chtít sežrat, a já jsem tu sám s holýma rukama.',
-    steps: [
-      {
-        type: 'find',
-        target: 'weapon',
-        text: 'Najdi nějakou zbraň',
-        note: 'Není to nic moc, ale i obyčejný klacek je lepší než holá ruka.',
-      },
-      {
-        type: 'equip',
-        target: 'weapon',
-        text: 'Otevři batoh (I) a pravým klikem nasaď zbraň',
-        note: 'Se zbraní v ruce se cítím o kus jistěji. Při útoku ji tasím sám, klávesou X ji zase schovám.',
-      },
-    ],
-    reward: { xp: 15 },
+    reward: { xp: 5 },
   },
   first_meal: {
     kind: 'side',
@@ -116,24 +97,14 @@ export const QUESTS = {
     text: 'Kručí mi v břiše. Od ztroskotání jsem nic nejedl.',
     steps: [
       {
-        type: 'find',
+        type: 'eat',
         target: 'food',
-        text: 'Najdi něco k jídlu',
-        note: 'Tohle se dá sníst. Syrové maso bych ale radši upekl u ohně, neudělalo by mi dobře.',
+        text: 'Najez se',
+        tip: 'Syrové maso je lepší upéct u ohně.',
+        note: 'Hned je mi líp. Na prázdný žaludek bych tu dlouho nevydržel.',
       },
-      { type: 'eat', target: 'food', text: 'Najez se' },
     ],
-    reward: { xp: 25 },
-  },
-  hunter: {
-    kind: 'side',
-    after: ['first_meal'],
-    title: 'Lovec',
-    text: 'Písečné běsy číhají v písku a útočí bez varování. Když se je naučím lovit, budu na pláži v bezpečí.',
-    steps: [
-      { type: 'kill', target: 'sand_devil', count: 3, text: 'Ulov písečné běsy' },
-    ],
-    reward: { xp: 40, items: { herb: 2 } },
+    reward: { xp: 5 },
   },
   hermit_firewood: {
     kind: 'side',

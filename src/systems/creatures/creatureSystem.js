@@ -264,6 +264,7 @@ export default class CreatureSystem {
     this.onBite = null;
     this.onBiteMiss = null;
     this.onSound = null;
+    this.sinceTick = null;
     this.fireChores = null;
     this.questDone = null;
     this.npcErrand = null;
@@ -2661,7 +2662,7 @@ export default class CreatureSystem {
     if (!this.creatures.length && !this.npcs.length && !this.corpses.length && !this.shots.length) return;
     const seconds = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
-    const sinceTick = this.s.simSinceTick();
+    const sinceTick = this.sinceTick ? this.sinceTick() : 0;
     this.hoverTime += seconds;
     for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;

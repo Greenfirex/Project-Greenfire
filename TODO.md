@@ -5,7 +5,6 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Před vydáním
 
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
-- [ ] Vrátit ležení na začátku hry: `START_LYING` v `playerSystem.js` na `true`.
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
 - [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
 

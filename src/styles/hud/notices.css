@@ -1,4 +1,4 @@
-/* Hlášky uprostřed hry — co je nablízku ke sběru a zlaté oznámení (nová úroveň, nové recepty). */
+/* Hlášky uprostřed hry — co je nablízku ke sběru a zlaté oznámení na pásce přes obrazovku (nový úkol, nová úroveň, nové recepty). */
 .gather-prompt {
   position: absolute;
   bottom: 176px;
@@ -22,38 +22,128 @@
 
 #hud-layer > .hud-toast {
   position: absolute;
-  top: 24%;
-  left: 50%;
+  top: 22%;
+  left: 0;
+  right: 0;
   z-index: 30;
-  min-width: 260px;
-  max-width: 520px;
-  padding: 14px 48px 16px;
-  transform: translate(-50%, -8px) scale(0.96);
-  background: radial-gradient(ellipse at center, rgba(12, 9, 4, 0.72) 0%, rgba(12, 9, 4, 0.45) 55%, rgba(12, 9, 4, 0) 75%);
+  padding: 14px 0 16px;
+  background: linear-gradient(90deg, rgba(10, 8, 4, 0) 8%, rgba(10, 8, 4, 0.78) 32%, rgba(10, 8, 4, 0.78) 68%, rgba(10, 8, 4, 0) 92%);
   text-align: center;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transition: opacity 0.5s ease;
+}
+
+#hud-layer > .hud-toast::before,
+#hud-layer > .hud-toast::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0), rgba(var(--gold-rgb), 0.9), rgba(var(--gold-rgb), 0));
+  transform: scaleX(0.2);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#hud-layer > .hud-toast::before {
+  top: 0;
+}
+
+#hud-layer > .hud-toast::after {
+  bottom: 0;
 }
 
 #hud-layer > .hud-toast.is-on {
-  transform: translate(-50%, 0) scale(1);
   opacity: 1;
+}
+
+#hud-layer > .hud-toast.is-on::before,
+#hud-layer > .hud-toast.is-on::after {
+  transform: scaleX(1);
+}
+
+#hud-layer > .hud-toast.is-on > * {
   pointer-events: auto;
 }
 
-.hud-toast__title {
+.hud-toast__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   font-family: var(--font-title);
-  font-size: 30px;
-  color: var(--title-gold);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 14px rgba(227, 194, 122, 0.35);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
 }
 
-.hud-toast__text {
-  margin-top: 4px;
+.hud-toast__caption[hidden] {
+  display: none;
+}
+
+.hud-toast__caption::before,
+.hud-toast__caption::after {
+  content: '';
+  flex: 0 0 40px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0), rgba(var(--gold-rgb), 0.85));
+}
+
+.hud-toast__caption::after {
+  transform: scaleX(-1);
+}
+
+.hud-toast__title {
+  margin-top: 2px;
   font-family: var(--font-title);
-  font-size: 17px;
-  color: #f1dfb0;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  font-size: 30px;
+  line-height: 1.15;
+  color: var(--title-gold);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 16px rgba(227, 194, 122, 0.3);
+}
+
+.hud-toast__detail {
+  margin-top: 2px;
+  font-family: var(--font-text);
+  font-size: 13px;
+  color: var(--text-bright);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+#hud-layer > .hud-toast.is-on .hud-toast__caption {
+  animation: hud-toast-spread 0.9s ease-out;
+}
+
+#hud-layer > .hud-toast.is-on .hud-toast__title {
+  animation: hud-toast-fade 0.6s ease-out 0.15s backwards;
+}
+
+#hud-layer > .hud-toast.is-on .hud-toast__detail {
+  animation: hud-toast-fade 0.6s ease-out 0.5s backwards;
+}
+
+@keyframes hud-toast-spread {
+  from { letter-spacing: 0.7em; opacity: 0; }
+  to { letter-spacing: 0.3em; opacity: 1; }
+}
+
+@keyframes hud-toast-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.hud-toast[data-tone="main"] .hud-toast__title {
+  font-size: 36px;
+}
+
+.hud-toast[data-tone="done"] .hud-toast__caption {
+  color: var(--ok);
+}
+
+.hud-toast[data-tone="minor"] .hud-toast__title {
+  font-size: 22px;
 }

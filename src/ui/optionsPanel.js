@@ -68,6 +68,8 @@ const ITEMS = [
   { kind: 'volume', key: 'panelBackdrop', tab: 'game', label: 'Pozadí panelů', max: 150, note: 'Log, panel vpravo dole, hodiny, rozhovor a výroba: jak tmavé je pozadí pod textem. Méně = víc je vidět hra.' },
   { kind: 'toggle', key: 'highlights', tab: 'game', label: 'Obrys pod myší', note: 'Světlý obrys věci, na kterou míříš myší (strom, houba, truhla…).' },
   { kind: 'toggle', key: 'pickupSparkles', tab: 'game', label: 'Třpyt věcí k sebrání', note: 'Nad věcmi, které jde poblíž sebrat rukou (mušle, klacek, truhla, mrtvola…), se třpytí jiskřičky.' },
+  { kind: 'toggle', key: 'remarks', tab: 'game', label: 'Poznámky postavy', note: 'Postava si občas sama něco řekne v bublině nad hlavou: když ji něco kousne, začne pršet nebo se setmí.' },
+  { kind: 'toggle', key: 'tips', tab: 'game', label: 'Rady pro začátečníky', note: 'V bublině nad postavou se ve správnou chvíli ukáže, kterou klávesou co uděláš. Každá rada jen jednou.' },
   { kind: 'toggle', key: 'customCursor', tab: 'game', label: 'Vlastní kurzor', note: 'Fantasy ruka a nástroje místo systémové šipky. Vypnutím vrátíš šipku Windows.' },
   { kind: 'toggle', key: 'cameraShake', tab: 'game', label: 'Třes kamery', note: 'Kamera se otřese, když tě tvor zasáhne kriticky.' },
   { kind: 'toggle', key: 'damageFlash', tab: 'game', label: 'Červené bliknutí', note: 'Záblesk po okrajích obrazovky při zásahu.' },

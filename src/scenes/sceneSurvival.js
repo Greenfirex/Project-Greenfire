@@ -16,7 +16,7 @@ const DRINK_HAND_LIMIT = 1.2;
 const DRINK_ARRIVE_SLACK = 0.6;
 const DRINK_SPLASH = 0.6;
 const DRINK_MAX_DROP = 0.6;
-const HUNGER_QUEST_SHARE = 0.5;
+const NEED_QUEST_SHARE = 0.5;
 
 const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds)} s`);
 
@@ -25,7 +25,9 @@ export default {
     if (!this.loaded || this.dying || this.editor.active) return;
     this.soakPlayer(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
-    if (this.survival.hunger <= this.survival.max * HUNGER_QUEST_SHARE) this.questTrigger('food', () => this.carriesFood());
+    const low = this.survival.max * NEED_QUEST_SHARE;
+    if (this.survival.hunger <= low) this.questTrigger('food');
+    if (this.survival.thirst <= low) this.questTrigger('water');
     const { drainPerSecond } = this.survival.mods();
     if (drainPerSecond > 0) this.playerStats.drain(drainPerSecond * dt);
     if (this.playerStats.health <= 0) this.onPlayerDeath(false);
@@ -280,7 +282,7 @@ export default {
     this.drink.sipped = true;
     this.audioSystem.play('drinkGulp');
     this.survival.feed(0, PLAYER_BASE.drink.thirst);
-    this.questEvent('drink', 'fresh_water');
+    this.questEvent('drink', 'water');
   },
 
   updateDrink() {

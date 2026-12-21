@@ -121,7 +121,7 @@ export default {
     const level = this.skills.levelOf(key);
     const technique = level === 1 && skill.technique && key !== 'blade' && key !== 'twoHanded' ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
     this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
-    this.toasts.push(`${skill.label}: ${SKILL_STAGE_NAMES[level]}`, technique);
+    this.toasts.push({ caption: skill.label, title: SKILL_STAGE_NAMES[level], detail: technique });
     this.audioSystem.play('levelUp');
     if (cost.gold > 0) this.refreshInventory();
     this.refreshSkills();

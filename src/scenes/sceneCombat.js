@@ -14,6 +14,7 @@ import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootR
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
+import { PLAYER_OVERHEAD_HEIGHT } from './sceneSettings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { strikeChances, damageText } from '../utils/combatRoll.js';
@@ -24,7 +25,6 @@ import AimMarks from '../effects/aimMarks.js';
 const PLAYER_FLOAT_HEIGHT = 2.55;
 const XP_FLOAT_LIFT = 0.6;
 const CREATURE_BREATH_MS = 150;
-const PLAYER_BAR_HEIGHT = 2.3;
 const CREATURE_BAR_LIFT = 0.4;
 const BACK_HIT_DOT = -0.2;
 const SIGHT_CLEARANCE = 0.3;
@@ -958,7 +958,7 @@ export default {
       this.playerOverheadBars.update(null);
       return;
     }
-    const point = this.screenPointOf(root.position.x, root.position.y + PLAYER_BAR_HEIGHT, root.position.z);
+    const point = this.screenPointOf(root.position.x, root.position.y + PLAYER_OVERHEAD_HEIGHT, root.position.z);
     const stats = this.playerStats;
     this.playerOverheadBars.update(point ? {
       x: point.x,
@@ -1003,7 +1003,10 @@ export default {
     if (this.options.cameraShake && crit) this.cameraSystem.shake(0.28, 0.32);
     if (this.options.damageFlash) this.vitalsBar.flash();
     if (this.playerStats.health <= 0) this.onPlayerDeath(fromBehind);
-    else this.playerSystem.flinch(crit);
+    else {
+      this.playerSystem.flinch(crit);
+      this.remarkHurt();
+    }
     return dealt;
   },
 
@@ -1030,6 +1033,7 @@ export default {
     const behind = this.isBehindPlayer(creature);
     const dealt = this.hurtPlayer(damage, crit, behind, damageType, creature);
     if (!dealt) return;
+    this.remarkBitten();
     const blocked = Math.round(damage) - dealt;
     this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt',this.damageDetailText(this.playerStats.lastHit));
     this.showFloatingOverPlayer(dealt, crit, blocked, graze);

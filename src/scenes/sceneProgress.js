@@ -13,7 +13,7 @@ export default {
       this.skills.addPoints(gained * SKILL_PROGRESS.pointsPerLevel);
       this.log.add(`Nová úroveň ${this.playerStats.level}! Body k rozdělení: ${this.playerStats.points} (okno postavy, C)`, 'gain');
       this.log.add(`Body učení: ${this.skills.points}. Utratíš je u učitelů (dovednosti, K).`, 'gain');
-      this.toasts.push(`Nová úroveň ${this.playerStats.level}`, `Body k rozdělení: ${this.playerStats.points} · body učení: ${this.skills.points}`);
+      this.toasts.push({ caption: 'Nová úroveň', title: `Úroveň ${this.playerStats.level}`, detail: `Body k rozdělení: ${this.playerStats.points} · body učení: ${this.skills.points}` });
       this.audioSystem.play('levelUp');
       this.refreshSkills();
     }

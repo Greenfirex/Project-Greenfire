@@ -1,18 +1,23 @@
-// Zlatá oznámení uprostřed obrazovky — to nejdůležitější, co hráč nemá přehlédnout (nová úroveň, nové recepty).
-// Ukazují se po jednom za sebou; zmizí kliknutím nebo samy po chvíli. Do hry nezasahují, zvuk pustí scéna přes onShow.
-const SHOW_MS = 5000;
+// Zlatá oznámení uprostřed obrazovky — to nejdůležitější, co hráč nemá přehlédnout (nový úkol, nová úroveň, nové recepty).
+// Oznámení má malý nadpis (co se stalo), velký název a drobný řádek pod ním. Ukazují se po jednom; když čeká další, zmizí dřív.
+// Zmizí kliknutím kamkoli (kliknutí přitom normálně projde do hry) nebo samy po chvíli. Do hry nezasahují, zvuk pustí scéna přes onShow.
+const SHOW_MS = 4200;
+const SHOW_QUEUED_MS = 2600;
 const FADE_MS = 450;
+const CLICK_AFTER_MS = 700;
 
 export default class ToastNotices {
 
   constructor() {
     this.root = null;
+    this.captionEl = null;
     this.titleEl = null;
-    this.textEl = null;
+    this.detailEl = null;
     this.queue = [];
     this.busy = false;
     this.held = true;
     this.timer = 0;
+    this.shownAt = 0;
     this.onShow = null;
   }
 
@@ -21,20 +26,28 @@ export default class ToastNotices {
     const root = document.createElement('div');
     root.className = 'hud-toast';
     root.title = 'Kliknutím zavřeš';
-    root.innerHTML = '<div class="hud-toast__title"></div><div class="hud-toast__text"></div>';
+    root.innerHTML = '<div class="hud-toast__caption"></div><div class="hud-toast__title"></div><div class="hud-toast__detail"></div>';
+    this.captionEl = root.querySelector('.hud-toast__caption');
     this.titleEl = root.querySelector('.hud-toast__title');
-    this.textEl = root.querySelector('.hud-toast__text');
+    this.detailEl = root.querySelector('.hud-toast__detail');
     root.addEventListener('mousedown', (evt) => evt.preventDefault());
-    root.addEventListener('click', () => this.dismiss());
+    window.addEventListener('mousedown', () => {
+      if (performance.now() - this.shownAt >= CLICK_AFTER_MS) this.dismiss();
+    }, true);
     document.getElementById('hud-layer').appendChild(root);
     this.root = root;
     return root;
   }
 
-  push(title, text = '', sound) {
+  push({ caption = '', title = '', detail = '', sound, tone = '' } = {}) {
     if (!title) return;
-    this.queue.push({ title, text, sound });
+    this.queue.push({ caption, title, detail, sound, tone });
+    if (this.busy && this.root.classList.contains('is-on')) this.hurry();
     this.next();
+  }
+
+  hold() {
+    this.held = true;
   }
 
   release() {
@@ -47,13 +60,23 @@ export default class ToastNotices {
     this.mount();
     const toast = this.queue.shift();
     this.busy = true;
+    this.captionEl.textContent = toast.caption;
+    this.captionEl.hidden = !toast.caption;
     this.titleEl.textContent = toast.title;
-    this.textEl.textContent = toast.text;
-    this.textEl.hidden = !toast.text;
+    this.detailEl.textContent = toast.detail;
+    this.detailEl.hidden = !toast.detail;
+    this.root.dataset.tone = toast.tone;
     this.root.classList.add('is-on');
     if (this.onShow) this.onShow(toast);
+    this.shownAt = performance.now();
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.dismiss(), SHOW_MS);
+    this.timer = setTimeout(() => this.dismiss(), this.queue.length ? SHOW_QUEUED_MS : SHOW_MS);
+  }
+
+  hurry() {
+    const left = SHOW_QUEUED_MS - (performance.now() - this.shownAt);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.dismiss(), Math.max(0, left));
   }
 
   dismiss() {

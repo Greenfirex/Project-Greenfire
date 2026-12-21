@@ -239,7 +239,7 @@ export default {
   },
 
   announceFound(label) {
-    this.toasts.push(MAP_FOUND_TITLE, `${label} · +${MAP_FOUND_XP} zkušeností`);
+    this.toasts.push({ caption: MAP_FOUND_TITLE, title: label, tone: 'place' });
     this.audioSystem.play('areaDiscover');
     this.log.add(`Objeveno: ${label} (+${MAP_FOUND_XP} zkušeností)`, 'gain');
     this.gainXp(MAP_FOUND_XP);

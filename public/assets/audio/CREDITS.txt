@@ -37,7 +37,7 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
   loot/     chest_open_1–2, chest_close_1–2, rummage_1–3
   ui/       window_open, window_close (dřívější item_drop), confirm (dřívější item_grab), equip_cloth_1–2,
             craft_1–2 (ponk), denied
-            hand_craft_1–2, quest_start, quest_complete (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost)
+            hand_craft_1–2, quest_start (ElevenLabs Sound Effects, mono 44,1 kHz, libvorbis q4, upravená hlasitost)
   ambient/life/  bird_day_1–5, cicada_day_1–2, cricket_night_2, frog_1–3, cave_drip_1–3,
             cave_pebble_1–2, toucan_1–2, insect_flyby_1–2, palm_rustle_1–3, owl_night_1–2,
             nightbird_1–2, treefrog_night_1–2, surf_rocks_1–2, jungle_bird_1–2, parrot_1–3,
@@ -67,6 +67,9 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
   creatures/pirate/  pirate_deckhand_greet, pirate_deckhand_laugh, pirate_deckhand_bye, pirate_deckhand_whistle,
             pirate_deckhand_snore (pirát Ukecanec; originály pirate_deckhand_*_1–3.mp3; zpracování stejné jako u Bručouna)
+  creatures/kaimo/  kaimo_greet, kaimo_bye, kaimo_laugh, kaimo_idle, kaimo_snore, kaimo_hit, kaimo_thrust,
+            kaimo_spin, kaimo_draw (lovec Kaimo; originály _sources/elevenlabs/kaimo_*_1–3.mp3; zpracování stejné
+            jako u Bručouna, bojové zvuky začínají hned úderem)
   ui/trade_coins_1–3 (cinknutí mincí při obchodu; originály gold_coins_1–3.mp3; zpracování stejné jako u Bručouna)
   loot/skeleton_rattle_1 (skeletonrummaging), loot/corpse_search_1–2 (leatherrummaging 1–2),
             gather/pickup_stick_1–3 (pickingupwood1–3), gather/pickup_stone_1–2
@@ -74,9 +77,11 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             (softchew 1–2), food/eat_coconut_1–2 (slurp1–2), food/eat_meat_1–2 (meatbite1–2),
             food/eat_egg_1–2 (softbite1–2), player/drink_gulp_1–2 (gulp1–2); ticho oříznuté 40 dB pod špičkou, špička srovnaná
             na −1 dB, mono
-  ui/       level_up_1–2, recipe_learn_1–3, area_discover_1–2; loot/basket_open_1–2, basket_close_1–2;
+  ui/       level_up (originál lvlup), quest_complete_1–2 (dřívější level_up_1–2), recipe_learn_1–3, area_discover_1–2; loot/basket_open_1–2, basket_close_1–2;
             food/cook_sizzle_1–2; combat/hit_crit_1–3, hit_spear_1–3 (ticho oříznuté 40 dB pod špičkou na
             začátku i konci, špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
+  ui/       chapter_start (motiv karty kapitoly; originál chapter.mp3, stereo, ticho oříznuté 40 dB pod špičkou
+            na začátku, doznění ponechané do −62 dB, plynulé ztišení posledních 0,25 s, špička −1 dB)
   creatures/goblin/  goblin_shaman_ward_cast_1–2 (zaříkávání šamana při Magické zbroji);
   spells/   magic_armor_up_1–2, magic_armor_hit_1–3, magic_armor_fade_1–2 (Magická zbroj: naskočení, rána
             do štítu, zhasnutí); originály v _sources/elevenlabs, ticho oříznuté 40 dB pod špičkou na začátku

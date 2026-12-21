@@ -33,8 +33,8 @@ const CLIPS = {
 
 const HAIL_REACH = 7;
 const ATTACKS = [
-  { clip: 'attack', from: 0, strike: 0.8, to: 1, share: 0.65, along: [0.7, 0.82] },
-  { clip: 'spin', from: 0.2, strike: 0.95, to: 2, share: 0.35, sweep: true },
+  { clip: 'attack', from: 0, strike: 0.8, to: 1, share: 0.65, along: [0.7, 0.82], call: { sound: 'thrust', at: 0.7 } },
+  { clip: 'spin', from: 0.2, strike: 0.95, to: 2, share: 0.35, sweep: true, call: { sound: 'spin', at: 0.35 } },
 ];
 
 const GROUND_BED = {
@@ -52,6 +52,9 @@ export const NATIVE_HUNTER = {
   rig: createNpcRig({ kind: 'native_hunter', clips: CLIPS, walkCycle: 1.04, run: { cycle: 1.78, from: 2.4, full: 3.6 }, bed: GROUND_BED, standUpEnd: 3,
     weapon: { back: 'spear_back', hand: 'spear_hand' } }),
   looseParts: ['spear_hand'],
+  sounds: { greet: 'kaimoGreet', bye: 'kaimoBye', laugh: 'kaimoLaugh', idle: 'kaimoIdle', snore: 'kaimoSnore', hit: 'kaimoHit',
+    thrust: 'kaimoThrust', spin: 'kaimoSpin', draw: 'kaimoDraw' },
+  idleCallSeconds: [70, 160],
   fight: { reach: 2.2, range: 12, pace: 4.5, damage: [90, 120], cooldown: 2.3, attacks: ATTACKS, settle: 0.6, wait: 6, hitSound: 'hitSpear',
     rally: 0.5, downText: 'Kaimo padl na koleno! Kryj ho, než se zvedne.' },
   tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, health: 900, defense: 18 } },

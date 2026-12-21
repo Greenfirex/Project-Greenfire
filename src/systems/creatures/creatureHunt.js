@@ -69,6 +69,7 @@ export default {
     if (npc.down || npc.health <= 0) return;
     npc.health -= damage;
     npc.hitPulse = true;
+    this.playSound(npc, 'hit');
     const down = npc.health <= 0;
     if (down) {
       npc.health = 1;
@@ -144,6 +145,7 @@ export default {
   beginDraw(npc, back) {
     npc.draw = { back, time: 0, length: this.moveLength(npc, 'draw') };
     npc.armed = !back;
+    if (!back) this.playSound(npc, 'draw');
   },
 
   drawStep(npc, dt) {
@@ -177,7 +179,7 @@ export default {
   beginStrike(npc, prey) {
     const fight = npc.type.fight;
     const attack = this.pickAttack(npc);
-    npc.strike = { prey, attack, time: 0, length: attack.to - attack.from + fight.settle, done: false };
+    npc.strike = { prey, attack, time: 0, length: attack.to - attack.from + fight.settle, done: false, called: !attack.call };
     npc.strikeWait = fight.cooldown;
   },
 
@@ -189,6 +191,10 @@ export default {
     strike.time += dt;
     const alive = prey.health > 0 && this.creatures.includes(prey);
     if (!strike.done && alive) this.aimAt(npc, Math.atan2(prey.x - npc.x, prey.z - npc.z), dt);
+    if (!strike.called && strike.time >= attack.call.at - attack.from) {
+      strike.called = true;
+      this.playSound(npc, attack.call.sound);
+    }
     if (!strike.done && strike.time >= attack.strike - attack.from) {
       strike.done = true;
       const reaches = Math.hypot(prey.x - npc.x, prey.z - npc.z) <= fight.reach + REACH_SLACK;

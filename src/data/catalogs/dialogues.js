@@ -137,6 +137,7 @@ export const DIALOGUES = {
           'Na západ nechoď. Zelení malí lidé, goblini. Ty bez zbraň, oni tě sníst.',
         ],
         set: 'kaimo_way',
+        voice: 'laugh',
         choices: KAIMO_BACK,
       },
       pirates: {
@@ -179,6 +180,7 @@ export const DIALOGUES = {
         ],
         report: true,
         xp: 35,
+        voice: 'laugh',
         choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
       },
       hunt_empty: {

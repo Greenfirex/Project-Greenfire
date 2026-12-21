@@ -129,7 +129,7 @@ Umístění modelu (měřítko podle `length` a tieru, posun na zem) opakuje
 Ateliér posouvá čas animace každý snímek a herní logiku nemá. Ve hře se ale stav
 z logiky (útok, tasení, klek…) mění jen 10× za sekundu. Pohyb hladký v ateliéru proto
 může být ve hře trhaný, když rig bere čas přímo z logiky. Čas pro kreslení musí dostat
-přičtený zbytek od posledního kroku (`simSinceTick`, jako `strike` a `draw` v `creatureSystem.update`).
+přičtený zbytek od posledního kroku (`creatureSystem.sinceTick`, jako `strike` a `draw` v `creatureSystem.update`).
 Trhání ve hře, které v ateliéru není, hledej nejdřív tady.
 
 ### Postava

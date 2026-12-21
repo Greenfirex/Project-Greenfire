@@ -20,6 +20,9 @@ export default class Hud {
   }
 
   mount() {
+    this.layer.addEventListener('contextmenu', (evt) => {
+      if (!evt.target.closest('input, textarea, [contenteditable]')) evt.preventDefault();
+    });
     this.menuEl = document.createElement('div');
     this.menuEl.className = 'hud-menu';
     this.layer.appendChild(this.menuEl);

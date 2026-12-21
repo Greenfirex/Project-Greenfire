@@ -46,10 +46,6 @@ export default {
     this.log.add(`${ITEM_TYPES[meal.itemKey].displayName}: ${reason}`, 'warn');
   },
 
-  carriesFood() {
-    return this.inventorySystem.slots.some((key) => key && this.inventorySystem.count(key) > 0 && itemFood(key) && itemFood(key).hunger > 0);
-  },
-
   tooFullFor(food) {
     const survival = this.survival;
     if (food.medicine || !(food.hunger > 0) || survival.hunger < survival.max) return false;
@@ -77,6 +73,7 @@ export default {
     this.playerStats.healOverTime(food.heal, food.perSecond);
     this.survival.feed(food.hunger, food.thirst);
     if (food.hunger > 0) this.questEvent('eat', 'food');
+    if (food.thirst > 0) this.questEvent('drink', 'water');
     const def = ITEM_TYPES[meal.itemKey];
     this.log.add(`${meal.medicine ? 'Přiloženo' : food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
     if (food.attribute && this.playerStats.raiseAttribute(food.attribute)) this.log.add(`${PLAYER_STAT_INFO[food.attribute].label} +1 natrvalo`, 'gain');

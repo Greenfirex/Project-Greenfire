@@ -505,7 +505,7 @@ export const ITEM_TYPES = {
     weight: 0.4,
     kind: 'product',
     rarity: 'uncommon',
-    food: { heal: 225, perSecond: 12.5, hunger: 15, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
+    food: { heal: 225, perSecond: 12.5, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
   scroll_magic_armor: {
     displayName: 'Svitek magické zbroje',

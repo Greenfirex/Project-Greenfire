@@ -207,7 +207,7 @@ export default {
       return station ? `${ITEM_TYPES[key].displayName} (${station.title})` : ITEM_TYPES[key].displayName;
     }).join(', ');
     this.log.add(`${found.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
-    this.toasts.push(found.length === 1 ? 'Nový recept' : 'Nové recepty', names);
+    this.toasts.push({ caption: found.length === 1 ? 'Nový recept' : 'Nové recepty', title: names });
     this.audioSystem.play('recipeLearn');
   },
 

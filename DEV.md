@@ -521,7 +521,7 @@ výpočtu ověř i zástupce každého dotčeného způsobu držení. Neověřen
 
 ### Animace — pasti
 - Logika běží 10× za sekundu. Čas animace převzatý z logiky (útok a tasení u NPC) se kreslí
-  s přičtením `simSinceTick`, jinak se animace hraje po desetinách sekundy. Ateliér tohle
+  s přičtením `creatureSystem.sinceTick`, jinak se animace hraje po desetinách sekundy. Ateliér tohle
   neodhalí, protože logiku nemá (viz `tools/README.md`).
 - Každá animace začíná s pánví v klidu (`settleRoot`), jinak postava sklouzne;
   `PLAYER_ANIM_ROOTLESS` mají pánev přišpendlenou úplně.
@@ -932,6 +932,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   (v savu jen klíče), krok `read` se ptá na ně. `needs`/`takes`/`gives` platí jen při prvním přečtení.
   V deníku mají vlastní záložku Zápisky; novinky („nové“) se u nich počítají zvlášť od úkolů (klíče `read:…`).
 - Úkolové předměty mají `kind: 'quest'`: nejdou sníst, nasadit ani zahodit (bez nich by se zasekl příběh).
+- Karta kapitoly (`catalogs/chapters.js`, `ui/chapterCard.js`): když začne první úkol kapitoly, která má obrázek,
+  ukáže se místo běžného oznámení. Po dobu karty stojí logika, hudba je ztlumená a oznámení čekají. Karta si nic
+  neukládá: pozná se podle toho, že žádný jiný úkol té kapitoly ještě nezačal. Proto se v rozehrané hře neukáže
+  znovu, ale ani dodatečně, když kapitola obrázek dostane později. Na začátku nové hry postava leží
+  (`START_LYING`) a zvedne se sama, jakmile karta začne mizet.
 - Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
   nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
 
@@ -940,6 +945,10 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Velikost rozhraní (`uiScale`) přes CSS `zoom` celé vrstvy `#hud-layer`; `hudFit.js` ji na
   úzkém okně sníží. Věci umístěné podle bodu na obrazovce mají zoom vrácený, tažení oken ho přepočítá.
 - Esc nejdřív zavře okna, teprve pak pauzuje. Možnosti z pauzy pauzu schovají a vrátí.
+- Bublina nad postavou (`ui/speechBubble.js`, `scenes/sceneRemarks.js`, věty v `catalogs/remarks.js`) nahrazuje
+  drobné úkoly a rady k ovládání (dřív úkol „Vyzbroj se“). Poznámky a rady jsou dvě volby v Možnostech; rada se
+  ukáže i při vypnutých poznámkách, s větou, ke které patří. Co už postava řekla, je v savu (`remarks`), pauza
+  mezi poznámkami ne. Během rozhovoru, karty kapitoly a smrti postava mlčí a poznámka se nespotřebuje.
 - Panely se postupně převádějí z kamenného rámu (`side-window`) na tmavý materiál okna výroby.
   Společné kousky mají třídy `pane-*` (nadpis, filtr, popisek oddílu, kroužky, velký obrázek,
   tlačítko) a `ui/progressRing.js`; materiál se přidává do výčtu u `.craft-pane::before` v `styles/hud/base.css`.

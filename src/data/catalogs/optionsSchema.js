@@ -8,6 +8,8 @@ export const OPTION_DEFAULTS = {
   fpsCap: 60,
   highlights: true,
   pickupSparkles: true,
+  remarks: true,
+  tips: true,
   customCursor: true,
   autoTune: false,
   grass: 'high',

@@ -1,0 +1,134 @@
+/* Karta kapitoly — obraz ve zlatém rámu přes ztmavenou hru a pod ním popisek a název kapitoly. */
+.chapter-card {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  background: radial-gradient(ellipse at center, rgba(4, 6, 5, 0.78), rgba(4, 6, 5, 0.92));
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.chapter-card.is-shown {
+  display: block;
+}
+
+.chapter-card.is-on {
+  opacity: 1;
+}
+
+.chapter-card.is-out {
+  opacity: 0;
+  transition-duration: 1.4s;
+}
+
+.chapter-card__frame {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: min(54vw, 96vh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  padding: 6px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #8a6a32, #e3c27a 30%, #6b4f22 55%, #c9a25e 80%, #5a4019);
+  border-radius: 2px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+
+.chapter-card__frame::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.chapter-card__art {
+  width: 100%;
+  height: 100%;
+  background: #0b100d center / cover no-repeat;
+}
+
+.chapter-card.is-on .chapter-card__art {
+  animation: chapter-card-drift 9s ease-out forwards;
+}
+
+.chapter-card__text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(40% + min(54vw, 96vh) * 9 / 32 + 28px);
+  text-align: center;
+}
+
+.chapter-card__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-family: var(--font-title);
+  font-size: 15px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-shadow: 0 1px 4px #000;
+}
+
+.chapter-card__label::before,
+.chapter-card__label::after {
+  content: '';
+  flex: 0 0 60px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0), rgba(var(--gold-rgb), 0.9));
+}
+
+.chapter-card__label::after {
+  transform: scaleX(-1);
+}
+
+.chapter-card__title {
+  margin-top: 6px;
+  font-family: var(--font-title);
+  font-size: 52px;
+  line-height: 1.1;
+  color: var(--title-gold);
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.95), 0 0 30px rgba(227, 194, 122, 0.3);
+}
+
+.chapter-card__line {
+  width: 320px;
+  height: 1px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0), rgba(var(--gold-rgb), 0.9), rgba(var(--gold-rgb), 0));
+  transform: scaleX(0.1);
+  transition: transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
+}
+
+.chapter-card.is-on .chapter-card__line {
+  transform: scaleX(1);
+}
+
+.chapter-card.is-on .chapter-card__label {
+  animation: chapter-card-spread 1.6s ease-out 0.4s backwards;
+}
+
+.chapter-card.is-on .chapter-card__title {
+  animation: chapter-card-fade 1.2s ease-out 0.9s backwards;
+}
+
+@keyframes chapter-card-spread {
+  from { letter-spacing: 0.9em; opacity: 0; }
+  to { letter-spacing: 0.35em; opacity: 1; }
+}
+
+@keyframes chapter-card-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes chapter-card-drift {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}

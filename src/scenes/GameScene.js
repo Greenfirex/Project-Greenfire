@@ -65,6 +65,7 @@ import InventorySystem from '../systems/player/inventorySystem.js';
 import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
 import QuestSystem from '../systems/player/questSystem.js';
 import DialogueSystem from '../systems/player/dialogueSystem.js';
+import RemarkSystem from '../systems/player/remarkSystem.js';
 import HeldItemSystem from '../systems/player/heldItemSystem.js';
 import DurabilitySystem from '../systems/player/durabilitySystem.js';
 import PortraitSystem from '../systems/player/portraitSystem.js';
@@ -76,6 +77,7 @@ import TradeWindow from '../ui/tradeWindow.js';
 import TradeSystem from '../systems/world/tradeSystem.js';
 import LogPanel from '../ui/logPanel.js';
 import ToastNotices from '../ui/toastNotices.js';
+import ChapterCard from '../ui/chapterCard.js';
 import FloatingNumbers from '../ui/floatingNumbers.js';
 import Hud from '../ui/hud.js';
 import GameCursor from '../ui/gameCursor.js';
@@ -88,6 +90,7 @@ import HoverHint from '../ui/hoverHint.js';
 import TitleTips from '../ui/titleTips.js';
 import CreatureHealthBar from '../ui/creatureHealthBar.js';
 import PlayerOverheadBars from '../ui/playerOverheadBars.js';
+import SpeechBubble from '../ui/speechBubble.js';
 import DockButton from '../ui/dockButton.js';
 import { PANEL_ICONS } from '../ui/panelIcons.js';
 import { fitHud } from '../ui/hudFit.js';
@@ -142,6 +145,7 @@ import sceneEditorViewParts from './sceneEditorView.js';
 import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
+import sceneRemarksParts from './sceneRemarks.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
@@ -231,6 +235,7 @@ export default class GameScene {
     this.crabSystem.onReady = () => this.refreshReflectionExclusions();
     this.crabSystem.onBurst = (x, y, z, scale, seconds) => this.sandBursts.burst(x, y, z, scale, seconds);
     this.creatureSystem = new CreatureSystem(scene);
+    this.creatureSystem.sinceTick = () => this.simSystem.sinceTick;
     this.skySystem = new SkySystem(scene);
     this.decoSystem = new DecoSystem(scene);
     this.decoSystem.groundHeightAt = (x, z, level = 0) => this.terrainSystem.heightAt(x, z, level);
@@ -392,6 +397,7 @@ export default class GameScene {
     this.questGoalLayout = null;
     this.readingWindow = new ReadingWindow();
     this.dialogues = new DialogueSystem();
+    this.remarks = new RemarkSystem();
     this.dialogues.questStage = (key) => this.questStage(key);
     this.dialogues.questAt = (key) => {
       const step = this.quests.currentStep(key);
@@ -427,6 +433,7 @@ export default class GameScene {
     this.craftPlaces = [];
     this.log = new LogPanel();
     this.toasts = new ToastNotices();
+    this.chapterCard = new ChapterCard();
     this.characterPanel = new CharacterPanel();
     this.portraitSystem = new PortraitSystem(scene);
     this.portraitSystem.onLightOn = () => this.portraitLightOn();
@@ -454,6 +461,7 @@ export default class GameScene {
     this.titleTips = new TitleTips();
     this.creatureHealthBar = new CreatureHealthBar();
     this.playerOverheadBars = new PlayerOverheadBars();
+    this.speechBubble = new SpeechBubble();
     this.floatingNumbers = new FloatingNumbers();
     this.walkStepLimit = STEP_LIMIT;
     this.editor = new MapEditor(this);
@@ -650,6 +658,7 @@ export default class GameScene {
       }
       this.refreshCreatureHealthBars();
       this.refreshPlayerOverheadBars();
+      this.refreshSpeechBubble();
       this.refreshPinnedCreature();
       this.refreshMouseHint();
       this.updateMapHud();
@@ -799,6 +808,7 @@ export default class GameScene {
     this.audioSystem.setMusicSet('game');
     this.toasts.release();
     this.settleQuests();
+    if (!this.chapterCard.open) this.playerSystem.wake();
     if (this.saveHintAfterLoad) {
       const notice = this.saveHintAfterLoad;
       this.saveHintAfterLoad = null;
@@ -1269,7 +1279,7 @@ export default class GameScene {
   }
 
   async setupPlayer() {
-    this.playerSystem.inputBlocked = () => this.dialog.open || this.dying || this.reloadingSave;
+    this.playerSystem.inputBlocked = () => this.dialog.open || this.dying || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
     this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
@@ -1301,8 +1311,7 @@ export default class GameScene {
     this.playerSystem.groundHeightAt = (x, z, level) => this.standHeightAt(x, z, level);
     this.playerSystem.onTeleport = (x, z) => this.cameraSystem.snapTo(x, z, this.playerSystem.root ? this.playerSystem.root.position.y : 0);
     this.playerSystem.onIntroChange = (lying) => {
-      if (lying) this.log.add('Stiskni WASD nebo šipky pro vstání', 'info');
-      else this.audioSystem.play('wakeUp');
+      if (!lying) this.audioSystem.play('wakeUp');
     };
     this.playerSystem.spawnCell = this.mapLayout.spawn;
     this.refreshHands('instant');
@@ -1706,6 +1715,7 @@ export default class GameScene {
       this.updateHarvestRespawns();
       this.creatureSystem.tick(tick, this.simSystem.time);
       this.tickTalk();
+      this.tickRemarks(tick);
       this.tickTrade();
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
@@ -2124,8 +2134,8 @@ export default class GameScene {
     this.discoverRecipes(yields.map(({ itemKey }) => itemKey));
     this.refreshInventory();
     this.logGain(yields);
-    if (yields.some(({ itemKey }) => itemFood(itemKey) && itemFood(itemKey).hunger > 0)) this.questFound('food');
-    if (yields.some(({ itemKey }) => ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].slot === 'weapon')) this.questFound('weapon');
+    if (yields.some(({ itemKey }) => itemFood(itemKey) && itemFood(itemKey).hunger > 0)) this.questTrigger('food');
+    if (yields.some(({ itemKey }) => itemFood(itemKey) && itemFood(itemKey).thirst > 0)) this.questTrigger('water');
   }
 
   logGain(yields) {
@@ -2289,6 +2299,7 @@ export default class GameScene {
       order: 20,
     });
     this.registerSavedState(this.dialogues, 'dialogues', 21);
+    this.registerSavedState(this.remarks, 'remarks', 21);
     this.saveSystem.register('trade', {
       serialize: () => this.trade.serialize(),
       apply: (data) => {
@@ -2429,6 +2440,11 @@ export default class GameScene {
   handleKey(evt) {
     if (!this.loaded) return;
     const typing = evt.target && (evt.target.tagName === 'INPUT' || evt.target.tagName === 'TEXTAREA' || evt.target.isContentEditable);
+    if (this.chapterCard.open && !this.chapterCard.closing) {
+      evt.preventDefault();
+      if (!evt.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(evt.key)) this.chapterCard.close();
+      return;
+    }
     if (this.dialog.handleKey(evt)) {
       evt.preventDefault();
       return;
@@ -2701,10 +2717,6 @@ export default class GameScene {
     return nearestWallSpot(this.wallFaces, x, z, level);
   }
 
-  simSinceTick() {
-    return this.simSystem.sinceTick;
-  }
-
   editorPointerRay() {
     return this.inputSystem.pointerRay();
   }
@@ -2868,4 +2880,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);

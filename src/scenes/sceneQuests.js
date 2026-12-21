@@ -1,7 +1,8 @@
-// Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá zápisky ke čtení, rozdává odměny, ohlašuje novinky,
+// Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá zápisky ke čtení, rozdává odměny, ohlašuje novinky (na začátku kapitoly kartou kapitoly),
 // bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly, Zápisky a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
+import { CHAPTERS } from '../data/catalogs/chapters.js';
 import { ITEM_TYPES, RECIPES } from '../data/catalogs/items.js';
 import { READINGS } from '../data/catalogs/readings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
@@ -15,16 +16,10 @@ export default {
     this.handleQuestChanges(this.quests.record(type, target, amount));
   },
 
-  questTrigger(kind, alreadyFound) {
+  questTrigger(kind) {
     const fresh = Object.keys(QUESTS).filter((key) => QUESTS[key].trigger === kind && !this.quests.quests.has(key));
-    if (!fresh.length) return;
     for (const key of fresh) this.handleQuestChanges(this.quests.give(key));
-    if (alreadyFound()) this.questEvent('find', kind);
-  },
-
-  questFound(kind) {
-    this.questTrigger(kind, () => false);
-    this.questEvent('find', kind);
+    return fresh.length > 0;
   },
 
   reachQuestSpots(cx, cz) {
@@ -73,7 +68,6 @@ export default {
     if (step.type === 'have') return this.inventorySystem.count(step.target);
     if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
     if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
-    if (step.type === 'equip') return this.equipmentSystem.get(step.target) ? 1 : 0;
     return null;
   },
 
@@ -107,7 +101,7 @@ export default {
         .map(([itemKey, amount]) => ({ itemKey, amount: Math.floor(amount) }));
       if (gifts.length) extra.push(`Našel jsi: ${gifts.map(({ itemKey, amount }) => (amount > 1 ? `${amount}× ` : '') + ITEM_TYPES[itemKey].displayName).join(', ')}.`);
       this.log.add(`Nový zápisek v deníku: ${reading.title}`, 'gain');
-      this.toasts.push('Nový zápisek', reading.title);
+      this.toasts.push({ caption: 'Nový zápisek', title: reading.title, tone: 'minor' });
       if (gifts.length) this.receiveItems(gifts);
       else this.refreshInventory();
     }
@@ -168,27 +162,64 @@ export default {
   handleQuestChanges(changes) {
     if (!changes.length) return;
     const finished = new Set(changes.filter((change) => change.kind === 'step').map((change) => change.key));
+    const quiet = new Set(changes.filter((change) => change.kind === 'start' || change.kind === 'done').map((change) => change.key));
     for (const change of changes) {
       const quest = QUESTS[change.key];
       if (change.kind === 'start') {
         this.log.add(`Nový úkol: ${quest.title}`, 'gain');
-        this.toasts.push(quest.kind === 'main' ? 'Hlavní příběh' : 'Nový úkol', quest.title, 'questStart');
+        const chapter = this.chapterOpening(change.key);
+        if (chapter) this.showChapter(chapter);
+        else this.toasts.push({ caption: this.questCaption(quest), title: quest.title, sound: 'questStart', tone: quest.kind === 'main' ? 'main' : '' });
       } else if (change.kind === 'progress' && !finished.has(change.key)) {
         this.log.add(`${quest.title}: ${quest.steps[change.step].text} ${change.count}/${change.need}`, 'action');
       } else if (change.kind === 'step') {
         const step = quest.steps[change.step];
         if (change.step < quest.steps.length - 1) this.log.add(`${quest.title}: splněno — ${step.text}`, 'gain');
-        if (step.note) this.toasts.push('Nový zápis v deníku', quest.title);
+        if (step.note && !quiet.has(change.key)) this.toasts.push({ caption: 'Nový zápis v deníku', title: quest.title, tone: 'minor' });
       } else if (change.kind === 'back') {
         this.log.add(`${quest.title}: zase ti něco chybí — ${quest.steps[change.step].text}`, 'warn');
       } else if (change.kind === 'done') {
         const reward = this.questRewardText(quest);
         this.log.add(`Úkol splněn: ${quest.title}${reward ? ` (${reward})` : ''}`, 'gain');
-        this.toasts.push('Úkol splněn', reward ? `${quest.title} · ${reward}` : quest.title, 'questComplete');
+        this.toasts.push({ caption: 'Úkol splněn', title: quest.title, detail: reward, sound: 'questComplete', tone: 'done' });
         this.grantQuestReward(quest);
       }
     }
     this.refreshJournal();
+  },
+
+  questCaption(quest) {
+    if (quest.kind !== 'main') return 'Nový úkol';
+    return this.chapterLabel(quest) || 'Hlavní příběh';
+  },
+
+  chapterLabel(quest) {
+    return CHAPTERS[quest.chapter] ? CHAPTERS[quest.chapter].label : '';
+  },
+
+  chapterOpening(key) {
+    const chapter = QUESTS[key].chapter;
+    if (!CHAPTERS[chapter] || !CHAPTERS[chapter].image) return null;
+    for (const other of this.quests.quests.keys()) {
+      if (other !== key && QUESTS[other].chapter === chapter) return null;
+    }
+    return chapter;
+  },
+
+  showChapter(key) {
+    this.toasts.hold();
+    this.simSystem.setHalted(true);
+    this.playerSystem.releaseKeys();
+    this.audioSystem.hushMusic(true);
+    this.audioSystem.play('chapterStart');
+    this.chapterCard.show(CHAPTERS[key], () => this.closeChapter());
+  },
+
+  closeChapter() {
+    this.simSystem.setHalted(this.paused || this.dying);
+    this.audioSystem.hushMusic(false);
+    this.playerSystem.wake();
+    this.toasts.release();
   },
 
   questRewardItems(quest) {
@@ -217,7 +248,7 @@ export default {
     if (!learned.length) return;
     const names = learned.map((key) => ITEM_TYPES[key].displayName).join(', ');
     this.log.add(`${learned.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
-    this.toasts.push(learned.length === 1 ? 'Nový recept' : 'Nové recepty', names);
+    this.toasts.push({ caption: learned.length === 1 ? 'Nový recept' : 'Nové recepty', title: names });
     this.audioSystem.play('recipeLearn');
     this.refreshCrafting();
   },
@@ -246,7 +277,7 @@ export default {
       entries.push({
         key,
         main: quest.kind === 'main',
-        chapter: quest.chapter || '',
+        chapter: this.chapterLabel(quest),
         title: quest.title,
         text: quest.text,
         done,
