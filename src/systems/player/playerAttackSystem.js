@@ -169,6 +169,10 @@ export default class PlayerAttackSystem {
     return this.cooldownTotal > 0 ? Math.max(0, this.cooldown) / this.cooldownTotal : 0;
   }
 
+  cooldownLeft() {
+    return Math.max(0, this.cooldown);
+  }
+
   endCombo() {
     this.lastSwing = null;
     this.previousSwing = null;

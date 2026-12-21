@@ -11,7 +11,7 @@ const LOOT_LEAVE_DISTANCE = PLAYER_BASE.handReach.distance + LOOT_LEAVE_MARGIN;
 const REACH = PLAYER_BASE.handReach;
 const HAND_RADIUS = 0.06;
 const CORPSE_SOUND = 'corpseSearch';
-const ROCK_TOOL = { item: 'stone_pick', name: 'krumpáč' };
+const MISSING_TOOL = { rock: 'Potřebuješ krumpáč', tree: 'Potřebuješ sekeru' };
 
 function staysTaken(def) {
   return Boolean(def.byHand || def.once);
@@ -266,9 +266,9 @@ export default {
   missingToolHint(cell) {
     if (!cell || this.editor.active || this.playerSystem.weaponDrawn || !this.cellInSight(cell)) return null;
     const item = this.gatherSystem.itemAtCell(cell.cx, cell.cz, cell.point, true);
-    if (!item || item.def.kind !== 'rock') return null;
-    const need = this.hasCraftTool(ROCK_TOOL.item) ? 'vezmi si do ruky' : 'potřebuješ';
-    return { detail: `${item.def.displayName}: ${need} ${ROCK_TOOL.name}`, inReach: true, note: true };
+    const detail = item ? MISSING_TOOL[item.def.kind] : null;
+    if (!detail) return null;
+    return { detail, inReach: this.inHandReach(item), note: true };
   },
 
   strikeGather(item, allowWalk = true) {

@@ -46,7 +46,7 @@ export default {
     this.creatureTooltipOn = true;
     this.tooltipPanel.show(this.npcName(npc), this.npcBusy(npc) || 'Kliknutím promluvíš');
     this.setHoverHint(target);
-    this.gameCursor.setState('default');
+    this.gameCursor.setState('talk');
   },
 
   talkTo(npc) {

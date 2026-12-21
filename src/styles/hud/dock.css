@@ -135,7 +135,29 @@
   text-shadow: 0 1px 2px #000;
 }
 
-.hud-action__icon svg,
+.hud-action__count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.78);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-action__count:empty {
+  display: none;
+}
+
+.hud-action.is-off .hud-action__count {
+  color: #e05a50;
+}
+
 .hud-action__cost svg {
   display: block;
   width: 100%;
@@ -209,6 +231,20 @@
   position: absolute;
   inset: 0;
   background: conic-gradient(rgba(0, 0, 0, 0.72) calc(var(--left, 0) * 1turn), transparent 0);
+  pointer-events: none;
+}
+
+.hud-action__timer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-bright);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
   pointer-events: none;
 }
 

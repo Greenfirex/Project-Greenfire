@@ -28,6 +28,7 @@ export default class GatherSystem {
     this.tool = null;
     this.decoSystem = null;
     this.covered = null;
+    this.pointable = null;
     this.falls = [];
     this.onTopple = null;
     this.onFell = null;
@@ -113,9 +114,12 @@ export default class GatherSystem {
   }
 
   canHarvest(item) {
-    if (!item) return false;
-    if (item.def.byHand) return true;
-    return Boolean(this.tool && this.tool.harvest && this.tool.harvest.kinds.includes(item.def.kind));
+    return Boolean(item) && this.toolFits(item.def);
+  }
+
+  toolFits(def) {
+    if (!def || def.byHand) return true;
+    return Boolean(this.tool && this.tool.harvest && this.tool.harvest.kinds.includes(def.kind));
   }
 
   itemAtCell(cx, cz, point = null, missingTool = false) {
@@ -127,6 +131,7 @@ export default class GatherSystem {
       if (item.left <= 0 || this.canHarvest(item) === missingTool) continue;
       if (item.entry.cx !== cx || item.entry.cz !== cz || levelOfEntry(item.entry) !== level) continue;
       if (this.covered && this.covered(item.entry)) continue;
+      if (this.pointable && !this.pointable(item)) continue;
       if (!point) return item;
       const distance = (item.x - point.x) ** 2 + (item.z - point.z) ** 2;
       if (distance >= bestDistance) continue;

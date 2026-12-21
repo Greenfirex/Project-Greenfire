@@ -26,6 +26,8 @@ export default class DecoHighlightSystem {
     this.playerAt = null;
     this.isEmptied = null;
     this.covered = null;
+    this.pointable = null;
+    this.outlined = null;
     this.cues = [];
     this.sensed = new Set();
   }
@@ -62,6 +64,7 @@ export default class DecoHighlightSystem {
     list.push({
       node,
       entry,
+      def,
       meshes,
       label: def.displayName || entry.key,
       level: 0,
@@ -81,7 +84,8 @@ export default class DecoHighlightSystem {
 
   recordAt(cx, cz, level, point = null) {
     const sameFloor = (record) => !point || !Number.isFinite(point.y) || Math.abs(record.node.getAbsolutePosition().y - point.y) <= STOREY_GAP;
-    const list = (this.records.get(this.keyOf(cx, cz, level)) || []).filter((record) => !this.isCovered(record) && sameFloor(record));
+    const pointable = (record) => !this.pointable || this.pointable(record);
+    const list = (this.records.get(this.keyOf(cx, cz, level)) || []).filter((record) => !this.isCovered(record) && sameFloor(record) && pointable(record));
     if (!list.length) return null;
     if (!point || list.length === 1) return list[0];
     let best = null;
@@ -107,7 +111,8 @@ export default class DecoHighlightSystem {
   }
 
   setHover(cell) {
-    this.hovered = cell ? this.recordAt(cell.cx, cell.cz, Number.isFinite(cell.level) ? cell.level : this.currentLevel(), cell.point) : null;
+    const record = cell ? this.recordAt(cell.cx, cell.cz, Number.isFinite(cell.level) ? cell.level : this.currentLevel(), cell.point) : null;
+    this.hovered = record && (!this.outlined || this.outlined(record)) ? record : null;
   }
 
   setVisible(visible) {

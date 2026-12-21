@@ -1,16 +1,15 @@
-// Vlastní fantasy kurzor s rukou, mečem, sekerou a krumpáčem; v Možnostech se dá vypnout.
+// Vlastní fantasy kurzor podle toho, co jde udělat (útok, kácení, těžba, sebrání, řeč, prohledání, výroba);
+// v Možnostech se dá vypnout.
 const IMAGE_DIR = 'assets/ui/cursors/';
-const FILES = {
-  ui: 'ui.png',
-  attack: 'attack.png',
-  chop: 'chop.png',
-  mine: 'mine.png',
-};
-const HOTSPOTS = {
-  ui: [0.28, 0.04],
-  attack: [0.5, 0],
-  chop: [0.82, 0.15],
-  mine: [0.12, 0.12],
+const CURSORS = {
+  ui: { file: 'ui.png', hotspot: [0.23, 0.08], turn: 'rotate(45deg) scaleX(-1)' },
+  attack: { file: 'attack.png', hotspot: [0.04, 0.01], turn: 'scaleX(-1)' },
+  chop: { file: 'chop.png', hotspot: [0.02, 0.23], turn: 'scaleX(-1)' },
+  mine: { file: 'mine.png', hotspot: [0.24, 0.02], turn: 'none' },
+  grab: { file: 'grab.png', hotspot: [0.07, 0.03], turn: 'none' },
+  talk: { file: 'talk.png', hotspot: [0.06, 0.08], turn: 'none' },
+  inspect: { file: 'inspect.png', hotspot: [0.13, 0.13], turn: 'none' },
+  craft: { file: 'craft.png', hotspot: [0.22, 0.12], turn: 'none' },
 };
 const SIZE = 26;
 
@@ -60,7 +59,7 @@ export default class GameCursor {
   }
 
   setState(state) {
-    if (state !== 'default' && !FILES[state]) return;
+    if (state !== 'default' && !CURSORS[state]) return;
     if (this.gameState === state) return;
     this.gameState = state;
     this.refresh();
@@ -82,14 +81,19 @@ export default class GameCursor {
     if (this.state !== state) {
       this.state = state;
       this.root.dataset.state = state;
-      if (active) this.image.src = IMAGE_DIR + FILES[state];
+      if (active) this.showImage(state);
       else this.image.removeAttribute('src');
     } else if (active && !this.image.getAttribute('src')) {
-      this.image.src = IMAGE_DIR + FILES[state];
+      this.showImage(state);
     }
     document.body.classList.toggle('has-custom-cursor', active);
     this.root.classList.toggle('is-visible', active);
     this.root.classList.toggle('is-pressed', this.pressed);
+  }
+
+  showImage(state) {
+    this.image.src = IMAGE_DIR + CURSORS[state].file;
+    this.image.style.transform = CURSORS[state].turn;
   }
 
   schedule() {
@@ -102,7 +106,7 @@ export default class GameCursor {
 
   render() {
     if (!this.root) return;
-    const hotspot = HOTSPOTS[this.state] || [0.5, 0.5];
+    const hotspot = CURSORS[this.state] ? CURSORS[this.state].hotspot : [0.5, 0.5];
     const left = this.x - SIZE * hotspot[0];
     const top = this.y - SIZE * hotspot[1];
     this.root.style.transform = `translate3d(${left}px, ${top}px, 0)`;

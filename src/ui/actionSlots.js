@@ -1,6 +1,8 @@
 // Dva větší sloty po stranách lišty nástrojů — zrcadlo obou rukou z postavy: vlevo zbraň (klávesa X tasí a schová)
-// s cenou energie a odpočtem do další rány, vpravo druhá ruka, zčervenalá, když ji tasená obouruční zbraň zamkne. Jen kreslí, co dostane.
+// s cenou energie a odpočtem do další rány, vpravo druhá ruka, zčervenalá, když ji tasená obouruční zbraň zamkne
+// (u luku místo toho šípy s počtem). Jen kreslí, co dostane.
 import { EQUIP_SLOTS } from '../data/catalogs/items.js';
+import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { fillIcon, fillItemIcon } from './itemIcons.js';
 
 const HANDS = [
@@ -8,7 +10,7 @@ const HANDS = [
   { side: 'right', slot: 'offhand', part: 'off', key: '' },
 ];
 
-const FIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V7.5a1.5 1.5 0 0 1 3 0V10m0-3a1.5 1.5 0 0 1 3 0v3m0-2a1.5 1.5 0 0 1 3 0v3m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-3a1.5 1.5 0 0 1 2.4-1.8L7 14"/></svg>';
+const FIST_IMAGE = `${ASSET_DIRS.itemIcons}fist.png`;
 
 const BOLT = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>';
 
@@ -31,7 +33,9 @@ export default class ActionSlots {
           <span class="hud-action__key">${hand.key}</span>
           <span class="hud-action__icon"></span>
           <span class="hud-action__cost"></span>
+          <span class="hud-action__count"></span>
           <span class="hud-action__cooldown"></span>
+          <span class="hud-action__timer"></span>
           <span class="hud-action__ready"></span>
         </div>
       `;
@@ -43,7 +47,9 @@ export default class ActionSlots {
         name: root.querySelector('.hud-action__label'),
         icon: root.querySelector('.hud-action__icon'),
         cost: root.querySelector('.hud-action__cost'),
+        count: root.querySelector('.hud-action__count'),
         cooldown: root.querySelector('.hud-action__cooldown'),
+        timer: root.querySelector('.hud-action__timer'),
       };
     }
   }
@@ -64,13 +70,14 @@ export default class ActionSlots {
       slot.name.textContent = entry ? entry.label : '';
       if (entry?.spellImage) fillIcon(slot.icon, entry.spellImage, '🔥');
       else if (entry && entry.item) fillItemIcon(slot.icon, entry.item);
-      else if (entry && entry.fist) slot.icon.innerHTML = FIST;
+      else if (entry && entry.fist) fillIcon(slot.icon, FIST_IMAGE, '✊');
       else fillIcon(slot.icon, slot.empty.image, slot.empty.icon);
       slot.cost.innerHTML = entry && entry.cost > 0 ? `${BOLT}${Math.round(entry.cost)}` : '';
+      slot.count.textContent = Number.isFinite(entry?.count) ? String(entry.count) : '';
     }
   }
 
-  setCooldown(share) {
+  setCooldown(share, seconds = 0) {
     const slot = this.slots.main;
     if (!slot) return;
     const next = Math.round(Math.max(0, Math.min(1, share || 0)) * 100) / 100;
@@ -82,5 +89,7 @@ export default class ActionSlots {
     }
     this.share = next;
     slot.cooldown.style.setProperty('--left', String(next));
+    const text = next > 0 ? (Math.ceil((seconds || 0) * 10) / 10).toFixed(1).replace('.', ',') : '';
+    if (slot.timer.textContent !== text) slot.timer.textContent = text;
   }
 }

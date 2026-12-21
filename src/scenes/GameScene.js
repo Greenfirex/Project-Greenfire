@@ -18,7 +18,7 @@ import { buildingCellKeys } from '../data/catalogs/buildings.js';
 import RevealSystem from '../systems/world/revealSystem.js';
 import { setNightLight } from '../systems/materials/nightLightPlugin.js';
 import SightSystem from '../systems/world/sightSystem.js';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import FloraSystem from '../systems/flora/floraSystem.js';
 import CliffVineSystem from '../systems/terrain/cliffVineSystem.js';
 import CaveFrameSystem from '../systems/terrain/caveFrameSystem.js';
@@ -176,6 +176,8 @@ const PEEK_PICK_THROUGH = 0.5;
 const EDITOR_PEEK_RADIUS = 3;
 const FREE_PREVIEW_LIFT = 0.02;
 const DECK_PICK_SLACK = 0.1;
+const DECO_POINTER_MARGIN = 12;
+const TARGET_CURSORS = { bundle: 'grab', caveBridge: 'inspect', station: 'craft' };
 const DOOR_SHUT_LEAD = 0.24;
 const WADE_SPEED = 0.65;
 const WADE_RAMP = 0.2;
@@ -279,6 +281,8 @@ export default class GameScene {
     this.decoHighlight.levelOf = () => this.gatherSystem.levelOf();
     this.decoHighlight.playerAt = () => (this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
     this.decoHighlight.covered = (entry) => this.coveredByFloor(entry);
+    this.decoHighlight.pointable = (record) => this.pointerNearDeco(record.node, record.entry);
+    this.decoHighlight.outlined = (record) => this.editor.active || !record.def.gather || this.gatherSystem.toolFits(record.def);
     this.decoHighlight.isEmptied = (entry) => {
       const box = this.lootSystem.ofEntry(entry);
       return Boolean(box) && this.lootSystem.isEmpty(box);
@@ -364,6 +368,7 @@ export default class GameScene {
     this.gatherSystem.decoSystem = this.decoSystem;
     this.gatherSystem.levelOf = () => (this.editor.active ? 0 : this.playerSystem.level);
     this.gatherSystem.covered = (entry) => this.coveredByFloor(entry);
+    this.gatherSystem.pointable = (item) => this.pointerNearDeco(item.anchor, item.entry);
     this.gatherSystem.onTopple = () => this.audioSystem.play('fall');
     this.gatherSystem.onFell = (item) => this.finishFelling(item);
     this.fellingSystem = new FellingSystem(scene);
@@ -542,6 +547,7 @@ export default class GameScene {
     this.impactTimer = 0;
     this.waterSoundClock = 0;
     this.creaturePickAt = 0;
+    this.targetCursor = null;
     this.creatureTooltipOn = false;
     this.creatureLayoutKey = null;
   }
@@ -899,10 +905,16 @@ export default class GameScene {
     const entry = pointer ? this.gatherSystem.itemAtCell(pointer.cx, pointer.cz, pointer.point) : null;
     const tool = this.harvestTool();
     if (!entry || entry.def.byHand || !tool || !tool.harvest || !tool.harvest.kinds.includes(entry.def.kind)) {
-      this.gameCursor.setState('default');
+      this.gameCursor.setState(this.targetCursor || 'default');
       return;
     }
     this.gameCursor.setState(entry.def.kind === 'rock' ? 'mine' : 'chop');
+  }
+
+  cursorForTarget(target) {
+    if (!target) return null;
+    if (target.id === 'gather') return target.ref.def.byHand ? 'grab' : null;
+    return TARGET_CURSORS[target.id] || null;
   }
 
   followPointer() {
@@ -921,6 +933,7 @@ export default class GameScene {
     }
     if (moved || now - this.creaturePickAt > 250) {
       this.creaturePickAt = now;
+      this.targetCursor = null;
       const mesh = this.creatureSystem.visibleMeshAt(this.s.pointerX, this.s.pointerY);
       const npc = this.editor.active ? null : this.creatureSystem.npcAt(mesh);
       if (npc) {
@@ -957,9 +970,10 @@ export default class GameScene {
         return;
       }
       this.hideCreatureTooltip();
-      this.setPointerCursorState();
       const pointed = this.inputSystem.cellAtPointer();
       const target = this.hintTarget(pointed);
+      this.targetCursor = this.cursorForTarget(target);
+      this.setPointerCursorState();
       this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, left: leftAction(target.detail) } : null;
       this.setHoverHint(target || this.missingToolHint(pointed));
     }
@@ -1005,11 +1019,16 @@ export default class GameScene {
       : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow('primary') } : null;
     const held = this.heldItemSystem.tool();
     const shield = this.equipmentSystem.get('offhand');
-    const off = this.offHandBlocked(weapon) ? { item: weapon.tool.item, label: 'Obě ruce', locked: true }
-      : held?.offHand ? { item: held.item, label: held.displayName }
-        : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : null;
+    const quiver = weapon?.tool.bow ? weapon.tool.bow.ammo : null;
+    const arrows = quiver ? this.inventorySystem.count(quiver) : 0;
+    const arrowSlot = quiver ? { item: quiver, label: ITEM_TYPES[quiver].displayName, count: arrows, off: arrows === 0 } : null;
+    const off = arrowSlot && stance ? arrowSlot
+      : this.offHandBlocked(weapon) ? { item: weapon.tool.item, label: 'Obě ruce', locked: true }
+        : held?.offHand ? { item: held.item, label: held.displayName }
+          : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : arrowSlot;
     this.actionSlots.set({ main, off });
-    this.actionSlots.setCooldown(stance && !spell ? attack.cooldownShare() : 0);
+    const ticking = stance && !spell;
+    this.actionSlots.setCooldown(ticking ? attack.cooldownShare() : 0, ticking ? attack.cooldownLeft() : 0);
     if (stance) {
       const technique = attack.hasSecondary ? blow('secondary') : null;
       const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;
@@ -1938,6 +1957,39 @@ export default class GameScene {
       if (spot && this.navigation.seesAcrossFloors(viewer, { x: spot.x, y: spot.y, z: spot.z, level })) return { ...candidate, level };
     }
     return cell;
+  }
+
+  pointerNearDeco(node, entry) {
+    const camera = this.s.activeCamera;
+    if (this.editor.active || !camera || !node || !entry || node.isDisposed()) return true;
+    const { min, max } = node.getHierarchyBoundingVectors(true, (mesh) => mesh.isEnabled() && mesh.isVisible !== false);
+    if (min.x > max.x) return true;
+    const half = CELL_SIZE / 2;
+    const xs = [Math.min(min.x, entry.cx * CELL_SIZE - half), Math.max(max.x, entry.cx * CELL_SIZE + half)];
+    const zs = [Math.min(min.z, entry.cz * CELL_SIZE - half), Math.max(max.z, entry.cz * CELL_SIZE + half)];
+    const engine = this.s.getEngine();
+    const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
+    const transform = this.s.getTransformMatrix();
+    const scale = 1 / engine.getHardwareScalingLevel();
+    const margin = DECO_POINTER_MARGIN * scale;
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const x of xs) {
+      for (const y of [min.y, max.y]) {
+        for (const z of zs) {
+          const at = Vector3.Project(new Vector3(x, y, z), Matrix.IdentityReadOnly, transform, viewport);
+          left = Math.min(left, at.x);
+          right = Math.max(right, at.x);
+          top = Math.min(top, at.y);
+          bottom = Math.max(bottom, at.y);
+        }
+      }
+    }
+    const px = this.s.pointerX * scale;
+    const py = this.s.pointerY * scale;
+    return px >= left - margin && px <= right + margin && py >= top - margin && py <= bottom + margin;
   }
 
   playerOnSurface() {
