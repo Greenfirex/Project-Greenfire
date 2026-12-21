@@ -340,8 +340,9 @@ export default class CharacterStats {
     const technique = data.technique;
     if (technique) {
       const action = technique.finisher ? 'konec série' : 'pravé tl.';
+      const multiplier = technique.damage.toLocaleString('cs-CZ');
       rows.push(technique.known
-        ? { label: `${technique.label} · ${action} ×${decimal(technique.damage)}`, value: damageText(scaleDamage(next.damage, technique.damage)) }
+        ? { label: `${technique.label} · ${action} ×${multiplier}`, value: damageText(scaleDamage(next.damage, technique.damage)) }
         : { label: `${technique.label} · ${action}`, value: 'neumíš', tone: 'off' });
     }
     return rows;

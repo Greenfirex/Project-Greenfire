@@ -1,5 +1,5 @@
 // Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
-// u zbraní i to, jestli umí jejich techniku; u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
+// u zbraní také délku série nebo techniku, u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
 import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
@@ -7,7 +7,7 @@ import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { skillStage } from '../data/catalogs/skills.js';
-import { decimal, itemStatSections, weaponGripLabel } from './itemStats.js';
+import { decimal, itemStatSections, weaponGripLabel, weaponSeriesNote } from './itemStats.js';
 import { fillIcon, itemIconElement } from './itemIcons.js';
 import { STAT_ICONS } from './statIcons.js';
 
@@ -49,12 +49,11 @@ function row(label, now, was, better) {
 
 function skillNote(weapon, skills) {
   const skill = skills && weapon ? skills[weapon.skill] : null;
-  if (!skill || !skill.technique) return {};
-  const technique = { ...skill.technique, label: weapon.techniqueLabel || skill.technique.label };
-  if (weapon.finisher) {
-    if (skill.level < 1) return { warn: `${technique.label} na konci série se odemkne na stupni Učeň.` };
-    return { good: `${skill.stageName} · ${technique.label} na konci série ×${decimal(weapon.finisher.damage)} bez energie.` };
-  }
+  if (!skill) return {};
+  const series = weaponSeriesNote(weapon, skill.level);
+  if (series) return { good: `${skill.label} · ${skill.stageName} · ${series}` };
+  if (!weapon.secondary || !skill.technique) return {};
+  const technique = skill.technique;
   if (skill.level < 1) {
     return { warn: `${skill.label}: ${skill.stageName.toLowerCase()}. Techniku ${technique.label} (pravé tlačítko) zatím neumíš, nauč se ji u učitele.` };
   }

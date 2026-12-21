@@ -2,7 +2,7 @@
 // vpravo vybraná dovednost — technika na pravé tlačítko, co dává který stupeň a kdo ji učí. Učí se jen v rozhovoru s učitelem.
 import { SKILL_ICONS } from './skillIcons.js';
 
-const STATE_TEXT = { done: 'naučeno', next: 'k naučení', locked: 'zamčeno' };
+const STATE_TEXT = { base: 'základ', done: 'naučeno', next: 'k naučení', locked: 'zamčeno' };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -123,7 +123,7 @@ export default class SkillsPages {
       const row = element('div', `skills-stage is-${stage.state}`);
       const side = element('span', 'skills-stage__side');
       side.append(element('span', 'skills-stage__state', STATE_TEXT[stage.state]));
-      if (stage.state !== 'done') side.appendChild(element('span', 'skills-stage__cost', stage.cost));
+      if (stage.cost && stage.state !== 'done') side.appendChild(element('span', 'skills-stage__cost', stage.cost));
       const effects = element('div', 'skills-stage__text');
       if (skill.series) {
         for (const line of stage.lines) effects.appendChild(element('div', '', `• ${line}`));
@@ -132,7 +132,7 @@ export default class SkillsPages {
       list.appendChild(row);
     }
     const section = element('div', 'pane-section');
-    section.append(element('div', 'pane-label', skill.series ? 'Celkové bonusy podle stupně' : 'Stupně'), list);
+    section.append(element('div', 'pane-label', skill.series ? 'Údery a celkové bonusy podle stupně' : 'Stupně'), list);
     return section;
   }
 

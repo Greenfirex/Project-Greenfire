@@ -2953,7 +2953,7 @@ export default class CreatureSystem {
     if (blow && blow.quiet) return creature.health > 0 ? false : this.kill(creature, now);
     creature.hitPulse = true;
     if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = { x: blow.fromX, z: blow.fromZ };
-    const knocks = creature.health > 0 && Boolean((blow?.crit || blow?.stagger) && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
+    const knocks = creature.health > 0 && Boolean((blow?.crit || blow?.knockdown) && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
     this.playSound(creature, knocks && creature.type.sounds && creature.type.sounds.knock ? 'knock' : 'hit');
     if (creature.health > 0) {
       creature.giveUpUntil = 0;

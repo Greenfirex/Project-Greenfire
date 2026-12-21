@@ -97,6 +97,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   player.groundHeightAt = () => 0;
   const root = await player.create();
   if (!root) return { error: 'postava se nenačetla' };
+  if (scenario === 'strike' && player.lying) {
+    player.lying = false;
+    player.snapFacing(0);
+  }
   scene.onBeforeRenderObservable.add(() => player.updateFire());
   if (toolKey) {
     player.heldToolKey = toolKey;

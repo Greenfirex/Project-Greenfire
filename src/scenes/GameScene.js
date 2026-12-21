@@ -1009,7 +1009,7 @@ export default class GameScene {
     this.actionSlots.set({ main, off });
     this.actionSlots.setCooldown(stance && !spell ? attack.cooldownShare() : 0);
     if (stance) {
-      const technique = attack.tool?.weapon?.finisher ? null : blow('secondary');
+      const technique = attack.hasSecondary ? blow('secondary') : null;
       const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;
       this.tooltipPanel.setMouse({ right, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
@@ -2855,7 +2855,7 @@ export default class GameScene {
   handleCellRightClick(cell) {
     if (!this.editor.active) {
       if (!this.loaded || this.dying || this.paused) return;
-      if (this.playerSystem.weaponDrawn && !this.playerAttackSystem.tool?.weapon?.finisher) this.secondaryAttackToward();
+      if (this.playerSystem.weaponDrawn && this.playerAttackSystem.hasSecondary) this.secondaryAttackToward();
       return;
     }
     if (!cell) return;

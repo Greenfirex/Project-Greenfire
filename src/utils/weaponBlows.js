@@ -16,7 +16,6 @@ function blowOf(data, damage, cost, base) {
     arc: amount(source.arc, base ? base.arc : 0),
     cooldown: amount(source.cooldown, base ? base.cooldown : 0),
     cost,
-    stagger: Boolean(source.stagger),
   };
 }
 
@@ -31,6 +30,10 @@ export function weaponBlows(weapon, technique = null, reload = 1, level = 0, spe
     primary.noviceSwings = source.primary.noviceSwings;
   } else if (source.primary?.combos) {
     primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
+    if (Array.isArray(primary.anim[0])) {
+      primary.variants = primary.anim;
+      primary.anim = primary.variants.map((step) => step[0]);
+    }
     if (source.finisher && level > 0) {
       primary.anim = [...primary.anim.slice(0, -1), source.finisher.anim];
       primary.finisher = source.finisher;
@@ -38,9 +41,9 @@ export function weaponBlows(weapon, technique = null, reload = 1, level = 0, spe
   }
   const pace = 1 + amount(speed, 0) / 100;
   const timed = (blow) => ({ ...blow, pace, cooldown: blow.cooldown * amount(reload, 1) / pace });
-  if (!technique || source.finisher) return { primary: timed(primary), secondary: null };
+  if (!source.secondary || !technique) return { primary: timed(primary), secondary: null };
   const scale = amount(technique.damage, 1);
   const strong = [Math.round(low * scale), Math.round(high * scale)];
   const secondary = blowOf(source.secondary, strong, amount(technique.cost, 0), primary);
-  return { primary: timed(primary), secondary: { ...timed(secondary), armorBypass: primary.armorBypass, label: source.techniqueLabel || technique.label } };
+  return { primary: timed(primary), secondary: { ...timed(secondary), armorBypass: primary.armorBypass, label: technique.label } };
 }

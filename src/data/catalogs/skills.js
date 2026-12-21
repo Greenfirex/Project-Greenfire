@@ -35,9 +35,10 @@ export const SKILL_EFFECT_TEXT = {
 export const SKILLS = {
   blade: {
     group: 'weapon',
+    series: true,
     label: 'Jednoruční zbraně',
-    lore: 'Šavlí, sekerou a kyjem můžeš řetězit rány. Kopím bodáš jednotlivě.',
-    technique: { label: 'Drtivá rána', text: 'U ostatních jednoručních zbraní použij pravé tlačítko.', damage: 1.5, cost: 22 },
+    lore: 'Podržením levého tlačítka navazuješ údery šavlí, sekerou a kyjem. Kopím bodáš jednotlivě a od stupně Učeň můžeš pravým tlačítkem provést otočku s výpadem.',
+    technique: { label: 'Otočka s výpadem', damage: 1.5, cost: 22 },
     stages: [
       { attack: 2, damage: 10, speed: 10 },
       { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
@@ -46,12 +47,12 @@ export const SKILLS = {
   },
   twoHanded: {
     group: 'weapon',
+    series: true,
     label: 'Obouruční zbraně',
-    lore: 'Krumpáčem prorážíš zbroj. S každým stupněm přidáš do série jednu ránu.',
-    technique: { label: 'Průlom', text: 'Úder shora může srazit protivníka k zemi.', damage: 1.5, cost: 30 },
+    lore: 'Krumpáčem prorážíš zbroj. Podržením levého tlačítka navazuješ údery. Po každé sérii se vrátíš do postoje.',
     stages: [
-      { attack: 2, damage: 10, speed: 10 },
-      { attack: 6, damage: 30, speed: 25, techniqueCost: -12 },
+      { attack: 2, damage: 10, speed: 20 },
+      { attack: 6, damage: 30, speed: 40 },
     ],
     teachers: [{ npc: 'kaimo', upTo: 2 }],
   },

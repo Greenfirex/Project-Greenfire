@@ -1,7 +1,7 @@
 // Hráčův útok nablízko — kdy máchne, kdy je dopad a koho rána zasáhne.
 // Rána míří do výseče: dopadne na všechny tvory v ní a poškození se mezi ně rozdělí.
-// Každá zbraň (i pěst) má ránu a techniku z naučené dovednosti (útok a sílu přidá stupeň dovednosti);
-// kostka u každého tvora rozhodne, jestli rána sedla, škrábla, nebo minula.
+// Dovednost přidává útok a sílu, u některých zbraní odemyká také techniku.
+// Kostka u každého tvora rozhodne, jestli rána sedla, škrábla, nebo minula.
 // Luk nemá výseč: ve chvíli dopadu jen pustí šíp (onLoose) a kostku hodí scéna, až šíp do tvora narazí.
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { creatureStat, creatureLength, creatureResistances } from '../../data/catalogs/creatures/index.js';
@@ -79,6 +79,7 @@ export default class PlayerAttackSystem {
     this.ranged = tool && tool.bow ? tool.bow : null;
     const weapon = tool && tool.weapon ? tool.weapon : null;
     const source = weapon || PLAYER_BASE.punch || {};
+    this.hasSecondary = Boolean(source.secondary);
     this.hitSound = source.hitSound || (PLAYER_BASE.punch || {}).hitSound || null;
     this.damageType = source.damageType || null;
     this.skill = skill;
@@ -154,6 +155,7 @@ export default class PlayerAttackSystem {
     else if (player.faceTo) player.faceTo(x, z);
     const level = Array.isArray(blow.anim) || blow.noviceSwings ? this.skill.level : null;
     const anim = this.nextStrike(blow);
+    if (this.tool?.weapon?.swings?.[anim]?.knockdown) blow = { ...blow, knockdown: true };
     player.strike(anim, blow.pace, level, blow.noviceSwings ? this.lastSwing : null);
     this.pending = { player, blow, ranged: this.ranged, aim: { x, z, creature } };
     this.impactTimer = 0;
@@ -192,10 +194,23 @@ export default class PlayerAttackSystem {
       this.endCombo();
       return sequence;
     }
-    const anim = sequence[this.comboIndex];
+    const step = this.comboIndex;
     this.comboIndex = (this.comboIndex + 1) % sequence.length;
     this.comboTime = blow.cooldown + COMBO_GRACE;
-    return anim;
+    if (!blow.variants) return sequence[step];
+    if (step === 0) {
+      const variants = blow.variants[0];
+      if (this.strikeVariants !== variants || !this.remainingVariants.length) {
+        this.strikeVariants = variants;
+        this.remainingVariants = [...variants];
+      }
+      const pool = this.remainingVariants;
+      const choices = pool.length > 1 ? pool.filter((key) => key !== this.lastVariant) : pool;
+      this.lastVariant = choices[Math.floor(Math.random() * choices.length)];
+      pool.splice(pool.indexOf(this.lastVariant), 1);
+      this.variantIndex = variants.indexOf(this.lastVariant);
+    }
+    return blow.variants[step][this.variantIndex];
   }
 
   update(dt) {
@@ -237,7 +252,8 @@ export default class PlayerAttackSystem {
     const armor = this.armorOf ? this.armorOf(creature) : creatureStat(creature.type, creature.tier, 'armor');
     const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor * (1 - (blow.armorBypass || 0)));
     const absorbed = Math.round(raw) - result.dealt;
-    const detail = { ...result, roll, scale, share, stagger: blow.stagger && quality !== 'graze', interrupt: blow.interrupt && quality !== 'graze' };
+    const detail = { ...result, roll, scale, share, interrupt: blow.interrupt && quality !== 'graze',
+      knockdown: blow.knockdown && quality !== 'graze' && result.dealt > 0 };
     if (this.onHit) this.onHit(creature, result.dealt, quality === 'crit', quality === 'graze', absorbed, detail);
     return quality;
   }

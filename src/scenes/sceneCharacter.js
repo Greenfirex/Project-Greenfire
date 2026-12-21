@@ -61,7 +61,7 @@ export default {
     const tool = weapon ? weapon.tool : null;
     const source = tool ? tool.weapon : PLAYER_BASE.punch;
     const skill = this.playerAttackSystem.skillFor(tool);
-    const technique = skillTechnique(skill.key, Math.max(1, skill.level || 0));
+    const technique = source.finisher || (source.secondary && skillTechnique(skill.key, Math.max(1, skill.level || 0)));
     return {
       maxHealth: this.playerStats.maxHealth,
       maxStamina: this.playerStats.maxStamina,
@@ -70,7 +70,7 @@ export default {
       baseDamage: source.damage,
       weaponName: tool ? tool.displayName : null,
       technique: technique ? {
-        label: source.techniqueLabel || technique.label, damage: source.finisher?.damage ?? technique.damage,
+        label: technique.label, damage: technique.damage,
         finisher: Boolean(source.finisher), known: skill.level >= 1,
       } : null,
       attackSources: this.attackSources(tool, skill),

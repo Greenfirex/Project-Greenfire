@@ -43,8 +43,6 @@ export default {
   },
 
   techniqueLabel() {
-    const label = this.playerAttackSystem.tool?.weapon?.techniqueLabel;
-    if (label) return label;
     const skill = SKILLS[this.playerAttackSystem.skill && this.playerAttackSystem.skill.key];
     return skill && skill.technique ? skill.technique.label : 'Technika';
   },
@@ -88,16 +86,27 @@ export default {
   },
 
   skillStageLines(key, level) {
-    if (key === 'blade' || key === 'twoHanded') {
+    if (SKILLS[key].series) {
       const weapon = (key === 'blade' ? TOOL_TYPES.club : TOOL_TYPES.stone_pick).weapon;
-      const { attack, damage, speed } = skillStage(key, level);
-      const lines = [
-        `Útok +${attack}`,
-        `Poškození +${damage} %`,
-        `Rychlost útoků +${speed} %`,
-        `Počet ran v sérii: ${weapon.primary.combos[level].length}`,
-      ];
-      if (weapon.finisher) lines.push(`Poslední rána kyjem: +${Math.round((weapon.finisher.damage - 1) * 100)} % poškození, bez spotřeby energie`);
+      const { combos, cost } = weapon.primary;
+      const steps = combos[level];
+      const hits = counted(steps.length, 'rána', 'rány', 'ran');
+      if (key === 'blade' && level === 0) return [`Šavle a sekera – ${hits} v sérii`, 'Kyj – jednotlivé švihy'];
+      const lines = [];
+      if (key === 'twoHanded') {
+        if (level === 0) lines.push(`${counted(steps[0].length, 'druh', 'druhy', 'druhů')} samostatných úderů`);
+        if (level === 1) lines.push('Nižší postoj a kratší nápřah');
+        if (level > 0) lines.push(`${hits} v sérii · ${counted(steps[0].length, 'kombinace', 'kombinace', 'kombinací')}`);
+        if (level === 2) lines.push('Švih s otočkou nebo nízké podseknutí', 'Závěrečný úder s výkrokem může srazit goblina k zemi');
+        if (cost) lines.push(steps.length === 1 ? `${cost} energie za ránu` : `${cost} energie za ránu · ${cost * steps.length} za sérii`);
+      } else {
+        lines.push(`${hits} v sérii se šavlí, sekerou nebo kyjem`);
+      }
+      if (level > 0) {
+        const { attack, damage, speed } = skillStage(key, level);
+        lines.push(`Útok +${attack} · Poškození +${damage} % · Rychlost útoků +${speed} %`);
+      }
+      if (weapon.finisher) lines.push(`${weapon.finisher.label} kyjem na konci série přidá ${Math.round((weapon.finisher.damage - 1) * 100)} % poškození a nestojí energii`);
       return lines;
     }
     const technique = level === 1 && SKILLS[key].technique ? [`odemkne techniku ${SKILLS[key].technique.label}`] : [];
@@ -119,7 +128,7 @@ export default {
     if (cost.gold > 0 && !this.inventorySystem.remove(MONEY_ITEM, cost.gold)) return false;
     this.skills.learn(key);
     const level = this.skills.levelOf(key);
-    const technique = level === 1 && skill.technique && key !== 'blade' && key !== 'twoHanded' ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
+    const technique = level === 1 && skill.technique && !skill.series ? `Nová technika: ${skill.technique.label}` : 'Dovednosti (K)';
     this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
     this.toasts.push({ caption: skill.label, title: SKILL_STAGE_NAMES[level], detail: technique });
     this.audioSystem.play('levelUp');
@@ -143,9 +152,16 @@ export default {
   skillEntry(key, groupLabel) {
     const skill = SKILLS[key];
     const level = this.skills.levelOf(key);
-    const series = key === 'blade' || key === 'twoHanded';
+    const series = Boolean(skill.series);
     const technique = series ? null : skillTechnique(key, Math.max(1, level));
     const next = this.skills.nextCost(key);
+    const stages = SKILL_COSTS.map((cost, index) => ({
+      name: SKILL_STAGE_NAMES[index + 1],
+      lines: this.skillStageLines(key, index + 1),
+      state: index < level ? 'done' : index === level ? 'next' : 'locked',
+      cost: skillCostText({ points: cost.points, gold: 0 }),
+    }));
+    if (series) stages.unshift({ name: SKILL_STAGE_NAMES[0], lines: this.skillStageLines(key, 0), state: 'base' });
     return {
       key,
       label: skill.label,
@@ -161,12 +177,7 @@ export default {
         text: `${technique.text} Rána ×${String(technique.damage).replace('.', ',')} · ${technique.cost} energie`,
         known: level >= 1,
       } : null,
-      stages: SKILL_COSTS.map((cost, index) => ({
-        name: SKILL_STAGE_NAMES[index + 1],
-        lines: this.skillStageLines(key, index + 1),
-        state: index < level ? 'done' : index === level ? 'next' : 'locked',
-        cost: skillCostText({ points: cost.points, gold: 0 }),
-      })),
+      stages,
       teachers: skill.teachers.filter((teacher) => this.dialogues.talkedWith(teacher.npc)).map((teacher) => ({
         name: (getDialogue(teacher.npc) || {}).speaker || teacher.npc,
         upTo: SKILL_STAGE_NAMES[teacher.upTo],

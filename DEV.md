@@ -632,7 +632,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Rána míří ke kurzoru a zasáhne všechny ve výseči (dosah k okraji těla, úhel); poškození
   se mezi ně dělí. Rána zbraně a technika na pravé tlačítko (`utils/weaponBlows.js`): pohyb techniky
   (dosah, úhel, animace) je u zbraně v `secondary`, sílu a cenu dává dovednost zbraně (`weapon.skill`).
-  Bez naučené dovednosti technika není (`blow('secondary')` vrací null).
+  Techniku mají jen zbraně s vlastním `secondary` a pěsti. Bez něj se pravé tlačítko v boji
+  nenabízí ani nespouští útok. Bez naučené dovednosti vrací `blow('secondary')` také null.
   `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
   jinak by kratší prodleva usekla švih dřív, než doběhne.
 - Pořadí běžných ran určuje `BLADE_COMBOS` v katalogu předmětů podle stupně dovednosti.

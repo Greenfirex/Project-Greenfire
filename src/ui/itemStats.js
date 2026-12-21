@@ -81,14 +81,34 @@ export function weaponGripLabel(weapon) {
   return weapon.hands === 2 ? 'Obouruční zbraň' : 'Jednoruční zbraň';
 }
 
+export function weaponSeriesNote(weapon, level = null) {
+  const combos = weapon?.primary?.combos;
+  if (!combos) return '';
+  const steps = combos[level ?? (combos.length - 1)];
+  const count = level === 0 && weapon.primary.noviceSwings ? 1 : steps.length;
+  const hits = count === 1 ? '1 rána' : count < 5 ? `${count} rány` : `${count} ran`;
+  const text = level == null ? `Podle dovednosti až ${hits} v sérii.`
+    : count === 1 ? 'Jednotlivé údery bez série.' : `${hits} v sérii.`;
+  const last = steps.at(-1);
+  if (Array.isArray(last) && last.every((key) => weapon.swings?.[key]?.knockdown)) {
+    const finish = level == null ? 'Bojovník může poslední ranou' : 'Poslední rána může';
+    return `${text} ${finish} srazit goblina k zemi.`;
+  }
+  if (!weapon.finisher) return text;
+  const bonus = Math.round((weapon.finisher.damage - 1) * 100);
+  const unlock = level >= 1 ? 'Poslední rána' : 'Od stupně Učeň poslední rána';
+  return `${text} ${unlock} v sérii způsobí o ${bonus} % víc poškození a nestojí energii.`;
+}
+
 export function blowSections(weapon, scale = 1) {
   const { primary } = weaponBlows(weapon);
   const skill = SKILLS[(weapon || PLAYER_BASE.punch || {}).skill];
   const lines = blowLines(primary, scale);
-  if (weapon?.finisher) {
-    lines.push({ note: `Od stupně Učeň zakončíš sérii levým tlačítkem silnější ranou ×${decimal(weapon.finisher.damage)} bez spotřeby energie.` });
-  } else if (skill && skill.technique) {
-    lines.push({ note: `Pravé tlačítko spustí techniku ${weapon.techniqueLabel || skill.technique.label} z dovednosti ${skill.label}.` });
+  const series = weaponSeriesNote(weapon);
+  if (series) {
+    lines.push({ note: series });
+  } else if ((weapon || PLAYER_BASE.punch).secondary && skill?.technique) {
+    lines.push({ note: `Od stupně Učeň můžeš pravým tlačítkem použít techniku ${skill.technique.label}.` });
   }
   return [{ heading: 'Rána · levé tlačítko', lines }];
 }

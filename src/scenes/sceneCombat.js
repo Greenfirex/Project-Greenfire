@@ -768,7 +768,7 @@ export default {
   damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false, tick = false } = {}) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
-    const blow = from ? { crit, stagger: detail?.stagger, interrupt: detail?.interrupt, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
+    const blow = from ? { crit, knockdown: detail?.knockdown, interrupt: detail?.interrupt, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     this.questHit(creature.kind);
     if (sound) this.audioSystem.play(sound);
