@@ -5,7 +5,7 @@
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok find se splní sebráním věci toho druhu (food = jídlo, weapon = zbraň); úkol s trigger se objeví při prvním takovém nálezu a find se tím hned splní;
 // food se pro jistotu objeví i při hladu na polovině, a když hráč jídlo už nese, krok find se splní taky.
-// Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
+// Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
     kind: 'main',
@@ -190,18 +190,18 @@ export const QUESTS = {
     kind: 'side',
     giver: 'kaimo',
     title: 'Lov s Kaimem',
-    text: 'Kaimo, lovec z rozvalin u cesty, jde lovit Koa\'tiki k jejich hnízdům na skalách. Prý to zvládne sám, ale druhý pár očí se hodí. Půjdu s ním a budu mu krýt záda.',
+    text: 'Kaimo, lovec z rozvalin u cesty, jde lovit Koa\'tiki k jejich hnízdům na skalách. Prý to zvládne sám, ale druhý pár očí se hodí. Půjdu s ním a budu mu krýt záda, jen nemám mezi ptáky vbíhat bezhlavě. Když opravdu pomůžu, Kaimo to ocení.',
     steps: [
-      { type: 'reach', target: 'koa_nests', at: [-12, -13], reach: 3, text: 'Dojdi za Kaimem k hnízdům Koa\'tiki' },
+      { type: 'reach', target: 'koa_nests', at: [-12, -13], reach: 3, skippable: true, text: 'Dojdi za Kaimem k hnízdům Koa\'tiki' },
       { type: 'kill', target: 'koa_tiki', count: 3, helped: 'kaimo_hunt_helped', text: 'Ulovte Koa\'tiki' },
       {
         type: 'talk',
         target: 'kaimo',
         text: 'Vrať se za Kaimem k ohni v rozvalinách',
-        note: 'Kaimo šel na Koa\'tiki první a bojoval, jako by tančil. Kořist se mnou rozdělil a nabídl, že mě naučí pořádně zacházet se zbraní.',
+        note: 'Kaimo šel na Koa\'tiki první a bojoval, jako by tančil. Nabídl, že mě naučí pořádně zacházet se zbraní.',
       },
     ],
-    reward: { xp: 50, items: { meat: 3 } },
+    reward: { xp: 25 },
   },
   deckhand_furs: {
     kind: 'side',

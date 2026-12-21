@@ -153,7 +153,6 @@ const FOOT_TURN_MAX = 0.25;
 const FOOT_FALLBACK = { walk: 1.25, sprint: 1.0 };
 const FOOT_SIDE_OFFSET = 0.1;
 const START_LYING = false;
-const TEST_CAVE_START = import.meta.env.DEV ? { cx: -21, cz: -8, level: -2 } : null;
 const TOOL_SCALE = 0.95;
 const TOOL_POSITION = new Vector3(-0.12, 0.12, 0.04);
 const TOOL_ROTATION = new Vector3(0, 0, -0.45);
@@ -454,7 +453,7 @@ export default class PlayerSystem {
     const scale = MODEL_HEIGHT / MODEL_BASE_HEIGHT;
     root.scaling = new Vector3(scale, scale, scale);
     root.rotation.y = MODEL_YAW;
-    const spawn = (!hasSave && TEST_CAVE_START) || this.spawnCell;
+    const spawn = this.spawnCell;
     const start = spawn ? cellToWorldCoords(spawn.cx, spawn.cz) : SPAWN;
     this.level = spawn?.level ?? 0;
     this.root.position = this.positionAt(start.x, start.z);

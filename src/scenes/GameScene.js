@@ -399,6 +399,10 @@ export default class GameScene {
     };
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
     this.dialogues.onReport = (key) => this.questEvent('talk', key);
+    this.dialogues.onGiveXp = (amount) => {
+      this.log.add(`Zkušenosti navíc: +${amount}`, 'gain');
+      this.gainXp(amount);
+    };
     this.dialogues.onHandOver = (key) => this.handOver(key);
     this.dialogues.onGiveItems = (items) => this.receiveItems(Object.entries(items)
       .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && amount > 0)
@@ -2695,6 +2699,10 @@ export default class GameScene {
 
   wallSpotAt(x, z, level) {
     return nearestWallSpot(this.wallFaces, x, z, level);
+  }
+
+  simSinceTick() {
+    return this.simSystem.sinceTick;
   }
 
   editorPointerRay() {

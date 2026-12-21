@@ -146,7 +146,7 @@ const CREATURES = {
     borrow: [
       { ...NPC_MOVES, clips: ['Idle_3', 'Idle_4', 'Idle_7', 'Idle_9', 'Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'] },
       FIRE_MOVES,
-      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Thrust_Slash', 'Combat_Stance', 'Hit_Reaction_1'] },
+      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Thrust_Slash', 'Combat_Stance', 'Hit_Reaction_1', 'Axe_Spin_Attack'] },
       { from: 'public/assets/animations/humanoid/loot.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Loot_Kneel'] },
       { from: 'public/assets/animations/humanoid/bow.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Draw_and_Shoot_from_Back_2'] },
     ],

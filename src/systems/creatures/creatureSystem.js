@@ -1626,7 +1626,7 @@ export default class CreatureSystem {
       }
       const waiting = creature.timer <= 0 && creature.timer > -PACK_WAIT_SECONDS && this.packGathering(creature);
       const due = creature.timer <= 0 && !waiting;
-      if ((gap <= type.chargeRange || due) && this.canGetTo(creature, player, playerFloor, heightGap, aggro)) {
+      if ((gap <= type.chargeRange || due || creature.foe) && this.canGetTo(creature, player, playerFloor, heightGap, aggro)) {
         this.beginCharge(creature);
         return;
       }
@@ -1785,6 +1785,7 @@ export default class CreatureSystem {
     }
     const goal = via && !npc.viaPassed ? via : errand || { x: npc.originX, z: npc.originZ };
     npc.prey = errand ? errand.prey || null : null;
+    npc.quarry = errand ? errand.quarry || null : null;
     npc.onErrand = Boolean(errand);
     if (npc.hurry && Math.hypot(npc.x - goal.x, npc.z - goal.z) <= arrive) npc.hurry = null;
     if (npc.postX === goal.x && npc.postZ === goal.z) return errand;
@@ -1823,7 +1824,7 @@ export default class CreatureSystem {
     this.regenerate(npc, dt);
     if (!npc.talkWith) {
       const follower = this.laggingFollower(npc, this.followErrand(npc));
-      if (follower) {
+      if (follower && !this.huntPrey(npc)) {
         npc.walking = false;
         this.faceToward(npc, follower, dt);
         return;
@@ -2211,7 +2212,7 @@ export default class CreatureSystem {
   }
 
   beginAggro(creature, seconds, reachable = true) {
-    const fighting = creature.engaged || (creature.mode === 'confused' && creature.searching);
+    const fighting = creature.engaged || Boolean(creature.foe) || (creature.mode === 'confused' && creature.searching);
     if ((creature.type.noWarning || fighting) && reachable) {
       this.beginCharge(creature);
       return;
@@ -2660,6 +2661,7 @@ export default class CreatureSystem {
     if (!this.creatures.length && !this.npcs.length && !this.corpses.length && !this.shots.length) return;
     const seconds = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
+    const sinceTick = this.s.simSinceTick();
     this.hoverTime += seconds;
     for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;
@@ -2687,9 +2689,11 @@ export default class CreatureSystem {
           drink: this.npcDrinks(creature),
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
-          chore: creature.down ? 'kneel' : creature.strike ? 'attack' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
+          chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
           armed: Boolean(creature.armed),
-          draw: creature.draw || null,
+          draw: creature.draw ? { ...creature.draw, time: Math.min(creature.draw.time + sinceTick, creature.draw.length) } : null,
+          strike: creature.strike ? { ...creature.strike.attack, time: Math.min(creature.strike.time + sinceTick, creature.strike.length), settle: creature.type.fight.settle } : null,
+          facing: creature.renderFacing,
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind,

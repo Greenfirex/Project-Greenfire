@@ -1,6 +1,6 @@
-// Lov postavy (Kaimo): když má úkol kořist, tasí zbraň ze zad, doběhne k nejbližšímu tvoru u stanoviště a bodá (zásah dostane scéna
-// přes `onNpcStrike`). Bez kořisti zbraň schová a s otazníkem nad hlavou čeká; když žádná není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
-// Tvor ji se zbraní v ruce bere jako hráče: zpozoruje, varuje a vrhne se na ni (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
+// Lov postavy (Kaimo): po přijetí úkolu tasí zbraň ze zad a nese ji až do konce výpravy. Když má úkol kořist, doběhne k nejbližšímu tvoru
+// u stanoviště a bodá nebo se otočí s máchnutím (zásah dostane scéna přes `onNpcStrike`). Když kořist není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
+// Kořist ji se zbraní v ruce bere jako hráče a vrhne se na ni bez varování (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
 import { angleGap } from '../../utils/angles.js';
 import { rollDamage } from '../../utils/combatRoll.js';
 
@@ -12,12 +12,14 @@ const FOE_SWITCH = 3;
 export default {
   huntPrey(npc) {
     const fight = npc.type.fight;
-    if (!fight || !npc.prey) return null;
+    if (!fight || !(npc.prey || npc.quarry)) return null;
     let best = null;
     let nearest = Infinity;
     for (const creature of this.creatures) {
-      if (creature.kind !== npc.prey || creature.health <= 0 || creature.buried || creature.level !== npc.level) continue;
-      if (Math.hypot(creature.x - npc.postX, creature.z - npc.postZ) > fight.range) continue;
+      if (creature.health <= 0 || creature.buried || creature.level !== npc.level) continue;
+      const hunted = creature.kind === npc.prey && Math.hypot(creature.x - npc.postX, creature.z - npc.postZ) <= fight.range;
+      const attacker = creature.foe === npc && Math.hypot(creature.x - npc.x, creature.z - npc.z) <= fight.range;
+      if (!hunted && !attacker) continue;
       const gap = Math.hypot(creature.x - npc.x, creature.z - npc.z);
       if (gap >= nearest) continue;
       nearest = gap;
@@ -27,11 +29,12 @@ export default {
   },
 
   inBattle(npc) {
-    return Boolean(npc && (npc.armed || npc.draw || npc.strike || npc.down));
+    return Boolean(npc && (npc.hunting || npc.draw || npc.strike || npc.down));
   },
 
   fighting(npc, creature) {
-    return npc.health > 0 && !npc.down && Boolean(npc.armed || npc.draw) && this.npcs.includes(npc) && (npc.level || 0) === creature.level;
+    return npc.health > 0 && !npc.down && Boolean(npc.armed || npc.draw) && Boolean(npc.quarry) && creature.kind === npc.quarry
+      && this.npcs.includes(npc) && (npc.level || 0) === creature.level;
   },
 
   armedNear(creature, player) {
@@ -94,9 +97,12 @@ export default {
     if (npc.draw) return this.drawStep(npc, dt);
     if (npc.strike) return this.strikeStep(npc, dt);
     const prey = this.huntPrey(npc);
+    npc.hunting = prey;
+    const rig = npc.type.rig;
     if (!prey) {
       this.waitForPrey(npc, dt);
-      if (npc.armed) this.beginDraw(npc, true);
+      const keep = Boolean(npc.onErrand);
+      if (npc.armed !== keep && !(keep && rig && rig.busy(npc.rig))) this.beginDraw(npc, !keep);
       return Boolean(npc.draw);
     }
     npc.preyWait = 0;
@@ -105,7 +111,6 @@ export default {
       this.leaveSpot(npc);
       npc.mode = 'idle';
     }
-    const rig = npc.type.rig;
     if (rig && rig.busy(npc.rig)) return true;
     if (!npc.armed) {
       this.beginDraw(npc, false);
@@ -151,23 +156,44 @@ export default {
     return true;
   },
 
+  preyInReach(npc) {
+    const reach = npc.type.fight.reach + REACH_SLACK;
+    return this.creatures.filter((creature) => creature.kind === npc.quarry && creature.health > 0 && !creature.buried
+      && creature.level === npc.level && Math.hypot(creature.x - npc.x, creature.z - npc.z) <= reach);
+  },
+
+  pickAttack(npc) {
+    const attacks = npc.type.fight.attacks;
+    const sweep = attacks.find((attack) => attack.sweep);
+    if (sweep && this.preyInReach(npc).length > 1) return sweep;
+    let roll = Math.random() * attacks.reduce((sum, attack) => sum + attack.share, 0);
+    for (const attack of attacks) {
+      roll -= attack.share;
+      if (roll < 0) return attack;
+    }
+    return attacks[0];
+  },
+
   beginStrike(npc, prey) {
-    npc.strike = { prey, time: 0, length: this.moveLength(npc, 'attack'), done: false };
-    npc.strikeWait = npc.type.fight.cooldown;
+    const fight = npc.type.fight;
+    const attack = this.pickAttack(npc);
+    npc.strike = { prey, attack, time: 0, length: attack.to - attack.from + fight.settle, done: false };
+    npc.strikeWait = fight.cooldown;
   },
 
   strikeStep(npc, dt) {
     const strike = npc.strike;
     const fight = npc.type.fight;
-    const prey = strike.prey;
+    const { prey, attack } = strike;
     npc.walking = false;
     strike.time += dt;
     const alive = prey.health > 0 && this.creatures.includes(prey);
     if (!strike.done && alive) this.aimAt(npc, Math.atan2(prey.x - npc.x, prey.z - npc.z), dt);
-    if (!strike.done && strike.time >= strike.length * fight.hit) {
+    if (!strike.done && strike.time >= attack.strike - attack.from) {
       strike.done = true;
       const reaches = Math.hypot(prey.x - npc.x, prey.z - npc.z) <= fight.reach + REACH_SLACK;
-      if (alive && reaches && this.onNpcStrike) this.onNpcStrike(npc, prey, rollDamage(fight.damage));
+      const hit = attack.sweep ? this.preyInReach(npc) : (alive && reaches ? [prey] : []);
+      if (this.onNpcStrike) for (const target of hit) this.onNpcStrike(npc, target, rollDamage(fight.damage));
     }
     if (strike.time >= strike.length) npc.strike = null;
     return true;

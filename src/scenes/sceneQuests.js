@@ -36,8 +36,12 @@ export default {
   },
 
   questHit(kind) {
-    for (const key of this.quests.quests.keys()) {
-      const step = this.quests.currentStep(key);
+    for (const [key, state] of this.quests.quests) {
+      if (state.status !== 'active') continue;
+      const steps = QUESTS[key].steps;
+      let index = state.step;
+      while (steps[index] && steps[index].skippable && steps[index].type !== 'kill') index += 1;
+      const step = steps[index];
       if (step && step.type === 'kill' && step.target === kind && step.helped) this.dialogues.remember(step.helped);
     }
   },

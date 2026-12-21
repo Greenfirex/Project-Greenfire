@@ -1,7 +1,7 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
 // `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
-// `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu.
+// `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
@@ -150,14 +150,14 @@ export const DIALOGUES = {
       hunt: {
         text: [
           'Počkej, než půjdeš. Já Kaimo. Ty chceš jít se mnou na lov?',
-          'Koa\'tiki, velký ptáci, hnízdo nahoře na skále, tam. Kaimo zvládne sám. Ale dvě oči víc, to vždycky dobře. A ty uvidíš, jak se bojuje.',
-          'Kaimo jde první. Ty za zády. Moc hrrr nedělej, Koa\'tiki zobák jako sekera.',
+          'Koa\'tiki, velký ptáci, hnízdo nahoře na skále, tam. Kaimo zvládne sám, ale vzadu oči nemá. Ty krýt Kaimovi záda, Kaimo rád.',
+          'Jen neběžet tam jako divoké prase. Koa\'tiki zobák jako sekera, kdo vběhnout mezi ně bez hlavy, ten domů nedojít. Kaimo jde první, ty se dívat, kde pták, pak bodnout.',
         ],
         set: ['kaimo_hunt_asked', 'kaimo_name'],
         choices: KAIMO_HUNT_CHOICES,
       },
       hunt_again: {
-        text: ['Platí. Koa\'tiki pořád na skále. Kaimo jde první, ty za zády.'],
+        text: ['Platí. Koa\'tiki pořád na skále. Kaimo jde první, ty kryješ záda. A hlava studená, ne horká.'],
         choices: KAIMO_HUNT_CHOICES,
       },
       hunt_yes: {
@@ -174,24 +174,26 @@ export const DIALOGUES = {
       },
       hunt_done: {
         text: [
-          'Dobrý lov. Ty neutéct, ty nepadnout. To málo cizinců umí.',
-          'Vezmi maso, polovina tvoje. A jestli chceš, Kaimo ukáže, jak se drží oštěp. Pořádně, ne jako pirát.',
+          'Dobrý lov. Ty krýt záda, ty neběžet jako blázen, ty neutéct. To málo cizinců umí. Kaimo rád, že jít s tebou.',
+          'Maso z ptáků vezmi, co uneseš, ty si ho zasloužit. A jestli chceš, Kaimo ukáže, jak se drží oštěp. Pořádně, ne jako pirát.',
         ],
         report: true,
+        xp: 35,
         choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
       },
       hunt_empty: {
         text: [
           'Koa\'tiki dnes nebýt. Lov prázdný, ale ty přijít, ty stát se mnou. To dobré.',
-          'Vezmi maso ze zásob, Kaimo má dost. A jestli chceš, Kaimo ukáže, jak se drží oštěp.',
+          'Jindy budou zpátky a my taky. A jestli chceš, Kaimo ukáže, jak se drží oštěp.',
         ],
         report: true,
+        xp: 25,
         choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],
       },
       hunt_watched: {
         text: [
           'Hm. Kaimo bojovat, ty dívat. Zbraň v ruce, ale ruka spát.',
-          'Maso stejně polovina tvoje, Kaimo není lakomý. Ale příště ty bojovat taky. Kaimo může ukázat, jak se drží oštěp. Ty to potřebovat.',
+          'Příště ty bojovat taky, ne jen stát. Kaimo může ukázat, jak se drží oštěp. Ty to potřebovat.',
         ],
         report: true,
         choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Díky, Kaimo.', next: 'more' }],

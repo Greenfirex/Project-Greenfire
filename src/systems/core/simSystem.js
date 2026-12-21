@@ -30,6 +30,10 @@ export default class SimSystem {
     this.acc = 0;
   }
 
+  get sinceTick() {
+    return this.halted ? 0 : this.acc;
+  }
+
   resetAccumulator() {
     this.acc = 0;
   }

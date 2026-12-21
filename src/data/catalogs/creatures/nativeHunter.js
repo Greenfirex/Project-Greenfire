@@ -1,6 +1,6 @@
 // Lovec Kaimo z rozvalin u cesty: u ohně sedí do turecka, spí na boku na kůži, udržuje oheň a při prvním setkání a po lovu hráče sám osloví (`hail`).
 // Animace z Meshy a půjčené od pirátů a hráče připravuje `tools/prepareCreatures.mjs` (i obě kopie kopí, na zádech a v ruce, `looseParts`; `MODEL_DEPTH` počítá s kopím).
-// Na lovu (`fight`) tasí kopí ze zad a bodá; ptáci ho koušou, ale nezemře, jen si klekne. Hráč ho napadnout nejde. Rozhovor je `kaimo`.
+// Na lov (`fight`) běží s kopím v ruce, bodá a máchá s otočkou; ptáci ho koušou, ale nezemře, jen si klekne. Hráče vede, dokud je tak blízko jako při oslovení (`HAIL_REACH`). Napadnout ho nejde, rozhovor je `kaimo`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { PIRATE_HERMIT, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
@@ -26,9 +26,16 @@ const CLIPS = {
   draw: 'Spear_Draw',
   stance: 'Combat_Stance',
   attack: 'Spear_Thrust',
+  spin: 'Axe_Spin_Attack',
   flinch: 'Hit_Flinch',
   kneel: 'Kneel_Rest',
 };
+
+const HAIL_REACH = 7;
+const ATTACKS = [
+  { clip: 'attack', from: 0, strike: 0.8, to: 1, share: 0.65, along: [0.7, 0.82] },
+  { clip: 'spin', from: 0.2, strike: 0.95, to: 2, share: 0.35, sweep: true },
+];
 
 const GROUND_BED = {
   floor: { below: Infinity, settle: [0, 1], slide: 0, slideWindow: [0, 1], fade: 1, riseSlide: 0, riseWindow: [0, 1], dropWindow: [0, 1] },
@@ -38,14 +45,14 @@ export const NATIVE_HUNTER = {
   ...PIRATE_HERMIT,
   label: 'Kaimo',
   npc: { dialogue: 'kaimo', hail: [
-    { reach: 7, when: { not: 'kaimo_met' } },
+    { reach: HAIL_REACH, when: { not: 'kaimo_met' } },
     { reach: 12, when: { quest: 'kaimo_hunt', stage: 'report' } },
-  ], stand: true, errand: { quest: 'kaimo_hunt', pace: 2.4, via: [-9, -8], lead: { stop: 6, go: 3, lost: 40, hunt: 12 }, emptyMark: 'kaimo_hunt_empty', empty: 'Koa\'tiki pryč. Dnes lov konec, jdeme zpátky k ohni.' } },
+  ], stand: true, errand: { quest: 'kaimo_hunt', pace: 2.2, via: [-9, -8], lead: { stop: 11, go: HAIL_REACH, lost: 40 }, emptyMark: 'kaimo_hunt_empty', empty: 'Koa\'tiki pryč. Dnes lov konec, jdeme zpátky k ohni.' } },
   model: `${ASSET_DIRS.creatures}native_hunter/native_hunter.glb`,
   rig: createNpcRig({ kind: 'native_hunter', clips: CLIPS, walkCycle: 1.04, run: { cycle: 1.78, from: 2.4, full: 3.6 }, bed: GROUND_BED, standUpEnd: 3,
     weapon: { back: 'spear_back', hand: 'spear_hand' } }),
   looseParts: ['spear_hand'],
-  fight: { reach: 2.2, range: 12, pace: 4.5, damage: [90, 120], cooldown: 2.3, hit: 0.8, wait: 6, hitSound: 'hitSpear',
+  fight: { reach: 2.2, range: 12, pace: 4.5, damage: [90, 120], cooldown: 2.3, attacks: ATTACKS, settle: 0.6, wait: 6, hitSound: 'hitSpear',
     rally: 0.5, downText: 'Kaimo padl na koleno! Kryj ho, než se zvedne.' },
   tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, health: 900, defense: 18 } },
   regenPerSecond: 4,

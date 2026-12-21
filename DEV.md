@@ -520,6 +520,9 @@ sousto či hrdlo dosáhne ke rtům a při návratu ruka neposkočí. Po změně 
 výpočtu ověř i zástupce každého dotčeného způsobu držení. Neověřené případy výslovně uveď.
 
 ### Animace — pasti
+- Logika běží 10× za sekundu. Čas animace převzatý z logiky (útok a tasení u NPC) se kreslí
+  s přičtením `simSinceTick`, jinak se animace hraje po desetinách sekundy. Ateliér tohle
+  neodhalí, protože logiku nemá (viz `tools/README.md`).
 - Každá animace začíná s pánví v klidu (`settleRoot`), jinak postava sklouzne;
   `PLAYER_ANIM_ROOTLESS` mají pánev přišpendlenou úplně.
 - Údery se hrají jednou, ne ve smyčce. Kdy je zásah: `STRIKE_IMPACT_SHARE` (nejrychlejší pohyb ruky).

@@ -2,7 +2,7 @@
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
 // a přes questStage / questAt (cíl právě běžícího kroku) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
-// `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci.
+// `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
 // Když hráč vybere nabídku, na kterou nemá, postava místo `text` řekne `teachBroke`.
 // Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
@@ -23,6 +23,7 @@ export default class DialogueSystem {
     this.questAt = null;
     this.onGive = null;
     this.onReport = null;
+    this.onGiveXp = null;
     this.onHandOver = null;
     this.onGiveItems = null;
     this.teachOffers = null;
@@ -41,6 +42,7 @@ export default class DialogueSystem {
   act(key, part) {
     if (part.give && this.onGive) this.onGive(part.give);
     if (part.report && this.onReport) this.onReport(key);
+    if (part.xp && this.onGiveXp) this.onGiveXp(part.xp);
     if (part.handOver && this.onHandOver) this.onHandOver(part.handOver);
     if (part.gives && this.onGiveItems) this.onGiveItems(part.gives);
   }

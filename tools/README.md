@@ -112,7 +112,7 @@ s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany), `front`, `back
 (výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--index 2` vybere útok ze seznamu `meleeAttacks`, `--mode knocked` (nebo jiný
 stav tvora) podrží tvora v tom stavu. `bed` (jen postavy z `npcRig`, např. `pirate_hermit`) postaví
 k tvorovi postel (`--bed` klíč nábytku, výchozí `furniture_cot`) a nechá ho lehnout, spát (`--sleep` s) a vstát;
-v popisku snímku je, o kolik cm se která část těla boří do postele. `--from` začne snímky až od daného času. Věci z `held` (foukačka) se načtou stejně jako ve hře.
+v popisku snímku je, o kolik cm se která část těla boří do postele. `--from` začne snímky až od daného času. `hunt` (jen postavy s `fight`, např. `native_hunter`) tasí zbraň, `--stance` s stojí v postoji a pak udělá útok `--index` ze seznamu `fight.attacks` na kořist před sebou; do konzole vypíše polohu hrotu, ruky a směr kopí u každého snímku a nejprudší otočení kopí. Věci z `held` (foukačka) se načtou stejně jako ve hře.
 
 Výstup: mřížka snímků `tools/_temp/snimky-<tvor>-<scéna>-<pohled>.png` a do konzole
 ke každému snímku výška nejnižšího bodu těla a přední čtvrtiny (hlava) nad zemí;
@@ -125,6 +125,12 @@ do `public/assets/ui/bestiary/<tvor>.png`. Když tvor v klidovém postoji stojí
 
 Umístění modelu (měřítko podle `length` a tieru, posun na zem) opakuje
 `creatureSystem.spawn`; když se tam změní, je potřeba ho změnit i v `capture/stage.js`.
+
+Ateliér posouvá čas animace každý snímek a herní logiku nemá. Ve hře se ale stav
+z logiky (útok, tasení, klek…) mění jen 10× za sekundu. Pohyb hladký v ateliéru proto
+může být ve hře trhaný, když rig bere čas přímo z logiky. Čas pro kreslení musí dostat
+přičtený zbytek od posledního kroku (`simSinceTick`, jako `strike` a `draw` v `creatureSystem.update`).
+Trhání ve hře, které v ateliéru není, hledej nejdřív tady.
 
 ### Postava
 

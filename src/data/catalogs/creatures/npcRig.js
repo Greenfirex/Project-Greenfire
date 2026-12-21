@@ -3,15 +3,15 @@
 // o kolik se pánev při sednutí posune nad sedátko a jak navázat lehnutí, spánek a vstávání, si rig přečte z animací samotných.
 // Ve spánku ohlásí zvuky `snore` a `cough` (zazní, jen když je postava má v `sounds`). Práci u ohně (`chore`: `feed` přiložení,
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
-// Boj (`weapon`, animace `draw`, `stance`, `attack`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů.
+// Boj (`weapon`, animace `draw`, `stance`, útoky z `fight.attacks`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů; kopí v ruce míří kód (`aimSpear`).
 // `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
 // `drink` dá při pití vsedě do ruky předmět z `held` (láhev); systém tvorů pití vypne, dokud postava nesmí pít (`info.drink`).
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
 import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js';
 
-const BONES = { hips: 'Hips', head: 'Head', feet: ['LeftToeBase', 'RightToeBase'], limbs: [
+const BONES = { hips: 'Hips', head: 'Head', forearm: 'RightForeArm', feet: ['LeftToeBase', 'RightToeBase'], limbs: [
     { upper: 'LeftArm', tips: ['LeftHandMiddle3'], margin: 0.04 },
     { upper: 'RightArm', tips: ['RightHandMiddle3'], margin: 0.04 },
     { upper: 'LeftUpLeg', tips: ['LeftFoot', 'LeftToe_end'], margin: 0.12, onlyUp: true },
@@ -39,6 +39,14 @@ const STANCE_FOLLOW = 5;
 const DRAW_FADE = 0.25;
 const DRAW_HOLD = 0.5;
 const FLINCH_FADE = 0.1;
+const STRIKE_FADE = 0.12;
+const SPEAR_FOLLOW = 12;
+const SPEAR_CARRY_RISE = 0.9;
+const SPEAR_STRIKE_FOLLOW = 25;
+const SPEAR_WINDUP = 0.35;
+const SPEAR_SWEEP_PITCH = -0.15;
+const SPEAR_THRUST_PITCH = -0.05;
+const SPEAR_DRAW_FOLLOW = 5;
 const BED_REACH_FROM = { down: 0.2, up: 0.05 };
 const UP = Vector3.Up();
 const armVector = new Vector3();
@@ -46,6 +54,14 @@ const armUp = new Vector3();
 const armAxis = new Vector3();
 const armTurn = new Quaternion();
 const armTest = new Vector3();
+const spearTarget = new Vector3();
+const spearLocal = new Vector3();
+const spearInverse = new Matrix();
+const spearTurn = new Quaternion();
+const spearBase = new Vector3();
+const spearBack = new Vector3();
+const spearArm = new Vector3();
+const spearFree = new Vector3();
 
 function smoothStep(value) {
   const t = Math.min(1, Math.max(0, value));
@@ -249,6 +265,7 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     upLength: clips.standUp ? Math.min(spec.standUpEnd || Infinity, clips.standUp.duration) : 0,
     hips,
     head: node(BONES.head),
+    forearm: node(BONES.forearm),
     limbs: BONES.limbs.map(({ upper, tips, margin, onlyUp }) => ({ upper: node(upper), tips: tips.map(node).filter(Boolean), margin, onlyUp: Boolean(onlyUp) })).filter((limb) => limb.upper && limb.tips.length),
     bedTop: 0,
     bedPlan: bed,
@@ -572,6 +589,135 @@ function holdWeapon(rig, inHand) {
   parts.inHand = inHand;
   if (parts.back) parts.back.setEnabled(!inHand);
   if (parts.hand) parts.hand.setEnabled(inHand);
+  if (inHand) parts.aim = null;
+}
+
+function nodeAxis(node, out) {
+  freshWorld(node);
+  return Vector3.TransformNormalToRef(UP, node.getWorldMatrix(), out).normalize();
+}
+
+function strikeWindow(strike) {
+  return strike.to - strike.from;
+}
+
+function sweeping(strike) {
+  return Boolean(strike && strike.sweep && strike.time < strikeWindow(strike));
+}
+
+function chestYaw(rig) {
+  const [left, right] = rig.limbs;
+  if (!left || !right) return 0;
+  freshWorld(left.upper);
+  freshWorld(right.upper);
+  const a = left.upper.getAbsolutePosition();
+  const b = right.upper.getAbsolutePosition();
+  return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+function sweepGoal(rig, info, out) {
+  if (!sweeping(info.strike)) {
+    rig.sweep = null;
+    return null;
+  }
+  const yaw = chestYaw(rig);
+  if (!rig.sweep || info.strike.time < rig.sweep.time) rig.sweep = { yaw, dir: rig.weapon.aim ? rig.weapon.aim.clone() : null, time: 0 };
+  rig.sweep.time = info.strike.time;
+  const dir = rig.sweep.dir;
+  if (!dir) return null;
+  const turn = Math.atan2(dir.x, dir.z) + yaw - rig.sweep.yaw;
+  const time = info.strike.time;
+  const level = smoothStep(Math.min(time, strikeWindow(info.strike) - time) / SPEAR_WINDUP);
+  const start = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+  const pitch = start + (SPEAR_SWEEP_PITCH - start) * level;
+  return out.set(Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch));
+}
+
+function spearGoal(rig, info, out) {
+  const parts = rig.weapon;
+  const grip = parts.hand.parent;
+  freshWorld(grip);
+  const hand = grip.getAbsolutePosition();
+  if (info.draw && info.draw.back && parts.back) return nodeAxis(parts.back, out);
+  if (sweepGoal(rig, info, out)) return out;
+  const strike = info.strike;
+  if (!strike || !strike.along) {
+    rig.thrust = null;
+    return carryGoal(info, out);
+  }
+  if (!rig.thrust || strike.time < rig.thrust.time) rig.thrust = { time: 0, hold: null };
+  rig.thrust.time = strike.time;
+  const window = strikeWindow(strike);
+  if (strike.time < window) return thrustGoal(rig, info, hand, out);
+  if (!rig.thrust.hold) return carryGoal(info, out);
+  const back = smoothStep((strike.time - window) / strike.settle);
+  return out.copyFrom(rig.thrust.hold).scaleInPlace(1 - back).addInPlace(carryGoal(info, spearFree).scaleInPlace(back)).normalize();
+}
+
+function carryGoal(info, out) {
+  const facing = Number.isFinite(info.facing) ? info.facing : 0;
+  return out.set(Math.sin(facing), SPEAR_CARRY_RISE, Math.cos(facing)).normalize();
+}
+
+function thrustGoal(rig, info, hand, out) {
+  const { strike } = info;
+  if (rig.thrust.hold) return out.copyFrom(rig.thrust.hold);
+  const grip = rig.weapon.hand.parent;
+  Vector3.TransformNormalToRef(rig.weapon.rest.axis, grip.getWorldMatrix(), spearFree).normalize();
+  const lead = smoothStep(strike.time / SPEAR_WINDUP);
+  carryGoal(info, out).scaleInPlace(1 - lead).addInPlace(spearFree.scaleInPlace(lead)).normalize();
+  if (!rig.forearm) return out;
+  const [from, full] = strike.along;
+  const ramp = smoothStep((strike.from + strike.time - from) / (full - from));
+  if (ramp <= 0) return out;
+  freshWorld(rig.forearm);
+  hand.subtractToRef(rig.forearm.getAbsolutePosition(), spearArm);
+  if (spearArm.lengthSquared() < 1e-8) return out;
+  const flat = Math.hypot(spearArm.x, spearArm.z);
+  if (flat < 1e-4) return out;
+  spearArm.set(spearArm.x / flat * Math.cos(SPEAR_THRUST_PITCH), Math.sin(SPEAR_THRUST_PITCH), spearArm.z / flat * Math.cos(SPEAR_THRUST_PITCH));
+  out.scaleInPlace(1 - ramp).addInPlace(spearArm.scale(ramp)).normalize();
+  if (ramp >= 1) rig.thrust.hold = out.clone();
+  return out;
+}
+
+function aimSpear(rig, seconds, info) {
+  const parts = rig.weapon;
+  if (!parts || !parts.inHand || !parts.hand || !parts.hand.parent || !info) return;
+  const spear = parts.hand;
+  if (!parts.rest) {
+    if (!spear.rotationQuaternion) spear.rotationQuaternion = Quaternion.FromEulerVector(spear.rotation);
+    parts.rest = { position: spear.position.clone(), rotation: spear.rotationQuaternion.clone() };
+    parts.rest.axis = Vector3.Up().rotateByQuaternionToRef(parts.rest.rotation, new Vector3()).normalize();
+  }
+  spearGoal(rig, info, spearTarget);
+  const fresh = !parts.aim;
+  if (fresh) parts.aim = parts.back ? nodeAxis(parts.back, new Vector3()) : spearTarget.clone();
+  const thrusting = Boolean(info.strike && info.strike.along);
+  const rate = rig.sweep ? Infinity : info.draw ? SPEAR_DRAW_FOLLOW : thrusting ? SPEAR_STRIKE_FOLLOW : SPEAR_FOLLOW;
+  const follow = 1 - Math.exp(-rate * seconds);
+  parts.aim.addInPlace(spearTarget.subtract(parts.aim).scaleInPlace(follow)).normalize();
+  const grip = spear.parent;
+  grip.getWorldMatrix().invertToRef(spearInverse);
+  Vector3.TransformNormalToRef(parts.aim, spearInverse, spearLocal);
+  if (spearLocal.lengthSquared() < 1e-8) return;
+  spearLocal.normalize();
+  const { position, rotation, axis } = parts.rest;
+  const along = Vector3.Dot(position, axis);
+  spearBase.copyFrom(position).subtractInPlace(axis.scale(along)).addInPlace(spearLocal.scale(along));
+  const backSlide = parts.back ? backOffset(parts.back, spearBase) : 0;
+  if (fresh) parts.slide = backSlide;
+  const slideGoal = info.draw && info.draw.back ? backSlide : 0;
+  parts.slide = (parts.slide || 0) + (slideGoal - (parts.slide || 0)) * (1 - Math.exp(-SPEAR_DRAW_FOLLOW * seconds));
+  Quaternion.FromUnitVectorsToRef(axis, spearLocal, spearTurn);
+  spearTurn.multiplyToRef(rotation, spear.rotationQuaternion);
+  spear.position.copyFrom(spearBase).addInPlace(spearLocal.scale(parts.slide));
+}
+
+function backOffset(back, base) {
+  freshWorld(back);
+  Vector3.TransformCoordinatesToRef(back.getAbsolutePosition(), spearInverse, spearBack);
+  return Vector3.Dot(spearBack.subtractInPlace(base), spearLocal);
 }
 
 function drawLength(rig) {
@@ -597,6 +743,15 @@ function updateWeapon(rig, seconds, info, standing) {
   const armed = Boolean(info && info.armed);
   rig.stance = approach(rig.stance, armed && standing ? 1 : 0, seconds, STANCE_FOLLOW);
   holdWeapon(rig, draw && clip ? drawShare(rig, draw) >= clip.duration : armed);
+}
+
+function strikeLayer(rig, strike) {
+  const clip = strike ? rig.clips[strike.clip] : null;
+  if (!clip) return null;
+  const window = strikeWindow(strike);
+  const after = Math.max(0, strike.time - window);
+  const weight = smoothStep(strike.time / STRIKE_FADE) * (1 - smoothStep(after / strike.settle));
+  return { clip, time: strike.from + Math.min(strike.time, window), weight, inPlace: true };
 }
 
 function updateFlinch(rig, seconds, hit, standing) {
@@ -649,7 +804,7 @@ function pose(rig, dt, info) {
   const standing = !rig.seat && !rig.bed && rig.sleepWeight < 0.001;
   updateChore(rig, seconds, standing && info ? info.chore : null);
   updateWeapon(rig, seconds, info, standing);
-  updateFlinch(rig, seconds, Boolean(info && info.hit), standing);
+  updateFlinch(rig, seconds, Boolean(info && info.hit && !info.strike), standing);
   const armed = rig.stance > 0.001 || Boolean(info && (info.draw || info.armed));
   const talking = Boolean(info && info.talking) && standing && !rig.chore;
   updateTalk(rig, seconds, talking);
@@ -660,10 +815,11 @@ function pose(rig, dt, info) {
     { clip: clips.stand, time: loopTime(clips.stand, rig.time), weight: 1 },
     fidgetLayer(rig),
     talkLayer(rig),
-    rig.stance > 0.001 && clips.stance ? { clip: clips.stance, time: loopTime(clips.stance, rig.time), weight: rig.stance } : null,
+    rig.stance > 0.001 && clips.stance ? { clip: clips.stance, time: loopTime(clips.stance, rig.time), weight: rig.stance, inPlace: true } : null,
     choreLayer(rig),
     standing ? drawLayer(rig, info && info.draw) : null,
     flinchLayer(rig),
+    standing && info ? strikeLayer(rig, info.strike) : null,
     { clip: clips.walk, time: loopTime(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco * (1 - rig.run), inPlace: true },
     rig.run > 0 ? { clip: clips.run, time: loopTime(clips.run, rig.runPhase * clips.run.duration), weight: rig.loco * rig.run, inPlace: true } : null,
     ...seatLayers(rig),
@@ -676,7 +832,9 @@ function pose(rig, dt, info) {
     node.position.copyFrom(state.position);
   }
   if (rig.bed && rig.bed.phase !== 'loop' && !rig.bed.plan.floor) keepLimbsOnBed(rig);
-  return { bob: 0, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
+  aimSpear(rig, seconds, info);
+  const trail = rig.weapon ? { trailNode: rig.weapon.inHand ? rig.weapon.hand : null, swinging: Boolean(info && info.strike && info.strike.time < strikeWindow(info.strike)) } : {};
+  return { bob: 0, ...trail, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
 }
 
 export function createNpcRig(spec) {

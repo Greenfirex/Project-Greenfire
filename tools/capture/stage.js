@@ -138,6 +138,24 @@ function timeline(type, rig, options) {
       },
     };
   }
+  if (scenario === 'hunt') {
+    const fight = type.fight;
+    const attack = fight.attacks[Number(options.index) || 0];
+    const draw = type.rig.choreLength(rig, 'draw');
+    const ready = draw + (Number(options.stance) || 1);
+    const window = attack.to - attack.from;
+    return {
+      seconds: options.seconds || ready + window + fight.settle + 0.4,
+      ready,
+      info: (time) => ({
+        ...idle,
+        armed: true,
+        draw: time < draw ? { back: false, time, length: draw } : null,
+        strike: time >= ready && time < ready + window + fight.settle ? { ...attack, time: time - ready, settle: fight.settle } : null,
+        facing: 0,
+      }),
+    };
+  }
   if (scenario === 'hit') {
     return { seconds: options.seconds || 0.6, info: (time) => ({ ...idle, hit: time < TICK }) };
   }
@@ -336,6 +354,7 @@ async function run(options) {
   const shots = options.portrait ? [{ time: 1, label: '' }] : shotTimes(rig, options, plan.seconds);
   const frames = [];
   const hands = options.scene === 'sit' ? handTrace(rig, options.from || 0) : null;
+  const spear = options.scene === 'hunt' ? spearTrace(rig) : null;
   let clock = 0;
   const stepTo = (time) => {
     while (clock + TICK <= time + 1e-9) {
@@ -345,6 +364,7 @@ async function run(options) {
       model.holder.position.y = posed && Number.isFinite(posed.bob) ? posed.bob : 0;
       if (tracks) tracks.step(plan.speed);
       if (hands) hands.step(clock);
+      if (spear) spear.step(clock);
     }
   };
   for (const shot of shots) {
@@ -373,8 +393,45 @@ async function run(options) {
     length: Number(model.length.toFixed(2)),
     height: Number(model.height.toFixed(2)),
     groundLine: options.view === 'side' || options.view === 'front' ? groundLine() : null,
-    trace: hands ? [...hands.report(), ...hands.zigReport()] : null,
+    trace: hands ? [...hands.report(), ...hands.zigReport()] : spear ? spear.report(shots.map((shot) => shot.time)) : null,
     frames,
+  };
+}
+
+function spearTrace(rig) {
+  const spear = rig.weapon && rig.weapon.hand;
+  const hand = spear ? spear.parent : null;
+  const rows = [];
+  let before = null;
+  return {
+    step(time) {
+      if (!spear || !rig.weapon.inHand) {
+        before = null;
+        return;
+      }
+      freshPosition(spear);
+      const tip = Vector3.TransformCoordinates(new Vector3(0, 1, 0), spear.getWorldMatrix());
+      const base = spear.getAbsolutePosition().clone();
+      const grip = freshPosition(hand).clone();
+      const dir = tip.subtract(base).normalize();
+      if (before) {
+        const turn = Math.acos(Math.min(1, Vector3.Dot(dir, before.dir))) * 180 / Math.PI / TICK;
+        rows.push({ time, tip: Vector3.Distance(tip, before.tip) / TICK, grip: Vector3.Distance(grip, before.grip) / TICK, turn, dir, tipAt: tip, gripAt: grip });
+      }
+      before = { tip, grip, dir };
+    },
+    report(marks) {
+      const out = [];
+      for (const mark of marks) {
+        const row = rows.reduce((best, item) => (!best || Math.abs(item.time - mark) < Math.abs(best.time - mark) ? item : best), null);
+        if (row) out.push(`${row.time.toFixed(2)} s: hrot ${row.tipAt.x.toFixed(2)},${row.tipAt.y.toFixed(2)},${row.tipAt.z.toFixed(2)} ruka ${row.gripAt.x.toFixed(2)},${row.gripAt.y.toFixed(2)},${row.gripAt.z.toFixed(2)} směr ${row.dir.x.toFixed(2)},${row.dir.y.toFixed(2)},${row.dir.z.toFixed(2)} | hrot ${row.tip.toFixed(1)} m/s, ruka ${row.grip.toFixed(1)} m/s, otáčení ${row.turn.toFixed(0)}°/s`);
+      }
+      const jumps = [...rows].sort((a, b) => b.turn - a.turn).slice(0, 6);
+      out.push(`nejprudší otočení kopí: ${jumps.map((item) => `${item.time.toFixed(2)} s ${item.turn.toFixed(0)}°/s`).join(', ')}`);
+      const fast = [...rows].sort((a, b) => b.grip - a.grip).slice(0, 6);
+      out.push(`nejrychlejší ruka: ${fast.map((item) => `${item.time.toFixed(2)} s ${item.grip.toFixed(1)} m/s`).join(', ')}`);
+      return out;
+    },
   };
 }
 

@@ -188,14 +188,14 @@ export default {
     const now = errand ? this.quests.currentStep(errand.quest) : null;
     if (!now || now.type === 'talk') return null;
     const step = QUESTS[errand.quest].steps.find((item) => item.type === 'reach');
+    const kill = QUESTS[errand.quest].steps.find((item) => item.type === 'kill');
     const root = this.playerSystem.root;
     const follower = root && (this.playerSystem.level || 0) === (npc.level || 0)
       ? { x: root.position.x, z: root.position.z }
       : null;
-    const beside = follower && Math.hypot(follower.x - npc.x, follower.z - npc.z) <= (errand.lead ? errand.lead.hunt : Infinity);
-    const prey = now.type === 'kill' && beside ? now.target : null;
+    const prey = now.type === 'kill' ? now.target : null;
     const via = now.type === 'reach' && errand.via ? { x: errand.via[0] * CELL_SIZE, z: errand.via[1] * CELL_SIZE } : null;
-    return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey, follower, via } : null;
+    return step ? { x: step.at[0] * CELL_SIZE, z: step.at[1] * CELL_SIZE, pace: errand.pace, prey, quarry: kill ? kill.target : null, follower, via } : null;
   },
 
   npcPreyGone(npc) {
