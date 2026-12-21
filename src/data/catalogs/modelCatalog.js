@@ -296,6 +296,7 @@ export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1
 
 export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'smash', 'chargedSlash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
+export const PLAYER_ANIM_ENDS_HOME = ['getUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
 export const PLAYER_ANIM_FACE_BACK = { spinLunge: { turn: -45, from: 0.85 } };

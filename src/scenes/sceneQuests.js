@@ -207,6 +207,7 @@ export default {
   },
 
   showChapter(key) {
+    if (this.introHoldsChapter(key)) return;
     this.toasts.hold();
     this.simSystem.setHalted(true);
     this.playerSystem.releaseKeys();
@@ -218,7 +219,7 @@ export default {
   closeChapter() {
     this.simSystem.setHalted(this.paused || this.dying);
     this.audioSystem.hushMusic(false);
-    this.playerSystem.wake();
+    this.introCardClosed();
     this.toasts.release();
   },
 

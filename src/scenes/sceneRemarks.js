@@ -6,6 +6,7 @@ import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { PLAYER_OVERHEAD_HEIGHT } from './sceneSettings.js';
 
 const BUBBLE_OVER_BARS = 22;
+const BUBBLE_OVER_HEAD = 0.7;
 const LOW_HEALTH_SHARE = 0.25;
 const RAIN_REMARK_FROM = 0.3;
 
@@ -60,7 +61,10 @@ export default {
       this.speechBubble.update(null);
       return;
     }
-    const point = this.screenPointOf(root.position.x, root.position.y + PLAYER_OVERHEAD_HEIGHT, root.position.z);
+    const head = this.playerSystem.lying ? this.playerSystem.headPoint() : null;
+    const point = head
+      ? this.screenPointOf(head.x, Math.min(head.y + BUBBLE_OVER_HEAD, root.position.y + PLAYER_OVERHEAD_HEIGHT), head.z)
+      : this.screenPointOf(root.position.x, root.position.y + PLAYER_OVERHEAD_HEIGHT, root.position.z);
     const bars = this.options.playerBars === 'head' || this.options.playerBars === 'both';
     this.speechBubble.update(point ? { x: point.x, y: point.y, lift: bars ? BUBBLE_OVER_BARS : 0 } : null);
   },

@@ -49,6 +49,7 @@ import {
   PLAYER_ANIM_RANGES,
   PLAYER_ANIM_ROOTLESS,
   PLAYER_ANIM_SEATED,
+  PLAYER_ANIM_ENDS_HOME,
   PLAYER_ANIM_PLANTED,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
@@ -68,6 +69,7 @@ import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
 import playerShield from './playerShield.js';
+import playerIntro from './playerIntro.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -293,6 +295,10 @@ export default class PlayerSystem {
     this.lying = false;
     this.waking = false;
     this.wakeTimer = 0;
+    this.wakeLength = 0;
+    this.wakeHeld = false;
+    this.introGoal = null;
+    this.introPose = { head: 0, knee: 0, point: 0, look: 0, raise: 0, target: null };
     this.dead = false;
     this.onIntroChange = null;
     this.toolTemplates = {};
@@ -893,6 +899,7 @@ export default class PlayerSystem {
     this.poseCondition();
     this.idleGesture();
     this.reachDown(dt);
+    this.poseIntro(dt);
     this.cupDrinkHands(dt);
     this.standTaller(dt);
     this.leanIntoStrike();
@@ -2391,7 +2398,9 @@ export default class PlayerSystem {
     if (!group) return;
     if (CLUB_MOTIONS.has(key)) return;
     if (key === 'sitDown') this.seatShift = hipsTravel(group);
-    this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : null);
+    const travel = PLAYER_ANIM_ENDS_HOME.includes(key) ? hipsTravel(group) : null;
+    const offset = PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : travel && { x: -travel.x, z: -travel.z };
+    this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), offset);
     this.takeRootMotion(key, group);
     const range = PLAYER_ANIM_RANGES[key];
     if (range) {
@@ -2613,6 +2622,7 @@ export default class PlayerSystem {
     this.lying = true;
     this.waking = false;
     this.wakeTimer = 0;
+    this.wakeHeld = false;
     this.releaseKeys();
     const group = this.anims.getUp;
     if (group) {
@@ -2631,13 +2641,44 @@ export default class PlayerSystem {
   wake() {
     if (!this.lying || this.waking) return false;
     this.waking = true;
+    this.wakeHeld = false;
     const group = this.anims.getUp;
     const speed = Number(PLAYER_ANIM_SPEEDS.getUp);
     if (group && Number.isFinite(speed) && speed > 0) group.speedRatio = speed;
-    this.wakeTimer = Math.max(0.5, this.animLength('getUp', 8.3));
+    this.wakeLength = Math.max(0.5, this.animLength('getUp', 8.3));
+    this.wakeTimer = this.wakeLength;
     if (this.onIntroChange) this.onIntroChange(false);
     this.play('getUp', true, false);
     return true;
+  }
+
+  headPoint() {
+    const head = this.idleNodes && this.idleNodes.head;
+    return head ? head.getAbsolutePosition() : null;
+  }
+
+  wakeSeconds() {
+    if (!this.waking) return 0;
+    const group = this.anims.getUp;
+    return (this.wakeLength - this.wakeTimer) * (group ? group.speedRatio : 1);
+  }
+
+  holdWake(hold) {
+    const group = this.anims.getUp;
+    if (!this.waking || this.wakeHeld === hold) return;
+    this.wakeHeld = hold;
+    if (!group) return;
+    if (hold) group.pause();
+    else group.restart();
+  }
+
+  jumpWake(seconds) {
+    const group = this.anims.getUp;
+    if (!this.waking || !group) return;
+    const fps = group.targetedAnimations[0]?.animation.framePerSecond || 30;
+    const frame = Math.min(group.to, group.from + seconds * fps);
+    group.goToFrame(frame);
+    this.wakeTimer = Math.max(0, this.wakeLength - (frame - group.from) / fps / (group.speedRatio || 1));
   }
 
   die(fromBehind) {
@@ -2649,6 +2690,7 @@ export default class PlayerSystem {
     this.lying = false;
     this.waking = false;
     this.wakeTimer = 0;
+    this.wakeHeld = false;
     this.strikeTimer = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
@@ -2687,6 +2729,7 @@ export default class PlayerSystem {
     this.lying = false;
     this.waking = false;
     this.wakeTimer = 0;
+    this.wakeHeld = false;
     this.strikeTimer = 0;
     this.pickupTimer = 0;
     this.riseTimer = 0;
@@ -2738,12 +2781,8 @@ export default class PlayerSystem {
     if (evt.target && evt.target.tagName === 'INPUT') return;
     if (this.inputBlocked && this.inputBlocked()) return;
     evt.preventDefault();
-    if (this.lying) {
-      this.input[action] = down;
-      if (down) this.wake();
-      return;
-    }
     this.input[action] = down;
+    if (this.lying) return;
     if (action === 'sprint') this.sprintSpent = false;
   }
 
@@ -2856,7 +2895,7 @@ export default class PlayerSystem {
     this.tickGestures(dt);
     if (this.dead) return;
     if (this.lying) {
-      if (this.waking) {
+      if (this.waking && !this.wakeHeld) {
         this.wakeTimer -= dt;
         if (this.wakeTimer <= 0) {
           this.lying = false;
@@ -3140,4 +3179,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerShield);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerShield, playerIntro);

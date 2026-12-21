@@ -147,6 +147,7 @@ import sceneMapParts from './sceneMap.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneRemarksParts from './sceneRemarks.js';
+import sceneIntroParts from './sceneIntro.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
@@ -475,6 +476,7 @@ export default class GameScene {
     this.paused = false;
     this.optionsPaused = false;
     this.dying = false;
+    this.intro = null;
     this.deathTimer = 0;
     this.deathShown = false;
     this.loader = new LoadingScreen();
@@ -707,6 +709,7 @@ export default class GameScene {
       this.followPointer();
       this.hoverHint.follow(this.s.pointerX, this.s.pointerY);
       this.playerSystem.update(dt);
+      this.updateIntro(dt);
       this.updateDeath(dt);
       if (!this.editorSaving) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
@@ -809,7 +812,6 @@ export default class GameScene {
     this.audioSystem.setMusicSet('game');
     this.toasts.release();
     this.settleQuests();
-    if (!this.chapterCard.open) this.playerSystem.wake();
     if (this.saveHintAfterLoad) {
       const notice = this.saveHintAfterLoad;
       this.saveHintAfterLoad = null;
@@ -1053,6 +1055,7 @@ export default class GameScene {
 
   handleLeftDown() {
     if (!this.loaded || this.editor.active) return;
+    if (this.skipIntro() || this.intro) return;
     if (this.playerSystem.lying || this.dying) return;
     if (this.campfireSystem.pending) {
       this.cancelCampfireIgnite();
@@ -1271,7 +1274,7 @@ export default class GameScene {
   }
 
   async setupPlayer() {
-    this.playerSystem.inputBlocked = () => this.dialog.open || this.dying || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
+    this.playerSystem.inputBlocked = () => Boolean(this.intro) || this.dialog.open || this.dying || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
     this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
@@ -1303,7 +1306,8 @@ export default class GameScene {
     this.playerSystem.groundHeightAt = (x, z, level) => this.standHeightAt(x, z, level);
     this.playerSystem.onTeleport = (x, z) => this.cameraSystem.snapTo(x, z, this.playerSystem.root ? this.playerSystem.root.position.y : 0);
     this.playerSystem.onIntroChange = (lying) => {
-      if (!lying) this.audioSystem.play('wakeUp');
+      if (lying) this.prepareIntro();
+      else this.audioSystem.play('wakeUp');
     };
     this.playerSystem.spawnCell = this.mapLayout.spawn;
     this.refreshHands('instant');
@@ -2211,6 +2215,7 @@ export default class GameScene {
     this.inputSystem.onPaintMove = (cell) => this.handlePaintMove(cell);
     this.inputSystem.onPaintEnd = () => this.handlePaintEnd();
     this.inputSystem.onZoom = (delta) => {
+      if (this.intro && !this.editor.active) return;
       this.cameraSystem.zoomBy(delta);
       this.cameraSystem.applyOrtho();
       this.refreshShadowDepth();
@@ -2438,6 +2443,7 @@ export default class GameScene {
       if (!evt.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(evt.key)) this.chapterCard.close();
       return;
     }
+    if (this.introKey(evt)) return;
     if (this.dialog.handleKey(evt)) {
       evt.preventDefault();
       return;
@@ -2879,4 +2885,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);
