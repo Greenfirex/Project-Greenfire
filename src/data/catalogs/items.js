@@ -651,7 +651,7 @@ export const ITEM_TYPES = {
     model: `${ASSET_DIRS.props}turtle_shield/turtle_shield.glb`,
     shield: {
       hold: { grip: [0, 0.37, -0.05], curl: -1.25, joints: FINGER_BEND },
-      back: { anchor: [0, 0.25, -0.1], out: 0.15, drop: 0.12, side: 0, tilt: 0 },
+      back: { anchor: [0, 0.25, -0.1], out: 0.12, drop: 0.02, side: 0, tilt: 0 },
     },
   },
 };

@@ -61,7 +61,8 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 ### Luk a šípy
 - [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
-  - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce a polohu na zádech s pochodní v ruce vedle toulce.
+  - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce.
+- [ ] **Štít na zádech** – ověřit usazení na zádech spolu s toulcem (překrytí, šípy, provaz toulce) a animace kolem něj: sahání do toulce, výměna pochodně (štít teď skočí na záda bez pohybu ruky), chůze, běh a kotoul.
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
 - [ ] **Ruční míření** – odstranit automatický výběr a sledování tvora. Až do vypuštění šípu sledovat kurzor. Doladit střelbu těsně u postavy, na malé tvory a přes výškové rozdíly.
