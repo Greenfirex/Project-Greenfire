@@ -1,4 +1,4 @@
-// Ohnivé koule hráče v letu a hoření zasažených tvorů: rovný let po první tvor, zeď nebo zem a poškození po vteřinách.
+// Ohnivé koule hráče v letu a hoření zasažených tvorů (plameny tvora svítí): rovný let po první tvor, zeď nebo zem a poškození po vteřinách.
 // Co je země, zeď a tvor, i co se stane při zásahu, dodá scéna; nic z toho se neukládá.
 import { createFireBolt } from '../../effects/fireBolt.js';
 import { createBurnFlames } from '../../effects/spellFire.js';
@@ -90,9 +90,15 @@ export default class BoltSystem {
     shot.look.dispose();
   }
 
+  dropFlames(flames) {
+    if (this.onLight) this.onLight(flames.source, false);
+    flames.dispose();
+  }
+
   ignite(creature, { damage, seconds }, radius, height) {
     const burning = this.burns.get(creature);
     const flames = burning ? burning.flames : createBurnFlames(this.s, radius, height);
+    if (!burning && this.onLight) this.onLight(flames.source, true);
     this.burns.set(creature, { flames, damage, ticks: Math.round(seconds / BURN_TICK), wait: BURN_TICK, height });
   }
 
@@ -100,7 +106,7 @@ export default class BoltSystem {
     if (creature.dead) return false;
     const spot = this.flameSpot(creature);
     if (!spot) return false;
-    burn.flames.place(spot.x, spot.y, spot.z);
+    burn.flames.place(spot.x, spot.y, spot.z, spot.level, dt);
     burn.flames.setStrength(spot.shown ? Math.min(1, (burn.ticks - 1 + burn.wait / BURN_TICK) / WEAK_FROM + 0.25) : 0);
     burn.wait -= dt;
     if (burn.wait > 0) return true;
@@ -122,14 +128,14 @@ export default class BoltSystem {
     this.fading = this.fading.filter((item) => {
       item.left -= dt;
       if (item.left > 0) return true;
-      item.flames.dispose();
+      this.dropFlames(item.flames);
       return false;
     });
   }
 
   clear() {
     for (const shot of this.flying) this.drop(shot);
-    for (const { flames } of [...this.burns.values(), ...this.fading]) flames.dispose();
+    for (const { flames } of [...this.burns.values(), ...this.fading]) this.dropFlames(flames);
     this.flying = [];
     this.fading = [];
     this.burns.clear();

@@ -1,5 +1,6 @@
 // Rozstřik vln o skalní stěny a o vraky — kapky vyšlehnou tam, kde je u břehu pořád hloubka.
 // Místa se hledají jednou po postavení vody; emitor vysype kapky, až k němu dorazí hřeben.
+// Rychlost vzhůru a délka života jsou sladěné, aby kapka dohasla ve vzduchu dřív, než spadne zpátky pod hladinu.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { CLIFF_RISE_MIN } from '../../utils/waterWaves.js';
@@ -77,12 +78,12 @@ export default class WaveSpraySystem {
     system.metadata = { particleLevel: 0 };
     system.minEmitBox = new Vector3(-0.6, 0.05, -0.6);
     system.maxEmitBox = new Vector3(0.6, 0.3, 0.6);
-    system.direction1 = new Vector3(site.dirX * 0.6 - 0.45, 2.2, site.dirZ * 0.6 - 0.45);
-    system.direction2 = new Vector3(site.dirX * 1.5 + 0.45, 4.2, site.dirZ * 1.5 + 0.45);
+    system.direction1 = new Vector3(site.dirX * 0.6 - 0.45, 3, site.dirZ * 0.6 - 0.45);
+    system.direction2 = new Vector3(site.dirX * 1.5 + 0.45, 4.6, site.dirZ * 1.5 + 0.45);
     system.minSize = 0.2;
     system.maxSize = 0.72;
-    system.minLifeTime = 0.4;
-    system.maxLifeTime = 0.95;
+    system.minLifeTime = 0.35;
+    system.maxLifeTime = 0.72;
     system.emitRate = 0;
     system.manualEmitCount = 0;
     system.gravity = new Vector3(0, -7.5, 0);

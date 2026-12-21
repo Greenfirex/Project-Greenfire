@@ -447,6 +447,30 @@
   color: #9a9a9a;
 }
 
+.hud-float--fire {
+  color: #ff9a3c;
+  text-shadow: 0 0 6px rgba(255, 110, 20, 0.5), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--ice {
+  color: #8fd8ff;
+  text-shadow: 0 0 6px rgba(80, 180, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--lightning {
+  color: #fff06a;
+  text-shadow: 0 0 6px rgba(255, 230, 60, 0.5), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--poison {
+  color: #8fe36a;
+  text-shadow: 0 0 6px rgba(90, 210, 60, 0.5), 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-float--tick {
+  font-size: 15px;
+}
+
 .hud-float__note {
   margin-left: 4px;
   font-size: 13px;

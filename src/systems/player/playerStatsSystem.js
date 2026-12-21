@@ -21,6 +21,7 @@ export default class PlayerStatsSystem {
     this.immunity = 0;
     this.heals = [];
     this.poison = null;
+    this.poisonDrained = 0;
     this.spells = {};
     this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
     this.sinceHurt = Infinity;
@@ -344,6 +345,12 @@ export default class PlayerStatsSystem {
     return { left, total, seconds: left / rate };
   }
 
+  takePoisonDrained() {
+    const drained = this.poisonDrained;
+    this.poisonDrained = 0;
+    return drained;
+  }
+
   tickPoison(dt) {
     if (!this.poison) return 0;
     const step = Math.min(this.poison.left, this.poison.rate * dt);
@@ -361,6 +368,7 @@ export default class PlayerStatsSystem {
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
     const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
     if (poisoned > 0) {
+      this.poisonDrained += Math.min(this.health, poisoned);
       this.health = Math.max(0, this.health - poisoned);
       if (this.onChange) this.onChange(this.health, this.maxHealth);
     }

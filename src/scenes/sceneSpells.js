@@ -1,4 +1,4 @@
-// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří), svitek se spotřebuje, zvedne ruku a kouzlo naskočí.
+// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří i u dvojníka v okně postavy), svitek se spotřebuje, zvedne ruku a kouzlo naskočí.
 // Pohyb nebo zásah čtení přeruší a svitek zůstane v batohu; přečtené kouzlo už naskočí, i když se gesto nedokončí.
 // Dokud zbroj z kouzla platí, kolem postavy krouží světélka, ztlumená rána problikne skořápkou a po vyprchání zazní zhasnutí.
 // Kouzelné světlo vede vedle postavy svítící kouli, šestý smysl zvýrazní věci k sebrání a tvory v okolí.
@@ -12,6 +12,7 @@ import { createSpellCasting } from '../effects/spellCasting.js';
 import { createLightOrb } from '../effects/lightOrb.js';
 import { createSenseMarks } from '../effects/senseMarks.js';
 import { createSpellFlash } from '../effects/spellFlash.js';
+import { PORTRAIT_LAYER } from '../systems/player/portraitSystem.js';
 
 const SENSE_ENDING_SECONDS = 5;
 const SENSE_ENDING_BLINK = 9;
@@ -37,11 +38,21 @@ export default {
     const read = ITEM_TYPES[itemKey].read || {};
     const seconds = Math.max(0.1, Number(read.seconds) || 0);
     this.playerSystem.holdScroll(read.hold, spellKey);
-    const root = this.playerSystem.root;
-    const casting = createSpellCasting(root, [this.playerSystem.handSlot, this.playerSystem.leftSlot]);
+    const casting = this.spellCasting(spell);
+    this.audioSystem.play('scrollRead');
     this.scrollRead = { itemKey, spellKey, left: seconds, total: seconds, casting };
     this.log.add(`Čteš: ${ITEM_TYPES[itemKey].displayName} (pohyb nebo zásah to přeruší)`, 'action');
     return true;
+  },
+
+  spellCasting(spell) {
+    const player = this.playerSystem;
+    const portrait = this.portraitSystem;
+    const hands = [player.handSlot, player.leftSlot].filter(Boolean);
+    return createSpellCasting(this.s, [
+      { holder: player.root, hands },
+      { holder: () => portrait.copyOf(player.root), hands: hands.map((hand) => () => portrait.copyOf(hand)), layerMask: PORTRAIT_LAYER },
+    ], spell.sparks);
   },
 
   updateScrollRead(dt) {

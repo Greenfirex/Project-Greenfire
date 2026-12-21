@@ -34,7 +34,7 @@ export const GROUPS = {
     'goblinShamanKnock', 'goblinShamanDeath', 'goblinShamanWake', 'goblinShamanWardCast', 'pirateCookGreet', 'pirateCookLaugh', 'pirateCookBye',
     'pirateDeckhandGreet', 'pirateDeckhandLaugh', 'pirateDeckhandBye', 'kaimoGreet', 'kaimoBye', 'kaimoLaugh', 'kaimoHit'],
   kouzla: ['magicArmorUp', 'magicArmorHit', 'magicArmorFade', 'fireSummon', 'fireThrow', 'fireImpact', 'fireFizzle',
-    'magicLightUp', 'magicLightFade', 'sixthSenseUp', 'sixthSenseFade'],
+    'magicLightUp', 'magicLightFade', 'sixthSenseUp', 'sixthSenseFade', 'scrollRead'],
   tvorTichy: ['turtleIdle', 'ratIdle', 'boarIdle', 'boarSearch', 'boarGiveup', 'boarSnore', 'toadIdle', 'toadSearch', 'toadGiveup', 'koaChirp', 'koaPeck', 'goblinWarriorIdle', 'goblinWarriorSearch',
     'goblinWarriorGiveup', 'goblinWarriorSnore', 'goblinWarriorEat', 'goblinHuntressIdle', 'goblinHuntressSearch',
     'goblinHuntressGiveup', 'goblinHuntressSnore', 'goblinHuntressEat', 'goblinShamanIdle', 'goblinShamanSearch',

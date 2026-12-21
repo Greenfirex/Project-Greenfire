@@ -5,6 +5,7 @@
 // Kreslí se před hlavní kamerou, která pak jeho stopu na hlavním plátně přemaluje (okna jsou průsvitná).
 // Když postava stojí na místě (jí, pije, čte, léčí se), dvojník kopíruje její pózu kost po kosti; při chůzi a boji jen dýchá v klidové póze s rukama, jak je měla postava naposledy ve stoje.
 // Věci, které postava nese mimo kostru (luk, jídlo, svitek), se na dobu kreslení dvojníka přesunou k němu a pak zpátky.
+// Efekty, které mají být vidět i na dvojníkovi (jiskry při čtení), najdou jeho kopii kosti přes copyOf a kreslí se ve vrstvě PORTRAIT_LAYER.
 import '@babylonjs/core/Cameras/targetCamera';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
@@ -13,7 +14,7 @@ import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 
-const PORTRAIT_LAYER = 0x10000000;
+export const PORTRAIT_LAYER = 0x10000000;
 const SUPERSAMPLE = 2;
 const MIN_SCALE = 0.5;
 const FOV = 0.42;
@@ -62,6 +63,15 @@ export default class PortraitSystem {
 
   meshes() {
     return this.drawing && this.double ? this.candidates.data : [];
+  }
+
+  copyOf(node) {
+    const copies = this.double ? this.double.copies : null;
+    for (let item = node; item && copies; item = item.parent) {
+      const copy = copies.get(item);
+      if (copy && !copy.isDisposed()) return copy;
+    }
+    return null;
   }
 
   create() {

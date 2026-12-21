@@ -17,6 +17,7 @@ const DRINK_ARRIVE_SLACK = 0.6;
 const DRINK_SPLASH = 0.6;
 const DRINK_MAX_DROP = 0.6;
 const NEED_QUEST_SHARE = 0.5;
+const POISON_NUMBER_SECONDS = 1;
 
 const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds)} s`);
 
@@ -24,6 +25,7 @@ export default {
   tickSurvival(dt) {
     if (!this.loaded || this.dying || this.editor.active) return;
     this.soakPlayer(dt);
+    this.tickPoisonNumbers(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
     const low = this.survival.max * NEED_QUEST_SHARE;
     if (this.survival.hunger <= low) this.questTrigger('food');
@@ -123,6 +125,14 @@ export default {
     for (const spell of spells) {
       this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.spell)} · ještě ${durationText(spell.left)}`);
     }
+  },
+
+  tickPoisonNumbers(dt) {
+    this.poisonNumberWait = (this.poisonNumberWait || 0) + dt;
+    if (this.playerStats.poisonState() && this.poisonNumberWait < POISON_NUMBER_SECONDS) return;
+    this.poisonNumberWait = 0;
+    const drained = this.playerStats.takePoisonDrained();
+    if (drained >= 0.5) this.showPoisonOverPlayer(drained);
   },
 
   poisonPlayer(poison, message = 'Šipka byla otrávená — zdraví ti bude chvíli ubývat') {

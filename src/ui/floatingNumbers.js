@@ -1,5 +1,5 @@
-// Plovoucí čísla nad postavami — dostane obrazové souřadnice, text a případně menší poznámku (pohlcené poškození),
-// číslo nechá vyplout a zmizet.
+// Plovoucí čísla nad postavami — dostane obrazové souřadnice, text, jeden nebo víc druhů vzhledu (kritický zásah, oheň…)
+// a případně menší poznámku (pohlcené poškození); číslo nechá vyplout a zmizet.
 // O scéně neví nic; kam číslo patří, počítá hra a posílá hotovou pozici.
 const LIFETIME = 900;
 const RISE = 46;
@@ -21,7 +21,7 @@ export default class FloatingNumbers {
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
     const layer = this.mount();
     const el = document.createElement('div');
-    el.className = kind ? `hud-float hud-float--${kind}` : 'hud-float';
+    el.className = ['hud-float', ...[].concat(kind).filter(Boolean).map((name) => `hud-float--${name}`)].join(' ');
     el.textContent = String(text);
     if (note) {
       const small = document.createElement('span');

@@ -1,5 +1,5 @@
-// Ohnivé kouzlo — koule držená nad dlaní, výbuch jisker při zásahu, obláček kouře po vyhasnutí a plamínky na hořícím tvorovi.
-// Koule svítí levným světlem bez stínu (`source`, přidělí ho systém světel ohně).
+// Ohnivé kouzlo — koule držená nad dlaní, výbuch jisker při zásahu, obláček kouře po vyhasnutí a plameny s jiskrami na hořícím tvorovi.
+// Koule i hořící tvor svítí levným světlem bez stínu (`source`, přidělí ho systém světel ohně); tvor mihotavě.
 import '@babylonjs/core/Particles/webgl2ParticleSystem';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -20,8 +20,10 @@ const HELD_HALO = { boxHeight: 0, capacity: 30, rate: 50, size: [0.26, 0.36], li
 const SPARKS = { boxHeight: 0.1, capacity: 90, rate: 0, size: [0.07, 0.2], life: [0.25, 0.55], rise: [1.2, 3.2], spread: 0.08, drift: 1, colors: FIRE_COLORS };
 const SMOKE = { boxHeight: 0.05, capacity: 24, rate: 0, size: [0.12, 0.24], life: [0.6, 1.1], rise: [0.2, 0.5], spread: 0.05, drift: 0.35, colors: [[0.3, 0.28, 0.26], [0.2, 0.19, 0.18], [0.1, 0.1, 0.1]] };
 const BURST_SECONDS = 1.2;
-const BURN = { boxHeight: 1, capacity: 200, rate: 70, size: [0.08, 0.18], life: [0.25, 0.5], rise: [0.3, 0.7], spread: 1, drift: 0.2, colors: FIRE_COLORS };
-const BURN_RATE_PER_METRE = 90;
+const BURN = { boxHeight: 1, capacity: 320, rate: 110, size: [0.1, 0.24], life: [0.22, 0.45], rise: [0.6, 1.2], spread: 1, drift: 0.35, colors: FIRE_COLORS };
+const BURN_RATE_PER_METRE = 140;
+const EMBERS = { boxHeight: 1, capacity: 90, rate: 30, size: [0.025, 0.05], life: [0.5, 0.9], rise: [1.2, 2.4], spread: 1, drift: 0.6, colors: [[1, 0.9, 0.55], [1, 0.5, 0.1], [0.5, 0.1, 0]] };
+const BURN_LIGHT = { power: 1.3, range: 5, flicker: [0.22, 0.12], rate: [13, 29] };
 
 const sharedByScene = new WeakMap();
 
@@ -108,18 +110,38 @@ export function createSmokePuff(scene, at) {
 
 export function createBurnFlames(scene, radius, height) {
   const node = new TransformNode('spellBurn', scene);
+  const texture = sharedFor(scene).texture;
   const config = { ...BURN, spread: radius * 0.7, boxHeight: height * 0.6, rate: BURN.rate + BURN_RATE_PER_METRE * radius };
-  const flames = fireLayer(scene, 'spellBurnFlames', node, sharedFor(scene).texture, config, new Vector3(0, 0.8, 0));
+  const flames = fireLayer(scene, 'spellBurnFlames', node, texture, config, new Vector3(0, 1.4, 0));
+  const embersConfig = { ...EMBERS, spread: radius * 0.6, boxHeight: height * 0.5 };
+  const embers = fireLayer(scene, 'spellBurnEmbers', node, texture, embersConfig, new Vector3(0, 0.6, 0));
   flames.start();
+  embers.start();
+  const source = { x: 0, y: 0, z: 0, intensity: 0, color: LIGHT_COLOR, range: BURN_LIGHT.range, shadow: 'none', level: 0, far: true, farOnly: true };
+  let strength = 1;
+  let time = Math.random() * 10;
   return {
-    place(x, y, z) {
+    source,
+    place(x, y, z, level, seconds) {
       node.position.set(x, y, z);
+      time += seconds;
+      const [slow, fast] = BURN_LIGHT.flicker;
+      const flicker = 1 - slow * (0.5 + 0.5 * Math.sin(time * BURN_LIGHT.rate[0])) - fast * (0.5 + 0.5 * Math.sin(time * BURN_LIGHT.rate[1]));
+      source.x = x;
+      source.y = y + height * 0.4;
+      source.z = z;
+      source.level = level;
+      source.intensity = BURN_LIGHT.power * strength * flicker;
     },
     setStrength(value) {
+      strength = value;
       flames.emitRate = config.rate * value;
+      embers.emitRate = embersConfig.rate * value;
+      if (value <= 0) source.intensity = 0;
     },
     dispose() {
       flames.dispose(false);
+      embers.dispose(false);
       node.dispose();
     },
   };

@@ -765,7 +765,7 @@ export default {
     this.attackToward(alive ? creature : null, queued.kind);
   },
 
-  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false } = {}) {
+  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false, tick = false } = {}) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
     const blow = from ? { crit, stagger: detail?.stagger, interrupt: detail?.interrupt, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
@@ -774,7 +774,7 @@ export default {
     if (sound) this.audioSystem.play(sound);
     if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';
-    this.showFloatingDamage(creature, amount, crit, graze, absorbed);
+    this.showFloatingDamage(creature, amount, crit, graze, absorbed, detail ? detail.damageType : null, tick);
     if (killed) {
       const xp = creatureStat(creature.type, creature.tier, 'xp');
       const xpText = xp > 0 ? `, +${xp} zkušeností` : '';
@@ -853,10 +853,11 @@ export default {
     this.spawnFloatingText('Minul', creature.renderX, ground + creature.markHeight, creature.renderZ, 'miss');
   },
 
-  showFloatingDamage(creature, amount, crit, graze = false, absorbed = 0) {
+  showFloatingDamage(creature, amount, crit, graze = false, absorbed = 0, damageType = null, tick = false) {
     if (!creature) return;
     const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
-    const kind = crit ? 'crit' : graze ? 'graze' : null;
+    const magic = DAMAGE_TYPES[damageType] && DAMAGE_TYPES[damageType].group === 'magic' ? damageType : null;
+    const kind = crit ? 'crit' : graze ? 'graze' : [magic, tick && 'tick'];
     this.spawnFloatingNumber(amount, creature.renderX, ground + creature.markHeight, creature.renderZ, kind, absorbed);
   },
 
@@ -872,6 +873,11 @@ export default {
     const y = root.position.y + PLAYER_FLOAT_HEIGHT;
     const kind = crit ? 'crit' : graze ? 'graze' : 'hurt';
     this.spawnFloatingNumber(amount, root.position.x, y, root.position.z, kind, absorbed);
+  },
+
+  showPoisonOverPlayer(amount) {
+    const root = this.playerSystem.root;
+    if (root) this.spawnFloatingNumber(amount, root.position.x, root.position.y + PLAYER_FLOAT_HEIGHT, root.position.z, ['poison', 'tick']);
   },
 
   spawnFloatingNumber(amount, x, y, z, kind, absorbed = 0) {

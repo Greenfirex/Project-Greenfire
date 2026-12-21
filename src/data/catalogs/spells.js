@@ -1,6 +1,6 @@
 // Kouzla — co dělají a jak dlouho platí (na hráči playerSeconds, když je zapsané). Stejné kouzlo smí umět tvor i hráč;
 // kdo kouzlo umí, jak dlouho ho vyvolává (podle své animace) a jak často ho obnovuje, je zapsané u něj.
-// `ink` je kresba na svitku s kouzlem: barva svítícího znaku a znak jako cesta v mřížce 24 × 24 (stejný znak má ikona efektu).
+// `ink` je kresba na svitku s kouzlem: barva svítícího znaku a znak jako cesta v mřížce 24 × 24 (stejný znak má ikona efektu); `sparks` jsou barvy jisker při čtení, bez nich modrofialové.
 import { ASSET_DIRS } from './assetPaths.js';
 
 export const SPELLS = {
@@ -37,6 +37,7 @@ export const SPELLS = {
     holdSeconds: 30,
     bolt: { damage: [90, 130], damageType: 'fire', burn: { damage: 10, seconds: 4 }, range: 18, speed: 18 },
     sounds: { up: 'fireSummon', launch: 'fireThrow', impact: 'fireImpact', fade: 'fireFizzle' },
+    sparks: [[1, 0.8, 0.42], [1, 0.45, 0.1], [0.35, 0.07, 0]],
     ink: { color: '#ff7a2b', sign: 'M12 2.5c.8 3.8 6.5 6 6.5 11.5a6.5 6.5 0 0 1-13 0c0-2.6 1.3-4.4 2.8-5.6 0 1.6.7 2.7 1.9 3.1C9.6 8 10.4 5 12 2.5z M12 13c1.6 1.6 2.5 2.7 2.5 4a2.5 2.5 0 0 1-5 0c0-1.3.9-2.4 2.5-4z' },
   },
 };

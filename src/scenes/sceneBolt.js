@@ -24,7 +24,7 @@ export default {
     bolts.creatureAt = (from, to, level, passed) => this.arrowStruckCreature(from, to, level, passed);
     bolts.flameSpot = (creature) => this.flameSpot(creature);
     bolts.onHit = (creature, payload) => this.boltHit(creature, payload);
-    bolts.onBurn = (creature, damage) => this.spellDamage(creature, damage, 'fire', { sound: null, quiet: true });
+    bolts.onBurn = (creature, damage) => this.spellDamage(creature, damage, 'fire', { sound: null, quiet: true, tick: true });
     bolts.onImpact = (at, payload) => this.boltImpact(at, payload);
     bolts.onLight = (source, on) => (on ? this.fireLights.add(source) : this.fireLights.remove(source));
     this.bolts = bolts;
@@ -166,6 +166,7 @@ export default {
       x: creature.renderX,
       y: ground + creature.markHeight * BURN_HEIGHT_SHARE,
       z: creature.renderZ,
+      level: creature.level || 0,
       shown: !creature.unseen && !creature.buried,
     };
   },
