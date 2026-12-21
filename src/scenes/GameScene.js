@@ -113,6 +113,7 @@ import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP, SEA_DIRECTION } from '../utils/waterWaves.js';
 import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
+import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { caveRegion } from '../data/maps/caveNames.js';
 import { DEFAULT_MAP, getMap } from '../data/catalogs/maps.js';
@@ -996,7 +997,9 @@ export default class GameScene {
       if (!move) return { off: stance };
       return { cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
     };
-    const main = weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow('primary') }
+    const spell = this.heldBolt && getSpell(this.heldBolt.spellKey);
+    const main = spell ? { spellImage: spell.image, label: spell.label, drawn: true }
+      : weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow('primary') }
       : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow('primary') } : null;
     const held = this.heldItemSystem.tool();
     const shield = this.equipmentSystem.get('offhand');
@@ -1004,7 +1007,7 @@ export default class GameScene {
       : held?.offHand ? { item: held.item, label: held.displayName }
         : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : null;
     this.actionSlots.set({ main, off });
-    this.actionSlots.setCooldown(stance ? attack.cooldownShare() : 0);
+    this.actionSlots.setCooldown(stance && !spell ? attack.cooldownShare() : 0);
     if (stance) {
       const technique = attack.tool?.weapon?.finisher ? null : blow('secondary');
       const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;

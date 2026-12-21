@@ -50,6 +50,7 @@ export function createHeldFire(scene) {
   return {
     source,
     position: core.position,
+    get radius() { return CORE_SIZE * strength / 2; },
     place(x, y, z, level) {
       core.position.set(x, y, z);
       source.x = x;

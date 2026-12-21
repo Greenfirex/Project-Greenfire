@@ -13,7 +13,7 @@ const CRAFT_POSES = {
   cast: { out: 'castSpell' },
   summon: { out: 'summonSpell' },
 };
-const FIRE_ARM = { raise: -0.35, bend: -1.15, fade: 0.25, above: 0.13 };
+const FIRE_ARM = { fade: 0.25, ahead: 0.36, drop: 0.21, out: 0.09, at: 0.7 };
 const APPROACH_SPEED = 1.2;
 const APPROACH_SLACK = 0.05;
 
@@ -43,18 +43,32 @@ export default {
     const arm = this.armNodes;
     const raised = this.spellFire && !this.dead && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0;
     this.spellArm = Math.max(0, Math.min(1, (this.spellArm || 0) + (raised ? dt : -dt) / FIRE_ARM.fade));
-    if (!arm) return;
+    if (!arm?.fore || !arm.hand || !arm.upper || !this.leftArm?.upper) return;
     if (this.spellArm > 0 && this.strikeTimer <= 0) {
-      const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
-      this.turnBone(arm.upper, right, FIRE_ARM.raise * this.spellArm);
-      this.turnBone(arm.fore, right, FIRE_ARM.bend * this.spellArm);
+      const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+      const up = Vector3.Up();
+      this.refreshNode(arm.upper);
+      this.refreshNode(this.leftArm.upper);
+      const out = this.weaponSideOut(forward);
+      const wrist = arm.upper.getAbsolutePosition().add(forward.scale(FIRE_ARM.ahead))
+        .add(out.scale(FIRE_ARM.out)).subtract(up.scale(FIRE_ARM.drop));
+      this.reachArm(arm.upper, arm.fore, arm.hand, wrist, out.scale(0.35).subtract(up), this.spellArm);
+      const hand = this.palmFrame(arm);
+      if (hand) {
+        const axis = hand.wrist.subtract(arm.fore.getAbsolutePosition()).normalize();
+        const roll = Math.atan2(Vector3.Dot(axis, Vector3.Cross(hand.palm, up)),
+          Vector3.Dot(hand.palm, up) - Vector3.Dot(hand.palm, axis) * axis.y);
+        this.turnBone(arm.fore, axis, roll * this.spellArm);
+        const palm = this.palmFrame(arm).palm;
+        const bend = Vector3.Cross(palm, up);
+        this.turnBone(arm.hand, bend.normalizeToNew(), Math.atan2(bend.length(), palm.y) * this.spellArm);
+      }
     }
-    if (!this.spellFire || !this.handSlot) return;
-    for (const node of [arm.upper, arm.fore, arm.hand, this.handSlot]) {
-      if (node) node.computeWorldMatrix(true);
-    }
-    const at = this.handSlot.getAbsolutePosition();
-    this.spellFire.place(at.x, at.y + FIRE_ARM.above, at.z, this.level);
+    if (!this.spellFire) return;
+    const hand = this.palmFrame(arm);
+    if (!hand) return;
+    const at = this.palmCenter(hand, this.spellFire.radius, FIRE_ARM.at);
+    this.spellFire.place(at.x, at.y, at.z, this.level);
   },
 
   beginCraft() {

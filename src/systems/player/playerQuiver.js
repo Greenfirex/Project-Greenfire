@@ -8,6 +8,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
+import { Curve3 } from '@babylonjs/core/Maths/math.path';
 import { ITEM_TYPES } from '../../data/catalogs/items.js';
 import { ROPE_TEXTURE, ROPE_TEXTURE_TILE } from '../../data/catalogs/assetPaths.js';
 import { PLAYER_UPPER_ARM_BONES, PLAYER_FOREARM_BONES, PLAYER_LEFT_UPPER_ARM_BONES, PLAYER_LEFT_FOREARM_BONES } from '../../data/catalogs/modelCatalog.js';
@@ -23,8 +24,30 @@ const ARROW_LEAN = 0.07;
 const BASE_SHARE = 0.1;
 const STRAP_POINTS = 48;
 const STRAP_BAND = 0.02;
-const STRAP_GAP = 0.004;
+const STRAP_GAP = 0.001;
 const ARM_BONES = [...PLAYER_UPPER_ARM_BONES, ...PLAYER_FOREARM_BONES, ...PLAYER_LEFT_UPPER_ARM_BONES, ...PLAYER_LEFT_FOREARM_BONES];
+
+function twistRope(path, normal, radius) {
+  const curve = Curve3.CreateCatmullRomSpline(path, 5, true);
+  const points = curve.getPoints();
+  const length = curve.length();
+  const turns = Math.floor(length / (radius * 6)) + 0.5;
+  const rope = [];
+  const count = points.length - 1;
+  for (let strand = 0; strand < 2; strand++) {
+    let distance = 0;
+    for (let i = 0; i < count; i++) {
+      if (i) distance += Vector3.Distance(points[i - 1], points[i]);
+      const angle = Math.PI * (strand + 2 * turns * distance / length);
+      const tangent = points[i + 1].subtract(points[(i + count - 1) % count]);
+      const radial = Vector3.Cross(tangent, normal).normalize();
+      const offset = normal.scale(Math.cos(angle)).add(radial.scale(Math.sin(angle)));
+      rope.push(points[i].add(offset.scale(radius * 0.42)));
+    }
+  }
+  rope.push(rope[0].clone());
+  return rope;
+}
 
 function dominantJoint(joints, weights, vertex) {
   let best = 0;
@@ -87,16 +110,22 @@ export default {
     this.showQuiverArrows();
   },
 
+  refreshBackStraps() {
+    this.shieldStrap?.dispose(false, false);
+    this.shieldStrap = null;
+    if (this.quiver) this.refreshQuiver(true);
+  },
+
   refreshQuiver(force = false) {
     const wear = this.quiverWear();
     if (this.quiver && this.quiver.wear === wear && !force) return;
     if (this.quiver) this.quiver.slot.dispose(false, false);
     this.quiver = null;
     const chest = this.quiverChest();
-    if (!wear || !chest || !this.sheathFrame) return;
+    if (!wear || !chest || !this.sheathFrame?.back) return;
     const quiver = { wear, slot: this.quiverSlot(wear.back, chest), node: null, arrows: [], shape: null, arrowUrl: null };
     this.quiver = quiver;
-    if (wear.back.strap) this.quiverStrap(wear.back.strap, chest, quiver.slot);
+    if (wear.back.strap) this.backStrap(wear.back.strap, chest, quiver.slot);
     const arrowUrl = (ITEM_TYPES[wear.ammo] || {}).model || null;
     Promise.all([loadModel(this.s, wear.model), arrowUrl ? prepareArrowModel(this.s, arrowUrl) : null]).then(([template]) => {
       if (this.quiver !== quiver || !template || quiver.slot.isDisposed()) return;
@@ -129,18 +158,23 @@ export default {
     return spine[spine.length - 1] || null;
   },
 
-  quiverSlot(back, chest) {
-    const { hips, side, up, forward } = this.sheathFrame;
-    refresh(hips);
+  backAxes(chest) {
+    const basis = this.sheathFrame.back;
     refresh(chest);
-    const toWorld = (local) => Vector3.TransformNormal(local, hips.getWorldMatrix()).normalize();
-    const [right, rise, ahead] = [toWorld(side), toWorld(up), toWorld(forward)];
+    const toWorld = (local) => Vector3.TransformNormal(local, chest.getWorldMatrix()).normalize();
+    const left = toWorld(basis.right).scale(-1);
+    const rise = toWorld(basis.up);
+    return { left, rise, ahead: Vector3.Cross(left, rise).normalize() };
+  },
+
+  quiverSlot(back, chest) {
+    const { left, rise, ahead } = this.backAxes(chest);
     const at = chest.getAbsolutePosition()
-      .subtract(ahead.scale(back.out || 0))
+      .subtract(ahead.scale((back.out || 0) + (this.worn.chest?.backGap || 0)))
       .subtract(rise.scale(back.drop || 0))
-      .add(right.scale(back.side || 0));
+      .add(left.scale(back.side || 0));
     const tilt = back.tilt || 0;
-    const along = rise.scale(Math.cos(tilt)).add(right.scale(Math.sin(tilt))).subtract(ahead.scale(back.lean || 0)).normalize();
+    const along = rise.scale(Math.cos(tilt)).add(left.scale(Math.sin(tilt))).subtract(ahead.scale(back.lean || 0)).normalize();
     const toChest = chest.getWorldMatrix().clone().invert();
     const toLocal = (world) => Vector3.TransformNormal(world, toChest).normalize();
     const axis = toLocal(along);
@@ -153,35 +187,41 @@ export default {
     return slot;
   },
 
-  quiverStrap(strap, chest, slot) {
-    const { hips, side, up, forward } = this.sheathFrame;
-    const toWorld = (local) => Vector3.TransformNormal(local, hips.getWorldMatrix()).normalize();
-    const [right, rise, ahead] = [toWorld(side), toWorld(up), toWorld(forward)];
+  backStrap(strap, chest, slot) {
+    const { left, rise, ahead } = this.backAxes(chest);
     const tilt = strap.tilt || 0;
-    const across = right.scale(Math.cos(tilt)).add(rise.scale(Math.sin(tilt)));
+    const across = left.scale(Math.cos(tilt)).add(rise.scale(Math.sin(tilt)));
     const center = chest.getAbsolutePosition().subtract(rise.scale(strap.drop || 0));
     slot.computeWorldMatrix(true);
     const toSlot = slot.getWorldMatrix().clone().invert();
     const radii = this.bodyRing(center, across, ahead, strap);
     const path = [];
-    for (let index = 0; index <= STRAP_POINTS; index++) {
+    for (let index = 0; index < STRAP_POINTS; index++) {
       const angle = (index / STRAP_POINTS) * Math.PI * 2;
-      const reach = radii[index % STRAP_POINTS] + strap.radius + STRAP_GAP;
-      const point = center.add(across.scale(reach * Math.cos(angle))).add(ahead.scale(reach * Math.sin(angle)));
+      const near = radii[(index + STRAP_POINTS - 1) % STRAP_POINTS] + radii[(index + 1) % STRAP_POINTS];
+      const fit = (2 * radii[index] + near) / 4;
+      const height = Math.cos(angle) * Math.sin(tilt);
+      const front = Math.sin(angle);
+      const reach = fit + strap.radius + STRAP_GAP - 0.009 * Math.max(0, front);
+      const shoulder = Math.max(0, height) * Math.max(0, -front);
+      const point = center.add(across.scale(reach * Math.cos(angle)))
+        .add(ahead.scale(reach * front - shoulder * 0.065));
       path.push(Vector3.TransformCoordinates(point, toSlot));
     }
     const radius = strap.radius / (Math.abs(slot.absoluteScaling.x) || 1);
-    const tube = CreateTube('playerQuiverStrap', { path, radius, tessellation: 6 }, this.s);
+    const normal = Vector3.TransformNormal(Vector3.Cross(across, ahead), toSlot).normalize();
+    const tube = CreateTube('playerBackStrap', { path: twistRope(path, normal, radius), radius: radius * 0.63, tessellation: 6 }, this.s);
     tube.parent = slot;
-    tube.material = this.quiverStrapMaterial(Math.PI * (strap.width + strap.depth) / ROPE_TEXTURE_TILE, strap.color);
+    tube.material = this.backStrapMaterial(2 * Math.PI * (strap.width + strap.depth) / ROPE_TEXTURE_TILE, strap.color);
     tube.isPickable = false;
     tube.receiveShadows = true;
+    return tube;
   },
 
   bodyRing(center, across, ahead, strap) {
     const limit = (angle) => 1 / Math.hypot(Math.cos(angle) / strap.width, Math.sin(angle) / strap.depth);
     const radii = new Array(STRAP_POINTS).fill(0);
-    const mesh = this.mesh;
+    const mesh = this.fittedShown.chest || this.mesh;
     const skeleton = mesh && mesh.skeleton;
     const positions = skeleton ? (skeleton.prepare(true), mesh.getPositionData(true)) : null;
     if (positions) {
@@ -210,11 +250,11 @@ export default {
     return fitted.map((value, index) => value || limit((index / STRAP_POINTS) * Math.PI * 2));
   },
 
-  quiverStrapMaterial(repeat, color) {
+  backStrapMaterial(repeat, color) {
     if (!this.strapMaterial) {
       const material = new StandardMaterial('playerQuiverStrapMaterial', this.s);
       const texture = new Texture(ROPE_TEXTURE, this.s);
-      texture.uScale = repeat;
+      texture.vScale = repeat;
       material.diffuseTexture = texture;
       if (color) material.diffuseColor = Color3.FromArray(color);
       material.specularColor = Color3.Black();

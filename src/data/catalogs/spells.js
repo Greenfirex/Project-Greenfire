@@ -1,6 +1,8 @@
 // Kouzla — co dělají a jak dlouho platí (na hráči playerSeconds, když je zapsané). Stejné kouzlo smí umět tvor i hráč;
 // kdo kouzlo umí, jak dlouho ho vyvolává (podle své animace) a jak často ho obnovuje, je zapsané u něj.
 // `ink` je kresba na svitku s kouzlem: barva svítícího znaku a znak jako cesta v mřížce 24 × 24 (stejný znak má ikona efektu).
+import { ASSET_DIRS } from './assetPaths.js';
+
 export const SPELLS = {
   magic_armor: {
     label: 'Magická zbroj',
@@ -29,6 +31,7 @@ export const SPELLS = {
   },
   fire_arrow: {
     label: 'Ohnivý šíp',
+    image: `${ASSET_DIRS.itemIcons}fire_arrow.png`,
     text: 'V dlani se rozhoří ohnivá koule, kterou hodíš po tvorovi. Zasažený chvíli hoří.',
     gesture: 'summon',
     holdSeconds: 30,

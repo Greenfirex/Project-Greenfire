@@ -26,6 +26,7 @@ const CLIPS = {
   bowRelease: ['combat/bow_release_1.ogg', 'combat/bow_release_2.ogg', 'combat/bow_release_3.ogg', 'combat/bow_release_4.ogg'],
   hitArrow: ['combat/arrow_hit_1.ogg', 'combat/arrow_hit_2.ogg', 'combat/arrow_hit_3.ogg', 'combat/arrow_hit_4.ogg'],
   arrowGround: ['combat/arrow_ground_1.ogg'],
+  shieldBlock: ['combat/shield_block.ogg'],
   weaponDraw: ['combat/weapon_draw_1.ogg', 'combat/weapon_draw_2.ogg'],
   weaponSheathe: ['combat/weapon_sheathe_1.ogg', 'combat/weapon_sheathe_2.ogg'],
   dodgeRoll: ['player/dodge_roll_1.ogg', 'player/dodge_roll_2.ogg', 'player/dodge_roll_3.ogg'],
@@ -259,6 +260,7 @@ const VOICES = {
   bowRelease: { volume: 0.71, voices: 2, pitch: 0.06 },
   hitArrow: { volume: 0.98, voices: 3, pitch: 0.07 },
   arrowGround: { volume: 1, voices: 3, pitch: 0.12, hearing: 24 },
+  shieldBlock: { volume: 0.65, voices: 2, pitch: 0.06 },
   weaponDraw: { volume: 0.35, voices: 1, pitch: 0.06 },
   weaponSheathe: { volume: 0.31, voices: 1, pitch: 0.06 },
   dodgeRoll: { volume: 0.46, voices: 2, pitch: 0.07 },
@@ -495,7 +497,7 @@ const SHELTER_LEVEL = 0.75;
 const CAVE_OUTDOOR_LEVEL = 0.08;
 const CAVE_IMPACTS = new Set([
   'mine', 'chop', 'fall', 'hitPunch', 'hitClub', 'hitBlade', 'hitCrit', 'hitSpear', 'hitArrow',
-  'arrowGround', 'fireImpact', 'magicArmorHit', 'goblinBodyfall', 'boarBodyfall', 'toadBodyfall', 'toadHop',
+  'arrowGround', 'shieldBlock', 'fireImpact', 'magicArmorHit', 'goblinBodyfall', 'boarBodyfall', 'toadBodyfall', 'toadHop',
 ]);
 const CAVE_SOUNDS = new Set([
   'stepGrass', 'stepWood', 'stepStone', 'stepSand', 'stepWater', 'waterEnter', 'plankCreak',

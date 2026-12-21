@@ -409,8 +409,7 @@ export default {
     node.setEnabled(true);
   },
 
-  palmFrame() {
-    const arm = this.leftArm;
+  palmFrame(arm = this.leftArm) {
     const [knuckleNode] = arm.fist;
     if (!knuckleNode || !arm.gripFront || !arm.gripBack) return null;
     this.refreshNode(knuckleNode);
@@ -506,9 +505,12 @@ export default {
     };
   },
 
+  palmCenter(hand, radius, at = PALM_AT) {
+    return Vector3.Lerp(hand.wrist, hand.knuckle, at).add(hand.palm.scale(radius + PALM_DEPTH));
+  },
+
   mealPalmCenter(hand, radius) {
-    return Vector3.Lerp(hand.wrist, hand.knuckle, this.mealPalmAt ?? PALM_AT)
-      .add(hand.palm.scale(radius + PALM_DEPTH))
+    return this.palmCenter(hand, radius, this.mealPalmAt ?? PALM_AT)
       .add(hand.thumbward.scale(this.mealThumbward || 0));
   },
 

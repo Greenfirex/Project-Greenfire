@@ -96,7 +96,7 @@ export default {
   },
 
   freeToRelax() {
-    return !this.heldToolKey && !this.offNode && this.bowState !== 'hand' && !this.weaponDrawn
+    return !this.heldToolKey && !this.offNode && !this.spellFire && this.bowState !== 'hand' && !this.weaponDrawn
       && !this.eatBlend && !this.mealStage && !this.drinkState && this.useTimer <= 0 && this.toolSwapLeft <= 0
       && !this.lying && !this.dead && this.strikeTimer <= 0 && this.pickupTimer <= 0 && this.igniteTimer <= 0
       && !this.craftPose && !this.seat;
@@ -146,6 +146,7 @@ export default {
   },
 
   idleGesture() {
+    this.stretchShieldAxis = null;
     const { standing, gestureAt, gesture, release, gestureTime } = this.motion;
     if (!release && this.currentKey !== 'idle') return;
     const t = release ? gestureTime : standing - gestureAt;
@@ -171,6 +172,9 @@ export default {
       return;
     }
     if (gesture === 'stretch') {
+      if (this.shieldNode && (!this.shieldOnBack || this.leftSwap?.shield)) {
+        this.stretchShieldAxis = this.shieldForearmAxis();
+      }
       const lift = weight * smoothstep(0, 1.15, t) * (1 - smoothstep(2.1, STRETCH_END, t));
       const bend = weight * smoothstep(0.25, 1.4, t) * (1 - smoothstep(1.95, 3.05, t));
       for (const [arm, side] of [[this.armNodes, -1], [this.leftArm, 1]]) {

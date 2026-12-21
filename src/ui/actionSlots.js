@@ -60,8 +60,10 @@ export default class ActionSlots {
       slot.root.classList.toggle('is-drawn', Boolean(entry && entry.drawn));
       slot.root.classList.toggle('is-off', Boolean(entry && entry.off));
       slot.root.classList.toggle('is-locked', Boolean(entry && entry.locked));
+      slot.root.classList.toggle('is-spell', Boolean(entry?.spellImage));
       slot.name.textContent = entry ? entry.label : '';
-      if (entry && entry.item) fillItemIcon(slot.icon, entry.item);
+      if (entry?.spellImage) fillIcon(slot.icon, entry.spellImage, '🔥');
+      else if (entry && entry.item) fillItemIcon(slot.icon, entry.item);
       else if (entry && entry.fist) slot.icon.innerHTML = FIST;
       else fillIcon(slot.icon, slot.empty.image, slot.empty.icon);
       slot.cost.innerHTML = entry && entry.cost > 0 ? `${BOLT}${Math.round(entry.cost)}` : '';

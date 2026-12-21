@@ -127,6 +127,7 @@ export default {
       shown.parent = null;
       shown.setEnabled(false);
       this.fittedShown[slot] = null;
+      if (slot === 'chest') this.refreshBackStraps();
     }
     const wear = this.worn[slot];
     if (!wear || !wear.fitted || !this.mesh) return;
@@ -135,6 +136,7 @@ export default {
       mesh.parent = this.mesh.parent;
       mesh.setEnabled(true);
       this.fittedShown[slot] = mesh;
+      if (slot === 'chest') this.refreshBackStraps();
       if (this.onWornMesh) this.onWornMesh(mesh);
     });
   },

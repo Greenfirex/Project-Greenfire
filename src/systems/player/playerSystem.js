@@ -341,6 +341,7 @@ export default class PlayerSystem {
     this.shieldNode = null;
     this.shieldGear = null;
     this.shieldOnBack = false;
+    this.shieldBlockLeft = 0;
     this.quiverArrows = 0;
     this.headTop = 0;
     this.worn = {};
@@ -502,7 +503,7 @@ export default class PlayerSystem {
       this.toolTemplates[tool.model] = template;
       this.toolLoading[tool.model] = null;
       if (this.heldToolKey === key) this.refreshToolNode();
-      else if (this.offHandKey === key) this.refreshOffNode();
+      else if (this.offHandKey === key && (!this.leftSwap || this.leftSwap.swapped)) this.refreshOffNode();
       if (this.sheathedKey === key) this.refreshSheathNode();
       return template;
     }).catch(() => {
@@ -615,7 +616,7 @@ export default class PlayerSystem {
     const next = key || null;
     if (this.offHandKey === next) return;
     if (this.mealStage) this.stopEating();
-    const stow = (TOOL_TYPES[next || this.offNodeKey] || {}).stow;
+    const stow = (TOOL_TYPES[next || this.offNodeKey] || {}).stow || this.leftSwap?.stow;
     this.offHandKey = next;
     if (instant || !stow || !this.ready || this.lying || this.dead || !this.leftArm || !this.sheathFrame) {
       this.leftSwap = null;
@@ -623,6 +624,14 @@ export default class PlayerSystem {
       return;
     }
     if (next) this.prefetchTool(next);
+    if (this.leftSwap?.shield) {
+      this.leftSwap.swapped = !this.leftSwap.swapped;
+      return;
+    }
+    if (this.shieldGear && this.shieldNode && this.leftSlot) {
+      this.leftSwap = { shield: true, stow, time: next ? 0 : 1, swapped: false };
+      return;
+    }
     if (this.leftSwap && !this.leftSwap.swapped) return;
     this.startPocket(stow);
   }
@@ -1518,6 +1527,10 @@ export default class PlayerSystem {
     const swap = this.leftSwap;
     this.pocketWeight = 0;
     if (!swap) return;
+    if (swap.shield) {
+      this.reachShield(swap, dt);
+      return;
+    }
     swap.time += dt;
     const t = swap.time / POCKET_TIME;
     if (!swap.swapped && t >= POCKET_SHARE) this.swapPocket(swap);
@@ -2702,6 +2715,7 @@ export default class PlayerSystem {
     this.keepGrounded();
     this.turnBody(dt);
     this.advanceRest(dt);
+    this.shieldBlockLeft = Math.max(0, this.shieldBlockLeft - dt);
     this.sprinting = false;
     this.tickBow(dt);
     this.tickGestures(dt);

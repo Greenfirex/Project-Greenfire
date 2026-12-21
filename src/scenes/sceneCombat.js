@@ -27,6 +27,7 @@ const XP_FLOAT_LIFT = 0.6;
 const CREATURE_BREATH_MS = 150;
 const CREATURE_BAR_LIFT = 0.4;
 const BACK_HIT_DOT = -0.2;
+const SHIELD_BLOCK_DOT = Math.cos(60 * Math.PI / 180);
 const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
 const CREATURE_EYE_SHARE = 0.6;
@@ -1010,19 +1011,19 @@ export default {
     return dealt;
   },
 
-  isBehindPlayer(creature) {
+  attackFacingDot(creature) {
     const root = this.playerSystem.root;
-    if (!root || !creature) return false;
+    if (!root || !creature) return 0;
     const dx = creature.x - root.position.x;
     const dz = creature.z - root.position.z;
     const distance = Math.hypot(dx, dz);
-    if (!Number.isFinite(distance) || distance < 0.001) return false;
+    if (!Number.isFinite(distance) || distance < 0.001) return 0;
     const facing = this.playerSystem.facing;
-    const dot = (dx * Math.sin(facing) + dz * Math.cos(facing)) / distance;
-    return dot < BACK_HIT_DOT;
+    return (dx * Math.sin(facing) + dz * Math.cos(facing)) / distance;
   },
 
   onCreatureBite(creature, damage, crit, damageType, graze = false, poison = null) {
+    if (!this.loaded || this.paused || this.dying) return;
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     if (this.playerStats.immunity > 0) {
       this.onCreatureBiteMiss(creature, true);
@@ -1030,8 +1031,14 @@ export default {
     }
     const who = creature && creature.type ? creature.type.label : 'Útok';
     const critText = crit ? ' kriticky' : graze ? ' (škrábnutí)' : '';
-    const behind = this.isBehindPlayer(creature);
-    const dealt = this.hurtPlayer(damage, crit, behind, damageType, creature);
+    const facingDot = this.attackFacingDot(creature);
+    if (facingDot >= SHIELD_BLOCK_DOT && damage > 0 && this.playerSystem.tryShieldBlock()) {
+      this.audioSystem.play('shieldBlock');
+      this.log.combat(`${who} — zásah zablokován štítem`, 'info');
+      this.showFloatingTextOverPlayer('BLOK', 'block');
+      return;
+    }
+    const dealt = this.hurtPlayer(damage, crit, facingDot < BACK_HIT_DOT, damageType, creature);
     if (!dealt) return;
     this.remarkBitten();
     const blocked = Math.round(damage) - dealt;

@@ -3,6 +3,8 @@
 import { ASSET_DIRS } from './assetPaths.js';
 
 export const FINGER_BEND = [0.72, 1.1, 0.8];
+const TURTLE_SHIELD_BLOCK = 0.1;
+const BACK_ROPE = { width: 0.30, depth: 0.255, drop: -0.24, radius: 0.011, color: [0.45, 0.34, 0.21] };
 
 export const EQUIP_SLOTS = [
   { key: 'head', label: 'Hlava', icon: '⛑', image: `${ASSET_DIRS.equipIcons}head.png` },
@@ -595,7 +597,7 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'chest',
     bonus: { defense: 2, armor: 3 },
-    wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05 },
+    wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05, backGap: 0.025 },
   },
   pirate_pants: {
     displayName: 'Pirátské kalhoty',
@@ -633,14 +635,14 @@ export const ITEM_TYPES = {
     bowReload: 0.8,
     wear: {
       model: `${ASSET_DIRS.props}quiver/quiver.glb`,
-      back: { out: 0.175, drop: -0.08, side: 0, tilt: -0.4, lean: 0.07, hang: 0.6, strap: { width: 0.26, depth: 0.22, tilt: -0.8, drop: -0.24, radius: 0.011, color: [0.42, 0.33, 0.22] } },
+      back: { out: 0.16, drop: -0.12, side: 0, tilt: -0.4, lean: 0.07, hang: 0.6, strap: { ...BACK_ROPE, tilt: 0.96 } },
       ammo: 'arrow',
       arrows: 6,
     },
   },
   turtle_shield: {
     displayName: 'Želví štít',
-    description: 'Krunýř kajmanky s provázkovými řemínky. Chrání jen v ruce; s pochodní visí na zádech. S obouruční zbraní ani lukem ho nasadit nejde.',
+    description: `Krunýř kajmanky s provázkovými řemínky. V ruce má ${TURTLE_SHIELD_BLOCK * 100}% šanci zablokovat zásah zepředu. S pochodní visí na zádech a nechrání. S obouruční zbraní ani lukem ho nasadit nejde.`,
     icon: '🛡',
     image: `${ASSET_DIRS.itemIcons}turtle_shield.png`,
     stackSize: 1,
@@ -650,8 +652,10 @@ export const ITEM_TYPES = {
     bonus: { defense: 2, armor: 2 },
     model: `${ASSET_DIRS.props}turtle_shield/turtle_shield.glb`,
     shield: {
-      hold: { grip: [0, 0.37, -0.05], curl: -1.25, joints: FINGER_BEND },
-      back: { anchor: [0, 0.25, -0.1], out: 0.12, drop: 0.02, side: 0, tilt: 0 },
+      blockChance: TURTLE_SHIELD_BLOCK,
+      hold: { grip: [0, 0.365, -0.045], cant: 0.12, curl: -1.25, joints: FINGER_BEND },
+      back: { anchor: [0, 0.25, -0.1], out: 0.04, drop: -0.165, side: 0.04, tilt: 2.65,
+        strap: { ...BACK_ROPE, tilt: -0.96 }, withQuiver: { out: 0.16, side: 0.095 } },
     },
   },
 };

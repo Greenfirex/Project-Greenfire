@@ -181,6 +181,10 @@
   max-height: 100%;
 }
 
+.hud-action.is-spell .hud-action__key {
+  display: none;
+}
+
 .hud-action__cost {
   position: absolute;
   left: 5px;
