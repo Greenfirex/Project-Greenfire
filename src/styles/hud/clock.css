@@ -1,11 +1,27 @@
-/* Hodiny vpravo nahoře — herní čas, fáze dne a rychlost simulace. */
+/* Hodiny vpravo nahoře — herní čas, fáze dne a rychlost simulace, bez rámečku jen na jemném ztmavení do rohu jako log a tooltip. */
 #hud-clock {
   top: 12px;
   right: 12px;
   min-width: 110px;
   text-align: center;
   padding: 0 6px 2px;
-  text-shadow: 0 1px 2px #000;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+#hud-clock::before {
+  inset: -15px -15px -30px -50px;
+  border: none;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 100% 0%,
+    rgba(0, 0, 0, calc(0.55 * min(var(--panel-backdrop, 1), 1.4))),
+    rgba(0, 0, 0, calc(0.3 * min(var(--panel-backdrop, 1), 1.4))) 45%,
+    transparent 72%);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#hud-clock::after {
+  display: none;
 }
 
 .hud-clock__time {

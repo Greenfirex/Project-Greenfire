@@ -1,0 +1,2 @@
+Želví štít — zdroj: Meshy AI (_sources/Meshy_AI_Remeshed_Turtle_Shield_5k_20261221_texture_remesh_tri.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

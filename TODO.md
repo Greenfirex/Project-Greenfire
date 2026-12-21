@@ -61,7 +61,7 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 ### Luk a šípy
 - [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
-  - **Druhá ruka**: štít (z krunýře, už v seznamu výbavy). Chrání jen při volné levé ruce: s pochodní nebo lukem se pověsí na záda a nechrání; popisek to řekne.
+  - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce a polohu na zádech s pochodní v ruce vedle toulce.
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
 - [ ] **Ruční míření** – odstranit automatický výběr a sledování tvora. Až do vypuštění šípu sledovat kurzor. Doladit střelbu těsně u postavy, na malé tvory a přes výškové rozdíly.
@@ -136,7 +136,6 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 - [ ] Další várka zvuků z ElevenLabs (prompty zatím nenapsané):
   - Výroba: smyčka práce rukama (pletení, škrábání kamenem) a u ponku (ťukání, škrábání dřeva), vlastní zvuk hotového kusu u ponku.
   - Úkoly: posun (jemný cinkot), nový nález v deníku (šustění pergamenu).
-  - Nová úroveň: výraznější vzestupná fanfára místo dnešních `level_up_1–2`.
   - Pirát: mumlání při každé replice rozhovoru, pozdrav a rozloučení, chrápání ve spánku.
   - Postava: suché polknutí (žízeň), zavrzání při sednutí a vstání, ulehnutí do postele.
   - Plný batoh: vlastní zvuk místo obecného `denied`.
@@ -152,6 +151,6 @@ Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata:
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
   - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
-  - Výbava (až na ni dojde): nůž, štít z krunýře, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
+  - Výbava (až na ni dojde): nůž, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
   - [ ] Přístav bude živý: až budou modely pirátů, přidat hostinského a další obyvatele. Hostinský si pamatuje kapitána E. B. (prodal mu trám na kýl) a krok kapitoly 1 v hospodě („Hledej kapitánovu stopu“) může vést přes rozhovor s ním místo stránky na stole.
 

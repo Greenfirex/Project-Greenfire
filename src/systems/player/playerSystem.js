@@ -67,6 +67,7 @@ import playerCondition from './playerCondition.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
+import playerShield from './playerShield.js';
 
 const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
@@ -337,6 +338,9 @@ export default class PlayerSystem {
     this.bowModelUrl = null;
     this.arrowModelUrl = null;
     this.quiver = null;
+    this.shieldNode = null;
+    this.shieldGear = null;
+    this.shieldOnBack = false;
     this.quiverArrows = 0;
     this.headTop = 0;
     this.worn = {};
@@ -886,6 +890,7 @@ export default class PlayerSystem {
     this.reachUse();
     this.holdInFist(dt);
     this.holdOffHand();
+    this.holdShield();
     this.holdSpellArm(dt);
     this.feedMouth(dt);
     this.placeScroll();
@@ -2982,4 +2987,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerShield);

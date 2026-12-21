@@ -127,6 +127,12 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     if (!(await waitFor(() => player.offNode))) return { error: `nástroj v levé ruce se neukázal: ${offHandKey}` };
   }
   if (options.bow) player.setBow(options.bow, 'bow');
+  if (options.shield) {
+    const def = ITEM_TYPES[options.shieldItem || 'turtle_shield'];
+    if (!def || !def.shield) return { error: `neznámý štít: ${options.shieldItem}` };
+    player.setShield(def.model, def.shield, options.shield === 'back');
+    if (!(await waitFor(() => player.shieldNode))) return { error: 'štít se nenačetl' };
+  }
   if (options.combat) {
     player.inCombat = () => true;
     if (TOOL_TYPES[toolKey]?.weapon) player.weaponDrawn = true;

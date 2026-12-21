@@ -1,5 +1,5 @@
 // Část herní scény: poznámky postavy v bublině nad hlavou — kdy si postava sama něco řekne (kousnutí beze zbraně, málo zdraví,
-// první déšť, noc a jeskyně), rada s klávesami pro začátečníky a kde nad hlavou bublina je.
+// první déšť, noc a jeskyně), rada s klávesami pro začátečníky, co hráč napíše do logu (Enter) a kde nad hlavou bublina je.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { REMARKS } from '../data/catalogs/remarks.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
@@ -18,6 +18,11 @@ export default {
     if (!this.remarks.pick(key)) return false;
     this.speechBubble.say(remark.text, tip);
     return true;
+  },
+
+  playerSay(text) {
+    this.log.add(`Ty: „${text}“`, 'chat', null, 'talk');
+    this.speechBubble.say(text);
   },
 
   remarksMuted() {

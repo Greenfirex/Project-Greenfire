@@ -31,7 +31,7 @@ export default class ToastNotices {
     this.titleEl = root.querySelector('.hud-toast__title');
     this.detailEl = root.querySelector('.hud-toast__detail');
     root.addEventListener('mousedown', (evt) => evt.preventDefault());
-    window.addEventListener('mousedown', () => {
+    window.addEventListener('pointerdown', () => {
       if (performance.now() - this.shownAt >= CLICK_AFTER_MS) this.dismiss();
     }, true);
     document.getElementById('hud-layer').appendChild(root);

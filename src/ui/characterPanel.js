@@ -199,7 +199,7 @@ export default class CharacterPanel {
         tip.hint = itemKey ? 'Po schování zbraně se předmět vrátí do ruky.' : 'Nejdřív schovej zbraň.';
       } else if (slot.key === 'offhand' && this.twoHanded) {
         tip.tag = 'Volná do tasení';
-        tip.hint = 'Při tasení se druhá ruka zamkne a pochodeň se dočasně schová.';
+        tip.hint = 'Při tasení se druhá ruka zamkne a pochodeň se dočasně schová. Štít s obouruční zbraní nasadit nejde.';
       }
       this.tooltip.show(btn, tip);
     });

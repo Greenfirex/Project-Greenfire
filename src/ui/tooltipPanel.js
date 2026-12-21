@@ -1,6 +1,6 @@
-// Panel v pravém dolním rohu — nahoře na co hráč míří myší (jméno a údaje pod sebou),
-// pod tím co teď udělá prostřední tlačítko a pár kláves (levé a pravé ukazují sloty u lišty). Sám nic nehledá, jen kreslí, co dostane.
-const BUTTONS = ['middle'];
+// Panel v pravém dolním rohu — nahoře na co hráč míří myší (jméno a údaje pod sebou), pod tím co teď udělá pravé a prostřední
+// tlačítko a pár kláves, jen když něco dělají (obě ruce ukazují sloty u lišty). Roste podle obsahu; když není co ukázat, zmizí. Sám nic nehledá, jen kreslí, co dostane.
+const BUTTONS = ['right', 'middle'];
 const LINE_SEPARATOR = ' · ';
 
 export default class TooltipPanel {
@@ -94,8 +94,8 @@ export default class TooltipPanel {
     for (const button of BUTTONS) {
       const entry = view[button] || null;
       const { row, text } = this.rows[button];
-      text.textContent = entry ? entry.text : '—';
-      row.classList.toggle('is-idle', !entry);
+      text.textContent = entry ? entry.text : '';
+      row.hidden = !entry;
       row.classList.toggle('is-off', Boolean(entry && entry.off));
     }
     this.keysEl.replaceChildren();

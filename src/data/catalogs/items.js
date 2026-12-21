@@ -638,6 +638,22 @@ export const ITEM_TYPES = {
       arrows: 6,
     },
   },
+  turtle_shield: {
+    displayName: 'Želví štít',
+    description: 'Krunýř kajmanky s provázkovými řemínky. Chrání jen v ruce; s pochodní visí na zádech. S obouruční zbraní ani lukem ho nasadit nejde.',
+    icon: '🛡',
+    image: `${ASSET_DIRS.itemIcons}turtle_shield.png`,
+    stackSize: 1,
+    weight: 1.4,
+    kind: 'wear',
+    slot: 'offhand',
+    bonus: { defense: 2, armor: 2 },
+    model: `${ASSET_DIRS.props}turtle_shield/turtle_shield.glb`,
+    shield: {
+      hold: { grip: [0, 0.37, -0.05], curl: -1.25, joints: FINGER_BEND },
+      back: { anchor: [0, 0.25, -0.1], out: 0.15, drop: 0.12, side: 0, tilt: 0 },
+    },
+  },
 };
 
 export const ITEM_PRICES = {
@@ -689,6 +705,7 @@ export const ITEM_PRICES = {
   pirate_pants: 25,
   pirate_boots: 25,
   quiver: 15,
+  turtle_shield: 25,
 };
 
 export const RECIPES = {
@@ -701,6 +718,7 @@ export const RECIPES = {
   bow: { cost: { stick: 2, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
   arrow: { cost: { stick: 1, sharp_stone: 1, twine: 1 }, amount: 5, time: 5 },
   quiver: { cost: { palm_leaf: 3, twine: 1 }, station: 'workbench', time: 6 },
+  turtle_shield: { cost: { turtle_shell: 1, twine: 3 }, station: 'workbench', time: 8 },
   torch: { cost: { stick: 1, palm_leaf: 1, twine: 1 }, time: 3 },
   coconut_bowl: { cost: { coconut: 1 }, tools: ['sharp_stone'], time: 3 },
   herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },

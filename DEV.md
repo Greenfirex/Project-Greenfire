@@ -501,6 +501,7 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 | V pěsti za tenkou část | `roast_mushroom` | U `food.hold` vede osa Y od spodku k soustu. `grip` je výška středu sevření od spodku dělená celkovou výškou. `thickness` je poloměr držené části v metrech. |
 | Za hrdlo | `rum` | Stejně jako v pěsti, navíc `food.swig` a `hold.neck` pro začátek hrdla ve stejném poměru jako `grip`. Ověř zvlášť hrdlo u rtů a prsty kolem něj. |
 | Nástroj v pěsti | `TOOL_TYPES` s `grip.fist` | U nového modelu veď osu Y podél násady a počátek dej do středu sevření. Pak je `grip.hold` nulový. Jinak je to souřadnice Y v modelu před změnou měřítka. |
+| Na předloktí | `turtle_shield` | Osa Y modelu vede od lokte k prstům, vnější strana je +Z. `shield.hold.grip` je bod poutka v modelu (v metrech), sedí ve středu pěsti. Směr ven se bere od hrudníku k předloktí, ne podle dlaně (dlaň v klidu míří k tělu nespolehlivě). Prsty se zavírají kolem čáry kloubů (`joints`) se záporným `curl`, s kladným se ohýbaly ke hřbetu ruky. `shield.back` je poloha na zádech. |
 | Zvláštní držení | Pochodeň, luk, svitek | Pochodeň používá `grip.upright`, luk má vlastní `bow.grip` a `bow.carry`, svitek používá `playerScroll.js`. Jejich orientaci řeší příslušný kód. |
 
 **Pořadí oprav.** Nejprve ověř měřítko a osu, pak polohu předmětu v otevřené dlani,
@@ -677,6 +678,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   za hlavou. Krumpáč visí hlavicí dolů a pochodeň se vrátí až po uvolnění obou rukou.
   Druhá ruka v panelu zobrazuje přiřazení z `heldItemSystem`. Při tasení zůstává přiřazení
   uložené, zámek odvozuje `offHandBlocked` a zhasnutá pochodeň nespotřebovává životnost.
+  Štít je výbava v políčku `offhand` (`equipmentSystem`). Obouruční zbraň (i luk) ho při nasazení
+  sundá do batohu (`freeHandForTwoHanded`) a dokud je nasazená, štít nasadit nejde. Pochodeň z lišty má
+  přednost: s ní štít visí na zádech (`shieldOnBack`) a jeho bonus se nepočítá. Bonusy výbavy proto vždy
+  brát z `activeGear`, ne ze všech slotů; přepočítávají se v `refreshHands`.
   Starší úroveň kopí se při načtení sloučí s jednoručními zbraněmi na vyšší z obou stupňů.
 
 ## Dovednosti

@@ -988,41 +988,30 @@ export default class GameScene {
     const action = this.pointerAction || null;
     const stance = this.playerSystem.weaponDrawn;
     const pin = action && action.kind === 'creature' ? { text: 'Připnout tvora' } : null;
-    const held = getTool(this.playerSystem.heldToolKey);
-    const offHand = getTool(this.playerSystem.offHandKey);
-    const offhand = offHand ? offHand.item : null;
     const attack = this.playerAttackSystem;
-    const armed = Boolean(this.equipmentSystem.get('weapon'));
+    const weapon = this.equippedWeapon();
+    const ammo = this.hasAmmo();
+    const blow = (kind) => {
+      const move = stance ? attack.blow(kind) : null;
+      if (!move) return { off: stance };
+      return { cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
+    };
+    const main = weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow('primary') }
+      : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow('primary') } : null;
+    const held = this.heldItemSystem.tool();
+    const shield = this.equipmentSystem.get('offhand');
+    const off = this.offHandBlocked(weapon) ? { item: weapon.tool.item, label: 'Obě ruce', locked: true }
+      : held?.offHand ? { item: held.item, label: held.displayName }
+        : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : null;
+    this.actionSlots.set({ main, off });
+    this.actionSlots.setCooldown(stance ? attack.cooldownShare() : 0);
     if (stance) {
-      const drawn = this.equippedWeapon();
-      const weapon = drawn ? drawn.tool.item : null;
-      const bow = Boolean(drawn && drawn.tool.bow);
-      const ammo = this.hasAmmo();
-      const finisher = attack.tool?.weapon?.finisher;
-      const blow = (kind, label, glyph) => {
-        const move = attack.blow(kind);
-        if (!move) return { label, item: weapon, glyph, off: true };
-        return { label, item: weapon, glyph, cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
-      };
-      this.actionSlots.set({
-        left: blow('primary', bow ? 'Výstřel' : weapon ? 'Rána' : 'Pěst', 'fist'),
-        right: finisher ? null : blow('secondary', this.techniqueLabel(), 'kick'),
-        offhand,
-      });
-      const share = attack.cooldownShare();
-      this.actionSlots.setCooldown('left', share);
-      this.actionSlots.setCooldown('right', finisher ? 0 : share);
-      this.tooltipPanel.setMouse({ middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
+      const technique = attack.tool?.weapon?.finisher ? null : blow('secondary');
+      const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;
+      this.tooltipPanel.setMouse({ right, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
     }
-    const gathering = action && action.id === 'gather';
-    const left = !action ? null
-      : action.kind === 'creature' ? { label: 'Útok', item: held && held.weapon ? held.item : null, glyph: 'fist' }
-        : action.left ? { label: action.left, item: gathering && held ? held.item : null, glyph: 'hand' } : null;
-    this.actionSlots.set({ left, right: null, offhand });
-    this.actionSlots.setCooldown('left', Math.max(attack.cooldownShare(), this.gatherSystem.cooldownShare()));
-    this.actionSlots.setCooldown('right', 0);
-    this.tooltipPanel.setMouse({ middle: pin, keys: [['X', armed ? 'tasit zbraň' : 'bojový postoj']] });
+    this.tooltipPanel.setMouse(pin ? { middle: pin } : null);
   }
 
   setHoverHint(target) {
@@ -2066,6 +2055,7 @@ export default class GameScene {
     this.applyEffects();
     this.creatureHealthBar.mount();
     this.log.mount();
+    this.log.onChat = (text) => this.playerSay(text);
     this.toasts.onShow = ({ sound = 'notice' }) => this.audioSystem.play(sound);
     this.hoverHint.mount();
     this.deathScreen.onLoad = () => this.openSaveSlots('load');
@@ -2485,6 +2475,12 @@ export default class GameScene {
     }
     if (this.dialogueWindow.handleKey(evt)) {
       evt.preventDefault();
+      return;
+    }
+    if (evt.key === 'Enter' && !typing && !evt.repeat && !this.dialogueWindow.open) {
+      evt.preventDefault();
+      this.playerSystem.releaseKeys();
+      this.log.openChat();
       return;
     }
     if (evt.key === 'Escape') {

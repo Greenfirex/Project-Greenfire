@@ -54,6 +54,13 @@ const ITEMS = {
     roughness: 0.7,
     credit: 'Želví krunýř',
   },
+  turtle_shield: {
+    source: '_sources/Meshy_AI_Remeshed_Turtle_Shield_5k_20261221_texture_remesh_tri.glb',
+    height: 0.5,
+    triangles: 3000,
+    roughness: 0.75,
+    credit: 'Želví štít',
+  },
   leather: {
     source: '_sources/Meshy_AI_Fur_Bedroll_20261215_texture.glb',
     size: 0.5,

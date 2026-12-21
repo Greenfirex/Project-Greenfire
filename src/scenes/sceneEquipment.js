@@ -52,13 +52,19 @@ export default {
 
   equipItem(itemKey, slot) {
     const def = ITEM_TYPES[itemKey];
-    if (slot === 'offhand') {
+    if (slot === 'offhand' && def?.slot !== 'offhand') {
       const key = toolForItem(itemKey);
       if (this.offHandBlocked() || !getTool(key)?.offHand || !this.ownsTool(key) || this.onlyBroken(itemKey)) return false;
       this.heldItemSystem.set(key);
       return true;
     }
     if (!def || def.slot !== slot) return false;
+    const weapon = this.equippedWeapon();
+    if (slot === 'offhand' && weapon?.tool.weapon.hands === 2) {
+      this.log.add(`${def.displayName} nejde nasadit: ${weapon.tool.displayName} vyžaduje obě ruce.`, 'warn');
+      this.audioSystem.play('denied');
+      return false;
+    }
     if (this.onlyBroken(itemKey)) {
       this.log.add(`Rozbité, nejdřív oprav u ponku: ${def.displayName}`, 'warn');
       this.audioSystem.play('denied');
@@ -109,7 +115,7 @@ export default {
   },
 
   refreshEquipment() {
-    this.playerStats.setGear(gearBonus(Object.values(this.equipmentSystem.slots)));
+    this.freeHandForTwoHanded();
     this.playerAttackSystem.setReload(gearBowReload(Object.values(this.equipmentSystem.slots)));
     this.refreshInventory();
     for (const { key } of EQUIP_SLOTS) {
@@ -119,6 +125,15 @@ export default {
     }
     this.refreshQuiverArrows();
     this.refreshHands('instant');
+  },
+
+  freeHandForTwoHanded() {
+    const weapon = this.equippedWeapon();
+    if (weapon?.tool.weapon.hands !== 2) return;
+    const itemKey = this.equipmentSystem.set('offhand', null);
+    if (!itemKey) return;
+    this.inventorySystem.add(itemKey, 1);
+    this.log.add(`Sundáno do batohu: ${ITEM_TYPES[itemKey].displayName}. ${weapon.tool.displayName} vyžaduje obě ruce.`, 'action');
   },
 
   refreshQuiverArrows() {
@@ -201,6 +216,14 @@ export default {
     return this.playerSystem.weaponDrawn && weapon?.tool.weapon.hands === 2;
   },
 
+  shieldOnBack(slots = this.equipmentSystem.slots) {
+    return Boolean(slots.offhand) && Boolean(this.heldItemSystem.tool()?.offHand);
+  },
+
+  activeGear(slots = this.equipmentSystem.slots) {
+    return Object.entries(slots).filter(([slot]) => slot !== 'offhand' || !this.shieldOnBack(slots)).map(([, itemKey]) => itemKey);
+  },
+
   refreshHands(how = null) {
     const weapon = this.equippedWeapon();
     const drawn = Boolean(weapon) && this.playerSystem.weaponDrawn;
@@ -210,7 +233,10 @@ export default {
     this.playerSystem.setBow(bow ? (drawn ? 'hand' : 'back') : null, bow ? weapon.toolKey : null, how === 'hip');
     const held = this.heldItemSystem.tool();
     const offHand = held?.offHand && !blocked ? this.heldItemSystem.key : null;
-    this.characterPanel.setEquipment({ ...this.equipmentSystem.slots, offhand: held?.offHand ? held.item : null },
+    this.playerStats.setGear(gearBonus(this.activeGear()));
+    const shield = ITEM_TYPES[this.equipmentSystem.get('offhand')];
+    this.playerSystem.setShield(shield?.model, shield?.shield, this.shieldOnBack());
+    this.characterPanel.setEquipment({ ...this.equipmentSystem.slots, offhand: held?.offHand ? held.item : this.equipmentSystem.get('offhand') },
       blocked ? weapon.tool.displayName : null, weapon?.tool.weapon.hands === 2);
     const right = drawn ? (bow ? null : weapon.toolKey) : offHand ? null : this.heldItemSystem.key;
     this.playerSystem.setHeldTool(right, how === 'instant', how === 'hip');
@@ -233,7 +259,7 @@ export default {
     if (def.slot) {
       if (this.equipmentSystem.get(def.slot) === itemKey) return null;
       const slots = { ...this.equipmentSystem.slots, [def.slot]: itemKey };
-      return this.playerStats.gearStats(gearBonus(Object.values(slots)));
+      return this.playerStats.gearStats(gearBonus(this.activeGear(slots)));
     }
     return null;
   },
@@ -241,7 +267,7 @@ export default {
   armorSources() {
     const stats = this.playerStats;
     const sources = [{ label: 'Základ postavy', value: stats.baseArmor }];
-    for (const itemKey of Object.values(this.equipmentSystem.slots)) {
+    for (const itemKey of this.activeGear()) {
       const def = ITEM_TYPES[itemKey];
       const armor = def && def.bonus ? Number(def.bonus.armor) || 0 : 0;
       if (armor) sources.push({ label: def.displayName, value: armor });

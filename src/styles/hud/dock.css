@@ -1,5 +1,5 @@
-/* Dolní lišta a okolí — tlačítko Menu (tmavý materiál nových panelů), nápověda ovládání, lišta nástrojů, sloty tlačítek myši,
-   pruh tlačítek oken u levého okraje a nápověda myši v panelu vpravo dole. Šířku slotů myši a mezery k liště
+/* Dolní lišta a okolí — tlačítko Menu (tmavý materiál nových panelů), nápověda ovládání, lišta nástrojů, sloty obou rukou,
+   pruh tlačítek oken u levého okraje a nápověda myši v panelu vpravo dole. Šířku slotů rukou a mezery k liště
    počítá i hudFit.js (ACTION_SIDES) — při změně upravit obojí. */
 .hud-menu {
   position: absolute;
@@ -113,6 +113,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  height: 13px;
   max-width: 110px;
   color: var(--title-gold);
   font-family: var(--font-title);
@@ -122,14 +123,18 @@
   text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
 
-.hud-action__mouse {
-  flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
-  color: var(--title-gold);
+.hud-action__key {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--glow-warm);
+  opacity: 0.8;
+  text-shadow: 0 1px 2px #000;
 }
 
-.hud-action__mouse svg,
 .hud-action__icon svg,
 .hud-action__cost svg {
   display: block;
@@ -196,31 +201,6 @@
   color: var(--glow-warm);
 }
 
-.hud-action__offhand {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(var(--gold-rgb), 0.45);
-  border-radius: 3px;
-  font-size: 13px;
-}
-
-.hud-action__offhand img {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.hud-action__offhand.is-hidden {
-  display: none;
-}
-
 .hud-action__cooldown {
   position: absolute;
   inset: 0;
@@ -250,6 +230,33 @@
 
 .hud-action.is-empty .hud-action__label {
   visibility: hidden;
+}
+
+.hud-action.is-empty .hud-action__icon {
+  opacity: 0.25;
+}
+
+.hud-action--left:not(.is-drawn):not(.is-empty) .hud-action__icon {
+  opacity: 0.6;
+}
+
+.hud-action.is-drawn .hud-action__slot {
+  border-color: rgba(var(--glow-accent-rgb), 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 0 6px rgba(var(--glow-accent-rgb), 0.6), inset 0 0 14px rgba(0, 0, 0, 0.8);
+}
+
+.hud-action.is-locked .hud-action__slot {
+  background: linear-gradient(rgba(110, 18, 12, 0.55), rgba(110, 18, 12, 0.55)), #070807;
+  border-color: rgba(224, 90, 80, 0.75);
+}
+
+.hud-action.is-locked .hud-action__icon {
+  opacity: 0.4;
+  filter: sepia(1) saturate(4) hue-rotate(-40deg) drop-shadow(0 1px 2px #000);
+}
+
+.hud-action.is-locked .hud-action__label {
+  color: #e05a50;
 }
 
 .hud-action.is-off .hud-action__slot {
@@ -366,7 +373,10 @@
   gap: 7px;
 }
 
-.mouse-hint__row.is-idle,
+.mouse-hint__row[hidden] {
+  display: none;
+}
+
 .mouse-hint__row.is-off {
   color: var(--text-dim);
   opacity: 0.55;
@@ -392,6 +402,11 @@
 
 .mouse-hint__icon--left::before {
   left: 0;
+  width: 50%;
+}
+
+.mouse-hint__icon--right::before {
+  right: 0;
   width: 50%;
 }
 

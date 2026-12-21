@@ -4,5 +4,5 @@ import { ASSET_DIRS } from './assetPaths.js';
 
 export const CHAPTERS = {
   prologue: { label: 'Prolog', title: 'Ztroskotání', image: `${ASSET_DIRS.chapters}prologue.jpg` },
-  chapter1: { label: 'Kapitola 1', title: 'Kapitánův deník', image: null },
+  chapter1: { label: 'Kapitola 1', title: 'Kapitánův deník', image: `${ASSET_DIRS.chapters}chapter1.jpg` },
 };

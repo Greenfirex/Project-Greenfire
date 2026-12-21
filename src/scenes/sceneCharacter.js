@@ -110,7 +110,7 @@ export default {
       { label: 'Základ postavy', value: PLAYER_BASE.defense },
       { label: PLAYER_STAT_INFO.agility.label, value: bonus.defense || 0 },
     ];
-    for (const itemKey of Object.values(this.equipmentSystem.slots)) {
+    for (const itemKey of this.activeGear()) {
       const def = ITEM_TYPES[itemKey];
       const defense = def && def.bonus ? Number(def.bonus.defense) || 0 : 0;
       if (defense) sources.push({ label: def.displayName, value: defense });

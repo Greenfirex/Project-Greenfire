@@ -52,11 +52,11 @@ export default {
   talkTo(npc) {
     if (!npc || (this.talk && this.talk.npc === npc)) return true;
     if (this.creatureSystem.asleep(npc)) {
-      this.log.add(`${this.npcName(npc)} spí. Teď ho nevzbudíš.`, 'info');
+      this.log.add(`${this.npcName(npc)} spí. Teď ho nevzbudíš.`, 'info', null, 'talk');
       return true;
     }
     if (this.creatureSystem.inBattle(npc)) {
-      this.log.add(`${this.npcName(npc)} bojuje. Teď s tebou mluvit nebude.`, 'info');
+      this.log.add(`${this.npcName(npc)} bojuje. Teď s tebou mluvit nebude.`, 'info', null, 'talk');
       return true;
     }
     this.endTalk();
@@ -67,8 +67,8 @@ export default {
       return false;
     }
     this.playerSystem.faceTo(npc.x, npc.z);
-    this.talk = { npc };
-    this.dialogueWindow.show(view);
+    this.talk = { npc, view: null, said: '' };
+    this.showTalk(view);
     this.audioSystem.play('windowOpen');
     this.creatureSystem.playSound(npc, view.voice || 'greet');
     return true;
@@ -122,8 +122,10 @@ export default {
   chooseTalk(index) {
     if (!this.talk) return;
     if (this.talk.bank) return this.chooseBridgeRepair(index, this.talk.bank);
+    const choice = this.talk.view && this.talk.view.choices[index];
     const result = this.dialogues.choose(index);
     if (!result) return;
+    if (choice && !choice.off) this.log.add(`Ty: „${choice.text}“`, 'chat', null, 'talk');
     this.playerSystem.gesture();
     if (result.trade) {
       this.openTrade(result.trade);
@@ -134,8 +136,17 @@ export default {
       this.endTalk();
       return;
     }
-    this.dialogueWindow.show(result.view);
+    this.showTalk(result.view);
     if (result.view.voice) this.creatureSystem.playSound(this.talk.npc, result.view.voice);
+  },
+
+  showTalk(view) {
+    this.dialogueWindow.show(view);
+    this.talk.view = view;
+    const text = (Array.isArray(view.text) ? view.text : [view.text]).filter(Boolean).join(' ');
+    if (!text || text === this.talk.said) return;
+    this.talk.said = text;
+    this.log.add(`${view.speaker}: „${text}“`, 'speech', null, 'talk');
   },
 
   endTalk() {
@@ -202,7 +213,7 @@ export default {
     const errand = npc.type.npc.errand;
     const step = errand ? this.quests.currentStep(errand.quest) : null;
     if (!step || step.type !== 'kill') return;
-    if (errand.empty) this.log.add(`${this.npcName(npc)}: „${errand.empty}“`, 'info');
+    if (errand.empty) this.log.add(`${this.npcName(npc)}: „${errand.empty}“`, 'speech', null, 'talk');
     if (errand.emptyMark && this.quests.progress(errand.quest) === 0) this.dialogues.remember(errand.emptyMark);
     this.questEvent('kill', step.target, step.count - this.quests.progress(errand.quest));
   },

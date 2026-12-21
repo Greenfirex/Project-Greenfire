@@ -1,6 +1,6 @@
 /* Společný základ HUD — kamenný rám starých oken, zlatá tlačítka, nadpisy a křížky,
    a tmavý průsvitný materiál nových panelů (log, tooltip, hodiny, rozhovor, výroba, deník, panel tvora). Sílu materiálu
-   řídí volba Pozadí panelů přes --panel-backdrop; log a tooltip mají stejnou výšku, aby nadpisy seděly v řadě. */
+   řídí volba Pozadí panelů přes --panel-backdrop; log, tooltip a hodiny ho mají jen jako jemné ztmavení do rohu (styly v log.css, tooltip.css, clock.css). */
 .hud-panel {
   position: absolute;
   padding: 4px 8px;
@@ -118,7 +118,6 @@
 
 .hud-log,
 .hud-tooltip {
-  height: 210px;
   padding: 8px 12px;
   border-image-source: none;
   background: none;

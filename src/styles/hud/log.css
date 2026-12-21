@@ -1,65 +1,103 @@
-/* Log vlevo dole — poslední události ve hře s filtry, nejnovější dole. Na širokém okně se roztáhne
-   až k liště nástrojů; nadpis a filtry jsou v jednom řádku, ať zbyde místo na zprávy. */
+/* Log vlevo dole — zprávy leží přímo nad hrou na jemném ztmavení do rohu, starší jsou bledší. Po najetí myší nebo při psaní (Enter)
+   se objeví tmavý podklad, záložky s ikonami a celá historie. Na širokém okně se roztáhne až k liště nástrojů. */
 .hud-log {
   display: flex;
   flex-direction: column;
   bottom: 12px;
   left: 12px;
   width: clamp(300px, calc(50% - 420px), 440px);
+  height: 190px;
+  background: radial-gradient(ellipse at 0% 100%,
+    rgba(0, 0, 0, calc(0.5 * min(var(--panel-backdrop, 1), 1.4))),
+    rgba(0, 0, 0, calc(0.25 * min(var(--panel-backdrop, 1), 1.4))) 45%,
+    transparent 75%) border-box;
 }
 
-.log-head {
+.hud-log::before,
+.hud-log::after,
+.log-tabs {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.log-tabs {
+  pointer-events: none;
+}
+
+.hud-log:hover::before,
+.hud-log:hover::after,
+.hud-log:hover .log-tabs,
+.hud-log.is-chatting::before,
+.hud-log.is-chatting::after,
+.hud-log.is-chatting .log-tabs {
+  opacity: 1;
+}
+
+.hud-log:hover .log-tabs,
+.hud-log.is-chatting .log-tabs {
+  pointer-events: auto;
+}
+
+.hud-log .log-row {
+  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.6s ease;
+}
+
+.hud-log:not(:hover):not(.is-chatting) .log-row.is-old {
+  opacity: 0.4;
+}
+
+.log-tabs {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.3);
+}
+
+.log-tab {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 6px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid rgba(var(--gold-rgb), 0.35);
-}
-
-.hud-log h2 {
-  font-size: 18px;
-  line-height: 1.2;
-  letter-spacing: 0;
-  margin: 0;
-}
-
-.log-filters {
-  display: flex;
-  gap: 4px;
-}
-
-.log-filter {
-  padding: 1px 10px;
-  border: 1px solid rgba(var(--gold-rgb), 0.22);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.25);
+  gap: 5px;
+  padding: 0 0 5px;
+  border: none;
+  background: none;
   color: var(--text-dim);
   font-family: var(--font-title);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.3;
   text-shadow: 0 1px 2px #000;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color 0.15s;
 }
 
-.log-filter:hover {
+.log-tab svg {
+  width: 13px;
+  height: 13px;
+}
+
+.log-tab:hover {
   color: var(--text-main);
-  border-color: rgba(var(--gold-rgb), 0.5);
 }
 
-.log-filter.is-active {
+.log-tab.is-active {
   color: var(--title-gold);
-  border-color: rgba(var(--gold-bright-rgb), 0.7);
-  background: rgba(var(--gold-rgb), 0.16);
-  box-shadow: 0 0 6px rgba(var(--gold-bright-rgb), 0.25);
+}
+
+.log-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
 }
 
 .log-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -78,12 +116,46 @@
 }
 
 .log-row {
-  font-size: 11px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
   line-height: 1.45;
+  color: var(--text-main);
+}
+
+.log-row__icon {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  align-self: flex-start;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+
+.log-row__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px #000);
+}
+
+.log-row__text {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-dim);
+}
+
+.log-row__count {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(var(--gold-rgb), 0.18);
+  color: var(--gold-soft);
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 .log-row--gain {
@@ -91,7 +163,7 @@
 }
 
 .log-row--action {
-  color: var(--text-main);
+  color: var(--text-bright);
 }
 
 .log-row--warn {
@@ -102,12 +174,50 @@
   color: #ff7a6b;
 }
 
+.log-row--speech {
+  color: var(--gold-soft);
+}
+
+.log-row--chat {
+  color: var(--text-bright);
+  font-style: italic;
+}
+
+.log-row--speech .log-row__text,
+.log-row--chat .log-row__text {
+  white-space: normal;
+}
+
 .log-row--detail {
-  padding-left: 10px;
+  display: block;
+  padding-left: 18px;
   font-size: 10px;
   line-height: 1.35;
   color: var(--text-dim);
-  white-space: normal;
+  opacity: 0.85;
+}
+
+.log-chat {
+  flex-shrink: 0;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border: 1px solid rgba(var(--gold-rgb), 0.55);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 6px rgba(var(--gold-bright-rgb), 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  color: var(--text-bright);
+  font-family: var(--font-text);
+  font-size: 12px;
+  outline: none;
+}
+
+.log-chat::placeholder {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.log-chat[hidden] {
+  display: none;
 }
 
 .log-empty {
