@@ -145,6 +145,8 @@ const SHOT_PLAYER_HEIGHT = 1.75;
 const SHOT_STUCK_SECONDS = 5;
 const SHOT_GRAVITY = 1.2;
 const SHOT_MARK_STEP = 1 / 60;
+const HOLD_MARGIN = 0.5;
+const SHOT_GROUND_REACH = 0.5;
 const PROJECTILES = { dart: createDart, fireBolt: createFireBolt, spit: createPoisonSpit };
 const SHOT_RENDER_AHEAD = 0.12;
 const RETREAT_TURNS = [0, 0.6, -0.6, 1.2, -1.2];
@@ -1675,7 +1677,7 @@ export default class CreatureSystem {
       }
       const walled = this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level || 0, this.footY(creature)) || heightGap > ATTACK_HEIGHT;
       if (type.flip && sameFloor && !walled && this.beginFlip(creature, player, gap, dt)) return;
-      if (type.ranged && fightsPlayer && sameFloor && !walled && this.keepDistance(creature, player, gap, dt)) return;
+      if (type.ranged && fightsPlayer && sameFloor && !walled && this.keepDistance(creature, player, gap, dt, aggro)) return;
       const standoff = walled ? 0 : type.biteRange * 0.85;
       if ((sameFloor && !walled && gap <= standoff) || gap < 0.001) return;
       const dirX = (player.x - creature.x) / gap;
@@ -2340,7 +2342,7 @@ export default class CreatureSystem {
     return true;
   }
 
-  keepDistance(creature, player, gap, dt) {
+  keepDistance(creature, player, gap, dt, aggro = Infinity) {
     const ranged = creature.type.ranged;
     const reloading = Number.isFinite(ranged.reloadAway) && creature.cooldown > 0 && creature.attackKind === 'shot';
     const keepAway = reloading ? Math.max(ranged.keepAway, ranged.reloadAway) : ranged.keepAway;
@@ -2371,7 +2373,8 @@ export default class CreatureSystem {
       }
       return true;
     }
-    if ((gap < keepAway && !reloading) || gap > ranged.range * (reloading ? 1 : ranged.holdShare)) return false;
+    const hold = Math.min(ranged.range * (reloading ? 1 : ranged.holdShare), aggro - HOLD_MARGIN);
+    if ((gap < keepAway && !reloading) || gap > hold) return false;
     if (gap > 0.001) creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), creature.type.turnRate * dt);
     return true;
   }
@@ -2477,7 +2480,9 @@ export default class CreatureSystem {
       if (result === 'stuck' || splash) {
         shot.stuck = SHOT_STUCK_SECONDS;
         const ground = this.groundAt(shot.x, shot.z, shot.level, shot.y);
-        shot.projectile.stick(shot.x, Number.isFinite(ground) ? ground : shot.y, shot.z);
+        const floorY = Number.isFinite(ground) ? ground : shot.y;
+        shot.projectile.stick(shot.x, floorY, shot.z, (x, z) => this.groundAt(x, z, shot.level, floorY + SHOT_GROUND_REACH));
+        if (!splash) this.playSound(shot.creature, 'shotLand', { x: shot.x, z: shot.z });
       }
       kept.push(shot);
     }
@@ -2494,7 +2499,7 @@ export default class CreatureSystem {
       const nextY = shot.y + shot.vy * step;
       const nextZ = shot.z + shot.vz * step;
       if (player && this.shotHitsPlayer(nextX, nextY, nextZ, player)) {
-        this.resolveShot(shot.creature);
+        this.resolveShot(shot.creature, { x: nextX, z: nextZ });
         return 'hit';
       }
       const ground = this.groundAt(nextX, nextZ, shot.level, nextY);
@@ -2512,7 +2517,7 @@ export default class CreatureSystem {
     return Math.hypot(player.x - x, player.z - z) <= this.playerRadius;
   }
 
-  resolveShot(creature) {
+  resolveShot(creature, at = null) {
     const ranged = creature.type.ranged;
     const attack = creatureStat(creature.type, creature.tier, 'attack');
     const defense = this.defenseAt ? this.defenseAt() : 0;
@@ -2523,7 +2528,7 @@ export default class CreatureSystem {
     }
     const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
     const damage = rollDamage(creature.tier.shot || ranged.damage) * scale;
-    this.playSound(creature, 'shotHit');
+    this.playSound(creature, 'shotHit', at);
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', ranged.poison || null);
   }
 
@@ -2615,10 +2620,10 @@ export default class CreatureSystem {
     this.playSound(creature, 'idle');
   }
 
-  playSound(creature, kind) {
+  playSound(creature, kind, at = null) {
     const key = creature && creature.type.sounds ? creature.type.sounds[kind] : null;
     if (!key || !this.onSound) return;
-    this.onSound(key, creature);
+    this.onSound(key, creature, at);
   }
 
   walkTo(creature, targetX, targetZ, speed, dt) {

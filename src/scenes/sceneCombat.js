@@ -77,7 +77,7 @@ export default {
       this.refreshShadowCasters();
       this.refreshReflectionExclusions();
     };
-    system.onSound = (key, creature) => this.playCreatureSound(key, creature);
+    system.onSound = (key, creature, at) => this.playCreatureSound(key, creature, at);
     system.onBite = (creature, damage, crit, damageType, graze, poison) => this.onCreatureBite(creature, damage, crit, damageType, graze, poison);
     system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
     system.campSpots = () => this.campSpots();
@@ -188,14 +188,16 @@ export default {
     return this.creatureSystem.statusAt(cx, cz, kind, tierKey, level);
   },
 
-  playCreatureSound(key, creature) {
+  playCreatureSound(key, creature, at = null) {
     if (!key || !creature) return;
     const ear = this.listener();
     const level = creature.level || 0;
+    const x = at ? at.x : creature.renderX;
+    const z = at ? at.z : creature.renderZ;
     const acrossFloors = level !== ear.level;
-    if (acrossFloors && !this.navigation.sharesDoorway(ear.x, ear.z, creature.renderX, creature.renderZ, ear.level, level)) return;
+    if (acrossFloors && !this.navigation.sharesDoorway(ear.x, ear.z, x, z, ear.level, level)) return;
     this.audioSystem.play(key, {
-      distance: Math.hypot(creature.renderX - ear.x, creature.renderZ - ear.z),
+      distance: Math.hypot(x - ear.x, z - ear.z),
       gain: acrossFloors ? 0.3 : 1,
       surfaceLife: level === 0,
     });

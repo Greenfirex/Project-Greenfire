@@ -125,7 +125,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 
 Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho
 válcem (poloměr těla, výška 1,75 m); o zeď nebo zem se zapíchne a chvíli trčí. Odkud vyletí, řekne rig
-funkcí `muzzle` (jinak z výšky hlavy). Zvuky: `shoot` při výstřelu, `shotHit` při zásahu.
+funkcí `muzzle` (jinak z výšky hlavy). Zvuky: `shoot` při výstřelu, `shotHit` při zásahu hráče, `shotLand` při dopadu na zem nebo o zeď (oba zní z místa dopadu, ne od tvora).
 
 Střelec, který ustupuje, je k hráči zády, a hráč ho dožene jen těsně. Útok zblízka proto spustí,
 jakmile má hráče na dosah rány (`biteRange` + tělo hráče), ne až v `biteRange` od středu jako ostatní.

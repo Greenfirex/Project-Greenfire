@@ -1,15 +1,17 @@
 // Varování před střelou tvora na zemi. Když míří, pod hráčem slabě pulzuje kroužek; po výstřelu se
 // jasný kroužek usadí tam, kam střela doletí, a vnější kruh se k němu stahuje do chvíle dopadu.
+// Okraj kroužku se vlní, jako by bublal; každý bod si bere výšku terénu pod sebou.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import GroundStrip, { makeMarkMaterial } from './groundMarks.js';
 
 const MARK_COLOR = new Color3(0.45, 1, 0.15);
 const RADIUS = 0.5;
 const RIM = 0.1;
-const SEGMENTS = 36;
+const SEGMENTS = 64;
 const ALPHA = { aim: 0.35, fly: 0.75 };
 const PULSE = { rate: 7, depth: 0.35 };
 const CLOSE_FROM = 2.4;
+const WOBBLE = [{ depth: 0.09, lobes: 5, rate: 3.1 }, { depth: 0.05, lobes: 9, rate: -4.7 }, { depth: 0.03, lobes: 13, rate: 6.3 }];
 
 export default class ShotMarks {
 
@@ -29,7 +31,13 @@ export default class ShotMarks {
   layRing(index, mark, radius, material) {
     const ring = this.ring(index);
     ring.mesh.material = material;
-    ring.layArc(mark, mark.groundAt, [Math.max(0, radius - RIM), radius - RIM * 0.4, radius], 0, Math.PI * 2);
+    const radii = [Math.max(0, radius - RIM), radius - RIM * 0.4, radius];
+    const phase = index * 1.7;
+    ring.lay(mark, mark.groundAt, (row, share) => {
+      const angle = share * Math.PI * 2;
+      const swell = WOBBLE.reduce((sum, wave) => sum + wave.depth * Math.sin(wave.lobes * angle + wave.rate * this.time + phase), 1);
+      return [Math.sin(angle) * radii[row] * swell, Math.cos(angle) * radii[row] * swell];
+    });
   }
 
   meshes() {

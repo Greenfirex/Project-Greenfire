@@ -27,7 +27,8 @@ const BONES = {
   jaw: 'jaw',
   feet: ['frontLeg.L_04', 'frontLeg.R_04', 'rearFoot.L_01', 'rearFoot.R_01'],
 };
-const HOP = { from: 0, to: 0.57, blend: 0.12, length: 1, land: 0.95 };
+const HOP = { from: 0, to: 0.57, blend: 0.12, length: 1 };
+const TOUCH = { up: 0.06, down: 0.015, moving: 0.3 };
 const SPLAT = { time: 0.4, copy: [['frontLeg.L_01', 'frontLeg.R_01'], ['frontLeg.L_02', 'frontLeg.R_02'], ['frontLeg.L_03', 'frontLeg.R_03'], ['frontLeg.L_04', 'frontLeg.R_04']], lift: [[0, 0.1], [0.28, 0.01], [0.38, 0.06], [0.5, 0.045]], neck: 0.25 };
 const MELEE = { windup: 0.55, recover: 0.6 };
 const SPIT = { windup: 1.1, recover: 0.7, cooldown: 3.5 };
@@ -198,6 +199,8 @@ function build(mesh, skeleton, animationGroups) {
     painTime: Infinity,
     search: 0,
     jaw: 0,
+    airborne: false,
+    landed: false,
     idleAction: restAction(Math.random() * REST_SECONDS[1]),
     idle: Object.fromEntries(CHANNELS.map((channel) => [channel, 0])),
   };
@@ -246,9 +249,18 @@ function lowestFoot(rig) {
 }
 
 function keepFeetUp(rig, share) {
-  if (!rig.rootNode || !rig.chains.length || !(share > 0.001)) return;
+  if (!rig.rootNode || !rig.chains.length || !(share > 0.001)) return Infinity;
   const sink = rig.ground - lowestFoot(rig);
   if (sink > 0) rig.rootNode.position.y += sink * share;
+  return -sink;
+}
+
+function watchLanding(rig, lift) {
+  if (rig.loco > TOUCH.moving && lift > TOUCH.up) rig.airborne = true;
+  else if (rig.airborne && lift < TOUCH.down) {
+    rig.airborne = false;
+    rig.landed = true;
+  }
 }
 
 function updateIdle(rig, seconds, idleOk, leaving) {
@@ -329,9 +341,7 @@ function pose(rig, dt, info) {
   const advance = stepping
     ? (rig.speed * seconds) / Math.max(0.01, rig.hopCycle) + (!moving ? TURN_CYCLE * seconds : 0)
     : landing ? seconds / hopSeconds : 0;
-  const before = rig.phase;
   rig.phase += advance;
-  const landed = advance > 0 && before < HOP.land && rig.phase >= HOP.land;
   if (rig.phase >= 1) rig.phase = stepping ? rig.phase % 1 : 0;
 
   if (mode !== rig.lastMode) {
@@ -371,10 +381,11 @@ function pose(rig, dt, info) {
     rig.glob.scaling.setAll(GLOB.size * (GLOB.start + (1 - GLOB.start) * smoothStep(charge / GLOB.grow)));
   }
 
-  const sound = landed ? 'hop' : null;
   const applyBones = () => poseBones(rig, dead, idleOk, spitting, charge);
-  if (info?.unseen) return { bob: 0, sound, applyBones };
+  if (info?.unseen) return { bob: 0, applyBones };
   applyBones();
+  const sound = rig.landed ? 'hop' : null;
+  rig.landed = false;
   return { bob: 0, sound };
 }
 
@@ -402,7 +413,7 @@ function poseBones(rig, dead, idleOk, spitting, charge) {
   ]);
   if (rig.deadWeight > 0.001) mirrorLegs(rig);
   applyPose(rig);
-  keepFeetUp(rig, 1 - rig.deadWeight);
+  watchLanding(rig, keepFeetUp(rig, 1 - rig.deadWeight));
   if (rig.rootNode && rig.deadWeight > 0.001) {
     const low = rig.rest.get(rig.rootNode).position.y + track(SPLAT.lift, rig.deadTime);
     rig.rootNode.position.y += (low - rig.rootNode.position.y) * rig.deadWeight;
@@ -461,6 +472,7 @@ export const POISON_TOAD = {
     bite: 'turtleBite',
     shoot: 'toadShoot',
     shotHit: 'toadShotHit',
+    shotLand: 'toadShotHit',
     hit: 'toadHit',
     idle: 'toadIdle',
     search: 'toadSearch',
@@ -470,6 +482,7 @@ export const POISON_TOAD = {
     hop: 'toadHop',
   },
   idleCallSeconds: [10, 22],
+  deathRoll: 0,
   length: 0.9,
   yawOffset: Math.PI,
   walkSpeed: 1.5,
@@ -496,8 +509,8 @@ export const POISON_TOAD = {
   biteRecover: MELEE.recover,
   ranged: {
     range: 9,
-    minRange: 2.5,
-    keepAway: 3,
+    minRange: 1.5,
+    keepAway: 1.8,
     holdShare: 1,
     windup: SPIT.windup,
     recover: SPIT.recover,
