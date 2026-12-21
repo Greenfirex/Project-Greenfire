@@ -34,6 +34,7 @@ import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { createDart } from '../../effects/dartShot.js';
 import { createFireBolt } from '../../effects/fireBolt.js';
+import { createPoisonSpit } from '../../effects/poisonSpit.js';
 import { createArcaneWard } from '../../effects/arcaneWard.js';
 import SwingTrail from '../../effects/swingTrail.js';
 import { findCellPath } from '../../utils/gridPath.js';
@@ -143,7 +144,8 @@ const SHOT_STEPS = 4;
 const SHOT_PLAYER_HEIGHT = 1.75;
 const SHOT_STUCK_SECONDS = 5;
 const SHOT_GRAVITY = 1.2;
-const PROJECTILES = { dart: createDart, fireBolt: createFireBolt };
+const SHOT_MARK_STEP = 1 / 60;
+const PROJECTILES = { dart: createDart, fireBolt: createFireBolt, spit: createPoisonSpit };
 const SHOT_RENDER_AHEAD = 0.12;
 const RETREAT_TURNS = [0, 0.6, -0.6, 1.2, -1.2];
 const RETREAT_STEP = 2;
@@ -493,6 +495,7 @@ export default class CreatureSystem {
       mesh.receiveShadows = true;
       dropPointCopy(mesh);
       const original = mesh.material;
+      if (original && (type.outlineSkip || []).includes(original.name)) mesh.metadata = { ...(mesh.metadata || {}), noOutline: true };
       if (original && !tinted.has(original)) tinted.set(original, this.tintMaterial(original, tint));
       const clone = original ? tinted.get(original) : null;
       if (clone) mesh.material = clone;
@@ -577,7 +580,7 @@ export default class CreatureSystem {
       holder,
       root,
       instance,
-      meshes: [...solid, ...heldMeshes],
+      meshes: [...solid, ...heldMeshes, ...(rig && type.rig.meshes ? type.rig.meshes(rig) : [])],
       rig,
       marker,
       markHeight,
@@ -1548,6 +1551,7 @@ export default class CreatureSystem {
       }
       const melee = this.meleeOf(creature);
       if (creature.lungeLeft > 0 && creature.timer < Math.min(melee.windup, melee.lungeSeconds)) this.lunge(creature, player, dt);
+      if (creature.attackKind === 'shot' && player) creature.aimAt = { x: player.x, y: player.y, z: player.z };
       if (creature.timer <= 0 && creature.attackKind === 'shot') {
         creature.mode = 'recover';
         creature.timer = type.ranged.recover;
@@ -2378,27 +2382,69 @@ export default class CreatureSystem {
     const rig = creature.type.rig;
     const muzzle = rig && rig.muzzle ? rig.muzzle(creature.rig) : null;
     const from = muzzle || { x: creature.x, y: this.footY(creature) + creature.pickHeight * 2 * SHOT_FROM_SHARE, z: creature.z };
-    const aimY = (Number.isFinite(player.y) ? player.y : this.footY(creature)) + SHOT_AIM_HEIGHT;
+    const gravity = Number.isFinite(ranged.gravity) ? ranged.gravity : SHOT_GRAVITY;
+    const aimY = (Number.isFinite(player.y) ? player.y : this.footY(creature)) + (Number.isFinite(ranged.aimHeight) ? ranged.aimHeight : SHOT_AIM_HEIGHT);
     const flat = Math.max(0.001, Math.hypot(player.x - from.x, player.z - from.z));
     const flight = flat / ranged.speed;
     const heading = Math.atan2(player.x - from.x, player.z - from.z) + (Math.random() - 0.5) * 2 * ranged.spread;
     const projectile = (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z, creature.level || 0);
     if (projectile.source && this.onLightSource) this.onLightSource(projectile.source, true);
-    this.shots.push({
+    const shot = {
       creature,
       projectile,
       x: from.x,
       y: from.y,
       z: from.z,
       vx: Math.sin(heading) * ranged.speed,
-      vy: (aimY - from.y) / flight + 0.5 * SHOT_GRAVITY * flight,
+      vy: (aimY - from.y) / flight + 0.5 * gravity * flight,
+      gravity,
       vz: Math.cos(heading) * ranged.speed,
       left: (ranged.range * 1.5) / ranged.speed,
+      flown: 0,
       stuck: 0,
       since: 0,
       fresh: true,
       level: creature.level || 0,
-    });
+    };
+    if (ranged.groundMark) shot.mark = this.shotLanding(shot, flat);
+    this.shots.push(shot);
+  }
+
+  shotLanding(shot, reach) {
+    let { x, y, z, vy } = shot;
+    for (let time = SHOT_MARK_STEP; time <= shot.left; time += SHOT_MARK_STEP) {
+      vy -= shot.gravity * SHOT_MARK_STEP;
+      const nextX = x + shot.vx * SHOT_MARK_STEP;
+      const nextY = y + vy * SHOT_MARK_STEP;
+      const nextZ = z + shot.vz * SHOT_MARK_STEP;
+      const ground = this.groundAt(nextX, nextZ, shot.level, nextY);
+      const arrived = Math.hypot(nextX - shot.x, nextZ - shot.z) >= reach;
+      if (arrived || this.crossesWall(x, z, nextX, nextZ, shot.level, y) || (Number.isFinite(ground) && nextY <= ground)) {
+        return { x: nextX, y: nextY, z: nextZ, seconds: time };
+      }
+      x = nextX;
+      y = nextY;
+      z = nextZ;
+    }
+    return { x, y, z, seconds: shot.left };
+  }
+
+  shotMarks() {
+    const marks = [];
+    for (const creature of this.creatures) {
+      if (creature.dead || creature.unseen || creature.mode !== 'windup' || creature.attackKind !== 'shot' || !creature.aimAt) continue;
+      if (!creature.type.ranged || !creature.type.ranged.groundMark) continue;
+      marks.push({ ...creature.aimAt, level: creature.level || 0, flying: false, progress: 0 });
+    }
+    for (const shot of this.shots) {
+      if (!shot.mark || shot.stuck > 0) continue;
+      marks.push({ x: shot.mark.x, y: shot.mark.y, z: shot.mark.z, level: shot.level, flying: true, progress: Math.min(1, shot.flown / Math.max(0.01, shot.mark.seconds)) });
+    }
+    return marks;
+  }
+
+  shotMeshes() {
+    return this.shots.flatMap((shot) => (shot.projectile.meshes ? shot.projectile.meshes() : []));
   }
 
   dropShot(shot) {
@@ -2423,13 +2469,15 @@ export default class CreatureSystem {
         continue;
       }
       const result = this.flyShot(shot, dt, player);
-      if (result === 'hit' || (result === 'flying' && shot.left <= 0)) {
+      const splash = result === 'hit' && shot.projectile.splash;
+      if ((result === 'hit' && !splash) || (result === 'flying' && shot.left <= 0)) {
         this.dropShot(shot);
         continue;
       }
-      if (result === 'stuck') {
+      if (result === 'stuck' || splash) {
         shot.stuck = SHOT_STUCK_SECONDS;
-        shot.projectile.stick();
+        const ground = this.groundAt(shot.x, shot.z, shot.level, shot.y);
+        shot.projectile.stick(shot.x, Number.isFinite(ground) ? ground : shot.y, shot.z);
       }
       kept.push(shot);
     }
@@ -2438,9 +2486,10 @@ export default class CreatureSystem {
 
   flyShot(shot, dt, player) {
     shot.left -= dt;
+    shot.flown += dt;
     const step = dt / SHOT_STEPS;
     for (let index = 0; index < SHOT_STEPS; index += 1) {
-      shot.vy -= SHOT_GRAVITY * step;
+      shot.vy -= shot.gravity * step;
       const nextX = shot.x + shot.vx * step;
       const nextY = shot.y + shot.vy * step;
       const nextZ = shot.z + shot.vz * step;
@@ -2825,7 +2874,7 @@ export default class CreatureSystem {
     const on = level > 0;
     const pulse = 0.5 + 0.5 * Math.sin(this.hoverTime * pulseSpeed);
     for (const mesh of creature.meshes) {
-      if (mesh === creature.marker) continue;
+      if (mesh === creature.marker || mesh.metadata?.noOutline) continue;
       mesh.renderOutline = on;
       if (!on) continue;
       mesh.outlineColor = color;
@@ -3037,6 +3086,7 @@ export default class CreatureSystem {
       const hovered = pointed || (full && Boolean(this.sensed && this.sensed.has(creature)));
       const pulse = 0.5 + 0.5 * Math.sin(this.hoverTime * OUTLINE_PULSE_SPEED);
       for (const mesh of creature.meshes || []) {
+        if (mesh.metadata?.noOutline) continue;
         mesh.renderOutline = hovered;
         if (!hovered) continue;
         mesh.outlineColor = OUTLINE_GOLD;

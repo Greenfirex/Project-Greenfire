@@ -18,6 +18,7 @@ import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { strikeChances, damageText } from '../utils/combatRoll.js';
 import BiteMarks from '../effects/biteMarks.js';
+import ShotMarks from '../effects/shotMarks.js';
 import AimMarks from '../effects/aimMarks.js';
 
 const PLAYER_FLOAT_HEIGHT = 2.55;
@@ -625,6 +626,7 @@ export default {
     this.updateAimView(dt, active);
     this.updateBoltAim(dt, active);
     this.updateBiteMarks(dt, active);
+    this.updateShotMarks(dt, active);
     if (!active || !this.inputSystem.leftDown) {
       this.attackHeld = false;
       return;
@@ -708,7 +710,7 @@ export default {
   },
 
   aimMarkMeshes() {
-    const marks = [this.aimMarks, this.boltMarks, ...(this.biteMarks ? this.biteMarks.values() : [])].filter(Boolean);
+    const marks = [this.aimMarks, this.boltMarks, this.shotMarks, ...(this.biteMarks ? this.biteMarks.values() : [])].filter(Boolean);
     return marks.flatMap((mark) => mark.meshes());
   },
 
@@ -737,6 +739,16 @@ export default {
       mark.dispose();
       this.biteMarks.delete(creature);
     }
+  },
+
+  updateShotMarks(dt, active) {
+    if (!this.shotMarks) this.shotMarks = new ShotMarks(this.s);
+    const level = this.playerSystem.level || 0;
+    const marks = active ? this.creatureSystem.shotMarks().filter((mark) => mark.level === level) : [];
+    this.shotMarks.update(dt, marks.map((mark) => {
+      const y = this.creatureGroundAt(mark.x, mark.z, level, mark.y);
+      return { ...mark, y, groundAt: this.markGround(level, y) };
+    }));
   },
 
   updateDrawStrike(dt) {

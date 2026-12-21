@@ -625,6 +625,14 @@ po délce (vlákna běží dál), přidá obrázek nerovností (`_normal`) spoč
 `span` (čistá část bez konců), `grow` (kolikrát zvětšit kresbu) a `tile` (kolik metrů kulatiny je jeden obrázek,
 má sedět s `tile` ve stavbě); `GLARE` ztlumí světlé pahýly větviček.
 
+Kvakoun (`poison_toad`) má z Meshy srostlou tlamu. `bl_toad_jaw.py` ji rozřízne podél rýhy mezi pysky (čára řezu
+je změřená na tomto modelu, `FRONT_*` a `CORNER_*` nahoře), kolem tlamy zjemní trojúhelníky, okraj pysků vyhladí,
+spodní čelisti přidá kost `jaw` a dovnitř tmavou výplň a uloží `_sources/poison_toad_jaw.glb` bez animací:
+`blender --background --factory-startup --python tools/bl_toad_jaw.py -- '{"src": "_sources/Meshy_AI_Remeshed_Horned_Toad_10k_20261220_animate (1).glb", "out": "_sources/poison_toad_jaw.glb"}'`
+(s `"preview": "tools/_temp/jaw_", "target": [0, -0.38, 0.85], "view": [0.8, -1, 0.12], "scale": 0.55, "angles": [["open", 25]]`
+k tomu vyfotí tlamu otevřenou o zadané stupně). Animace a klidovou polohu kostí mu pak vrátí `prepareCreatures.mjs`
+z původního souboru (`rigFrom`): Blender při uložení posune kostru i tvar o výšku kořene, nástroj to srovná.
+
 `prepareRoof.mjs` bere rozměr střechy z katalogu staveb (`roof.length`, `roof.width`) a ztmaví došky
 (`COLOR` nahoře v souboru).
 

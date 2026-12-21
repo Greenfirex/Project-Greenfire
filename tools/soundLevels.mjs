@@ -27,7 +27,7 @@ export const GROUPS = {
     'jungleNightBird', 'undergrowth', 'timberCreak', 'tavernTankard', 'tavernDice', 'tavernCoins', 'tavernLaugh'],
   tvorVolani: ['turtleAlert', 'turtleCharge', 'turtleHit', 'turtlePain', 'turtleDeath', 'devilHit', 'devilDeath',
     'devilGrowl', 'koaAlert', 'koaGrowl', 'koaHit', 'koaDeath', 'ratAlert', 'ratCharge', 'ratHit', 'ratDeath',
-    'boarAlert', 'boarCharge', 'boarHit', 'boarDeath', 'boarRush', 'boarWake',
+    'boarAlert', 'boarCharge', 'boarHit', 'boarDeath', 'boarRush', 'boarWake', 'toadAlert', 'toadHit', 'toadCharge', 'toadDeath',
     'goblinWarriorAlert', 'goblinWarriorCharge', 'goblinWarriorHit', 'goblinWarriorKnock', 'goblinWarriorDeath',
     'goblinWarriorWake', 'goblinHuntressAlert', 'goblinHuntressCharge', 'goblinHuntressHit', 'goblinHuntressKnock',
     'goblinHuntressDeath', 'goblinHuntressWake', 'goblinShamanAlert', 'goblinShamanCharge', 'goblinShamanHit',
@@ -35,14 +35,14 @@ export const GROUPS = {
     'pirateDeckhandGreet', 'pirateDeckhandLaugh', 'pirateDeckhandBye'],
   kouzla: ['magicArmorUp', 'magicArmorHit', 'magicArmorFade', 'fireSummon', 'fireThrow', 'fireImpact', 'fireFizzle',
     'magicLightUp', 'magicLightFade', 'sixthSenseUp', 'sixthSenseFade'],
-  tvorTichy: ['turtleIdle', 'ratIdle', 'boarIdle', 'boarSearch', 'boarGiveup', 'boarSnore', 'koaChirp', 'koaPeck', 'goblinWarriorIdle', 'goblinWarriorSearch',
+  tvorTichy: ['turtleIdle', 'ratIdle', 'boarIdle', 'boarSearch', 'boarGiveup', 'boarSnore', 'toadIdle', 'toadSearch', 'toadGiveup', 'koaChirp', 'koaPeck', 'goblinWarriorIdle', 'goblinWarriorSearch',
     'goblinWarriorGiveup', 'goblinWarriorSnore', 'goblinWarriorEat', 'goblinHuntressIdle', 'goblinHuntressSearch',
     'goblinHuntressGiveup', 'goblinHuntressSnore', 'goblinHuntressEat', 'goblinShamanIdle', 'goblinShamanSearch',
     'goblinShamanGiveup', 'goblinShamanSnore', 'goblinShamanEat', 'pirateCookHum', 'pirateCookCough', 'pirateCookSnore',
     'pirateDeckhandWhistle', 'pirateDeckhandSnore'],
   tvorUtok: ['turtleBite', 'turtleSnapHiss', 'devilDig', 'devilBite', 'koaBeak', 'koaClaws', 'ratBite', 'boarBite', 'boarBodyfall', 'boarRam', 'boarPaw',
     'goblinWarriorStrike', 'goblinWarriorLeap', 'goblinHuntressStrike', 'goblinHuntressShoot', 'goblinHuntressDartHit',
-    'goblinShamanStrike', 'goblinShamanShoot', 'goblinShamanLaunch', 'goblinShamanFireHit', 'goblinBodyfall'],
+    'goblinShamanStrike', 'goblinShamanShoot', 'goblinShamanLaunch', 'goblinShamanFireHit', 'goblinBodyfall', 'toadShoot', 'toadShotHit', 'toadBodyfall'],
 };
 
 function readCatalog() {

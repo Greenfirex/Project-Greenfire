@@ -5,6 +5,8 @@
 // (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak; `skeleton` dá pohybům ze souboru bez kostry kostru z jiného modelu). `cuts` vystřihne z animace úsek jako novou animaci (i pozpátku),
 // `lean` v animaci předkloní páteř (s `ramp` jen v části animace), `plant` drží útok na místě jako u hráče (boky se otočí jen
 // z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda; `roll` ho pootočí kolem vlastní délky).
+// Tvor s `rigFrom` má model upravený v Blenderu (Kvakoun s rozříznutou tlamou, tools/bl_toad_jaw.py): klidovou polohu kostí
+// a všechny animace dostane podle jmen kostí z původního souboru z Meshy, protože Blender je při uložení nezachová.
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,6 +46,14 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Divoké prase',
     dropAnimations: ['dog_idle1'],
+  },
+  poison_toad: {
+    source: '_sources/poison_toad_jaw.glb',
+    rigFrom: '_sources/Meshy_AI_Remeshed_Horned_Toad_10k_20261220_animate (1).glb',
+    movingBone: 'spine_01',
+    textureSize: 1024,
+    credit: 'Kvakoun',
+    dropAnimations: ['rabbit_ANIM_Rabbit_Gallop', 'rabbit_ANIM_Rabbit_Death'],
   },
   goblin_huntress: {
     source: '_sources/Meshy_AI_Goblin_Wildling_20261130_animated_meshyrig_All_animation.glb',
@@ -413,13 +423,62 @@ async function attachProp(doc, prop) {
 
 async function clipsOnSkeleton(moves) {
   const doc = await io.read(moves.skeleton);
-  const source = await io.read(moves.from);
+  copyClips(doc, await io.read(moves.from), moves.clips, moves.from);
+  return doc;
+}
+
+async function adoptRig(doc, file) {
+  const source = await io.read(file);
+  const rest = new Map(source.getRoot().listNodes().map((node) => [node.getName(), node]));
+  const skin = doc.getRoot().listSkins()[0];
+  const joints = skin.listJoints();
+  const before = joints.map((joint) => joint.getWorldMatrix());
+  for (const joint of joints) {
+    const from = rest.get(joint.getName());
+    if (from) joint.setTranslation(from.getTranslation()).setRotation(from.getRotation()).setScale(from.getScale());
+  }
+  const shift = [12, 13, 14].map((i) => joints[0].getWorldMatrix()[i] - before[0][i]);
+  joints.forEach((joint, index) => {
+    const after = joint.getWorldMatrix();
+    const moved = after.some((value, i) => Math.abs(value - before[index][i] - (i >= 12 && i < 15 ? shift[i - 12] : 0)) > 1e-4);
+    if (moved) throw new Error(`${file}: kost ${joint.getName()} se v Blenderu změnila víc než posunem celé kostry`);
+  });
+  const done = new Set();
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const positions = prim.getAttribute('POSITION');
+      if (!positions || done.has(positions)) continue;
+      done.add(positions);
+      const array = positions.getArray();
+      for (let i = 0; i < array.length; i += 3) for (let k = 0; k < 3; k++) array[i + k] += shift[k];
+      positions.setArray(array);
+    }
+  }
+  const scene = doc.getRoot().listScenes()[0];
+  for (const node of doc.getRoot().listNodes()) {
+    if (!node.getMesh() || !node.getSkin()) continue;
+    const parent = node.getParentNode();
+    if (parent) parent.removeChild(node);
+    scene.addChild(node.setTranslation([0, 0, 0]).setRotation([0, 0, 0, 1]).setScale([1, 1, 1]));
+  }
+  const binds = skin.getInverseBindMatrices();
+  const matrices = binds.getArray();
+  for (let m = 0; m < matrices.length; m += 16) {
+    for (let row = 0; row < 3; row++) {
+      matrices[m + 12 + row] -= matrices[m + row] * shift[0] + matrices[m + 4 + row] * shift[1] + matrices[m + 8 + row] * shift[2];
+    }
+  }
+  binds.setArray(matrices);
+  copyClips(doc, source, source.getRoot().listAnimations().map((animation) => animation.getName()), file);
+}
+
+function copyClips(doc, source, names, file) {
   const nodes = new Map(doc.getRoot().listNodes().map((node) => [node.getName(), node]));
   const buffer = doc.getRoot().listBuffers()[0];
   const copy = (accessor) => doc.createAccessor().setType(accessor.getType()).setArray(accessor.getArray().slice()).setBuffer(buffer);
-  for (const name of moves.clips) {
+  for (const name of names) {
     const from = source.getRoot().listAnimations().find((animation) => animation.getName() === name);
-    if (!from) throw new Error(`${moves.from}: chybí animace ${name}`);
+    if (!from) throw new Error(`${file}: chybí animace ${name}`);
     const clip = doc.createAnimation(name);
     for (const channel of from.listChannels()) {
       const node = channel.getTargetNode() && nodes.get(channel.getTargetNode().getName());
@@ -430,7 +489,6 @@ async function clipsOnSkeleton(moves) {
       clip.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(channel.getTargetPath()).setSampler(sampler));
     }
   }
-  return doc;
 }
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -439,6 +497,7 @@ const only = process.argv[2];
 for (const [kind, creature] of Object.entries(CREATURES)) {
   if (only && only !== kind) continue;
   const doc = await io.read(creature.source);
+  if (creature.rigFrom) await adoptRig(doc, creature.rigFrom);
   for (const moves of creature.borrow || []) {
     const donor = moves.skeleton ? await clipsOnSkeleton(moves) : await io.read(moves.from);
     if (moves.bones) adoptJointNames(donor, moves.bones);

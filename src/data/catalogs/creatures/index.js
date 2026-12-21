@@ -5,6 +5,7 @@ import { SAND_DEVIL } from './sandDevil.js';
 import { KOA_TIKI } from './koaTiki.js';
 import { GNAW_RAT } from './gnawRat.js';
 import { WILD_BOAR } from './wildBoar.js';
+import { POISON_TOAD } from './poisonToad.js';
 import { GOBLIN_HUNTRESS } from './goblinHuntress.js';
 import { GOBLIN_WARRIOR } from './goblinWarrior.js';
 import { GOBLIN_SHAMAN } from './goblinShaman.js';
@@ -22,6 +23,7 @@ export const CREATURE_TYPES = {
   koa_tiki: KOA_TIKI,
   gnaw_rat: GNAW_RAT,
   wild_boar: WILD_BOAR,
+  poison_toad: POISON_TOAD,
   goblin_huntress: GOBLIN_HUNTRESS,
   goblin_warrior: GOBLIN_WARRIOR,
   goblin_shaman: GOBLIN_SHAMAN,

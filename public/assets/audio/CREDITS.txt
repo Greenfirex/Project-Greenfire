@@ -59,6 +59,9 @@ stejné podmínky (uvést elevenlabs.io jako zdroj) a stejný převod jako u Koa
             boar_giveup, boar_bodyfall, boar_rush, boar_ram, boar_paw, boar_snore, boar_wake (divoké prase; originály
             boar_*1–4.mp3 a Boar_rush/ram/paw1–3.mp3; ticho oříznuté 40 dB
             pod špičkou, špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
+  creatures/toad/  toad_alert, toad_charge, toad_shoot, toad_shothit, toad_hit, toad_idle, toad_search, toad_giveup,
+            toad_death, toad_bodyfall, toad_hop (Kvakoun; originály _sources/Eleven Labs/toad/toad_*_1–8.mp3; ticho oříznuté 40 dB pod špičkou,
+            špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)
   creatures/pirate/  pirate_cook_greet, pirate_cook_laugh, pirate_cook_bye, pirate_cook_hum, pirate_cook_cough,
             pirate_cook_snore (pirát Bručoun; originály pirate_cook_*_1–3.mp3; ticho oříznuté 40 dB pod špičkou,
             špička −1 dB, mono, varianty srovnané nástrojem tools/soundLevels.mjs)

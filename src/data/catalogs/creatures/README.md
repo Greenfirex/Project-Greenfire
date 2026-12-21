@@ -12,6 +12,7 @@ src/data/catalogs/creatures/
   koaTiki.js          Koa'tiki — vzor pro dvounohého tvora s otevíratelnou čelistí
   gnawRat.js          hryzokrysa (gnaw_rat) — vzor pro tvora s hotovými animacemi z Meshy smíchanými s pohybem z kódu
   wildBoar.js         divoké prase (wild_boar) — totéž bez úprav nohou z kódu; dva útoky z animací, výška zvlášť pro každý okamžik animace (`lift`)
+  poisonToad.js       Kvakoun (poison_toad) — skok z animace podle ušlé cesty, plivání kapky jedu, tlama s kostí `jaw` rozříznutá v Blenderu
   goblinRig.js        společný rig goblinů (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
   goblinHuntress.js   goblinka lovkyně — foukačka, střelba na dálku, ustupování
   goblinWarrior.js    goblin válečník — kopí, bodnutí z animace, odvážný (daleko od domova)
@@ -47,6 +48,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `length` | délka těla ve světových jednotkách (buňka = 2); model se na ni normalizuje | 1 |
 | `scale` | dodatečné měřítko nad `length` (1 = beze změny) | 1 |
 | `yawOffset` | pootočení modelu, který nekouká na +Z | 0 |
+| `outlineSkip` | jména materiálů modelu, které nedostanou obrys zvýraznění (vnitřek tlamy by jinak prosvítal červenými tečkami) | žádné |
 | `groundOffset` | výška nejnižšího bodu modelu nad zemí (v jednotkách modelu) | 0 |
 | `walkSpeed` | rychlost chůze ve světových jednotkách za sekundu | povinné |
 | `chaseBoost` | násobek rychlosti v boji (honička) | 1 |
@@ -112,12 +114,14 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `holdShare` | při čekání na další výstřel stojí, dokud je hráč blíž než `range × holdShare` |
 | `windup` / `recover` / `cooldown` | míření, zotavení po výstřelu, pauza mezi výstřely (s) |
 | `speed`, `spread` | rychlost střely (m/s) a náhodný rozptyl směru (radiány) |
-| `projectile` | vzhled střely: `dart` (šipka, výchozí) nebo `fireBolt` (ohnivý šíp); seznam je v systému tvorů |
+| `gravity`, `aimHeight` | tíže střely (m/s², výchozí 1,2 = skoro rovný let) a výška nad nohama hráče, kam míří (výchozí 1,1 m = hrudník); plivanec Kvakouna má 9 a 0,3, takže letí obloukem k nohám |
+| `projectile` | vzhled střely: `dart` (šipka, výchozí), `fireBolt` (ohnivý šíp) nebo `spit` (kapka jedu, po dopadu i po zásahu hráče bublající louže na zemi); seznam je v systému tvorů |
 | `closeShare` | šance, že zblízka místo rány vystřelí (střelba zblízka ignoruje `minRange`) |
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
 | `damage`, `damageType` | poškození střely (tier ho přebije polem `shot`) a jeho typ |
 | `reloadAway` | po výstřelu nabíjí (`cooldown`) a mezitím si drží aspoň tuhle vzdálenost (m) a nepřibližuje se, dokud je hráč na dostřel |
 | `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; další zásah jed přičte |
+| `groundMark` | `true`: při míření slabě pulzuje kroužek pod hráčem, po výstřelu jasný kroužek tam, kam střela doletí, a vnější kruh se k němu stahuje do chvíle dopadu |
 
 Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho
 válcem (poloměr těla, výška 1,75 m); o zeď nebo zem se zapíchne a chvíli trčí. Odkud vyletí, řekne rig
@@ -184,6 +188,8 @@ rig.busy(stav)                     // nepovinné: true, dokud rig dodělává kl
                                    //    tvor do té doby neodejde na procházku
 rig.sitting(stav)                  // nepovinné: true, dokud sedí (i na zemi); tvor pak nekouzlí
 rig.muzzle(stav)                   // nepovinné: { x, y, z } ve světě, odkud vyletí střela
+rig.meshes(stav)                   // nepovinné: modely, které rig přidal (kapka v tlamě); patří k tělu tvora,
+                                   //    takže je rentgen v jeskyni ukáže a schová spolu s ním
                                    // pose smí vrátit i { turn }: o kolik radiánů má systém tvora pootočit (otáčení dokola)
 ```
 
