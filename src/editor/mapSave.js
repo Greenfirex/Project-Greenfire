@@ -16,21 +16,24 @@ function brokenEntries(layout) {
 }
 
 export default {
+  setMapDirty(on) {
+    this.mapDirty = on;
+    this.hud.setDirty(on);
+  },
+
   markDirty() {
     const saved = this.savedFingerprint;
     if (saved !== null && this.mode.fingerprint() === saved) {
       if (!this.mapDirty) return;
-      this.mapDirty = false;
+      this.setMapDirty(false);
       this.hud.setReadout('Mapa je zpátky v uloženém stavu');
       return;
     }
-    if (this.mapDirty) return;
-    this.mapDirty = true;
-    this.hud.setReadout('● Neuložené změny');
+    if (!this.mapDirty) this.setMapDirty(true);
   },
 
   clearDirty() {
-    this.mapDirty = false;
+    this.setMapDirty(false);
     this.savedFingerprint = this.mode.fingerprint();
     this.hud.setReadout('Uloženo ✓');
   },

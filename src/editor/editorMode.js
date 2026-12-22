@@ -74,6 +74,8 @@ export default class EditorMode {
     this.entryHeightOf = null;
     this.wallSpotAt = null;
     this.deckUnder = null;
+    this.inlandWaterAt = null;
+    this.waterPlantAt = null;
     this.floorHeight = 0;
     this.floorClearance = DEFAULT_CLEARANCE;
     this.floorExtra = new Set();
@@ -487,7 +489,7 @@ export default class EditorMode {
 
   get eraseKind() {
     const brush = BRUSHES[this.brushKey];
-    return brush && brush.erase ? brush.erase : null;
+    return brush && brush.erase ? this.styleFor(this.brushKey) : null;
   }
 
   get isEraserBrush() {

@@ -12,8 +12,7 @@
 .hotbar,
 .editor-panel,
 .editor-minimap,
-.brush-panel,
-.area-panel {
+.loot-panel {
   border: 15px solid transparent;
   border-image: var(--ui-frame) 170 / 32px stretch;
   background: var(--ui-fill) center / cover padding-box;
@@ -75,7 +74,6 @@
 .death-card__title,
 .options-panel__title,
 .hud-tooltip__title,
-.brush-panel__title,
 .area-panel__title {
   font-family: var(--font-title);
   font-weight: 400;
@@ -87,7 +85,6 @@
 .side-window__close,
 .options-panel__close,
 .editor-panel__close,
-.brush-panel__close,
 .area-panel__close {
   width: 24px;
   height: 24px;
@@ -111,7 +108,6 @@
 .side-window__close:hover,
 .options-panel__close:hover,
 .editor-panel__close:hover,
-.brush-panel__close:hover,
 .area-panel__close:hover {
   filter: brightness(1.25) drop-shadow(0 0 4px rgba(var(--glow-accent-rgb), 0.7));
 }

@@ -1,8 +1,10 @@
 // Rozložení hlavního panelu editoru — které záložky má a co leží v které z nich.
 // Štětec, který tu chybí, se ukáže dole mezi společnými tlačítky, aby se neztratil.
 import { BRUSHES, BRUSH_KEYS } from '../data/catalogs/brushes.js';
+import { CREATURE_TYPES } from '../data/catalogs/creatures/index.js';
 
 const CREATURE_BRUSHES = BRUSH_KEYS.filter((key) => BRUSHES[key].creature);
+const isFriendly = (key) => Boolean(CREATURE_TYPES[BRUSHES[key].creatureKind].npc);
 
 export const HUD_TABS = [
   {
@@ -19,7 +21,6 @@ export const HUD_TABS = [
       },
       { label: 'Tvar', brushes: ['hill', 'hollow', 'cliff', 'beach'] },
       { label: 'Přechody', brushes: ['join', 'bridge'] },
-      { brushes: ['erase_terrain'] },
     ],
   },
   {
@@ -29,6 +30,7 @@ export const HUD_TABS = [
     sections: [
       { label: 'Moře', sea: true },
       { label: 'Jezera a řeky', brushes: ['lake', 'river'] },
+      { label: 'Na hladině', brushes: ['waterPlants'] },
     ],
   },
   {
@@ -38,7 +40,6 @@ export const HUD_TABS = [
     sections: [
       { brushes: ['surface', 'trail'] },
       { label: 'Stavby', brushes: ['boardwalk'] },
-      { brushes: ['erase_path'] },
     ],
   },
   {
@@ -47,7 +48,7 @@ export const HUD_TABS = [
     row: 0,
     mode: 'floors',
     sections: [
-      { text: 'Jeskyně se kopou v okně Patra. Na povrchu klikni na stěnu útesu, v patře táhni výběr a dej Aplikovat.' },
+      { text: 'Na povrchu klikni na stěnu útesu, v patře táhni výběr a dej Aplikovat.' },
     ],
   },
   {
@@ -55,9 +56,8 @@ export const HUD_TABS = [
     label: 'Rostliny',
     row: 1,
     sections: [
-      { label: 'Stromy', brushes: ['forest_exact', 'araucarias', 'pandans', 'palms', 'bananas', 'bamboo', 'broadleaf', 'jungleTrees', 'swampTrees'] },
-      { label: 'Podrost', brushes: ['bushes', 'thickets', 'monsteras', 'elephantEars', 'reeds', 'herbs', 'mushrooms', 'glowMushrooms', 'grass', 'moss'] },
-      { brushes: ['erase_plants'] },
+      { label: 'Stromy', brushes: ['forestTrees', 'palms', 'tropicTrees'] },
+      { label: 'Podrost', brushes: ['bushes', 'thickets', 'monsteras', 'elephantEars', 'ferns', 'reeds', 'herbs', 'mushrooms', 'grass', 'moss'] },
     ],
   },
   {
@@ -65,10 +65,9 @@ export const HUD_TABS = [
     label: 'Předměty',
     row: 1,
     sections: [
-      { label: 'Les a skály', brushes: ['rocks', 'ironVein', 'deadwood', 'clubs', 'looseStones', 'sharpStones', 'planks', 'woodLogs', 'palmLeaves', 'cliffDebris'] },
-      { label: 'Pláž a moře', brushes: ['driftwood', 'beachWood', 'shore', 'starfish', 'reef'] },
+      { label: 'Les a skály', brushes: ['rocks', 'ironVein', 'deadwood', 'cliffDebris', 'pickups'] },
+      { label: 'Pláž a moře', brushes: ['driftwood', 'shore', 'starfish', 'reef'] },
       { label: 'Tábor a poklady', brushes: ['crafting', 'chest', 'skeleton', 'basket', 'furniture', 'trinkets'] },
-      { brushes: ['erase_objects'] },
     ],
   },
   {
@@ -76,14 +75,15 @@ export const HUD_TABS = [
     label: 'Tvorové',
     row: 1,
     sections: [
-      { label: 'Na souši', brushes: [...CREATURE_BRUSHES, 'koa_nest', 'crabs'] },
-      { label: 'Ve vodě', brushes: ['fish'] },
-      { brushes: ['creature_settings', 'erase_creatures'] },
+      { label: 'Přátelské postavy', brushes: CREATURE_BRUSHES.filter(isFriendly) },
+      { label: 'Potvory', brushes: [...CREATURE_BRUSHES.filter((key) => !isFriendly(key)), 'koa_nest'] },
+      { label: 'Drobná zvířata', brushes: ['crabs', 'fish'] },
+      { brushes: ['creature_settings'] },
     ],
   },
 ];
 
-export const COMMON_BRUSHES = ['move', 'spawn', 'player', 'loot_contents', 'plan_mark', 'erase_all'];
+export const COMMON_BRUSHES = ['move', 'spawn', 'player', 'loot_contents', 'plan_mark', 'eraser'];
 
 export function hudTab(key) {
   return HUD_TABS.find((tab) => tab.key === key) || null;

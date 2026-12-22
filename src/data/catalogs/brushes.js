@@ -6,9 +6,11 @@ import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
 import { CREATURE_KEYS, CREATURE_TYPES } from './creatures/index.js';
 import { HEIGHT_STEP, formatMeters } from '../maps/layoutStore.js';
 import { FISH_KEYS, FISH_TYPES } from './fish.js';
+import { WATER_PLANTS, WATER_PLANT_KEYS, WATER_PLANT_AUTO } from './waterPlants.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
 const SURFACES = surfaceEntries();
+const STYLE_LABELS = { dirt: 'Hlína', stone: 'Kámen', wood: 'Dřevo', iron: 'Železo', copper: 'Měď' };
 const FURNITURE_KEYS = Object.keys(FURNITURE_PIECES);
 const TRINKET_KEYS = Object.keys(TRINKET_PIECES);
 const CRAFTING_KEYS = ['campfire', 'campfire_goblin', ...Object.keys(STATION_PIECES)];
@@ -41,11 +43,13 @@ export const PAINT_DECORATIONS = 'decorations';
 export const PAINT_CREATURES = 'creatures';
 export const PAINT_FISH = 'fish';
 export const PAINT_CRABS = 'crabs';
+export const PAINT_WATER_PLANTS = 'waterPlants';
 export const PAINT_ALL = [PAINT_TERRAIN, PAINT_DECORATIONS];
 const PAINT_DECO_ONLY = [PAINT_DECORATIONS];
 const PAINT_CREATURE_ONLY = [PAINT_CREATURES];
 const PAINT_FISH_ONLY = [PAINT_FISH];
 const PAINT_CRABS_ONLY = [PAINT_CRABS];
+const PAINT_WATER_PLANTS_ONLY = [PAINT_WATER_PLANTS];
 const PAINT_NOTHING = [];
 
 function levelMeters(level) {
@@ -89,22 +93,24 @@ function creatureBrush(kind) {
 
 const CREATURE_BRUSHES = Object.fromEntries(CREATURE_KEYS.map((kind) => [`creature_${kind}`, creatureBrush(kind)]));
 
-function eraserBrush(erase, label, note) {
+function styleGroups(groups) {
+  const styles = Object.keys(groups);
   return {
-    label,
-    note,
-    shape: 'blob',
-    erase,
+    style: styles[0],
+    styles,
+    styleLabels: Object.fromEntries(styles.map((key) => [key, groups[key][0]])),
+    poolByStyle: Object.fromEntries(styles.map((key) => [key, groups[key][1]])),
+    randomInStyle: true,
   };
 }
 
-const ERASER_BRUSHES = {
-  erase_plants: eraserBrush('plants', 'Guma: rostliny', 'Smaže stromy, keře, houby, květiny i trávu.'),
-  erase_objects: eraserBrush('objects', 'Guma: objekty', 'Smaže kameny, dřevo, suť, mušle, korály, táborák, truhly, kostlivce, nábytek a drobnosti.'),
-  erase_path: eraserBrush('path', 'Guma: cesta', 'Smaže jen vrstvu cesty.'),
-  erase_terrain: eraserBrush('terrain', 'Guma: terén', 'Srovná zem na nulu, zruší označení útesu a smaže most.'),
-  erase_creatures: eraserBrush('creatures', 'Guma: tvorové', 'Smaže tvora nebo hejno ryb z buňky.'),
-  erase_all: eraserBrush('all', 'Guma: všechno', 'Smaže, co na buňce stojí — dekorace, trávu, cestu, tvora i rybu. Dlaždici nechá.'),
+const ERASE_PARTS = {
+  plants: [PAINT_DECORATIONS, PAINT_WATER_PLANTS],
+  objects: PAINT_DECO_ONLY,
+  path: PAINT_DECO_ONLY,
+  creatures: [PAINT_CREATURES, PAINT_FISH, PAINT_CRABS],
+  terrain: PAINT_ALL,
+  all: [PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CRABS, PAINT_WATER_PLANTS],
 };
 
 export const BRUSHES = {
@@ -116,31 +122,31 @@ export const BRUSHES = {
     creatureSettings: true,
     options: [PACK_OPTION, GUARD_OPTION],
   },
-  forest_exact: {
-    label: 'Les',
-    note: 'Nasadí hustý les ze všech druhů stromů.',
+  forestTrees: {
+    label: 'Lesní stromy',
+    note: 'Nasadí stromy lesa: smíšený les ze všech druhů, jen araukárie, nebo jen listnáče. Náhoda střídá druhy a k tomu i natočení, posun na buňce a velikost.',
     shape: 'blob',
-    pool: [
-      'tree_araucaria_a', 'tree_araucaria_b', 'tree_araucaria_young_a', 'tree_araucaria_young_b',
-      'tree_seagrape', 'tree_almond',
-    ],
-    deco: true,
-  },
-  araucarias: {
-    label: 'Araukárie',
-    note: 'Nasadí araukárie, velké i mladé. Náhoda střídá tvary a k tomu i natočení, posun na buňce a velikost.',
-    shape: 'blob',
-    pool: ['tree_araucaria_a', 'tree_araucaria_b', 'tree_araucaria_young_a', 'tree_araucaria_young_b'],
+    ...styleGroups({
+      mix: ['Smíšený les', ['tree_araucaria_a', 'tree_araucaria_b', 'tree_araucaria_young_a', 'tree_araucaria_young_b', 'tree_seagrape', 'tree_almond']],
+      araucaria: ['Araukárie', ['tree_araucaria_a', 'tree_araucaria_b', 'tree_araucaria_young_a', 'tree_araucaria_young_b']],
+      broadleaf: ['Listnáče', ['tree_seagrape', 'tree_almond', 'tree_kapok', 'tree_acacia']],
+    }),
     options: [RANDOM_OPTION],
     rotate: true,
     jumble: true,
     deco: true,
   },
-  pandans: {
-    label: 'Pandány',
-    note: 'Nasadí pandány, hodí se na přechod mezi pláží a vnitrozemím. Náhoda střídá oba tvary a k tomu i natočení, posun na buňce a velikost.',
+  tropicTrees: {
+    label: 'Tropické stromy',
+    note: 'Nasadí stromy džungle, vlhkých míst a pobřeží. Banánovníky jdou pokácet sekerou, bambus patří k vodě a na kraj džungle, pandány mezi pláž a vnitrozemí, mangrovníky na bahnité břehy a do mělčin. Náhoda střídá druhy, natočení, posun na buňce a velikost.',
     shape: 'blob',
-    pool: ['tree_pandan_a', 'tree_pandan_b'],
+    ...styleGroups({
+      jungle: ['Džungle', ['tree_fig', 'tree_palm_cluster']],
+      banana: ['Banánovníky', ['tree_banana_a', 'tree_banana_b']],
+      bamboo: ['Bambus', ['tree_bamboo_a', 'tree_bamboo_b', 'tree_bamboo_c']],
+      pandan: ['Pandány', ['tree_pandan_a', 'tree_pandan_b']],
+      mangrove: ['Mangrovníky', ['tree_mangrove', 'tree_mangrove_tall', 'tree_mangrove_leaning', 'tree_mangrove_dead']],
+    }),
     options: [RANDOM_OPTION],
     rotate: true,
     jumble: true,
@@ -170,53 +176,6 @@ export const BRUSHES = {
     },
     options: [RANDOM_OPTION, { key: 'coconuts', label: 'Kokosy kolem', default: true }, { key: 'leaves', label: 'Listy kolem', default: true }],
     rotate: true,
-    deco: true,
-  },
-  bananas: {
-    label: 'Banánovníky',
-    note: 'Nasadí banánovníky, jdou pokácet sekerou. Náhoda střídá oba tvary a k tomu i natočení, posun na buňce a velikost.',
-    shape: 'blob',
-    pool: ['tree_banana_a', 'tree_banana_b'],
-    options: [RANDOM_OPTION],
-    rotate: true,
-    jumble: true,
-    deco: true,
-  },
-  bamboo: {
-    label: 'Bambus',
-    note: 'Nasadí trsy bambusu, nejlépe do vlhkých míst u vody a na kraj džungle. Náhoda střídá tři velikosti trsu a k tomu i natočení, posun na buňce a velikost.',
-    shape: 'blob',
-    pool: ['tree_bamboo_a', 'tree_bamboo_b', 'tree_bamboo_c'],
-    options: [RANDOM_OPTION],
-    rotate: true,
-    jumble: true,
-    deco: true,
-  },
-  broadleaf: {
-    label: 'Listnáče',
-    note: 'Nasadí listnaté stromy (mořské hrozno, mandlovník, kapok, deštníková akácie).',
-    shape: 'blob',
-    pool: ['tree_seagrape', 'tree_almond', 'tree_kapok', 'tree_acacia'],
-    deco: true,
-  },
-  swampTrees: {
-    label: 'Mangrovníky',
-    note: 'Na bahnité břehy a do mělčin. Nakloněný strom můžeš natočit nad vodu.',
-    shape: 'blob',
-    pool: ['tree_mangrove', 'tree_mangrove_tall', 'tree_mangrove_leaning', 'tree_mangrove_dead'],
-    options: [RANDOM_OPTION],
-    rotate: true,
-    jumble: true,
-    deco: true,
-  },
-  jungleTrees: {
-    label: 'Stromy džungle',
-    note: 'Nasadí stromy prostředního patra džungle (fíkovník, palma v trsu). Náhoda střídá druhy a k tomu i natočení, posun na buňce a velikost.',
-    shape: 'blob',
-    pool: ['tree_fig', 'tree_palm_cluster'],
-    options: [RANDOM_OPTION],
-    rotate: true,
-    jumble: true,
     deco: true,
   },
   herbs: {
@@ -275,64 +234,19 @@ export const BRUSHES = {
     options: [RANDOM_OPTION],
     deco: true,
   },
-  clubs: {
-    label: 'Klacky',
-    note: 'Rozhodí klacky, které jde sebrat a vzít do ruky jako zbraň. Náhoda střídá osm tvarů, světlé i tmavé.',
+  pickups: {
+    label: 'Ke sběru',
+    note: 'Rozhodí věci, které jde sebrat rukou. Klacek jde vzít do ruky jako zbraň, kameny a pazourky se hodí k balvanům a do jeskyní, suché dřevo do houštin, vyplavené dřevo na pláž, prkna k troskám. U dřeva dá větší kus víc.',
     shape: 'blob',
-    pool: ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h'],
-    options: [RANDOM_OPTION],
-    deco: true,
-    onDecks: true,
-  },
-  looseStones: {
-    label: 'Volné kameny',
-    note: 'Rozhodí malé kameny, které jde sebrat rukou jako surovinu. Hodí se k balvanům, na štěrk a do jeskyní.',
-    shape: 'blob',
-    pool: ['loose_stone'],
-    options: [RANDOM_OPTION],
-    deco: true,
-    onDecks: true,
-  },
-  sharpStones: {
-    label: 'Ostré kameny',
-    note: 'Rozhodí ostré kameny (pazourky), které jde sebrat rukou. Hodí se k balvanům a do jeskyní.',
-    shape: 'blob',
-    pool: ['sharp_stone'],
-    options: [RANDOM_OPTION],
-    deco: true,
-    onDecks: true,
-  },
-  woodLogs: {
-    label: 'Dřevo ke sběru',
-    note: 'Rozhodí suché kmínky s kůrou, rovné i zlomené, které jde sebrat rukou jako dřevo (větší kus dá víc). Hodí se do houštin a podrostu. Náhoda střídá tvary, velikosti a natočení.',
-    shape: 'blob',
-    pool: ['wood_pole_a', 'wood_pole_b', 'wood_branch_a', 'wood_branch_b'],
-    options: [RANDOM_OPTION],
-    deco: true,
-    onDecks: true,
-  },
-  beachWood: {
-    label: 'Vyplavené dřevo ke sběru',
-    note: 'Rozhodí vybledlé kusy kulatiny, které vyplavilo moře; jdou sebrat rukou jako dřevo (větší kus dá víc). Patří na pláž. Náhoda střídá tři velikosti a natočení.',
-    shape: 'blob',
-    pool: ['wood_log_a', 'wood_log_b', 'wood_log_c'],
-    options: [RANDOM_OPTION],
-    deco: true,
-  },
-  planks: {
-    label: 'Prkna',
-    note: 'Rozhodí prkna, která odpadla z rozpadlých staveb nebo je vyplavilo moře; jdou sebrat rukou. Náhoda střídá dva tvary ve čtyřech velikostech a k tomu natočení.',
-    shape: 'blob',
-    pool: ['loose_plank_a', 'loose_plank_b', 'loose_plank_c', 'loose_plank_d'],
-    options: [RANDOM_OPTION],
-    deco: true,
-    onDecks: true,
-  },
-  palmLeaves: {
-    label: 'Palmové listy',
-    note: 'Rozhodí spadlé palmové listy, které jde sebrat rukou. Náhoda střídá zelený a suchý list.',
-    shape: 'blob',
-    pool: ['palm_frond_green', 'palm_frond_dry'],
+    ...styleGroups({
+      clubs: ['Klacky', ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h']],
+      stones: ['Kameny', ['loose_stone']],
+      sharpStones: ['Pazourky', ['sharp_stone']],
+      wood: ['Suché dřevo', ['wood_pole_a', 'wood_pole_b', 'wood_branch_a', 'wood_branch_b']],
+      beachWood: ['Vyplavené dřevo', ['wood_log_a', 'wood_log_b', 'wood_log_c']],
+      planks: ['Prkna', ['loose_plank_a', 'loose_plank_b', 'loose_plank_c', 'loose_plank_d']],
+      palmLeaves: ['Palmové listy', ['palm_frond_green', 'palm_frond_dry']],
+    }),
     options: [RANDOM_OPTION],
     deco: true,
     onDecks: true,
@@ -351,16 +265,13 @@ export const BRUSHES = {
   },
   mushrooms: {
     label: 'Houby',
-    note: 'Nasadí houby na lesní půdu.',
+    note: 'Nasadí houby: obyčejné na lesní půdu, svítivé do džungle a jeskyní (ve dne září slabě, v noci naplno).',
     shape: 'blob',
-    pool: ['mushroom_red', 'mushroom_tan'],
-    deco: true,
-  },
-  glowMushrooms: {
-    label: 'Svítivé houby',
-    note: 'Nasadí shluky svítivých hub (patří do džungle). Ve dne září slabě, v noci naplno.',
-    shape: 'blob',
-    pool: ['mushroom_glow'],
+    ...styleGroups({
+      forest: ['Lesní', ['mushroom_red', 'mushroom_tan']],
+      glow: ['Svítivé', ['mushroom_glow']],
+    }),
+    options: [RANDOM_OPTION],
     deco: true,
   },
   bushes: {
@@ -432,6 +343,16 @@ export const BRUSHES = {
     options: [RANDOM_OPTION],
     fill: 0.5,
     cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.75, scaleMax: 1.3 },
+    deco: true,
+  },
+  ferns: {
+    label: 'Kapradiny',
+    note: 'Rozhází kapradiny po ploše: zhruba na polovinu buněk, na buňku jednu nebo dvě, každou jinak natočenou a jinak velkou. Náhoda střídá kapradinu a sleziník.',
+    shape: 'blob',
+    pool: ['fern_meshy', 'fern_nest'],
+    options: [RANDOM_OPTION],
+    fill: 0.5,
+    cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.8, scaleMax: 1.2 },
     deco: true,
   },
   grass: {
@@ -611,6 +532,15 @@ export const BRUSHES = {
     styles: FISH_KEYS,
     styleLabels: Object.fromEntries(FISH_KEYS.map((key) => [key, FISH_TYPES[key].label])),
   },
+  waterPlants: {
+    label: 'Lekníny',
+    note: 'Osází hladinu jezera nebo řeky, na moři a na souši se neuloží. Mazání odstraní i lekníny, které vyrostly samy. Automaticky vrátí buňku k tomu, co by na ní vyrostlo samo.',
+    shape: 'blob',
+    waterPlant: true,
+    style: WATER_PLANT_KEYS[0],
+    styles: [...WATER_PLANT_KEYS, WATER_PLANT_AUTO],
+    styleLabels: { ...Object.fromEntries(WATER_PLANT_KEYS.map((key) => [key, WATER_PLANTS[key].label])), [WATER_PLANT_AUTO]: 'Automaticky' },
+  },
   crabs: {
     label: 'Krabi',
     note: 'Vypustí pár krabů navíc. Krabi se sami objevují i na písku u moře; ve vodě se neuloží.',
@@ -731,19 +661,31 @@ export const BRUSHES = {
     note: 'Klikni do mapy a hráč se tam hned přesune, i do zobrazeného patra jeskyně. Mapu to nemění, jen polohu hráče ve hře.',
     playerMove: true,
   },
-  ...ERASER_BRUSHES,
+  eraser: {
+    label: 'Guma',
+    note: 'Tažením označ buňky a potvrď. Rostliny jsou i tráva a lekníny, předměty i nábytek a truhly, tvorové i ryby a krabi. Terén srovná zem na nulu, zruší útes a smaže most. Všechno nechá jen zem.',
+    shape: 'blob',
+    erase: true,
+    style: 'plants',
+    styles: ['plants', 'objects', 'creatures', 'path', 'terrain', 'all'],
+    styleLabels: { plants: 'Rostliny', objects: 'Předměty', creatures: 'Tvorové', path: 'Cesta', terrain: 'Terén', all: 'Všechno' },
+  },
 };
 
 export const BRUSH_KEYS = Object.keys(BRUSHES);
 
-export function brushShapesTerrain(brushKey) {
+export function brushShapesTerrain(brushKey, style) {
   const brush = BRUSHES[brushKey];
   if (!brush) return false;
-  return Boolean(brush.height || brush.heights || brush.cliff || brush.join || brush.bridge || brush.lake || brush.river || brush.erase === 'terrain');
+  return Boolean(brush.height || brush.heights || brush.cliff || brush.join || brush.bridge || brush.lake || brush.river || (brush.erase && style === 'terrain'));
 }
 
 export function getBrush(brushKey) {
   return BRUSHES[brushKey] || null;
+}
+
+export function brushStyleLabel(brush, style) {
+  return (brush.styleLabels && brush.styleLabels[style]) || STYLE_LABELS[style] || style;
 }
 
 export function brushForDecoration(decoKey) {
@@ -751,7 +693,7 @@ export function brushForDecoration(decoKey) {
   for (const [brushKey, brush] of Object.entries(BRUSHES)) {
     if (!brush.deco) continue;
     const styles = brush.poolByStyle || {};
-    const style = Object.keys(styles).find((name) => styles[name].includes(decoKey)) || null;
+    const [style = null] = Object.keys(styles).filter((name) => styles[name].includes(decoKey)).sort((a, b) => styles[a].length - styles[b].length);
     const pool = style ? styles[style] : (brush.pool || []);
     if (!pool.includes(decoKey)) continue;
     if (!best || pool.length < best.size) best = { brushKey, style, size: pool.length };
@@ -763,20 +705,18 @@ export function brushAboveGroundOnly(brushKey) {
   const brush = BRUSHES[brushKey];
   if (!brush || brush.erase) return false;
   return Boolean(brush.height || brush.heights || brush.surface || brush.cliff || brush.join || brush.bridge
-    || brush.fish || brush.crabs || brush.spawn || brush.lake || brush.river || brush.flora || brush.waterOnly || brush.shape === 'line');
+    || brush.fish || brush.crabs || brush.waterPlant || brush.spawn || brush.lake || brush.river || brush.flora || brush.waterOnly || brush.shape === 'line');
 }
 
-export function brushPaintParts(brushKey) {
+export function brushPaintParts(brushKey, style) {
   const brush = BRUSHES[brushKey];
   if (!brush) return PAINT_ALL;
   if (brush.spawn || brush.lake || brush.river) return PAINT_NOTHING;
-  if (brush.erase === 'terrain') return PAINT_ALL;
-  if (brush.erase === 'creatures') return [PAINT_CREATURES, PAINT_FISH, PAINT_CRABS];
-  if (brush.erase === 'all') return [PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CRABS];
-  if (brush.erase) return PAINT_DECO_ONLY;
+  if (brush.erase) return ERASE_PARTS[style];
   if (brush.creature || brush.creatureSettings) return PAINT_CREATURE_ONLY;
   if (brush.fish) return PAINT_FISH_ONLY;
   if (brush.crabs) return PAINT_CRABS_ONLY;
+  if (brush.waterPlant) return PAINT_WATER_PLANTS_ONLY;
   if (brush.height || brush.heights || brush.cliff || brush.join || brush.bridge || brush.surface || brush.surfaceOnly) return PAINT_ALL;
   return PAINT_DECO_ONLY;
 }

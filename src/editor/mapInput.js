@@ -8,6 +8,8 @@ import { HUD_TABS, tabBrushes } from './hudTabs.js';
 import { worldToCellCoords } from '../utils/gridMath.js';
 import { getBuilding } from '../data/catalogs/buildings.js';
 
+const MIX_OPTIONS = ['random', 'patch'];
+
 function buildingName(entry) {
   const def = getBuilding(entry.key);
   return def && def.displayName ? def.displayName : entry.key;
@@ -129,6 +131,11 @@ export default {
       evt.preventDefault();
       return;
     }
+    if (evt.key === 'f' || evt.key === 'F') {
+      this.hud.finder.focus();
+      evt.preventDefault();
+      return;
+    }
     if (evt.key === 'q' || evt.key === 'Q') {
       if (this.mode.undergroundFloor) this.stepFloorHeight(-1);
       else this.mode.stepHeightLevel(-1);
@@ -169,6 +176,7 @@ export default {
 
   startPaint(cell) {
     this.lastPaintCell = { cx: cell.cx, cz: cell.cz };
+    if (this.mode.mode === 'zone' && this.mode.hasBrush && !cell.shift) this.hud.finder.remember(this.currentChoice());
     if (this.mode.mode === 'floors') {
       if (this.mode.undergroundFloor && this.mode.areaTool === 'name') this.askCaveName(cell);
       else if (this.mode.undergroundFloor) this.mode.beginFloorDrag(cell.cx, cell.cz);
@@ -215,17 +223,41 @@ export default {
   openBrushFor(entry) {
     const match = entry ? brushForDecoration(entry.key) : null;
     if (!match) return false;
-    const tab = HUD_TABS.find((item) => tabBrushes(item).includes(match.brushKey));
-    if (tab) this.hud.setTab(tab.key);
-    this.hud.onBrush(match.brushKey);
-    if (match.style) this.mode.setStyle(match.style);
-    if (this.mode.setTileKey(entry.key)) {
-      this.brushPanel.setSpecies(entry.key);
-      this.brushPanel.setOptions(this.mode.brushOptionValues(match.brushKey));
-    }
+    this.openChoice({ brushKey: match.brushKey, style: match.style, species: entry.key });
     const def = getDecoration(entry.key);
     this.hud.setReadout(`Štětec ${BRUSHES[match.brushKey].label}: ${def && def.displayName ? def.displayName : entry.key}`);
     return true;
+  },
+
+  currentChoice() {
+    const { brushKey, tileKey } = this.mode;
+    const brush = BRUSHES[brushKey];
+    const mixed = MIX_OPTIONS.some((key) => this.mode.brushOptionValue(brushKey, key));
+    return {
+      brushKey,
+      style: brush.styles || brush.poolByStyle ? this.mode.styleFor(brushKey) : null,
+      species: brush.deco && !mixed ? tileKey : null,
+      mixed,
+    };
+  },
+
+  openChoice({ tab, mode, brushKey, style, species, mixed }) {
+    if (!brushKey) {
+      this.selectTab(tab);
+      if (mode) this.mode.setMode(mode);
+      return;
+    }
+    const home = HUD_TABS.find((item) => tabBrushes(item).includes(brushKey));
+    if (home) this.hud.setTab(home.key);
+    this.hud.onBrush(brushKey);
+    if (style) this.mode.setStyle(style);
+    if (species ? !this.mode.setTileKey(species) : !mixed) return;
+    if (mixed) {
+      const options = this.mode.brushOptionsOf(brushKey).map((option) => option.key);
+      for (const key of MIX_OPTIONS) if (options.includes(key)) this.mode.setBrushOption(key, true);
+    }
+    this.brushPanel.setSpecies(species);
+    this.brushPanel.setOptions(this.mode.brushOptionValues(brushKey));
   },
 
   placeFreeAt(cell) {

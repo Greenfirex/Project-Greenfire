@@ -9,6 +9,8 @@ import FloorPanel from './floorPanel.js';
 import CreatureOverlay from './creatureOverlay.js';
 import HeightLabels from './heightLabels.js';
 import HeightHologram from './heightHologram.js';
+import ModelPhotos from './modelPhotos.js';
+import { usePhotographer } from './brushPictures.js';
 import WalkHologram from './walkHologram.js';
 import WalkPanel from './walkPanel.js';
 import LootPanel from './lootPanel.js';
@@ -36,6 +38,7 @@ export default class MapEditor {
     this.s = scene;
     this.marksClock = 0;
     this.mode = new EditorMode();
+    usePhotographer(new ModelPhotos(this.s.s));
     this.hud = new EditorHud();
     this.brushPanel = new BrushPanel();
     this.areaPanel = new AreaPanel();
@@ -145,6 +148,8 @@ export default class MapEditor {
     this.mode.entryHeightOf = (entry) => this.s.decoEntryHeight(entry);
     this.mode.wallSpotAt = (x, z, level) => this.s.wallSpotAt(x, z, level);
     this.mode.deckUnder = (x, z) => this.s.editorDeckUnder(x, z);
+    this.mode.inlandWaterAt = (cx, cz) => Boolean(this.s.waterBodyAtCell(cx, cz));
+    this.mode.waterPlantAt = (cx, cz) => this.s.waterSystem.plantAtCell(cx, cz);
     this.mode.onHeightsChange = () => this.s.renderHeights();
     this.mode.onHeightDraftChange = () => this.refreshHeightDraftView();
     this.mode.onHeightBrushChange = (size) => this.heightPanel.setBrushSize(size);
@@ -168,6 +173,9 @@ export default class MapEditor {
       if (this.mode.mode !== 'zone') this.mode.setMode('zone');
       this.mode.setBrush(key);
     };
+    this.hud.onBrushOff = () => this.cancelBrushDraft();
+    this.hud.onChoice = (entry) => this.openChoice(entry);
+    this.hud.onSearchFocus = () => this.s.playerSystem.releaseKeys();
     this.hud.onTab = (key) => this.selectTab(key);
     this.hud.onMode = (mode) => this.mode.setMode(mode);
     this.hud.onClose = () => this.requestClose();
@@ -218,7 +226,6 @@ export default class MapEditor {
     this.walkPanel.onNewPoles = (on) => { this.walkNewPoles = on; };
     this.walkPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.walkPanel.onUndo = () => this.undo();
-    this.walkPanel.onClose = () => this.cancelBrushDraft();
     this.brushPanel.onErase = () => this.setEraseMode(!this.mode.erasing);
     this.brushPanel.onUndo = () => this.undo();
     this.hud.onFloor = (level) => this.selectFloor(level);
@@ -292,7 +299,7 @@ export default class MapEditor {
   shapesTerrain() {
     if (!this.mode.active) return false;
     if (SHAPING_MODES.includes(this.mode.mode)) return true;
-    return this.mode.mode === 'zone' && brushShapesTerrain(this.mode.brushKey);
+    return this.mode.mode === 'zone' && brushShapesTerrain(this.mode.brushKey, this.mode.eraseKind);
   }
 
   selectTab(key) {
@@ -368,7 +375,7 @@ export default class MapEditor {
   }
 
   centerPanels() {
-    for (const panel of [this.hud.root, this.minimap.root, this.brushPanel.root, this.areaPanel.root, this.heightPanel.root, this.floorPanel.root]) {
+    for (const panel of [this.hud.root, this.minimap.root]) {
       if (!panel) continue;
       for (const side of ['left', 'top', 'right', 'bottom', 'transform']) panel.style[side] = '';
     }
@@ -434,6 +441,7 @@ export default class MapEditor {
       this.heightPanel.hide();
       this.mode.cancelDraft();
       this.floorPanel.show(this.floorPanelView());
+      this.hud.dock(this.floorPanel.root);
       return;
     }
     this.floorPanel.hide();
@@ -449,6 +457,7 @@ export default class MapEditor {
         surface: this.mode.areaSurface,
         height: this.mode.areaHeightMeters,
       });
+      this.hud.dock(this.areaPanel.root);
       return;
     }
     this.areaPanel.hide();
@@ -464,6 +473,7 @@ export default class MapEditor {
         jitter: this.mode.heightJitter,
         fromNeighbors: this.mode.heightFromNeighbors,
       });
+      this.hud.dock(this.heightPanel.root);
       return;
     }
     this.heightPanel.hide();
@@ -586,6 +596,7 @@ export default class MapEditor {
     }
     this.mode.beginDraft(brushKey);
     this.brushPanel.open(brushKey, 0, this.mode.pathStyle, this.mode.brushOptionValues(brushKey), this.mode.tileKey);
+    this.hud.dock(this.brushPanel.root);
     this.brushPanel.setDraftMode(this.mode.draftMode);
     this.announceBrushFloor();
     if (this.mode.isJoinBrush) this.hud.setReadout('Spojnice: klikni na vrchol, pak na spodek');

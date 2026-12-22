@@ -1,6 +1,7 @@
 // Část editoru: drobné úpravy mapy po buňkách — položit, přebarvit, zvednout, srovnat a smazat.
 // Patří k EditorMode (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { getDecoration, DEFAULT_FLOOR, decoFamily } from '../data/catalogs/decorations.js';
+import { WATER_PLANT_CLEARED, WATER_PLANT_AUTO } from '../data/catalogs/waterPlants.js';
 import { cellKey } from '../utils/gridMath.js';
 import { PLANE_LAYERS, layerAt, layerEntriesAt, floorCellAt, dropLayerCell, worldCells, levelOfEntry } from '../data/maps/areaShape.js';
 import { bridgeCells } from '../utils/bridgeShape.js';
@@ -199,6 +200,7 @@ export default {
       if (removed) dropped = true;
     }
     if (surface && plants && this.dropGrassCell(cx, cz)) dropped = true;
+    if (surface && plants && this.clearWaterPlant(cx, cz)) dropped = true;
     if (surface && (kind === 'path' || kind === 'all') && this.dropPathCell(cx, cz)) dropped = true;
     if (kind === 'creatures' || kind === 'all') {
       if (this.dropCreatureCell(cx, cz)) dropped = true;
@@ -256,6 +258,21 @@ export default {
     if (kept.length === entries.length) return false;
     this.layout.crabs = kept;
     return true;
+  },
+
+  setWaterPlant(cx, cz, kind) {
+    const entries = this.layout.waterPlants || [];
+    const previous = entries.find((entry) => entry && entry.cx === cx && entry.cz === cz);
+    if ((previous ? previous.kind : WATER_PLANT_AUTO) === kind) return false;
+    this.layout.waterPlants = entries.filter((entry) => entry !== previous);
+    if (kind !== WATER_PLANT_AUTO) this.layout.waterPlants.push({ cx, cz, kind });
+    return true;
+  },
+
+  clearWaterPlant(cx, cz) {
+    const planted = (this.layout.waterPlants || []).some((entry) => entry && entry.cx === cx && entry.cz === cz);
+    if (!planted && !(this.waterPlantAt && this.waterPlantAt(cx, cz))) return false;
+    return this.setWaterPlant(cx, cz, WATER_PLANT_CLEARED);
   },
 
   dropBridgeCell(cx, cz) {

@@ -1,7 +1,6 @@
-// Plovoucí okénko režimu Plocha — volba podkladu a výšky, počítadlo a potvrzení.
+// Nastavení nástroje Herní plocha — volba podkladu a výšky, počítadlo a potvrzení.
 // Otevírá se při přepnutí na Plochu, sám nic negeneruje ani nemění.
 import { surfaceEntries } from '../data/catalogs/decorations.js';
-import { makeDraggable } from '../ui/draggable.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { cellWord } from './editorSettings.js';
 
@@ -34,10 +33,6 @@ export default class AreaPanel {
     const root = document.createElement('div');
     root.className = 'area-panel';
     root.innerHTML = `
-      <div class="area-panel__head">
-        <span class="area-panel__title">Herní plocha</span>
-        <button type="button" class="area-panel__close" title="Zavřít okénko">×</button>
-      </div>
       <div class="area-panel__tools">
         <button type="button" data-tool="paint">Ručně</button>
         <button type="button" data-tool="erase">Mazat</button>
@@ -58,9 +53,7 @@ export default class AreaPanel {
       </div>
       <small class="area-panel__note"></small>
     `;
-    document.body.appendChild(root);
     this.root = root;
-    makeDraggable(root);
     this.count = root.querySelector('.area-panel__count');
     this.surfaceRow = root.querySelector('.area-panel__surfaces');
     this.heightValue = root.querySelector('.area-panel__height-value');
@@ -105,7 +98,6 @@ export default class AreaPanel {
     root.querySelector('.area-panel__undo').addEventListener('click', () => {
       if (this.onUndo) this.onUndo();
     });
-    root.querySelector('.area-panel__close').addEventListener('click', () => this.hide());
     this.refresh();
     return root;
   }

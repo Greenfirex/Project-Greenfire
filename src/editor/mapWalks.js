@@ -62,6 +62,7 @@ export default {
     this.walkHover = null;
     this.walkPartDraft = null;
     this.walkPanel.show(this.walkPanelView());
+    this.hud.dock(this.walkPanel.root);
     this.showWalkReadout();
     this.refreshWalkOverlay();
   },

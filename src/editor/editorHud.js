@@ -1,19 +1,41 @@
-// DOM panel editačního režimu — záložky, štětce vybrané záložky, přepínač patra, voda a uložení.
+// DOM panel editačního režimu — záložky, štětce, voda a uložení; nahoře lišta Zobrazení s nápovědou kláves.
+// Nastavení vybraného štětce nebo nástroje se vkládá pod jeho tlačítko (dock).
 // Napojený přes callbacky na scene, sám nic generuje ani nemění; rozložení záložek je v hudTabs.js.
 import { BRUSHES, getBrush, brushAboveGroundOnly } from '../data/catalogs/brushes.js';
 import { HEIGHT_STEP, formatMeters } from '../data/maps/layoutStore.js';
 import { makeDraggable } from '../ui/draggable.js';
 import { floorGuideToggle, floorName } from './floorPanel.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabForMode, looseBrushes } from './hudTabs.js';
+import { addPicture } from './brushPictures.js';
+import BrushFinder from './brushFinder.js';
 import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS } from './editorSettings.js';
 
-const COMMON_HINT = `WASD pohled · Shift+1–${HUD_TABS.length} záložky · B pohled do staveb · K koruny · M minimapa · Z zpět · N posunout čas · Shift+N počasí · Ctrl+S uložit`;
 const MODE_HINTS = {
-  zone: 'Vyber štětec a táhni · X mazání',
-  height: 'Táhni po buňkách · Q a E krok výšky · 1–9 předvolby · Enter použít · Esc zahodit',
-  area: 'Táhni obdélník · Enter použít · Esc zahodit',
-  floors: 'Na povrchu klikni na útes · v patře táhni výběr · Enter vykopat',
+  zone: 'Vyber štětec a táhni po mapě. Klik na vybraný štětec ho odloží.',
+  height: 'Táhni po buňkách a nastav jim výšku. Klávesy 1–9 volí předvolby.',
+  area: 'Táhni obdélník a potvrď ho.',
+  floors: 'Na povrchu klikni na útes, v patře táhni výběr a potvrď ho.',
 };
+const HELP_KEYS = [
+  ['Enter', 'použít návrh'],
+  ['Esc', 'zahodit návrh, podruhé odložit štětec'],
+  ['X', 'mazání'],
+  ['Z', 'zpět'],
+  ['R', 'natočit předmět'],
+  ['Q / E', 'výška níž / výš'],
+  ['H', 'nástroj Výška'],
+  ['F', 'hledat štětec'],
+  [`Shift+1–${HUD_TABS.length}`, 'záložky'],
+  ['WASD', 'posun pohledu'],
+  ['B', 'pohled do staveb'],
+  ['K', 'koruny stromů'],
+  ['M', 'minimapa'],
+  ['N', 'posunout čas'],
+  ['Shift+N', 'počasí'],
+  ['P', 'pauza'],
+  ['Ctrl+S', 'uložit mapu'],
+  ['F2', 'zavřít editor'],
+];
 
 const SEA_MARKUP = `
   <div class="editor-panel__water">
@@ -33,7 +55,14 @@ export default class EditorHud {
 
   constructor() {
     this.root = null;
+    this.view = null;
+    this.docked = null;
+    this.finder = new BrushFinder();
+    this.dirty = false;
     this.onBrush = null;
+    this.onBrushOff = null;
+    this.onChoice = null;
+    this.onSearchFocus = null;
     this.onClose = null;
     this.onMode = null;
     this.onTab = null;
@@ -60,30 +89,15 @@ export default class EditorHud {
     root.dataset.mode = this.state.mode;
     root.innerHTML = `
       <div class="editor-panel__tabs"></div>
-      <div class="editor-panel__hint"></div>
-      <div class="editor-panel__floor">
-        <span class="editor-panel__floor-label">Patro</span>
-        <div class="editor-panel__floor-list"></div>
-      </div>
-      <div class="editor-panel__building">
-        <span class="editor-panel__floor-label">Stavby</span>
-        <div class="editor-panel__floor-list editor-panel__building-list"></div>
-      </div>
-      <div class="editor-panel__building">
-        <span class="editor-panel__floor-label">Koruny</span>
-        <div class="editor-panel__floor-list editor-panel__crown-list"></div>
-      </div>
-      <div class="editor-panel__building">
-        <span class="editor-panel__floor-label">Minimapa</span>
-        <div class="editor-panel__floor-list editor-panel__minimap-list"></div>
-      </div>
       <div class="editor-panel__grid"></div>
       <div class="editor-panel__note">–</div>
-      <div class="editor-panel__common"></div>
-      <div class="editor-panel__readout">–</div>
+      <div class="editor-panel__status">
+        <span class="editor-panel__readout">–</span>
+        <span class="editor-panel__dirty"></span>
+      </div>
       <div class="editor-panel__save-row">
         <button type="button" class="editor-panel__save editor-panel__pause" title="Pozastavit nebo pustit hru (P)">Pauza</button>
-        <button type="button" class="editor-panel__save editor-panel__save-map" title="Uložit mapu (zapíše se do souboru v projektu)">Uložit mapu</button>
+        <button type="button" class="editor-panel__save editor-panel__save-map" title="Uložit mapu do souboru v projektu (Ctrl+S)">Uložit mapu</button>
       </div>
     `;
     document.body.appendChild(root);
@@ -101,55 +115,16 @@ export default class EditorHud {
 
     this.buildTabs(root.querySelector('.editor-panel__tabs'));
     const grid = root.querySelector('.editor-panel__grid');
+    this.mountFinder(grid);
     for (const tab of HUD_TABS) grid.appendChild(this.buildPane(tab));
-    const common = root.querySelector('.editor-panel__common');
+    const common = document.createElement('div');
+    common.className = 'editor-panel__common';
+    grid.appendChild(common);
     for (const key of [...COMMON_BRUSHES, ...looseBrushes()]) {
       if (BRUSHES[key]) common.appendChild(this.brushButton(key));
     }
 
-    root.querySelector('.editor-panel__floor-list').addEventListener('click', (event) => {
-      const chip = event.target.closest('[data-floor]');
-      if (chip && this.onFloor) this.onFloor(Number(chip.dataset.floor));
-    });
-    const views = root.querySelector('.editor-panel__building-list');
-    BUILDING_VIEWS.forEach((view, index) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.dataset.view = String(index);
-      chip.textContent = view.label;
-      chip.title = `${view.note} (B)`;
-      chip.classList.toggle('is-active', view.storey === null);
-      chip.addEventListener('click', () => {
-        if (this.onBuildingView) this.onBuildingView(view.storey);
-      });
-      views.appendChild(chip);
-    });
-    const crowns = root.querySelector('.editor-panel__crown-list');
-    CROWN_VIEWS.forEach((view, index) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.dataset.crowns = String(index);
-      chip.textContent = view.label;
-      chip.title = `${view.note} (K)`;
-      chip.classList.toggle('is-active', !view.hidden);
-      chip.addEventListener('click', () => {
-        if (this.onCrowns) this.onCrowns(view.hidden);
-      });
-      crowns.appendChild(chip);
-    });
-    const minimap = root.querySelector('.editor-panel__minimap-list');
-    MINIMAP_VIEWS.forEach((view, index) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.dataset.minimap = String(index);
-      chip.textContent = view.label;
-      chip.title = `${view.note} (M)`;
-      chip.classList.toggle('is-active', view.shown);
-      chip.addEventListener('click', () => {
-        if (this.onMinimap) this.onMinimap(view.shown);
-      });
-      minimap.appendChild(chip);
-    });
+    this.mountView();
     root.querySelector('.editor-panel__save-map').addEventListener('click', () => {
       if (this.onSaveMap) this.onSaveMap();
     });
@@ -169,6 +144,103 @@ export default class EditorHud {
     });
 
     return root;
+  }
+
+  mountFinder(grid) {
+    const { finder } = this;
+    finder.onPick = (entry) => this.onChoice && this.onChoice(entry);
+    finder.onHint = (entry) => {
+      if (entry && !entry.brushKey) this.showText(entry.note);
+      else this.showNote(entry ? entry.brushKey : this.state.brush);
+    };
+    finder.onFocus = () => this.onSearchFocus && this.onSearchFocus();
+    finder.onSearching = (on) => this.root.classList.toggle('is-searching', on);
+    finder.mount();
+    grid.before(finder.root);
+    grid.appendChild(finder.results);
+  }
+
+  mountView() {
+    const view = document.createElement('div');
+    view.className = 'editor-view';
+    view.innerHTML = `
+      <div class="editor-view__group editor-view__group--floors"><span class="editor-view__label">Patro</span><div class="editor-view__chips" data-view-list="floors"></div></div>
+      <div class="editor-view__group"><span class="editor-view__label">Stavby</span><div class="editor-view__chips" data-view-list="buildings"></div></div>
+      <div class="editor-view__group"><span class="editor-view__label">Ukázat</span><div class="editor-view__chips" data-view-list="toggles"></div></div>
+      <div class="editor-view__help"><div class="editor-view__mode"></div><div class="editor-view__keys"></div></div>
+    `;
+    document.body.appendChild(view);
+    this.view = view;
+    makeDraggable(view);
+    const chip = (text, title, action) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = text;
+      btn.title = title;
+      btn.addEventListener('click', action);
+      return btn;
+    };
+    this.viewList('floors').addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-floor]');
+      if (btn && this.onFloor) this.onFloor(Number(btn.dataset.floor));
+    });
+    this.buildingChips = BUILDING_VIEWS.map((item) => {
+      const btn = chip(item.label, `${item.note} (B)`, () => this.onBuildingView && this.onBuildingView(item.storey));
+      btn.classList.toggle('is-active', item.storey === null);
+      return btn;
+    });
+    this.viewList('buildings').append(...this.buildingChips);
+    this.crownChip = chip('Koruny', 'Ukázat nebo schovat koruny stromů (K)', () => this.onCrowns && this.onCrowns(this.crownChip.classList.contains('is-active')));
+    this.minimapChip = chip('Minimapa', 'Ukázat nebo schovat minimapu (M)', () => this.onMinimap && this.onMinimap(!this.minimapChip.classList.contains('is-active')));
+    this.crownChip.classList.add('is-active');
+    this.minimapChip.classList.add('is-active');
+    this.viewList('toggles').append(this.crownChip, this.minimapChip);
+    const help = chip('?', 'Nápověda kláves', () => {
+      const box = view.getBoundingClientRect();
+      view.classList.toggle('opens-up', box.top > window.innerHeight / 2);
+      help.classList.toggle('is-active', view.classList.toggle('is-helping'));
+    });
+    view.insertBefore(help, view.querySelector('.editor-view__help'));
+    const keys = view.querySelector('.editor-view__keys');
+    for (const [key, text] of HELP_KEYS) {
+      const name = document.createElement('b');
+      name.textContent = key;
+      const what = document.createElement('span');
+      what.textContent = text;
+      keys.append(name, what);
+    }
+  }
+
+  viewList(name) {
+    return this.view.querySelector(`[data-view-list="${name}"]`);
+  }
+
+  dock(panel) {
+    this.finder.clear();
+    const { mode, brush } = this.state;
+    const button = this.root.querySelector(mode === 'zone' ? `[data-brush="${brush}"]` : `[data-editor-mode="${mode}"]`);
+    if (button) button.after(panel);
+    else this.root.querySelector('.editor-panel__pane.is-current').appendChild(panel);
+    this.docked = { panel, button };
+    this.revealDock();
+  }
+
+  revealDock() {
+    if (!this.docked || !this.docked.panel.classList.contains('is-open')) return;
+    const { panel, button } = this.docked;
+    const list = this.root.querySelector('.editor-panel__grid');
+    const view = list.getBoundingClientRect();
+    const above = (button || panel).getBoundingClientRect().top - view.top;
+    const below = panel.getBoundingClientRect().bottom - view.bottom;
+    if (above < 0) list.scrollTop += above;
+    else if (below > 0) list.scrollTop += Math.min(above, below);
+  }
+
+  keepInPlace(button, action) {
+    const top = button.getBoundingClientRect().top;
+    action();
+    this.root.querySelector('.editor-panel__grid').scrollTop += button.getBoundingClientRect().top - top;
+    this.revealDock();
   }
 
   buildTabs(host) {
@@ -237,14 +309,14 @@ export default class EditorHud {
   toolButton(tool) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.dataset.tool = tool.mode;
+    btn.dataset.editorMode = tool.mode;
     btn.className = 'is-tool';
     btn.textContent = tool.label;
     btn.title = tool.note;
     btn.addEventListener('mouseenter', () => this.showText(tool.note));
     btn.addEventListener('mouseleave', () => this.showNote(this.state.brush));
     btn.addEventListener('click', () => {
-      if (this.onMode) this.onMode(this.state.mode === tool.mode ? 'zone' : tool.mode);
+      if (this.onMode) this.keepInPlace(btn, () => this.onMode(this.state.mode === tool.mode ? 'zone' : tool.mode));
     });
     return btn;
   }
@@ -254,7 +326,10 @@ export default class EditorHud {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.brush = key;
-    btn.textContent = brush.label;
+    const name = document.createElement('span');
+    name.textContent = brush.label;
+    btn.appendChild(name);
+    addPicture(btn, { brushKey: key });
     btn.title = brush.note || brush.label;
     if (brush.erase) btn.classList.add('is-eraser');
     else if (COMMON_BRUSHES.includes(key)) btn.classList.add('is-special');
@@ -262,17 +337,23 @@ export default class EditorHud {
     btn.addEventListener('mouseleave', () => this.showNote(this.state.brush));
     btn.addEventListener('click', () => {
       if (this.state.underground && brushAboveGroundOnly(key)) return;
-      this.state.brush = key;
-      this.refresh();
-      this.showNote(key);
-      if (this.onBrush) this.onBrush(key);
+      if (this.state.mode === 'zone' && this.state.brush === key) {
+        if (this.onBrushOff) this.onBrushOff();
+        return;
+      }
+      this.keepInPlace(btn, () => {
+        this.state.brush = key;
+        this.refresh();
+        this.showNote(key);
+        if (this.onBrush) this.onBrush(key);
+      });
     });
     return btn;
   }
 
   setFloors(floors, selected, guidesShown) {
-    const list = this.root && this.root.querySelector('.editor-panel__floor-list');
-    if (!list) return;
+    if (!this.view) return;
+    const list = this.viewList('floors');
     list.textContent = '';
     for (const floor of floors) {
       const chip = document.createElement('button');
@@ -287,27 +368,21 @@ export default class EditorHud {
 
   setBuildingView(storey) {
     if (!this.root) return;
-    for (const chip of this.root.querySelectorAll('[data-view]')) {
-      chip.classList.toggle('is-active', BUILDING_VIEWS[Number(chip.dataset.view)].storey === storey);
-    }
+    this.buildingChips.forEach((chip, index) => chip.classList.toggle('is-active', BUILDING_VIEWS[index].storey === storey));
     const view = BUILDING_VIEWS.find((item) => item.storey === storey);
     if (view) this.setReadout(`Stavby: ${view.label} — ${view.note}`);
   }
 
   setCrownsHidden(hidden) {
     if (!this.root) return;
-    for (const chip of this.root.querySelectorAll('[data-crowns]')) {
-      chip.classList.toggle('is-active', CROWN_VIEWS[Number(chip.dataset.crowns)].hidden === hidden);
-    }
+    this.crownChip.classList.toggle('is-active', !hidden);
     const view = CROWN_VIEWS.find((item) => item.hidden === hidden);
     if (view) this.setReadout(`Koruny: ${view.label} — ${view.note}`);
   }
 
   setMinimapShown(shown) {
     if (!this.root) return;
-    for (const chip of this.root.querySelectorAll('[data-minimap]')) {
-      chip.classList.toggle('is-active', MINIMAP_VIEWS[Number(chip.dataset.minimap)].shown === shown);
-    }
+    this.minimapChip.classList.toggle('is-active', shown);
     const view = MINIMAP_VIEWS.find((item) => item.shown === shown);
     if (view) this.setReadout(`Minimapa: ${view.label} — ${view.note}`);
   }
@@ -340,6 +415,11 @@ export default class EditorHud {
   setReadout(text) {
     const node = this.root && this.root.querySelector('.editor-panel__readout');
     if (node) node.textContent = text;
+  }
+
+  setDirty(on) {
+    this.dirty = Boolean(on);
+    this.refresh();
   }
 
   setPaused(on) {
@@ -390,6 +470,7 @@ export default class EditorHud {
   setTab(key) {
     if (!hudTab(key)) return;
     this.state.tab = key;
+    this.finder.clear();
     this.refresh();
   }
 
@@ -412,31 +493,38 @@ export default class EditorHud {
 
   refresh() {
     if (!this.root) return;
-    this.root.querySelector('.editor-panel__hint').textContent = `${MODE_HINTS[this.state.mode]} · ${COMMON_HINT}`;
+    this.view.dataset.mode = this.state.mode;
+    this.view.querySelector('.editor-view__mode').textContent = MODE_HINTS[this.state.mode];
+    this.root.querySelector('.editor-panel__dirty').textContent = this.dirty ? '● Neuložené změny' : '';
+    this.root.querySelector('.editor-panel__save-map').classList.toggle('is-dirty', this.dirty);
     for (const btn of this.root.querySelectorAll('[data-tab]')) {
       btn.classList.toggle('is-active', btn.dataset.tab === this.state.tab);
     }
     for (const pane of this.root.querySelectorAll('[data-pane]')) {
       pane.classList.toggle('is-current', pane.dataset.pane === this.state.tab);
     }
-    for (const btn of this.root.querySelectorAll('[data-tool]')) {
-      btn.classList.toggle('is-active', btn.dataset.tool === this.state.mode);
+    for (const btn of this.root.querySelectorAll('[data-editor-mode]')) {
+      btn.classList.toggle('is-active', btn.dataset.editorMode === this.state.mode);
     }
     const brushes = this.state.mode === 'zone';
     for (const btn of this.root.querySelectorAll('[data-brush]')) {
-      btn.classList.toggle('is-active', brushes && !this.state.erasing && btn.dataset.brush === this.state.brush);
+      const chosen = brushes && btn.dataset.brush === this.state.brush;
+      btn.classList.toggle('is-active', chosen);
+      btn.classList.toggle('is-erasing', chosen && this.state.erasing);
       btn.classList.toggle('is-locked', Boolean(this.state.underground) && brushAboveGroundOnly(btn.dataset.brush));
     }
   }
 
   setUnderground(on) {
     this.state.underground = Boolean(on);
+    this.finder.setUnderground(this.state.underground);
     this.refresh();
   }
 
   show() {
     this.mount();
     this.root.classList.add('is-open');
+    this.view.classList.add('is-open');
     this.root.dataset.mode = this.state.mode;
     this.setWater(this.waterLevel, this.waterShown);
     if (this.onBrush && this.state.brush) this.onBrush(this.state.brush);
@@ -444,6 +532,9 @@ export default class EditorHud {
   }
 
   hide() {
-    if (this.root) this.root.classList.remove('is-open');
+    if (!this.root) return;
+    this.finder.clear();
+    this.root.classList.remove('is-open');
+    this.view.classList.remove('is-open');
   }
 }

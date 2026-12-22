@@ -1,8 +1,7 @@
-// Plovoucí okénko režimu Patra — seznam pater, kopání a zasypávání, výška podlahy a varování.
+// Nastavení záložky Jeskyně — seznam pater, kopání a zasypávání, výška podlahy a varování.
 // Otevírá se při přepnutí na Patra, samo nic negeneruje ani nemění.
 import { surfaceEntries } from '../data/catalogs/decorations.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
-import { makeDraggable } from '../ui/draggable.js';
 import { MIN_CLEARANCE } from './editorFloors.js';
 import { countWord, cellWord, MARK_COLORS } from './editorSettings.js';
 
@@ -51,10 +50,6 @@ export default class FloorPanel {
     const root = document.createElement('div');
     root.className = 'area-panel floor-panel';
     root.innerHTML = `
-      <div class="area-panel__head">
-        <span class="area-panel__title">Patra</span>
-        <button type="button" class="area-panel__close" title="Zavřít okénko">×</button>
-      </div>
       <div class="floor-panel__list"></div>
       <div class="area-panel__tools"><button type="button" class="floor-panel__add">Nové patro</button></div>
       <label class="floor-panel__target" title="Do kterého patra se zapíše nová jeskyně začatá z útesu">Kopat do <select></select></label>
@@ -88,9 +83,7 @@ export default class FloorPanel {
       <div class="floor-panel__warnings"></div>
       <small class="area-panel__note"></small>
     `;
-    document.body.appendChild(root);
     this.root = root;
-    makeDraggable(root);
     this.surfaceRow = root.querySelector('.area-panel__surfaces');
     for (const entry of surfaceEntries()) {
       const btn = document.createElement('button');
@@ -112,7 +105,6 @@ export default class FloorPanel {
     on('.area-panel__apply', () => this.onApply && this.onApply());
     on('.area-panel__clear', () => this.onClear && this.onClear());
     on('.area-panel__undo', () => this.onUndo && this.onUndo());
-    on('.area-panel__close', () => this.hide());
     for (const btn of root.querySelectorAll('[data-tool]')) {
       btn.addEventListener('click', () => this.onTool && this.onTool(btn.dataset.tool));
     }

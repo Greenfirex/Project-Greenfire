@@ -36,17 +36,18 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
   a obklad útesů a zastaví se tvorové, krabi a ryby. Po přiblížení se vše vrátí.
 - **Minimapa** vlevo nahoře ukazuje celý ostrov (bez mlhy), světlý rámeček je výřez kamery a červená
   tečka hráč. Klik do ní přenese pohled, tažením se po ostrově jede. Okénko jde přesunout za nadpis;
-  po každém Aplikovat se překreslí. Zavírá a otevírá se klávesou **M** nebo řádkou **Minimapa** v panelu.
+  po každém Aplikovat se překreslí. Zavírá a otevírá se klávesou **M** nebo tlačítkem **Minimapa** v horní liště.
 - **Enter** potvrdí rozpracovanou zónu, návrh výšek nebo označenou plochu.
 - **Esc** zahodí rozepsaný návrh, návrh výšek nebo označenou plochu; další Esc
   odvybere štětec.
 - **Z** vrací poslední krok, **X** zapíná a vypíná mazání.
 - **H** přepíná režim výšek, **Q** výšku sníží, **E** zvýší a číslice 1–9 ladí výšku.
 - **R** pootočí náhled sázeného objektu o 45°, **Shift+R** zpět (u palem určuje směr prohnutí).
+- **F** skočí do políčka Hledat, **Enter** v něm vezme první nález, **Esc** hledání zruší.
 - **Shift+1–7** přepíná záložky Terén, Voda, Povrch, Jeskyně, Rostliny, Předměty a Tvorové.
 - **N** posune denní dobu.
-- **B** přepíná pohled do staveb (Celé, Přízemí, Patro), stejně jako řádka **Stavby** v panelu.
-- **K** schová nebo ukáže koruny všech stromů (řádka **Koruny** v panelu); zůstanou spodky kmenů.
+- **B** přepíná pohled do staveb (Celé, Přízemí, Patro), stejně jako **Stavby** v horní liště.
+- **K** schová nebo ukáže koruny všech stromů (tlačítko **Koruny** v horní liště); zůstanou spodky kmenů.
 - **Klik na dekoraci bez vybraného štětce** vybere štětec, kterým se ta dekorace pokládá,
   i s jejím druhem (u palem i tvarem). Když je na buňce víc věcí, bere tu nejbližší k myši.
 - **Štětce dekorací pokládají volně pod myší** (zaškrtnutím **Do buněk** se vrátí vyplňování buněk tažením,
@@ -73,40 +74,68 @@ nevšímají, takže tě nemůžou napadnout, když zrovna kreslíš.
 Panel vpravo dole vypisuje, co na buňce leží, jaká je její výška a co se tam
 chystá položit. Panel editoru hlásí stav: mimo plochu, neuložené změny, aplikováno.
 
+## Rozložení
+
+Nahoře uprostřed je lišta **Zobrazení**, kterou jde přetáhnout jinam: patro, pohled do staveb, koruny, minimapa a pod **?** seznam kláves.
+Vpravo je jediné okno se štětci. Nastavení štětce nebo nástroje se otevře přímo pod jeho tlačítkem
+(`dock` v `editorHud.js`); další klik na vybrané tlačítko ho zavře a štětec odloží. Zvlášť zůstává jen
+minimapa a okénko obsahu kontejneru, protože patří ke kusu v mapě. Dole v okně je hlášení, upozornění
+na neuložené změny, Pauza a Uložit mapu.
+
 ## Záložky
 
 Hlavní panel má dvě řady záložek. Horní je krajina — **Terén**, **Voda**, **Povrch**
 a **Jeskyně** — spodní to, co v ní je — **Rostliny**, **Předměty** a **Tvorové**.
-Záložka ukáže jen svoje tlačítka, rozdělená do menších skupin, a na konci svou gumu
-s červeným okrajem. Které tlačítko leží ve které záložce, určuje jen `hudTabs.js`;
+Záložka ukáže jen svoje tlačítka, rozdělená do menších skupin, a společná tlačítka jsou
+pod nimi. Které tlačítko leží ve které záložce, určuje jen `hudTabs.js`;
 štětec, který tam chybí, se objeví dole mezi společnými tlačítky.
 
 - **Terén** — nástroje **Výška** a **Herní plocha** (přerušovaný okraj; další klik
-  vrátí štětce), Kopec, Prohlubeň, Útes, Pláž, Spojnice, Most a guma terénu,
-- **Voda** — hladina moře, Jezero a Řeka,
-- **Povrch** — Povrch, Cesta, Dřevěné lávky a guma cesty,
-- **Jeskyně** — otevře okno Patra,
+  vrátí štětce), Kopec, Prohlubeň, Útes, Pláž, Spojnice a Most,
+- **Voda** — hladina moře, Jezero, Řeka a Lekníny (hladina jezer a řek),
+- **Povrch** — Povrch, Cesta a Dřevěné lávky,
+- **Jeskyně** — ukáže seznam pater a nástroje na kopání,
 - **Rostliny** — stromy a podrost,
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
-- **Tvorové** — tvorové na souši (i hnízdo Koa'tiki a krabi) a ryby.
+- **Tvorové** — přátelské postavy (tvorové s `npc` v katalogu), potvory (i hnízdo Koa'tiki) a drobná zvířata (krabi a ryby).
 
-**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů**, **Značka pro Clauda** a **Guma: všechno** jsou dole pod záložkami,
+**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů**, **Značka pro Clauda** a **Guma** jsou dole pod záložkami,
 protože nepatří k jedné; zvláštní štětce (všechny kromě gumy) mají modravá tlačítka.
 Přesunout hráče je jediný štětec, který nemění mapu: klik přenese hráče ve hře na místo pod
 myší (i do zobrazeného patra jeskyně), bez Aplikovat a bez ukládání mapy.
-Nad tlačítky je přepínač patra (Povrch a jednotlivá patra jeskyní); u záložky Jeskyně
-ho nahrazuje seznam pater v okně Patra. Přepnutím záložky se odvybere štětec z jiné záložky.
+V horní liště je přepínač patra (Povrch a jednotlivá patra jeskyní); u záložky Jeskyně
+ho nahrazuje seznam pater přímo v záložce. Přepnutím záložky se odvybere štětec z jiné záložky.
+
+### Hledání a naposledy použité
+
+Pod záložkami je políčko **Hledat**. Najde štětec, jeho druh, jednotlivou věc i nástroj podle
+části názvu, bez ohledu na háčky; nakonec zkusí i popis štětce. Klik na nález otevře správnou
+záložku, vezme štětec a nastaví druh. U jednotlivé věci tím vypne náhodné střídání.
+
+Pod ním je pět **naposledy použitých** štětců i s druhem. Štětec se tam zapíše až prvním tahem
+v mapě, ne pouhým výběrem. Společná tlačítka se nezapisují, protože jsou vidět pořád. Seznam si
+pamatuje prohlížeč, do mapy nepatří.
+
+### Obrázky na tlačítkách
+
+Rostliny, předměty, ryby a krabi mají na tlačítku fotku svého modelu, většina tvorů portrét z bestiáře
+a povrch svou texturu. Nic se nepřipravuje ručně: nový kus v katalogu dostane obrázek sám.
+Fotí se postupně až ve chvíli, kdy je tlačítko vidět, a obrázek platí do zavření hry. Fotka má vlastní
+světlo, takže nezávisí na denní době. Štětec s více druhy ukazuje první z nich.
 
 ### Štětce
 
+Podobné věci jsou v jednom štětci a druh se vybírá v jeho nastavení: **Lesní stromy**, **Tropické stromy**,
+**Houby** a **Ke sběru** (klacky, kameny, pazourky, dřevo, prkna, palmové listy).
+
 Kreslí rostliny, objekty, cesty, pláž, útes, most a tvory. U štětců s více druhy
 se v panelu vybírá konkrétní druh; pod kurzorem se ukazuje průsvitný náhled
-přesně v té podobě, v jaké se položí. Panel štětce se zavírá křížkem nebo
+přesně v té podobě, v jaké se položí. Nastavení štětce se zavírá dalším klikem na jeho tlačítko nebo
 tlačítkem Zrušit — tím se štětec odvybere a náhled pod kurzorem zmizí.
 
 Keře mají navíc hustotu, kolísání počtu a volbu střídání druhů podle polohy.
-Monstery a sloní uši mají každé vlastní štětec: osází zhruba polovinu buněk, na buňku jednu nebo dvě.
-Každý keř, monstera i sloní ucho na buňce má vlastní natočení a velikost.
+Monstery, sloní uši a kapradiny mají každé vlastní štětec: osází zhruba polovinu buněk, na buňku jednu nebo dvě.
+Každý keř, monstera, sloní ucho i kapradina na buňce má vlastní natočení a velikost.
 Plocha je razítko: nové buňky vzniknou, existující se přepíšou i s objekty,
 mazání udělá v mapě skutečnou díru.
 
@@ -114,6 +143,10 @@ Tráva má tři volby: **Květiny mezi stébly**, **Směs** (které druhy na plo
 vyrostou — Automaticky se řídí polohou, jinak Pobřežní, Louka nebo Kapradiny)
 a **Vrstva** (Obojí / Jen trsy / Jen koberec). Směs i Vrstva se ukládají
 k buňce, takže vedle sebe může být holý trs bez koberce a koberec bez trsů.
+
+**Lekníny** rostou v bažině a u břehů jezer samy. Štětec na buňku zapíše, co tam má být
+místo toho (lekníny, kvetoucí leknín, okřehek); mazání tam růst zakáže a **Automaticky**
+ruční změnu zruší. Do mapy se ukládají jen tyhle změny (`waterPlants`).
 
 **Tvorové** se plní z katalogu tvorů. Každý tvor má vlastní tlačítko a v panelu
 se volí stáří. Na jedné buňce zůstane vždy jen jeden tvor; nový starý nahradí.
@@ -148,10 +181,10 @@ kliknutím, a když tah začne na jiné lávce, nová naváže v její výšce. 
 tah za okraj vybrané ji roztáhne, tah zevnitř posune. **Q/E** mění výšku po 5 cm (se Shiftem po
 25 cm), **T** zapne a vypne zábradlí, **Delete** smaže, **Esc** nebo pravé tlačítko zruší výběr;
 s mazáním (**X**) klik lávku smaže (lávka pod myší zčervená). Změna platí hned (bez Aplikovat)
-a jde vrátit klávesou Z. Okénko štětce má nápovědu, tlačítka výšky, zábradlí, smazání, **Výška
+a jde vrátit klávesou Z. Nastavení štětce má nápovědu, tlačítka výšky, zábradlí, smazání, **Výška
 jako soused** (srovná vybranou s nejbližší výškou dotýkající se lávky) a volbu, zda nové lávky
 dostanou zábradlí.
-Okénko přepíná tři nástroje: **Lávky** (všechno výše), **Schody** a **Kůly**. Se Schody stačí
+Nastavení přepíná tři nástroje: **Lávky** (všechno výše), **Schody** a **Kůly**. Se Schody stačí
 najet na okraj lávky: zeleně se ukáže, kudy povedou, a klik je postaví. Když je naproti jiná
 lávka (do 10 m), vedou k ní; je-li mezera krátká, schody sejdou na nižší lávku nebo začnou na
 této. Jinak vedou na zem. Široké jsou 1,6 m a zábradlí dostanou podle volby pro nové lávky.
@@ -169,17 +202,17 @@ V podzemním patře jsou zašedlé štětce, které umí zapisovat jen na povrch
 sám odvybere. Ryby půjdou povolit, až budou i jiné vodní plochy než moře; Tráva
 a Cesta, až je hra bude umět vykreslit v jeskyni.
 
-### Gumy
+### Guma
 
 Guma maže podle druhu věci, takže se nemusí vybírat štětec, který ji původně
-položil. Tažením označíš buňky a Enterem smažeš:
+položil. Vybereš, co se má mazat, tažením označíš buňky a Enterem smažeš:
 
-- **Guma: rostliny** — stromy, keře, houby, květiny i trávu,
-- **Guma: objekty** — kameny, dřevo, suť, mušle, korály a táborák,
-- **Guma: cesta** — jen vrstvu cesty,
-- **Guma: terén** — srovná zem na nulu, zruší označení útesu a smaže most,
-- **Guma: tvorové** — tvora nebo hejno ryb,
-- **Guma: všechno** — dekorace, trávu, cestu, tvora i rybu; dlaždici nechá.
+- **Rostliny** — stromy, keře, houby, květiny, trávu i lekníny,
+- **Předměty** — kameny, dřevo, suť, mušle, korály a táborák,
+- **Cesta** — jen vrstvu cesty,
+- **Terén** — srovná zem na nulu, zruší označení útesu a smaže most,
+- **Tvorové** — tvora nebo hejno ryb,
+- **Všechno** — dekorace, trávu, cestu, tvora, rybu i lekníny; dlaždici nechá.
 
 Kurzor má u gumy červenou barvu, aby bylo vidět, že se maže.
 
@@ -239,13 +272,13 @@ pravá odebírá, mazání se zapíná v panelu.
 ### Patra
 
 Novou jeskyni začneš na povrchu kliknutím na stěnu útesu, pak táhneš výběr do skály
-a dáš Aplikovat. Volba **Kopat do** v panelu Pater určí, do kterého patra se jeskyně
+a dáš Aplikovat. Volba **Kopat do** v záložce Jeskyně určí, do kterého patra se jeskyně
 zapíše: **Automaticky** vezme první patro, které je u toho útesu volné, jinak jde
 vybrat konkrétní patro nebo **Nové patro**. Když už ve vybraném patře u útesu
 jeskyně je, značka vchodu zoranžoví a nápověda upozorní, že se nová jeskyně s tou
 starou spojí. V podzemním patře se dál kope, zasypává a táhnou chodby.
 
-Okno Patra (záložka **Jeskyně**) má nahoře seznam pater s rozsahem výšek podlahy.
+Záložka **Jeskyně** má nahoře seznam pater s rozsahem výšek podlahy.
 Klik na řádek přepne patro, **✎** ho přejmenuje, **×** smaže patro, jen když je prázdné,
 a **Nové patro** přidá další. Číslo patra je jen jmenovka: pořadí pod sebou určují výšky
 podlah a víc jeskyní, které pod sebou neleží, smí sdílet jedno patro.
@@ -341,7 +374,7 @@ Dokud přestavba běží, svítí nahoře uprostřed proužek s tím, co se prá
 Klikání neblokuje: další tah se jen zařadí za běžící práci.
 
 Se štětci, které mění terén (`brushShapesTerrain` v katalogu štětců: Kopec, Prohlubeň,
-Útes, Pláž, Spojnice, Most, Jezero, Řeka, guma terénu), v nástrojích **Výška**
+Útes, Pláž, Spojnice, Most, Jezero, Řeka, Guma s volbou Terén), v nástrojích **Výška**
 a **Herní plocha** a v záložce **Jeskyně** (kopání a zasypávání) se schovají všechny předměty
 a tráva a hra stojí. Přepočítává se jen terén a voda; předměty se postaví znovu
 jednou, až přepneš na jiný štětec nebo záložku nebo editor zavřeš.
@@ -364,9 +397,11 @@ schované, bere jen terén, protože výšky předmětů se do té doby nepřepo
   `editorJoinBridge.js` (spojnice a mosty), `editorHistory.js` (Zpět),
   `editorQuery.js` (co je v buňce, otisk mapy), `editorLoot.js` (obsah kontejnerů), `editorPlans.js` (značky pro Clauda),
 - `editorSettings.js` — čísla a pomocné výpočty společné pro víc částí,
-- `editorHud.js` — hlavní panel editoru, `hudTabs.js` — co leží ve které jeho záložce
+- `editorHud.js` — hlavní panel editoru a horní lišta, `hudTabs.js` — co leží ve které jeho záložce
   (editor se otevírá F2 nebo tlačítkem Editor mapy v pauze),
-- `brushPanel.js`, `areaPanel.js`, `heightPanel.js`, `floorPanel.js`, `lootPanel.js` — panely jednotlivých režimů,
+- `modelPhotos.js` — focení modelů, `brushPictures.js` — který obrázek patří ke kterému tlačítku,
+- `brushFinder.js` — políčko Hledat a naposledy použité, `brushIndex.js` — co jde najít a v jakém pořadí,
+- `brushPanel.js`, `areaPanel.js`, `heightPanel.js`, `floorPanel.js`, `walkPanel.js` — nastavení vkládaná pod tlačítka, `lootPanel.js` — samostatné okénko obsahu,
 - `heightHologram.js`, `heightLabels.js`, `heightRamp.js` — náhled změny výšek a barvy výšek,
 - `creatureOverlay.js` — značky spawních míst a náhledy tvorů,
 - `src/data/catalogs/brushes.js` — definice štětců,

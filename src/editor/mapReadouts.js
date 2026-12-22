@@ -2,6 +2,7 @@
 // Patří k MapEditor (sdílí jeho this); popisky pod zemí má mapFloors.js.
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
+import { WATER_PLANTS } from '../data/catalogs/waterPlants.js';
 import { BRUSHES } from '../data/catalogs/brushes.js';
 import { formatLevel } from './heightRamp.js';
 
@@ -53,6 +54,8 @@ export default {
     if (beast) parts.push(`${beast.tier ? `${beast.type.label} (${beast.tier.label})` : beast.type.label}${beast.entry.pack ? ', smečka' : ''}${beast.entry.guard ? ', hlídka' : ''}`);
     const water = this.s.waterBodyAtCell(cell.cx, cell.cz);
     if (water) parts.push(`${water.kind === 'river' ? 'Řeka' : 'Jezero'} ${formatMeters(water.level)}`);
+    const plant = this.s.waterSystem.plantAtCell(cell.cx, cell.cz);
+    if (plant) parts.push(WATER_PLANTS[plant].label);
     const lift = Math.round((Number(info.liftY) || 0) * 100) / 100;
     this.hud.setCursorValue(this.mode.mode === 'height' ? formatMeters(lift) : null);
     const staged = this.mode.mode === 'height' ? this.mode.heightLevelAt(cell.cx, cell.cz) : null;

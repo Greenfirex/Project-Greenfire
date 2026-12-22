@@ -51,7 +51,6 @@ const IRON_VEIN = {
   leavesRock: true,
   onWall: true,
   displayName: 'Ložisko železa',
-  swatch: '#a8552f',
   scale: 1,
   radius: 0.8,
   box: [0.85, 0.42],
@@ -671,7 +670,6 @@ export const DECORATION_TYPES = {
     castsShadow: false,
     noReflection: true,
     flat: true,
-    swatch: '#4d6b2e',
     kind: 'ground',
   }])),
   ...Object.fromEntries(Object.entries({ ...FURNITURE_PIECES, ...TRINKET_PIECES, ...STATION_PIECES }).map(([key, piece]) => [key, {

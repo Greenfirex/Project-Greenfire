@@ -866,6 +866,12 @@ function stemRoll(normal, inward, stem, mirror, size, aspect) {
   return { roll: target - Math.atan2(reach[1], reach[0]), reach };
 }
 
+export const HANGING_MOSS_CUTOUT = `
+  float coverage = 1.0 - max(0.0, min(baseColor.r, baseColor.b) - baseColor.g);
+  if (coverage < 0.32) discard;
+  baseColor.rgb = vec3(0.84, 0.98, 0.73) * clamp(baseColor.g / coverage, 0.20, 0.92);
+`;
+
 class HangingMossPlugin extends MaterialPluginBase {
   constructor(material) {
     super(material, 'HangingMoss', 210, { HANGING_MOSS: true }, true, true);
@@ -884,11 +890,7 @@ class HangingMossPlugin extends MaterialPluginBase {
     };
     if (type !== 'fragment') return null;
     return {
-      CUSTOM_FRAGMENT_UPDATE_ALPHA: `
-        float coverage = 1.0 - max(0.0, min(baseColor.r, baseColor.b) - baseColor.g);
-        if (coverage < 0.32) discard;
-        baseColor.rgb = vec3(0.84, 0.98, 0.73) * clamp(baseColor.g / coverage, 0.20, 0.92);
-      `,
+      CUSTOM_FRAGMENT_UPDATE_ALPHA: HANGING_MOSS_CUTOUT,
     };
   }
 }

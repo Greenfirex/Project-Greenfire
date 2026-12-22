@@ -181,6 +181,20 @@ export default {
     }
   },
 
+  refreshPlants() {
+    for (const body of this.bodies) {
+      if (body.plantMesh) body.plantMesh.dispose(false, false);
+      body.plantMesh = null;
+      swampPlants(this, body, this.groundAt);
+    }
+  },
+
+  plantAtCell(cx, cz) {
+    const key = cellKey(cx, cz);
+    const body = this.bodies.find((item) => item.plants.has(key));
+    return body ? body.plants.get(key) : null;
+  },
+
   clearBodies() {
     for (const body of this.bodies) {
       if (body.mesh && !body.mesh.isDisposed()) body.mesh.dispose(false, false);

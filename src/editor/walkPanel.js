@@ -1,7 +1,6 @@
-// Plovoucí okénko štětce Dřevěné lávky — přepínač nástroje (lávky, schody, kůly), nápověda, úpravy vybrané lávky
+// Nastavení štětce Dřevěné lávky — přepínač nástroje (lávky, schody, kůly), nápověda, úpravy vybrané lávky
 // (výška, zábradlí, smazání) a nastavení nových.
 // Sám nic nemění, každé kliknutí jen pošle editoru, co se má stát.
-import { makeDraggable } from '../ui/draggable.js';
 
 const HELP = {
   decks: [
@@ -45,7 +44,6 @@ export default class WalkPanel {
     this.onNewPoles = null;
     this.onErase = null;
     this.onUndo = null;
-    this.onClose = null;
   }
 
   mount() {
@@ -53,10 +51,6 @@ export default class WalkPanel {
     const root = document.createElement('div');
     root.className = 'area-panel walk-panel';
     root.innerHTML = `
-      <div class="area-panel__head">
-        <span class="area-panel__title">Dřevěné lávky</span>
-        <button type="button" class="area-panel__close" title="Odložit štětec (Esc)">×</button>
-      </div>
       <div class="area-panel__tools walk-panel__tools">
         ${TOOLS.map(([key, label]) => `<button type="button" data-walk-tool="${key}">${label}</button>`).join('')}
       </div>
@@ -99,9 +93,7 @@ export default class WalkPanel {
       <div class="walk-panel__help"></div>
       <small class="area-panel__note">Úpravy platí hned, bez Aplikovat. Zábradlí, kůly pod lávkou a trámy se dopočítají samy. Lávky, které se dotknou nebo je spojí schody, se spojí bez zábradlí.</small>
     `;
-    document.body.appendChild(root);
     this.root = root;
-    makeDraggable(root);
     this.picked = root.querySelector('.walk-panel__picked');
     this.edit = root.querySelector('.walk-panel__edit');
     this.value = root.querySelector('.walk-panel__value');
@@ -118,7 +110,6 @@ export default class WalkPanel {
     const call = (name, ...args) => {
       if (this[name]) this[name](...args);
     };
-    root.querySelector('.area-panel__close').addEventListener('click', () => call('onClose'));
     for (const button of this.toolButtons) button.addEventListener('click', () => call('onTool', button.dataset.walkTool));
     root.querySelector('.walk-panel__height').addEventListener('click', (evt) => {
       const button = evt.target.closest('button[data-step]');

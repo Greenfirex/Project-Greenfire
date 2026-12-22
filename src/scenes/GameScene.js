@@ -232,6 +232,7 @@ export default class GameScene {
     this.revealSystem.rockHeightAt = (x, z) => this.rockHeightAt(x, z);
     this.waterSystem = new WaterSystem(scene);
     this.waterSystem.swampAt = (x, z) => this.swampAt(x, z);
+    this.waterSystem.plantedCells = () => (this.mapLayout && this.mapLayout.waterPlants) || [];
     this.waveSpray = new WaveSpraySystem(scene);
     this.fishSystem = new FishSystem(scene);
     this.fishSystem.onSchoolsChanged = () => this.refreshReflectionExclusions();

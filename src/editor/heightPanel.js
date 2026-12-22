@@ -1,8 +1,7 @@
-// Plovoucí okénko režimu Výška — předvolby, jemný krok, soupis naskládaných výšek a potvrzení.
+// Nastavení nástroje Výška — předvolby, jemný krok, soupis naskládaných výšek a potvrzení.
 // Otevírá se při přepnutí na Výšku; samo nic negeneruje ani nemění.
 import { HEIGHT_PRESETS, HEIGHT_STEP, MAX_HEIGHT, MIN_HEIGHT } from '../data/maps/layoutStore.js';
 import { formatLevel, heightRampColor, heightRampGradientCss } from './heightRamp.js';
-import { makeDraggable } from '../ui/draggable.js';
 import { cellCount } from './editorSettings.js';
 
 function zeroRatio() {
@@ -45,10 +44,6 @@ export default class HeightPanel {
     const wide = formatLevel(2);
     const zeroPct = `${zeroRatio() * 100}%`;
     root.innerHTML = `
-      <div class="area-panel__head">
-        <span class="area-panel__title">Výška</span>
-        <button type="button" class="area-panel__close" title="Zavřít okénko">×</button>
-      </div>
       <div class="height-panel__value">0 m</div>
       <div class="height-panel__scale">
         <span class="height-panel__scale-zero" style="left: ${zeroPct}"></span>
@@ -96,9 +91,7 @@ export default class HeightPanel {
       </div>
       <small class="area-panel__note">Zvol výšku a maluj — každá buňka si drží svou. Přepnutím výšky pokračuješ jinam, Aplikovat zapíše všechno naráz a výběr zruší.</small>
     `;
-    document.body.appendChild(root);
     this.root = root;
-    makeDraggable(root);
     this.value = root.querySelector('.height-panel__value');
     this.marker = root.querySelector('.height-panel__marker');
     this.count = root.querySelector('.area-panel__count');
@@ -165,7 +158,6 @@ export default class HeightPanel {
     root.querySelector('.area-panel__undo').addEventListener('click', () => {
       if (this.onUndo) this.onUndo();
     });
-    root.querySelector('.area-panel__close').addEventListener('click', () => this.hide());
     this.refresh();
     return root;
   }

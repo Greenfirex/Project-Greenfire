@@ -1,28 +1,14 @@
-// Malý panel pro rozpracovanou zónu — název štětce, styl a potvrzení.
-// Otevírá se klikem na štětec v paletě, sám nic negeneruje ani nemění.
-import { brushOptions, getBrush } from '../data/catalogs/brushes.js';
+// Nastavení vybraného štětce — druh, volby, počítadlo a potvrzení.
+// Hlavní panel ho ukáže pod tlačítkem štětce, sám nic negeneruje ani nemění.
+import { brushOptions, brushStyleLabel, getBrush } from '../data/catalogs/brushes.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
-import { makeDraggable } from '../ui/draggable.js';
+import { addPicture } from './brushPictures.js';
 import { cellWord, creatureWord } from './editorSettings.js';
-
-const STYLE_LABELS = { dirt: 'Hlína', stone: 'Kámen', wood: 'Dřevo', iron: 'Železo', copper: 'Měď' };
-
-function speciesSwatch(key, def) {
-  if (def && def.swatch) return def.swatch;
-  if (!key) return null;
-  if (key.includes('black')) return '#252724';
-  if (key.includes('dark')) return '#555750';
-  if (key.includes('rockfall') || key.startsWith('rock_')) return '#aaa69a';
-  if (key.includes('driftwood')) return '#b8aa91';
-  if (key.includes('log') || key.includes('branch')) return '#75543a';
-  return null;
-}
 
 export default class BrushPanel {
 
   constructor() {
     this.root = null;
-    this.title = null;
     this.count = null;
     this.styles = null;
     this.onApply = null;
@@ -48,10 +34,6 @@ export default class BrushPanel {
     const root = document.createElement('div');
     root.className = 'brush-panel';
     root.innerHTML = `
-      <div class="brush-panel__head">
-        <span class="brush-panel__title">–</span>
-        <button type="button" class="brush-panel__close" title="Zrušit (Esc)">×</button>
-      </div>
       <div class="brush-panel__styles is-hidden"></div>
       <div class="brush-panel__species is-hidden"></div>
       <div class="brush-panel__options"></div>
@@ -65,10 +47,7 @@ export default class BrushPanel {
         <button type="button" class="brush-panel__cancel" title="Zrušit (Esc)">Zrušit</button>
       </div>
     `;
-    document.body.appendChild(root);
     this.root = root;
-    makeDraggable(root);
-    this.title = root.querySelector('.brush-panel__title');
     this.count = root.querySelector('.brush-panel__count');
     this.styles = root.querySelector('.brush-panel__styles');
     this.species = root.querySelector('.brush-panel__species');
@@ -83,11 +62,9 @@ export default class BrushPanel {
     root.querySelector('.brush-panel__undo').addEventListener('click', () => {
       if (this.onUndo) this.onUndo();
     });
-    const cancel = () => {
+    root.querySelector('.brush-panel__cancel').addEventListener('click', () => {
       if (this.onCancel) this.onCancel();
-    };
-    root.querySelector('.brush-panel__cancel').addEventListener('click', cancel);
-    root.querySelector('.brush-panel__close').addEventListener('click', cancel);
+    });
 
     return root;
   }
@@ -97,7 +74,6 @@ export default class BrushPanel {
     const brush = getBrush(brushKey);
     this.brushKey = brushKey;
     this.pathStyle = styleKey || 'dirt';
-    this.title.textContent = brush ? brush.label : brushKey;
     this.buildStyles(brush);
     this.buildSpecies(brush, speciesKey);
     this.buildOptions(brush, optionValues);
@@ -107,6 +83,7 @@ export default class BrushPanel {
     const cliffBrush = Boolean(brush && brush.cliff);
     const erase = this.root.querySelector('.brush-panel__erase');
     if (erase) {
+      erase.hidden = Boolean(brush && brush.erase);
       erase.textContent = cliffBrush ? 'Zrušit útesy' : surfaceBrush ? 'Zpět na trávu' : heightOnly ? 'Srovnat' : surfaceOnly ? 'Na trávu' : 'Mazat';
       erase.title = cliffBrush
         ? 'Zrušit označení útesu (X)'
@@ -235,16 +212,10 @@ export default class BrushPanel {
       const def = getDecoration(key);
       const label = def && def.displayName ? def.displayName : key;
       btn.title = label;
-      const swatch = speciesSwatch(key, def);
-      if (swatch) {
-        const dot = document.createElement('span');
-        dot.className = 'brush-panel__swatch';
-        dot.style.background = swatch;
-        btn.appendChild(dot);
-      }
       const text = document.createElement('span');
       text.textContent = label;
       btn.appendChild(text);
+      addPicture(btn, { brushKey: this.brushKey, species: key });
       btn.classList.toggle('is-active', key === speciesKey);
       btn.addEventListener('click', () => {
         if (this.onSpecies) this.onSpecies(key);
@@ -304,7 +275,7 @@ export default class BrushPanel {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.style = key;
-      const label = (brush.styleLabels && brush.styleLabels[key]) || STYLE_LABELS[key] || key;
+      const label = brushStyleLabel(brush, key);
       btn.title = label;
       const file = brush.texture && brush.texture[key];
       if (file) {
@@ -314,7 +285,10 @@ export default class BrushPanel {
         img.draggable = false;
         btn.appendChild(img);
       } else {
-        btn.textContent = label;
+        const text = document.createElement('span');
+        text.textContent = label;
+        btn.appendChild(text);
+        if (!brush.creature) addPicture(btn, { brushKey: this.brushKey, style: key });
       }
       btn.classList.toggle('is-active', key === this.pathStyle);
       btn.addEventListener('click', () => {
