@@ -1016,9 +1016,9 @@ export default class PlayerSystem {
     const plane = out.scale((side < 0 ? -1 : 1) * Math.cos(slope * radians)).add(up.scale(Math.sin(slope * radians)));
     const arc = degrees => forward.scale(Math.cos(degrees * radians)).add(plane.scale(Math.sin(degrees * radians)));
     const driveTime = side < 0 ? CLUB_DRIVE * 0.76 : CLUB_DRIVE;
-    const load = smoothstep(0, impact - driveTime, t);
+    const load = smoothstep(0, impact - driveTime - 0.06, t);
     const recover = smoothstep(impact + CLUB_FOLLOW, 1, t);
-    const weight = 1 - (1 - load * (1 - recover)) ** 0.4;
+    const weight = load * (1 - recover);
     const phase = t - impact;
     const drive = Math.max(0, Math.min(1, 1 + phase / driveTime));
     const through = 1 - Math.max(0, Math.min(1, 1 - phase / CLUB_FOLLOW)) ** 2;
@@ -1026,7 +1026,7 @@ export default class PlayerSystem {
     const angle = windup - (windup + lead) * drive ** 1.65 - (sweep - lead) * through;
     const wide = Math.abs(side) === 1;
     const reach = smoothstep(0.1, 0.95, drive);
-    const radius = wide ? 0.55 + 0.1 * reach - 0.065 * through : 0.46 + 0.19 * reach - 0.12 * through;
+    const radius = 0.65 - (wide ? 0.2 : 0.26) * (1 - reach) - (wide ? 0.065 : 0.12) * through;
     const target = upper.getAbsolutePosition().add(arc(angle).scale(radius));
     target.y -= 0.09;
     if (wide) target.addInPlace(forward.scale(0.16 * (side < 0 ? 1 - drive : through)));
@@ -1109,7 +1109,7 @@ export default class PlayerSystem {
       const { spine, head } = this.idleNodes;
       const turn = grip.support
         ? yaw * square * 0.85 + direction * (windup * (trained ? 1.23 : 1.06) - follow * 1.14) + Math.sign(shoulderSide) * transition * 0.54
-        : yaw * square * 0.56 + direction * (windup * 0.36 - follow * 0.43);
+        : yaw * square * 0.56 + direction * (windup * 0.73 - follow * 0.69);
       for (const node of spine) this.turnBone(node, Vector3.Up(), turn / spine.length);
       this.turnBone(head, Vector3.Up(), -turn * 0.65);
       refreshChain(right.hand);
@@ -1737,10 +1737,10 @@ export default class PlayerSystem {
       const drive = smoothstep(start, impact + 0.04, t) * (1 - smoothstep(recover, 1, t));
       const excess = overreach * smoothstep(impact, impact + 0.1, t) * (1 - smoothstep(recover, 1, t));
       const forward = new Vector3(-right.z, 0, right.x);
-      const shift = forward.scale(0.1 * drive - 0.04 * load + excess * 0.25);
+      const shift = forward.scale((single ? 0.14 : 0.1) * drive - (single ? 0.085 : 0.04) * load + excess * 0.25);
       shift.subtractInPlace(right.scale(this.swingProfile.side * excess * 0.65));
       shift.y = (overhead ? 0 : -0.025) * load - 0.075 * drive;
-      const turn = single ? 0.23 * drive - 0.15 * load : 0.12 * drive - 0.08 * load;
+      const turn = single ? 0.32 * drive - 0.26 * load : 0.12 * drive - 0.08 * load;
       this.shiftHipsOverFeet(shift, this.swingProfile.side * (turn + excess));
       const bend = single
         ? (overhead ? 0.31 : 0.16) * drive - (overhead ? 0.24 : 0.1) * load
@@ -2058,7 +2058,7 @@ export default class PlayerSystem {
     this.strikePace = Number.isFinite(pace) && pace > 0 ? pace : 1;
     if (this.swingProfile) {
       const action = this.strikeAnim === 'mine' ? tool.harvest : tool.weapon.primary;
-      const duration = this.strikeAnim === 'noviceSwing' ? action.swingDuration : action.cooldown;
+      const duration = this.strikeAnim === 'noviceSwing' ? action.noviceDuration : action.cooldown;
       this.strikeMotion = 'noviceSwing';
       this.strikeTotal = this.strikeTimer = duration / this.strikePace;
       const motion = this.anims[this.strikeMotion];

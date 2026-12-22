@@ -858,11 +858,12 @@ export const TOOL_TYPES = {
       primary: {
         reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS,
         swingDuration: 32 / 60,
+        noviceDuration: 0.78,
         noviceSwings: [
-          { side: 1, slope: 12, windup: 112, sweep: 87, impact: 0.53 },
-          { side: -1, slope: -10, windup: 68, sweep: 88, impact: 0.5 },
-          { side: 0, slope: 90, windup: 91, sweep: 62, impact: 0.59 },
-          { side: 0.7, slope: 52, windup: 96, sweep: 69, impact: 0.56 },
+          { side: 1, slope: 24, windup: 121, sweep: 87, impact: 0.56 },
+          { side: -1, slope: 14, windup: 78, sweep: 88, impact: 0.52 },
+          { side: 0, slope: 90, windup: 112, sweep: 62, impact: 0.59 },
+          { side: 0.7, slope: 55, windup: 115, sweep: 69, impact: 0.57 },
         ],
       },
       finisher: { label: 'Drtivá rána', anim: 'smash', damage: 1.25, pace: 1.95, interrupt: true },
