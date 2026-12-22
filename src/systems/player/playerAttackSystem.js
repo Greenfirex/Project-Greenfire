@@ -217,19 +217,38 @@ export default class PlayerAttackSystem {
     return blow.variants[step][this.variantIndex];
   }
 
+  bowChargeShare() {
+    const charge = this.pending?.blow.bowCharge;
+    if (!charge) return 0;
+    const held = Math.max(0, this.impactTimer - this.impactDelay);
+    return Math.min(1, held / charge.seconds);
+  }
+
+  bowChargeBonus() {
+    return Math.floor((this.pending?.blow.bowCharge?.bonus || 0) * this.bowChargeShare());
+  }
+
   update(dt) {
     const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
     if (this.comboTime > 0) {
       this.comboTime -= step;
       if (this.comboTime <= 0) this.endCombo();
     }
-    if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - step);
     const pending = this.pending;
+    const holding = pending?.blow.bowCharge && pending.player.holdingBow?.();
+    const elapsed = holding ? Math.min(step, Math.max(0, this.impactDelay - this.impactTimer)) : step;
+    if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - elapsed);
     if (!pending) return;
+    if (pending.ranged && (pending.player.dead || pending.player.bowState !== 'hand')) {
+      this.pending = null;
+      return;
+    }
+    const bonus = this.bowChargeBonus();
     this.impactTimer += step;
-    if (this.impactTimer < this.impactDelay) return;
+    if (this.impactTimer < this.impactDelay || holding) return;
     this.pending = null;
     if (pending.ranged) {
+      if (bonus) pending.blow = { ...pending.blow, damage: scaleDamage(pending.blow.damage, 1 + bonus / 100) };
       if (this.onLoose) this.onLoose(pending);
       return;
     }

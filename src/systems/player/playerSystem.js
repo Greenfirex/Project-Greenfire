@@ -342,6 +342,9 @@ export default class PlayerSystem {
     this.bowHold = 0;
     this.bowCarry = 0;
     this.bowStance = 0;
+    this.bowWalkDrain = 0;
+    this.bowStep = Vector3.Zero();
+    this.bowPhase = 0;
     this.bowCarrySpec = null;
     this.bowGripSpec = {};
     this.bowModelUrl = null;
@@ -1482,7 +1485,7 @@ export default class PlayerSystem {
     this.reachPoint(arm, target, pole, { curl }, null, weight);
   }
 
-  shiftHipsOverFeet(shift, yaw = 0, stride = null, pivot = 0) {
+  shiftHipsOverFeet(shift, yaw = 0, stride = null, pivot = 0, bowStep = null) {
     if (shift.lengthSquared() < 1e-6) return;
     const legs = [];
     for (const foot of Object.values(this.footBones)) {
@@ -1499,6 +1502,14 @@ export default class PlayerSystem {
     this.turnBone(this.hipsNode, Vector3.Up(), yaw);
     for (const { foot, shin, pole, ankle, rotation } of legs) {
       if (stride && foot === this.footBones.left) ankle.addInPlace(stride);
+      if (bowStep) {
+        const sign = foot === this.footBones.left ? 1 : -1;
+        const hips = this.hipsNode.getAbsolutePosition();
+        const narrow = Math.min(0.28, bowStep.length() * 2.8);
+        ankle.x += sign * bowStep.x + (hips.x - ankle.x) * narrow;
+        ankle.z += sign * bowStep.z + (hips.z - ankle.z) * narrow;
+        ankle.y += Math.max(0, sign * bowStep.y);
+      }
       if (pivot > 0 && pivot < 1) {
         const axis = this.hipsNode.getAbsolutePosition();
         const phase = Math.sin(pivot * Math.PI * 4) * (foot === this.footBones.left ? 1 : -1);
@@ -2891,6 +2902,7 @@ export default class PlayerSystem {
     this.advanceRest(dt);
     this.shieldBlockLeft = Math.max(0, this.shieldBlockLeft - dt);
     this.sprinting = false;
+    this.bowWalkDrain = 0;
     this.tickBow(dt);
     this.tickGestures(dt);
     if (this.dead) return;
@@ -2926,8 +2938,12 @@ export default class PlayerSystem {
       const recover = this.strikeAnim === 'noviceSwing' || CLUB_MOTIONS.has(this.strikeMotion);
       if (!recover && this.strikeTimer <= dt && this.comboLevel != null && this.holdingCombo?.()) return;
       this.strikeTimer -= dt;
+      if (this.strikeAnim === 'bowShot' && this.holdingBow?.()) {
+        this.strikeTimer = Math.max(this.strikeTimer, this.strikeTotal * (1 - this.strikeImpactShare));
+      }
       this.applySnap();
       this.play(this.strikeMotion);
+      if (this.strikeAnim === 'bowShot' && this.strikeTimer > 0) this.walkWithBow(dt, WALK_SPEED);
       if (this.strikeTimer > 0) return;
       const done = this.anims[this.strikeMotion];
       if (done) done.pause();
@@ -2996,12 +3012,17 @@ export default class PlayerSystem {
     if (!allowed && this.input.sprint) this.sprintSpent = true;
     const sprint = this.input.sprint && allowed && !this.sprintSpent && !this.eating() && !this.crouching;
     const { x, z } = this.root.position;
-    const scale = this.speedScale ? this.speedScale(x, z) : 1;
-    const pace = (Number.isFinite(scale) ? scale : 1) * (this.crouching ? CROUCH_PACE : 1);
-    const step = (sprint ? MOVE_SPEED : WALK_SPEED) * pace * dt;
-    const moved = this.tryMove(x + move.x * step, z + move.z * step, move.x, move.z, step);
+    const moved = this.moveAlong(move, sprint ? MOVE_SPEED : WALK_SPEED, dt);
     this.sprinting = sprint && moved;
     this.finishMove(x, z, move.x, move.z, dt, sprint);
+  }
+
+  moveAlong(move, speed, dt) {
+    const { x, z } = this.root.position;
+    const scale = this.speedScale ? this.speedScale(x, z) : 1;
+    const pace = (Number.isFinite(scale) ? scale : 1) * (this.crouching ? CROUCH_PACE : 1);
+    const step = speed * pace * dt;
+    return this.tryMove(x + move.x * step, z + move.z * step, move.x, move.z, step);
   }
 
   finishMove(x, z, dirX, dirZ, dt, sprint) {

@@ -354,6 +354,7 @@ export default class GameScene {
     this.skills = new SkillSystem();
     this.playerSystem.skillLevel = (key) => this.skills.weaponLevel(key);
     this.playerSystem.holdingCombo = () => this.attackHeld && this.inputSystem.leftDown && this.playerAttackSystem.cooldown > 0;
+    this.playerSystem.holdingBow = () => this.attackHeld && this.inputSystem.leftDown && Boolean(this.playerAttackSystem.pending?.blow.bowCharge);
     this.playerAttackSystem.skillOf = (key) => this.weaponSkill(key);
     this.playerAttackSystem.onHit = (creature, amount, crit, graze, absorbed, detail) => {
       this.playerSystem.strikeConnected = true;
@@ -1032,7 +1033,10 @@ export default class GameScene {
     if (stance) {
       const technique = attack.hasSecondary ? blow('secondary') : null;
       const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;
-      this.tooltipPanel.setMouse({ right, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
+      const charge = attack.blow('primary')?.bowCharge;
+      const bonus = attack.bowChargeBonus();
+      const left = charge ? { text: bonus ? `Pusť pro výstřel · +${bonus} %` : 'Podrž pro silnější výstřel', off: !ammo } : null;
+      this.tooltipPanel.setMouse({ left, right, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
     }
     this.tooltipPanel.setMouse(pin ? { middle: pin } : null);
@@ -1300,6 +1304,7 @@ export default class GameScene {
     this.playerSystem.bodyFree = (x, z, level, here, body) => this.navigation.bodyFree(x, z, level, here, body);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
+    this.playerSystem.canWalkWithBow = () => this.playerStats.stamina > 0;
     this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
     this.playerSystem.healthShare = () => this.playerStats.health / this.playerStats.maxHealth;
     this.playerSystem.survivalEffects = () => this.survival.effects;
@@ -1732,6 +1737,7 @@ export default class GameScene {
       this.tickTalk();
       this.tickRemarks(tick);
       this.tickTrade();
+      if (this.playerSystem.bowWalkDrain) this.playerStats.spendStamina(this.playerSystem.bowWalkDrain * tick);
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
       this.tickExploration();

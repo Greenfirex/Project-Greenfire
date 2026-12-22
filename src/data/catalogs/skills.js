@@ -32,6 +32,8 @@ export const SKILL_EFFECT_TEXT = {
   carry: (value) => `nosnost +${value} kg`,
 };
 
+const BOW_WALK_PACE = 0.45;
+
 export const SKILLS = {
   blade: {
     group: 'weapon',
@@ -59,13 +61,12 @@ export const SKILLS = {
   bow: {
     group: 'weapon',
     label: 'Luk',
-    lore: 'Šíp nedělá hluk, dokud nenajde cíl.',
-    technique: { label: 'Mířený výstřel', text: 'Pomalejší, ale silnější výstřel.', damage: 1.5, cost: 22 },
+    lore: 'Šíp nedělá hluk, dokud nenajde cíl. S výcvikem dostřelíš dál a při natahování luku můžeš měnit pozici.',
     stages: [
-      { attack: 2, damage: 10, speed: 10 },
-      { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
+      { attack: 2, damage: 10, range: 3, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 10 },
+      { attack: 6, damage: 30, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
     ],
-    teachers: [],
+    teachers: [{ npc: 'kaimo', upTo: 2 }],
   },
   brawl: {
     group: 'weapon',

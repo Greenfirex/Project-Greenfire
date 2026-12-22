@@ -4,6 +4,7 @@ import { SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL
 import { MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
+import { weaponBlows } from '../utils/weaponBlows.js';
 
 const NO_TECHNIQUE_NOTICE_MS = 4000;
 
@@ -75,10 +76,11 @@ export default {
       const level = this.skills.levelOf(key);
       const cost = this.skills.nextCost(key);
       if (!cost || level >= skillTeacherLimit(key, npc)) continue;
+      const lines = this.skillStageLines(key, level + 1);
       offers.push({
         teach: key,
         text: `${SKILLS[key].label}: ${SKILL_STAGE_NAMES[level + 1]} (${skillCostText(cost)})`,
-        note: this.skillStageLines(key, level + 1).join(', '),
+        note: key === 'bow' ? lines.map((line) => `• ${line}`).join('\n') : lines.join(', '),
         off: !this.canAffordSkill(cost),
       });
     }
@@ -109,8 +111,24 @@ export default {
       if (weapon.finisher) lines.push(`${weapon.finisher.label} kyjem na konci série přidá ${Math.round((weapon.finisher.damage - 1) * 100)} % poškození a nestojí energii`);
       return lines;
     }
+    const stage = skillStage(key, level);
+    if (key === 'bow') {
+      const { primary } = weaponBlows(TOOL_TYPES.bow.weapon, null, 1, level);
+      const lines = [`Dostřel ${primary.reach} m`];
+      if (!stage.bowWalkPace) return [...lines, 'Střelba pouze z místa'];
+      lines.push(
+        `Útok +${stage.attack} · Poškození +${stage.damage} %`,
+        `Při míření jdeš ${Math.round(stage.bowWalkPace * 100)} % běžné rychlosti chůze`,
+        `Chůze při míření stojí ${stage.bowWalkCost} energie za sekundu`,
+      );
+      if (stage.bowCharge) {
+        const { seconds, bonus } = stage.bowCharge;
+        lines.push(`Podržením levého tlačítka po natažení získáš za ${String(seconds).replace('.', ',')} s až +${bonus} % poškození`, 'Puštěním tlačítka vystřelíš');
+      }
+      return lines;
+    }
     const technique = level === 1 && SKILLS[key].technique ? [`odemkne techniku ${SKILLS[key].technique.label}`] : [];
-    return [...technique, ...skillEffectText(skillStage(key, level))];
+    return [...technique, ...skillEffectText(stage)];
   },
 
   teachSkill(npc, key) {
@@ -161,7 +179,7 @@ export default {
       state: index < level ? 'done' : index === level ? 'next' : 'locked',
       cost: skillCostText({ points: cost.points, gold: 0 }),
     }));
-    if (series) stages.unshift({ name: SKILL_STAGE_NAMES[0], lines: this.skillStageLines(key, 0), state: 'base' });
+    if (series || key === 'bow') stages.unshift({ name: SKILL_STAGE_NAMES[0], lines: this.skillStageLines(key, 0), state: 'base' });
     return {
       key,
       label: skill.label,

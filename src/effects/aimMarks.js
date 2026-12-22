@@ -10,6 +10,7 @@ const FLASH_FADE = 0.3;
 const RING_ALPHA = 0.75;
 const SEGMENTS = 48;
 const RING_SEGMENTS = 32;
+const RING_OUTER = 1.08;
 const EDGE_DEPTH = 0.34;
 const EDGE_CORE = 0.07;
 const END_FADE = 0.7;
@@ -46,15 +47,21 @@ export default class AimMarks {
   layLine(view) {
     const dx = view.end.x - view.x;
     const dz = view.end.z - view.z;
-    const length = Math.hypot(dx, dz) - view.end.radius;
+    const distance = Math.hypot(dx, dz);
+    const length = distance - view.end.radius;
     const facing = Math.atan2(dx, dz);
     const sin = Math.sin(facing);
     const cos = Math.cos(facing);
+    const slope = distance > 0 ? (view.end.y - view.y) / distance : 0;
+    const lineHeight = Number.isFinite(view.reach) ? (x, z) => {
+      const along = (x - view.x) * sin + (z - view.z) * cos;
+      return Math.max(view.groundAt(x, z), view.y + along * slope);
+    } : view.groundAt;
     let count = 0;
     for (let start = LINE_START; start + DASH <= length; start += DASH + DASH_GAP) {
       const middle = start + DASH / 2;
-      const origin = { x: view.x, y: view.groundAt(view.x + sin * middle, view.z + cos * middle), z: view.z };
-      this.dash(count).lay(origin, view.groundAt, (row, share) => {
+      const origin = { x: view.x, y: lineHeight(view.x + sin * middle, view.z + cos * middle), z: view.z };
+      this.dash(count).lay(origin, lineHeight, (row, share) => {
         const along = start + DASH * share;
         const side = (row - 1) * LINE_WIDTH;
         return [sin * along + cos * side, cos * along - sin * side];
@@ -87,6 +94,15 @@ export default class AimMarks {
     if (view.end) {
       this.edge.hide();
       this.flash = 0;
+      const end = view.end;
+      const distance = Math.hypot(end.x - view.x, end.z - view.z);
+      const limit = view.reach - end.radius * RING_OUTER;
+      if (distance > limit && distance > 0) {
+        const scale = Math.max(0, limit) / distance;
+        end.x = view.x + (end.x - view.x) * scale;
+        end.z = view.z + (end.z - view.z) * scale;
+        end.y = end.groundAt(end.x, end.z);
+      }
       this.layLine(view);
     } else {
       const { reach, groundAt } = view;
@@ -96,7 +112,7 @@ export default class AimMarks {
       this.edgeMaterial.alpha = EDGE_ALPHA + (FLASH_ALPHA - EDGE_ALPHA) * this.flash;
     }
     view.targets.forEach((target, index) => {
-      const radii = [target.radius * 0.7, target.radius * 0.92, target.radius * 1.08];
+      const radii = [target.radius * 0.7, target.radius * 0.92, target.radius * RING_OUTER];
       this.ring(index).layArc(target, target.groundAt, radii, 0, Math.PI * 2);
     });
     for (let index = view.targets.length; index < this.rings.length; index += 1) this.rings[index].hide();

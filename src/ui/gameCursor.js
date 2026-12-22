@@ -49,6 +49,11 @@ export default class GameCursor {
     document.body.appendChild(root);
     this.root = root;
     this.image = root.querySelector('.game-cursor__image');
+    this.charge = document.createElement('div');
+    this.charge.className = 'bow-charge';
+    this.charge.hidden = true;
+    this.charge.innerHTML = '<div class="bow-charge__track"><div></div></div><span></span>';
+    document.body.appendChild(this.charge);
     window.addEventListener('pointermove', this.onMove, { passive: true });
     window.addEventListener('pointerdown', this.onDown, { passive: true });
     window.addEventListener('pointerup', this.onUp, { passive: true });
@@ -63,6 +68,19 @@ export default class GameCursor {
     if (this.gameState === state) return;
     this.gameState = state;
     this.refresh();
+  }
+
+  setBowCharge(share) {
+    if (!this.charge) return;
+    const percent = share == null || !this.visible || this.uiHover ? null : Math.floor(share * 100);
+    if (this.chargePercent === percent) return;
+    this.chargePercent = percent;
+    this.charge.hidden = percent == null;
+    if (percent == null) return;
+    this.charge.classList.toggle('is-full', percent === 100);
+    this.charge.firstElementChild.firstElementChild.style.transform = `scaleX(${share})`;
+    this.charge.lastElementChild.textContent = `${percent} %`;
+    this.schedule();
   }
 
   setEnabled(enabled) {
@@ -110,6 +128,11 @@ export default class GameCursor {
     const left = this.x - SIZE * hotspot[0];
     const top = this.y - SIZE * hotspot[1];
     this.root.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    if (!this.charge.hidden) {
+      const x = Math.max(4, Math.min(this.x - 60, window.innerWidth - 124));
+      const y = this.y < 48 ? this.y + SIZE + 6 : this.y - 42;
+      this.charge.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
   }
 
   onMove = (event) => {
@@ -158,6 +181,7 @@ export default class GameCursor {
     document.documentElement.removeEventListener('pointerleave', this.onLeave);
     document.body.classList.remove('has-custom-cursor');
     if (this.root) this.root.remove();
+    this.charge?.remove();
     this.root = null;
   }
 }

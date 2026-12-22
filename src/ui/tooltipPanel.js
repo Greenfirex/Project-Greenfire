@@ -1,6 +1,5 @@
-// Panel v pravém dolním rohu — nahoře na co hráč míří myší (jméno a údaje pod sebou), pod tím co teď udělá pravé a prostřední
-// tlačítko a pár kláves, jen když něco dělají (obě ruce ukazují sloty u lišty). Roste podle obsahu; když není co ukázat, zmizí. Sám nic nehledá, jen kreslí, co dostane.
-const BUTTONS = ['right', 'middle'];
+// Panel v pravém dolním rohu ukazuje cíl pod myší a dostupné akce myši a klávesnice.
+const BUTTONS = ['left', 'right', 'middle'];
 const LINE_SEPARATOR = ' · ';
 
 export default class TooltipPanel {

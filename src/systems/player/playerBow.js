@@ -8,6 +8,7 @@ import { smoothstep } from '../../utils/noise.js';
 import { createBow } from '../../effects/bowModel.js';
 import { createArrow, ARROW_LENGTH } from '../../effects/arrowShot.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../data/catalogs/items.js';
+import { skillStage } from '../../data/catalogs/skills.js';
 import { angleGap } from '../../utils/angles.js';
 
 const DRAW_CURL = 0.7;
@@ -19,6 +20,8 @@ const ARM_STRAIGHT = 0.25;
 const HANG = { from: 0.5, full: 0.85 };
 const SIDE_TURN_TIME = 0.35;
 const SIDE_HOLD = 1.5;
+const BOW_STRIDE = 0.96;
+const BOW_STEP_FADE = 24;
 const SWAP_SECONDS = 0.96;
 const STANCE = { fade: 0.28, turn: 0.32, slant: 0.85, hand: [-0.06, -0.34, 0.36] };
 const SHOULDER_PATH = [
@@ -73,6 +76,7 @@ export default {
   },
 
   tickBow(dt) {
+    this.bowStep.scaleInPlace(Math.exp(-dt * BOW_STEP_FADE));
     if (!this.bowState) return;
     if (this.dead || this.lying || this.seat || this.drinkState || this.craftPose) {
       this.bowTravel = 0;
@@ -81,6 +85,30 @@ export default {
     if (this.bowState === 'hand' && !this.mealStage) {
       this.bowTravel = Math.min(SWAP_SECONDS, this.bowTravel + dt);
     } else this.bowTravel = Math.max(0, this.bowTravel - dt);
+  },
+
+  walkWithBow(dt, walkSpeed) {
+    if (this.bowState !== 'hand' || this.bowLoosed) return;
+    const { bowWalkPace, bowWalkCost } = skillStage('bow', this.skillLevel?.('bow'));
+    if (!bowWalkPace || (bowWalkCost > 0 && !this.canWalkWithBow?.())) return;
+    const move = this.inputDirection();
+    if (!move) return;
+    const { x, z } = this.root.position;
+    if (!this.moveAlong(move, walkSpeed * bowWalkPace, dt)) return;
+    const dx = this.root.position.x - x;
+    const dz = this.root.position.z - z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < 1e-6) return;
+    this.bowWalkDrain = bowWalkCost;
+    this.bowPhase = (this.bowPhase + distance / BOW_STRIDE) % 1;
+    const phase = (this.bowPhase + 0.25) % 1;
+    const across = (0.25 - Math.abs(phase - 0.5)) * BOW_STRIDE / distance;
+    const blend = 1 - Math.exp(-dt * BOW_STEP_FADE);
+    this.bowStep.x += dx * across * blend;
+    this.bowStep.z += dz * across * blend;
+    this.bowStep.y += Math.sin(phase * 2 * Math.PI) * 0.075 * blend;
+    this.updateHome();
+    this.updateFootprints(dt, false);
   },
 
   aimBowAt(x, z) {
@@ -195,6 +223,10 @@ export default {
   },
 
   standWithBow(dt) {
+    if (this.currentKey === 'bowShot' && this.hipsNode?.parent && this.bowStep.lengthSquared() > 0.00001) {
+      const lift = Math.min(0.085, this.bowStep.length() * 1.4);
+      this.shiftHipsOverFeet(new Vector3(0, lift, 0), 0, null, 0, this.bowStep);
+    }
     const ready = this.bowState === 'hand' && this.bowTravel >= SWAP_SECONDS && this.currentKey === 'idle'
       && !this.mealStage && !this.drinkState && !this.craftPose && !this.dead && !this.lying && !this.seat
       && this.pickupTimer <= 0 && this.strikeTimer <= 0 && this.useTimer <= 0;

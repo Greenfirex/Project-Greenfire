@@ -902,8 +902,7 @@ export const TOOL_TYPES = {
     },
     weapon: {
       hands: 2, skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
-      primary: { reach: 22, arc: 4, cooldown: 1.7, anim: 'bowShot' },
-      secondary: { reach: 22, arc: 4, cooldown: 2.4, anim: 'bowShot' },
+      primary: { reach: 14, arc: 4, cooldown: 1.7, anim: 'bowShot' },
     },
   },
   stone_axe: { ...AXE, item: 'stone_axe' },

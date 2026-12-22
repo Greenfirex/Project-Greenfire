@@ -32,3 +32,49 @@ body.has-custom-cursor * {
 .game-cursor.is-pressed .game-cursor__image {
   scale: 0.86;
 }
+
+.bow-charge:not([hidden]) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 120px;
+  padding: 4px 7px;
+  border: 1px solid rgba(var(--gold-rgb), 0.75);
+  border-radius: 5px;
+  background: rgba(18, 14, 9, 0.92);
+  box-shadow: 0 2px 6px #0009;
+  color: #ffda84;
+  font: bold 12px/16px sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.bow-charge__track {
+  flex: 1;
+  height: 6px;
+  background: #584836;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bow-charge__track > div {
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+
+.bow-charge span {
+  width: 38px;
+  text-align: right;
+}
+
+.bow-charge.is-full {
+  color: #c4ffad;
+  border-color: currentColor;
+  box-shadow: 0 0 9px #8eef7588, 0 2px 5px #000b;
+}

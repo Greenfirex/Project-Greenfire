@@ -620,6 +620,14 @@ export default {
 
   updatePlayerAttack(dt) {
     const active = this.loaded && !this.editor.active && !this.dying;
+    const pending = this.playerAttackSystem.pending;
+    if (active && pending?.ranged && this.skills.weaponLevel('bow') > 0) {
+      if (this.playerSystem.holdingBow?.() && this.inputSystem.pointerInside()) {
+        pending.aim = this.aimPoint(null, pending.blow.reach) || pending.aim;
+      }
+      const goal = this.arrowGoal(pending.aim, pending.blow.reach, this.playerSystem.root.position);
+      this.playerSystem.aimBowAt(goal.x, goal.z);
+    }
     this.playerAttackSystem.update(active ? dt : 0);
     this.updateArrows(active ? dt : 0);
     if (active) {
@@ -643,7 +651,11 @@ export default {
     const root = player.root;
     const ranged = this.playerAttackSystem.ranged;
     const hideRange = ranged && (player.bowSwapLeft() || player.mealStage || player.drinking() || player.craftPose || !this.inputSystem.pointerInside());
-    if (!active || !root || !player.weaponDrawn || hideRange) {
+    const show = active && root && player.weaponDrawn && !hideRange;
+    const attack = this.playerAttackSystem;
+    this.gameCursor.setBowCharge(show && ranged && player.holdingBow()
+      ? attack.bowChargeShare() : null);
+    if (!show) {
       this.aimMarks.update(dt, null);
       return;
     }
@@ -667,18 +679,18 @@ export default {
   bowAimView(root) {
     const attack = this.playerAttackSystem;
     const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
-    const aim = attack.pending?.aim || this.aimPoint();
+    const aim = attack.pending?.aim || this.aimPoint(null, blow.reach);
     if (!aim) return null;
-    return this.endAimView(root, this.predictArrow(aim, blow));
+    return this.endAimView(root, this.predictArrow(aim, blow), blow.reach);
   },
 
-  endAimView(root, hit) {
+  endAimView(root, hit, reach = Infinity) {
     const { x, y, z } = root.position;
     const groundAt = this.markGround(this.playerSystem.level, y);
     const end = hit.creature
       ? this.creatureRing(hit.creature)
       : { x: hit.x, y: groundAt(hit.x, hit.z), z: hit.z, radius: AIM_END_RADIUS, groundAt };
-    return { x, y, z, groundAt, end, targets: [end] };
+    return { x, y, z, groundAt, end, reach, targets: [end] };
   },
 
   aimedCreature(range) {

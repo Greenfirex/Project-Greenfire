@@ -125,7 +125,7 @@ export default class SkillsPages {
       side.append(element('span', 'skills-stage__state', STATE_TEXT[stage.state]));
       if (stage.cost && stage.state !== 'done') side.appendChild(element('span', 'skills-stage__cost', stage.cost));
       const effects = element('div', 'skills-stage__text');
-      if (skill.series) {
+      if (skill.series || skill.key === 'bow') {
         for (const line of stage.lines) effects.appendChild(element('div', '', `• ${line}`));
       } else effects.textContent = stage.lines.join(' · ');
       row.append(element('span', 'skills-stage__name', stage.name), effects, side);

@@ -170,6 +170,7 @@
 
 .talk-choice__note {
   display: block;
+  white-space: pre-line;
   margin-top: 2px;
   font-size: 12px;
   font-style: italic;

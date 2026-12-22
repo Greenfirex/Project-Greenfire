@@ -58,19 +58,14 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
 - [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
 
-### Luk a šípy
+### Výbava postavy
+
 - [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
   - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce.
 - [ ] **Štít na zádech** – ověřit usazení na zádech spolu s toulcem (překrytí, šípy, provaz toulce) a animace kolem něj: sahání do toulce, výměna pochodně (štít teď skočí na záda bez pohybu ruky), chůze, běh a kotoul.
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
   - **Záda**: plášť. **Prsten**: zatím bez nápadu.
-- [ ] **Ruční míření** – odstranit automatický výběr a sledování tvora. Až do vypuštění šípu sledovat kurzor. Doladit střelbu těsně u postavy, na malé tvory a přes výškové rozdíly.
-- [ ] **Dráha šípu** – výseč nahradit jemnou průsvitnou stopou skutečné dráhy až k překážce, terénu nebo hranici 22 m. Šířkou naznačit rozptyl. V klidu se míření postupně ustálí, chůze přesnost zhorší.
-- [ ] **Ovládání** – krátké levé kliknutí vystřelí rychle, držení zahájí míření, puštění vystřelí. Běh nebo úskok přípravu zruší bez ztráty šípu. Vyřešit zrušení vestoje. Pravé tažení jen otáčí kamerou.
-- [ ] **Pohyb a animace** – propojit vytažení šípu, stání (`bowAim`), pomalou chůzi (`bowWalk`), couvání (`bowBack`) a vypuštění (`bowShot`) bez opakovaného sahání do toulce. Ověřit úkroky a soulad tětivy s rukou.
-- [ ] **Zásah** – když šíp zasáhne tvora, bojové statistiky určí poškození. I nejhorší hod znamená slabý zásah místo „Minul“.
-- [ ] **Výuka luku** – zkusit naučené soustředění při delším držení levého tlačítka. Ukázat připravenost, porovnat přesnost, sílu a pomalejší pohyb. Základní výstřel stojí jen šíp. Případnou cenu soustředění řešit až po zkoušce.
 
 ## Voda
 
@@ -107,10 +102,10 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 **Rozšíření — vždy jedna zbraň nebo dovednost na kontrolu**
 
-- [ ] U všech zbraní odlišit stupně už při tasení a v postoji. Neučený zkouší jednotlivé pohyby bez pevné série, Učeň zvládá základní kombinaci s obměnami, Bojovník střídá návazné kombinace se silným závěrem. U luku rozdíl vyjádřit při zakládání, míření a pohybu.
+- [ ] U zbraní na blízko odlišit stupně už při tasení a v postoji. Neučený zkouší jednotlivé pohyby bez pevné série, Učeň zvládá základní kombinaci s obměnami, Bojovník střídá návazné kombinace se silným závěrem.
 
 - [ ] 9. Po kyji šavle s plynulými seky, potom sekera a krumpáč s důrazným dopadem. Při výměně zachovat praxi a rozlišit boj od práce.
-- [ ] 10. U kopí zkusit jako zakončení série přesný dlouhý výpad, u pěstí kop. Luk vyřešit samostatně podle délky držení levého tlačítka v části výše.
+- [ ] 10. U kopí zkusit jako zakončení série přesný dlouhý výpad, u pěstí kop.
 - [ ] 11. Mrštnost promítnout do úskoku a návratu do postoje, Houževnatost do zavrávorání a Dlouhý dech do zadýchání po boji. Zachovat délku ochrany při úskoku a čitelnost zásahu.
 - [ ] 12. Reakce hráče a nepřátel podle směru a síly zásahu. Během vlastního útoku zkusit jen pohyb trupu bez zrušení rány. U nepřátel sladit nápřah s varováním na zemi a ukázat odkrytí po minutí. Ověřit na goblinovi, pak po druzích.
 - [ ] 13. Samostatně vyzkoušet krátké přibrzdění pohybu při silné ráně a jemné zachvění kamery při kritické. Ověřit, že se nerozchází obraz s bojem. Nakonec odlišit tasení, schování, ostražitost po boji, mistrovské protočení šavle a ukázku pohybu při výuce.
@@ -127,8 +122,6 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 - [ ] Záblesk obrysu při zásahu (zvuk zásahu už mají oba tvorové).
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
-
-Tlupa 5 goblinů a šaman jako vůdce. Goblini jsou chytřejší než zvířata: drží zbraně a žijí v kempu. Šaman umí jedno jednoduché kouzlo.
 
 1. **Nabíjení foukačky.** Animace nabíjení mezi výstřely goblinky; v Meshy nebude, udělat kódem.
 
