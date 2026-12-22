@@ -76,6 +76,7 @@ export default {
     this.impactTimer = 0;
     this.floatingNumbers.clear();
     this.toasts.clear();
+    this.chapterWaiting = null;
     this.speechBubble.clear();
     this.stopCrafting();
     this.footprintSystem.clear();

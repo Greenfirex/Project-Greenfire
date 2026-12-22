@@ -98,6 +98,16 @@ export default {
     this.playerSay(text);
   },
 
+  logUnsaidIntro() {
+    const texts = [INTRO.wake.text, INTRO.sit.text];
+    if (this.questPlace({ type: 'talk', target: INTRO.point.at })) texts.push(INTRO.point.text);
+    for (const text of texts) {
+      if (this.intro.said.has(text)) continue;
+      this.intro.said.add(text);
+      this.logPlayerSay(text);
+    }
+  },
+
   pullIntroCamera() {
     const intro = this.intro;
     if (intro.pullAt === null) return;
@@ -135,6 +145,7 @@ export default {
     }
     player.introGoal = null;
     this.speechBubble.clear();
+    this.logUnsaidIntro();
     this.introCard();
     return true;
   },

@@ -168,7 +168,7 @@ export default {
       if (change.kind === 'start') {
         this.log.add(`Nový úkol: ${quest.title}`, 'gain');
         const chapter = this.chapterOpening(change.key);
-        if (chapter) this.showChapter(chapter);
+        if (chapter) this.queueChapter(chapter);
         else this.toasts.push({ caption: this.questCaption(quest), title: quest.title, sound: 'questStart', tone: quest.kind === 'main' ? 'main' : '' });
       } else if (change.kind === 'progress' && !finished.has(change.key)) {
         this.log.add(`${quest.title}: ${quest.steps[change.step].text} ${change.count}/${change.need}`, 'action');
@@ -206,8 +206,19 @@ export default {
     return chapter;
   },
 
+  queueChapter(key) {
+    if (!this.introHoldsChapter(key)) this.chapterWaiting = key;
+  },
+
+  openWaitingChapter() {
+    if (!this.chapterWaiting || this.talk || this.dying || this.editor.active) return false;
+    const key = this.chapterWaiting;
+    this.chapterWaiting = null;
+    this.showChapter(key);
+    return true;
+  },
+
   showChapter(key) {
-    if (this.introHoldsChapter(key)) return;
     this.toasts.hold();
     this.simSystem.setHalted(true);
     this.playerSystem.releaseKeys();

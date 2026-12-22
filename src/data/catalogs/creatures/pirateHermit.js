@@ -7,6 +7,7 @@
 // oheň (`keepFire`: do jaké dálky od ohně, čím přikládají a pod kolik hodin paliva přiloží; `stand` jak daleko od středu ohně
 // při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne). Starý pirát se o oheň
 // stará až poté, co mu hráč přinese dřevo (`afterQuest`); do té doby jeho oheň z mapy dohoří. Animaci přikládání zatím nemá.
+// `waitsForPlayer`: dokud s ním hráč aspoň jednou nepromluví, nejde spát ani dovnitř ke stolu, aby na něj začátek příběhu nemusel čekat.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 
@@ -55,7 +56,7 @@ const RIG = createNpcRig({ kind: 'pirate_hermit', clips: PIRATE_CLIPS, walkCycle
 
 export const PIRATE_HERMIT = {
   label: 'Starý pirát',
-  npc: { dialogue: 'hermit' },
+  npc: { dialogue: 'hermit', waitsForPlayer: true },
   model: `${ASSET_DIRS.creatures}pirate_hermit/pirate_hermit.glb`,
   rig: RIG,
   yawOffset: Math.PI,

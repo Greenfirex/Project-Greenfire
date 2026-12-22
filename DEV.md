@@ -939,7 +939,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   V deníku mají vlastní záložku Zápisky; novinky („nové“) se u nich počítají zvlášť od úkolů (klíče `read:…`).
 - Úkolové předměty mají `kind: 'quest'`: nejdou sníst, nasadit ani zahodit (bez nich by se zasekl příběh).
 - Karta kapitoly (`catalogs/chapters.js`, `ui/chapterCard.js`): když začne první úkol kapitoly, která má obrázek,
-  ukáže se místo běžného oznámení. Po dobu karty stojí logika, hudba je ztlumená a oznámení čekají. Karta si nic
+  ukáže se místo běžného oznámení. Když úkol začne uprostřed rozhovoru, karta počká na jeho konec. Po dobu karty stojí logika, hudba je ztlumená a oznámení čekají. Karta si nic
   neukládá: pozná se podle toho, že žádný jiný úkol té kapitoly ještě nezačal. Proto se v rozehrané hře neukáže
   znovu, ale ani dodatečně, když kapitola obrázek dostane později. Na začátku nové hry postava leží
   (`START_LYING`) a zvedne se sama, jakmile karta začne mizet.

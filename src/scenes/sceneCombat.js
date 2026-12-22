@@ -85,6 +85,7 @@ export default {
     system.fireChores = (keeper) => this.fireChores(keeper);
     system.questDone = (key) => this.questStage(key) === 'done';
     system.npcErrand = (npc) => this.npcErrand(npc);
+    system.npcMet = (npc) => this.dialogues.talkedWith(npc.type.npc.dialogue);
     system.onNpcStrike = (npc, creature, amount) => this.npcStrike(npc, creature, amount);
     system.onPreyGone = (npc) => this.npcPreyGone(npc);
     system.onNpcWounded = (npc, creature, damage, quality, down) => this.npcWounded(npc, creature, damage, quality, down);

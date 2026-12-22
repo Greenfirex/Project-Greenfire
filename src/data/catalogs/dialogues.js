@@ -331,6 +331,10 @@ export const DIALOGUES = {
           'Naučit? Hehe. Šavli už dneska sotva zvednu, na to si najdi někoho mladšího.',
           'Ale rány jsem schytal víc, než kolik jsi ty viděl. Jak nepadnout po první, to ti ukázat můžu.',
         ],
+        teachBroke: [
+          'Hehe, ne tak zhurta. Teď by tě první pořádná rána poslala k zemi a já bych tě musel křísit rumem. A ten ti nedám.',
+          'Běž, něco zažij, nech si trochu natlouct. Až budeš zkušenější, přijď a ukážu ti to.',
+        ],
         teach: true,
         choices: [{ text: 'Možná jindy.', next: 'more' }],
       },

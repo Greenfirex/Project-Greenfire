@@ -167,7 +167,7 @@ export default {
     this.closeLockedDoors();
     const talk = this.talk;
     if (!talk) {
-      this.hailPlayer();
+      if (!this.openWaitingChapter()) this.hailPlayer();
       return;
     }
     if (talk.bank) {

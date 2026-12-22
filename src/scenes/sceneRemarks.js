@@ -21,8 +21,12 @@ export default {
     return true;
   },
 
-  playerSay(text) {
+  logPlayerSay(text) {
     this.log.add(`Ty: „${text}“`, 'chat', null, 'talk');
+  },
+
+  playerSay(text) {
+    this.logPlayerSay(text);
     this.speechBubble.say(text);
   },
 

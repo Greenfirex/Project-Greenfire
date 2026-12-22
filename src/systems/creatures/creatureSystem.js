@@ -268,6 +268,7 @@ export default class CreatureSystem {
     this.fireChores = null;
     this.questDone = null;
     this.npcErrand = null;
+    this.npcMet = null;
     this.onNpcStrike = null;
     this.onPreyGone = null;
     this.onNpcWounded = null;
@@ -1954,7 +1955,7 @@ export default class CreatureSystem {
     const chore = this.fireSpot(creature);
     if (chore) return chore;
     const roll = Math.random();
-    if (roll < camp.seat) return this.freeSpot(creature, 'seat');
+    if (roll < camp.seat || this.waitsForPlayer(creature)) return this.freeSpot(creature, 'seat');
     if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
     if (roll < camp.seat + (camp.visit || 0) + (camp.chair || 0)) return this.freeSpot(creature, 'chair');
     return null;
@@ -2053,9 +2054,14 @@ export default class CreatureSystem {
     return !creature.onErrand && this.bedtime(creature);
   }
 
+  waitsForPlayer(creature) {
+    const npc = creature.type.npc;
+    return Boolean(npc && npc.waitsForPlayer && this.npcMet && !this.npcMet(creature));
+  }
+
   bedtime(creature) {
     const sleeps = creature.type.sleeps;
-    if (!sleeps || !this.dayTimeAt) return false;
+    if (!sleeps || !this.dayTimeAt || this.waitsForPlayer(creature)) return false;
     const day = this.dayTimeAt();
     if (!Number.isFinite(day)) return false;
     if (!Number.isFinite(creature.sleepShift)) creature.sleepShift = (Math.random() * 2 - 1) * (sleeps.spread || 0);
@@ -2728,14 +2734,15 @@ export default class CreatureSystem {
       const alert = creature.mode === 'alert' || creature.mode === 'rally';
       const combat = rising || ATTACK_MODES.includes(creature.mode) || (creature.mode === 'ward' && creature.engaged);
       const hovered = creature === this.hovered || creature === this.hoveredNpc;
+      const talking = Boolean(creature.talkWith);
       const selected = creature === this.selected;
       const calm = !alert && !combat;
       const color = (selected || creature.type.npc) && calm ? OUTLINE_CALM : alert && !combat ? OUTLINE_GOLD : COMBAT_COLOR;
       const sensed = Boolean(this.sensed && this.sensed.has(creature));
-      const goal = hidden ? 0 : alert || combat || hovered || selected || sensed ? 1 : 0;
+      const goal = hidden ? 0 : alert || combat || hovered || talking || selected || sensed ? 1 : 0;
       const fade = OUTLINE_FADE_SPEED * seconds;
       creature.outlineLevel += Math.max(-fade, Math.min(fade, goal - creature.outlineLevel));
-      const faint = sensed && calm && !hovered && !selected;
+      const faint = sensed && calm && !hovered && !talking && !selected;
       const widthScale = combat ? OUTLINE_COMBAT_SCALE : faint ? OUTLINE_SENSED_SCALE : 1;
       const pulseSpeed = combat ? OUTLINE_COMBAT_SPEED : OUTLINE_PULSE_SPEED;
       this.applyOutline(creature, color, widthScale, pulseSpeed);

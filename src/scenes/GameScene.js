@@ -443,6 +443,7 @@ export default class GameScene {
     this.log = new LogPanel();
     this.toasts = new ToastNotices();
     this.chapterCard = new ChapterCard();
+    this.chapterWaiting = null;
     this.characterPanel = new CharacterPanel();
     this.portraitSystem = new PortraitSystem(scene);
     this.portraitSystem.onLightOn = () => this.portraitLightOn();
