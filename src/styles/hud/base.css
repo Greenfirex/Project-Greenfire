@@ -1,5 +1,5 @@
 /* Společný základ HUD — kamenný rám starých oken, zlatá tlačítka, nadpisy a křížky,
-   a tmavý průsvitný materiál nových panelů (log, tooltip, hodiny, rozhovor, výroba, deník, panel tvora). Sílu materiálu
+   a tmavý průsvitný materiál nových panelů (log, tooltip, hodiny, výroba, deník, panel tvora). Sílu materiálu
    řídí volba Pozadí panelů přes --panel-backdrop; log, tooltip a hodiny ho mají jen jako jemné ztmavení do rohu (styly v log.css, tooltip.css, clock.css). */
 .hud-panel {
   position: absolute;
@@ -135,7 +135,6 @@
 .hud-log::before,
 .hud-tooltip::before,
 #hud-clock::before,
-.talk-window::before,
 .craft-pane::before,
 .journal-book::before,
 .reading-window::before,
@@ -159,7 +158,6 @@
 .hud-log::after,
 .hud-tooltip::after,
 #hud-clock::after,
-.talk-window::after,
 .craft-pane::after,
 .journal-book::after,
 .reading-window::after,

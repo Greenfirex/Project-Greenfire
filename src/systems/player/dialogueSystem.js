@@ -6,6 +6,8 @@
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
 // Když hráč vybere nabídku, na kterou nemá, postava místo `text` řekne `teachBroke`.
 // Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
+// Každá odpověď nese `kind` (leave, back, trade, teach, quest, nebo nic u běžné otázky), podle kterého ji okno odliší.
+// Otázka k rozdělanému úkolu (`when` se stavem active nebo report) po zodpovězení zmizí do příštího rozhovoru.
 import { getDialogue } from '../../data/catalogs/dialogues.js';
 
 function asList(value) {
@@ -18,6 +20,7 @@ export default class DialogueSystem {
   constructor() {
     this.flags = new Set();
     this.heard = new Set();
+    this.answered = new Set();
     this.current = null;
     this.questStage = null;
     this.questAt = null;
@@ -54,6 +57,7 @@ export default class DialogueSystem {
   start(key) {
     const talk = getDialogue(key);
     if (!talk) return null;
+    this.answered.clear();
     const start = talk.starts.find((entry) => this.passes(entry.when));
     return start ? this.enter(key, start.node) : null;
   }
@@ -66,22 +70,42 @@ export default class DialogueSystem {
     }
     this.current = { key, node, broke: false };
     this.heard.add(`${key}:${node}`);
+    this.answered.add(node);
     this.remember(def.set);
     this.act(key, def);
     return this.view();
+  }
+
+  usedUp(choice) {
+    return Boolean(choice.when) && ['active', 'report'].includes(choice.when.stage) && this.answered.has(choice.next);
   }
 
   choices() {
     if (!this.current) return [];
     const def = getDialogue(this.current.key).nodes[this.current.node];
     const offers = def.teach && this.teachOffers ? this.teachOffers(this.current.key) : [];
-    return [...offers, ...(def.choices || []).filter((choice) => this.passes(choice.when))];
+    return [...offers, ...(def.choices || []).filter((choice) => this.passes(choice.when) && !this.usedUp(choice))];
   }
 
   speakerOf(key) {
     const talk = getDialogue(key);
     if (!talk) return null;
     return talk.stranger && !this.flags.has(talk.stranger.until) ? talk.stranger.name : talk.speaker;
+  }
+
+  choiceKind(key, choice) {
+    if (choice.back) return 'back';
+    if (choice.trade) return 'trade';
+    if (choice.bye || (!choice.next && !choice.teach)) return 'leave';
+    if (choice.teach || getDialogue(key).nodes[choice.next].teach) return 'teach';
+    return choice.give || (choice.when && choice.when.quest) ? 'quest' : null;
+  }
+
+  wasHeard(key, choice) {
+    if (!choice.next || choice.back) return false;
+    const node = getDialogue(key).nodes[choice.next];
+    if (!node.questions) return this.heard.has(`${key}:${choice.next}`);
+    return node.choices.every((item) => item.back || !this.passes(item.when) || this.wasHeard(key, item));
   }
 
   view() {
@@ -95,10 +119,10 @@ export default class DialogueSystem {
       voice: def.voice || null,
       choices: this.choices().map((choice) => ({
         text: choice.text,
-        end: !choice.next && !choice.teach && !choice.trade,
+        kind: this.choiceKind(key, choice),
         off: Boolean(choice.off),
         note: choice.note || null,
-        heard: Boolean(choice.next) && this.heard.has(`${key}:${choice.next}`),
+        heard: this.wasHeard(key, choice),
       })),
     };
   }

@@ -5,12 +5,20 @@
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
+// `questions: true` má uzel se seznamem otázek na povídání (aby nezaplnily hlavní nabídku), `back` je návrat z něj a `bye` rozloučení, po kterém postava ještě něco řekne.
 // `trade: true` v odpovědi otevře obchod s postavou (co prodává a vykupuje, je v katalogu obchodníků pod klíčem rozhovoru).
-const HERMIT_TOPICS = [
+const ASK = { text: 'Můžu se tě na něco zeptat?', next: 'ask' };
+const ASK_BACK = { text: 'Zpátky', next: 'more', back: true };
+
+const HERMIT_QUESTIONS = [
   { text: 'Kdo vlastně jsi?', next: 'who' },
   { text: 'Co je tohle za ostrov?', next: 'island' },
   { text: 'Ten srub je tvůj?', next: 'cabin' },
   { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
+  ASK_BACK,
+];
+const HERMIT_TOPICS = [
+  ASK,
   { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Můžeš mě něco naučit?', next: 'teach' },
   { text: 'Potřebuješ s něčím pomoct?', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
@@ -41,30 +49,38 @@ const DECKHAND_TOPICS = [
   { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
 ];
 
-const LOUNGER_TOPICS = [
+const LOUNGER_QUESTIONS = [
   { text: 'Jakou hlídku?', next: 'watch' },
   { text: 'Proč nebydlíš v přístavu?', next: 'harbor' },
   { text: 'Už jsi nějakou loď viděl?', next: 'ships' },
+  ASK_BACK,
+];
+const LOUNGER_TOPICS = [
+  ASK,
   { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Nepotřebuješ něco?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'active' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'report', at: 'cook' } },
 ];
-const LOUNGER_BACK = [...LOUNGER_TOPICS, { text: 'Nechám tě hlídat.', next: 'bye' }];
+const LOUNGER_BACK = [...LOUNGER_TOPICS, { text: 'Nechám tě hlídat.', next: 'bye', bye: true }];
 
-const KAIMO_TOPICS = [
+const KAIMO_QUESTIONS = [
   { text: 'Kdo jsi?', next: 'who' },
   { text: 'Co je tohle za místo?', next: 'ruins' },
-  { text: 'Kudy dál do vnitrozemí?', next: 'way', when: { quest: 'castaway', stage: 'active' } },
   { text: 'Co si myslíš o pirátech?', next: 'pirates', when: { has: 'kaimo_way' } },
   { text: 'Co si myslíš o pirátech?', next: 'pirates', when: { has: 'hermit_met', not: 'kaimo_way' } },
+  ASK_BACK,
+];
+const KAIMO_TOPICS = [
+  ASK,
+  { text: 'Kudy dál do vnitrozemí?', next: 'way', when: { quest: 'castaway', stage: 'active' } },
   { text: 'Ještě platí ten lov?', next: 'hunt_again', when: { has: 'kaimo_hunt_asked', quest: 'kaimo_hunt', stage: 'new' } },
   { text: 'Ještě k tomu lovu…', next: 'hunt_wait', when: { quest: 'kaimo_hunt', stage: 'active' } },
   { text: 'Naučíš mě bojovat?', next: 'teach', when: { quest: 'kaimo_hunt', stage: 'done' } },
 ];
 
 const KAIMO_BYE = (text) => [
-  { text, next: 'hunt', when: { not: 'kaimo_hunt_asked' } },
+  { text, next: 'hunt', bye: true, when: { not: 'kaimo_hunt_asked' } },
   { text, end: true, when: { has: 'kaimo_hunt_asked' } },
 ];
 const KAIMO_BACK = [...KAIMO_TOPICS, ...KAIMO_BYE('Sbohem.')];
@@ -102,34 +118,39 @@ export const DIALOGUES = {
         text: ['Ještě co?'],
         choices: KAIMO_BACK,
       },
+      ask: {
+        text: ['Ptej se. Kaimo odpovědět, když vědět.'],
+        questions: true,
+        choices: KAIMO_QUESTIONS,
+      },
       who: {
         text: [
           'Já Kaimo. Lovec. Z osady na kůlech, v bažině.',
           'Starší vyprávět o předcích, ale každý jinak. Kaimo chtít vědět, jak bylo doopravdy. Tak vzít oštěp a jít sám hledat.',
         ],
         set: 'kaimo_name',
-        choices: [{ text: 'A něco jsi našel?', next: 'who_found' }, { text: 'Rozumím.', next: 'more' }],
+        choices: [{ text: 'A něco jsi našel?', next: 'who_found' }, { text: 'Rozumím.', next: 'ask' }],
       },
       who_found: {
         text: [
           'Tyhle kameny. Znaky na nich, slunce a voda. Stejné jako na velký chrám v bažině.',
           'Kaimo číst pomalu. Kameny mluvit ještě pomaleji. Ale mluvit.',
         ],
-        choices: KAIMO_BACK,
+        choices: KAIMO_QUESTIONS,
       },
       ruins: {
         text: [
           'Kameny staré. Staví předkové, dávno. Ještě než první loď.',
           'Tady oni modlit se ke slunci. Teď tady jen já a kapradí.',
         ],
-        choices: [{ text: 'A co se s nimi stalo?', next: 'ruins_fate' }, { text: 'Zajímavé.', next: 'more' }],
+        choices: [{ text: 'A co se s nimi stalo?', next: 'ruins_fate' }, { text: 'Zajímavé.', next: 'ask' }],
       },
       ruins_fate: {
         text: [
           'Odejít do bažiny, k velký chrám. Proč, to nikdo neví. To já hledat.',
           'Ostrov pamatuje. Jen musíš umět poslouchat.',
         ],
-        choices: KAIMO_BACK,
+        choices: KAIMO_QUESTIONS,
       },
       way: {
         text: [
@@ -146,7 +167,7 @@ export const DIALOGUES = {
           'Jen ten starý u ohně jiný. Dát mi sůl a nic nechtít. On už unavený z pirátství, já myslím.',
           'Ostatním pirátům se vyhni. V přístavu, u moře. Usmívat se, a ruka u nože.',
         ],
-        choices: KAIMO_BACK,
+        choices: KAIMO_QUESTIONS,
       },
       hunt: {
         text: [
@@ -264,19 +285,24 @@ export const DIALOGUES = {
         text: ['Ještě něco? Rum ti nedám, na to zapomeň.'],
         choices: HERMIT_BACK,
       },
+      ask: {
+        text: ['Ptej se. Času mám víc než rumu.'],
+        questions: true,
+        choices: HERMIT_QUESTIONS,
+      },
       who: {
         text: [
           'Kdo jsem? Ten, kdo tu zbyl. Jméno jsem dávno propil a nikdo se po něm neshání.',
           'Plul jsem pod černou vlajkou, dokud nás moře nevyplivlo tady. Od tý doby hlídám oheň.',
         ],
-        choices: [{ text: 'A ostatní z posádky?', next: 'crew' }, { text: 'Rozumím.', next: 'more' }],
+        choices: [{ text: 'A ostatní z posádky?', next: 'crew' }, { text: 'Rozumím.', next: 'ask' }],
       },
       crew: {
         text: [
           'Ostatní…',
           'Některý vzalo moře, některý džungle. A pár jich odešlo hledat cestu domů. Žádnej se nevrátil.',
         ],
-        choices: [{ text: 'To je mi líto.', next: 'more' }],
+        choices: [{ text: 'To je mi líto.', next: 'ask' }],
       },
       island: {
         text: [
@@ -284,21 +310,21 @@ export const DIALOGUES = {
           'V džungli žijou goblini, v písku něco číhá a v noci… v noci radši seď u ohně.',
         ],
         set: 'hermit_island',
-        choices: [{ text: 'Budu si dávat pozor.', next: 'more' }],
+        choices: HERMIT_QUESTIONS,
       },
       cabin: {
         text: [
           'Srub patřil kapitánovi. Já tam jen spím, když prší, a na jeho věci nesahám.',
           'Ty bys taky neměl… ale stejně sáhneš, že jo? Všichni sáhnou.',
         ],
-        choices: [{ text: 'Uvidíme.', next: 'more' }],
+        choices: HERMIT_QUESTIONS,
       },
       leave: {
         text: [
           'Dostat se pryč? Hehe. Kapitán to zkoušel. Opravoval loď, pálil ohně na útesu…',
           'Najdi jeho zápisky, jestli chceš vědět, jak to dopadlo. Já ti to říkat nebudu.',
         ],
-        choices: [{ text: 'Tak je najdu.', next: 'more' }],
+        choices: HERMIT_QUESTIONS,
       },
       teach: {
         text: [
@@ -521,6 +547,11 @@ export const DIALOGUES = {
         text: ['Ještě něco? Mluv, ale potichu. Racci poslouchaj.'],
         choices: LOUNGER_BACK,
       },
+      ask: {
+        text: ['Klidně. Hlídám očima, ne pusou.'],
+        questions: true,
+        choices: LOUNGER_QUESTIONS,
+      },
       bye: {
         text: ['Jen jdi. Kdyby něco plulo, zakřičím. Možná.'],
         choices: [{ text: 'Měj se.', end: true }],
@@ -530,14 +561,14 @@ export const DIALOGUES = {
           'Vyhlížím plachtu. Sedm let. Jednou nějaká přijde, a já ji uvidím první.',
           'Ostatní v přístavu to vzdali. Já ne. Mám dalekohled, písek a čas. Hlavně čas.',
         ],
-        choices: [{ text: 'Rozumím.', next: 'more' }],
+        choices: LOUNGER_QUESTIONS,
       },
       harbor: {
         text: [
           'V hospodě je hluk a hostinský má dlouhou paměť. Dlužím mu pár lahví… nebo pár desítek.',
           'Tady mi nikdo nepočítá, kolik jsem vypil. Jen racci, a ti to nikomu neřeknou.',
         ],
-        choices: [{ text: 'Chápu.', next: 'more' }],
+        choices: LOUNGER_QUESTIONS,
       },
       ships: {
         text: [
@@ -545,7 +576,7 @@ export const DIALOGUES = {
           'Vždycky stejně. Plachta na obzoru, já vyskočím… a ona se otočí. Jako by narazila do zdi, kterou nikdo nevidí.',
           'Ostatní říkají, že je to slunce a rum. Možná. Ale rum nemá plachty.',
         ],
-        choices: [{ text: 'Divné.', next: 'more' }],
+        choices: LOUNGER_QUESTIONS,
       },
       captain: {
         text: [

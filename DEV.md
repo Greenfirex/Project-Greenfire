@@ -958,6 +958,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Panely se postupně převádějí z kamenného rámu (`side-window`) na tmavý materiál okna výroby.
   Společné kousky mají třídy `pane-*` (nadpis, filtr, popisek oddílu, kroužky, velký obrázek,
   tlačítko) a `ui/progressRing.js`; materiál se přidává do výčtu u `.craft-pane::before` v `styles/hud/base.css`.
+- Okno rozhovoru (`ui/dialogueWindow.js`, `talk.css`) má pevnou výšku, aby portrét neposkakoval. Počítá s nejvýš pěti
+  odpověďmi pod sebou; otázky na povídání proto patří do uzlu s `questions: true` (konstanty `…_QUESTIONS`
+  v `catalogs/dialogues.js`), v hlavní nabídce zůstává učení, obchod, úkoly a odchod. Přebytek se posouvá kolečkem.
+- **Nová postava k rozhovoru potřebuje portrét** `assets/ui/portraits/<klíč tvora>.webp`: 400 × 692 bodů, průhledné pozadí,
+  temeno u horního okraje, střed hlavy zhruba ve 46 % šířky. Bez něj zůstane levá strana okna prázdná.
 - Styly rozhraní: každý panel má svůj soubor v `styles/hud/`, `hud.css` je jen načte. Na pořadí
   záleží (stejně silné pravidlo vyhraje pozdější), proto `base` a `panes` jsou první. Barvy patří
   do proměnných v `global.css`, průhledné varianty přes `rgba(var(--gold-rgb), 0.4)`. Hotové:

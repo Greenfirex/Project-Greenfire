@@ -1,14 +1,12 @@
-/* Okno rozhovoru s postavou — tmavý pruh dole uprostřed, jméno zlatě, odpovědi s čísly kláves. */
+/* Okno rozhovoru — tmavý panel v mosazném rámu, široký jako lišta se zbraní a štítem. Postava stojí vlevo a hlavou přesahuje rám.
+   Výška je pevná, aby portrét při delší řeči neposkakoval; co se nevejde do odpovědí, posouvá se kolečkem. */
 .talk-window {
   position: absolute;
   left: 50%;
-  bottom: 160px;
+  bottom: 162px;
   display: none;
-  flex-direction: column;
-  gap: 10px;
-  width: min(92vw, 620px);
-  padding: 10px 18px 12px;
-  border: 15px solid transparent;
+  width: min(92vw, 752px);
+  height: 292px;
   isolation: isolate;
   color: var(--text-main);
   text-shadow: 0 1px 2px #000;
@@ -19,8 +17,25 @@
   user-select: none;
 }
 
+.talk-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background:
+    radial-gradient(ellipse 330px 300px at 110px 62%, rgba(150, 88, 30, 0.5), transparent) padding-box,
+    linear-gradient(rgba(17, 16, 11, 0.8), rgba(9, 9, 6, 0.92)) padding-box,
+    var(--ui-fill) center / cover padding-box,
+    linear-gradient(135deg, #8a6a32, #e3c27a 22%, #6b4f22 48%, #c9a25e 76%, #5a4019) border-box;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(0, 0, 0, 0.5);
+  opacity: min(0.98, calc(0.35 + 0.63 * var(--panel-backdrop, 1)));
+  pointer-events: none;
+}
+
 .talk-window.is-open {
-  display: flex;
+  display: block;
 }
 
 .talk-window.is-shown {
@@ -28,26 +43,62 @@
   transform: translate(-50%, 0);
 }
 
-.talk-window__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 28px 7px 0;
-  border-bottom: 1px solid rgba(var(--gold-rgb), 0.35);
+.talk-window.is-typing {
+  cursor: pointer;
 }
 
-.talk-window__head::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  transform: rotate(45deg);
-  background: var(--glow-warm);
-  box-shadow: 0 0 6px rgba(var(--glow-warm-rgb), 0.7);
+.talk-window__portrait {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  display: none;
+  width: 200px;
+  height: 346px;
+  background: left bottom / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.75));
+  mask: linear-gradient(90deg, transparent, #000 6%, #000 82%, transparent), linear-gradient(#000 80%, transparent);
+  mask-composite: intersect;
+  transform: translateX(-12px);
+  transition: transform 0.3s ease-out;
+  pointer-events: none;
+}
+
+.talk-window.has-portrait .talk-window__portrait {
+  display: block;
+}
+
+.talk-window.is-shown .talk-window__portrait {
+  transform: none;
+}
+
+.talk-window__main {
+  position: absolute;
+  inset: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 11px 0;
+}
+
+.talk-window.has-portrait .talk-window__main {
+  left: 200px;
+}
+
+.talk-window:not(.has-portrait) {
+  height: auto;
+}
+
+.talk-window:not(.has-portrait) .talk-window__main {
+  position: static;
+  padding-left: 16px;
 }
 
 .talk-window__name {
+  flex: 0 0 auto;
+  margin-bottom: 6px;
+  padding-left: 8px;
   font-family: var(--font-title);
-  font-size: 19px;
+  font-size: 22px;
+  line-height: 1.1;
   letter-spacing: 1px;
   color: var(--title-gold);
   text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
@@ -55,10 +106,10 @@
 
 .talk-window__close {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 22px;
-  height: 22px;
+  top: 11px;
+  right: 11px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: none;
   background: none;
@@ -70,24 +121,27 @@
   color: var(--text-hover);
 }
 
-.talk-window__close svg {
+.talk-window__close svg,
+.talk-choice__icon svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
 .talk-window__text {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 2px 2px 0;
-  cursor: default;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 0 20px 0 8px;
+  cursor: inherit;
 }
 
 .talk-window__text p {
   margin: 0;
-  font-size: 15.5px;
-  line-height: 1.6;
+  font-size: 14.5px;
+  line-height: 1.42;
   color: #f1e6c9;
 }
 
@@ -95,18 +149,15 @@
   visibility: hidden;
 }
 
-.talk-window.is-typing {
-  cursor: pointer;
-}
-
 .talk-window__choices {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: auto 0 0;
   padding: 6px 0 0;
-  border-top: 1px solid rgba(var(--gold-rgb), 0.18);
+  border-top: 1px solid;
+  border-image: linear-gradient(90deg, rgba(var(--gold-bright-rgb), 0.6), transparent) 1;
   list-style: none;
+  overflow-y: auto;
   transition: opacity 0.2s ease;
 }
 
@@ -117,48 +168,63 @@
 
 .talk-choice {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 9px;
   width: 100%;
-  padding: 5px 10px;
+  min-height: 26px;
+  padding: 2px 10px 2px 8px;
   border: none;
-  border-left: 2px solid transparent;
+  border-radius: 2px;
   background: none;
   color: var(--text-main);
   font-family: var(--font-text);
-  font-size: 14px;
+  font-size: 14.5px;
+  line-height: 1.35;
   text-align: left;
   text-shadow: 0 1px 2px #000;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.talk-choice__key {
+  flex: 0 0 16px;
+  align-self: baseline;
+  font-family: var(--font-title);
+  font-size: 15px;
+  text-align: center;
+  color: var(--title-gold);
+}
+
+.talk-choice__icon {
+  flex: 0 0 16px;
+  height: 16px;
+  color: rgba(var(--gold-rgb), 0.85);
+}
+
+.talk-choice.is-quest,
+.talk-choice.is-quest .talk-choice__icon {
+  color: var(--gold-bright);
+}
+
+.talk-choice.is-heard,
+.talk-choice.is-heard .talk-choice__icon,
+.talk-choice.is-back,
+.talk-choice.is-back .talk-choice__icon,
+.talk-choice.is-leave,
+.talk-choice.is-leave .talk-choice__icon {
+  color: var(--text-dim);
 }
 
 .talk-choice:hover,
 .talk-choice:focus-visible {
   outline: none;
-  border-left-color: var(--glow-warm);
-  background: linear-gradient(90deg, rgba(var(--glow-warm-rgb), 0.16), rgba(var(--glow-warm-rgb), 0));
-  color: var(--text-hover);
+  background: linear-gradient(90deg, rgba(var(--glow-warm-rgb), 0.24), rgba(var(--glow-warm-rgb), 0));
 }
 
-.talk-choice__key {
-  min-width: 14px;
-  font-family: var(--font-title);
-  font-size: 14px;
-  color: var(--title-gold);
-}
-
-.talk-choice.is-heard .talk-choice__text {
-  color: var(--text-dim);
-}
-
-.talk-choice.is-end .talk-choice__text {
-  font-style: italic;
-  color: var(--text-dim);
-}
-
-.talk-choice.is-heard:hover .talk-choice__text,
-.talk-choice.is-end:hover .talk-choice__text {
+.talk-choice:hover,
+.talk-choice:hover .talk-choice__key,
+.talk-choice:hover .talk-choice__icon,
+.talk-choice:focus-visible {
   color: var(--text-hover);
 }
 

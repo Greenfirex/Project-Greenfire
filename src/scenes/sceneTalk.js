@@ -7,6 +7,7 @@
 import { getBuilding } from '../data/catalogs/buildings.js';
 import { QUESTS } from '../data/catalogs/quests.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 
 const BRIDGE_COST = Object.entries({ plank: 6, rope: 2 });
@@ -97,7 +98,7 @@ export default {
       ],
       choices: [
         { text: 'Opravit lávku', off: missing, note: missing ? 'Chybí materiál' : '' },
-        { text: 'Odejít', end: true },
+        { text: 'Odejít', kind: 'leave' },
       ],
     });
   },
@@ -141,7 +142,7 @@ export default {
   },
 
   showTalk(view) {
-    this.dialogueWindow.show(view);
+    this.dialogueWindow.show({ ...view, portrait: `${ASSET_DIRS.portraits}${this.talk.npc.kind}.webp` });
     this.talk.view = view;
     const text = (Array.isArray(view.text) ? view.text : [view.text]).filter(Boolean).join(' ');
     if (!text || text === this.talk.said) return;

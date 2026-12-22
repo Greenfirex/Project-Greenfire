@@ -16,6 +16,7 @@ export const ASSET_DIRS = {
   itemIcons: 'assets/ui/items/',
   equipIcons: 'assets/ui/equip/',
   bestiary: 'assets/ui/bestiary/',
+  portraits: 'assets/ui/portraits/',
   mapArt: 'assets/ui/map/',
   chapters: 'assets/ui/chapters/',
   effects: 'assets/effects/',
