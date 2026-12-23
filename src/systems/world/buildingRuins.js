@@ -422,7 +422,8 @@ export default {
       return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz), y };
     };
     plan.ruinStairRects = plan.ruinStairRects || [];
-    const landing = rect(-stairs.landing, 0, high);
+    const sillTop = high + (stairs.sill || 0);
+    const landing = rect(-stairs.landing, 0, sillTop);
     plan.walk.push(landing);
     plan.ruinStairRects.push(landing);
     const pieces = Math.max(1, Math.round(stairs.width / cfg.piece));
@@ -453,8 +454,8 @@ export default {
       const x = sx - dx * stairs.landing / 2 - dz * s;
       const z = sz - dz * stairs.landing / 2 + dx * s;
       const foot = Math.min(plan.groundAt(x, z), high) - 0.4;
-      const size = dx !== 0 ? [stairs.landing, high - foot, stairs.width / pieces - ruins.block.gap] : [stairs.width / pieces - ruins.block.gap, high - foot, stairs.landing];
-      this.ruinStone(plan, [x, (high + foot) / 2, z], size, 0, ruins.slabTint, 0.2, 0.3);
+      const size = dx !== 0 ? [stairs.landing, sillTop - foot, stairs.width / pieces - ruins.block.gap] : [stairs.width / pieces - ruins.block.gap, sillTop - foot, stairs.landing];
+      this.ruinStone(plan, [x, (sillTop + foot) / 2, z], size, 0, ruins.slabTint, 0.2, 0.3);
     }
   },
 

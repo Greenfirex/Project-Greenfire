@@ -858,6 +858,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   kemp pirátů (−38, 49), `captain_shelter` kapitánův poslední tábor na ostrůvku (1, 146), zatím bez úkolu. Podlaha leží na nejvyšším
   místě pod stavbou, otevřená strana proto patří do svahu. Odstín prken (`tint`) je společný pro všechny kusy, protože sdílejí
   materiál modelu; lišit se smí jen listí na střeše. Kostra a truhla se samy posouvají dozadu (`backToEdge`), u stěny s tím počítej.
+- **Pila u stěžně** (`sawmill_shelter`, −103, 123, na mýtině araukáriového lesa nad přístavem): dřevařské kusy jsou nábytek druhu
+  `timber` (`utils/sawmillPieces.js`), tvar vybírá `form`. Textura prken má kresbu svisle, dlouhé kusy ji proto otáčejí samy. **Past:** kolize
+  hledá překážky jen dvě políčka daleko, takže devítimetrový `furniture_mast` musí mít střed ve středu políčka, jinak se jeho koncem projde.
+- **Zřícená hláska** (`swamp_lookout`, −93, 144, kopec nad bažinou): podesta je terén zvednutý v mapě o 2 m, zdi (`base: 'upper'`) zakrývají
+  její útes. Schody přes tvrdou hranu útesu potřebují zvednutý práh (`sill`): s podestou v úrovni země by hráče zastavila ochrana hran.
 - **Dřevěné lávky a molo** (`world/buildingBoardwalk.js`, `boardwalk` v katalogu, pirátský přístav −107…−75, 73…87):
   plošiny, schody a pacholata jsou v **mapě** u záznamu stavby (`decks`, `stairs`, `bollards`), katalog drží jen vzhled,
   aby je šlo kreslit štětcem v editoru (`editorWalks.js`, `mapWalks.js`). Souřadnice jsou metry od středu buňky `cx/cz`,

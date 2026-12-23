@@ -6,12 +6,14 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import {
-  createBuffer, meshFromBuffer, pushLog, pushLogEnd, pushSheet, placeAlongX, placeUpright,
+  createBuffer, meshFromBuffer, pushSheet, placeAlongX, placeUpright,
   turnPoint, pushPiece, pushPlacedBox, pushCylinder, pushHoop, flatPaint,
 } from './buildingGeometry.js';
 import { agePaint } from './agePaint.js';
 import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
+import { shaded, addLog, logShade } from './furnitureParts.js';
+import { buildTimber } from './sawmillPieces.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
@@ -66,25 +68,6 @@ function sheetMaterial(scene, materials, kind) {
   material.specularColor = new Color3(0.02, 0.02, 0.02);
   materials[kind] = material;
   return material;
-}
-
-
-function shaded(out, style) {
-  const shade = 1 + (out.rng() - 0.5) * (style.shadeSpread || 0);
-  const tint = style.tint.map((value) => value * shade);
-  return (x, y, z, up) => out.paint(tint, x, y, z, up);
-}
-
-function addLog(out, log, place, tint, style, capFrom = true, capTo = true) {
-  const paint = (x, y, z, up) => out.paint(tint, x, y, z, up, 0, style.weather);
-  const rings = pushLog(out.logs, log, place, paint, style.logTile);
-  if (capFrom) pushLogEnd(out.ends, rings[0], log.sides, out.rng() * Math.PI * 2, -1, place, paint);
-  if (capTo) pushLogEnd(out.ends, rings[rings.length - 1], log.sides, out.rng() * Math.PI * 2, 1, place, paint);
-}
-
-function logShade(out, style) {
-  const shade = 1 + (out.rng() - 0.5) * style.logShadeSpread;
-  return style.logTint.map((value) => value * shade);
 }
 
 function buildTable(out, style, place) {
@@ -499,6 +482,7 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'boat') buildBoat(out, style, place);
   else if (piece.kind === 'netRack') buildNetRack(out, style, place);
   else if (piece.kind === 'oars') buildOars(out, style, place);
+  else if (piece.kind === 'timber') buildTimber(out, piece, style, place);
 }
 
 export function furnitureTemplate(scene, piece) {
