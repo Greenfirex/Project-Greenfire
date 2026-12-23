@@ -1233,9 +1233,28 @@ export default class PlayerSystem {
       const blade = Vector3.Lerp(Vector3.Up(), chest, smoothstep(0, 0.6, transfer)).normalize();
       this.swingEdge = Vector3.Lerp(blade, this.swingEdge, lower).normalize();
     }
+    const reachingBack = transfer === 0 && this.hipWeight > 0;
+    const raised = [];
     for (const arm of [right, left]) {
-      const pole = side.scale((arm === right ? 1 : -1) * (1 + lift)).add(new Vector3(0, -1.4 + 4.1 * lift, 0));
-      if (lift) pole.addInPlace(chest.scale(1.35 * lift));
+      const outward = arm === right ? side : side.negate();
+      const pole = outward.scale(1 + 1.6 * lift).add(new Vector3(0, -1.4 + 2.8 * lift, 0));
+      if (lift) {
+        pole.addInPlace(chest.scale(0.9 * lift));
+        const rise = reachingBack ? smoothstep(0, 0.65, this.hipWeight) : lift;
+        const shrug = 0.3 + 0.18 * smoothstep(0, 0.45, transfer);
+        this.turnBone(arm.upper.parent, Vector3.Cross(outward, Vector3.Up()).normalize(), shrug * rise);
+        refreshChain(arm.hand);
+        const elbow = arm.upper.getAbsolutePosition().add(outward).add(chest.scale(0.55));
+        this.aimBone(arm.upper, arm.fore, elbow, rise);
+        refreshChain(arm.hand);
+        this.aimBone(arm.fore, arm.hand, arm.fore.getAbsolutePosition().add(Vector3.Up()), rise);
+        refreshChain(arm.hand);
+        if (reachingBack) {
+          for (const bone of [arm.upper, arm.fore, arm.hand]) {
+            raised.push([bone, bone.rotationQuaternion?.clone() || Quaternion.FromEulerVector(bone.rotation)]);
+          }
+        }
+      }
       const point = arm === right ? target : this.fistCenter(right);
       if (arm === left) {
         refreshChain(this.handSlot);
@@ -1244,15 +1263,9 @@ export default class PlayerSystem {
         const curl = transfer === 0 ? smoothstep(0.7, 1, this.hipWeight) : 1;
         this.closeFist(grip.curl * weight * curl, arm);
       }
-      if (transfer === 0 && this.hipWeight > 0) {
-        const handle = this.sheathSlot.getAbsolutePosition();
-        if (arm === left) {
-          point.copyFrom(handle.add(axis.scale(spacing)));
-        } else {
-          const around = center.add(side.scale(0.43)).add(chest.scale(0.16));
-          around.y += 0.29;
-          point.copyFrom(Vector3.Lerp(around, handle, smoothstep(0.38, 1, this.hipWeight)));
-        }
+      if (reachingBack) {
+        point.copyFrom(this.sheathSlot.getAbsolutePosition());
+        if (arm === left) point.addInPlace(axis.scale(spacing));
       }
       for (let i = 0; i < 2; i++) {
         const fist = this.fistCenter(arm);
@@ -1281,6 +1294,12 @@ export default class PlayerSystem {
         this.turnBone(arm.hand, along, -twist);
       }
       refreshChain(arm.thumb);
+    }
+    for (const [bone, start] of raised) {
+      const blend = smoothstep(0.35, 1, this.hipWeight);
+      Quaternion.SlerpToRef(start, bone.rotationQuaternion, blend, bone.rotationQuaternion);
+      const turned = this.boneTurns.get(bone);
+      if (turned) turned.turned = bone.rotationQuaternion.clone();
     }
     if (pose && this.swingProfile.spin) {
       const angle = Math.PI * 2 * smoothstep(0, impact, t);
@@ -1574,42 +1593,8 @@ export default class PlayerSystem {
       this.hipWeight = smoothstep(0, BACK_GRAB, phase);
       if (!this.leftArm || !this.sheathNode) return;
       const grip = TOOL_TYPES[this.sheathedKey].grip;
-      const left = this.leftArm;
-      const progress = phase / BACK_GRAB;
-      const bones = [upper, fore, hand, left.upper, left.fore, left.hand];
-      const before = bones.map(bone => bone.rotationQuaternion?.clone() || Quaternion.FromEulerVector(bone.rotation));
-      refreshChain(left.hand);
-      const shoulder = left.upper.getAbsolutePosition().clone();
-      const outside = shoulder.subtract(upper.getAbsolutePosition()).normalize();
-      const front = Vector3.Cross(outside, Vector3.Up()).normalize();
-      const elbow = shoulder.add(outside.scale(0.21)).add(front.scale(0.18));
-      elbow.y += 0.15;
-      this.aimBone(left.upper, left.fore, elbow, 1);
-      refreshChain(left.hand);
-      const wrist = shoulder.add(outside.scale(0.12)).add(front.scale(0.06));
-      wrist.y += 0.44;
-      this.aimBone(left.fore, left.hand, wrist, 1);
-      refreshChain(left.hand);
-      const raised = [left.upper.rotationQuaternion.clone(), left.fore.rotationQuaternion.clone()];
-      left.upper.rotationQuaternion.copyFrom(before[3]);
-      left.fore.rotationQuaternion.copyFrom(before[4]);
-      refreshChain(left.hand);
       this.closeFist(grip.curl * this.hipWeight);
       this.guideSwingGrip(grip, 1, false, 0);
-      bones.forEach((bone, index) => {
-        if (!bone.rotationQuaternion) return;
-        if (bone === left.upper || bone === left.fore) {
-          const mid = raised[bone === left.upper ? 0 : 1];
-          const start = bone === left.upper ? 0 : 0.07;
-          const lifted = Quaternion.Slerp(before[index], mid, smoothstep(start, 0.65, progress));
-          Quaternion.SlerpToRef(lifted, bone.rotationQuaternion, smoothstep(0.39, 1, progress), bone.rotationQuaternion);
-        } else {
-          const blend = bone === left.hand ? smoothstep(0.54, 1, progress) : smoothstep(0, 0.65, this.hipWeight);
-          Quaternion.SlerpToRef(before[index], bone.rotationQuaternion, blend, bone.rotationQuaternion);
-        }
-        const turned = this.boneTurns.get(bone);
-        if (turned) turned.turned = bone.rotationQuaternion.clone();
-      });
       return;
     }
     const weight = swap.stow && t < HIP_SWAP_SHARE

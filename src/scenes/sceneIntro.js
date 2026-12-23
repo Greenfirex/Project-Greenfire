@@ -47,13 +47,16 @@ export default {
     },
 
     sit(intro, player) {
-      const { rubSeconds, text, look, lookSeconds } = INTRO.sit;
-      if (intro.time < rubSeconds) return;
+      const { rubSeconds, text, look } = INTRO.sit;
+      if (intro.time < rubSeconds) {
+        player.introGoal = { hand: 'head', rub: intro.time / rubSeconds };
+        return;
+      }
       this.introSay(text);
       if (intro.pullAt === null) intro.pullAt = intro.clock;
-      const glance = Math.floor((intro.time - rubSeconds) / lookSeconds);
-      if (glance < look.length) {
-        player.introGoal = { hand: 'knee', look: look[glance] };
+      const glance = look.find(step => intro.time - rubSeconds < step.until);
+      if (glance) {
+        player.introGoal = { hand: 'knee', look: glance.angle };
         return;
       }
       player.introGoal = null;
@@ -69,21 +72,38 @@ export default {
         return;
       }
       intro.target = { x: place.cx * CELL_SIZE, z: place.cz * CELL_SIZE };
+      const position = player.root.position;
+      const bearing = Math.atan2(intro.target.x - position.x, intro.target.z - position.z);
+      intro.bearing = angleGap(player.bodyFacing, bearing);
+      this.introPhase('search');
+    },
+
+    search(intro, player) {
+      const { steady, across, notice, turn } = INTRO.search;
+      const side = Math.sign(intro.bearing) || 1;
+      const t = intro.time;
+      const look = t < steady ? 0 : t < across ? -side * 0.86
+        : t < notice ? side * 1.28 : Math.max(-1.28, Math.min(1.28, intro.bearing));
+      player.introGoal = { look, sway: Math.min(1, t / steady), focus: t >= notice };
+      if (t < turn) return;
       player.faceTo(intro.target.x, intro.target.z);
       this.introPhase('turn');
     },
 
     turn(intro, player) {
-      if (player.turning() || Math.abs(angleGap(player.bodyFacing, player.facing)) > TURN_DONE) return;
-      player.introGoal = { hand: 'point', point: intro.target };
-      this.introSay(INTRO.point.text);
+      const remaining = angleGap(player.bodyFacing, player.facing);
+      player.introGoal = { look: Math.max(-1.28, Math.min(1.28, remaining)), focus: true };
+      if (player.turning() || Math.abs(remaining) > TURN_DONE) return;
+      player.introGoal = { hand: 'point', point: intro.target, focus: true };
       this.introPhase('point');
     },
 
     point(intro, player) {
-      if (intro.time < INTRO.point.seconds) return;
+      if (intro.time < INTRO.point.speak) return;
+      this.introSay(INTRO.point.text);
+      if (intro.time < INTRO.point.speak + INTRO.point.seconds) return;
       player.introGoal = null;
-      if (!this.speechBubble.speaking()) this.introCard();
+      if (!player.introPose.point && !this.speechBubble.speaking()) this.introCard();
     },
   },
 

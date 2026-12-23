@@ -10,8 +10,13 @@ export const INTRO = {
   sit: {
     rubSeconds: 2.2,
     text: 'Kde to sakra jsem? Kde je loď?',
-    look: [0.8, -0.8, 0],
-    lookSeconds: 1.4,
+    look: [
+      { until: 0.55, angle: 0 },
+      { until: 1.65, angle: 0.82 },
+      { until: 3.55, angle: -0.94 },
+      { until: 4.25, angle: 0 },
+    ],
   },
-  point: { at: 'hermit', seconds: 3.6, text: 'Tamhle nad útesem stoupá kouř. Snad tam někdo bude.' },
+  search: { steady: 0.65, across: 1.7, notice: 3.05, turn: 3.65 },
+  point: { at: 'hermit', speak: 0.65, seconds: 3.6, text: 'Tamhle nad útesem stoupá kouř. Snad tam někdo bude.' },
 };

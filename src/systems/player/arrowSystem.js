@@ -171,6 +171,16 @@ export default class ArrowSystem {
     this.stuck = this.stuck.filter((item) => !near.includes(item));
   }
 
+  shotMeshes(include) {
+    const meshes = [];
+    for (const shots of [this.flying, this.stuck]) {
+      for (const shot of shots) {
+        if (include(shot)) meshes.push(...shot.arrow.meshes());
+      }
+    }
+    return meshes;
+  }
+
   clear() {
     for (const item of [...this.flying, ...this.stuck]) item.arrow.dispose();
     this.flying = [];

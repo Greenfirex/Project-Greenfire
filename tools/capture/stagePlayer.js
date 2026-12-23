@@ -97,7 +97,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   player.groundHeightAt = () => 0;
   const root = await player.create();
   if (!root) return { error: 'postava se nenačetla' };
-  if (scenario === 'strike' && player.lying) {
+  if ((scenario === 'strike' || HIP_SCENES.includes(scenario)) && player.lying) {
     player.lying = false;
     player.snapFacing(0);
   }

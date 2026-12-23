@@ -720,7 +720,10 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'legs',
     bonus: { defense: 1, armor: 3 },
-    wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/sand_belt.glb`, hipGap: 0.035 },
+    wear: {
+      fitted: `${ASSET_DIRS.characters}castaway/outfit/sand_belt.glb`, hipGap: 0.035,
+      underCoat: { waist: 0.042, plates: 0.085, plateTop: 0.93, buckle: 0.045 },
+    },
   },
   sand_chest: {
     displayName: 'Hrudní plát písečného běsa',
@@ -792,7 +795,10 @@ export const ITEM_TYPES = {
     kind: 'wear',
     slot: 'chest',
     bonus: { defense: 2, armor: 3 },
-    wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05, backGap: 0.025 },
+    wear: {
+      fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05, backGap: 0.025,
+      longSleeves: true, coversBelt: true,
+    },
   },
   pirate_pants: {
     displayName: 'Pirátské kalhoty',

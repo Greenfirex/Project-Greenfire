@@ -70,6 +70,12 @@ export default {
     this.bowModel.setEnabled(true);
   },
 
+  bowMeshes() {
+    const meshes = this.bowModel?.root.isEnabled() ? this.bowModel.root.getChildMeshes() : [];
+    if (this.nockArrow?.root.isEnabled()) meshes.push(...this.nockArrow.meshes());
+    return meshes;
+  },
+
   bowSwapLeft() {
     if (!this.bowState || this.mealStage || this.drinkState || this.craftPose) return 0;
     return this.bowState === 'hand' ? SWAP_SECONDS - this.bowTravel : this.bowTravel;

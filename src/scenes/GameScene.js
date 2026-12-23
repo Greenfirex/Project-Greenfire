@@ -1841,10 +1841,12 @@ export default class GameScene {
     const level = this.playerSystem ? this.playerSystem.level : 0;
     const view = this.editor.floorView();
     const under = Boolean(view) || (Boolean(root) && !this.editor.active && this.isUnderRoof(root.position.x, root.position.z, level));
+    const bow = root && (level < 0 || under || this.revealSystem.isOpen()) ? this.playerSystem.bowMeshes() : [];
     if (view) {
       const floor = this.editor.mode.floorLevel;
       const own = [...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoMeshes(floor)];
-      if (root && level === floor) own.push(...root.getChildMeshes(false));
+      if (root && level === floor) own.push(...root.getChildMeshes(false), ...bow);
+      own.push(...this.arrowSystem.shotMeshes(shot => shot.level === floor));
       for (const creature of this.creatureSystem.bodies()) {
         if ((creature.level || 0) === floor) own.push(...creature.meshes);
       }
@@ -1853,6 +1855,7 @@ export default class GameScene {
       const viewer = { x: root.position.x, y: root.position.y, z: root.position.z, level };
       const seen = ({ x, y, z }, floor) => this.navigation.seesAcrossFloors(viewer, { x, y, z, level: floor });
       const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes(), ...this.creatureSystem.shotMeshes()];
+      own.push(...bow, ...this.arrowSystem.shotMeshes(shot => seen(shot, shot.level)));
       for (const creature of this.creatureSystem.bodies()) {
         const floor = creature.level || 0;
         const y = this.creatureSystem.groundAt(creature.x, creature.z, floor, creature.y);
@@ -1860,7 +1863,7 @@ export default class GameScene {
       }
       this.revealSystem.setKeptMeshes(own);
     }
-    this.updateUndergroundMeshes(dt, root, level);
+    this.updateUndergroundMeshes(dt, root, level, bow);
     this.updateSight(dt, view, under);
     this.revealSystem.setCaveLevel(under && !view ? level : 0);
     const peeking = root && !view && !this.editor.active && level === 0;
@@ -1914,14 +1917,15 @@ export default class GameScene {
     this.decoSystem.showDeckDecorations((x, z, storey) => this.buildingSystem.storeyShownAt(x, z, storey));
   }
 
-  updateUndergroundMeshes(dt, root, level) {
+  updateUndergroundMeshes(dt, root, level, bow) {
     this.caveDecoTimer = (this.caveDecoTimer || 0) - dt;
     if (!this.caveDecoList || this.caveDecoTimer <= 0) {
       this.caveDecoTimer = CAVE_DECO_REFRESH_SECONDS;
       this.caveDecoList = this.decoSystem.caveDecoInSight(() => true);
     }
     const meshes = [...this.caveDecoList];
-    if (root && level < 0) meshes.push(...root.getChildMeshes(false));
+    if (root && level < 0) meshes.push(...root.getChildMeshes(false), ...bow);
+    meshes.push(...this.arrowSystem.shotMeshes(shot => shot.level < 0));
     meshes.push(...this.creatureSystem.meshesBelowGround());
     this.revealSystem.setUndergroundMeshes(meshes);
   }

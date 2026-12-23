@@ -7,6 +7,7 @@ import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { PLAYER_HEAD_BONES, PLAYER_HEAD_TOP, PLAYER_HEAD_FRONT } from '../../data/catalogs/modelCatalog.js';
 import { loadModel, instantiateModel, loadImported } from '../../utils/assetLoader.js';
+import { smoothstep } from '../../utils/noise.js';
 
 const WET_DARKEN = 0.38;
 const WET_GLOSS = 0.55;
@@ -98,6 +99,7 @@ export default {
         const length = hand.position.length();
         const fit = new TransformNode('bracerFit' + side, this.s);
         fit.parent = forearm;
+        fit.setEnabled(!this.worn.chest?.longSleeves);
         fit.position.copyFrom(hand.position).scaleInPlace(0.49);
         fit.scaling.set(1.95, 1, 1.95);
         node.parent = fit;
@@ -175,13 +177,46 @@ export default {
     }
   },
 
+  tuckBeltUnderCoat() {
+    const belt = this.fittedShown.legs;
+    const fit = this.worn.legs?.underCoat;
+    const covered = this.fittedShown.chest && this.worn.chest?.coversBelt;
+    if (!belt || !fit || !covered) {
+      if (this.tuckedBelt) {
+        const { mesh, positions } = this.tuckedBelt;
+        mesh.setVerticesData(VertexBuffer.PositionKind, positions);
+        this.tuckedBelt = null;
+      }
+      return;
+    }
+    if (this.tuckedBelt) return;
+    const positions = belt.getVerticesData(VertexBuffer.PositionKind);
+    this.tuckedBelt = { mesh: belt, positions };
+    const adjusted = new Float32Array(positions);
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i];
+      const y = positions[i + 1];
+      const z = positions[i + 2];
+      const plate = 1 - smoothstep(fit.plateTop - 0.05, fit.plateTop, y);
+      const coveredWidth = z > 0 ? smoothstep(fit.buckle, fit.buckle * 2, Math.abs(x)) : 1;
+      const inset = fit.waist * coveredWidth / Math.hypot(x, z);
+      adjusted[i] -= x * inset;
+      adjusted[i + 2] -= z * inset + fit.plates * plate;
+    }
+    belt.setVerticesData(VertexBuffer.PositionKind, adjusted);
+  },
+
   refreshFitted(slot) {
     if (slot === 'feet') this.refreshGreaves();
+    if (slot === 'chest') {
+      for (const bracer of this.bracers) bracer.setEnabled(!this.worn.chest?.longSleeves);
+    }
     const shown = this.fittedShown[slot];
     if (shown) {
       shown.parent = null;
       shown.setEnabled(false);
       this.fittedShown[slot] = null;
+      if (slot === 'chest' || slot === 'legs') this.tuckBeltUnderCoat();
       if (slot === 'chest') this.refreshBackStraps();
     }
     const wear = this.worn[slot];
@@ -191,6 +226,7 @@ export default {
       mesh.parent = this.mesh.parent;
       mesh.setEnabled(true);
       this.fittedShown[slot] = mesh;
+      if (slot === 'chest' || slot === 'legs') this.tuckBeltUnderCoat();
       if (slot === 'chest') this.refreshBackStraps();
       if (this.onWornMesh) this.onWornMesh(mesh);
     });
