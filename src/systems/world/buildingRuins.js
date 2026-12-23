@@ -513,14 +513,30 @@ export default {
         yaw: altar.yaw + (rng() - 0.5) * 0.08,
         tiltX: (altar.lean || 0) + (rng() - 0.5) * tilt,
         tiltZ: (rng() - 0.5) * tilt,
+        taper: altar.taper,
+        slant: altar.slant,
         shiftU: rng(),
         shiftV: rng(),
       }, this.stonePaint(plan, ruins.slabTint, moss), ruins.tile);
       y += h;
     }
+    if (altar.socket) this.ruinSocket(plan, ruins, altar, y);
     const [w0, , d0] = altar.tiers[0];
     const reach = Math.max(w0, d0) / 2;
     plan.blocks.push({ alongX: true, at: z, from: x - reach, to: x + reach, bottom: ground - 1, top: y, half: reach });
+  },
+
+  ruinSocket(plan, ruins, altar, y) {
+    const { size, rim, height } = altar.socket;
+    const [x, z] = altar.at;
+    const reach = (size + rim) / 2;
+    const long = size + rim * 2;
+    const sides = [[-reach, 0, rim, long], [reach, 0, rim, long], [0, reach, size, rim], [size * 0.3, -reach, size * 0.4, rim]];
+    for (const [sx, sz, w, d] of sides) {
+      const cx = x + sx * Math.cos(altar.yaw) + sz * Math.sin(altar.yaw);
+      const cz = z - sx * Math.sin(altar.yaw) + sz * Math.cos(altar.yaw);
+      this.ruinStone(plan, [cx, y + height / 2 - 0.02, cz], [w, height, d], altar.yaw, ruins.slabTint, 0.1);
+    }
   },
 
   ruinRubble(plan, ruins) {

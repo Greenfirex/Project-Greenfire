@@ -1,6 +1,6 @@
 // Část staveb: goblinská chýše z modelu z Meshy rozříznutého na spodek a vršek (připraví tools/prepareHut.mjs);
 // uvnitř zmizí vršek a zůstanou nízké stěny. K tomu pelech z listů, neprůchozí stěna podle naměřeného tvaru listí
-// (hutWalls.json) s vchodem, kudy tvorové vylezou ven (exit), a u šamanovy chýše totem z Meshy před vchodem. Patří k BuildingSystem (sdílí jeho this).
+// (hutWalls.json) s vchodem, kudy tvorové vylezou ven (exit). Patří k BuildingSystem (sdílí jeho this).
 import { pick, rngIn } from '../../utils/rng.js';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { loadModel, instantiateModel, MODEL_SCALE } from '../../utils/assetLoader.js';
@@ -35,7 +35,6 @@ export default {
   buildHut(plan, hut) {
     this.useLayer(plan, 'lower');
     if (hut.beds) this.hutBeds(plan, hut);
-    if (hut.totem) this.hutTotem(plan, hut.totem);
     this.hutModel(plan, hut);
     this.hutWalls(plan, hut);
   },
@@ -91,20 +90,6 @@ export default {
     }
   },
 
-  hutTotem(plan, totem) {
-    const [x, z] = totem.at;
-    const foot = plan.groundAt(x, z) - totem.sink;
-    loadModel(this.s, totem.model).then((template) => {
-      if (!template || plan.root.isDisposed()) return;
-      const node = instantiateModel(this.s, template, `${plan.name}_totem`);
-      if (!node) return;
-      node.parent = plan.root;
-      node.scaling.scaleInPlace(1 / MODEL_SCALE);
-      node.position.set(x, foot, z);
-      for (const mesh of node.getChildMeshes()) this.addPartMesh(plan, mesh, 'lower');
-    });
-  },
-
   hutWalls(plan, hut) {
     const shape = hutShape(hut);
     const chords = shape.outer.length;
@@ -129,11 +114,5 @@ export default {
     plan.exit = { inside: shape.reach * EXIT_INSIDE, outside: shape.reach + hut.porch + EXIT_OUTSIDE, half: hut.doorWidth / 4 };
     const [x0, z0, x1, z1] = [-shape.reach, -shape.reach, shape.reach, shape.reach];
     plan.keepClear.push({ x0, z0, x1, z1 });
-    if (hut.totem) {
-      const [tx, tz] = hut.totem.at;
-      const half = hut.totem.block;
-      plan.keepClear.push({ x0: tx - 0.7, z0: tz - 0.4, x1: tx + 0.7, z1: tz + 0.4 });
-      plan.blocks.push({ alongX: true, at: tz, from: tx - half, to: tx + half, bottom: BLOCK_BOTTOM, top: WALL_TOP, half });
-    }
   },
 };

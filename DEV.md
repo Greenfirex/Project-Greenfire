@@ -781,6 +781,9 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
+- **Kruh totemů** (`goblin_totems` v katalogu, plošina −38…−34, 154…158): kameny a oltář staví `buildingRuins.js`, totemy
+  společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) je místo
+  pro věc, kterou odnesl kapitán E. B.; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.
 - **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kemp −43…−37, −10…−3): duté modely z Meshy
   (`hut.model`, vchod k +Z). **Past:** `instantiateModel` zvětší každý model `MODEL_SCALE` = 2× (jednotka modelu je políčko),
   takže `model.width` 2,4 je ve hře 4,8 m; všechno, co se měří na souboru modelu, se musí násobit `MODEL_SCALE`. `tools/bl_hut.py`
@@ -851,9 +854,10 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   políčka), proto se do pevniny přidává až po jejich úklidu. Vnitřek kusu, po kterém se chodí, je
   navíc „suchý“ (modrá složka mapy hloubek 0), jinak by vlny prosvítaly podlahou podpalubí.
   Suchá je i kajuta pod zadní nástavbou: je pod hladinou a nábytek by propadlinou nebyl vidět.
-- **Přístřešek z plachty** (`world/buildingLeanTo.js`, `lean_to` v katalogu, rybářský kemp pirátů −38, 49): kůly a plachta z dílů
-  v kódu, bez podlahy. Plachta je ve vrstvě střechy, obrys stavby dělá „pod střechou“ (neprší, zmizí nad hráčem). Kůly stojí
-  kousek za okrajem: uvnitř zahradily uličku k lehátku a postava se k posteli nedostala.
+- **Prkenný přístřešek** (`world/buildingLeanTo.js`, model z Meshy, společný popis `PLANK_SHELTER` v katalogu): `lean_to` je rybářský
+  kemp pirátů (−38, 49), `captain_shelter` kapitánův poslední tábor na ostrůvku (1, 146), zatím bez úkolu. Podlaha leží na nejvyšším
+  místě pod stavbou, otevřená strana proto patří do svahu. Odstín prken (`tint`) je společný pro všechny kusy, protože sdílejí
+  materiál modelu; lišit se smí jen listí na střeše. Kostra a truhla se samy posouvají dozadu (`backToEdge`), u stěny s tím počítej.
 - **Dřevěné lávky a molo** (`world/buildingBoardwalk.js`, `boardwalk` v katalogu, pirátský přístav −107…−75, 73…87):
   plošiny, schody a pacholata jsou v **mapě** u záznamu stavby (`decks`, `stairs`, `bollards`), katalog drží jen vzhled,
   aby je šlo kreslit štětcem v editoru (`editorWalks.js`, `mapWalks.js`). Souřadnice jsou metry od středu buňky `cx/cz`,

@@ -148,7 +148,13 @@ export function pushBox(buffer, box, paint, tile) {
   const tiltX = box.tiltX || 0;
   const tiltZ = box.tiltZ || 0;
   const yaw = box.yaw || 0;
-  const transform = (x, y, z) => {
+  const taper = box.taper || 0;
+  const slant = box.slant || 0;
+  const transform = (x0, y0, z0) => {
+    const rise = y0 / box.size[1] + 0.5;
+    const x = x0 * (1 - taper * rise);
+    const z = z0 * (1 - taper * rise);
+    const y = y0 + x0 * slant * rise;
     const y1 = y * Math.cos(tiltX) - z * Math.sin(tiltX);
     const z1 = y * Math.sin(tiltX) + z * Math.cos(tiltX);
     const x2 = x * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);

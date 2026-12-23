@@ -4,6 +4,26 @@ import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_T
 import { LOG_END_COLORS, VOODOO_COLORS } from './furniture.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 
+const GOBLIN_TOTEM = { model: `${ASSET_DIRS.props}goblin_camp/goblin_totem.glb`, sink: 0.15, block: 0.3 };
+
+const TOTEM_RING = 5;
+
+function onRing(degrees) {
+  const angle = (degrees * Math.PI) / 180;
+  const [x, z] = [Math.cos(angle) * TOTEM_RING, Math.sin(angle) * TOTEM_RING];
+  return { at: [x, z], outward: Math.atan2(x, z) };
+}
+
+function ringTotem(degrees, scale) {
+  const { at, outward } = onRing(degrees);
+  return { ...GOBLIN_TOTEM, at, yaw: outward + Math.PI, scale };
+}
+
+function ringStone(degrees, size, lean, moss, taper, slant) {
+  const { at, outward } = onRing(degrees);
+  return { at, yaw: outward, lean, taper, slant, tiers: [[...size, moss]] };
+}
+
 const HUT_AGE = {
   moss: [0.32, 0.36, 0.2],
   mossAmount: 0.35,
@@ -277,9 +297,23 @@ const PIRATE_SHELF = {
   colors: { jar: [0.55, 0.6, 0.5], lid: [0.3, 0.22, 0.15], candle: [0.88, 0.82, 0.68], wick: [0.1, 0.08, 0.07], gold: [0.85, 0.66, 0.22], iron: [0.2, 0.18, 0.16], paper: [0.8, 0.72, 0.55], tie: [0.45, 0.12, 0.1] },
 };
 
+const PLANK_SHELTER = {
+  lift: 0,
+  model: { src: `${ASSET_DIRS.props}fishing_shelter/fishing_shelter.glb`, length: 2.7, stretch: 1.25, cut: 1.45, tint: [1.3, 1, 0.72] },
+  shape: { back: -0.95, front: 0.95, side: 1.35, floor: 0.21, roofBack: 1.65, roofFront: 2.49, wallTop: 1.47 },
+  wall: 0.12,
+  fern: {
+    texture: `${ASSET_DIRS.textures}fern_frond.png`, frames: [[0, 0.6009, 0.512], [0.6009, 1, 0.34]],
+    count: 40, length: 0.85, lift: 0.05, step: 0.002, arch: 0.07, curl: 0.1, bend: 0.3, droop: 0.9, root: 0.75,
+  },
+  ferns: [[1.55, 1.65, 1.2], [1.75, 1.85, 1.3], [1.4, 1.55, 1.1]],
+  dry: [[1.95, 1.8, 1], [2.1, 1.85, 1.05]], dryChance: 0.15,
+};
+
 const MAP_SITES = {
   swamp_village: { displayName: 'Osada na kůlech', mapIcon: 'cabin.png', lamplighter: { dayness: [0.35, 0.6], reach: 1 } },
   goblin_camp: { displayName: 'Goblinský tábor', mapIcon: 'goblin_camp.png' },
+  totem_circle: { displayName: 'Kruh totemů', mapIcon: 'ruins.png', lamplighter: { dayness: [0.35, 0.6], reach: 1 } },
   fishing_camp: { displayName: 'Rybářský kemp', mapIcon: 'fishing_camp.png' },
   pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
@@ -685,6 +719,44 @@ export const BUILDINGS = {
     },
     growth: { ...RUIN_GROWTH, nearWall: 0.6, open: 0.04 },
   },
+  goblin_totems: {
+    displayName: 'Kruh totemů',
+    mapSite: 'totem_circle',
+    width: 5,
+    depth: 5,
+    age: { ...RUIN_AGE, mossAmount: 0.6, mossHeight: 0.9 },
+    ruins: {
+      ...RUIN_STONE,
+      levels: {},
+      walls: [],
+      arches: [],
+      columns: [],
+      paving: [{ area: [-2, -0.9, 2, 3.2], missing: 0.3 }],
+      stairs: [],
+      altars: [
+        {
+          at: [0, 1.6],
+          yaw: 0,
+          tiers: [[2, 0.3, 1.5, 0.4], [1.5, 0.5, 1, 0.25], [1.75, 0.16, 1.25, 0.2]],
+          socket: { size: 0.42, rim: 0.13, height: 0.13 },
+        },
+        ringStone(57, [1.06, 2.1, 0.68], 0.05, 0.5, 0.34, 0.5),
+        ringStone(123, [1.0, 1.9, 0.65], -0.06, 0.6, 0.28, -0.6),
+        ringStone(-8, [1.12, 1.7, 0.68], 0.1, 0.5, 0.4, 0.35),
+        ringStone(188, [1.0, 2, 0.61], 0.04, 0.4, 0.3, 0.55),
+        ringStone(320, [0.75, 0.5, 1.8], 0.06, 0.8, 0.25, 0.1),
+        ringStone(220, [1.06, 1.5, 0.68], -0.16, 0.6, 0.36, -0.45),
+        ringStone(292, [1.0, 2.2, 0.68], 0.03, 0.4, 0.32, -0.5),
+        ringStone(248, [1.06, 2, 0.68], -0.05, 0.5, 0.3, 0.6),
+      ],
+      rubble: [
+        { at: [3.4, -4.4], radius: 0.8, count: 4 },
+        { at: [-5.6, -1.6], radius: 0.7, count: 3 },
+      ],
+    },
+    totems: [ringTotem(90, 1.35), ringTotem(25, 1), ringTotem(155, 1)],
+    growth: { ...RUIN_GROWTH, open: 0.12 },
+  },
   wayside_ruins: {
     displayName: 'Rozvaliny u cesty',
     mapIcon: 'ruins.png',
@@ -726,20 +798,10 @@ export const BUILDINGS = {
   },
   harbor_walks: { displayName: 'Lávky a molo', mapSite: 'pirate_harbor', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
-  lean_to: {
-    displayName: 'Rybářský přístřešek', mapSite: 'fishing_camp', width: 1, depth: 2, age: HARBOR_AGE,
-    leanTo: {
-      lift: 0,
-      model: { src: `${ASSET_DIRS.props}fishing_shelter/fishing_shelter.glb`, length: 2.7, stretch: 1.25, cut: 1.45, tint: [1.3, 1, 0.72] },
-      shape: { back: -0.95, front: 0.95, side: 1.35, floor: 0.21, roofBack: 1.65, roofFront: 2.49, wallTop: 1.47 },
-      wall: 0.12,
-      fern: {
-        texture: `${ASSET_DIRS.textures}fern_frond.png`, frames: [[0, 0.6009, 0.512], [0.6009, 1, 0.34]],
-        count: 40, length: 0.85, lift: 0.05, step: 0.002, arch: 0.07, curl: 0.1, bend: 0.3, droop: 0.9, root: 0.75,
-      },
-      ferns: [[1.55, 1.65, 1.2], [1.75, 1.85, 1.3], [1.4, 1.55, 1.1]],
-      dry: [[1.95, 1.8, 1], [2.1, 1.85, 1.05]], dryChance: 0.15,
-    },
+  lean_to: { displayName: 'Rybářský přístřešek', mapSite: 'fishing_camp', width: 1, depth: 2, age: HARBOR_AGE, leanTo: PLANK_SHELTER },
+  captain_shelter: {
+    displayName: 'Tábor na ostrůvku', mapIcon: 'campfire.png', width: 1, depth: 2, age: HARBOR_AGE,
+    leanTo: { ...PLANK_SHELTER, dryChance: 0.7 },
   },
   voodoo_shack: {
     displayName: 'Dům čarodějnice ve skále', mapIcon: 'cabin.png', width: 2, depth: 2, age: SHACK_AGE,
@@ -1043,8 +1105,8 @@ export const BUILDINGS = {
       ...GOBLIN_HUT.hut,
       model: { src: `${ASSET_DIRS.props}goblin_hut/shaman_hut.glb`, width: 2.9, stretch: 1.25, cut: 0.7, sink: 0.1, greener: HUT_GREENER },
       beds: [{ ...HUT_BED, at: [-0.65, -0.6], fronds: 4 }, { ...HUT_BED, at: [0.65, -0.6], fronds: 4 }],
-      totem: { model: `${ASSET_DIRS.props}goblin_camp/goblin_totem.glb`, at: [1.5, 3], sink: 0.15, block: 0.3 },
     },
+    totems: [{ ...GOBLIN_TOTEM, at: [1.5, 3] }],
   },
   shipwreck: {
     displayName: 'Vrak lodi',

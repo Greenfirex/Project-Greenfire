@@ -50,7 +50,7 @@ export default class ChapterCard {
     const picture = new Image();
     let started = false;
     const start = () => {
-      if (started || !this.open) return;
+      if (started || !this.open || this.closing) return;
       started = true;
       this.artEl.style.backgroundImage = `url('${image}')`;
       this.root.classList.add('is-on');

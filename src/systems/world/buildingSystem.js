@@ -36,6 +36,7 @@ import buildingHullCabinParts from './buildingHullCabin.js';
 import buildingHullWearParts from './buildingHullWear.js';
 import buildingRuinsParts from './buildingRuins.js';
 import buildingHutParts from './buildingHut.js';
+import buildingTotemsParts from './buildingTotems.js';
 import buildingBoardwalkParts from './buildingBoardwalk.js';
 import { buildVillageHome } from './buildingVillageHome.js';
 import { buildTreeHouse } from './buildingTreeHouse.js';
@@ -699,6 +700,7 @@ export default class BuildingSystem {
     else if (def.ruins) this.buildRuins(plan, def.ruins);
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
+    if (def.totems) def.totems.forEach((totem, index) => this.buildTotem(plan, totem, index));
     if (homeDeck) buildVillageHome(this, plan, homeDeck);
     else if (def.treeHouse) buildTreeHouse(this, plan, def.treeHouse);
     else if (def.leanTo) buildLeanTo(this, plan, def.leanTo);
@@ -815,4 +817,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingLifeParts, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);
+Object.assign(BuildingSystem.prototype, buildingLifeParts, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingTotemsParts, buildingBoardwalkParts);
