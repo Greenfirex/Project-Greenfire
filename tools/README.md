@@ -588,6 +588,7 @@ node tools/prepareAnimations.mjs [téma]   # knihovna animací lidských postav 
 node tools/prepareCreatures.mjs [druh]  # potvory z Meshy (hryzokrysa, goblinka, válečník) do public/assets/creatures/<druh> (kostra a animace zůstanou, textura 1024 px WebP, z animací pryč měřítko a posuny kostí mimo kořen; nepoužité animace vyřadí `dropAnimations` u druhu)
 node tools/prepareMeat.mjs      # syrové a pečené maso do public/assets/props/meat (stlačené na tloušťku steaku, kostí dolů, délka 1)
 node tools/prepareRocks.mjs     # kameny do public/assets/nature/rocks
+node tools/prepareRuinWalls.mjs # díly zdí ruin do public/assets/props/ruin_walls (bl_ruin_walls.py zjednoduší a přidá krátké verze; společná textura pro všechny díly; rozměry a tvar horní hrany zapíše do src/data/catalogs/ruinWalls.json)
 node tools/prepareRoof.mjs      # došková střecha srubu do public/assets/props/cabin_roof
 node tools/prepareHut.mjs       # goblinské chýše do public/assets/props/goblin_hut (bl_hut.py smaže podlahu, změří tvar stěny do src/data/catalogs/hutWalls.json, rozřízne na spodek a vršek ve výšce hut.model.cut a zjednoduší; šířka, protažení a zezelenání z katalogu staveb)
 node tools/prepareShelter.mjs   # rybářský přístřešek do public/assets/props/fishing_shelter (bl_hut.py rozřízne na spodek a střechu ve výšce leanTo.model.cut, podlahu nechá; otočí otevřenou stranu k +X, zvětší na délku z katalogu, výšku protáhne o stretch, a vypíše tvar podlahy, střechy a stěn, který se opíše do leanTo.shape)

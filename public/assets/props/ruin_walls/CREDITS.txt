@@ -1,0 +1,2 @@
+ruin_walls.glb — zdroj: Meshy AI (Meshy_AI_Damaged_Wall_Variant_1_3D_20261223_image-to-3d-texture_remesh_tri.glb, Meshy_AI_Damaged_Wall_Variant_2_3D_20261223_image-to-3d-texture_remesh_tri.glb, Meshy_AI_Stone_Wall_Section_1_MultiView_20261223_image-to-3d-texture_remesh_tri.glb, Meshy_AI_Straight_Wall_Variant_2_3D_20261223_image-to-3d-texture_remesh_tri.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byly modely vytvořeny.

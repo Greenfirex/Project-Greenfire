@@ -35,6 +35,7 @@ import buildingHullTrimParts from './buildingHullTrim.js';
 import buildingHullCabinParts from './buildingHullCabin.js';
 import buildingHullWearParts from './buildingHullWear.js';
 import buildingRuinsParts from './buildingRuins.js';
+import buildingRuinWallsParts from './buildingRuinWalls.js';
 import buildingHutParts from './buildingHut.js';
 import buildingTotemsParts from './buildingTotems.js';
 import buildingBoardwalkParts from './buildingBoardwalk.js';
@@ -817,4 +818,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingLifeParts, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingTotemsParts, buildingBoardwalkParts);
+Object.assign(BuildingSystem.prototype, buildingLifeParts, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingRuinWallsParts, buildingHutParts, buildingTotemsParts, buildingBoardwalkParts);

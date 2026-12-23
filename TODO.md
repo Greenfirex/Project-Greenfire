@@ -148,7 +148,14 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 ## Džungle
 
-- [ ] Zarostlé ruiny (−67…−59, 14…23) jsou návrh z kvádrů; později nahradit kusy 3D modely (zdi, oblouky, sloupy, dlažba).
+Zbytek ruin z kvádrů nahradit modely z Meshy (zdi už hotové jsou), až budou kredity. Jako předlohu použít obrázek ve stylu zdí, ať sedí barva i mech. Začít pilířem a vrškem oblouku, protože se přímo dotýkají nových zdí:
+- [ ] Pilíř oblouku: hranatý, asi 0,6 × 0,7 m, vysoký 1,5–2 m.
+- [ ] Vršek oblouku: celý půlkruh z klínových kamenů na průchod široký asi 1,5 m a ulomený kus pro zřícené oblouky.
+- [ ] Kulatý sloup: celý s hlavicí (asi 2,5 m), ulomený pahýl a ležící kus.
+- [ ] Dlažba: 2–3 ploché desky, asi 0,8 × 0,8 m.
+- [ ] Schod: jeden stupeň, široký asi 0,75 m.
+- [ ] Volné kvádry: 2–3 otlučené kameny na suť a spadané kusy.
+- [ ] Oltář: jeden.
 
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.

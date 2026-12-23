@@ -1,14 +1,10 @@
-// Část staveb: zarostlé kamenné ruiny — zdi z kvádrů s rozpadlou horní hranou, oblouky (i zřícené), pahýly sloupů,
-// rozbitá dlažba, schody mezi terasami, oltář a spadané kameny, vše prorostlé kapradím a liánami. Patří k BuildingSystem (sdílí jeho this).
+// Část staveb: zarostlé kamenné ruiny — oblouky (i zřícené), pahýly sloupů, zdi (buildingRuinWalls.js), rozbitá dlažba,
+// schody mezi terasami, oltář a spadané kameny, vše prorostlé kapradím a liánami. Patří k BuildingSystem (sdílí jeho this).
 import { pick, rngIn } from '../../utils/rng.js';
 import { pushBox, pushCylinder } from '../../utils/buildingGeometry.js';
-import { valueNoise } from '../../utils/noise.js';
 
 const TAU = Math.PI * 2;
-const PROFILE_STEP = 0.25;
-const BLOCK_PIECE = 0.5;
 const BLOCK_HALF_PAD = 0.04;
-const MIN_BLOCK_RISE = 0.3;
 
 export default {
   buildRuins(plan, ruins) {
@@ -16,7 +12,9 @@ export default {
     plan.ruinLevels = Object.fromEntries(Object.entries(ruins.levels).map(([name, [x, z]]) => [name, plan.groundAt(x, z)]));
     for (const stairs of ruins.stairs) this.ruinStairs(plan, ruins, stairs);
     for (const paving of ruins.paving) this.ruinPaving(plan, ruins, paving);
+    plan.wallPanels = [];
     for (const wall of ruins.walls) this.ruinWall(plan, ruins, wall);
+    this.ruinWallMesh(plan, ruins);
     for (const arch of ruins.arches) this.ruinArch(plan, ruins, arch);
     for (const column of ruins.columns) this.ruinColumn(plan, ruins, column);
     for (const altar of ruins.altars) this.ruinAltar(plan, ruins, altar);
@@ -36,85 +34,6 @@ export default {
     const at = alongX ? z0 : x0;
     const point = (s, out = 0) => (alongX ? [start + s, at + out] : [at + out, start + s]);
     return { alongX, length, start, at, point };
-  },
-
-  ruinProfile(plan, ruins, wall) {
-    const seed = plan.rng() * 100;
-    const shape = ruins.block.profile;
-    return (s) => {
-      const wave = valueNoise(s * shape.scale + seed, seed * 0.3);
-      let height = wall.height * (shape.floor + (1 - shape.floor) * wave);
-      for (const [from, to, low] of wall.low || []) {
-        const edge = Math.min(s - from, to - s);
-        if (edge > -shape.slope) height = Math.min(height, low + Math.max(0, -edge) * (wall.height / shape.slope));
-      }
-      if (wall.min) height = Math.max(height, wall.min);
-      return Math.max(0, height);
-    };
-  },
-
-  ruinWall(plan, ruins, wall) {
-    const { rng } = plan;
-    const block = ruins.block;
-    const line = this.ruinLine(wall);
-    const profile = this.ruinProfile(plan, ruins, wall);
-    const base = wall.base ? this.ruinLevel(plan, wall.base) : null;
-    const groundAlong = (s) => Math.min(
-      plan.groundAt(...line.point(s, -wall.thickness / 2)),
-      plan.groundAt(...line.point(s, wall.thickness / 2)),
-    );
-    const topAt = (s) => (base === null ? groundAlong(s) : base) + profile(s);
-    let bottom = Infinity;
-    let peak = -Infinity;
-    for (let s = 0; s <= line.length + 1e-6; s += PROFILE_STEP) {
-      bottom = Math.min(bottom, groundAlong(s));
-      peak = Math.max(peak, topAt(s));
-    }
-    bottom -= block.sink;
-    const tops = new Map();
-    const note = (s, y) => {
-      const key = Math.floor(s / BLOCK_PIECE);
-      tops.set(key, Math.max(tops.get(key) ?? -Infinity, y));
-    };
-    let courseBottom = bottom;
-    for (let course = 0; courseBottom < peak - 0.05; course += 1) {
-      const height = block.course * (1 + (rng() - 0.5) * block.courseSpread);
-      const courseTop = courseBottom + height;
-      let s = -(course % 2) * block.length * 0.5 - rng() * 0.15;
-      while (s < line.length) {
-        const length = block.length * (1 + (rng() - 0.5) * block.lengthSpread);
-        const from = Math.max(0, s);
-        const to = Math.min(line.length, s + length);
-        s += length;
-        if (to - from < 0.12) continue;
-        const mid = (from + to) / 2;
-        const ground = groundAlong(mid);
-        const top = topAt(mid);
-        if (courseTop < ground - 0.08) continue;
-        if (courseBottom > top) continue;
-        const last = courseTop > top - height * 0.6;
-        if (last && rng() < block.topMissing) {
-          if (rng() < ruins.fallen.chance) this.ruinFallen(plan, ruins, line, mid, wall.thickness, [to - from, height, wall.thickness]);
-          continue;
-        }
-        const loose = last ? block.looseTop : 1;
-        const out = (rng() - 0.5) * 2 * block.jut * loose;
-        const [x, z] = line.point(mid, out);
-        const size = line.alongX
-          ? [to - from - block.gap, height - block.gap, wall.thickness]
-          : [wall.thickness, height - block.gap, to - from - block.gap];
-        this.ruinStone(plan, [x, courseBottom + height / 2, z], size, (rng() - 0.5) * block.twist * loose, ruins.tint, 0, loose);
-        note(mid, courseTop);
-        if (last && plan.growth && rng() < plan.growth.top.chance) {
-          this.addGrassSpot(plan, x, courseTop, z, pick(rng, plan.growth.top.species), rngIn(rng, plan.growth.top.size));
-        }
-        if (last && rng() < ruins.vines.chance) this.ruinVine(plan, ruins, line, mid, courseTop, wall);
-      }
-      courseBottom = courseTop;
-    }
-    this.ruinWallBlocks(plan, wall, line, tops, groundAlong);
-    this.ruinWallGrowth(plan, wall, line);
-    this.ruinCornerGrowth(plan, wall, line);
   },
 
   ruinGrowChance(plan, ruins, x, z, chance) {
@@ -143,24 +62,6 @@ export default {
           this.addGrassSpot(plan, x, plan.groundAt(x, z), z, pick(rng, corner.species), rngIn(rng, corner.size));
         }
       }
-    }
-  },
-
-  ruinWallBlocks(plan, wall, line, tops, groundAlong) {
-    for (const [key, top] of tops) {
-      const from = key * BLOCK_PIECE;
-      const to = Math.min(line.length, from + BLOCK_PIECE);
-      const ground = groundAlong((from + to) / 2);
-      if (top - ground < MIN_BLOCK_RISE && !wall.base) continue;
-      plan.blocks.push({
-        alongX: line.alongX,
-        at: line.at,
-        from: line.start + from,
-        to: line.start + to,
-        bottom: ground - 1,
-        top,
-        half: wall.thickness / 2 + BLOCK_HALF_PAD,
-      });
     }
   },
 

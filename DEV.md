@@ -776,8 +776,10 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   u volného pokládání a při uložení (`dropDecorationTwins`). Odkud se vzaly, se nezjistilo.
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
-- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zatím návrh z kvádrů,
-  později se mají nahradit modely. Stojí na dvou terasách srovnaných v mapě (7,5 m a 6 m). Zdi stojí na terénu
+- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi všech ruin skládá `buildingRuinWalls.js` z dílů
+  z Meshy (`props/ruin_walls`, vzhled v `RUIN_STONE.wall`), sloupy, oblouky, dlažba a schody jsou zatím kvádry. Celá stavba má zdi v jednom
+  objektu kvůli výkonu; ten musí převzít `sideOrientation` z modelu, jinak jsou díly vidět zevnitř. Překážky se počítají
+  z naměřené horní hrany dílů (`ruinWalls.json`, vyrobí `prepareRuinWalls.mjs`). Hlavní ruiny stojí na dvou terasách srovnaných v mapě (7,5 m a 6 m). Zdi stojí na terénu
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
