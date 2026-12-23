@@ -683,6 +683,7 @@ export const DECORATION_TYPES = {
     surface: piece.surface || 0,
     use: piece.use || null,
     lamp: piece.lamp || null,
+    light: piece.light || null,
     seating: piece.seating || null,
     bedding: piece.bedding || null,
     blocks: Boolean(piece.box),

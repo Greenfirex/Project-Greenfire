@@ -112,6 +112,7 @@ function riversOf(list) {
         .filter((cell) => Array.isArray(cell) && cell.length >= 3 && cell.slice(0, 3).every(Number.isFinite))
         .map((cell) => [cell[0], cell[1], cell[2]]),
       width: Number.isFinite(river && river.width) ? river.width : 1,
+      stream: river && river.stream > 0 && river.stream < 1 ? river.stream : undefined,
       ground: ((river && river.ground) || [])
         .filter((cell) => Array.isArray(cell) && cell.length >= 3 && cell.slice(0, 3).every(Number.isFinite))
         .map((cell) => [cell[0], cell[1], cell[2]]),

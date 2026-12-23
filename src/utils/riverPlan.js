@@ -123,7 +123,7 @@ export function splitRiver(river, removed, cells) {
   let run = [];
   const close = () => {
     if (run.length >= 2) {
-      const piece = { cells: run, width: river.width };
+      const piece = { cells: run, width: river.width, stream: river.stream };
       const keys = riverCellKeys(piece, cells);
       piece.ground = [...ground].filter(([key]) => keys.has(key)).map(([key, height]) => [...key.split(',').map(Number), height]);
       pieces.push(piece);
@@ -150,7 +150,7 @@ export function riverFalls(river) {
     const dz = nz - cz;
     if (Math.abs(dx) + Math.abs(dz) !== 1) continue;
     if (top - bottom < AUTO_CLIFF_STEP - 1e-6) continue;
-    falls.push({ cx, cz, dx, dz, top, bottom, width });
+    falls.push({ cx, cz, dx, dz, top, bottom, width, stream: river.stream || 1 });
   }
   return falls;
 }

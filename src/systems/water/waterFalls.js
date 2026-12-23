@@ -1,5 +1,6 @@
 // Část vodního systému: vodopády — padající clona, pěna pod ní a mlha tam, kde řeka spadne přes útes.
 // Clona se přelévá přes hranu obloukem jako jazyk; mlha a kapky sílí, když proud zrovna zesílí.
+// Slabý pramen (`stream` u řeky, 0–1) má užší a klidnější clonu, míň mlhy a zní, jako by byl dál.
 // Patří k WaterSystem (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -41,6 +42,7 @@ const PLUNGE_REACH = 4;
 const PLUNGE_CORE = 0.8;
 const PLUNGE_SPEED = 1.4;
 const PLUNGE_LEVEL_GAP = 0.3;
+const STREAM_HUSH = 26;
 
 function gridMesh(name, scene, positions, uvs, cols, rows) {
   const indices = [];
@@ -94,7 +96,8 @@ export default {
     const [wetLeft, wetRight] = this.lipSpan(cellAt, cellHalf, fall.top);
     const shift = (wetRight - wetLeft) / 2;
     const at = (forward, across) => cellAt(forward, across + shift);
-    const width = wetLeft + wetRight;
+    const { stream } = fall;
+    const width = (wetLeft + wetRight) * stream;
     const top = fall.top - WATER_SINK;
     const bottom = fall.bottom - WATER_SINK;
     const length = top - bottom;
@@ -125,7 +128,7 @@ export default {
     const curtain = gridMesh(`waterfall${index}`, this.s, positions, uvs, cols, FALL_ROWS + LIP_ROWS.length);
     const curtainMaterial = createWaterfallMaterial(this.s, {
       waterColor: colors.shallowColor, foamColor: colors.foamColor, width, length, drop: length, spread: FALL_SPREAD,
-      dirX: fall.dx, dirZ: fall.dz, seed, pool: false,
+      dirX: fall.dx, dirZ: fall.dz, seed, stream, pool: false,
     });
     curtain.material = curtainMaterial;
 
@@ -145,7 +148,7 @@ export default {
     const pool = gridMesh(`waterfallPool${index}`, this.s, poolPositions, poolUvs, 1, 1);
     const poolMaterial = createWaterfallMaterial(this.s, {
       waterColor: colors.shallowColor, foamColor: colors.foamColor, width: poolWidth, length: poolLength, drop: length,
-      impact: impact - start, dirX: fall.dx, dirZ: fall.dz, seed, pool: true,
+      impact: impact - start, dirX: fall.dx, dirZ: fall.dz, seed, stream, pool: true,
     });
     pool.material = poolMaterial;
 
@@ -163,7 +166,7 @@ export default {
     mist.maxSize = 1.1;
     mist.minLifeTime = 0.8;
     mist.maxLifeTime = 1.8;
-    mist.emitRate = MIST_RATE * length * fall.width;
+    mist.emitRate = MIST_RATE * length * fall.width * stream * stream;
     mist.minEmitPower = 0.4;
     mist.maxEmitPower = 1.2;
     mist.direction1 = new Vector3(fall.dx * 0.6 - 0.4, 1, fall.dz * 0.6 - 0.4);
@@ -184,7 +187,7 @@ export default {
     spray.maxSize = 0.14;
     spray.minLifeTime = 0.35;
     spray.maxLifeTime = 0.75;
-    spray.emitRate = SPRAY_RATE * Math.min(length, 4) * fall.width;
+    spray.emitRate = SPRAY_RATE * Math.min(length, 4) * fall.width * stream * stream;
     spray.minEmitPower = 1.2;
     spray.maxEmitPower = 2.4;
     spray.direction1 = new Vector3(fall.dx * 0.8 - 0.7, 1.6, fall.dz * 0.8 - 0.7);
@@ -203,7 +206,7 @@ export default {
     return {
       curtain, pool, curtainMaterial, poolMaterial, mist, spray,
       x: lipX, z: lipZ, halfWidth: width / 2, impactX: mistX, impactZ: mistZ, level: fall.bottom, top: fall.top,
-      seed, landing: fallFlight(length), mistRate: mist.emitRate, sprayRate: spray.emitRate,
+      seed, stream, landing: fallFlight(length), mistRate: mist.emitRate, sprayRate: spray.emitRate,
     };
   },
 
@@ -236,21 +239,25 @@ export default {
       if (distance >= PLUNGE_REACH || distance < 1e-4) continue;
       const reach = 1 - distance / PLUNGE_REACH;
       const weight = reach * reach * (3 - 2 * reach);
-      const speed = PLUNGE_SPEED * weight * Math.min(1, distance / PLUNGE_CORE) / distance;
+      const speed = PLUNGE_SPEED * fall.stream * weight * Math.min(1, distance / PLUNGE_CORE) / distance;
       const at = vertex * 3;
       flows[at] = flows[at] * (1 - weight) + outX * speed;
       flows[at + 1] = flows[at + 1] * (1 - weight) + outZ * speed;
     }
   },
 
+  fallHeardAt(x, z, y = null) {
+    return Math.min(Infinity, ...this.falls.map((fall) => this.distanceToFall(fall, x, z, y) + STREAM_HUSH * (1 - fall.stream)));
+  },
+
   fallDistanceAt(x, z, y = null) {
-    let best = Infinity;
-    for (const fall of this.falls) {
-      const across = Math.max(0, Math.hypot(x - fall.x, z - fall.z) - fall.halfWidth);
-      const nearestY = Number.isFinite(y) ? Math.max(fall.level, Math.min(fall.top, y)) : null;
-      best = Math.min(best, reachDistance(across, y, nearestY));
-    }
-    return best;
+    return Math.min(Infinity, ...this.falls.map((fall) => this.distanceToFall(fall, x, z, y)));
+  },
+
+  distanceToFall(fall, x, z, y) {
+    const across = Math.max(0, Math.hypot(x - fall.x, z - fall.z) - fall.halfWidth);
+    const nearestY = Number.isFinite(y) ? Math.max(fall.level, Math.min(fall.top, y)) : null;
+    return reachDistance(across, y, nearestY);
   },
 
   showFalls(visible) {
@@ -268,7 +275,7 @@ export default {
     const time = this.time % FLOW_TIME_WRAP;
     const sun = this.sunLight;
     for (const fall of this.falls) {
-      const surge = surgeAt(fall.landing - time, fall.seed);
+      const surge = surgeAt(fall.landing - time, fall.seed) * fall.stream;
       fall.mist.emitRate = fall.mistRate * (0.7 + 0.8 * surge);
       fall.spray.emitRate = fall.sprayRate * (0.5 + 1.5 * surge);
       for (const material of [fall.curtainMaterial, fall.poolMaterial]) {

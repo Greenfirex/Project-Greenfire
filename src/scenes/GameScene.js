@@ -39,6 +39,7 @@ import LightingSystem from '../systems/atmosphere/lightingSystem.js';
 import SunShaftSystem from '../systems/atmosphere/sunShaftSystem.js';
 import GroundMistSystem from '../systems/atmosphere/groundMistSystem.js';
 import FireLightSystem from '../systems/atmosphere/fireLightSystem.js';
+import PlaceLifeSystem from '../systems/world/placeLifeSystem.js';
 import PlantLightSystem from '../systems/atmosphere/plantLightSystem.js';
 import FireHaloSystem from '../systems/atmosphere/fireHaloSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
@@ -338,6 +339,9 @@ export default class GameScene {
     this.playerSystem.onLightSource = fireSource;
     this.creatureSystem.onLightSource = fireSource;
     this.fireLights.castersNear = (source) => this.fireCastersNear(source);
+    this.placeLife = new PlaceLifeSystem(scene);
+    this.fireflySpots = [];
+    this.swampFlies = [];
     this.plantLights = new PlantLightSystem(scene);
     this.plantLights.onLightSource = (source, on) => (on ? this.fireLights.add(source) : this.fireLights.remove(source));
     this.playerStats = new PlayerStatsSystem();
@@ -680,9 +684,12 @@ export default class GameScene {
       this.updateBridgeOutline();
       this.updateBuildingInside(dt);
       const fireFocus = this.fireFocus();
+      this.plantLights.flickerFlames(dt);
+      this.placeLife.update(dt, fireFocus);
+      this.buildingSystem.updateSwings(fireFocus, this.placeLife.time, this.weatherSystem.mix().wind);
       this.fireLights.update(dt, fireFocus);
       this.fireHalos.update(fireFocus, this.camera);
-      this.fireHalos.updateFireflies(fireFocus, this.fireflySpots || [], this.waterSystem.time, Math.max(0, 1 - this.waterDayness() * 2));
+      this.fireHalos.updateFireflies(fireFocus, this.fireflySpots, this.waterSystem.time, Math.max(0, 1 - this.waterDayness() * 2));
       this.setDecorShaping(this.editor.shapesTerrain());
       if (this.paused || this.decorShaping) {
         if (this.editor.active) {
@@ -1426,14 +1433,15 @@ export default class GameScene {
       this.waterSystem.create(this.terrainSystem.groundCells, level, (x, z) => this.terrainSystem.heightAt(x, z), rgb, quality, list, falls);
     }
     this.waterMark = mark;
-    this.fireflySpots = [];
+    this.swampFlies = [];
     for (const body of this.waterSystem.bodies) {
       for (const { cx, cz, level: y } of body.cells) {
         const x = cx * CELL_SIZE;
         const z = cz * CELL_SIZE;
-        if (this.swampAt(x, z) > 0.45) this.fireflySpots.push({ x, y, z });
+        if (this.swampAt(x, z) > 0.45) this.swampFlies.push({ x, y, z });
       }
     }
+    this.gatherFireflies();
     this.terrainSystem.setSeaDry(this.waterSystem.dryMap, this.waterSystem.dryArea);
     this.waveSpray.build(this.waterSystem);
     this.refreshWaterVisibility();

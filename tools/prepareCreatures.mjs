@@ -116,6 +116,14 @@ const CREATURES = {
     ],
     borrow: [NPC_MOVES, COOK_FIRE_MOVES, ...FLOOR_MOVES],
   },
+  morgana: {
+    source: '_sources/Meshy_AI_tribal_woman_18k_20261222_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Morgana',
+    dropAnimations: ['Running'],
+    borrow: [NPC_MOVES, COOK_FIRE_MOVES],
+  },
   native_hunter: {
     source: '_sources/Meshy_AI_Ancient_Warrior_20261216_animate (4).glb',
     movingBone: 'Hips',

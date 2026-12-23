@@ -1,0 +1,3 @@
+Model a animace Morgana — zdroj: Meshy AI (Meshy_AI_tribal_woman_18k_20261222_animate.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
+Upraveno: textura zmenšená na 1024 px (WebP), z animací odebrané stopy beze změny, vyřazené nepoužité animace, převzaté pohyby z pirate_hermit.glb a pirate_cook.glb.

@@ -207,6 +207,40 @@ export const QUESTS = {
     ],
     reward: { xp: 40 },
   },
+  morgana_brew: {
+    kind: 'side',
+    giver: 'morgana',
+    title: 'Přísady do kotle',
+    text: 'Čarodějnici ve skále došly přísady a kotel prý nemá rád, když vaří naprázdno. Chce byliny, svítící houby a želví krunýř. Na co to bude, mi říct nechtěla.',
+    steps: [
+      { type: 'have', target: 'herb', count: 4, keep: true, text: 'Natrhej léčivé byliny' },
+      { type: 'have', target: 'mushroom_glow', count: 5, keep: true, text: 'Nasbírej svítivé houby', tip: 'Nejlíp jsou vidět v noci.' },
+      { type: 'have', target: 'turtle_shell', count: 1, keep: true, text: 'Sežeň želví krunýř', tip: 'Kajmanky žijí u vody severně od domu ve skále. Koušou.' },
+      {
+        type: 'talk',
+        target: 'morgana',
+        text: 'Odnes přísady do domu ve skále',
+        note: 'Morgana hodila do kotle všechno najednou, i s krunýřem. Kotel zabublal a ona pokývala, jako by jí odpověděl.',
+      },
+    ],
+    reward: { xp: 45, items: { scroll_sixth_sense: 1, gold: 25 } },
+  },
+  morgana_toads: {
+    kind: 'side',
+    giver: 'morgana',
+    title: 'Kvákání pod okny',
+    text: 'Morgana si stěžuje na Kvakouny. Stahují se čím dál blíž k jejímu domu, plivou jed a v noci kvákají, že neslyší vlastní kotel. Mám jich pár zabít.',
+    steps: [
+      { type: 'kill', target: 'poison_toad', count: 3, text: 'Zabij Kvakouny', tip: 'Drží se severně od domu ve skále. Uhýbej jejich plivancům, jed pálí i na zemi.' },
+      {
+        type: 'talk',
+        target: 'morgana',
+        text: 'Vrať se do domu ve skále',
+        note: 'Kvakouni podle Morgany před něčím utíkali. Kosti jí třikrát po sobě ukázaly to samé: prázdné místo, kde má něco ležet. Víc mi neřekla.',
+      },
+    ],
+    reward: { xp: 50, items: { scroll_fire_arrow: 1, gold: 30 } },
+  },
 };
 
 export const QUEST_KEYS = Object.keys(QUESTS);

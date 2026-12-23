@@ -12,6 +12,13 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).
 
+### Morgana (dům čarodějnice ve skále)
+
+Zvuky z ElevenLabs, nejdřív poslech a výběr, zapojit až potom:
+- [ ] Bublání kotle (smyčka, asi 80 kreditů). Prompt: `thick potion slowly bubbling in an iron cauldron, close, quiet, seamless loop`
+- [ ] Cinkání lahviček a kostí ve větru (asi 50 kreditů). Prompt: `small glass bottles and bones gently clinking in a light breeze, sparse, dry`
+- [ ] Hlas Morgany: pozdrav, smích, rozloučení, chrápání (prompty a cena zatím nejsou).
+
 ### Železo
 
 - [ ] Rozmístit štětcem Ložisko železa ložiska po mapě (útesy, jeskyně).

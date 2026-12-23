@@ -13,6 +13,7 @@ import { agePaint } from './agePaint.js';
 import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
+import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
 import { signedNoise, smoothstep } from './noise.js';
@@ -42,7 +43,10 @@ function materialsFor(scene) {
   const ends = new StandardMaterial('furnitureLogEndMat', scene);
   ends.diffuseTexture = logEndTexture(scene, 'furnitureLogEnd', LOG_END_COLORS);
   ends.specularColor = new Color3(0.02, 0.02, 0.02);
-  const set = { planks: plankMaterial(scene), painted, logs, ends };
+  const glow = new StandardMaterial('furnitureGlowMat', scene);
+  glow.disableLighting = true;
+  glow.emissiveColor = new Color3(1, 1, 1);
+  const set = { planks: plankMaterial(scene), painted, logs, ends, glow };
   materialSets.set(scene, set);
   return set;
 }
@@ -452,6 +456,16 @@ function buildStoneSteps(out, place) {
   }
 }
 
+function buildBrew(out, style, place) {
+  pushCylinder(out.glow, place, [0, 0, 0], [0, 0.015, 0], style.radius, flatPaint(style.color), { sides: 20 });
+  for (let i = 0; i < style.bubbles; i += 1) {
+    const reach = style.radius * 0.85 * Math.sqrt((i + 0.5) / style.bubbles);
+    const at = [Math.sin(i * 2.4) * reach, Math.cos(i * 2.4) * reach];
+    const size = style.bubble[0] + (style.bubble[1] - style.bubble[0]) * out.rng();
+    pushCylinder(out.glow, place, [at[0], 0.01, at[1]], [at[0], size * 0.8, at[1]], size, flatPaint(style.color.map((value) => Math.min(1, value * 1.25))), { sides: 9, taper: 0.6, segments: 3 });
+  }
+}
+
 function buildPiece(out, piece) {
   const style = FURNITURE_STYLES[piece.kind];
   const place = { x: 0, y: piece.lift || 0, z: 0, yaw: 0, tilt: piece.tilt || 0 };
@@ -466,6 +480,15 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'ratNest') buildRatNest(out, place);
   else if (piece.kind === 'bottleRack') buildBottleRack(out, place);
   else if (piece.kind === 'stoneSteps') buildStoneSteps(out, place);
+  else if (piece.kind === 'candles') buildCandles(out, style);
+  else if (piece.kind === 'skullPost') buildSkullPost(out, style, piece);
+  else if (piece.kind === 'ghostLamp') buildGhostLamp(out, style, piece);
+  else if (piece.kind === 'herbBed') buildHerbBed(out, style);
+  else if (piece.kind === 'clayPots') buildClayPots(out, style);
+  else if (piece.kind === 'herbBasket') buildHerbBasket(out, style);
+  else if (piece.kind === 'toadCage') buildToadCage(out, style);
+  else if (piece.kind === 'books') buildBooks(out, style);
+  else if (piece.kind === 'brew') buildBrew(out, style, place);
   else if (piece.kind === 'grate') buildGrate(out, piece, style, place);
   else if (piece.kind === 'furnace') buildFurnace(out, style, place);
   else if (piece.kind === 'forge') buildForge(out, style, place);
@@ -491,6 +514,7 @@ export function furnitureTemplate(scene, piece) {
     painted: createBuffer(),
     logs: createBuffer(),
     ends: createBuffer(),
+    glow: createBuffer(),
     sheet: null,
     rng: createRng(piece.seed),
     paint: agePaint(FURNITURE_WEAR, piece.seed),
@@ -498,7 +522,7 @@ export function furnitureTemplate(scene, piece) {
   buildPiece(out, piece);
   const materials = materialsFor(scene);
   const root = new TransformNode(`tplFurniture_${piece.kind}_${piece.seed}`, scene);
-  for (const part of ['planks', 'painted', 'logs', 'ends', 'sheet']) {
+  for (const part of ['planks', 'painted', 'logs', 'ends', 'glow', 'sheet']) {
     if (!out[part]) continue;
     const mesh = meshFromBuffer(`furniture_${piece.kind}_${piece.seed}_${part}`, out[part], scene);
     if (!mesh) continue;

@@ -89,7 +89,150 @@ const KAIMO_HUNT_CHOICES = [
   { text: 'Teď ne.', next: 'hunt_no' },
 ];
 
+const MORGANA_QUESTIONS = [
+  { text: 'Kdo jsi?', next: 'who' },
+  { text: 'Co to vaříš?', next: 'brew' },
+  { text: 'Ten dům je kus lodi?', next: 'house' },
+  { text: 'Proč se odsud nedá odplout?', next: 'island' },
+  ASK_BACK,
+];
+const MORGANA_TOPICS = [
+  ASK,
+  { text: 'Nepotřebuješ s něčím pomoct?', next: 'brew_ask', when: { quest: 'morgana_brew', stage: 'new' } },
+  { text: 'Ještě k těm přísadám…', next: 'brew_wait', when: { quest: 'morgana_brew', stage: 'active' } },
+  { text: 'Nepotřebuješ ještě něco?', next: 'toads', when: { has: 'morgana_brewed', quest: 'morgana_toads', stage: 'new' } },
+  { text: 'Ještě k těm Kvakounům…', next: 'toads_wait', when: { quest: 'morgana_toads', stage: 'active' } },
+  { text: 'Ukaž, co máš na prodej.', trade: true },
+  { text: 'Už půjdu.', end: true },
+];
+
 export const DIALOGUES = {
+  morgana: {
+    speaker: 'Morgana',
+    stranger: { name: 'Stará žena', until: 'morgana_name' },
+    starts: [
+      { when: { not: 'morgana_met' }, node: 'first' },
+      { when: { quest: 'morgana_brew', stage: 'report' }, node: 'brew_done' },
+      { when: { quest: 'morgana_toads', stage: 'report' }, node: 'toads_done' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'No konečně. Kotel tě hlásil už ráno. Prý přijde někdo mokrej a ztracenej.',
+          'Pojď dál, nekoušu. Jen mi nesahej na tu lebku. Nemá ráda cizí.',
+        ],
+        set: 'morgana_met',
+        choices: MORGANA_TOPICS,
+      },
+      again: {
+        text: ['Zase ty. Kotel tě tentokrát ani nestihl ohlásit.'],
+        choices: MORGANA_TOPICS,
+      },
+      more: {
+        text: ['Tak co ještě?'],
+        choices: MORGANA_TOPICS,
+      },
+      ask: {
+        text: ['Ptej se. Na co nechci odpovědět, to přeslechnu.'],
+        questions: true,
+        choices: MORGANA_QUESTIONS,
+      },
+      who: {
+        text: [
+          'Morgana. Kdysi jsem se plavila s piráty. Léčila jsem jim horečky a před každou plavbou házela kosti.',
+          'Jenže pak se jim přestalo líbit, co ty kosti říkají. Tak bydlím tady. Skála mi do toho nemluví.',
+        ],
+        set: 'morgana_name',
+        choices: MORGANA_QUESTIONS,
+      },
+      brew: {
+        text: [
+          'Trochu bylin, trochu svítících hub a pak něco, co radši nechtěj vědět.',
+          'Na klouby. A na sny. Ale neochutnávej, tobě by se zdály ty moje.',
+        ],
+        choices: MORGANA_QUESTIONS,
+      },
+      house: {
+        text: [
+          'Kus zádi. Moře ji rozlámalo a vyplivlo pod skálu, zbytek jsem přibila sama. Proto to nikde nelícuje.',
+          'Ale neteče sem. Skoro.',
+        ],
+        choices: MORGANA_QUESTIONS,
+      },
+      brew_ask: {
+        text: [
+          'Pomoct? To slyším ráda. Kotel mi hladoví a já už mám na skály špatný kolena.',
+          'Přines mi čtyři byliny, pět svítících hub a jeden želví krunýř. Celej, prasklej kazí chuť.',
+          'A neptej se, na co to bude. Kotel nemá rád zvědavý.',
+        ],
+        choices: [
+          { text: 'Seženu ti to.', next: 'brew_yes', give: 'morgana_brew' },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      brew_yes: {
+        text: ['Hodnej. Houby hledej ve tmě, tam se samy přihlásí. A na želvu pozor, ta se svýho krunýře nevzdá ráda.'],
+        choices: [{ text: 'Uvidíme se.', end: true }],
+      },
+      brew_wait: {
+        text: ['Čtyři byliny, pět svítících hub a krunýř. Kotel zatím bublá naprázdno a mračí se na mě.'],
+        choices: MORGANA_TOPICS,
+      },
+      brew_done: {
+        text: [
+          'Ukaž. Byliny, houby, krunýř… no vida, a ani prasklinka.',
+          'Slyšíš? Zabublal. To znamená, že tě má rád. Nebo že má hlad. U kotle se to těžko pozná.',
+          'Na, tohle si vem. Až ho přečteš, uvidíš i to, co se před tebou schovává. A říkej mi Morgana.',
+        ],
+        report: true,
+        handOver: 'morgana_brew',
+        set: ['morgana_brewed', 'morgana_name'],
+        choices: [{ text: 'Díky, Morgano.', next: 'more' }],
+      },
+      toads: {
+        text: [
+          'Když se tak ptáš… Slyšíš je? Kvakouni. Dřív seděli u vody a dali pokoj. Teď lezou čím dál blíž.',
+          'Plivou jed a v noci kvákají, že neslyším vlastní kotel. Zabij jich pár. Tři stačí, ostatní to pochopí.',
+        ],
+        choices: [
+          { text: 'Postarám se o ně.', next: 'toads_yes', give: 'morgana_toads' },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      toads_yes: {
+        text: ['Hledej je na severu. A nestůj na místě, když nafouknou tváře. To, co letí potom, z košile nevypereš.'],
+        choices: [{ text: 'Budu si dávat pozor.', end: true }],
+      },
+      toads_wait: {
+        text: ['Pořád je slyším. A ten největší kváká falešně.'],
+        choices: MORGANA_TOPICS,
+      },
+      toads_done: {
+        text: [
+          'Ticho. Konečně. Skoro mi to bude chybět.',
+          'Ale řeknu ti jednu věc. Oni sem nelezli za mnou. Oni před něčím utíkali.',
+          'Házela jsem na to kosti. Třikrát a třikrát stejně: prázdný místo, kde má něco ležet. Ostrov to hledá a nedá pokoj, dokud to nenajde.',
+        ],
+        report: true,
+        choices: [{ text: 'Co tam má ležet?', next: 'toads_omen' }, { text: 'Díky, Morgano.', next: 'more' }],
+      },
+      toads_omen: {
+        text: [
+          'Kdybych to věděla, spím líp. Něco starýho. Starší než piráti.',
+          'Až to budeš vědět dřív než já, přijď mi to říct. A do tý doby nic cizího ze země nezvedej.',
+        ],
+        choices: MORGANA_TOPICS,
+      },
+      island: {
+        text: [
+          'Odplout můžeš. Jen tě moře zase vrátí. Zkoušeli to lepší, než jsi ty.',
+          'Kosti mi na to říkají pořád to samý. Ostrov na něco čeká. Na co, to si nechám pro sebe, dokud to nebudu vědět jistě.',
+        ],
+        choices: MORGANA_QUESTIONS,
+      },
+    },
+  },
   kaimo: {
     speaker: 'Kaimo',
     stranger: { name: 'Domorodec', until: 'kaimo_name' },

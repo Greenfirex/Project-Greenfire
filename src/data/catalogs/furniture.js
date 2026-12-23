@@ -19,7 +19,22 @@ export const FURNITURE_WEAR = {
   streakScale: 4.5,
 };
 
+export const VOODOO_COLORS = {
+  bone: [0.82, 0.77, 0.63], dark: [0.07, 0.05, 0.05], string: [0.4, 0.32, 0.2],
+  beads: [[0.62, 0.12, 0.1], [0.16, 0.42, 0.44], [0.8, 0.6, 0.18], [0.4, 0.16, 0.42]],
+  feathers: [[0.12, 0.11, 0.13], [0.55, 0.13, 0.1], [0.78, 0.73, 0.62]],
+};
+
 export const FURNITURE_STYLES = {
+  brew: { radius: 0.36, color: [0.3, 0.85, 0.2], bubbles: 9, bubble: [0.03, 0.07] },
+  skullPost: { pole: 0.05, sink: 0.35, arm: 0.3, skull: 0.27, tint: [0.6, 0.48, 0.38] },
+  ghostLamp: { pole: 0.065, sink: 0.35, drop: 0.35, glass: 0.085, tint: [0.75, 0.66, 0.57], brew: [0.4, 0.95, 0.3], cork: [0.45, 0.33, 0.2] },
+  herbBed: { half: [1.05, 0.5], log: 0.085, soilRadius: 0.62, sprouts: 7, tint: [0.7, 0.56, 0.43], soil: [0.2, 0.14, 0.1], leaf: [0.3, 0.5, 0.2] },
+  clayPots: { clay: [0.5, 0.27, 0.16], band: [0.24, 0.14, 0.1], pots: [[-0.12, 0, 0.17, 0.42], [0.16, 0.06, 0.13, 0.3], [0.08, -0.14, 0.09, 0.18]] },
+  herbBasket: { radius: 0.2, height: 0.26, weave: [0.55, 0.42, 0.24], leaf: [0.3, 0.44, 0.15] },
+  toadCage: { radius: 0.21, height: 0.5, bars: 12, iron: [0.17, 0.16, 0.15], wood: [0.4, 0.29, 0.19], toad: [0.34, 0.42, 0.14], belly: [0.62, 0.6, 0.34] },
+  books: { covers: [[0.34, 0.11, 0.09], [0.13, 0.24, 0.2], [0.3, 0.22, 0.1], [0.2, 0.13, 0.26], [0.36, 0.28, 0.16]], paper: [0.76, 0.69, 0.52], count: 5 },
+  candles: { wax: [0.8, 0.72, 0.55], flame: [1, 0.72, 0.3], items: [[0, 0, 0.2, 0.035], [0.09, 0.03, 0.13, 0.03], [-0.07, 0.06, 0.09, 0.035], [0.02, -0.09, 0.06, 0.03]] },
   grate: { iron: [0.24, 0.22, 0.2], rust: [0.39, 0.22, 0.13], brass: [0.58, 0.4, 0.19], bars: 9 },
   table: { size: [1.5, 0.78, 0.85], plank: 0.22, top: 0.05, leg: 0.07, inset: 0.1, rail: 0.18, tint: [0.66, 0.57, 0.47], shadeSpread: 0.15, tile: 1.2 },
   bar: {
@@ -127,6 +142,15 @@ export const FURNITURE_PIECES = {
   furniture_net_rack: { kind: 'netRack', displayName: 'Sušák na sítě', box: [1.2, 0.12], height: 1.75, seed: 181 },
   furniture_signpost: { kind: 'signpost', displayName: 'Rozcestník', model: `${ASSET_DIRS.props}pirate/signpost.glb`, box: [0.08, 0.08], height: 1.9, seed: 191 },
   furniture_oars: { kind: 'oars', displayName: 'Vesla', height: 0.08, seed: 193 },
+  furniture_skull_post: { kind: 'skullPost', displayName: 'Kůl s lebkou', box: [0.06, 0.06], height: 1.75, seed: 271 },
+  furniture_skull_post_horned: { kind: 'skullPost', displayName: 'Kůl s rohatou lebkou', box: [0.06, 0.06], height: 2.15, horns: 0.32, seed: 277 },
+  furniture_ghost_lamp: { kind: 'ghostLamp', displayName: 'Křivá lucerna s lektvarem', box: [0.1, 0.1], height: 2.2, seed: 281, light: { color: [0.35, 1, 0.25], range: 4.5, lift: 1.5, day: 0.1, night: 0.85 } },
+  furniture_herb_bed: { kind: 'herbBed', displayName: 'Záhon bylin', box: [1.15, 0.6], height: 0.3, seed: 283 },
+  furniture_clay_pots: { kind: 'clayPots', displayName: 'Hliněné hrnce', box: [0.3, 0.2], height: 0.42, seed: 287 },
+  furniture_herb_basket: { kind: 'herbBasket', displayName: 'Koš s bylinami', box: [0.24, 0.24], height: 0.4, seed: 293 },
+  furniture_toad_cage: { kind: 'toadCage', displayName: 'Klec s ropuchou', box: [0.24, 0.24], height: 0.62, seed: 307 },
+  furniture_books: { kind: 'books', displayName: 'Hromádka knih', box: [0.18, 0.15], height: 0.3, seed: 311 },
+  furniture_hide_rug: { kind: 'rug', displayName: 'Kůže na podlahu', model: `${ASSET_DIRS.props}kaimo/hide_bed.glb`, height: 0.1, seed: 313 },
   furniture_anchor: { kind: 'anchor', displayName: 'Kotva', model: `${ASSET_DIRS.props}pirate/anchor.glb`, box: [0.4, 0.18], height: 1.3, seed: 59 },
   furniture_rope: { kind: 'rope', displayName: 'Stočené lano', model: `${ASSET_DIRS.props}rope/rope.glb`, scale: 1.45, box: [0.25, 0.25], height: 0.12, seed: 61 },
   furniture_boat: { kind: 'boat', displayName: 'Převrácená loďka', box: [1.5, 0.6], height: 0.95, seed: 67 },
@@ -144,6 +168,8 @@ export const FURNITURE_PIECES = {
 };
 
 export const TRINKET_PIECES = {
+  furniture_candles: { kind: 'candles', displayName: 'Hořící svíčky', height: 0.25, seed: 263, light: { color: [1, 0.6, 0.25], range: 4.8, lift: 0.5, day: 0.2, night: 1.35, flicker: [0.72, 1.08, 0.16] } },
+  furniture_brew: { kind: 'brew', displayName: 'Svítící lektvar do kotle', height: 0.05, seed: 269, light: { color: [0.3, 1, 0.2], range: 6, lift: 0.35, day: 0.35, night: 1.5 } },
   furniture_map: { kind: 'map', displayName: 'Mapa pokladu s dýkou', height: 0.02, seed: 73 },
   furniture_page_cabin: { kind: 'page', displayName: 'Stránka deníku (srub)', height: 0.01, seed: 137, use: { kind: 'read', reading: 'log_cabin', hint: 'přečíst stránku deníku' } },
   furniture_page_tavern: { kind: 'page', displayName: 'Stránka deníku (hospoda)', height: 0.01, seed: 149, use: { kind: 'read', reading: 'log_tavern', hint: 'přečíst stránku deníku' } },

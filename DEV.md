@@ -398,6 +398,7 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   ve výšce hrany nad mořem jako plachta vody.
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
+  Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).
 - **Ryby** a **krabi** jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
   (`FishWigglePlugin`, `CrabLegsPlugin`). Oblasti modelu kraba jsou vyměřené pro tento model;
   nový model je potřeba vyměřit znovu. Krabi se neukládají.
@@ -463,6 +464,7 @@ převádí otočení ve světě. Jiná postava těla (břicho) se ale převodem 
 Meshy někdy stejnou postavu vrátí s kostmi pojmenovanými po Mixamu (`mixamorig:Spine2` místo `Spine` atd.; tak je
 soubor Bručouna s přikládáním do ohně). Klouby jsou tytéž, jen jména jiná: zdroj se přejmenuje podle `MESHY_FROM_MIXAMO`
 (pole `bones` u zdroje v obou nástrojích), ne kopíruje podle pořadí kostí, protože jejich počet se liší.
+Modely z Meshy jsou ve hře zrcadlově (kost `Left…` je na pravé straně postavy): stranu při dotahování rukou zjišťuj z polohy ramen, ne ze jména (`leanOver` v `npcRig.js`), a portrét do rozhovoru překlop.
 Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liší až o 180° i u stejně stojících postav. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
 
 - Staty, úrovně a vlastnosti: `playerStatsSystem.js`, čísla v `catalogs/player.js`
@@ -700,7 +702,7 @@ Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sc
 Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scenes/sceneTrade.js`, okno `ui/tradeWindow.js`.
 
 - **Nový obchodník = záznam v `MERCHANTS` pod klíčem jeho rozhovoru** a odpověď s `trade: true` v tom rozhovoru.
-  Nic dalšího se nepíše. Jméno v okně je `speaker` rozhovoru.
+  Nic dalšího se nepíše. Jméno v okně je jméno z rozhovoru (`speaker`, před představením `stranger`).
 - Cena předmětu je jen v `ITEM_PRICES` (katalog předmětů); obchodník za ni prodává a vykupuje za `buyShare`,
   věci z `wants` za `wantShare`. Předmět bez ceny, peníze a úkolové věci se nevykupují vůbec.
 - Obchod je pokračování rozhovoru: drží se v `this.talk.trade`, takže odchod od postavy, Esc i usnutí ho zavřou
@@ -867,6 +869,18 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   její krajní sloupky. Prkna podlah, lávek a schodů přístavu mají barvu dřeva lanového mostu (`ROPE_BRIDGE_WOOD`
   v katalogu staveb, bere si ji i tvar mostu); střechy z prken mají vlastní šedší barvu, kulatiny jako srub.
   Obsazené buňky (`buildingCells`) jsou jen buňky pod plošinami, jinak by stavba vypnula skalní obklad útesů.
+- **Dům čarodějnice ve skále** (`world/buildingShack.js`, `voodoo_shack` v katalogu, u schodů lávky −120, 49): půdorys je volný mnohoúhelník
+  (`outline`) a stěny jsou jednotlivé hrany (`walls`), prkenné nebo z lodního trupu. Zadní stěna chybí schválně, tvoří ji útes na mapě
+  (buňky z = 51 a výš), takže výška skály a poloha domu patří k sobě. Přístavek
+  se opírá o buňku −122, 50 a vedle něj padá vodopád z −123, 50; potok a jezírko pod terasou jsou obyčejná řeka a jezero v mapě. Výška podlahy se bere jen z půdorysu 2 × 2 buňky, ten musí zůstat
+  na rovné skalce; okolní vyšší buňky do něj nesmí zasáhnout. Podlaha (`floor.lift`) je schválně přesně v rovině s lávkou u vchodu. Oheň je obyčejný táborák v mapě
+  (`raise`). Zelenou záři kotle a svíčky dělají dekorace s `light` v katalogu stejně jako vzácné rostliny, tedy levné světlo bez stínu,
+  které prosvítá i stěnou. Okna jsou schválně jen otvory bez skla; svíčky na parapetech
+  jsou dekorace v mapě a musí stát nad podlahou, těsně za její hranou propadnou pod dům. Střecha má dvě části s vlastním sklonem
+  (`roofs.split`) a stěny si podle ní berou výšku. Plachty z kódu vypadaly špatně, proto tu nejsou.
+- **Život kolem staveb:** stavba přes `addLife` (`world/buildingLife.js`) nahlásí místa (kotel, světlušky) a scéna je předá
+  `PlaceLifeSystem`. Visící amulety jsou samostatné modely, aby se mohly houpat. Svíčky blikají podle `light.flicker` v katalogu.
+  Lebky, amulety, lucerny a záhony kolem domu staví `utils/voodooCharms.js`.
 - **Střecha bez patra:** stavba bez `upper` dostane střechu nad přízemím (`wallRoom` z obrysu stěn). Model střechy
   ze srubu se natahuje na místnost i s přesahem `over`; `slope` mění sklon (výška modelu se dopočítá), srub vychází 1 : 1.
   Přístav má střechy z prken (`roof.planks`, `plankRoof`) místo modelu.

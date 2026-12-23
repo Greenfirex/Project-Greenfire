@@ -339,7 +339,7 @@ export default class WaterSystem {
       sea: this.shoreDistanceAt(x, z, y),
       river: this.bodyDistanceAt('river', x, z, y),
       lake: this.bodyDistanceAt('lake', x, z, y),
-      waterfall: this.fallDistanceAt(x, z, y),
+      waterfall: this.fallHeardAt(x, z, y),
     };
   }
 

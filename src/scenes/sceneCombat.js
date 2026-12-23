@@ -125,7 +125,7 @@ export default {
         spots.push({ kind: 'seat', key: `${fire.cx}|${fire.cz}|seat${i}`, x, z, facing: angle + Math.PI, centerX: fire.x, centerZ: fire.z });
       }
     }
-    spots.push(...this.furnitureSeats(), ...this.furnitureBeds());
+    spots.push(...this.furnitureSeats(), ...this.furnitureBeds(), ...this.buildingSystem.counterSpots());
     const player = this.playerSeatKeys();
     return player.size ? spots.filter((spot) => !player.has(spot.key)) : spots;
   },

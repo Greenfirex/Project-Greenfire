@@ -190,6 +190,18 @@ function pushQuad(buffer, corners, center, paint, uvs) {
   else buffer.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
 }
 
+export function pushSlab(buffer, corners, depth, paint, uv) {
+  const back = corners.map((point) => point.map((value, axis) => value + depth[axis]));
+  const center = middle([...corners, ...back]);
+  const flat = [uv(0, 0), uv(0, 1), uv(1, 1), uv(1, 0)];
+  pushQuad(buffer, corners, center, paint, flat);
+  pushQuad(buffer, back, center, paint, flat);
+  for (let i = 0; i < 4; i += 1) {
+    const next = (i + 1) % 4;
+    pushQuad(buffer, [corners[i], corners[next], back[next], back[i]], center, paint, [flat[i], flat[next], flat[next], flat[i]]);
+  }
+}
+
 export function pushSweep(buffer, rings, paint, uvAt, caps = true) {
   if (rings.length < 2) return;
   const centers = rings.map((ring) => middle(ring.points));
@@ -267,6 +279,29 @@ export function pushCylinder(buffer, place, from, to, radius, paint, options = {
   if (options.caps === false) return;
   pushLogEnd(buffer, rings[0], log.sides, 0, -1, at, paint);
   pushLogEnd(buffer, rings[rings.length - 1], log.sides, 0, 1, at, paint);
+}
+
+export function pushLimb(buffer, points, radii, paint, { sides = 8, tile = 1 } = {}) {
+  const spine = points.map((point) => Vector3.FromArray(point));
+  const row = sides + 1;
+  const start = buffer.positions.length / 3;
+  let side = null;
+  let travelled = 0;
+  spine.forEach((center, i) => {
+    const dir = spine[Math.min(i + 1, spine.length - 1)].subtract(spine[Math.max(i - 1, 0)]).normalize();
+    if (!side) side = Vector3.Cross(dir, Math.abs(dir.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0));
+    side = side.subtract(dir.scale(Vector3.Dot(side, dir))).normalize();
+    const up = Vector3.Cross(side, dir);
+    if (i > 0) travelled += Vector3.Distance(center, spine[i - 1]);
+    for (let k = 0; k <= sides; k += 1) {
+      const angle = (k / sides) * Math.PI * 2;
+      const at = center.add(up.scale(Math.sin(angle) * radii[i])).add(side.scale(Math.cos(angle) * radii[i]));
+      pushVertex(buffer, at.x, at.y, at.z, travelled / tile, (angle * radii[0]) / tile, paint(at.x, at.y, at.z, 0));
+      if (i === 0 || k === sides) continue;
+      const a = start + (i - 1) * row + k;
+      buffer.indices.push(a, a + 1, a + row, a + row, a + 1, a + row + 1);
+    }
+  });
 }
 
 export function pushHoop(buffer, place, center, radius, thickness, plane, paint, count = 14) {

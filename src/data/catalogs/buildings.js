@@ -1,7 +1,7 @@
 // Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup, chýše z listí nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
 import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
-import { LOG_END_COLORS } from './furniture.js';
+import { LOG_END_COLORS, VOODOO_COLORS } from './furniture.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 
 const HUT_AGE = {
@@ -269,6 +269,8 @@ const HARBOR_OPENINGS = { door: { bottom: 0, top: 2 }, window: { bottom: 0.95, t
 const harborOpenings = (openings) => openings.map(([side, at, width, kind = 'door', extra = {}]) => ({ side, at, width, ...HARBOR_OPENINGS[kind], kind, ...extra }));
 
 const harborWalls = (openings, extra = {}) => ({ ...HARBOR_WALLS, ...extra, openings: harborOpenings(openings) });
+
+const SHACK_AGE = { ...HARBOR_AGE, moss: [0.4, 0.48, 0.24], mossAmount: 0.45, grime: 0.5, bleachAmount: 0.35 };
 
 const PIRATE_SHELF = {
   depth: 0.22, board: 0.035, bracket: 0.22, tint: [0.56, 0.47, 0.38],
@@ -737,6 +739,151 @@ export const BUILDINGS = {
       },
       ferns: [[1.55, 1.65, 1.2], [1.75, 1.85, 1.3], [1.4, 1.55, 1.1]],
       dry: [[1.95, 1.8, 1], [2.1, 1.85, 1.05]], dryChance: 0.15,
+    },
+  },
+  voodoo_shack: {
+    displayName: 'Dům čarodějnice ve skále', mapIcon: 'cabin.png', width: 2, depth: 2, age: SHACK_AGE,
+    logs: { ...POLE_WALK.logs, tint: [0.72, 0.56, 0.42] },
+    floor: { ...HARBOR_FLOOR, lift: 0.1, tint: [0.78, 0.6, 0.44] },
+    shack: {
+      cut: 1.1,
+      stone: { texture: CLIFF_TEXTURE, normal: CLIFF_NORMAL, tint: [1.15, 1.1, 1.02] },
+      outline: [[-1.6, -1.8], [3, -1.95], [3.5, 1.2], [2.7, 4.3], [-1.9, 4.3], [-2.1, 2.4], [-4.2, 2.4], [-5.6, -2], [-2.2, -3.1]],
+      walls: [
+        {
+          from: [-1.6, -1.8], to: [3, -1.95],
+          openings: [{ at: 0.95, width: 0.85, bottom: 1.15, top: 1.95 }, { kind: 'door', at: 2.45, width: 1.2, bottom: 0, top: 2.1 }, { at: 3.85, width: 0.7, bottom: 1.15, top: 1.9 }],
+        },
+        { from: [3, -1.95], to: [3.5, 1.2], wheel: { at: 1.5, lift: 1.6, radius: 0.55, rim: 0.045, spokes: 8, spoke: 0.028, handle: 0.16, hub: 0.09, peg: 0.1, tint: [1.5, 1.15, 0.8] } },
+        { from: [3.5, 1.2], to: [2.7, 4.3], openings: [{ at: 0.9, width: 0.85, bottom: 1.15, top: 1.9 }] },
+        { from: [-1.9, 4.3], to: [-2.3, 0.6], endPost: true },
+        { kind: 'hull', from: [-4.2, 2.4], to: [-5.6, -2], rail: { broken: [2, 3] } },
+        {
+          kind: 'hull', from: [-5.6, -2], to: [-2.2, -3.1], rail: { broken: [] },
+          openings: [0.68, 1.78, 2.88].map((at) => ({ at, width: 0.78, bottom: 1.1, top: 1.98 })),
+        },
+        { kind: 'hull', from: [-2.2, -3.1], to: [-1.6, -1.8] },
+      ],
+      main: {
+        board: 0.21, thick: 0.05, tints: [[1.15, 0.93, 0.74], [1, 0.84, 0.68], [1.3, 1.05, 0.82], [0.9, 0.78, 0.66]],
+        frame: [1, 0.78, 0.58], curtain: [0.4, 0.12, 0.13],
+      },
+      stern: {
+        center: [-3.6, -0.9], bottom: -1.32, strake: 0.22, thick: 0.05, tuck: 0.24, bands: [6, 10],
+        tints: [[0.95, 0.72, 0.55], [0.82, 0.64, 0.5], [1.08, 0.8, 0.6]], accent: [1.7, 1.2, 0.55], post: [0.95, 0.72, 0.52],
+      },
+      look: { pane: [0.95, 0.56, 0.2], frame: [0.62, 0.46, 0.3], brass: [0.55, 0.42, 0.2] },
+      roofs: {
+        split: 1.6, step: [-2.4, 4.2],
+        west: {
+          corners: [[-2.2, -2.45], [1.72, -2.62], [1.72, 4.4], [-2.55, 4.4]], plane: [2.9, 0.02, -0.13], sag: 0.1, course: 1.2, board: 0.27, missing: 0.03,
+          tints: [[0.5, 0.42, 0.34], [0.43, 0.37, 0.31], [0.56, 0.46, 0.36], [0.4, 0.38, 0.3]], beam: [0.6, 0.47, 0.36],
+          weights: [[0.05, 0.3, 0.6], [0.1, 0.72, 0.4]],
+        },
+        east: {
+          corners: [[1.5, -2.55], [3.68, -2.78], [3.55, 4.35], [1.5, 4.4]], plane: [2.5, 0, -0.09], sag: 0.26, course: 1.1, board: 0.25, missing: 0.05,
+          tints: [[0.46, 0.38, 0.3], [0.4, 0.35, 0.29], [0.52, 0.42, 0.33]], beam: [0.55, 0.42, 0.32],
+        },
+        patch: { u: [0.02, 1.08], v: [0.02, 0.46], skew: 0.12, strakes: 6, tints: [[0.62, 0.43, 0.32], [0.5, 0.37, 0.29], [0.72, 0.5, 0.36]], lift: 0.13, arch: 0.13, ribs: [0.24, 0.72] },
+        litter: {
+          moss: 34, tufts: 22, leaves: 90, mossColor: [0.24, 0.32, 0.1], grassColor: [0.34, 0.46, 0.14],
+          leafColors: [[0.42, 0.26, 0.1], [0.5, 0.36, 0.12], [0.3, 0.2, 0.1], [0.3, 0.34, 0.12]],
+        },
+        stern: {
+          corners: [[-5.85, -2.2], [-2.05, -3.4], [-1.75, 2.7], [-4.35, 2.7]], plane: [2.42, 0.05, -0.05], sag: 0.05, course: 1.3, board: 0.24, missing: 0.02,
+          tints: [[0.44, 0.36, 0.3], [0.38, 0.32, 0.28], [0.5, 0.4, 0.32]], beam: [0.5, 0.38, 0.29],
+        },
+      },
+      sill: { over: 0.08, thick: 0.045, off: [-0.24, 0.15], tint: [1.05, 0.82, 0.62] },
+      arch: {
+        path: [[1.06, -0.15, 0.12], [1.2, 0.6, 0.3], [1.16, 1.35, 0.6], [0.9, 2, 0.92], [0.5, 2.45, 1.12], [0.06, 2.62, 1.18]], radius: 0.1, bone: [1.15, 1.06, 0.86],
+        skull: [0, 2.72, 1.22],
+        strings: [[[-0.92, 2, 0.9], [0.92, 2, 0.9]], [[-0.52, 2.43, 1.12], [0.52, 2.43, 1.12]]],
+        charms: [
+          { kind: 'bottle', drop: 0.12, color: [0.1, 0.36, 0.44], at: [-0.72, 2.2, 1.02] }, { kind: 'feathers', drop: 0.2, at: [-0.4, 2.4, 1.1] },
+          { kind: 'bottle', drop: 0.14, color: [0.46, 0.16, 0.42], at: [0.42, 2.4, 1.1] }, { kind: 'bones', drop: 0.18, at: [0.76, 2.2, 1.02] },
+          { kind: 'bottle', drop: 0.1, color: [0.18, 0.44, 0.16], at: [0.98, 1.85, 0.85] },
+        ],
+      },
+      lines: [
+        {
+          from: [-1.36, 2, -3.38], to: [-1.3, 2.02, -2.05], tint: [0.7, 0.54, 0.4],
+          items: [
+            { kind: 'herbs', drop: 0.1, color: [0.34, 0.42, 0.16], at: 0.1 }, { kind: 'fish', drop: 0.12, at: 0.28 }, { kind: 'fish', drop: 0.18, at: 0.44 },
+            { kind: 'snake', drop: 0.06, at: 0.62 }, { kind: 'herbs', drop: 0.12, color: [0.5, 0.4, 0.2], at: 0.84 },
+          ],
+        },
+        {
+          from: [-1.75, 2.02, 3.3], to: [-0.62, 1.98, 3.42], tint: [0.7, 0.54, 0.4],
+          items: [
+            { kind: 'herbs', drop: 0.08, color: [0.34, 0.42, 0.16], at: 0.18 }, { kind: 'bones', drop: 0.16, at: 0.42 },
+            { kind: 'herbs', drop: 0.14, color: [0.46, 0.28, 0.34], at: 0.62 }, { kind: 'herbs', drop: 0.08, color: [0.5, 0.4, 0.2], at: 0.86 },
+          ],
+        },
+      ],
+      counter: {
+        at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.1, back: 0.6, hands: 0.13 }, depth: 0.42, height: 0.95, top: [1.2, 0.92, 0.68], paper: [0.8, 0.72, 0.55], ribbon: [0.5, 0.12, 0.1], gold: [0.85, 0.66, 0.22],
+        things: [
+          { kind: 'scroll', at: [0.05, -0.4], yaw: 0.3 }, { kind: 'scroll', at: [0.12, -0.4], yaw: 0.15 }, { kind: 'scroll', at: [0.085, -0.4], yaw: 0.22, lift: 0.055 }, { kind: 'scroll', at: [0.1, 0.38], yaw: 1.1 },
+          { kind: 'skull', at: [-0.02, 0.98], yaw: 1.9 }, { kind: 'coins', at: [0.12, 0], stacks: [[0, 0, 5], [0.06, 0.03, 3], [-0.03, 0.07, 2]] },
+          { kind: 'bottle', at: [-0.12, 0.62], color: [0.42, 0.14, 0.4] }, { kind: 'bottle', at: [-0.05, 0.7], color: [0.12, 0.38, 0.18] },
+        ],
+      },
+      divider: {
+        from: [-0.95, -0.5], to: [-1.2, -1.7], spring: 1.45, rise: 0.75, radius: 0.085, tint: [0.95, 0.74, 0.55],
+        charms: [{ kind: 'feathers', drop: 0.14, turn: 0.75 }, { kind: 'herbs', drop: 0.05, color: [0.34, 0.42, 0.16], turn: 2.5 }],
+      },
+      floorWear: {
+        plank: [0.19, 0.33], broken: 0.13, gap: [0.1, 0.42], sunk: 0.12, sink: 0.05, stained: 0.2, stain: [0.62, 0.62, 0.6], nail: [0.12, 0.11, 0.1],
+        patches: [[1.75, 0.85, 1.35, 0.75, 0.2], [0.1, -0.85, 0.3, 0.6, 0.17], [-3.4, -0.35, 1.2, 0.7, 0.19], [-2.6, 0.2, 0.15, 0.55, 0.16], [2.2, -0.6, 0.2, 0.65, 0.18]],
+      },
+      fireflies: [[6.2, 4.4], [6.9, 3.5], [7.1, 4.7], [3.9, 8.1], [4.6, 9], [3.2, 9.1], [-6.9, -3.5], [-4.8, -5.6], [-2.9, -6.2], [-1.2, -5.4], [0.8, -6.1], [2.6, -5.5], [4.6, -6]],
+      rail: { height: 0.5, spacing: 0.42, tint: [0.62, 0.46, 0.32] },
+      lantern: [-5.6, 2.35, -2.05],
+      hearth: { at: [0.6, 3.25], radius: 0.95, height: 0.4, bed: 0.28, stone: 0.34, cheek: 1.6 },
+      cauldron: { radius: 0.46, span: [0.85, 1.4], iron: [0.13, 0.13, 0.14], brew: [0.3, 0.62, 0.2] },
+      chimney: { from: 1.95, to: 3.5, radius: 0.32, stone: 0.24, lean: [0.05, 0.15] },
+      charms: [
+        { kind: 'feathers', drop: 0.3, at: [-1.3, -2.35] },
+        { kind: 'bones', drop: 0.35, at: [2.2, -2.62] },
+        { kind: 'skull', drop: 0.25, at: [3.35, -2.62] },
+        { kind: 'bottle', drop: 0.25, color: [0.1, 0.3, 0.42], at: [3.65, -1] },
+        { kind: 'feathers', drop: 0.35, at: [3.65, 0.4] },
+        { kind: 'bones', drop: 0.35, at: [-5.62, -1.2] },
+      ],
+      colors: VOODOO_COLORS,
+    },
+    props: {
+      flag: {
+        at: [2.1, 6.2], height: 6.4, lean: -0.3, radius: 0.08, size: [1.5, 0.95], dir: 1, droop: 0.4, wave: 0.18,
+        colors: { cloth: '#1c1a19', stain: '#5a4a38', bone: '#d8cfba' },
+      },
+    },
+    furniture: {
+      styles: { shelf: PIRATE_SHELF },
+      items: [
+        {
+          kind: 'shelf', at: [-1.9, 1.9], lift: 1.5, yaw: 1.69, length: 1.3,
+          items: [
+            { kind: 'scroll', at: -0.48, length: 0.24 }, { kind: 'bottle', at: -0.26, color: [0.42, 0.14, 0.4] }, { kind: 'bottle', at: -0.14, color: [0.12, 0.38, 0.18] },
+            { kind: 'jar', at: 0.04 }, { kind: 'candle', at: 0.2, height: 0.13 }, { kind: 'candle', at: 0.27, height: 0.07 }, { kind: 'scroll', at: 0.48, length: 0.22 },
+          ],
+        },
+        {
+          kind: 'shelf', at: [-1.93, 1.55], lift: 1.05, yaw: 1.69, length: 1.2,
+          items: [
+            { kind: 'scroll', at: -0.42, length: 0.22 }, { kind: 'scroll', at: -0.14, length: 0.24 }, { kind: 'jar', at: 0.1 },
+            { kind: 'bottle', at: 0.26, color: [0.1, 0.3, 0.42] }, { kind: 'bottle', at: 0.38, color: [0.5, 0.3, 0.1] }, { kind: 'jar', at: 0.52 },
+          ],
+        },
+        {
+          kind: 'shelf', at: [-4.92, -0.2], lift: 1.4, yaw: 1.88, length: 1.2,
+          items: [
+            { kind: 'jar', at: -0.45 }, { kind: 'jar', at: -0.28 }, { kind: 'bottle', at: -0.1, color: [0.1, 0.3, 0.42] },
+            { kind: 'box', at: 0.14, size: [0.26, 0.14, 0.16] }, { kind: 'scroll', at: 0.44, length: 0.24 },
+          ],
+        },
+      ],
     },
   },
   swamp_watch_tree: {

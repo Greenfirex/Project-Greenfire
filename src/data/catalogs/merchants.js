@@ -6,7 +6,7 @@ const NEVER_BOUGHT = ['money', 'quest'];
 
 export const MERCHANTS = {
   cook: {
-    stock: { cooked_fish: 6, raw_fish: 8, rum: 2, rope: 3, torch: 4, coconut_bowl: 2, scroll_fire_arrow: 2 },
+    stock: { cooked_fish: 6, raw_fish: 8, rum: 2, rope: 3, torch: 4, coconut_bowl: 2 },
     gold: 120,
     buyShare: 1 / 3,
     wants: ['meat', 'coconut', 'herb', 'koa_egg', 'mushroom_tan'],
@@ -17,6 +17,20 @@ export const MERCHANTS = {
       want: ['No vida! Tohle se mi hodí.', 'Konečně něco pořádnýho.'],
       poor: ['Bez zlaťáků nic nebude.', 'Na dluh nedávám. Nikomu.'],
       broke: ['Na to teď nemám. Přijď ráno.', 'Měšec je prázdnej. Zítra.'],
+    },
+  },
+  morgana: {
+    stock: { scroll_fire_arrow: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2 },
+    gold: 150,
+    buyShare: 1 / 3,
+    wants: ['herb', 'mushroom_glow', 'mushroom_red', 'turtle_shell', 'koa_egg'],
+    wantShare: 2 / 3,
+    lines: {
+      buy: ['Dobrá volba. Kosti to říkaly.', 'Čti nahlas a nemiř tím na mě.', 'Peníze nevracím. Obočí taky ne.', 'Ber, než si to rozmyslím.'],
+      sell: ['Hm. Něco s tím provedu.', 'Polož to na pult. Ne vedle lebky.', 'Do kotle to nedám, ale vezmu si to.'],
+      want: ['To je ono! Rovnou do kotle.', 'Čerstvý. Umíš vybírat.', 'Tohohle mi nos, co uneseš.'],
+      poor: ['Lehkej měšec, těžká hlava. Přijď, až to bude naopak.', 'Na dluh čaruju jen jednou. A nikdo to nechtěl podruhé.'],
+      broke: ['Víc zlata dneska nemám. Zkus to ráno.', 'Vybral jsi mě do mrtě. Zítra.'],
     },
   },
 };

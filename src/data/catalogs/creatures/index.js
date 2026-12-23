@@ -15,6 +15,7 @@ import { PIRATE_DECKHAND } from './pirateDeckhand.js';
 import { PIRATE_LOUNGER } from './pirateLounger.js';
 import { PIRATE_GUARD } from './pirateGuard.js';
 import { NATIVE_HUNTER } from './nativeHunter.js';
+import { MORGANA } from './morgana.js';
 import { zeroResistances } from '../damage.js';
 
 export const CREATURE_TYPES = {
@@ -33,6 +34,7 @@ export const CREATURE_TYPES = {
   pirate_lounger: PIRATE_LOUNGER,
   pirate_guard: PIRATE_GUARD,
   native_hunter: NATIVE_HUNTER,
+  morgana: MORGANA,
 };
 
 export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);

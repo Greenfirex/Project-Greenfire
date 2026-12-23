@@ -41,6 +41,8 @@ import { buildVillageHome } from './buildingVillageHome.js';
 import { buildTreeHouse } from './buildingTreeHouse.js';
 import { buildPyramid } from './buildingPyramid.js';
 import { buildLeanTo } from './buildingLeanTo.js';
+import { buildShack } from './buildingShack.js';
+import buildingLifeParts from './buildingLife.js';
 
 const GROUND_SAMPLE = 0.5;
 const GROUND_INSET = 0.3;
@@ -66,6 +68,8 @@ export default class BuildingSystem {
     this.rockEdges = [];
     this.decks = [];
     this.doors = [];
+    this.swings = [];
+    this.life = [];
     this.openDoors = new Set();
     this.shutDoors = new Set();
     this.hovered = null;
@@ -90,6 +94,8 @@ export default class BuildingSystem {
     this.rockEdges = [];
     this.decks = [];
     this.doors = [];
+    this.swings = [];
+    this.life = [];
     this.hovered = null;
     this.floorKeys.clear();
   }
@@ -183,6 +189,15 @@ export default class BuildingSystem {
       });
     }
     return spots;
+  }
+
+  counterSpots() {
+    return this.decks.flatMap((deck) => deck.counters.map((counter, index) => {
+      const at = Vector3.TransformCoordinates(new Vector3(counter.at[0], 0, counter.at[1]), deck.world);
+      const hands = Vector3.TransformCoordinates(new Vector3(counter.hands[0], counter.height, counter.hands[1]), deck.world);
+      const look = Vector3.TransformNormal(new Vector3(counter.face[0], 0, counter.face[1]), deck.world);
+      return { kind: 'counter', key: `${deck.name}|counter${index}`, x: at.x, y: at.y, z: at.z, facing: Math.atan2(look.x, look.z), hands };
+    }));
   }
 
   nearCell(x, z) {
@@ -667,6 +682,7 @@ export default class BuildingSystem {
       buffers: {},
       parts: Object.fromEntries(LAYERS.map((layer) => [layer, { meshes: [], shown: 1, layer: null }])),
       sheets: [],
+      swings: [],
       walk: [],
       blocks: [],
       doorList: [],
@@ -686,6 +702,7 @@ export default class BuildingSystem {
     if (homeDeck) buildVillageHome(this, plan, homeDeck);
     else if (def.treeHouse) buildTreeHouse(this, plan, def.treeHouse);
     else if (def.leanTo) buildLeanTo(this, plan, def.leanTo);
+    else if (def.shack) buildShack(this, plan, def.shack, def.floor);
     else if (def.floor) this.buildFloor(plan, def.floor);
     else if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
     if (def.walls) this.buildWalls(plan, def.walls);
@@ -707,7 +724,7 @@ export default class BuildingSystem {
     const plankMat = planks ? this.texturedMaterial(`buildingPlankMat_${entry.key}`, planks.texture, null) : null;
     const logMat = logs ? this.texturedMaterial(`buildingLogMat_${entry.key}`, logs.texture, logs.normal) : null;
     const endMat = plan.walls ? this.drawnMaterial(`buildingLogEndMat_${entry.key}`, () => logEndTexture(this.s, `buildingLogEnd_${entry.key}`, plan.walls.ends), false) : null;
-    const stone = def.base || def.ruins;
+    const stone = def.base || def.ruins || (def.shack && def.shack.stone);
     const stoneMat = stone ? this.texturedMaterial(`buildingStoneMat_${entry.key}`, stone.texture, stone.normal) : null;
     const paintMat = this.paintMaterial(`buildingPaintMat_${entry.key}`);
     const rope = def.hull && def.hull.rope;
@@ -722,6 +739,7 @@ export default class BuildingSystem {
       this.addMesh(plan, `ropes_${suffix}`, buffers.ropes, ropeMat, key);
     }
     for (const sheet of plan.sheets) this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
+    this.finishSwings(plan, paintMat);
     this.finishDoors(plan, { planks: plankMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });
 
     const deck = {
@@ -737,6 +755,7 @@ export default class BuildingSystem {
       outline: plan.outline || [],
       exit: plan.exit || null,
       beds: plan.beds || [],
+      counters: plan.counters || [],
       upperTop: plan.upperTop,
       lowerTop: plan.lowerTop,
       wallRoom: plan.wallRoom || null,
@@ -796,4 +815,4 @@ export default class BuildingSystem {
   }
 }
 
-Object.assign(BuildingSystem.prototype, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);
+Object.assign(BuildingSystem.prototype, buildingLifeParts, buildingFloorParts, buildingWallsParts, buildingUpperParts, buildingLoftParts, buildingRoofParts, buildingPorchParts, buildingPropsParts, buildingGrowthParts, buildingDoorsParts, buildingFurnitureParts, buildingPirateParts, buildingBaseParts, buildingHullParts, buildingHullDeckParts, buildingHullTrimParts, buildingHullCabinParts, buildingHullWearParts, buildingRuinsParts, buildingHutParts, buildingBoardwalkParts);

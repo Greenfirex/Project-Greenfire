@@ -516,9 +516,18 @@ export default {
     this.renderMapLayout([REBUILD_HEIGHTS]);
   },
 
+  gatherFireflies() {
+    const flies = this.buildingSystem.life.filter((spot) => spot.kind === 'firefly').map((spot) => spot.points[0]);
+    this.fireflySpots = [...flies, ...this.swampFlies];
+  },
+
   buildBuildings(change = null) {
     const layout = this.mapFile || {};
-    if (!change || !this.buildingSystem.untouchedBy(layout, change.near)) this.buildingSystem.build(layout);
+    if (!change || !this.buildingSystem.untouchedBy(layout, change.near)) {
+      this.buildingSystem.build(layout);
+      this.placeLife.build(this.buildingSystem.life);
+      this.gatherFireflies();
+    }
     this.waterSystem.setRocks(this.buildingSystem.waterRocks(), this.buildingSystem.waterRockEdges());
     this.waveSpray.build(this.waterSystem);
     this.cliffVineSystem.hideGroups(this.buildingSystem.hiddenGroups());

@@ -34,6 +34,7 @@ const SHARED = `
 uniform float fallTime;
 uniform float fallDrop;
 uniform float fallSeed;
+uniform float fallStream;
 
 float flightAt(float down) {
   float drop = max(down, 0.0);
@@ -44,7 +45,7 @@ float flightAt(float down) {
 float surgeAt(float along) {
   float x = along * ${glslFloat(SURGE_RATE)} + fallSeed;
   float wave = 0.5 + 0.5 * (0.6 * sin(x) + 0.4 * sin(2.31 * x + 1.7));
-  return smoothstep(${glslFloat(SURGE_FROM)}, ${glslFloat(SURGE_FULL)}, wave);
+  return smoothstep(${glslFloat(SURGE_FROM)}, ${glslFloat(SURGE_FULL)}, wave) * fallStream;
 }
 `;
 
@@ -139,7 +140,10 @@ void main(void) {
     float loose = 0.15 + 0.85 * smoothstep(0.0, ${glslFloat(GLASS_DROP)}, down);
     float edgeLeft = max(0.02, (0.1 + 0.35 * wobbleLeft * (0.4 + t) - surge * 0.12) * loose);
     float edgeRight = max(0.02, (0.1 + 0.35 * wobbleRight * (0.4 + t) - surge * 0.12) * loose);
-    float soft = 0.25 * loose;
+    float narrow = 0.2 + 0.8 * fallStream;
+    edgeLeft *= narrow * narrow;
+    edgeRight *= narrow * narrow;
+    float soft = 0.25 * loose * narrow;
     float sides = smoothstep(edgeLeft, edgeLeft + soft, across) * smoothstep(edgeRight, edgeRight + soft, width - across);
     float gaps = smoothstep(0.22, 0.5, threads + 0.25 * (1.0 - t) + surge * 0.3);
     float lip = smoothstep(${glslFloat(-LIP_REACH)}, ${glslFloat(-LIP_REACH * 0.3)}, down);
@@ -160,7 +164,7 @@ void main(void) {
     float patches = smoothstep(0.5 + ragged * 0.3, 0.72 + ragged * 0.2, churn) * (1.0 - smoothstep(0.4, 0.8, ragged));
     float rings = pow(0.5 + 0.5 * sin(ragged * 22.0 - fallTime * 4.5), 8.0) * smoothstep(0.32, 0.5, ragged) * (1.0 - smoothstep(0.55, 0.85, ragged));
     color = foamColor;
-    alpha = clamp(max(core, patches) * 0.92 + rings * (0.2 + 0.15 * surge), 0.0, 1.0) * (1.0 - smoothstep(0.7, 0.95, r));
+    alpha = clamp(max(core, patches) * 0.92 + rings * (0.2 + 0.15 * surge), 0.0, 1.0) * (1.0 - smoothstep(0.7, 0.95, r)) * (0.3 + 0.7 * fallStream);
   }
   float daylight = 0.55 + 0.45 * dayness;
   color *= vec3(0.16, 0.2, 0.24) * daylight + sunColor * sunIntensity * 0.75 + fireLightAt(vPosition, vec3(0.0, 1.0, 0.0), 1.0);
@@ -179,14 +183,14 @@ function registerShaders() {
 }
 
 export function createWaterfallMaterial(scene, {
-  waterColor, foamColor, width, length, drop, spread = 0, impact = 0, dirX, dirZ, seed, pool,
+  waterColor, foamColor, width, length, drop, spread = 0, impact = 0, dirX, dirZ, seed, stream, pool,
 }) {
   registerShaders();
   const material = new ShaderMaterial(pool ? 'waterfallPoolMat' : 'waterfallMat', scene, { vertex: 'waterfall', fragment: 'waterfall' }, {
     attributes: ['position', 'uv'],
     samplers: [REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, ...FIRE_SAMPLERS],
     uniforms: [
-      'viewProjection', 'fallTime', 'fallWidth', 'fallLength', 'fallDrop', 'fallSpread', 'fallImpact', 'fallDir', 'fallSeed',
+      'viewProjection', 'fallTime', 'fallWidth', 'fallLength', 'fallDrop', 'fallSpread', 'fallImpact', 'fallDir', 'fallSeed', 'fallStream',
       'pool', 'dayness', 'sunColor', 'sunIntensity', 'waterColor', 'foamColor',
       ...REVEAL_UNIFORM_NAMES,
       ...FIRE_UNIFORM_NAMES,
@@ -203,6 +207,7 @@ export function createWaterfallMaterial(scene, {
   material.setFloat('fallImpact', impact);
   material.setVector2('fallDir', new Vector2(dirX, dirZ));
   material.setFloat('fallSeed', seed);
+  material.setFloat('fallStream', stream);
   material.setFloat('pool', pool ? 1 : 0);
   material.setFloat('dayness', 1);
   material.setColor3('sunColor', new Color3(1, 0.95, 0.86));

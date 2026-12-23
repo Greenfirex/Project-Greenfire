@@ -175,6 +175,8 @@ const LIE_ARRIVE = 0.8;
 const SPOT_BODY = 0.3;
 const SIT_BODY = 0.18;
 const TALK_RESUME = [3, 6];
+const LEAN_TURN = 0.35;
+const LEAN_VIEW = 1.1;
 const SPOT_MODES = ['idle', 'roam', 'sleep'];
 const NOISE_WAKE_RANGE = 12;
 const BAD_SPOT_SECONDS = 120;
@@ -1753,7 +1755,7 @@ export default class CreatureSystem {
       creature.spot = spot;
       creature.restFacing = spot.facing;
       creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
-      if (spot.sit || spot.kind === 'fire') this.reachSpot(creature, true);
+      if (spot.sit || spot.kind === 'fire' || spot.kind === 'counter') this.reachSpot(creature, true);
       return;
     }
     if (spot) {
@@ -1839,8 +1841,25 @@ export default class CreatureSystem {
       npc.mode = 'idle';
       if (npc.spot && !npc.seated) this.leaveSpot(npc);
     }
-    if (npc.seated || this.idleBusy(npc)) return;
+    if (npc.seated || this.idleBusy(npc) || this.talkOverCounter(npc, dt)) return;
     this.faceToward(npc, npc.talkWith, dt);
+  }
+
+  leaning(creature) {
+    const spot = creature.spot;
+    return Boolean(spot) && spot.kind === 'counter' && creature.mode === 'idle' && !creature.walking
+      && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE
+      && Math.cos(creature.renderFacing - spot.facing) > Math.cos(LEAN_TURN * 1.5);
+  }
+
+  talkOverCounter(npc, dt) {
+    const spot = npc.spot;
+    if (!spot || spot.kind !== 'counter') return false;
+    const gap = turnToward(0, Math.atan2(npc.talkWith.x - npc.x, npc.talkWith.z - npc.z) - spot.facing, Math.PI);
+    if (Math.abs(gap) > LEAN_VIEW) return false;
+    const facing = spot.facing + Math.max(-LEAN_TURN, Math.min(LEAN_TURN, gap));
+    npc.facing = turnToward(npc.facing, facing, npc.type.turnRate * dt);
+    return true;
   }
 
   beginTalk(npc, listener) {
@@ -1900,8 +1919,9 @@ export default class CreatureSystem {
     }
     creature.restFacing = spot.facing;
     if (spot.kind === 'fire') this.beginChore(creature, spot);
-    if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     const camp = creature.type.camp;
+    if (spot.kind === 'counter') creature.timer = randomBetween(camp.counterSeconds[0], camp.counterSeconds[1]);
+    if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     creature.seated = true;
     creature.timer = randomBetween(camp.seatSeconds[0], camp.seatSeconds[1]);
   }
@@ -1954,6 +1974,7 @@ export default class CreatureSystem {
     if (!camp) return null;
     const chore = this.fireSpot(creature);
     if (chore) return chore;
+    if (Math.random() < (camp.counter || 0)) return this.freeSpot(creature, 'counter');
     const roll = Math.random();
     if (roll < camp.seat || this.waitsForPlayer(creature)) return this.freeSpot(creature, 'seat');
     if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
@@ -2696,6 +2717,7 @@ export default class CreatureSystem {
           drink: this.npcDrinks(creature),
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
+          lean: this.leaning(creature) ? creature.spot : null,
           chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
           armed: Boolean(creature.armed),
           draw: creature.draw ? { ...creature.draw, time: Math.min(creature.draw.time + sinceTick, creature.draw.length) } : null,

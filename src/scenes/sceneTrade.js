@@ -3,7 +3,6 @@
 // Patří ke GameScene (sdílí její this).
 import { ITEM_TYPES, MONEY_ITEM } from '../data/catalogs/items.js';
 import { getMerchant, itemPrice, merchantPays, merchantWants } from '../data/catalogs/merchants.js';
-import { getDialogue } from '../data/catalogs/dialogues.js';
 
 function pick(lines) {
   return lines && lines.length ? lines[Math.floor(Math.random() * lines.length)] : '';
@@ -36,7 +35,7 @@ export default {
     while (goods.length < layout.length) goods.push(null);
     return {
       merchant: merchantKey,
-      name: (getDialogue(merchantKey) || {}).speaker || merchantKey,
+      name: this.dialogues.speakerOf(merchantKey) || merchantKey,
       gold: inventory.count(MONEY_ITEM),
       merchantGold: this.trade.purse(merchantKey),
       load: this.carriedLoad(),

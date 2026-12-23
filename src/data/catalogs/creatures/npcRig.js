@@ -5,10 +5,11 @@
 // `light` zapálení) přehraje jednou celou; kdy oheň opravdu chytne, hlídá systém tvorů podle délky animace (`choreLength`).
 // Boj (`weapon`, animace `draw`, `stance`, útoky z `fight.attacks`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů; kopí v ruce míří kód (`aimSpear`).
 // `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
+// `lean` (předklon, rozteč rukou, zápěstí nad deskou) opře postavu na místě u pultu oběma rukama o desku; při řeči zůstane opřená levou a pravou gestikuluje.
 // `drink` dá při pití vsedě do ruky předmět z `held` (láhev); systém tvorů pití vypne, dokud postava nesmí pít (`info.drink`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
-import { findBone, nodeOf, approach, worldScale } from '../../../utils/proceduralRig.js';
+import { findBone, nodeOf, approach, worldScale, reachLimb, turnNodeToward } from '../../../utils/proceduralRig.js';
 import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js';
 
 const BONES = { hips: 'Hips', head: 'Head', forearm: 'RightForeArm', feet: ['LeftToeBase', 'RightToeBase'], limbs: [
@@ -18,6 +19,11 @@ const BONES = { hips: 'Hips', head: 'Head', forearm: 'RightForeArm', feet: ['Lef
     { upper: 'RightUpLeg', tips: ['RightFoot', 'RightToe_end'], margin: 0.12, onlyUp: true },
   ],
 };
+const LEAN_ARMS = [{ name: 'Left', side: -1 }, { name: 'Right', side: 1 }];
+const LEAN_SPINE = ['Spine02', 'Spine01', 'Spine'];
+const LEAN_FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
+const LEAN_FOLLOW = 3;
+const LEAN_NOD = 0.7;
 const FEET_MIRROR = [false, true];
 const SPEED_FOLLOW = 8;
 const LOCO_FOLLOW = 7;
@@ -231,6 +237,77 @@ function weaponParts(spec, mesh) {
   return parts;
 }
 
+function leanParts(spec, node) {
+  if (!spec.lean) return null;
+  const arms = LEAN_ARMS.map(({ name, side }) => ({
+    side,
+    upper: node(`${name}Arm`),
+    lower: node(`${name}ForeArm`),
+    hand: node(`${name}Hand`),
+    fingers: LEAN_FINGERS.map((finger) => [1, 2, 3].map((joint) => node(`${name}Hand${finger}${joint}`))),
+  }));
+  const spine = LEAN_SPINE.map(node);
+  if (spine.some((item) => !item) || arms.some((arm) => !arm.upper || !arm.lower || !arm.hand || arm.fingers.flat().some((item) => !item))) {
+    console.warn(`[${spec.kind}] opření o pult: v kostře chybí kosti rukou nebo páteře`);
+    return null;
+  }
+  return { arms, spine, neck: node('neck'), weight: 0, spot: null };
+}
+
+function between(from, to) {
+  freshWorld(from);
+  freshWorld(to);
+  return to.getAbsolutePosition().subtract(from.getAbsolutePosition());
+}
+
+function restHand(arm, forward, right, weight) {
+  const { hand, fingers, side } = arm;
+  const reach = forward.subtract(right.scale(0.35 * side)).normalize();
+  const [index, middle, , pinky] = fingers;
+  turnNodeToward(hand, between(hand, middle[0]), reach, weight);
+  const across = between(index[0], pinky[0]);
+  const outward = right.scale(side);
+  for (const line of [across, outward]) line.subtractInPlace(reach.scale(Vector3.Dot(line, reach)));
+  turnNodeToward(hand, across, outward, weight);
+  for (const chain of fingers) {
+    for (let i = 0; i < 2; i += 1) turnNodeToward(chain[i], between(chain[i], chain[i + 1]), reach, weight * 0.85);
+  }
+}
+
+function leanOver(rig, seconds, spot) {
+  const parts = rig.lean;
+  if (!parts) return;
+  if (spot) parts.spot = spot;
+  parts.weight = approach(parts.weight, spot ? 1 : 0, seconds, LEAN_FOLLOW);
+  if (parts.weight < 0.005 || !parts.spot) return;
+  const { tilt, apart, wrist } = rig.spec.lean;
+  const { facing, hands } = parts.spot;
+  const weight = smoothStep(parts.weight);
+  const forward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
+  const right = new Vector3(forward.z, 0, -forward.x);
+  if (Vector3.Dot(between(parts.arms[0].upper, parts.arms[1].upper), right) < 0) right.scaleInPlace(-1);
+  const angle = (tilt * Math.PI) / 180;
+  const bent = UP.scale(Math.cos(angle)).add(forward.scale(Math.sin(angle)));
+  for (const bone of parts.spine) {
+    freshWorld(bone);
+    turnNodeToward(bone, UP, bent, weight / parts.spine.length);
+  }
+  if (parts.neck) {
+    freshWorld(parts.neck);
+    turnNodeToward(parts.neck, bent, UP, weight * LEAN_NOD);
+  }
+  for (const arm of parts.arms) {
+    const hold = arm.side > 0 ? weight * (1 - rig.talkWeight) : weight;
+    if (hold < 0.005) continue;
+    freshWorld(arm.hand);
+    const shoulder = arm.upper.getAbsolutePosition();
+    const target = hands.add(right.scale(apart * arm.side)).add(UP.scale(wrist));
+    const elbow = shoulder.add(right.scale(0.5 * arm.side)).subtract(forward.scale(0.35)).subtract(UP.scale(0.3));
+    reachLimb(arm.upper, arm.lower, arm.hand, target, elbow, hold);
+    restHand(arm, forward, right, hold);
+  }
+}
+
 function build(spec, mesh, skeleton, animationGroups, held = {}) {
   if (!mesh || !skeleton || !Array.isArray(skeleton.bones)) return null;
   const bones = skeleton.bones;
@@ -295,6 +372,7 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     chore: null,
     weapon: weaponParts(spec, mesh),
     drink: drinkProp(spec, clips, node, held),
+    lean: leanParts(spec, node),
     stance: 0,
     flinch: null,
   };
@@ -808,7 +886,7 @@ function pose(rig, dt, info) {
   const armed = rig.stance > 0.001 || Boolean(info && (info.draw || info.armed));
   const talking = Boolean(info && info.talking) && standing && !rig.chore;
   updateTalk(rig, seconds, talking);
-  updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning);
+  updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning && !(info && info.lean));
 
   const { clips } = rig;
   blendPose(rig.rest, rig.pose, [
@@ -832,6 +910,7 @@ function pose(rig, dt, info) {
     node.position.copyFrom(state.position);
   }
   if (rig.bed && rig.bed.phase !== 'loop' && !rig.bed.plan.floor) keepLimbsOnBed(rig);
+  leanOver(rig, seconds, standing && !rig.chore && info ? info.lean : null);
   aimSpear(rig, seconds, info);
   const trail = rig.weapon ? { trailNode: rig.weapon.inHand ? rig.weapon.hand : null, swinging: Boolean(info && info.strike && info.strike.time < strikeWindow(info.strike)) } : {};
   return { bob: 0, ...trail, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
