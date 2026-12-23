@@ -1,7 +1,7 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
-// `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `takes` (seznam předmětů) hráči věci vezme, i z těla, `recipes` ho naučí recepty; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
@@ -58,11 +58,23 @@ const LOUNGER_QUESTIONS = [
 const LOUNGER_TOPICS = [
   ASK,
   { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
+  { text: 'Nevíš, jak přes Skálu?', next: 'guard_tip', when: { has: ['lounger_trust', 'guard_met'], not: ['guard_secret', 'guard_paid'] } },
+  { text: 'Skála ze mě vytáhl dvě stě.', next: 'guard_tip_late', when: { has: ['lounger_trust', 'guard_paid'], not: 'guard_secret' } },
   { text: 'Nepotřebuješ něco?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'active' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'report', at: 'cook' } },
+  { text: 'Nesu ti ty tři láhve rumu.', next: 'rum_done', when: { quest: 'lounger_rum', stage: 'report', at: 'lounger' } },
 ];
 const LOUNGER_BACK = [...LOUNGER_TOPICS, { text: 'Nechám tě hlídat.', next: 'bye', bye: true }];
+
+const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
+const GUARD_TEACH = { text: 'Naučíš mě bojovat?', next: 'teach', when: { has: 'guard_paid' } };
+const GUARD_TOPICS = [
+  GUARD_PAY,
+  { text: 'Něco pro tebe mám. Amulet z mušlí.', next: 'amulet', when: { has: 'guard_secret', quest: 'harbor_toll', stage: 'report', owns: 'shell_amulet' } },
+  { text: 'Něco pro tebe mám. Amulet z mušlí.', next: 'amulet_gift', when: { has: 'guard_secret', quest: 'harbor_toll', stage: 'done', owns: 'shell_amulet', not: 'guard_amulet' } },
+  GUARD_TEACH,
+];
 
 const KAIMO_QUESTIONS = [
   { text: 'Kdo jsi?', next: 'who' },
@@ -674,7 +686,6 @@ export const DIALOGUES = {
     speaker: 'Pirát Povaleč',
     starts: [
       { when: { not: 'lounger_met' }, node: 'first' },
-      { when: { quest: 'lounger_rum', stage: 'report', at: 'lounger' }, node: 'rum_done' },
       { node: 'again' },
     ],
     nodes: {
@@ -739,9 +750,28 @@ export const DIALOGUES = {
           'Zkus Bručouna v rybářským kempu. Jdi po pláži na jihovýchod, kouř uvidíš z dálky. Tři láhve a budeme kamarádi. Na dluh ti nic nedá, to ti říkám rovnou.',
         ],
         choices: [
+          { text: 'Tři láhve mám zrovna u sebe. Tady jsou.', next: 'rum_done', give: 'lounger_rum', when: { carries: 'lounger_rum' } },
           { text: 'Přinesu ti je.', next: 'rum_yes', give: 'lounger_rum' },
           { text: 'Teď na to nemám čas.', next: 'more' },
         ],
+      },
+      guard_tip: {
+        text: [
+          'Skála? Velkej jak vrata, ale bojí se moře. Prej si ho jednou zavolá. Bez amuletu by se u vody ani nevyspal… a ten svůj ztratil.',
+          'Hrst mušlí, dvě pestrý pera z Koa\'tiki a kus provázku. Dívej se, jak se to váže. Dones mu ho a na zlato si ani nevzpomene.',
+        ],
+        set: 'guard_secret',
+        recipes: ['shell_amulet'],
+        choices: [{ text: 'To zkusím.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+      guard_tip_late: {
+        text: [
+          'Dvě stě? Cha! Stačil by mu amulet z mušlí. Je pověrčivej jak stará bába a ten svůj ztratil.',
+          'Pojď, ukážu ti, jak se váže. Hrst mušlí, dvě pestrý pera z Koa\'tiki a kus provázku. Ať z toho máš aspoň něco.',
+        ],
+        set: 'guard_secret',
+        recipes: ['shell_amulet'],
+        choices: [{ text: 'Díky.', next: 'more' }, { text: 'Měj se.', end: true }],
       },
       rum_yes: {
         text: ['To je řeč. Já tu zatím pohlídám obzor. Za tebe i za sebe.'],
@@ -768,6 +798,8 @@ export const DIALOGUES = {
     speaker: 'Pirát Skála',
     starts: [
       { when: { not: 'guard_met' }, node: 'first' },
+      { when: { wears: 'shell_amulet', has: 'guard_secret', not: 'guard_amulet' }, node: 'notices' },
+      { when: { quest: 'harbor_toll', stage: 'done' }, node: 'passed' },
       { node: 'again' },
     ],
     nodes: {
@@ -777,15 +809,19 @@ export const DIALOGUES = {
           'Za můstkem je přístav. Kdo chce přes, platí. Dvě stě zlatých, a ne o měďák míň.',
         ],
         set: 'guard_met',
+        give: 'harbor_toll',
         choices: [
+          ...GUARD_TOPICS,
           { text: 'Dvě stě? To je loupež.', next: 'toll' },
           { text: 'Kdo vůbec jsi?', next: 'who' },
-          { text: 'Ještě se vrátím.', end: true },
+          { text: 'Nechám si to projít hlavou.', end: true },
         ],
       },
       again: {
-        text: ['Zase ty. Máš dvě stě? Ne? Tak víš, kde je cesta zpátky.'],
+        text: ['Clo je dvě stě. Buď je máš, nebo víš, kde je cesta zpátky.'],
+        give: 'harbor_toll',
         choices: [
+          ...GUARD_TOPICS,
           { text: 'Proč tolik?', next: 'toll' },
           { text: 'Kdo vůbec jsi?', next: 'who' },
           { text: 'Jdu.', end: true },
@@ -803,7 +839,70 @@ export const DIALOGUES = {
           'Říkaj mi Skála. Protože kolem mě nikdo neprojde.',
           'Stojím tu ve dne i v noci. Spát můžu, až tu nebude nikdo jako ty.',
         ],
-        choices: [{ text: 'Rozumím.', next: 'again' }],
+        choices: [
+          { text: 'Rozumím.', next: 'again', when: { not: 'guard_paid' } },
+          { text: 'Rozumím.', next: 'passed', when: { has: 'guard_paid' } },
+        ],
+      },
+      notices: {
+        text: ['Stůj. …Co to máš na krku? Ukaž.'],
+        give: 'harbor_toll',
+        choices: [
+          { text: 'Amulet z mušlí. Chceš ho?', next: 'amulet', when: { quest: 'harbor_toll', stage: 'report', owns: 'shell_amulet' } },
+          { text: 'Amulet z mušlí. Chceš ho?', next: 'amulet_gift', when: { quest: 'harbor_toll', stage: 'done', owns: 'shell_amulet' } },
+          GUARD_PAY,
+          { text: 'Nic. Jen ozdoba.', end: true },
+        ],
+      },
+      amulet: {
+        text: [
+          'Mušle proti moři… Takovej jsem míval. Dej to sem.',
+          'Můžeš přes můstek. Kdykoli. A nikomu ani slovo, nebo tě tam hodím sám.',
+        ],
+        set: ['guard_paid', 'guard_amulet'],
+        report: true,
+        takes: ['shell_amulet'],
+        choices: [GUARD_TEACH, { text: 'Ani slovo.', end: true }],
+      },
+      amulet_gift: {
+        text: [
+          'Mušle proti moři… Takovej jsem míval. To je jako pro mě?',
+          'Hm. To sis moh ušetřit dvě stě. Zpátky je nedostaneš.',
+        ],
+        set: 'guard_amulet',
+        takes: ['shell_amulet'],
+        xp: 15,
+        choices: [GUARD_TEACH, { text: 'Není zač.', end: true }],
+      },
+      paid: {
+        text: [
+          'Sto… sto padesát… dvě stě. Sedí.',
+          'Můžeš přes můstek. Podruhý platit nemusíš, ksichty si pamatuju. A nedělej tam potíže.',
+        ],
+        set: 'guard_paid',
+        report: true,
+        handOver: 'harbor_toll',
+        choices: [GUARD_TEACH, { text: 'Díky.', end: true }],
+      },
+      teach: {
+        text: [
+          'Koukáš na šavli? Ta je na parádu. Když má někdo zůstat ležet, vezmi něco do obou rukou.',
+          'Nohy od sebe, váhu do rány. Zadarmo to nebude.',
+        ],
+        teachBroke: [
+          'S tímhle na mě nechoď. Přetáhl by ses a praštil sám sebe.',
+          'Běž, něco zažij, něco vydělej. Já se odsud nehnu.',
+        ],
+        teach: true,
+        choices: [{ text: 'Možná jindy.', next: 'passed' }],
+      },
+      passed: {
+        text: ['Tebe už znám. Jdi.'],
+        choices: [
+          ...GUARD_TOPICS,
+          { text: 'Kdo vůbec jsi?', next: 'who' },
+          { text: 'Měj se.', end: true },
+        ],
       },
     },
   },

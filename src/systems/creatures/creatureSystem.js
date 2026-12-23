@@ -46,6 +46,7 @@ import creatureHunt from './creatureHunt.js';
 const TURN_SPEED = 7;
 const PICK_GROUND_SLACK = 0.3;
 const HURRY_ARRIVE = 2;
+const POST_ARRIVE = 0.08;
 const CORPSE_FIGHT_REACH = 3;
 const NPC_PICK_SIZE = 1.1;
 const NPC_PICK_ABOVE_HIPS = 0.2;
@@ -1732,7 +1733,7 @@ export default class CreatureSystem {
       return;
     }
 
-    if (creature.mode === 'idle' && !creature.guard && this.sleepingHours(creature) && !creature.engaged) {
+    if (creature.mode === 'idle' && this.sleepingHours(creature) && !creature.engaged) {
       creature.seated = false;
       if (!this.idleBusy(creature)) this.goToBed(creature);
       return;
@@ -1824,10 +1825,23 @@ export default class CreatureSystem {
     if (Math.hypot(dx, dz) > 0.001) npc.facing = turnToward(npc.facing, Math.atan2(dx, dz), npc.type.turnRate * dt);
   }
 
+  blockWay(npc, post, dt) {
+    npc.walking = false;
+    const facing = npc.facing;
+    if (Math.hypot(post.x - npc.x, post.z - npc.z) > POST_ARRIVE) this.walkTo(npc, post.x, post.z, npc.type.walkSpeed, dt);
+    npc.facing = facing;
+    this.faceToward(npc, post.face, dt);
+  }
+
   thinkNpc(npc, dt) {
     this.regenerate(npc, dt);
     if (!npc.talkWith) {
-      const follower = this.laggingFollower(npc, this.followErrand(npc));
+      const errand = this.followErrand(npc);
+      if (errand && errand.face) {
+        this.blockWay(npc, errand, dt);
+        return;
+      }
+      const follower = this.laggingFollower(npc, errand);
       if (follower && !this.huntPrey(npc)) {
         npc.walking = false;
         this.faceToward(npc, follower, dt);
@@ -2082,7 +2096,7 @@ export default class CreatureSystem {
 
   bedtime(creature) {
     const sleeps = creature.type.sleeps;
-    if (!sleeps || !this.dayTimeAt || this.waitsForPlayer(creature)) return false;
+    if (!sleeps || creature.guard || !this.dayTimeAt || this.waitsForPlayer(creature)) return false;
     const day = this.dayTimeAt();
     if (!Number.isFinite(day)) return false;
     if (!Number.isFinite(creature.sleepShift)) creature.sleepShift = (Math.random() * 2 - 1) * (sleeps.spread || 0);

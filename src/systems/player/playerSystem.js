@@ -68,6 +68,7 @@ import playerCondition from './playerCondition.js';
 import playerScroll from './playerScroll.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
+import playerAmulet from './playerAmulet.js';
 import playerShield from './playerShield.js';
 import playerIntro from './playerIntro.js';
 
@@ -272,6 +273,7 @@ export default class PlayerSystem {
     this.walkable = null;
     this.stepLevel = null;
     this.bodyFree = null;
+    this.barredTo = null;
     this.level = 0;
     this.speedScale = null;
     this.wadeAt = null;
@@ -350,6 +352,7 @@ export default class PlayerSystem {
     this.bowModelUrl = null;
     this.arrowModelUrl = null;
     this.quiver = null;
+    this.amulet = null;
     this.shieldNode = null;
     this.shieldGear = null;
     this.shieldOnBack = false;
@@ -618,6 +621,7 @@ export default class PlayerSystem {
     this.measureHips(skeleton);
     this.refreshSheathNode();
     this.refreshQuiver(true);
+    this.refreshAmulet(true);
   }
 
   makeHandSlot(name, hand) {
@@ -2841,6 +2845,8 @@ export default class PlayerSystem {
 
   tryMove(x, z, dirX, dirZ, step) {
     if (this.bodyOverlaps()) this.pushOut();
+    const barred = this.barredTo ? this.barredTo(x, z) : null;
+    if (barred) return Math.abs(barred.z - this.root.position.z) + Math.abs(barred.x - this.root.position.x) >= step * SLIDE_MIN && this.commit(barred.x, barred.z);
     if (this.commit(x, z)) return true;
     const startX = this.root.position.x;
     const startZ = this.root.position.z;
@@ -3188,4 +3194,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerShield, playerIntro);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);

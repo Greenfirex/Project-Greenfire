@@ -1,10 +1,11 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny. Úkol hlavní linky má `chapter` (klíč z chapters.js).
 // Krok má type (kill, have, craft, visit, reach, read, talk, drink, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
 // `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok se `skippable`
-// se přeskočí, když hráč rovnou splní další krok (k pirátovi se dostal jinudy). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
+// se přeskočí, když hráč rovnou splní další krok (k pirátovi se dostal jinudy, nebo hledané věci už nese). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
 // Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou.
+// Krok have s `instead` splní i jiná věc `item` (v batohu nebo na sobě), jakmile platí její `when` (hráč už ví, že ji postava chce); `advice` je rada, která v deníku nahradí `tip`, jakmile platí její `when` (jako v rozhovorech).
 // Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
@@ -196,13 +197,33 @@ export const QUESTS = {
     title: 'Žízeň na hlídce',
     text: 'Povaleč u zátoky za přístavem prý drží hlídku a vyhlíží plachtu. Na hlídce má ale hroznou žízeň. Do hospody ho nepustí a na dluh mu už nikdo nenalije. Poslal mě za Bručounem do rybářského kempu.',
     steps: [
-      { type: 'talk', target: 'cook', text: 'Zeptej se Bručouna na rum', tip: 'Rybářský kemp je po pláži na jihovýchod od Povalečovy zátoky.' },
+      { type: 'talk', target: 'cook', skippable: true, text: 'Zeptej se Bručouna na rum', tip: 'Rybářský kemp je po pláži na jihovýchod od Povalečovy zátoky.' },
       { type: 'have', target: 'rum', count: 3, keep: true, text: 'Sežeň tři láhve rumu', tip: 'Bručoun ráno doplní jen dvě láhve. Rum se občas válí i v truhlách.' },
       {
         type: 'talk',
         target: 'lounger',
         text: 'Odnes rum Povalečovi',
         note: 'Povaleč jednu láhev otevřel hned a zbytek zahrabal do písku „na horší časy“. Od té doby se mnou mluví jako s kamarádem.',
+      },
+    ],
+    reward: { xp: 40 },
+  },
+  harbor_toll: {
+    kind: 'side',
+    giver: 'guard',
+    title: 'Cesta do přístavu',
+    text: 'U můstku před přístavem stojí Skála a vybírá clo. Dvě stě zlatých, a ne o měďák míň. Hostinský prý nechce v přístavu žebráky.',
+    steps: [
+      {
+        type: 'have', target: 'gold', count: 200, keep: true, instead: { item: 'shell_amulet', when: { has: 'guard_secret' } }, text: 'Sežeň, co po tobě Skála chce',
+        tip: 'Zlato bývá v truhlách, dostaneš ho za pomoc lidem na ostrově a něco vynese i prodej věcí. A někdo v okolí možná Skálu zná líp.',
+        advice: { when: { has: 'guard_secret' }, text: 'Povaleč radí amulet z mušlí. Skála je pověrčivý a vezme ho místo zlata.' },
+      },
+      {
+        type: 'talk',
+        target: 'guard',
+        text: 'Vyřiď to se Skálou u můstku',
+        note: 'Skála mě pustil přes můstek. Podruhé už po mně nic chtít nebude.',
       },
     ],
     reward: { xp: 40 },

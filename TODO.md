@@ -66,14 +66,18 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
 - [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
 
+### Učitelé dovedností
+
+- [ ] Nová postava, která naučí luk (od Kaima přesunuto, zatím ho neučí nikdo). Zapsat ji k luku do `teachers` v `catalogs/skills.js`.
+
 ### Výbava postavy
 
 - [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
-- [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Záda, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
+- [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Amulet, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
   - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce.
 - [ ] **Štít na zádech** – ověřit usazení na zádech spolu s toulcem (překrytí, šípy, provaz toulce) a animace kolem něj: sahání do toulce, výměna pochodně (štít teď skočí na záda bez pohybu ruky), chůze, běh a kotoul.
   - **Doplněk**: jedna věc, mezi kterými se vybírá. První je toulec. Nápady na později: lucerna u pasu (světlo bez pochodně), váček na byliny (rychlejší léky), goblinský talisman (odolnost proti jedu), pouzdro na vrhací nože, pirátský kompas (poklady na mapě).
-  - **Záda**: plášť. **Prsten**: zatím bez nápadu.
+  - **Prsten**: zatím bez nápadu.
 
 ## Voda
 

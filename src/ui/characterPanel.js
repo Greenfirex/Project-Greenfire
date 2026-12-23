@@ -22,7 +22,7 @@ const TABS = [
 ];
 const COMPARED_STATS = ['attack', 'defense', 'damage', 'armor'];
 const TURN_PER_PIXEL = -0.012;
-const SLOT_COLUMNS = { left: ['head', 'back', 'chest', 'legs'], right: ['hands', 'ring', 'feet', 'accessory'], bottom: ['weapon', 'offhand'] };
+const SLOT_COLUMNS = { left: ['head', 'amulet', 'chest', 'legs'], right: ['hands', 'ring', 'feet', 'accessory'], bottom: ['weapon', 'offhand'] };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);

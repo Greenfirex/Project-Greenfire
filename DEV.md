@@ -687,6 +687,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   brát z `activeGear`, ne ze všech slotů; přepočítávají se v `refreshHands`.
   Starší úroveň kopí se při načtení sloučí s jednoručními zbraněmi na vyšší z obou stupňů.
 
+- Amulet (`playerAmulet.js`, políčko `amulet`): provázek se při nasazení změří podle povrchu těla a vpředu i oblečení
+  (`bodySurface`), proto se po výměně kabátu staví znovu. Visí na kosti pod krkem, ne na `quiverChest`, ta je v modelu
+  postavy až dole na páteři. Nový amulet = záznam s `wear.neck`, kód se nemění.
+
 ## Dovednosti
 
 Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sceneSkills.js`, záložka knihy postavy `ui/skillsPages.js` (K).
@@ -957,6 +961,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po
   splnění objeví v deníku. Ze stejného důvodu deník neukazuje celkový postup úkolu (kolik kroků
   zbývá), kruh a proužek jen postup kroku s `count`.
+- Krok může mít dvě cesty: `instead` je věc, která ho splní místo `target` (amulet místo zlata pro Skálu). Věci si
+  bere uzel rozhovoru, ne úkol: `handOver` vezme to, co chtěl krok, `takes` konkrétní věc, i když ji má hráč na sobě.
+- Placený průchod (`npc.toll` u Skály, `scenes/sceneToll.js`): hráče zastaví neviditelná stěna napříč můstkem, ne postava; ta za ním
+  jen uhýbá. Stěna platí jen pro hráče a jen směrem dovnitř, takže uvnitř nikdo neuvízne. Po přestavbě mapy v okolí zkontroluj
+  `gate` a `aside` a že se do přístavu nedá dostat jinudy než po můstku.
 - Klíče úkolů a čísla kroků jsou v savu: přejmenovaný úkol začne znovu, vložený krok posune rozpracované.
 - Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`

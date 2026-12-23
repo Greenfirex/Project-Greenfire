@@ -150,6 +150,7 @@ import sceneQuestsParts from './sceneQuests.js';
 import sceneRemarksParts from './sceneRemarks.js';
 import sceneIntroParts from './sceneIntro.js';
 import sceneTalkParts from './sceneTalk.js';
+import sceneTollParts from './sceneToll.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneBoltParts from './sceneBolt.js';
@@ -412,6 +413,11 @@ export default class GameScene {
     this.dialogues = new DialogueSystem();
     this.remarks = new RemarkSystem();
     this.dialogues.questStage = (key) => this.questStage(key);
+    this.dialogues.questCarried = (key) => this.questCarried(key);
+    this.dialogues.hasItem = (itemKey) => this.hasOrWears(itemKey);
+    this.dialogues.wearsItem = (itemKey) => this.equipmentSystem.slotOf(itemKey) !== null && this.equipmentSystem.get(this.equipmentSystem.slotOf(itemKey)) === itemKey;
+    this.dialogues.onTakeItems = (items) => this.takeItems(items);
+    this.dialogues.onRecipes = (keys) => this.learnRecipes(keys);
     this.dialogues.questAt = (key) => {
       const step = this.quests.currentStep(key);
       return step ? step.target : null;
@@ -476,6 +482,7 @@ export default class GameScene {
     this.creatureHealthBar = new CreatureHealthBar();
     this.playerOverheadBars = new PlayerOverheadBars();
     this.speechBubble = new SpeechBubble();
+    this.npcBubble = new SpeechBubble();
     this.floatingNumbers = new FloatingNumbers();
     this.walkStepLimit = STEP_LIMIT;
     this.editor = new MapEditor(this);
@@ -675,6 +682,7 @@ export default class GameScene {
       this.refreshCreatureHealthBars();
       this.refreshPlayerOverheadBars();
       this.refreshSpeechBubble();
+      this.refreshNpcBubble();
       this.refreshPinnedCreature();
       this.refreshMouseHint();
       this.updateMapHud();
@@ -1310,7 +1318,8 @@ export default class GameScene {
     this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
-    this.playerSystem.bodyFree = (x, z, level, here, body) => this.navigation.bodyFree(x, z, level, here, body);
+    this.playerSystem.bodyFree = (x, z, level, here, body) => !this.tollStops(x, z, level, here) && this.navigation.bodyFree(x, z, level, here, body);
+    this.playerSystem.barredTo = (x, z) => this.tollSlide(x, z);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
     this.playerSystem.canWalkWithBow = () => this.playerStats.stamina > 0;
@@ -1745,6 +1754,7 @@ export default class GameScene {
       this.updateHarvestRespawns();
       this.creatureSystem.tick(tick, this.simSystem.time);
       this.tickTalk();
+      this.tickToll();
       this.tickRemarks(tick);
       this.tickTrade();
       if (this.playerSystem.bowWalkDrain) this.playerStats.spendStamina(this.playerSystem.bowWalkDrain * tick);
@@ -2957,4 +2967,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);

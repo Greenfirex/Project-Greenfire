@@ -1,7 +1,7 @@
 // Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
 // Kroky jdou po sobě. Zabití, výrobu a rozhovor počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
 // Krok s `keep` musí platit až do konce úkolu (suroviny pro postavu): když hráč věci ztratí, úkol se k němu vrátí.
-// Kroky se `skippable` se přeskočí, když hráč rovnou splní první další krok bez toho označení (třeba došel k cíli jinudy).
+// Kroky se `skippable` se přeskočí, když hráč rovnou splní první další krok bez toho označení (třeba došel k cíli jinudy, nebo už hledané věci nese).
 // Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
 import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
 import { READINGS } from '../../data/catalogs/readings.js';
@@ -93,8 +93,22 @@ export default class QuestSystem {
     return false;
   }
 
+  skipReady(key, changes) {
+    const quest = this.quests.get(key);
+    if (!this.stateOf || !this.currentStep(key)) return false;
+    const steps = QUESTS[key].steps;
+    let index = quest.step;
+    while (index < steps.length && steps[index].skippable) index += 1;
+    const step = steps[index];
+    if (index === quest.step || !step) return false;
+    const live = this.stateOf(step);
+    if (!Number.isFinite(live) || live < questStepNeed(step)) return false;
+    return Boolean(this.skipAhead(key, step.type, step.target, changes));
+  }
+
   advance(key, changes) {
     if (this.stepBack(key, changes)) return true;
+    if (this.skipReady(key, changes)) return true;
     const step = this.currentStep(key);
     if (!step || this.progress(key) < questStepNeed(step)) return false;
     const quest = this.quests.get(key);
@@ -123,7 +137,8 @@ export default class QuestSystem {
 
   give(key) {
     const changes = [];
-    if (!QUESTS[key] || this.quests.has(key)) return changes;
+    if (!QUESTS[key]) return changes;
+    if (this.quests.has(key)) return this.settle(changes);
     this.begin(key, changes);
     return this.settle(changes);
   }

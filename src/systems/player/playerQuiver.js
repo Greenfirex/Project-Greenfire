@@ -25,9 +25,9 @@ const BASE_SHARE = 0.1;
 const STRAP_POINTS = 48;
 const STRAP_BAND = 0.02;
 const STRAP_GAP = 0.001;
-const ARM_BONES = [...PLAYER_UPPER_ARM_BONES, ...PLAYER_FOREARM_BONES, ...PLAYER_LEFT_UPPER_ARM_BONES, ...PLAYER_LEFT_FOREARM_BONES];
+export const ARM_BONES = [...PLAYER_UPPER_ARM_BONES, ...PLAYER_FOREARM_BONES, ...PLAYER_LEFT_UPPER_ARM_BONES, ...PLAYER_LEFT_FOREARM_BONES];
 
-function twistRope(path, normal, radius) {
+export function twistRope(path, normal, radius) {
   const curve = Curve3.CreateCatmullRomSpline(path, 5, true);
   const points = curve.getPoints();
   const length = curve.length();
@@ -49,7 +49,7 @@ function twistRope(path, normal, radius) {
   return rope;
 }
 
-function dominantJoint(joints, weights, vertex) {
+export function dominantJoint(joints, weights, vertex) {
   let best = 0;
   for (let k = 1; k < 4; k++) if (weights[vertex * 4 + k] > weights[vertex * 4 + best]) best = k;
   return joints[vertex * 4 + best];
@@ -114,6 +114,7 @@ export default {
     this.shieldStrap?.dispose(false, false);
     this.shieldStrap = null;
     if (this.quiver) this.refreshQuiver(true);
+    if (this.amulet) this.refreshAmulet(true);
   },
 
   refreshQuiver(force = false) {

@@ -57,6 +57,20 @@ export default {
     this.refreshInventory();
   },
 
+  hasOrWears(itemKey) {
+    return this.inventorySystem.count(itemKey) > 0 || this.dialogues.wearsItem(itemKey);
+  },
+
+  takeItems(items) {
+    for (const itemKey of items) {
+      if (!this.hasOrWears(itemKey)) continue;
+      this.log.add(`Předáno: ${ITEM_TYPES[itemKey].displayName}`, 'info');
+      if (this.inventorySystem.count(itemKey) > 0) this.inventorySystem.remove(itemKey, 1);
+      else this.equipmentSystem.set(this.equipmentSystem.slotOf(itemKey), null);
+    }
+    this.refreshEquipment();
+  },
+
   settleQuests() {
     if (!this.loaded || this.reloadingSave) return;
     const changes = [...this.quests.takeFresh(), ...this.quests.settle()];
@@ -65,7 +79,10 @@ export default {
   },
 
   questStepState(step) {
-    if (step.type === 'have') return this.inventorySystem.count(step.target);
+    if (step.type === 'have') {
+      const other = step.instead;
+      return other && this.dialogues.passes(other.when) && this.hasOrWears(other.item) ? questStepNeed(step) : this.inventorySystem.count(step.target);
+    }
     if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
     if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
     return null;
@@ -77,6 +94,11 @@ export default {
     if (state.status === 'done') return 'done';
     const step = this.quests.currentStep(key);
     return step && step.type === 'talk' ? 'report' : 'active';
+  },
+
+  questCarried(key) {
+    const wanted = QUESTS[key] ? QUESTS[key].steps.filter((step) => step.type === 'have') : [];
+    return wanted.length > 0 && wanted.every((step) => this.inventorySystem.count(step.target) >= questStepNeed(step));
   },
 
   readFind(key) {
@@ -256,13 +278,22 @@ export default {
     const items = this.questRewardItems(quest);
     if (items.length) this.receiveItems(items);
     if (quest.reward && Number.isFinite(quest.reward.xp)) this.gainXp(quest.reward.xp);
-    const learned = this.questRewardRecipes(quest).filter((key) => this.recipeBook.learn(key));
+    this.learnRecipes(this.questRewardRecipes(quest));
+  },
+
+  learnRecipes(keys) {
+    const learned = keys.filter((key) => this.recipeBook.learn(key));
     if (!learned.length) return;
     const names = learned.map((key) => ITEM_TYPES[key].displayName).join(', ');
     this.log.add(`${learned.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
     this.toasts.push({ caption: learned.length === 1 ? 'Nový recept' : 'Nové recepty', title: names });
     this.audioSystem.play('recipeLearn');
     this.refreshCrafting();
+    this.refreshJournal();
+  },
+
+  questStepTip(step) {
+    return (step.advice && this.dialogues.passes(step.advice.when) ? step.advice.text : step.tip) || '';
   },
 
   questEntries() {
@@ -281,7 +312,7 @@ export default {
           done: !current,
           count: need > 1 ? `${have}/${need}` : '',
           note: !current && step.note ? step.note : '',
-          tip: current && step.tip ? step.tip : '',
+          tip: current ? this.questStepTip(step) : '',
         };
       });
       const currentStep = done ? null : quest.steps[state.step];

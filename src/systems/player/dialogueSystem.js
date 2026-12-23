@@ -1,8 +1,8 @@
 // Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
-// a přes questStage / questAt (cíl právě běžícího kroku) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
+// a přes questStage / questAt (cíl právě běžícího kroku) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
-// `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
+// `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, `takes` (seznam předmětů) přes onTakeItems, že si je od hráče vzala, `recipes` přes onRecipes, že ho naučila recepty, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
 // Když hráč vybere nabídku, na kterou nemá, postava místo `text` řekne `teachBroke`.
 // Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
@@ -24,21 +24,29 @@ export default class DialogueSystem {
     this.current = null;
     this.questStage = null;
     this.questAt = null;
+    this.questCarried = null;
     this.onGive = null;
     this.onReport = null;
     this.onGiveXp = null;
     this.onHandOver = null;
     this.onGiveItems = null;
+    this.hasItem = null;
+    this.wearsItem = null;
+    this.onTakeItems = null;
+    this.onRecipes = null;
     this.teachOffers = null;
     this.onTeach = null;
   }
 
   passes(when) {
     if (!when) return true;
-    if (when.has && !this.flags.has(when.has)) return false;
-    if (when.not && this.flags.has(when.not)) return false;
+    if (asList(when.has).some((flag) => !this.flags.has(flag))) return false;
+    if (asList(when.not).some((flag) => this.flags.has(flag))) return false;
+    if (when.owns && !(this.hasItem && this.hasItem(when.owns))) return false;
+    if (when.wears && !(this.wearsItem && this.wearsItem(when.wears))) return false;
     if (when.quest && (this.questStage ? this.questStage(when.quest) : 'new') !== when.stage) return false;
     if (when.at && (this.questAt ? this.questAt(when.quest) : null) !== when.at) return false;
+    if (when.carries && !(this.questCarried && this.questCarried(when.carries))) return false;
     return true;
   }
 
@@ -48,6 +56,8 @@ export default class DialogueSystem {
     if (part.xp && this.onGiveXp) this.onGiveXp(part.xp);
     if (part.handOver && this.onHandOver) this.onHandOver(part.handOver);
     if (part.gives && this.onGiveItems) this.onGiveItems(part.gives);
+    if (part.takes && this.onTakeItems) this.onTakeItems(part.takes);
+    if (part.recipes && this.onRecipes) this.onRecipes(part.recipes);
   }
 
   remember(set) {

@@ -196,6 +196,7 @@ export default {
   },
 
   npcErrand(npc) {
+    if (npc.type.npc.toll) return this.tollPost(npc);
     const errand = npc.type.npc.errand;
     const now = errand ? this.quests.currentStep(errand.quest) : null;
     if (!now || now.type === 'talk') return null;

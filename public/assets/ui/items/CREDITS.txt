@@ -10,6 +10,7 @@ cooked_fish.png je vyrenderovaný v Blenderu (tools/bl_icon.py, yaw 20, pitch 28
 rum.png je vyrenderovaný v Blenderu (tools/bl_icon.py) z modelu z Meshy AI (public/assets/props/pirate/bottle_green.glb).
 gold_one.png, gold_small.png, gold_medium.png a gold_large.png jsou mince a hromádky poskládané a vyrenderované v Blenderu (tools/bl_coins.py) z modelu mince z Meshy AI.
 fist.png (pěst ve slotu zbraně, když hráč tasí bez zbraně) je vygenerovaná v Gemini a ořezaná skriptem.
+shell_amulet.png je složený z mušlí vyrenderovaných v Blenderu (tools/bl_icon.py, modely z public/assets/nature/shells) a z koa_feather.png; provázek je nakreslený skriptem.
 Formát: čtvercové PNG 256 × 256, průhledné pozadí, bez textu a rámečku.
 
 Očekávané názvy souborů:
