@@ -43,8 +43,8 @@ export const PACK_CALL_RANGE = 10;
 
 export const CREATURE_FLAGS = ['pack', 'guard'];
 
-export function lootRules(type) {
-  return Object.entries((type && type.loot) || {}).map(([itemKey, rule]) => {
+export function lootRules(type, tier) {
+  return Object.entries((tier && tier.loot) || (type && type.loot) || {}).map(([itemKey, rule]) => {
     const plain = Number.isFinite(rule);
     const count = plain ? rule : rule && rule.count !== undefined ? rule.count : 1;
     const [min, max] = Array.isArray(count) ? count : [count, count];
@@ -53,9 +53,26 @@ export function lootRules(type) {
   }).filter((rule) => rule.max > 0 && rule.chance > 0);
 }
 
-export function rollLoot(type) {
+export function lootOverview(type) {
+  const tiers = Object.values((type && type.tiers) || {});
+  const found = new Map();
+  for (const tier of tiers) {
+    for (const rule of lootRules(type, tier)) {
+      const known = found.get(rule.itemKey) || { ...rule, chance: 0 };
+      found.set(rule.itemKey, {
+        itemKey: rule.itemKey,
+        min: Math.min(known.min, rule.min),
+        max: Math.max(known.max, rule.max),
+        chance: known.chance + rule.chance / tiers.length,
+      });
+    }
+  }
+  return [...found.values()].map((rule) => ({ ...rule, always: rule.chance > 0.999 }));
+}
+
+export function rollLoot(type, tier) {
   const out = {};
-  for (const { itemKey, min, max, chance } of lootRules(type)) {
+  for (const { itemKey, min, max, chance } of lootRules(type, tier)) {
     if (Math.random() >= chance) continue;
     const amount = min + Math.floor(Math.random() * (max - min + 1));
     if (amount > 0) out[itemKey] = amount;

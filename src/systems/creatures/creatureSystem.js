@@ -3072,7 +3072,7 @@ export default class CreatureSystem {
       creature.unseen = false;
       holder.setEnabled(true);
     }
-    const remaining = rollLoot(creature.type);
+    const remaining = rollLoot(creature.type, creature.tier);
     for (const [itemKey, amount] of Object.entries(creature.lodged || {})) remaining[itemKey] = (remaining[itemKey] || 0) + amount;
     creature.lodged = null;
     this.corpses.push({

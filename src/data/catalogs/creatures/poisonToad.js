@@ -535,7 +535,6 @@ export const POISON_TOAD = {
   respawnDays: 3,
   idleSeconds: [6, 14],
   defaultTier: 'adult',
-  loot: { meat: 1 },
   tiers: {
     young: {
       label: 'Mládě',
@@ -549,6 +548,7 @@ export const POISON_TOAD = {
       defense: 7,
       speed: 1.1,
       aggroRange: 6,
+      loot: { toad_gland: { chance: 0.25 } },
     },
     adult: {
       label: 'Dospělý',
@@ -562,6 +562,7 @@ export const POISON_TOAD = {
       defense: 10,
       speed: 1,
       aggroRange: 8,
+      loot: { toad_gland: { chance: 0.5 }, toad_horn: { chance: 0.15 } },
     },
     elder: {
       label: 'Starý kvakoun',
@@ -575,6 +576,7 @@ export const POISON_TOAD = {
       defense: 13,
       speed: 0.95,
       aggroRange: 9,
+      loot: { toad_gland: { chance: 0.75 }, toad_horn: { chance: 0.3 } },
     },
   },
 };

@@ -403,7 +403,6 @@ export const SAND_DEVIL = {
   groundOffset: REST_FOOT_MIN,
   deathRoll: Math.PI,
   deathSeconds: 0.75,
-  loot: { meat: 1 },
   tiers: {
     young: {
       label: 'Mladý',
@@ -416,6 +415,7 @@ export const SAND_DEVIL = {
       defense: 7,
       speed: 1.15,
       aggroRange: 4,
+      loot: { sand_shell: { chance: 0.7 } },
     },
     adult: {
       label: 'Dospělý',
@@ -428,6 +428,7 @@ export const SAND_DEVIL = {
       defense: 12,
       speed: 1,
       aggroRange: 4.5,
+      loot: { sand_shell: { chance: 0.9 } },
     },
     elder: {
       label: 'Starý',
@@ -440,6 +441,7 @@ export const SAND_DEVIL = {
       defense: 16,
       speed: 0.8,
       aggroRange: 5,
+      loot: { sand_shell: { count: [1, 2] }, black_pearl: { chance: 0.08 } },
     },
   },
 };

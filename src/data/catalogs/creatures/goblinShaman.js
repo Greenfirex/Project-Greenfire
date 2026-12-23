@@ -120,7 +120,7 @@ export const GOBLIN_SHAMAN = {
     damageType: 'fire',
   },
   ward: WARD,
-  loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 }, scroll_magic_armor: { chance: 0.25 }, scroll_fire_arrow: { chance: 0.35 } },
+  loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 }, scroll_magic_armor: { chance: 0.25 }, scroll_fire_arrow: { chance: 0.35 }, gold: { count: [3, 8] }, goblin_trinket: { chance: 0.5 }, carved_bone: { chance: 0.3 }, healing_potion_small: { chance: 0.1 } },
   bestiary: {
     summary: 'Starý goblin s holí ozdobenou lebkou a peřím. Není hbitý, ale umí vyvolat oheň.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',

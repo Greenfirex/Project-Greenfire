@@ -1,6 +1,7 @@
 // Část herní scény: jídlo a pití — postava zvedne jídlo k puse (jde to i za chůze) nebo se vestoje napije z láhve
 // a ve chvíli kousnutí či loku ho spotřebuje a zažene hlad nebo žízeň; zdraví doplňují jen léky (jídlo hojí přes sytost).
 // Od plné sytosti postava jídlo odmítne; léky (medicine) a jídlo, které zažene i žízeň, když má žízeň, sní vždy.
+// Lektvar (instant) doplní zdraví hned po loku; s plným zdravím ho postava odmítne, aby nepřišel nazmar.
 // Lék si postava chvíli přikládá rukama na místě (medicine.seconds); pohyb nebo zásah přikládání přeruší a lék zůstane v batohu.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemFood } from '../data/catalogs/items.js';
@@ -15,6 +16,10 @@ export default {
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
     if (this.tooFullFor(food)) {
       this.log.add('Jsi plný, víc už do sebe nedostaneš', 'warn');
+      return false;
+    }
+    if (food.instant && this.playerStats.health >= this.playerStats.maxHealth) {
+      this.log.add('Zdraví máš plné, lektvar si nech na horší chvíle', 'warn');
       return false;
     }
     if (this.playerSystem.seat) {
@@ -70,7 +75,8 @@ export default {
     const food = itemFood(meal.itemKey);
     if (!food || !this.inventorySystem.remove(meal.itemKey, 1)) return;
     if (food.sound) this.audioSystem.play(food.sound);
-    this.playerStats.healOverTime(food.heal, food.perSecond);
+    if (food.instant) this.playerStats.healNow(food.heal);
+    else this.playerStats.healOverTime(food.heal, food.perSecond);
     this.survival.feed(food.hunger, food.thirst);
     if (food.hunger > 0) this.questEvent('eat', 'food');
     if (food.thirst > 0) this.questEvent('drink', 'water');

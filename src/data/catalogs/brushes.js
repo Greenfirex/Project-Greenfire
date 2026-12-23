@@ -236,7 +236,7 @@ export const BRUSHES = {
   },
   pickups: {
     label: 'Ke sběru',
-    note: 'Rozhodí věci, které jde sebrat rukou. Klacek jde vzít do ruky jako zbraň, kameny a pazourky se hodí k balvanům a do jeskyní, suché dřevo do houštin, vyplavené dřevo na pláž, prkna k troskám. U dřeva dá větší kus víc.',
+    note: 'Rozhodí věci, které jde sebrat rukou. Klacek jde vzít do ruky jako zbraň, kameny a pazourky se hodí k balvanům a do jeskyní, suché dřevo do houštin, vyplavené dřevo na pláž, prkna k troskám. U dřeva dá větší kus víc. Léčivé lektvary jsou vzácné, po sebrání se už neobjeví.',
     shape: 'blob',
     ...styleGroups({
       clubs: ['Klacky', ['club_a', 'club_b', 'club_c', 'club_d', 'club_e', 'club_f', 'club_g', 'club_h']],
@@ -246,6 +246,9 @@ export const BRUSHES = {
       beachWood: ['Vyplavené dřevo', ['wood_log_a', 'wood_log_b', 'wood_log_c']],
       planks: ['Prkna', ['loose_plank_a', 'loose_plank_b', 'loose_plank_c', 'loose_plank_d']],
       palmLeaves: ['Palmové listy', ['palm_frond_green', 'palm_frond_dry']],
+      smallPotions: ['Malé lektvary', ['healing_potion_small']],
+      potions: ['Léčivé lektvary', ['healing_potion']],
+      largePotions: ['Velké lektvary', ['healing_potion_large']],
     }),
     options: [RANDOM_OPTION],
     deco: true,

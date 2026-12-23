@@ -1,0 +1,1 @@
+Lahvičky s léčivým lektvarem (tři velikosti) — vlastní modely vyrobené skriptem tools/bl_potion.py.

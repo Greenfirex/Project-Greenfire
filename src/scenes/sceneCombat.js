@@ -10,7 +10,7 @@ import { SIGHT_GROUND_LIFT, SIGHT_RISE_START, SIGHT_RISE_FULL, SIGHT_HIGHER_STAR
 import { smoothstep } from '../utils/noise.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootRules } from '../data/catalogs/creatures/index.js';
+import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootOverview } from '../data/catalogs/creatures/index.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
@@ -452,11 +452,11 @@ export default {
         stage: this.bestiary.needed(stat),
       });
       const tierKeys = Object.keys(type.tiers || {});
-      const loot = lootRules(type).map(({ itemKey, min, max, chance }) => ({
+      const loot = lootOverview(type).map(({ itemKey, min, max, always }) => ({
         key: itemKey,
         name: (ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].displayName) || itemKey,
         amount: max > 1 ? `×${min === max ? max : `${min}–${max}`}` : '',
-        rare: chance < 1,
+        rare: !always,
       }));
       const tiers = tierKeys.map((tierKey) => {
         const tier = type.tiers[tierKey];

@@ -40,6 +40,11 @@ const LOOSE_PLANKS = {
   loose_plank_c: { model: 'plank_a', scale: 1.3 },
   loose_plank_d: { model: 'plank_b', scale: 0.55 },
 };
+const POTIONS = {
+  healing_potion_small: { name: 'Malý léčivý lektvar', file: 'potion_red_small.glb', radius: 0.12, range: 1.8, night: 0.35 },
+  healing_potion: { name: 'Léčivý lektvar', file: 'potion_red.glb', radius: 0.15, range: 2.5, night: 0.5 },
+  healing_potion_large: { name: 'Velký léčivý lektvar', file: 'potion_red_large.glb', radius: 0.18, range: 3.2, night: 0.65 },
+};
 const THICKET = { displayName: 'Houština', scale: 0.8, radius: 0.75, blocks: true, castsShadow: true, noTint: true, kind: 'bush' };
 const PALM_FROND_LOOKS = ['green', 'dry'];
 export const PALM_FROND_KEYS = PALM_FROND_LOOKS.map((look) => `palm_frond_${look}`);
@@ -629,6 +634,24 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
   },
+  ...Object.fromEntries(Object.entries(POTIONS).map(([key, potion]) => [key, {
+    displayName: potion.name,
+    gather: { [key]: 1 },
+    byHand: true,
+    once: true,
+    pickSound: 'pickShell',
+    loose: true,
+    model: `${ASSET_DIRS.props}potion/${potion.file}`,
+    scale: 1,
+    radius: potion.radius,
+    blocks: false,
+    castsShadow: true,
+    noReflection: true,
+    noTint: true,
+    kind: 'ground',
+    light: { color: [1, 0.1, 0.07], range: potion.range, lift: 0.3, day: 0.2, night: potion.night },
+    glow: { color: [1, 0.06, 0.04], tint: 0.1, day: 0.6, night: 1, pulse: 0.3, speed: 0.8, shimmer: 1 },
+  }])),
   ...Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((letter) => [`club_${letter}`, {
     displayName: 'Klacek',
     gather: { stick: 1 },

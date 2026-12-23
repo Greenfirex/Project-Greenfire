@@ -489,7 +489,6 @@ export const WILD_BOAR = {
   respawnDays: 3,
   idleSeconds: [6, 14],
   defaultTier: 'adult',
-  loot: { meat: { count: [1, 2] }, leather: { chance: 0.7 } },
   tiers: {
     young: {
       label: 'Sele',
@@ -502,6 +501,7 @@ export const WILD_BOAR = {
       defense: 9,
       speed: 1.1,
       aggroRange: 5,
+      loot: { meat: 1, leather: { chance: 0.35 } },
     },
     adult: {
       label: 'Dospělé',
@@ -514,6 +514,7 @@ export const WILD_BOAR = {
       defense: 13,
       speed: 1,
       aggroRange: 7,
+      loot: { meat: { count: [1, 2] }, boar_tusk: { chance: 0.5 }, leather: { chance: 0.75 } },
     },
     elder: {
       label: 'Starý kanec',
@@ -526,6 +527,7 @@ export const WILD_BOAR = {
       defense: 16,
       speed: 0.95,
       aggroRange: 7.5,
+      loot: { meat: { count: [2, 3] }, boar_tusk: { count: [1, 2], chance: 0.8 }, leather: { count: [1, 2] } },
     },
   },
 };

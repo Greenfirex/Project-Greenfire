@@ -608,6 +608,11 @@ Ikona předmětu z hotového modelu: `bl_icon.py` vyrenderuje šikmý pohled na 
 pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 `blender --background --factory-startup --python tools/bl_icon.py -- '{"src": ..., "out": ..., "size": 512}'`
 (volitelně `yaw` a `pitch` ve stupních).
+Léčivé lektvary: `bl_potion.py` vyrobí celý model i s obrázkem (tvar a barvy ve skriptu, žádná předloha).
+Velikosti `small`, `medium`, `large` jsou soubory `potion_red_small.glb`, `potion_red.glb`, `potion_red_large.glb`; cesty zadávej celé:
+`blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "C:/.../public/assets/props/potion/potion_red_small.glb", "size": "small"}'`
+Kořist z tvorů: `bl_loot_icons.py` postaví a vyfotí jen ikony (model do světa nemají), za cestou jde vypsat jen některé klíče:
+`blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" toad_gland sand_shell`
 Zlaťáky: `bl_coins.py` z jednoho modelu mince poskládá samostatnou minci a tři hromádky (`gold_one`, `gold_small`, `gold_medium`, `gold_large`)
 do zadané složky, rovnou 256 × 256:
 `blender --background --factory-startup --python tools/bl_coins.py -- '{"src": ..., "out": "public/assets/ui/items"}'`

@@ -295,6 +295,12 @@ export default class PlayerStatsSystem {
     return lost;
   }
 
+  healNow(points) {
+    if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
+    this.health = Math.min(this.maxHealth, this.health + points);
+    if (this.onChange) this.onChange(this.health, this.maxHealth);
+  }
+
   healOverTime(points, perSecond) {
     if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
     const rate = Number.isFinite(perSecond) && perSecond > 0 ? perSecond : points;

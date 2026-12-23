@@ -76,7 +76,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `idleSeconds` | rozsah `[min, max]`, jak dlouho postává | povinné |
 | `idleCallSeconds` | rozsah `[min, max]`, jak často v klidu zavolá (zvuk `idle`) | v klidu mlčí |
 | `defaultTier` | který tier platí, když mapa nic neřekne | povinné |
-| `loot` | co z něj vypadne: `{ id_předmětu: počet }`, nebo `{ id: { count, chance } }` (`count` číslo nebo rozsah `[min, max]`, `chance` 0–1); losuje se jednou, když tvor zemře; obsah se ukáže až při prohledání (prázdnou mrtvolu jde prohledat, log napíše, že nic nemá) | nic |
+| `loot` | co z něj vypadne: `{ id_předmětu: počet }`, nebo `{ id: { count, chance } }` (`count` číslo nebo rozsah `[min, max]`, `chance` 0–1); losuje se jednou, když tvor zemře; obsah se ukáže až při prohledání (prázdnou mrtvolu jde prohledat, log napíše, že nic nemá). Stejný záznam u jednotlivé úrovně v `tiers` platí místo tohoto, takže staří tvorové můžou dávat víc; bestiář ukáže souhrn všech úrovní | nic |
 | `resistances` | odolnosti v procentech (`{ blunt: 25, piercing: -25 }`); záporné = slabina | všude 0 |
 | `bestiary` | texty do bestiáře: `summary` (popis), `habitat` (kde žije), `notes` (poznámky lovce) | v bestiáři prázdno |
 | `tiers` | úrovně (viz níž) | povinné |

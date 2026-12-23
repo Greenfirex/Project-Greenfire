@@ -726,7 +726,6 @@ export const KOA_TIKI = {
   idleCallSeconds: [6, 14],
   defaultTier: 'adult',
   deathSeconds: 0.6,
-  loot: { meat: 2 },
   tiers: {
     young: {
       label: 'Mladý',
@@ -739,6 +738,7 @@ export const KOA_TIKI = {
       defense: 7,
       speed: 1.15,
       aggroRange: 5,
+      loot: { meat: 1, koa_feather: { chance: 0.4 } },
     },
     adult: {
       label: 'Dospělý',
@@ -751,6 +751,7 @@ export const KOA_TIKI = {
       defense: 11,
       speed: 1,
       aggroRange: 6,
+      loot: { meat: 1, koa_feather: { count: [1, 2], chance: 0.8 } },
     },
     elder: {
       label: 'Starý',
@@ -763,6 +764,7 @@ export const KOA_TIKI = {
       defense: 15,
       speed: 0.85,
       aggroRange: 6.5,
+      loot: { meat: { count: [1, 2] }, koa_feather: { count: [2, 3] } },
     },
   },
 };

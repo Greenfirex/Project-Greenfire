@@ -23,7 +23,7 @@ export const MERCHANTS = {
     stock: { scroll_fire_arrow: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2 },
     gold: 150,
     buyShare: 1 / 3,
-    wants: ['herb', 'mushroom_glow', 'mushroom_red', 'turtle_shell', 'koa_egg'],
+    wants: ['herb', 'mushroom_glow', 'mushroom_red', 'turtle_shell', 'koa_egg', 'toad_gland', 'toad_horn', 'carved_bone'],
     wantShare: 2 / 3,
     lines: {
       buy: ['Dobrá volba. Kosti to říkaly.', 'Čti nahlas a nemiř tím na mě.', 'Peníze nevracím. Obočí taky ne.', 'Ber, než si to rozmyslím.'],

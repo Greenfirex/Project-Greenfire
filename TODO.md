@@ -6,7 +6,8 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
-- [ ] Doladit množství kořisti podle stáří tvora a rozhodnout, jestli má část padat na zem.
+- [ ] Rozhodnout, jestli má část kořisti z tvorů padat na zem.
+- [ ] Výroba z nové kořisti: chrániče nebo hrudní plát z krunýřů písečného běsa (chce i model na postavu), pera na šípy, žláza na otrávené šípy.
 
 ### Lovec Kaimo (rozvaliny u cesty)
 

@@ -296,7 +296,6 @@ export const SNAPPING_TURTLE = {
   respawnDays: 3,
   idleSeconds: [2.5, 6],
   defaultTier: 'adult',
-  loot: { meat: 1, turtle_shell: 1 },
   tiers: {
     young: {
       label: 'Mladá',
@@ -310,6 +309,7 @@ export const SNAPPING_TURTLE = {
       armor: 20,
       speed: 1.25,
       aggroRange: 5,
+      loot: { meat: 1, turtle_shell: { chance: 0.1 } },
     },
     adult: {
       label: 'Dospělá',
@@ -323,6 +323,7 @@ export const SNAPPING_TURTLE = {
       armor: 30,
       speed: 1,
       aggroRange: 6,
+      loot: { meat: 1, turtle_shell: { chance: 0.35 } },
     },
     elder: {
       label: 'Stará',
@@ -336,6 +337,7 @@ export const SNAPPING_TURTLE = {
       armor: 40,
       speed: 0.75,
       aggroRange: 8,
+      loot: { meat: { count: [1, 2] }, turtle_shell: { chance: 0.7 } },
     },
   },
 };

@@ -18,10 +18,12 @@ function foodSection(food) {
   const lines = [];
   if (food.attribute) lines.push({ label: PLAYER_STAT_INFO[food.attribute].label, value: '+1 natrvalo', tone: 'buff' });
   if (food.heal > 0) {
-    const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
-    lines.push({ label: 'Zdraví', value: `+${decimal(food.heal)}`, tone: 'health' });
-    lines.push({ label: 'Rychlost', value: `${decimal(perSecond)} zdraví / s`, tone: 'health' });
-    lines.push({ label: 'Trvá', value: `${decimal(food.heal / perSecond)} s` });
+    lines.push({ label: 'Zdraví', value: `+${decimal(food.heal)}${food.instant ? ' ihned' : ''}`, tone: 'health' });
+    if (!food.instant) {
+      const perSecond = Number.isFinite(food.perSecond) && food.perSecond > 0 ? food.perSecond : food.heal;
+      lines.push({ label: 'Rychlost', value: `${decimal(perSecond)} zdraví / s`, tone: 'health' });
+      lines.push({ label: 'Trvá', value: `${decimal(food.heal / perSecond)} s` });
+    }
   }
   if (food.hunger > 0) lines.push({ label: 'Sytost', value: `+${decimal(food.hunger)}`, tone: 'hunger' });
   if (food.thirst > 0) lines.push({ label: 'Voda', value: `+${decimal(food.thirst)}`, tone: 'thirst' });

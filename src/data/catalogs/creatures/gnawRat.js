@@ -536,7 +536,6 @@ export const GNAW_RAT = {
   respawnDays: 3,
   idleSeconds: [6, 14],
   defaultTier: 'adult',
-  loot: { meat: 1 },
   tiers: {
     young: {
       label: 'Mladá',
@@ -549,6 +548,7 @@ export const GNAW_RAT = {
       defense: 6,
       speed: 1.15,
       aggroRange: 4.5,
+      loot: { meat: { chance: 0.3 }, rat_claw: { chance: 0.2 }, rat_tail: { chance: 0.25 } },
     },
     adult: {
       label: 'Dospělá',
@@ -561,6 +561,7 @@ export const GNAW_RAT = {
       defense: 9,
       speed: 1,
       aggroRange: 6,
+      loot: { meat: { chance: 0.5 }, rat_claw: { chance: 0.4 }, rat_tail: { chance: 0.5 } },
     },
     elder: {
       label: 'Stará',
@@ -573,6 +574,7 @@ export const GNAW_RAT = {
       defense: 11,
       speed: 0.9,
       aggroRange: 6.5,
+      loot: { meat: { chance: 0.7 }, rat_claw: { chance: 0.6 }, rat_tail: { chance: 0.75 } },
     },
   },
 };
