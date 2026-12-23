@@ -65,6 +65,7 @@ export default {
     const hip = this.wornSum('hipGap') + this.wornSum('hipTilt');
     this.worn[slot] = wear || null;
     if (slot === 'head') this.refreshWorn();
+    else if (slot === 'hands') this.refreshBracers();
     else this.refreshFitted(slot);
     if (this.wornSum('hipGap') + this.wornSum('hipTilt') !== hip) this.refreshSheathNode();
     this.refreshQuiver();
@@ -74,6 +75,59 @@ export default {
     let total = 0;
     for (const wear of Object.values(this.worn)) total += (wear && wear[key]) || 0;
     return total;
+  },
+
+  refreshBracers() {
+    for (const node of this.bracers) node.dispose(false, false);
+    this.bracers.length = 0;
+    const wear = this.worn.hands;
+    if (!wear?.forearms || !this.armNodes || !this.idleNodes) return;
+    loadModel(this.s, wear.model).then((template) => {
+      if (!template || this.worn.hands !== wear || this.bracers.length) return;
+      const towardWrist = new Vector3(0.471, -0.845, -0.253).normalize();
+      const outer = new Vector3(0.015, -0.279, 0.96).normalize();
+      const across = Vector3.Cross(outer, towardWrist).normalize();
+      const alignment = Quaternion.RotationQuaternionFromAxis(outer, towardWrist, across).conjugate();
+      for (const [forearm, hand, side] of [
+        [this.armNodes.fore, this.armNodes.hand, 1],
+        [this.idleNodes.leftFore, this.idleNodes.leftHand, -1],
+      ]) {
+        if (!forearm || !hand) continue;
+        const node = instantiateModel(this.s, template, 'playerBracer' + side);
+        if (!node) continue;
+        const length = hand.position.length();
+        const fit = new TransformNode('bracerFit' + side, this.s);
+        fit.parent = forearm;
+        fit.position.copyFrom(hand.position).scaleInPlace(0.49);
+        fit.scaling.set(1.95, 1, 1.95);
+        node.parent = fit;
+        node.scaling.setAll(length * 0.42);
+        node.rotationQuaternion = Quaternion.FromEulerAngles(0, 1.25, 0).multiply(alignment);
+        this.bracers.push(fit);
+      }
+    });
+  },
+
+  refreshGreaves() {
+    for (const node of this.greaves) node.dispose(false, false);
+    this.greaves.length = 0;
+    const wear = this.worn.feet;
+    if (!wear?.shins || !this.mesh) return;
+    loadModel(this.s, wear.model).then((template) => {
+      if (!template || this.worn.feet !== wear || this.greaves.length) return;
+      for (const [side, foot] of Object.entries(this.footBones)) {
+        if (!foot?.parent) continue;
+        const node = instantiateModel(this.s, template, 'playerGreave' + side);
+        if (!node) continue;
+        node.parent = foot.parent;
+        const length = foot.position.length();
+        node.position.copyFrom(foot.position).scaleInPlace(0.53);
+        node.position.z += length * 0.035;
+        node.scaling.set(0.45 * length, 0.39 * length, 0.46 * length);
+        node.rotation.x = Math.PI + 0.21;
+        this.greaves.push(node);
+      }
+    });
   },
 
   refreshWorn() {
@@ -122,6 +176,7 @@ export default {
   },
 
   refreshFitted(slot) {
+    if (slot === 'feet') this.refreshGreaves();
     const shown = this.fittedShown[slot];
     if (shown) {
       shown.parent = null;

@@ -358,6 +358,8 @@ export default class PlayerSystem {
     this.headTop = 0;
     this.worn = {};
     this.wornNode = null;
+    this.bracers = [];
+    this.greaves = [];
     this.fittedShown = {};
     this.fittedCache = {};
     this.onWornMesh = null;
@@ -496,6 +498,7 @@ export default class PlayerSystem {
     await this.attachToolNode();
     this.attachHeadSlot();
     this.refreshWorn();
+    this.refreshBracers();
     this.refreshAllFitted();
     this.bindKeys();
     this.ready = true;

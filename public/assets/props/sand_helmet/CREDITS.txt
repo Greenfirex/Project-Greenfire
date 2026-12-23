@@ -1,0 +1,2 @@
+﻿Přilba písečného běsa — zdroj: Meshy AI (_sources/Meshy_AI_Shoulder_Armor_4k_Poly_20261223_texture_remesh_tri.glb), zmenšené textury pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

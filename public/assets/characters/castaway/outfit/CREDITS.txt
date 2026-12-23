@@ -3,3 +3,7 @@ Pirátské oblečení pro postavu Castaway (kabát, kalhoty, boty)
 Modely byly vygenerované v Meshy AI (podle obrázků z Gemini) a v Blenderu
 přizpůsobené postavě a napojené na její kostru.
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly modely vytvořeny.
+
+Hrudní plát písečného běsa — Meshy AI (_sources/Meshy_AI_Chest_Armor_10k_Poly_20261223_texture_remesh_tri.glb).
+Opasek písečného běsa — Meshy AI (_sources/Meshy_AI_Belt_Armor_4k_Poly_20261223_texture_remesh_tri.glb).
+Zmenšené textury a přizpůsobení kostře postavy pro tento projekt. Licence podle účtu Meshy.

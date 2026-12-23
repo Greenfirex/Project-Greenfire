@@ -1,0 +1,2 @@
+﻿Holenní chrániče písečného běsa — zdroj: Meshy AI (_sources/Meshy_AI_Front_Bracer_4k_Poly_20261223_texture_remesh_tri (1).glb), zmenšené textury pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
