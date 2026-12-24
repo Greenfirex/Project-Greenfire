@@ -18,10 +18,10 @@ export const WAVE_TIME_WRAP = 3600;
 export const CRASH_LIFT = 1.2;
 const CLIFF_SHOAL = 0.45;
 export const CLIFF_RISE_MIN = 1.2;
-export const SEA_DIRECTION = [0.94, 0.34];
 export const WATER_MAX_DEPTH = 2.5;
 export const SHORE_FOAM_WIDTH = 1.5;
 export const SEA_DISTANCE_REACH = 6;
+export const SHORE_ARRIVAL_REACH = 12;
 const SHOAL_REACH = 7;
 const SHOAL_GAIN = 0.85;
 const WAVE_AMP_MIN = 1.2;
@@ -48,6 +48,11 @@ const RIPPLE_WAVES = [
   { wavelength: 0.22, period: 1.5, slope: 0.012, angle: -0.55, phase: 2.7 },
   { wavelength: 0.18, period: 1.2, slope: 0.011, angle: 0.75, phase: 4.9 },
   { wavelength: 0.15, period: 1.2, slope: 0.01, angle: -1.05, phase: 1.9 },
+];
+const CHOP_WAVES = [
+  { wavelength: 4.3, period: 3, height: 0.5, phase: 0.4, bend: [3.4, 1.2] },
+  { wavelength: 2.7, period: 2.4, height: 0.32, phase: 2.6, bend: [-2.6, 2.4] },
+  { wavelength: 1.7, period: 1.8, height: 0.18, phase: 4.4, bend: [1.4, -3.2] },
 ];
 const RIPPLE_WARP = { scale: 0.33, amount: 0.15 };
 export const SHORE_BREATH = { scale: 0.26, amount: 0.3, speed: 0.06 };
@@ -121,6 +126,43 @@ export function rippleSlopeGlsl() {
     const omega = Number(((Math.PI * 2) / wave.period).toFixed(4));
     return `  g += rippleTerm(p, time, ripplePhaseDir(dir, perp, ${glslFloat(wave.angle)}), ${glslFloat(k)}, ${glslFloat(omega)}, ${glslFloat(wave.phase)}, ${glslFloat(wave.slope)}, ${glslFloat(wave.wavelength)});`;
   }).join('\n');
+}
+
+export function chopGlsl() {
+  return CHOP_WAVES.map((wave) => {
+    const k = Number(((Math.PI * 2) / wave.wavelength).toFixed(4));
+    const omega = Number(((Math.PI * 2) / wave.period).toFixed(4));
+    return `  sum += chopTerm(d + dot(bend, vec2(${wave.bend.map(glslFloat).join(', ')})), time, ${glslFloat(k)}, ${glslFloat(omega)}, ${glslFloat(wave.phase)}, ${glslFloat(wave.height)});`;
+  }).join('\n');
+}
+
+export function surfWobbleGlsl(hashName) {
+  return `vec2 hashGradient(vec2 p) {
+  vec2 g = vec2(${hashName}(p * 1.37), ${hashName}(p * 1.37 + vec2(19.7, 7.3))) * 2.0 - 1.0;
+  return g / max(length(g), 1e-4);
+}
+
+float rippleNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hashGradient(i), f);
+  float b = dot(hashGradient(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+  float c = dot(hashGradient(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+  float d = dot(hashGradient(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float surfWobbleAt(vec2 p) {
+  return rippleNoise(p * 0.16) * 0.16 + rippleNoise(p * 0.6 + 3.7) * 0.05;
+}
+`;
+}
+
+export function surfPhaseGlsl(distExpr, timeExpr) {
+  const main = SWELL_WAVES[0];
+  const crest = Number((main.phase / (Math.PI * 2) - 0.25).toFixed(4));
+  return `(${distExpr} / ${glslFloat(main.wavelength)} + ${timeExpr} / ${glslFloat(main.period)} + (${glslFloat(crest)}))`;
 }
 
 export function rippleWarpGlsl() {

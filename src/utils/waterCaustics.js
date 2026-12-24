@@ -1,4 +1,4 @@
-// Kaustika — světelná síť od vln; stejný výpočet pro hladinu i pro dno pod vodou.
+// Kaustika — světelná síť od vln; kreslí se na dno pod vodou.
 export function causticGlsl() {
   return `
 float causticHash(vec2 p) {
@@ -16,11 +16,18 @@ float causticNoise(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float causticPattern(vec2 p, vec2 dir, float time) {
-  float phase = dot(p, dir) * 1.6 - time * 0.9;
-  float a = sin(phase + causticNoise(p * 0.55 + vec2(time * 0.15, -time * 0.12)) * 5.0);
-  float b = sin(phase * 1.7 + 2.1 + causticNoise(p * 0.75 - vec2(time * 0.11, time * 0.16)) * 5.0);
-  return pow(abs(a * b), 1.5);
+float causticPattern(vec2 p, float time) {
+  vec2 warp = vec2(causticNoise(p * 0.21), causticNoise(p * 0.21 + 31.7)) * 1.6;
+  vec2 q = mod((p + warp) * 1.15, 6.2831853) - 250.0;
+  vec2 i = q;
+  float sum = 1.0;
+  for (int n = 0; n < 4; n++) {
+    float t = time * 0.7 * (1.0 - 3.5 / float(n + 1));
+    i = q + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+    sum += 1.0 / length(vec2(q.x / (sin(i.x + t) * 200.0), q.y / (cos(i.y + t) * 200.0)));
+  }
+  float net = abs(1.17 - pow(sum / 4.0, 1.4));
+  return min(pow(net, 8.0), 1.5);
 }
 `;
 }

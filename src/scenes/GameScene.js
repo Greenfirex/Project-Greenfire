@@ -112,7 +112,7 @@ import CompassBar from '../ui/compassBar.js';
 import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
-import { WAVE_TIME_WRAP, SEA_DIRECTION } from '../utils/waterWaves.js';
+import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
 import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
@@ -902,13 +902,11 @@ export default class GameScene {
     this.terrainSystem.updateWetLevel(wetLevel);
     const bodiesShown = water && !water.hidden && water.bodies.length > 0;
     if (!water || !sun || (level === null && !bodiesShown)) {
-      this.terrainSystem.updateCaustics(0, null, 0, 0, null, 0, 0);
+      this.terrainSystem.updateCaustics(0, null, null, 0, 0);
       return;
     }
-    const dirX = water.seaDir ? water.seaDir.x : SEA_DIRECTION[0];
-    const dirZ = water.seaDir ? water.seaDir.y : SEA_DIRECTION[1];
     const strength = sun.intensity * this.waterDayness() * 0.2;
-    this.terrainSystem.updateCaustics(water.time % WAVE_TIME_WRAP, level, dirX, dirZ, sun.diffuse, strength, water.maxDepth);
+    this.terrainSystem.updateCaustics(water.time % WAVE_TIME_WRAP, level, sun.diffuse, strength, water.maxDepth);
   }
 
   cancelCampfireIgnite() {

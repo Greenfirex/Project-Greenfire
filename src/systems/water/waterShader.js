@@ -8,10 +8,10 @@ import { Vector2, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import {
   WAVE_TIME_WRAP, WAVE_CREST_SCALE, WAVE_REACH, CRASH_LIFT, SHORE_FOAM_WIDTH, SHORE_BREATH,
   FOAM_SWING, SHORE_SWING,
-  waveAmpGlsl, waveFieldGlsl, rippleSlopeGlsl, rippleWarpGlsl, glslFloat,
+  waveAmpGlsl, waveFieldGlsl, rippleSlopeGlsl, rippleWarpGlsl, chopGlsl, surfPhaseGlsl, surfWobbleGlsl, glslFloat,
 } from '../../utils/waterWaves.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
-import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP } from './waterSettings.js';
+import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP, SEA_COLORS } from './waterSettings.js';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock } from '../../utils/revealGlsl.js';
 import { FIRE_LIGHTS, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS } from '../../utils/fireGlsl.js';
 
@@ -24,6 +24,10 @@ const FOAM_FILES = {
   coarseOpacity: `${FOAM_DIR}foam_coarse_opacity.jpg`,
 };
 const foamTextures = new WeakMap();
+
+function seaColorGlsl(name) {
+  return `vec3(${SEA_COLORS[name].map(glslFloat).join(', ')})`;
+}
 
 function foamTextureSet(scene) {
   const cached = foamTextures.get(scene);
@@ -143,22 +147,7 @@ varying vec2 vDir;
 varying float vRest;
 varying vec3 vFlow;
 ${WAVE}
-vec2 hashGradient(vec2 p) {
-  vec2 g = vec2(hash(p * 1.37), hash(p * 1.37 + vec2(19.7, 7.3))) * 2.0 - 1.0;
-  return g / max(length(g), 1e-4);
-}
-
-float rippleNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  float a = dot(hashGradient(i), f);
-  float b = dot(hashGradient(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
-  float c = dot(hashGradient(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
-  float d = dot(hashGradient(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
+${surfWobbleGlsl('hash')}
 float detailWeight(float metres) {
   return smoothstep(3.0, 9.0, metres / max(detailPixel, 1e-5));
 }
@@ -185,6 +174,18 @@ ${rippleSlopeGlsl()}
 
 vec2 bumpSlope(vec2 p, vec2 warp, float time, vec2 dir, vec2 perp) {
   return rippleSlope(p + warp * 1.2 + rippleWarp(p), time, dir, perp);
+}
+
+vec2 chopTerm(float d, float time, float k, float omega, float phase, float height) {
+  float angle = d * k + omega * time + phase;
+  float crest = exp(1.6 * (sin(angle) - 1.0));
+  return vec2(crest, crest * cos(angle)) * height;
+}
+
+vec2 chopAt(float d, vec2 bend, float time) {
+  vec2 sum = vec2(0.0);
+${chopGlsl()}
+  return sum;
 }
 
 vec3 surfaceRing(vec2 p, float time, float cellSize, float seed, float amount) {
@@ -261,6 +262,8 @@ void main(void) {
   depth = max(depth, cliffFill * 1.5);
   wet = max(wet, cliffFill * 0.5);
 
+  if (swellScale > 0.5) wet -= smoothstep(0.35, 0.8, noise(p * 0.31 + 4.3)) * 0.07 * (1.0 - cliff);
+
   float amp = ${waveAmpGlsl('depth', 'maxDepth')} * swellScale;
   float shoal = shoalWithCliff(d, cliff);
   float swell = swellAt(d, p, waterTime) * swellScale;
@@ -268,7 +271,8 @@ void main(void) {
   vec2 bigSlope = grad * (swellSlopeAt(d, p, waterTime) * amp * shoal);
   vec2 toward = -normalize(grad + vec2(1e-5, 1e-5));
   vec2 blendDir = foamDir * 0.65 + toward * 0.35;
-  vec2 rippleBase = length(blendDir) > 0.2 ? normalize(blendDir) : foamDir;
+  bool sea = swellScale > 0.5;
+  vec2 rippleBase = !sea && length(blendDir) > 0.2 ? normalize(blendDir) : foamDir;
   float flowSpeed = length(vFlow.xy);
   float flowBlend = smoothstep(0.02, 0.3, flowSpeed);
   bool flowing = flowBlend > 0.0;
@@ -293,7 +297,25 @@ void main(void) {
   }
   vec3 rings = rainRings(p, waterTime);
   if (depthSample.a < 0.8) rings += surfaceRing(p, waterTime * 0.55, 1.85, 23.7, 0.16 * (1.0 - depthSample.a));
-  vec2 slope = detailSlope + bigSlope + rings.xy;
+  vec2 chop = vec2(0.0);
+  float relief = 0.0;
+  float surfWobble = 0.0;
+  float behind = 0.0;
+  if (sea) {
+    detailSlope = 0.6 * (detailSlope + bumpSlope(p, surfaceWarp, -waterTime, rippleBase, ripplePerp));
+    vec2 bend = vec2(rippleNoise(p * 0.19 + 5.1), rippleNoise(p * 0.23 - 8.3));
+    vec2 chopWave = chopAt(d, bend, waterTime) * smoothstep(0.1, 0.9, depth);
+    chop = grad * chopWave.y * 0.22;
+    surfWobble = surfWobbleAt(p);
+    float surfPhase = ${surfPhaseGlsl('d', 'waterTime')} + surfWobble;
+    behind = fract(surfPhase);
+    float lit = smoothstep(0.0, 0.04, behind) * (1.0 - smoothstep(0.04, 0.42, behind)) * smoothstep(0.5, 6.0, d);
+    float shade = smoothstep(0.66, 0.96, behind) * (1.0 - smoothstep(0.985, 1.0, behind)) * smoothstep(1.5, 7.0, d);
+    float roller = 0.85 + 0.5 * rippleNoise(p * 0.055);
+    roller *= smoothstep(0.02, 0.2, depth) * (1.0 - 0.45 * smoothstep(14.0, 40.0, d)) * (1.0 - 0.6 * cliff);
+    relief = (lit * 0.55 - shade * 0.42) * roller + (chopWave.x - 0.33) * 0.42 * smoothstep(0.1, 0.9, depth);
+  }
+  vec2 slope = detailSlope + bigSlope + chop + rings.xy;
   float waveSlope = length(bigSlope);
   vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 waveNormal = normalize(vec3(-bigSlope.x, 1.0, -bigSlope.y));
@@ -309,6 +331,13 @@ void main(void) {
   vec3 base = mix(shallowColor, deepColor, clamp(scatter.r, 0.0, 1.0));
   vec3 marsh = mix(vec3(0.31, 0.34, 0.15), vec3(0.09, 0.16, 0.095), scatter.r);
   base = mix(base, marsh, (1.0 - depthSample.a) * 0.78);
+  if (sea) {
+    float murk = depth + surfaceWarp.x * 0.7 * smoothstep(0.5, 1.6, depth);
+    base = mix(${seaColorGlsl('shallow')}, ${seaColorGlsl('middle')}, smoothstep(0.1, 1.1, murk));
+    base = mix(base, ${seaColorGlsl('deep')}, smoothstep(0.9, 2.6, murk));
+    base = mix(base, ${seaColorGlsl('shallow')}, clamp(relief, 0.0, 1.0) * 0.3);
+    base *= clamp(1.0 + relief * 0.9 - dot(chop + detailSlope + bigSlope * 0.6, sunDir.xz) * 1.7, 0.45, 1.8);
+  }
 
   vec3 ambient = vec3(0.1, 0.15, 0.18) * daylight;
   vec3 fire = fireLightAt(vPosition, shadeNormal, 0.0);
@@ -343,6 +372,13 @@ void main(void) {
   float sparkle = pow(facing, 48.0) * sparkleNoise * 0.2 * rippleWeight(2.8);
   color += sunColor * (sheen + sparkle) * sunIntensity * dayness * 0.35;
 
+  if (sea) {
+    float glintA = rippleNoise(p * 5.2 + rippleBase * waterTime * 0.55);
+    float glintB = rippleNoise(p * 6.7 - rippleBase * waterTime * 0.45 + 17.0);
+    float glint = smoothstep(0.1, 0.2, glintA * glintB) * step(0.0, glintA) * smoothstep(0.0, 0.1, dot(slope, -sunDir.xz));
+    color += sunColor * glint * sunIntensity * dayness * 0.45 * detailWeight(0.1) * smoothstep(0.3, 1.2, depth);
+  }
+
   vec4 layers = foamLayers(p, drifts);
   if (flowing) layers = mix(layers, mix(foamLayers(p - flowShiftB, drifts), foamLayers(p - flowShiftA, drifts), flowWeightA), flowBlend);
   float texFoam = layers.a;
@@ -371,15 +407,30 @@ void main(void) {
   float streaks = smoothstep(0.5, 0.85, texFoam) * 0.3 * flowBlend;
   float foam = max(max(max(shoreLace, breaker), max(crash, whitecap)), max(shallowFoam, max(rapids, streaks)));
   foam *= mix(0.6, 1.0, texFoam);
+  if (sea) {
+    float surfBuild = 1.0 - smoothstep(1.0, 13.0, d);
+    float surfZone = smoothstep(0.12, 0.65, surfBuild + rippleNoise(p * 0.07) * 0.3) * (1.0 - cliff);
+    float softEdge = mix(0.12, 0.02, smoothstep(1.0, 6.0, d));
+    float front = smoothstep(0.0, softEdge, behind) * (1.0 - smoothstep(0.03, 0.14, behind));
+    float wake = smoothstep(0.0, softEdge, behind) * (1.0 - smoothstep(0.06, 0.45, behind));
+    float surf = max(front, wake * 0.36) * surfZone;
+    float edge = max(1.0 - smoothstep(0.0, 0.5 + 0.7 * swash, dShore), 1.0 - smoothstep(0.04, 0.2 + 0.16 * swash, rawDrop + surfWobble * 0.4));
+    float cliffLace = cliff * cliffReach * (0.5 + 0.45 * swash) * (0.6 + 0.6 * foamPatch);
+    float cover = max(max(surf, edge * 0.9), max(cliffLace, whitecap * 2.0));
+    float lace = smoothstep(1.0 - cover, 1.45 - cover, texFoam * 1.5 + 0.42);
+    foam = max(max(crash, breaker * 0.25) * mix(0.6, 1.0, texFoam), lace * smoothstep(0.02, 0.3, cover));
+  }
   float shoreCut = smoothstep(-0.015, 0.02, rawDrop);
   float visible = max(smoothstep(-0.02, 0.04, wet) * shoreCut, cliffFill) * inside;
   foam *= smoothstep(0.0, 0.03, wet) * max(shoreCut, cliffFill) * inside;
-  float foamAmount = clamp(foam, 0.0, 1.0);
-  vec3 foamTint = foamColor * layers.rgb * (0.5 + 0.6 * dayness);
+  float foamAmount = clamp(foam, 0.0, 1.0) * (sea ? 0.68 : 1.0);
+  if (sea) layers.rgb = mix(vec3(0.95), layers.rgb, 0.35);
+  vec3 foamTint = foamColor * layers.rgb * (sea ? 0.2 + 0.68 * dayness : 0.5 + 0.6 * dayness);
+  if (sea) foamTint *= mix(vec3(0.85, 1.15, 1.45), vec3(1.0), dayness);
   color = mix(color, foamTint + foamColor * layers.rgb * fire, foamAmount);
   color += foamColor * crash * 0.1 * dayness;
 
-  float alpha = mix(0.62, 0.96, t) * visible;
+  float alpha = (sea ? mix(0.3, 0.97, 1.0 - exp(-depth * 1.5)) : mix(0.62, 0.96, t)) * visible;
   alpha = max(alpha, mix(foamAmount * 0.5, 0.96, foamAmount * foamAmount));
   ${revealBlock('color', 'vPosition', REVEAL_WATER)}
   gl_FragColor = vec4(color, alpha);

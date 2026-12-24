@@ -13,7 +13,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { CELL_SIZE } from '../../utils/gridMath.js';
-import { swellAt, shoalWithCliff, waveAmpFor, WAVE_TIME_WRAP, CLIFF_RISE_MIN, SEA_DIRECTION, WATER_MAX_DEPTH, SEA_DISTANCE_REACH } from '../../utils/waterWaves.js';
+import { swellAt, shoalWithCliff, waveAmpFor, WAVE_TIME_WRAP, CLIFF_RISE_MIN, WATER_MAX_DEPTH, SEA_DISTANCE_REACH, SHORE_ARRIVAL_REACH } from '../../utils/waterWaves.js';
 import { createWaterMaterial, createWaterSideMaterial, tickWater } from './waterShader.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, LAKE_SHORE_CELLS, CLIFF_DEPTH_JUMP } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
@@ -45,6 +45,8 @@ const REFLECTION_REFRESH_FRAMES = { high: 2, medium: 3, low: 4 };
 const REFLECTION_TILE = 16;
 const REFLECTION_TILE_RISE = 2;
 const DRY_KEEP = 1.5;
+const ARRIVAL_DROP = -0.04;
+const ARRIVAL_SPREAD = 3;
 const FALLBACK_RGB = [0.06, 0.16, 0.19];
 const FALLBACK_SKY = new Color3(0.5, 0.65, 0.8);
 
@@ -203,6 +205,7 @@ export default class WaterSystem {
     this.level = null;
     this.heightAt = null;
     this.dryMap = null;
+    this.dryData = null;
     this.isDryLand = null;
     this.dryArea = new Vector4(0, 0, 1, 1);
     this.shoreCells = [];
@@ -507,7 +510,53 @@ export default class WaterSystem {
     this.depthOrigin.set(x0, z0);
     this.depthScale.set(1 / spanX, 1 / spanZ);
     this.waveFieldFor(smooth, width, height, spanX, spanZ, solid);
+    this.markShoreArrival(smooth, width, height);
     return this.depthMap;
+  }
+
+  markShoreArrival(depths, width, height) {
+    if (!this.dryMap || !this.dryData) return;
+    const { x: minX, y: minZ, z: cols, w: rows } = this.dryArea;
+    const sums = new Float32Array(cols * rows);
+    const counts = new Float32Array(cols * rows);
+    const stepX = 1 / this.depthScale.x / (width - 1);
+    const stepZ = 1 / this.depthScale.y / (height - 1);
+    const addCrossing = (i, j, di, dj) => {
+      const from = j * width + i;
+      const to = (j + dj) * width + i + di;
+      if ((depths[from] > ARRIVAL_DROP) === (depths[to] > ARRIVAL_DROP)) return;
+      const share = (ARRIVAL_DROP - depths[from]) / (depths[to] - depths[from]);
+      const cx = Math.round((this.depthOrigin.x + (i + di * share) * stepX) / CELL_SIZE) - minX;
+      const cz = Math.round((this.depthOrigin.y + (j + dj * share) * stepZ) / CELL_SIZE) - minZ;
+      if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) return;
+      sums[cz * cols + cx] += Math.max(this.waveDistData[from], this.waveDistData[to]);
+      counts[cz * cols + cx] += 1;
+    };
+    for (let j = 0; j < height; j += 1) {
+      for (let i = 0; i < width; i += 1) {
+        if (i < width - 1) addCrossing(i, j, 1, 0);
+        if (j < height - 1) addCrossing(i, j, 0, 1);
+      }
+    }
+    for (let cz = 0; cz < rows; cz += 1) {
+      for (let cx = 0; cx < cols; cx += 1) {
+        let sum = 0;
+        let weight = 0;
+        for (let dz = -ARRIVAL_SPREAD; dz <= ARRIVAL_SPREAD; dz += 1) {
+          for (let dx = -ARRIVAL_SPREAD; dx <= ARRIVAL_SPREAD; dx += 1) {
+            const nx = cx + dx;
+            const nz = cz + dz;
+            if (nx < 0 || nz < 0 || nx >= cols || nz >= rows) continue;
+            const near = 1 / (0.3 + dx * dx + dz * dz);
+            sum += sums[nz * cols + nx] * near;
+            weight += counts[nz * cols + nx] * near;
+          }
+        }
+        const dist = weight ? sum / weight : 0;
+        this.dryData[(cz * cols + cx) * 4 + 3] = Math.round(Math.min(1, dist / SHORE_ARRIVAL_REACH) * 255);
+      }
+    }
+    this.dryMap.update(this.dryData);
   }
 
   rockKey(x, z) {
@@ -946,7 +995,6 @@ export default class WaterSystem {
       dry[index] = 1;
       if (below[index]) {
         pits[index * 4] = 255;
-        pits[index * 4 + 3] = 255;
       }
     }
     const water = Uint8Array.from(ocean);
@@ -996,6 +1044,7 @@ export default class WaterSystem {
   }
 
   buildDryMap(data, width, height, minX, minZ) {
+    this.dryData = data;
     this.dryMap = new RawTexture(data, width, height, Constants.TEXTUREFORMAT_RGBA, this.s, false, false, Texture.NEAREST_SAMPLINGMODE);
     this.dryMap.wrapU = Texture.CLAMP_ADDRESSMODE;
     this.dryMap.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -1005,6 +1054,7 @@ export default class WaterSystem {
   releaseDryMap() {
     if (this.dryMap) this.dryMap.dispose();
     this.dryMap = null;
+    this.dryData = null;
   }
 
   create(cells, level, heightAt = null, waterRgb = null, quality = 'high', bodies = [], falls = []) {
@@ -1037,21 +1087,12 @@ export default class WaterSystem {
     this.level = level;
     heightAt = seaHeightAt;
     this.heightAt = heightAt;
-    let seaDirX = 0;
-    let seaDirZ = 0;
     const shoreCells = [];
     for (const [cx, cz] of cells) {
       if (heightAt(cx * CELL_SIZE, cz * CELL_SIZE) >= level) continue;
       shoreCells.push([cx, cz]);
-      if (cx === minX) seaDirX += 1;
-      if (cx === maxX) seaDirX -= 1;
-      if (cz === minZ) seaDirZ += 1;
-      if (cz === maxZ) seaDirZ -= 1;
     }
     this.shoreCells = shoreCells;
-    const seaDirLength = Math.hypot(seaDirX, seaDirZ);
-    this.seaDir = new Vector2(SEA_DIRECTION[0], SEA_DIRECTION[1]);
-    if (seaDirLength > 1e-4) this.seaDir.set(seaDirX / seaDirLength, seaDirZ / seaDirLength);
     const half = CELL_SIZE / 2;
     const x0 = minX * CELL_SIZE - half;
     const x1 = maxX * CELL_SIZE + half;

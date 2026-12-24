@@ -8,6 +8,12 @@ export const DEPTH_MAX = 256;
 export const DEPTH_RANGE = 5;
 export const CLIFF_DEPTH_JUMP = 1;
 
+export const SEA_COLORS = {
+  shallow: [0.17, 0.56, 0.52],
+  middle: [0.045, 0.33, 0.39],
+  deep: [0.018, 0.145, 0.245],
+};
+
 export const FLOW_CYCLE = 3;
 export const FLOW_TIME_WRAP = FLOW_CYCLE * 2000;
 

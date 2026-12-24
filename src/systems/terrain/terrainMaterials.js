@@ -412,9 +412,9 @@ export default {
     ];
   },
 
-  updateCaustics(time, level, dirX, dirZ, color, strength, maxDepth) {
+  updateCaustics(time, level, color, strength, maxDepth) {
     for (const plugin of this.causticPlugins) {
-      plugin.setCaustics(time, level, dirX, dirZ, color, strength, maxDepth);
+      plugin.setCaustics(time, level, color, strength, maxDepth);
     }
   },
 

@@ -384,6 +384,10 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - Vlastní program pro ortografickou kameru — Babylon WaterMaterial na ní dělá bílé pruhy.
 - Vlny u břehu sledují obrys ostrova, dál volné vlnění; fáze se láme po celých periodách.
   Útes vs. pláž podle sklonu (1,2 m), u útesu se vlna rozbije a pěna se vypne.
+- Kamera shora bez perspektivy výšku vlny neukáže, tvar proto dělá světlý hřeben a stín (`relief` ve `waterShader.js`).
+- **Jazyky vody na písku** kreslí terén (`terrainWetPlugin.js`), je to jen vzhled. Musí běžet podle stejné vlny jako moře
+  (`surfPhaseGlsl`, `surfWobbleGlsl`); kdy kam vlna dorazí, počítá `markShoreArrival` do průhlednosti mapy suchých jam.
+  **Past:** vzdálenost od břehu u čáry vody skáče z několika metrů na nulu, proto se bere hodnota z vody, ne průměr.
 - Hloubka, mokrý pruh a „suché jámy" jsou v obrázcích pro terén (`limitToOcean`, kanály
   mapy suchých jam). Moře je jen to, co je spojené s otevřeným mořem.
 - **Jezero** (`lakes`): voda se rozlije od buňky do sousedních níž než hladina
