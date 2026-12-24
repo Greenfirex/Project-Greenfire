@@ -1,0 +1,11 @@
+/* Filmový režim (F6) — schová celé rozhraní i kurzor, zůstane jen obraz hry. */
+body.is-filming,
+body.is-filming * {
+  cursor: none !important;
+}
+
+body.is-filming > :not(#game-shell),
+body.is-filming #hud-layer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

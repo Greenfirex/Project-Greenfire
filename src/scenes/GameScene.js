@@ -145,6 +145,7 @@ import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
 import sceneEditorViewParts from './sceneEditorView.js';
 import sceneMapParts from './sceneMap.js';
+import sceneFilmParts from './sceneFilm.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneRemarksParts from './sceneRemarks.js';
@@ -282,7 +283,7 @@ export default class GameScene {
     this.meal = null;
     this.decoHighlight = new DecoHighlightSystem(scene);
     this.decoHighlight.levelOf = () => this.gatherSystem.levelOf();
-    this.decoHighlight.playerAt = () => (this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
+    this.decoHighlight.playerAt = () => (this.editor.active || this.film || !this.playerSystem.root ? null : this.playerSystem.root.position);
     this.decoHighlight.covered = (entry) => this.coveredByFloor(entry);
     this.decoHighlight.pointable = (record) => this.pointerNearDeco(record.node, record.entry);
     this.decoHighlight.outlined = (record) => this.editor.active || !record.def.gather || this.gatherSystem.toolFits(record.def);
@@ -496,6 +497,7 @@ export default class GameScene {
     this.optionsPaused = false;
     this.dying = false;
     this.intro = null;
+    this.film = null;
     this.deathTimer = 0;
     this.deathShown = false;
     this.loader = new LoadingScreen();
@@ -769,7 +771,7 @@ export default class GameScene {
       this.updatePlaceSound(dt);
       if (root) {
         if (this.editor.active) this.updateEditorCamera(dt);
-        else this.cameraSystem.follow(root.position.x, root.position.z, root.position.y, dt);
+        else if (!this.updateFilmFlight(dt)) this.cameraSystem.follow(root.position.x, root.position.z, root.position.y, dt);
       }
       if (this.editor.active) {
         this.editor.updateHeightLabels();
@@ -1140,7 +1142,7 @@ export default class GameScene {
   updateBridgeOutline() {
     const bridge = this.terrainSystem.caveBridge;
     if (!bridge || this.terrainSystem.caveBridgeRepaired) return;
-    const enabled = this.loaded && this.options.highlights && !this.editor.active && !this.dying;
+    const enabled = this.loaded && this.options.highlights && !this.film && !this.editor.active && !this.dying;
     bridge.banks.forEach((bank, i) => {
       const mesh = bridge.broken[i];
       const visible = enabled && this.bridgeInReach(bank, 7) && this.cellInSight(bank);
@@ -1678,9 +1680,11 @@ export default class GameScene {
     this.lighting.setShadowDetail(this.options.shadows);
     this.sightSystem.setDetail(this.options.sight);
     this.refreshShadowReach(true);
-    this.decoHighlight.setVisible(this.options.highlights);
-    this.crabSystem.setOutlineVisible(this.options.highlights);
-    this.pickupSparkles.setEnabled(this.options.pickupSparkles);
+    const highlights = this.options.highlights && !this.film;
+    this.decoHighlight.setVisible(highlights);
+    this.crabSystem.setOutlineVisible(highlights);
+    this.creatureSystem.outlinesShown = !this.film;
+    this.pickupSparkles.setEnabled(this.options.pickupSparkles && !this.film);
     this.applyUiOptions();
     this.vitalsBar.setVisible(this.options.playerBars !== 'head');
     this.gameCursor.setEnabled(this.options.customCursor);
@@ -1876,12 +1880,12 @@ export default class GameScene {
     this.updateUndergroundMeshes(dt, root, level, bow);
     this.updateSight(dt, view, under);
     this.revealSystem.setCaveLevel(under && !view ? level : 0);
-    const peeking = root && !view && !this.editor.active && level === 0;
+    const peeking = root && !view && !this.editor.active && !this.film?.flight && level === 0;
     const eye = this.camera ? this.camera.globalPosition : null;
     if (this.editor.active) this.revealSystem.setPeek(dt, view ? null : this.editorPeekPoint(), eye, EDITOR_PEEK_RADIUS);
     else this.revealSystem.setPeek(dt, this.warmingCave || (peeking ? root.position : null), eye);
     this.revealSystem.setCanopy(dt, peeking ? root.position : null);
-    this.revealSystem.setCanopyAll(dt, this.editor.active && this.editor.crownsHidden);
+    this.revealSystem.setCanopyAll(dt, this.editor.active ? this.editor.crownsHidden : Boolean(this.film?.flight?.hideCrowns));
     this.revealSystem.update(dt, under || Boolean(this.warmingCave), this.warmingCave || root?.position, this.camera, view, this.isLoading);
     this.terrainSystem.showCaveRing(this.revealSystem.isOpen());
   }
@@ -1894,10 +1898,10 @@ export default class GameScene {
 
   fireFocus() {
     const root = this.playerSystem ? this.playerSystem.root : null;
-    if (root && !this.editor.active) return { x: root.position.x, y: root.position.y, z: root.position.z, level: this.playerSystem.level };
+    if (root && !this.editor.active && !this.film?.flight) return { x: root.position.x, y: root.position.y, z: root.position.z, level: this.playerSystem.level };
     const target = this.camera ? this.camera.target : null;
     if (!target) return null;
-    return { x: target.x, y: target.y, z: target.z, level: this.editor.active ? this.editor.mode.floorLevel || 0 : 0 };
+    return { x: target.x, y: target.y, z: target.z, level: this.editor.active ? this.editor.mode.floorLevel || 0 : this.playerSystem?.level || 0 };
   }
 
   fireCastersNear(source) {
@@ -1942,7 +1946,7 @@ export default class GameScene {
 
   updateSight(dt, view, under) {
     const root = this.playerSystem ? this.playerSystem.root : null;
-    const watching = root && !view && !this.editor.active;
+    const watching = root && !view && !this.editor.active && (!this.film || this.playerSystem.level < 0);
     const eye = watching ? { x: root.position.x, y: root.position.y + PLAYER_EYE_HEIGHT, z: root.position.z } : null;
     const doors = [];
     if (eye && under) {
@@ -2493,7 +2497,7 @@ export default class GameScene {
   }
 
   syncZoomLimit() {
-    this.cameraSystem.setMaxZoom(this.editor.active ? EDITOR_ZOOM_MAX : PLAYER_ZOOM_MAX);
+    this.cameraSystem.setMaxZoom(this.editor.active || this.film?.flight ? EDITOR_ZOOM_MAX : PLAYER_ZOOM_MAX);
     this.refreshShadowDepth();
   }
 
@@ -2526,6 +2530,11 @@ export default class GameScene {
       return;
     }
     if (this.introKey(evt)) return;
+    if (evt.key === 'F6' || (this.film && evt.key === 'Escape')) {
+      evt.preventDefault();
+      if (!evt.repeat) this.toggleFilm();
+      return;
+    }
     if (this.dialog.handleKey(evt)) {
       evt.preventDefault();
       return;
@@ -2967,4 +2976,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts);

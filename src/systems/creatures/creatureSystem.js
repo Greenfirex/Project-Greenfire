@@ -285,6 +285,7 @@ export default class CreatureSystem {
     this.hoveredCorpse = null;
     this.cues = [];
     this.hoverTime = 0;
+    this.outlinesShown = true;
     this.now = 0;
     this.daySeconds = 0;
     this.nests = [];
@@ -2775,7 +2776,7 @@ export default class CreatureSystem {
       const calm = !alert && !combat;
       const color = (selected || creature.type.npc) && calm ? OUTLINE_CALM : alert && !combat ? OUTLINE_GOLD : COMBAT_COLOR;
       const sensed = Boolean(this.sensed && this.sensed.has(creature));
-      const goal = hidden ? 0 : alert || combat || hovered || talking || selected || sensed ? 1 : 0;
+      const goal = hidden || !this.outlinesShown ? 0 : alert || combat || hovered || talking || selected || sensed ? 1 : 0;
       const fade = OUTLINE_FADE_SPEED * seconds;
       creature.outlineLevel += Math.max(-fade, Math.min(fade, goal - creature.outlineLevel));
       const faint = sensed && calm && !hovered && !talking && !selected;
@@ -3136,7 +3137,7 @@ export default class CreatureSystem {
       const near = full && Boolean(player)
         && Math.hypot(player.x - creature.x, player.z - creature.z) <= PICKUP_REACH;
       const pointed = full && this.hoveredCorpse === creature;
-      const hovered = pointed || (full && Boolean(this.sensed && this.sensed.has(creature)));
+      const hovered = this.outlinesShown && (pointed || (full && Boolean(this.sensed && this.sensed.has(creature))));
       const pulse = 0.5 + 0.5 * Math.sin(this.hoverTime * OUTLINE_PULSE_SPEED);
       for (const mesh of creature.meshes || []) {
         if (mesh.metadata?.noOutline) continue;

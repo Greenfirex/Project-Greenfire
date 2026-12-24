@@ -50,6 +50,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **O** | Možnosti (záložky obraz a výkon, zvuk, hra) — také tlačítkem Možnosti v pauze |
 | **F5 / F9** | Rychlé uložení / rychlé načtení (načtení se ptá na potvrzení) |
 | **Uložit / Načíst v pauze** | Okno s pěti pojmenovanými pozicemi, rychlým a automatickým uložením (hra se sama ukládá každých 5 minut) |
+| **F6** | Filmový režim: schová celé rozhraní, kurzor, obrysy a šeď za dohledem postavy; stejnou klávesou nebo Esc se vrátí |
 | **Ctrl+Alt+I** | Ladicí okno Babylona (jen při vývoji; jde i přes adresu `?inspector`) |
 
 Hra se ukládá do prohlížeče, takže si ji můžeš rozehrát na pokračování.
