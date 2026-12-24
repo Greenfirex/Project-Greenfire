@@ -1565,6 +1565,7 @@ export const DECORATION_TYPES = {
       ambient: [0.09, 0.08, 0.07],
       color: [1.05, 0.98, 0.86],
       spreads: true,
+      tone: { light: [1.32, 1.21, 1.08], dark: [1.09, 0.97, 0.84], clean: [0.59, 0.58, 0.5], tile: 9 },
       wet: 1,
       relief: {
         strength: 0.9,

@@ -155,6 +155,8 @@ změna nepozná. Kontrola: po přestavbě kolem změny musí otisky sítí, vah 
   Váhy se počítají jen na buňkách povrchu a jejich sousedech a obrázek je oříznutý na oblast, kde se
   kombinace povrchů používá. **Past:** materiál je sdílený podle povrchu a sousedů a dostane naposledy
   přiřazený obrázek, proto má každá kombinace jediný obrázek pro všechny své čtverce, střechy i mosty.
+- **Barva písku** (`tone` u `floor_sand`): obrázek písku je olivově šedý a `color` se na slunci neprojeví
+  (světlo je na stropě), proto `tone` násobí přímo obrázek.
 - **Reliéf** (`terrainReliefPlugin.js`): normálové mapy ve formátu GL (zelená = +V), všechny
   ve vrstveném obrázku 1024 × 1024 (`RELIEF_SIZE`), jedna textura místo čtyř. Natočení vrstvy
   (`angle`) se musí otočit i ve sklonech, jinak stín nesedí. `cavity` ztmaví boky nerovností
@@ -229,6 +231,11 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   jeho vzdálenost od ní, takže mizí jen to, co na obrazovce zakrývá okolí; listí nad hlavou za postavou
   zůstane. Stín koruny zůstává, stínová mapa se kreslí bez rentgenu. V editoru je vypnutý;
   místo něj tam klávesa K schová koruny všech stromů (`revealCanopyAll`).
+- **Denní jas** (`atmosphere/daylightGradeSystem.js`, čísla v `dayNight.grade` mapy): hotový obraz se ve dne
+  zesvětlí a oteplí až po vykreslení. Silnější slunce nepomůže: materiály ořezávají světlo na 1 a písek už
+  na stropě je. `ImageProcessing` z Babylonu přepne materiály do lineárních barev a rozbije vlastní programy
+  trávy a vody. V noci a v jeskyni je síla nulová. `nightLight` a `flashLight` jsou násobky `hemiIntensity`,
+  takže při její změně se musí přepočítat, jinak se změní noc a blesky.
 - **Šero pod korunami** (`sceneCanopy.js`): míra šera = podíl půdy s `canopyShade` (katalog dekorací)
   kolem postavy. Ztlumí oblohu a slunce v `dayNightSystem.applyShade`; tráva má vlastní program
   bez světel scény, proto dostává šero zvlášť (`canopyShade` v `grassShader.js`). Paprsky slunce

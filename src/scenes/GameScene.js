@@ -32,6 +32,7 @@ import BundleSystem from '../systems/world/bundleSystem.js';
 import PickupSparkleSystem from '../systems/world/pickupSparkleSystem.js';
 import EquipmentSystem from '../systems/player/equipmentSystem.js';
 import DayNightSystem from '../systems/atmosphere/dayNightSystem.js';
+import DaylightGradeSystem from '../systems/atmosphere/daylightGradeSystem.js';
 import WeatherSystem from '../systems/atmosphere/weatherSystem.js';
 import RainSystem from '../systems/atmosphere/rainSystem.js';
 import LightningSystem from '../systems/atmosphere/lightningSystem.js';
@@ -294,6 +295,7 @@ export default class GameScene {
     this.pickupSparkles = new PickupSparkleSystem(scene);
     this.plantSparkles = new PickupSparkleSystem(scene, { pool: 12, size: [0.1, 0.18], solid: true });
     this.dayNightSystem = new DayNightSystem(scene);
+    this.daylightGrade = new DaylightGradeSystem();
     this.weatherSystem = new WeatherSystem();
     this.rainSystem = new RainSystem(scene);
     this.lightningSystem = new LightningSystem();
@@ -615,6 +617,7 @@ export default class GameScene {
     this.camera = this.cameraSystem.create();
     this.setupLighting();
     this.cameraSystem.setMaxZoom(PLAYER_ZOOM_MAX);
+    this.daylightGrade.create(this.camera, this.dayNightSystem.config?.grade);
     this.fxaa = new FxaaPostProcess('fxaa', 1.0, this.camera);
     this.skySystem.create();
     this.skySystem.setDayness(this.waterDayness(), this.dayNightSystem.sunLight);
@@ -693,6 +696,7 @@ export default class GameScene {
       this.updateReveal(dt);
       this.updateBridgeOutline();
       this.updateBuildingInside(dt);
+      this.updateDaylightGrade(dt);
       const fireFocus = this.fireFocus();
       this.plantLights.flickerFlames(dt);
       this.placeLife.update(dt, fireFocus);

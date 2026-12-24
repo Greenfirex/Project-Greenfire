@@ -15,12 +15,12 @@ const MAPS = {
       tintStrength: 0.85,
     },
     light: {
-      hemiIntensity: 0.40,
-      hemiGround: [0.07, 0.09, 0.07],
+      hemiIntensity: 0.48,
+      hemiGround: [0.18, 0.17, 0.14],
       sunIntensity: 1.35,
       sunDirection: [-0.62, -0.72, 0.32],
       sunPosition: [26, 19, -14],
-      sunColor: [1, 0.95, 0.86],
+      sunColor: [1, 0.94, 0.82],
       shadowMapSize: 2048,
     },
     dayNight: {
@@ -37,7 +37,8 @@ const MAPS = {
       dayColor: [0.035, 0.045, 0.055],
       duskColor: [0.32, 0.20, 0.18],
       nightColor: [0.014, 0.022, 0.05],
-      nightLight: 0.22,
+      nightLight: 0.18,
+      grade: { lift: 1.5, warmth: [1.06, 1, 0.94], saturation: 1.1, cloudCut: 0.45, shadeCut: 0.35 },
     },
   },
 };

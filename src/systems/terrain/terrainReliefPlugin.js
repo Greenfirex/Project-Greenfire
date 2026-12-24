@@ -1,6 +1,6 @@
 // Doplňek materiálu země — skládá reliéf z několika map nerovností a v přechodu ho míchá s povrchem souseda.
 // Boky nerovností umí i ztmavit přímo v barvě, aby byly vidět i při slunci shora.
-// Čísla se pečou do shaderu jako konstanty; váhu přechodu bere z doplňku, který míchá barvy.
+// Umí povrch i přebarvit (tone). Čísla se pečou do shaderu jako konstanty; váhu přechodu bere z doplňku, který míchá barvy.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 
 const RELIEF_CHANNELS = ['a', 'r', 'g', 'b'];
@@ -19,6 +19,13 @@ function reliefDefines(surfaces) {
     values[prefix + 'MACRO_TILE'] = asFloat(surface.macroTile);
     values[prefix + 'CAVITY'] = asFloat(surface.cavity);
     values[prefix + 'DETAIL'] = Boolean(detail);
+    values[prefix + 'TONE'] = Boolean(surface.tone);
+    if (surface.tone) {
+      values[prefix + 'TONE_LIGHT'] = asColor(surface.tone.light);
+      values[prefix + 'TONE_DARK'] = asColor(surface.tone.dark);
+      values[prefix + 'TONE_CLEAN'] = asColor(surface.tone.clean);
+      values[prefix + 'TONE_TILE'] = asFloat(surface.tone.tile);
+    }
     if (detail) {
       values[prefix + 'DETAIL_TILE'] = asFloat(detail.tile);
       values[prefix + 'DETAIL_ANGLE'] = asFloat(detail.angle);
@@ -30,6 +37,7 @@ function reliefDefines(surfaces) {
 }
 
 const asFloat = (value) => Number(value).toFixed(3);
+const asColor = (rgb) => `vec3(${rgb.map(asFloat).join(', ')})`;
 
 const RELIEF_CODE = `
 uniform highp sampler2DArray reliefLayers;
@@ -97,6 +105,14 @@ float reliefNoise(vec2 p) {
   float c = reliefHash(i + vec2(0.0, 1.0));
   float d = reliefHash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+vec3 groundTone(vec3 texel, vec2 p, vec3 light, vec3 dark, vec3 clean, float tile) {
+  float broad = reliefNoise(p / tile + 5.3);
+  float small = reliefNoise(p / tile * 3.7 + 17.1);
+  float litter = smoothstep(0.45, 0.75, mix(1.0 - broad, small, 0.55));
+  vec3 swept = mix(max(texel, clean), texel, litter);
+  return swept * mix(dark, light, smoothstep(0.15, 0.85, broad * 0.7 + small * 0.3));
 }
 
 vec2 reliefTurn(vec2 p, float angle) {
@@ -195,6 +211,9 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
           baseColor = scatteredColor(diffuseSampler, vPositionW.xz / RELIEF_0_TILE);
         #else
           baseColor = texture2D(diffuseSampler, vDiffuseUV + uvOffset);
+        #endif
+        #ifdef RELIEF_0_TONE
+          baseColor.rgb = groundTone(baseColor.rgb, vPositionW.xz, RELIEF_0_TONE_LIGHT, RELIEF_0_TONE_DARK, RELIEF_0_TONE_CLEAN, RELIEF_0_TONE_TILE);
         #endif
       `,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `

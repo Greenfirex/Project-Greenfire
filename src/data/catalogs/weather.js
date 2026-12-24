@@ -86,7 +86,7 @@ export const WEATHER_LOOK = {
   rayleigh: 0.6,
   fogSight: 0.55,
   swampFog: 0.55,
-  flashLight: 4.5,
+  flashLight: 3.75,
   flashSky: 1.3,
   flashColor: [0.7, 0.74, 0.82],
   flashHaze: 0.3,

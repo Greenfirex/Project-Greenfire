@@ -103,12 +103,16 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
     const sample = suffix === '' ? 'blendSample' : `blendSample${suffix}`;
     const tile = suffix === '' ? 'blendTile' : `blendTile${suffix}`;
     const color = suffix === '' ? 'blendColor' : `blendColor${suffix}`;
+    const surface = `RELIEF_${suffix || 1}_`;
     return `
           float ${amount} = blendWeights.${channel};
           #ifdef SCATTER_BLEND${suffix}
             vec3 ${sample} = scatteredColor(blendSampler${suffix}, vPositionW.xz / ${tile}).rgb * vColor.rgb;
           #else
             vec3 ${sample} = texture2D(blendSampler${suffix}, vPositionW.xz / ${tile}).rgb * vColor.rgb;
+          #endif
+          #ifdef ${surface}TONE
+            if (${amount} > 0.0) ${sample} = groundTone(${sample} / max(vColor.rgb, vec3(0.001)), vPositionW.xz, ${surface}TONE_LIGHT, ${surface}TONE_DARK, ${surface}TONE_CLEAN, ${surface}TONE_TILE) * vColor.rgb;
           #endif
           baseColor.rgb += ${sample} * ${amount};
           diffuseColor += ${color} * ${amount};

@@ -29,6 +29,15 @@ export default {
     this.rainSystem.setWind(mix.wind);
   },
 
+  updateDaylightGrade(dt) {
+    this.daylightGrade.update(dt, {
+      day: this.waterDayness(),
+      cloud: this.weatherSystem.mix().cloud,
+      shade: this.editor.active ? 0 : this.canopyShade || 0,
+      cave: this.editor.active ? this.editor.mode.undergroundView : this.playerSystem.level < 0,
+    });
+  },
+
   setupRain() {
     this.rainColor = new Color3();
     this.rainSystem.coversOf = () => [...this.terrainSystem.liveSurfaces(), ...this.buildingSystem.meshes, this.waterSystem.mesh];

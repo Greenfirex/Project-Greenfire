@@ -326,6 +326,7 @@ export default {
       macro: relief.macro || 0,
       macroTile: relief.macroTile || 19,
       cavity: relief.cavity || 0,
+      tone: cfg.tone,
     };
   },
 
