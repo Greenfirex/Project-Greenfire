@@ -414,6 +414,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Vzhled jezer a řek** (`LAKE_COLORS`, větev `clearLake` ve `waterShader.js`): barva a průhlednost jdou podle hloubky,
   jezera jsou schválně tmavší a zelenější než moře. Bažina (průhlednost mapy hloubky) si drží starý vzhled.
   **Past:** vlnky ze sinusovek dělají na velké hladině proužky a mřížku, proto jsou ze šumu (`lakeRelief`) a sílí jen místy.
+  Proužky po proudu (`flowLines`) průměrují šum podél směru toku. **Past:** natočené souřadnice by se v zatáčkách trhaly
+  a rozestup vzorků rovný velikosti buňky šumu dělá pravidelné korálky.
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).

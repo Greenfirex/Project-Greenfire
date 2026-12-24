@@ -239,6 +239,14 @@ float lakeRelief(vec2 p) {
   return broad * 0.36 * detailWeight(0.35) + small * 0.26 * detailWeight(0.2);
 }
 
+float flowLines(vec2 q, vec2 dir) {
+  float sum = 0.0;
+  for (int i = 0; i < 7; i++) {
+    sum += rippleNoise((q + dir * (float(i) - 3.0) * 0.23) * 3.4);
+  }
+  return sum / 7.0;
+}
+
 vec4 foamLayers(vec2 q, vec2 drifts) {
   vec2 warp = warpAt(q);
   mat2 turnFine = mat2(0.98, -0.19, 0.19, 0.98);
@@ -351,7 +359,16 @@ void main(void) {
     vec3 lake = mix(${lakeColorGlsl('shallow')}, ${lakeColorGlsl('middle')}, smoothstep(0.1, 1.3, bed));
     lake = mix(lake, ${lakeColorGlsl('deep')}, smoothstep(1.1, 3.4, bed));
     float breeze = smoothstep(0.1, 0.75, rippleNoise(p * 0.11 + waterTime * 0.03) + 0.35);
-    lake *= clamp(1.0 + lakeRelief(p) * breeze, 0.72, 1.5);
+    lake *= clamp(1.0 + lakeRelief(p) * breeze * (1.0 - flowBlend), 0.72, 1.5);
+    if (flowing) {
+      vec2 flowDir = vFlow.xy / flowSpeed;
+      float lines = mix(flowLines(p - flowShiftB, flowDir), flowLines(p - flowShiftA, flowDir), flowWeightA);
+      lines /= length(vec2(flowWeightA, 1.0 - flowWeightA));
+      float swift = clamp(0.45 + 0.35 * smoothstep(0.6, 2.4, flowSpeed) + 0.4 * vFlow.z, 0.0, 1.0);
+      swift *= flowBlend * detailWeight(0.2) * smoothstep(0.05, 0.4, depth);
+      lake *= clamp(1.0 + lines * 1.7 * swift, 0.78, 1.3);
+      lake += (lake * 0.45 + 0.03) * smoothstep(0.06, 0.26, lines) * swift;
+    }
     base = mix(base, lake, clearLake);
   }
   if (sea) {
