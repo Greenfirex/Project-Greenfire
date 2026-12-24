@@ -11,7 +11,7 @@ import {
   waveAmpGlsl, waveFieldGlsl, rippleSlopeGlsl, rippleWarpGlsl, chopGlsl, surfPhaseGlsl, surfWobbleGlsl, glslFloat,
 } from '../../utils/waterWaves.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
-import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP, SEA_COLORS } from './waterSettings.js';
+import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP, SEA_COLORS, LAKE_COLORS } from './waterSettings.js';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock } from '../../utils/revealGlsl.js';
 import { FIRE_LIGHTS, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS } from '../../utils/fireGlsl.js';
 
@@ -27,6 +27,10 @@ const foamTextures = new WeakMap();
 
 function seaColorGlsl(name) {
   return `vec3(${SEA_COLORS[name].map(glslFloat).join(', ')})`;
+}
+
+function lakeColorGlsl(name) {
+  return `vec3(${LAKE_COLORS[name].map(glslFloat).join(', ')})`;
 }
 
 function foamTextureSet(scene) {
@@ -225,6 +229,16 @@ vec2 warpAt(vec2 p) {
   ) - 0.5;
 }
 
+float lakeRelief(vec2 p) {
+  vec2 a = mat2(0.45, 0.75, -1.5, 0.9) * p;
+  vec2 b = mat2(0.95, -1.1, 2.2, 1.9) * p;
+  vec2 driftA = vec2(0.1, 0.34) * waterTime;
+  vec2 driftB = vec2(-0.16, 0.5) * waterTime;
+  float broad = rippleNoise(a + driftA) - rippleNoise(a + driftA + vec2(0.12, 0.38));
+  float small = rippleNoise(b + driftB) - rippleNoise(b + driftB + vec2(0.15, 0.4));
+  return broad * 0.36 * detailWeight(0.35) + small * 0.26 * detailWeight(0.2);
+}
+
 vec4 foamLayers(vec2 q, vec2 drifts) {
   vec2 warp = warpAt(q);
   mat2 turnFine = mat2(0.98, -0.19, 0.19, 0.98);
@@ -331,6 +345,15 @@ void main(void) {
   vec3 base = mix(shallowColor, deepColor, clamp(scatter.r, 0.0, 1.0));
   vec3 marsh = mix(vec3(0.31, 0.34, 0.15), vec3(0.09, 0.16, 0.095), scatter.r);
   base = mix(base, marsh, (1.0 - depthSample.a) * 0.78);
+  float clearLake = sea ? 0.0 : smoothstep(0.35, 1.0, depthSample.a);
+  if (clearLake > 0.0) {
+    float bed = depth + (surfaceWarp.x * 1.2 + rippleNoise(p * 0.07 + 3.7) * 1.3) * smoothstep(0.3, 1.4, depth);
+    vec3 lake = mix(${lakeColorGlsl('shallow')}, ${lakeColorGlsl('middle')}, smoothstep(0.1, 1.3, bed));
+    lake = mix(lake, ${lakeColorGlsl('deep')}, smoothstep(1.1, 3.4, bed));
+    float breeze = smoothstep(0.1, 0.75, rippleNoise(p * 0.11 + waterTime * 0.03) + 0.35);
+    lake *= clamp(1.0 + lakeRelief(p) * breeze, 0.72, 1.5);
+    base = mix(base, lake, clearLake);
+  }
   if (sea) {
     float murk = depth + surfaceWarp.x * 0.7 * smoothstep(0.5, 1.6, depth);
     base = mix(${seaColorGlsl('shallow')}, ${seaColorGlsl('middle')}, smoothstep(0.1, 1.1, murk));
@@ -372,11 +395,11 @@ void main(void) {
   float sparkle = pow(facing, 48.0) * sparkleNoise * 0.2 * rippleWeight(2.8);
   color += sunColor * (sheen + sparkle) * sunIntensity * dayness * 0.35;
 
-  if (sea) {
+  if (sea || clearLake > 0.0) {
     float glintA = rippleNoise(p * 5.2 + rippleBase * waterTime * 0.55);
     float glintB = rippleNoise(p * 6.7 - rippleBase * waterTime * 0.45 + 17.0);
     float glint = smoothstep(0.1, 0.2, glintA * glintB) * step(0.0, glintA) * smoothstep(0.0, 0.1, dot(slope, -sunDir.xz));
-    color += sunColor * glint * sunIntensity * dayness * 0.45 * detailWeight(0.1) * smoothstep(0.3, 1.2, depth);
+    color += sunColor * glint * sunIntensity * dayness * (sea ? 0.45 : 0.3 * clearLake) * detailWeight(0.1) * smoothstep(0.3, 1.2, depth);
   }
 
   vec4 layers = foamLayers(p, drifts);
@@ -430,7 +453,8 @@ void main(void) {
   color = mix(color, foamTint + foamColor * layers.rgb * fire, foamAmount);
   color += foamColor * crash * 0.1 * dayness;
 
-  float alpha = (sea ? mix(0.3, 0.97, 1.0 - exp(-depth * 1.5)) : mix(0.62, 0.96, t)) * visible;
+  float lakeAlpha = mix(mix(0.62, 0.96, t), mix(0.28, 0.96, 1.0 - exp(-depth * 1.15)), clearLake);
+  float alpha = (sea ? mix(0.3, 0.97, 1.0 - exp(-depth * 1.5)) : lakeAlpha) * visible;
   alpha = max(alpha, mix(foamAmount * 0.5, 0.96, foamAmount * foamAmount));
   ${revealBlock('color', 'vPosition', REVEAL_WATER)}
   gl_FragColor = vec4(color, alpha);

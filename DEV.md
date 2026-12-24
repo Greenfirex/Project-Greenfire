@@ -407,6 +407,13 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Okraj kolem řeky bere proud jen z buněk ve své výšce a nevzniká na buňkách o útes níž:
   když konec řeky pod vodopádem spadne do moře, vypadne z řeky a okraj by jinak visel
   ve výšce hrany nad mořem jako plachta vody.
+- **Ústí řeky a jezera** (`waterBodies.js`): jsou to dvě sítě, které se překrývají (`joinShare`: jedna zesílí tam, kde druhá
+  slábne, jinak by se průhlednosti sečetly do tmavého pruhu) a kreslená hloubka se kolem spoje rozmaže (`blendJoinDepth`).
+  **Past:** sousední voda s podobnou hladinou (`sameWater`) není útes, i když má dno o 2 m níž; bez té výjimky zůstane
+  mezi hladinami pruh bez vody.
+- **Vzhled jezer a řek** (`LAKE_COLORS`, větev `clearLake` ve `waterShader.js`): barva a průhlednost jdou podle hloubky,
+  jezera jsou schválně tmavší a zelenější než moře. Bažina (průhlednost mapy hloubky) si drží starý vzhled.
+  **Past:** vlnky ze sinusovek dělají na velké hladině proužky a mřížku, proto jsou ze šumu (`lakeRelief`) a sílí jen místy.
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).

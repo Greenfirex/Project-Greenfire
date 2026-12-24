@@ -1,5 +1,6 @@
 // Část vodního systému: jezera a řeky — hladiny mimo moře, každá jen na svých buňkách.
-// Jezero má všude stejnou výšku a stojí, řeka po proudu klesá a teče. Patří k WaterSystem (sdílí jeho this).
+// Jezero má všude stejnou výšku a stojí, řeka po proudu klesá a teče. U ústí se překryjí a hloubka i proud se prolnou.
+// Patří k WaterSystem (sdílí jeho this).
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Vector2 } from '@babylonjs/core/Maths/math.vector';
@@ -12,6 +13,7 @@ import { swampPlants } from './swampPlants.js';
 import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, CLIFF_DEPTH_JUMP, LAKE_OPEN_DIST, LAKE_FOAM_DIR } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
 import { AUTO_CLIFF_STEP } from '../../utils/terrainField.js';
+import { smoothstep } from '../../utils/noise.js';
 
 const HALF = CELL_SIZE / 2;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -21,6 +23,16 @@ const SHORE_SPILL = 0.75;
 const FALL_BLEND_LIMIT = 1;
 const VALUES = 4;
 const STEP_EDGE = 1e-3;
+const JOIN_REACH = 6;
+const JOIN_BLUR = 3;
+const JOIN_FLOW = 0.5;
+const JOIN_SHORE = 0.8;
+const JOIN_FADE = 0.75;
+const JOIN_FADE_GAIN = 1.6;
+const JOIN_SAMPLES = [[0, 0, 1], ...[0.5, 1].flatMap((reach) => Array.from({ length: 8 }, (_, k) => {
+  const angle = (k + reach) * Math.PI / 4;
+  return [Math.cos(angle) * reach, Math.sin(angle) * reach, 1.2 - reach * 0.7];
+}))];
 
 function cellOf(x, z) {
   return cellKey(Math.floor((x + HALF) / CELL_SIZE), Math.floor((z + HALF) / CELL_SIZE));
@@ -56,9 +68,49 @@ function levelAcrossStep(all, x, z, fallback) {
   return Number.isFinite(best) ? best : fallback;
 }
 
-function cellValues(cells, heightAt) {
+function sameWater(cell, level) {
+  return Boolean(cell) && Math.abs(cell.level - level) < AUTO_CLIFF_STEP;
+}
+
+function waterCells(surfaces) {
+  const water = new Map();
+  for (const surface of surfaces) {
+    for (const cell of surface.cells) {
+      if (Number.isFinite(cell.level)) water.set(cellKey(cell.cx, cell.cz), { ...cell, surface });
+    }
+  }
+  return water;
+}
+
+function waterJoins(water) {
+  const joins = [];
+  for (const { cx, cz, level, surface } of water.values()) {
+    for (const [dx, dz] of [[1, 0], [0, 1]]) {
+      const next = water.get(cellKey(cx + dx, cz + dz));
+      if (!sameWater(next, level) || next.surface === surface) continue;
+      joins.push({ x: cx * CELL_SIZE + dx * HALF, z: cz * CELL_SIZE + dz * HALF });
+    }
+  }
+  return joins;
+}
+
+function inflowOf(cell, water) {
+  let flowX = 0;
+  let flowZ = 0;
+  for (const [dx, dz] of SIDES) {
+    const next = water.get(cellKey(cell.cx + dx, cell.cz + dz));
+    if (!next || next.surface.kind !== 'river' || !sameWater(next, cell.level)) continue;
+    flowX += (next.flowX || 0) * JOIN_FLOW;
+    flowZ += (next.flowZ || 0) * JOIN_FLOW;
+  }
+  return [cell.level, flowX, flowZ, 0];
+}
+
+function cellValues(cells, heightAt, water, kind) {
   const own = new Map();
-  for (const cell of cells) own.set(cellKey(cell.cx, cell.cz), [cell.level, cell.flowX || 0, cell.flowZ || 0, cell.rapids || 0]);
+  for (const cell of cells) {
+    own.set(cellKey(cell.cx, cell.cz), kind === 'river' ? [cell.level, cell.flowX || 0, cell.flowZ || 0, cell.rapids || 0] : inflowOf(cell, water));
+  }
   const ring = new Map();
   for (const cell of cells) {
     for (const [dx, dz] of AROUND) {
@@ -76,7 +128,7 @@ function cellValues(cells, heightAt) {
   for (const [key, entry] of ring) {
     const level = Number.isFinite(entry.side) ? entry.side : entry.low;
     const [cx, cz] = key.split(',').map(Number);
-    if (heightAt(cx * CELL_SIZE, cz * CELL_SIZE) <= level - AUTO_CLIFF_STEP) continue;
+    if (!sameWater(water.get(key), level) && heightAt(cx * CELL_SIZE, cz * CELL_SIZE) <= level - AUTO_CLIFF_STEP) continue;
     const near = entry.from.filter((values) => Math.abs(values[0] - level) < FALL_BLEND_LIMIT);
     const mean = [];
     for (let k = 1; k < VALUES; k += 1) mean.push(near.reduce((total, values) => total + values[k], 0) / near.length);
@@ -172,8 +224,11 @@ function connectedSurfaces(bodies) {
 export default {
   buildBodies(bodies, heightAt, step) {
     this.clearBodies();
-    for (const body of connectedSurfaces(bodies || [])) {
-      const built = this.buildBody(body, heightAt, step, this.bodies.length);
+    const surfaces = connectedSurfaces(bodies || []);
+    const water = waterCells(surfaces);
+    const joins = waterJoins(water);
+    for (const body of surfaces) {
+      const built = this.buildBody(body, heightAt, step, this.bodies.length, water, joins);
       if (built) {
         this.bodies.push(built);
         swampPlants(this, built, heightAt);
@@ -204,10 +259,10 @@ export default {
     this.bodies = [];
   },
 
-  buildBody(body, heightAt, step, index) {
+  buildBody(body, heightAt, step, index, water, joins) {
     const cells = body && Array.isArray(body.cells) ? body.cells.filter((cell) => Number.isFinite(cell.level)) : [];
     if (!cells.length) return null;
-    const { own, all } = cellValues(cells, heightAt);
+    const { own, all } = cellValues(cells, heightAt, water, body.kind);
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
@@ -222,7 +277,7 @@ export default {
     const x1 = maxX * CELL_SIZE + HALF;
     const z0 = minZ * CELL_SIZE - HALF;
     const z1 = maxZ * CELL_SIZE + HALF;
-    const field = this.bodyField(own, all, heightAt, x0, x1, z0, z1);
+    const field = this.bodyField(own, all, heightAt, x0, x1, z0, z1, water, joins);
     if (!field) return null;
 
     const cols = Math.max(1, Math.ceil((x1 - x0) / step));
@@ -309,7 +364,7 @@ export default {
     return { kind: body.kind, cells, mesh, material, ...field };
   },
 
-  bodyField(own, all, heightAt, x0, x1, z0, z1) {
+  bodyField(own, all, heightAt, x0, x1, z0, z1, water, joins) {
     const spanX = x1 - x0;
     const spanZ = z1 - z0;
     const width = Math.max(2, Math.min(DEPTH_MAX, Math.ceil(spanX / DEPTH_STEP) + 1));
@@ -382,11 +437,12 @@ export default {
     for (const index of shore) mask[index] = 1;
     const shown = Float32Array.from(raw);
     extendIntoCliffs(raw, shown, width, height);
+    this.blendJoinDepth(raw, shown, { width, height, x0, z0, stepX, stepZ }, heightAt, water, joins);
     const data = new Uint8Array(size * 4);
     for (let index = 0; index < size; index += 1) {
       const normalized = Math.min(1, Math.max(0, 0.5 + shown[index] / (2 * DEPTH_RANGE)));
       data[index * 4] = Math.round(normalized * 255);
-      data[index * 4 + 2] = mask[index] ? 255 : 0;
+      data[index * 4 + 2] = mask[index] ? Math.round(255 * this.joinShare(own, water, x0 + index % width * stepX, z0 + Math.floor(index / width) * stepZ)) : 0;
       const swamp = this.swampAt && mask[index] ? this.swampAt(x0 + index % width * stepX, z0 + Math.floor(index / width) * stepZ) : 0;
       data[index * 4 + 3] = Math.round(255 * (1 - swamp));
     }
@@ -394,6 +450,61 @@ export default {
     texture.wrapU = Texture.CLAMP_ADDRESSMODE;
     texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     return { texture, mask, values, filled, width, height, x0, z0, stepX, stepZ };
+  },
+
+  blendJoinDepth(raw, shown, { width, height, x0, z0, stepX, stepZ }, heightAt, water, joins) {
+    const nearest = new Map();
+    for (const join of joins) {
+      const i0 = Math.max(0, Math.ceil((join.x - JOIN_REACH - x0) / stepX));
+      const i1 = Math.min(width - 1, Math.floor((join.x + JOIN_REACH - x0) / stepX));
+      const j0 = Math.max(0, Math.ceil((join.z - JOIN_REACH - z0) / stepZ));
+      const j1 = Math.min(height - 1, Math.floor((join.z + JOIN_REACH - z0) / stepZ));
+      for (let j = j0; j <= j1; j += 1) {
+        for (let i = i0; i <= i1; i += 1) {
+          const index = j * width + i;
+          if (raw[index] <= 0) continue;
+          const distance = Math.hypot(x0 + i * stepX - join.x, z0 + j * stepZ - join.z);
+          if (distance < JOIN_REACH && distance < (nearest.get(index) ?? Infinity)) nearest.set(index, distance);
+        }
+      }
+    }
+    for (const [index, distance] of nearest) {
+      const x = x0 + (index % width) * stepX;
+      const z = z0 + Math.floor(index / width) * stepZ;
+      const here = water.get(cellOf(x, z));
+      if (!here) continue;
+      let total = 0;
+      let weights = 0;
+      for (const [offX, offZ, weight] of JOIN_SAMPLES) {
+        const px = x + offX * JOIN_BLUR;
+        const pz = z + offZ * JOIN_BLUR;
+        const cell = water.get(cellOf(px, pz));
+        if (!sameWater(cell, here.level)) continue;
+        total += Math.max(0, cell.level - heightAt(px, pz)) * weight;
+        weights += weight;
+      }
+      if (!weights) continue;
+      const amount = smoothstep(0, JOIN_REACH, JOIN_REACH - distance) * smoothstep(0, JOIN_SHORE, raw[index]);
+      shown[index] = raw[index] + (total / weights - raw[index]) * amount;
+    }
+  },
+
+  joinShare(own, water, x, z) {
+    const cx = Math.floor((x + HALF) / CELL_SIZE);
+    const cz = Math.floor((z + HALF) / CELL_SIZE);
+    const here = water.get(cellKey(cx, cz));
+    if (!here) return 1;
+    const mine = own.has(cellKey(cx, cz));
+    let distance = JOIN_FADE;
+    for (const [dx, dz] of AROUND) {
+      const key = cellKey(cx + dx, cz + dz);
+      if (own.has(key) === mine || !sameWater(water.get(key), here.level)) continue;
+      const gapX = Math.max(0, Math.abs(x - (cx + dx) * CELL_SIZE) - HALF);
+      const gapZ = Math.max(0, Math.abs(z - (cz + dz) * CELL_SIZE) - HALF);
+      distance = Math.min(distance, Math.hypot(gapX, gapZ));
+    }
+    const across = 0.5 + (mine ? distance : -distance) / (2 * JOIN_FADE);
+    return Math.min(1, across * JOIN_FADE_GAIN);
   },
 
   ownWithin(own, x, z, reach) {

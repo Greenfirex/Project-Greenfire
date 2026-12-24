@@ -14,6 +14,12 @@ export const SEA_COLORS = {
   deep: [0.018, 0.145, 0.245],
 };
 
+export const LAKE_COLORS = {
+  shallow: [0.17, 0.38, 0.29],
+  middle: [0.06, 0.235, 0.225],
+  deep: [0.02, 0.115, 0.145],
+};
+
 export const FLOW_CYCLE = 3;
 export const FLOW_TIME_WRAP = FLOW_CYCLE * 2000;
 
