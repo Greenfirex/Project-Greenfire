@@ -3,6 +3,7 @@
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { PLANT_VARIETY } from '../../data/catalogs/floraColor.js';
 import { WAVE_TIME_WRAP } from '../../utils/waterWaves.js';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock } from '../../utils/revealGlsl.js';
 import { FIRE_LIGHTS, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS } from '../../utils/fireGlsl.js';
@@ -61,11 +62,15 @@ void main(void) {
 }
 `;
 
+const varietyColor = (values) => `vec3(${values.map((value) => value.toFixed(3)).join(', ')})`;
+
 const FRAGMENT = `
 precision highp float;
 
 uniform sampler2D diffuseSampler;
 uniform vec3 baseTint;
+uniform float saturation;
+uniform float variety;
 uniform vec3 lightDir;
 uniform float dayness;
 uniform float canopyShade;
@@ -102,6 +107,9 @@ void main(void) {
 
   float blade = fract(sin(dot(floor(vRoot.xz * 24.0), vec2(12.9898, 78.233))) * 43758.5453);
   color *= 0.9 + blade * 0.2;
+  color = mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, saturation);
+  float mood = fract(blade * 37.0);
+  color *= mix(vec3(1.0), mix(${varietyColor(PLANT_VARIETY.cool)}, ${varietyColor(PLANT_VARIETY.warm)}, mood), variety);
   color *= mix(0.55, 1.0, smoothstep(0.0, 0.22, vHeight));
   color *= mix(1.0, 1.18, smoothstep(0.5, 1.0, vHeight));
   vec3 albedo = color;
@@ -133,7 +141,7 @@ export function createGrassMaterial(scene, options) {
   registerShaders();
   const material = new ShaderMaterial(options.name || 'wildGrassMat', scene, { vertex: 'grass', fragment: 'grass' }, {
     attributes: ['position', 'normal', 'uv', 'world0', 'world1', 'world2', 'world3'],
-    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'sway', 'windScale', 'baseTint', 'lightDir', 'dayness', 'canopyShade', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
+    uniforms: ['viewProjection', 'grassTime', 'clumpHeight', 'sway', 'windScale', 'baseTint', 'saturation', 'variety', 'lightDir', 'dayness', 'canopyShade', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
     samplers: ['diffuseSampler', REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, ...FIRE_SAMPLERS],
   });
   const tint = options.tint || [1, 1, 1];
@@ -144,6 +152,8 @@ export function createGrassMaterial(scene, options) {
   material.setFloat('sway', Number.isFinite(options.sway) ? options.sway : 1);
   material.setFloat('windScale', 1);
   material.setColor3('baseTint', new Color3(tint[0], tint[1], tint[2]));
+  material.setFloat('saturation', Number.isFinite(options.saturation) ? options.saturation : 1);
+  material.setFloat('variety', options.variety || 0);
   material.setVector3('lightDir', options.lightDir);
   material.setFloat('dayness', 1);
   material.setFloat('canopyShade', 0);

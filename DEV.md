@@ -971,9 +971,12 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.
 - Barvy rostlin: `catalogs/floraColor.js` (`FLORA_GRADE` pro všechny, `MODEL_COLORS` srovná
   listí modelů z Meshy na společnou zelenou), provádí `FloraColorPlugin`. Cíl je listí monstery po
+  korekci. Kmeny mají dvě společné barvy: palmy a pandány šedohnědou, ostatní stromy o něco tmavší hnědou (`barkTint` tady,
+  `bark` v `trees.js`); u nového modelu změř průměr kůry a dorovnej ho. Bažina a banánovníky zůstávají vlastní.
   korekci. Model bez záznamu v `MODEL_COLORS` se nesrovná vůbec (vypadá vybledle), textury se při
   přípravě nepřebarvují. Rostliny sázené jako tráva (`grass.js`) plugin nemají; jejich `tint` drží
-  stejný poměr barev ručně.
+  stejný poměr barev ručně. Zářivě zelené trsy na okrajích útesů a břehů jsou `cushion`, ne kapradina.
+  `variety` dá každé rostlině podle jejího místa teplejší nebo chladnější zelenou (`PLANT_VARIETY`, společné pro keře i trávu).
 - Modely z Meshy (PBR) počítají světlo lineárně a v noci by „svítily" proti terénu;
   `nightLightPlugin.js` jim slabé světlo ztlumí (`NIGHT_CURVE`).
 

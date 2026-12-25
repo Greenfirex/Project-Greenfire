@@ -1,6 +1,6 @@
 // Recepty na keře — tvar, rozměry v metrech, počet karet listí a textura.
 // Keř nevzniká v modelovém souboru, takže se dá ladit jedním číslem.
-// sprigs = podíly větviček vedle sebe v textuře, leafTint = korekce jen listí (květy zůstanou).
+// sprigs = podíly větviček vedle sebe v textuře, leafTint = korekce jen listí (květy zůstanou), saturation = sytost.
 const BUSH_TYPES = {
   round: {
     label: 'Kulatý keř',
@@ -14,7 +14,8 @@ const BUSH_TYPES = {
     cards: 44,
     cardSize: 1.25,
     lean: 0.5,
-    tint: [0.5, 0.7, 0.33],
+    tint: [0.34, 0.52, 0.32],
+    saturation: 0.8,
   },
   hibiscus: {
     label: 'Ibišek',
@@ -45,7 +46,8 @@ const BUSH_TYPES = {
     cardSize: 1.12,
     inner: 2,
     lean: 0.85,
-    tint: [0.65, 0.9, 0.38],
+    tint: [0.56, 0.8, 0.4],
+    saturation: 0.82,
   },
   low: {
     label: 'Nízký divoký keř',
@@ -58,7 +60,8 @@ const BUSH_TYPES = {
     cards: 50,
     cardSize: 1,
     lean: 0.4,
-    tint: [0.61, 0.9, 0.28],
+    tint: [0.5, 0.78, 0.32],
+    saturation: 0.82,
   },
 };
 

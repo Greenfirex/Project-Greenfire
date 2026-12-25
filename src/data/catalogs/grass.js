@@ -26,8 +26,10 @@ export const GRASS_TYPES = {
     models: ['grass_cushion.glb'],
     height: 0.32,
     perCell: { low: 2, medium: 4, high: 6 },
-    tint: [0.44, 0.53, 1],
+    tint: [0.33, 0.42, 1],
     gain: 1.1,
+    saturation: 0.78,
+    variety: 1,
   },
   fern: {
     label: 'Kapradina',
@@ -36,6 +38,7 @@ export const GRASS_TYPES = {
     perCell: { low: 1, medium: 2, high: 3 },
     tint: [4.8, 0.85, 7.0],
     gain: 1.5,
+    variety: 1,
   },
   daisy: {
     label: 'Kopretiny',

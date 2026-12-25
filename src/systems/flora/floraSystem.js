@@ -370,6 +370,8 @@ export default class FloraSystem {
         texture,
         lightDir: this.sunDirection,
         sway: type.sway,
+        saturation: type.saturation,
+        variety: type.variety,
       });
       let asset = this.assets.get(entry.species);
       if (!asset) {

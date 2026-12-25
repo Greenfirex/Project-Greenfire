@@ -217,7 +217,7 @@ function bushMaterial(scene, key, recipe) {
     strength: recipe.height * 0.014,
     height: recipe.height * TEMPLATE_UNITS,
   });
-  new FloraColorPlugin(material, { leafTint: recipe.leafTint });
+  new FloraColorPlugin(material, { leafTint: recipe.leafTint, saturation: recipe.saturation, variety: 1 });
   return material;
 }
 
