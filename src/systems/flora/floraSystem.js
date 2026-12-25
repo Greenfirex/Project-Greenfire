@@ -14,7 +14,7 @@ import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
 import { dropPointCopy } from '../../utils/pointCopy.js';
 import { createGrassMaterial, tickGrass } from './grassShader.js';
-import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
+import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, GRASS_WILD, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
@@ -24,7 +24,7 @@ const BOUNDS_UP = 2.5;
 const CHUNK_WORLD = CELL_SIZE * CHUNK_CELLS;
 const VIEW_MARGIN = 6;
 const VIEW_HYSTERESIS = 4;
-const SLOT_CAP = 500000;
+const SLOT_CAP = 700000;
 const COVER_SEGMENTS = 2;
 const COVER_BLADES = 4;
 const COVER_WIDTH = 0.022;
@@ -340,17 +340,23 @@ export default class FloraSystem {
     if (!this.assets.size) this.buildAssets();
     if (!this.assets.size) return [];
     const cells = this.patchCells();
+    this.paintedCells = new Set(cells.map((cell) => `${cell.cx},${cell.cz}`));
     if (!cells.length) return [];
     const slots = this.makeClumps(cells);
     if (!slots.length) return [];
-    this.lastTime = performance.now();
+    this.openGrass();
+    this.buildChunks(slots, 'cell');
+    return this.grassMeshes.slice();
+  }
+
+  openGrass() {
     if (!this.grass || this.grass.isDisposed()) {
       this.grass = new TransformNode('grassPatches', this.s);
       this.grass.setEnabled(!this.hidden);
     }
-    this.buildChunks(slots, 'cell');
+    if (this.observer) return;
+    this.lastTime = performance.now();
     this.animate();
-    return this.grassMeshes.slice();
   }
 
   buildAssets() {
@@ -475,7 +481,6 @@ export default class FloraSystem {
   makeClumps(cells) {
     const slots = [];
     const cover = this.assets.get('cover');
-    this.paintedCells = new Set(cells.map((cell) => `${cell.cx},${cell.cz}`));
     for (const cell of cells) {
       if (slots.length >= SLOT_CAP) break;
       if (!isFree(this.deco, cell.cx, cell.cz)) continue;
@@ -860,6 +865,89 @@ export default class FloraSystem {
       });
     }
     if (slots.length) this.buildChunks(slots, 'spots');
+  }
+
+  addWildGrass(cells) {
+    if (!this.deco || !this.assets.has('cover') || !cells) return;
+    const slots = [];
+    for (const [cx, cz] of cells) {
+      if (this.painted(cx, cz) || !this.wildFloor(cx * CELL_SIZE, cz * CELL_SIZE) || !isFree(this.deco, cx, cz)) continue;
+      if (this.underWater(cx, cz, this.groundUnder(cx * CELL_SIZE, cz * CELL_SIZE, cx, cz))) continue;
+      const border = this.nearForeignFloor(cx, cz);
+      this.addWildCover(slots, cx, cz, border);
+      this.addWildTufts(slots, cx, cz, border);
+      this.addWildFlower(slots, cx, cz, border);
+    }
+    if (!slots.length) return;
+    this.openGrass();
+    this.buildChunks(slots, 'wild');
+  }
+
+  wildFloor(x, z) {
+    return GRASS_WILD.floors.includes(this.floorAt(worldToCell(x), worldToCell(z)));
+  }
+
+  nearForeignFloor(cx, cz) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dz = -1; dz <= 1; dz += 1) if (!this.wildFloor((cx + dx) * CELL_SIZE, (cz + dz) * CELL_SIZE)) return true;
+    }
+    return false;
+  }
+
+  awayFromBorder(x, z) {
+    const reach = GRASS_WILD.border * (0.6 + valueNoise(x / 1.3, z / 1.3) * 0.8);
+    return this.wildFloor(x - reach, z) && this.wildFloor(x + reach, z) && this.wildFloor(x, z - reach) && this.wildFloor(x, z + reach);
+  }
+
+  wildLush(x, z, border) {
+    if (border && !this.awayFromBorder(x, z)) return 0;
+    const broad = valueNoise(x / GRASS_WILD.island + 31.7, z / GRASS_WILD.island - 12.3);
+    const small = valueNoise(x / GRASS_WILD.ragged - 7.9, z / GRASS_WILD.ragged + 4.1);
+    return smoothstep(GRASS_WILD.from, GRASS_WILD.full, broad * 0.78 + small * 0.22);
+  }
+
+  wildPoint(cx, cz, index, salt) {
+    return {
+      x: (cx + cellNoise(cx * 131 + index, cz, salt) - 0.5) * CELL_SIZE,
+      z: (cz + cellNoise(cx, cz * 137 + index, salt + 1) - 0.5) * CELL_SIZE,
+    };
+  }
+
+  addWildCover(slots, cx, cz, border) {
+    const count = GRASS_WILD.perCell[this.density] || 0;
+    for (let index = 0; index < count; index += 1) {
+      const { x, z } = this.wildPoint(cx, cz, index, 301);
+      const lush = this.wildLush(x, z, border);
+      if (cellNoise(cx + index * 3, cz, 303) >= lush) continue;
+      const size = GRASS_WILD.coverSize * (0.5 + 0.5 * lush) * (0.8 + cellNoise(cx + index, cz * 7, 305) * 0.45);
+      const slot = this.slotAt(x, z, 'cover', 0, size, cellNoise(cx * 3 + index, cz, 307) * Math.PI * 2, cellNoise(cx, cz + index * 5, 309));
+      if (slot) slots.push(slot);
+    }
+  }
+
+  addWildTufts(slots, cx, cz, border) {
+    const { chance, most, weights } = GRASS_WILD.tufts;
+    for (let index = 0; index < most; index += 1) {
+      const { x, z } = this.wildPoint(cx, cz, index, 311);
+      if (cellNoise(cx + index * 3, cz, 313) >= this.wildLush(x, z, border) * chance) continue;
+      const species = this.pickWeighted(weights, cx + 23, cz - 17);
+      if (!this.assets.has(species)) continue;
+      const variants = this.assets.get(species).variants.length;
+      const variant = Math.floor(cellNoise(cx, cz * 13 + index, 315) * variants) % variants;
+      const slot = this.slotAt(x, z, species, variant, 0.65 + cellNoise(cx + index, cz, 317) * 0.65, cellNoise(cx, cz + index, 319) * Math.PI * 2, cellNoise(cx + index, cz + index, 321));
+      if (slot) slots.push(slot);
+    }
+  }
+
+  addWildFlower(slots, cx, cz, border) {
+    const { patch, from, chance, weights } = GRASS_WILD.flowers;
+    if (valueNoise(cx / patch + 63.1, cz / patch + 18.4) < from || cellNoise(cx, cz, 323) > chance) return;
+    const species = this.pickWeighted(weights, cx + 57, cz - 31);
+    if (!this.assets.has(species)) return;
+    const { x, z } = this.wildPoint(cx, cz, 0, 325);
+    if (border && !this.awayFromBorder(x, z)) return;
+    const slot = this.slotAt(x, z, species, 0, 0.7 + cellNoise(cx, cz, 327) * 0.4, cellNoise(cx, cz, 329) * Math.PI * 2, cellNoise(cx, cz, 331) * 0.3);
+    if (slot) slots.push(slot);
   }
 
   addFringe(slots, anchor) {

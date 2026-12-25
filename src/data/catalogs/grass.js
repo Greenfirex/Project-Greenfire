@@ -109,6 +109,19 @@ export const GRASS_EDGE = {
   spillDepth: 0.8,
 };
 
+export const GRASS_WILD = {
+  floors: ['floor_grass'],
+  island: 9,
+  ragged: 2.1,
+  from: 0.52,
+  full: 0.74,
+  border: 0.9,
+  perCell: { low: 28, medium: 65, high: 110 },
+  coverSize: 0.75,
+  tufts: { chance: 0.75, most: 4, weights: { coastal: 7, cushion: 2, broadleaf: 1 } },
+  flowers: { patch: 7, from: 0.7, chance: 0.4, weights: { daisy: 1, meadow_flowers: 1 } },
+};
+
 export const GRASS_GROUND = {
   file: 'Grass001_1K-JPG_Color.jpg',
   tile: 5.5,

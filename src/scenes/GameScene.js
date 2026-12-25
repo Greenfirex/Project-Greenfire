@@ -1619,6 +1619,7 @@ export default class GameScene {
   sowAnchoredGrass() {
     this.floraSystem.addShelfGrass(this.shelfGrassAnchors());
     this.floraSystem.addGrassSpots(this.buildingSystem.grassSpots());
+    this.floraSystem.addWildGrass(this.terrainSystem.groundCells);
     this.floraSystem.dropStale();
   }
 

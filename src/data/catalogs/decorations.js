@@ -1499,6 +1499,7 @@ export const DECORATION_TYPES = {
       texture: grassGroundUrl(),
       tile: GRASS_GROUND.tile,
       shade: GRASS_GROUND.shade,
+      tone: { light: [1.12, 1.05, 0.88], dark: [0.86, 0.95, 0.94], clean: [0, 0, 0], tile: 15 },
       ambient: [0.08, 0.1, 0.08],
       mapTint: true,
       wet: 0.45,

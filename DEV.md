@@ -969,11 +969,14 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   Kódem stavěné květy (`flowers.js`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
   s `codeFlowers: false` (džungle).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.
+- **Divoká tráva** (`addWildGrass`, čísla v `GRASS_WILD`): na políčkách trávy, která nikdo nenamaloval, rostou samy
+  řídké ostrůvky stébel, trsů a kvítí, jinak byly louky holé. V mapě uložené nejsou a štětcem se nesmažou; na namalovaných
+  políčkách nerostou. `SLOT_CAP` platí jen pro namalovanou trávu; co se nevejde, tiše nevyroste.
 - Barvy rostlin: `catalogs/floraColor.js` (`FLORA_GRADE` pro všechny, `MODEL_COLORS` srovná
   listí modelů z Meshy na společnou zelenou), provádí `FloraColorPlugin`. Cíl je listí monstery po
   korekci. Kmeny mají dvě společné barvy: palmy a pandány šedohnědou, ostatní stromy o něco tmavší hnědou (`barkTint` tady,
   `bark` v `trees.js`); u nového modelu změř průměr kůry a dorovnej ho. Bažina a banánovníky zůstávají vlastní.
-  korekci. Model bez záznamu v `MODEL_COLORS` se nesrovná vůbec (vypadá vybledle), textury se při
+  Model bez záznamu v `MODEL_COLORS` se nesrovná vůbec (vypadá vybledle), textury se při
   přípravě nepřebarvují. Rostliny sázené jako tráva (`grass.js`) plugin nemají; jejich `tint` drží
   stejný poměr barev ručně. Zářivě zelené trsy na okrajích útesů a břehů jsou `cushion`, ne kapradina.
   `variety` dá každé rostlině podle jejího místa teplejší nebo chladnější zelenou (`PLANT_VARIETY`, společné pro keře i trávu).
