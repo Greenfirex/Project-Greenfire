@@ -56,6 +56,7 @@ export const FURNITURE_STYLES = {
     stack: { length: 2.4, layers: 6, boards: 4, board: 0.21, thick: 0.05 },
     pile: { length: 3, radius: 0.23, rows: 3 },
     stump: { radius: 0.36, height: 0.38 },
+    wreckage: { boards: 9, spread: [0.75, 0.4], soot: [0.3, 0.26, 0.23], ladder: { length: 1.9, half: 0.3, rungs: 6, lost: [2, 5] } },
   },
   oars: { length: 2.3, radius: 0.028, blade: [0.55, 0.025, 0.15], tint: [0.66, 0.55, 0.42], shadeSpread: 0.15, tile: 1.2 },
   boat: { size: [3.0, 0.95, 1.15], depth: 0.42, trestle: 0.55, tint: [0.6, 0.48, 0.36] },
@@ -154,6 +155,10 @@ export const FURNITURE_PIECES = {
   furniture_sawhorse: { kind: 'timber', form: 'sawhorse', displayName: 'Koza s pilou v kládě', box: [1.1, 0.4], height: 1.25, seed: 409 },
   furniture_plank_stack: { kind: 'timber', form: 'stack', displayName: 'Hranice prken', box: [1.25, 0.45], height: 0.52, seed: 419 },
   furniture_log_pile: { kind: 'timber', form: 'pile', displayName: 'Hromada klád', box: [1.6, 0.75], height: 1.25, seed: 421 },
+  furniture_lighthouse_wreckage: {
+    kind: 'timber', form: 'wreckage', displayName: 'Trosky z majáku', box: [0.85, 0.45], height: 0.5, seed: 439,
+    use: { kind: 'read', reading: 'lighthouse_wreckage', hint: 'prohledat trosky' },
+  },
   furniture_stump: { kind: 'timber', form: 'stump', displayName: 'Čerstvý pařez', box: [0.36, 0.36], height: 0.38, seed: 431 },
   furniture_stump_axe: { kind: 'timber', form: 'stump', axe: true, displayName: 'Špalek se sekerou', box: [0.36, 0.36], height: 0.8, seed: 433 },
   furniture_oars: { kind: 'oars', displayName: 'Vesla', height: 0.08, seed: 193 },

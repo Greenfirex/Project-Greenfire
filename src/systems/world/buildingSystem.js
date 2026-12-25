@@ -44,6 +44,7 @@ import { buildTreeHouse } from './buildingTreeHouse.js';
 import { buildPyramid } from './buildingPyramid.js';
 import { buildLeanTo } from './buildingLeanTo.js';
 import { buildShack } from './buildingShack.js';
+import { buildTower, towerShaft } from './buildingTower.js';
 import buildingLifeParts from './buildingLife.js';
 
 const GROUND_SAMPLE = 0.5;
@@ -74,6 +75,7 @@ export default class BuildingSystem {
     this.life = [];
     this.openDoors = new Set();
     this.shutDoors = new Set();
+    this.unbarred = new Set();
     this.hovered = null;
     this.doorShutLead = 0;
     this.onDoorShut = null;
@@ -446,6 +448,7 @@ export default class BuildingSystem {
       const feet = feetY - deck.top;
       for (const block of deck.blocks) {
         if (block.door && block.door.kind === 'hinge' && (throughDoors || block.door.goal > 0)) continue;
+        if (block.door && block.door.kind === 'hatch' && block.door.goal === 0) continue;
         if (missesBody(block.bottom, block.top, feet)) continue;
         const shift = block.door ? this.doorShift(block.door) : 0;
         const along = (block.alongX ? p.x : p.z) - shift;
@@ -696,6 +699,7 @@ export default class BuildingSystem {
     };
 
     this.useLayer(plan, 'lower');
+    plan.shaft = def.tower ? towerShaft(def.tower) : null;
     if (def.base) this.buildBase(plan, def.base);
     if (def.ruins?.pyramid) buildPyramid(this, plan, def.ruins);
     else if (def.ruins) this.buildRuins(plan, def.ruins);
@@ -706,6 +710,7 @@ export default class BuildingSystem {
     else if (def.treeHouse) buildTreeHouse(this, plan, def.treeHouse);
     else if (def.leanTo) buildLeanTo(this, plan, def.leanTo);
     else if (def.shack) buildShack(this, plan, def.shack, def.floor);
+    else if (def.tower) buildTower(this, plan, def.tower, def.floor);
     else if (def.floor) this.buildFloor(plan, def.floor);
     else if (def.boardwalk) this.buildBoardwalk(plan, { ...def.boardwalk, decks: entry.decks || [], stairs: entry.stairs || [], bollards: entry.bollards || [], ropes: entry.ropes || [] });
     if (def.walls) this.buildWalls(plan, def.walls);

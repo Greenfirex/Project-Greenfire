@@ -901,6 +901,29 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
 - **Pila u stěžně** (`sawmill_shelter`, −103, 123, na mýtině araukáriového lesa nad přístavem): dřevařské kusy jsou nábytek druhu
   `timber` (`utils/sawmillPieces.js`), tvar vybírá `form`. Textura prken má kresbu svisle, dlouhé kusy ji proto otáčejí samy. **Past:** kolize
   hledá překážky jen dvě políčka daleko, takže devítimetrový `furniture_mast` musí mít střed ve středu políčka, jinak se jeho koncem projde.
+- **Rozbořený maják** (`world/buildingTower.js`, trosky `buildingTowerWreck.js`, `LIGHTHOUSE_TOWER` v katalogu, útes 26–30, 36–40): zdi jsou
+  jednotlivé kameny (`utils/masonry.js`). Úhly jsou ve stupních, 0 = východ, 90 = sever. Výšku ulámaného okraje dává `rim`; vysoká zeď musí
+  zůstat na západě, jinak zakryje patro kameře. Patro je pod širým nebem, proto se nehlásí jako „uvnitř“ (jinak by tam nepršelo).
+  Dveře drží závora (`door.bar` v katalogu): poprvé jdou otevřít jen zevnitř, pak už fungují jako obyčejné. Odsunutá závora se ukládá s dveřmi (`unbarred`).
+  Louč u schodů má v mapě `lit` a `keepLit`: hoří od začátku a hráč ji nezhasne.
+  Okraj patra drží neviditelná zarážka. Díra na schody (`opening`) začíná tam, kde by hlava narazila do trámů.
+  Trosky padají na sever; `wreck.clear` drží volnou cestu ke vchodu do jeskyně (28, 42), od severu i od západu. Útes pod věží musí být rovný (10 m).
+  Jeskyně pod ním je celá jedno patro (−1): horní část leží o 5 m výš a vede do ní svah (řady 34–35). Hrana mezi částmi dostává
+  skalní stěnu sama (`LEDGE_MIN` v `terrainCaves.js`). Buňky 25–27, 36 nezastavuj, je to jediný průchod ze svahu nahoru.
+  Poklop leží uprostřed věže, proto horní část jeskyně sahá až k buňce 28, 38: žebřík potřebuje podlahu pod patou i pod horním koncem.
+  **Past:** pořadí náhodných čísel ve stavbě věže se nesmí změnit, jinak se přeskládají všechny kameny.
+- **Žebřík a poklop** (`world/ladderSystem.js`, `scenes/sceneLadder.js`, `player/playerClimb.js`): poklop je v katalogu u věže (`hatch`) a chová
+  se jako dveře druhu `hatch`, takže se otevření ukládá s dveřmi. Shora zavřený poklop otevřít nejde. Žebřík se spočítá sám z polohy poklopu
+  a podlahy jeskyně; příčky sedí na krok animace, proto se po výměně animace musí přeměřit `PLAYER_CLIMB` (`modelCatalog.js`, míry modelu).
+  Animace přelezení se levou rukou drží tyče nad podlahou, která tu není. Ruku proto vede `braceClimb`: opře ji o západní rám poklopu, než se postava zvedne.
+  Víko se kvůli tomu musí otevírat k jihu, na západě by leželo pod rukou.
+  Dolů hrají tytéž animace pozpátku: skupina má prohozený začátek a konec a **kladnou** rychlost (záporná by je Babylon prohodil zpátky), tempo a použitý úsek určuje `PLAYER_CLIMB_DOWN`.
+  Sportovní konec přelezení se dolů vynechává: postava se u okraje otočí, couvne (`climbStepBack`) a pomalu si nahmatá příčku (`climbLower`). **Past:** rychlost
+  pozpátku hrané skupiny neměň za běhu, animace přeskočí; jiné tempo potřebuje vlastní úsek. Kopie skupin musí mít vlastní animace (`clone(…, null, true)`),
+  jinak si s původní přepisují rychlost prolínání a postava od druhého lezení zamrzne v póze.
+  Lezoucí postava a žebřík nablízku mají výjimku z rentgenu (`revealThrough`), jinak by je uřízl strop. Uložení během lezení vrátí hráče na začátek.
+  Směr jde na příčkách kdykoli otočit (`steerClimb`), přehoupnutí přes okraj poklopu se vždy dokončí. Příčky jsou proto jediná skupina `climbLoop`,
+  která jen mění znaménko rychlosti; `goToFrame` v pozpátku hrané kopii skočí na zrcadlový snímek.
 - **Zřícená hláska** (`swamp_lookout`, −93, 144, kopec nad bažinou): podesta je terén zvednutý v mapě o 2 m, zdi (`base: 'upper'`) zakrývají
   její útes. Schody přes tvrdou hranu útesu potřebují zvednutý práh (`sill`): s podestou v úrovni země by hráče zastavila ochrana hran.
 - **Dřevěné lávky a molo** (`world/buildingBoardwalk.js`, `boardwalk` v katalogu, pirátský přístav −107…−75, 73…87):

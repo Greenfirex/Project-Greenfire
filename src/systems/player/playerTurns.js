@@ -2,7 +2,7 @@
 // a postava přešlápne po dráze, kterou animace ušla. Patří k PlayerSystem (sdílí jeho this).
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { angleGap } from '../../utils/angles.js';
-import { PLAYER_TURNS, PLAYER_ANIM_FACE_BACK } from '../../data/catalogs/modelCatalog.js';
+import { PLAYER_ANIM_SPEEDS, PLAYER_TURNS, PLAYER_ANIM_FACE_BACK } from '../../data/catalogs/modelCatalog.js';
 
 const TURN_FROM = 1.2;
 const TURN_SWING_MIN = 0.3;
@@ -103,7 +103,7 @@ export default {
     return this.turn;
   },
 
-  startTurn(want) {
+  startTurn(want, pace) {
     const frame = this.hipsFrame();
     if (!frame) return false;
     const sign = frame.determinant() < 0 ? -1 : 1;
@@ -115,6 +115,7 @@ export default {
       const swing = (sampleMotion(motion, group.to).yaw - start.yaw) * sign;
       if (Math.sign(swing) !== Math.sign(want) || Math.abs(swing) < TURN_SWING_MIN) continue;
       this.turn = { key, from: this.bodyFacing, want, swing, sign, start, frame: group.from };
+      group.speedRatio = PLAYER_ANIM_SPEEDS[key] * pace;
       this.nextBlend = TURN_BLEND;
       this.play(key, true, false);
       return true;
@@ -147,10 +148,10 @@ export default {
     return false;
   },
 
-  turnInPlace(dt) {
+  turnInPlace(dt, pace = 1) {
     if (this.turning()) return this.stepTurn(dt);
     if (this.crouching || this.weaponDrawn || (this.inCombat && this.inCombat())) return false;
     const gap = angleGap(this.bodyFacing, this.facing);
-    return Math.abs(gap) > TURN_FROM && this.startTurn(gap);
+    return Math.abs(gap) > TURN_FROM && this.startTurn(gap, pace);
   },
 };

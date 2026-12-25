@@ -549,6 +549,7 @@ export default {
       this.placeLife.build(this.buildingSystem.life);
       this.gatherFireflies();
     }
+    this.buildLadders();
     this.waterSystem.setRocks(this.buildingSystem.waterRocks(), this.buildingSystem.waterRockEdges());
     this.refreshBoulders();
     this.waveSpray.build(this.waterSystem);

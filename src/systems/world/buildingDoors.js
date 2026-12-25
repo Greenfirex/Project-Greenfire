@@ -1,6 +1,7 @@
 // Část staveb: dveře v otvorech stěn — křídlo ze svislých prken se dvěma příčkami na pantu, otáčí se dovnitř;
 // stejně se chová i posuvný kus nábytku (knihovna na páku). Zavřené jsou pro postavu i tvory zeď;
 // které dveře jsou otevřené, drží BuildingSystem (ukládá se). Dveře si pamatují svou stavbu (zámek stavby hlídá scéna).
+// Dveře se závorou (bar) jdou poprvé otevřít jen zevnitř. Poklop v podlaze (hatch) se překlápí na bok, otevírá ho jen postava lezoucí po žebříku a otevřená díra nepustí nikoho přes sebe.
 // Patří k BuildingSystem (sdílí jeho this).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -90,7 +91,7 @@ export default {
       for (const [index, piece] of door.pieces.entries()) {
         const mesh = meshFromBuffer(`${door.node.name}_${index}`, piece.buffer, this.s);
         if (!mesh) continue;
-        mesh.parent = door.node;
+        mesh.parent = piece.node || door.node;
         mesh.material = materials[piece.material];
         this.addPartMesh(plan, mesh, door.part, true);
         mesh.isPickable = Boolean(piece.handle);
@@ -101,6 +102,7 @@ export default {
       door.pieces = null;
       door.goal = this.savedOpen(door) ? 1 : 0;
       door.open = door.goal;
+      if (door.bar) door.bar.open = this.barred(door) ? 0 : 1;
       this.poseDoor(door);
       this.doors.push(door);
     }
@@ -108,11 +110,18 @@ export default {
 
   poseDoor(door) {
     if (door.kind === 'slide') door.node.position.copyFrom(door.home.add(door.axis.scale(this.doorShift(door))));
+    else if (door.kind === 'hatch') door.node.rotation.z = door.style.swing * ease(door.open);
     else door.node.rotation.y = door.yaw - door.sign * door.style.swing * ease(door.open);
+    if (door.bar) door.bar.node.position.x = door.bar.slide * ease(door.bar.open);
   },
 
   doorShift(door) {
     return door.kind === 'slide' ? door.slide * ease(door.open) : 0;
+  },
+
+  hatches() {
+    return this.doors.filter((door) => door.kind === 'hatch')
+      .map((door) => ({ id: door.id, x: door.x, y: door.y, z: door.z, size: door.size, level: door.level, facing: door.facing, push: door.push, door }));
   },
 
   doorAt(pointerX, pointerY, point) {
@@ -126,7 +135,7 @@ export default {
     let best = null;
     let bestGap = USE_PICK_RADIUS;
     for (const thing of list) {
-      if (thing.secret || Math.abs(point.y - thing.y) > USE_PICK_HEIGHT) continue;
+      if (thing.secret || thing.kind === 'hatch' || Math.abs(point.y - thing.y) > USE_PICK_HEIGHT) continue;
       const gap = Math.hypot(point.x - thing.x, point.z - thing.z);
       if (gap > bestGap) continue;
       best = thing;
@@ -141,7 +150,18 @@ export default {
       && Math.abs(position.y - thing.y) <= USE_REACH_HEIGHT;
   },
 
-  doorHint(door) {
+  barred(door) {
+    return Boolean(door.bar) && !this.unbarred.has(door.id);
+  },
+
+  unbar(door) {
+    if (!this.barred(door)) return false;
+    this.unbarred.add(door.id);
+    return true;
+  },
+
+  doorHint(door, inside) {
+    if (inside && this.barred(door)) return door.bar.hint;
     return door.goal > 0 ? door.style.closeHint : door.style.openHint;
   },
 
@@ -180,10 +200,15 @@ export default {
       thing.mesh.outlineWidth = USE_OUTLINE + OUTLINE_PULSE * pulse;
     }
     for (const door of this.doors) {
+      if (door.bar && door.bar.open < 1 && !this.barred(door)) {
+        door.bar.open = Math.min(1, door.bar.open + Math.max(0, dt) / door.bar.seconds);
+        this.poseDoor(door);
+      }
       if (door.open !== door.goal) {
         const step = Math.max(0, dt) / door.style.seconds;
         door.open = door.goal > door.open ? Math.min(door.goal, door.open + step) : Math.max(door.goal, door.open - step);
         this.poseDoor(door);
+        if (door.kind === 'hatch' && door.open === 1 && this.onDoorShut) this.onDoorShut(door);
         if (door.goal === 0 && !door.shutHeard && door.open * door.style.seconds <= this.doorShutLead) {
           door.shutHeard = true;
           if (this.onDoorShut) this.onDoorShut(door);
@@ -193,20 +218,22 @@ export default {
   },
 
   serialize() {
-    return { open: [...this.openDoors], shut: [...this.shutDoors] };
+    return { open: [...this.openDoors], shut: [...this.shutDoors], unbarred: [...this.unbarred] };
   },
 
   defaultState() {
-    return { open: [], shut: [] };
+    return { open: [], shut: [], unbarred: [] };
   },
 
   apply(data) {
     const ids = (key) => (data && Array.isArray(data[key]) ? data[key].filter((id) => typeof id === 'string') : []);
     this.openDoors = new Set(ids('open'));
     this.shutDoors = new Set(ids('shut'));
+    this.unbarred = new Set(ids('unbarred'));
     for (const door of this.doors) {
       door.goal = this.savedOpen(door) ? 1 : 0;
       door.open = door.goal;
+      if (door.bar) door.bar.open = this.barred(door) ? 0 : 1;
       this.poseDoor(door);
     }
   },

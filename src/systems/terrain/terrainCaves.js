@@ -19,6 +19,7 @@ const ROCK_MAX_ABOVE_CEILING = 3;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const COASTAL_FLOORS = ['floor_sand', 'floor_gravel', 'floor_clay'];
 const POOL_EDGE = 0.68;
+const LEDGE_MIN = 1;
 
 const floorPatch = (x, z) => valueNoise(x * 0.83, z * 0.83);
 const floorGrain = (x, z) => valueNoise(x * 3.6, z * 3.6);
@@ -306,7 +307,8 @@ export default {
           const wallZ = cz + dz;
           if (this.cavePillars?.has(`${wallX},${wallZ}`)) continue;
           const adjacent = (columns.get(`${wallX},${wallZ}`) || []).find(other => other.level === plane.level);
-          if (adjacent) {
+          const ledge = adjacent && adjacent.lift - plane.lift > LEDGE_MIN && ![plane, adjacent].some(side => side.entries.some(cell => cell.chasm));
+          if (adjacent && !ledge) {
             if (adjacent.entries.some(cell => cell.chasm) && !plane.entries.some(cell => cell.chasm)) {
               faces.push({ rim: true, top: plane.lift, bridge: plane.entries.some(cell => cell.brokenBridge),
                 x: (cx + dx / 2) * CELL_SIZE, z: (cz + dz / 2) * CELL_SIZE,
@@ -323,7 +325,7 @@ export default {
             dz: -dz,
             x: (cx + dx / 2) * CELL_SIZE,
             z: (cz + dz / 2) * CELL_SIZE,
-            top: plane.ceil,
+            top: ledge ? adjacent.lift : plane.ceil,
             foot: plane.lift,
             lintel: false,
             inside: true,

@@ -28,7 +28,7 @@ export default {
   },
 
   dropBagItem(itemKey, wanted = null) {
-    if (!this.loaded || this.dying || this.editor.active || this.playerSystem.lying || this.playerSystem.seat) return false;
+    if (!this.loaded || this.dying || this.editor.active || this.playerSystem.lying || this.playerSystem.seat || this.playerSystem.climb) return false;
     const def = ITEM_TYPES[itemKey];
     const have = this.inventorySystem.count(itemKey);
     if (!def || have <= 0) return false;

@@ -1,6 +1,6 @@
 // Spojitá výška země — přesná ve středu buňky, plynule dopočítaná mezi středy; přes
 // hranu útesu ani přes schod nad 2,0 m se nevyhlazuje, takže vrch zůstane nad stěnou.
-// Za okrajem mapy a u děr bere výšku nejbližší buňky, aby se zem na okraji nezvedala.
+// Za okrajem mapy a u děr bere výšku nejbližší buňky, aby se zem na okraji nezvedala; když je ta buňka za srázem, drží vlastní výšku.
 import { CELL_SIZE, cellKey } from './gridMath.js';
 import { HEIGHT_STEP } from '../data/maps/layoutStore.js';
 import { PLANE_LAYERS, worldCells, levelOfEntry, planeLevels } from '../data/maps/areaShape.js';
@@ -8,6 +8,7 @@ import { PLANE_LAYERS, worldCells, levelOfEntry, planeLevels } from '../data/map
 const MARGIN = 2;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const AUTO_CLIFF_STEP = 2.0;
+const BORROW_LIMIT = 4;
 const STEP_EPSILON = 1e-6;
 const DOOR_HALF_CELL = 0.5;
 const DOOR_SIDE_FADE = 1;
@@ -163,6 +164,8 @@ function createPlane(world, level, below) {
     return index < 0 ? 0 : sampleGrid[index];
   };
 
+  const borrowedAcrossCliff = (col, row, own) => Math.abs(sample(col, row) - own) >= BORROW_LIMIT && !heights.has(cellKey(col, row));
+
   const cellAt = (value) => Math.floor((value + CELL_SIZE / 2) / CELL_SIZE);
 
   const calmGrid = new Uint8Array(gridW * gridH);
@@ -265,7 +268,7 @@ function createPlane(world, level, below) {
       return calm === FLAT ? own : smoothedCalm(ix, iz, fx, fz);
     }
     const hasHardEdges = hardSides.size > 0;
-    const trusted = (col, row) => (hasHardEdges && acrossHard(cx, cz, col, row) ? own : sample(col, row));
+    const trusted = (col, row) => (hasHardEdges && (acrossHard(cx, cz, col, row) || borrowedAcrossCliff(col, row, own)) ? own : sample(col, row));
     let low = Infinity;
     let high = -Infinity;
     const rowValue = (row) => {

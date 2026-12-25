@@ -74,7 +74,7 @@ function clamp01(value) {
 
 export default {
   eat(hold = null, swig = false) {
-    if (!this.ready || this.dead || this.lying || !this.leftArm) return 0;
+    if (!this.ready || this.dead || this.lying || this.climb || !this.leftArm) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
     if (this.dodgeTimer > 0 || this.flinchTimer > 0 || this.mealStage || this.leftSwap) return 0;
     this.mealCurl = !hold ? EAT_CURL : Number.isFinite(hold.curl) ? hold.curl : WRAP_CURL;
@@ -138,7 +138,7 @@ export default {
     if (!this.ready || this.dead || this.lying || this.talkTimer > 0) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0 || this.flinchTimer > 0 || this.dodgeTimer > 0) return 0;
     if (this.mealStage || this.drinkState || this.useTimer > 0) return 0;
-    if (this.seat || !TALK_FROM.includes(this.currentKey)) return 0;
+    if (this.seat || this.climb || !TALK_FROM.includes(this.currentKey)) return 0;
     const key = this.talkKey === 'talkA' && this.anims.talkB ? 'talkB' : 'talkA';
     if (!this.anims[key]) return 0;
     this.talkKey = key;
@@ -280,7 +280,7 @@ export default {
   feedMouth(dt) {
     const eating = this.eatTimer > 0;
     this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
-    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose));
+    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose || this.climb));
     if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
     if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
@@ -592,7 +592,7 @@ export default {
   },
 
   useToward(x, z) {
-    if (!this.ready || this.dead || this.lying || !this.armNodes || !this.root) return;
+    if (!this.ready || this.dead || this.lying || this.climb || !this.armNodes || !this.root) return;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.dodgeTimer > 0) return;
     if (Number.isFinite(x) && Number.isFinite(z) && !this.wantsMove()) this.faceTo(x, z);
     this.useTimer = USE_SECONDS;

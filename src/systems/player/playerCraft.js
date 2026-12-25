@@ -20,7 +20,7 @@ const APPROACH_SLACK = 0.05;
 export default {
   startCraftPose(kind, toward = null) {
     const pose = CRAFT_POSES[kind];
-    if (!pose || !this.ready || !this.root || this.dead || this.lying || this.seat || !this.anims[pose.work]) return false;
+    if (!pose || !this.ready || !this.root || this.dead || this.lying || this.seat || this.climb || !this.anims[pose.work]) return false;
     this.craftPose = { pose, phase: 'approach', timer: 0, toward };
     this.faceCraft();
     if (!this.craftGap()) this.beginCraft();
@@ -29,7 +29,7 @@ export default {
 
   playCastGesture(kind = 'cast') {
     const pose = CRAFT_POSES[kind];
-    if (!this.anims[pose.out] || !this.root || this.dead || this.lying || this.seat) return 0;
+    if (!this.anims[pose.out] || !this.root || this.dead || this.lying || this.seat || this.climb) return 0;
     this.craftPose = { pose, phase: 'work', timer: 0, toward: null };
     this.enterCraftPhase('out');
     return (PLAYER_CAST_PEAKS[pose.out] - PLAYER_ANIM_RANGES[pose.out].start) / PLAYER_ANIM_SPEEDS[pose.out];
@@ -41,7 +41,7 @@ export default {
 
   holdSpellArm(dt) {
     const arm = this.armNodes;
-    const raised = this.spellFire && !this.dead && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0;
+    const raised = this.spellFire && !this.dead && !this.climb && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0;
     this.spellArm = Math.max(0, Math.min(1, (this.spellArm || 0) + (raised ? dt : -dt) / FIRE_ARM.fade));
     if (!arm?.fore || !arm.hand || !arm.upper || !this.leftArm?.upper) return;
     if (this.spellArm > 0 && this.strikeTimer <= 0) {

@@ -65,6 +65,8 @@ export default class RevealSystem {
       kept: new Set(),
       creatures: new Set(),
       underground: new Set(),
+      through: new Set(),
+      throughShare: 0,
       map: null,
       mapMin: new Vector4(0, 0, 1, 1),
       sunOpening: new Vector4(),
@@ -336,6 +338,13 @@ export default class RevealSystem {
     const { underground } = this.state;
     underground.clear();
     for (const mesh of meshes) underground.add(mesh);
+  }
+
+  setThroughMeshes(dt, meshes) {
+    const { state } = this;
+    const step = Math.max(0, dt) / FADE_SECONDS;
+    if (meshes) state.through = new Set(meshes);
+    state.throughShare = Math.max(0, Math.min(1, state.throughShare + (meshes ? step : -step)));
   }
 
   setKeptMeshes(meshes) {

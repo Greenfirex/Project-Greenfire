@@ -10,7 +10,7 @@ const SEAT_STEP_OUT_MAX = 0.5;
 
 export default {
   canSit() {
-    if (!this.ready || !this.root || this.dead || this.lying || this.seat || this.craftPose) return false;
+    if (!this.ready || !this.root || this.dead || this.lying || this.seat || this.climb || this.craftPose) return false;
     if (!this.anims.sitDown || !this.anims.sitIdle || !this.anims.sitUp || !this.seatShift) return false;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return false;
     return this.dodgeTimer <= 0 && this.flinchTimer <= 0 && !this.mealStage && !this.drinkState;
@@ -60,7 +60,7 @@ export default {
     this.facing = seat.spot.facing;
     if (seat.phase === 'turn') {
       this.play(this.idleAnim());
-      const placed = this.slideToSeat(seat.spot, dt);
+      const placed = this.slideTo(this.seatPlace(seat.spot), dt);
       if (!placed || Math.abs(angleGap(this.bodyFacing, this.facing)) > SEAT_TURN_DONE) return true;
       seat.phase = 'down';
       seat.timer = this.animLength('sitDown', 0);
@@ -98,13 +98,12 @@ export default {
     return { x: spot.x - (travel.x * cos + travel.z * sin), z: spot.z - (travel.z * cos - travel.x * sin) };
   },
 
-  slideToSeat(spot, dt) {
-    const place = this.seatPlace(spot);
+  slideTo(place, dt, speed = SEAT_SLIDE) {
     const pos = this.root.position;
     const dx = place.x - pos.x;
     const dz = place.z - pos.z;
     const distance = Math.hypot(dx, dz);
-    const step = SEAT_SLIDE * dt;
+    const step = speed * dt;
     const done = distance <= step;
     pos.x = done ? place.x : pos.x + (dx / distance) * step;
     pos.z = done ? place.z : pos.z + (dz / distance) * step;

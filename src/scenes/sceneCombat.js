@@ -248,6 +248,7 @@ export default {
   },
 
   attackToward(creature = null, kind = 'primary') {
+    if (this.playerSystem.climb) return false;
     if (kind === 'primary') this.attackHeld = true;
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();

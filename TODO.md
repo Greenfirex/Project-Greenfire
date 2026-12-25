@@ -9,6 +9,10 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Rozhodnout, jestli má část kořisti z tvorů padat na zem.
 - [ ] Výroba z nové kořisti: chrániče nebo hrudní plát z krunýřů písečného běsa (chce i model na postavu), pera na šípy, žláza na otrávené šípy.
 
+### Maják
+
+- [ ] Vybrat strážce do přízemí.
+
 ### Lovec Kaimo (rozvaliny u cesty)
 
 - [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).

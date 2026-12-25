@@ -1,4 +1,4 @@
-// Dřevařské kusy opuštěné pily: rozdělaný stěžeň na kozách, koza s pilou v kládě, hranice prken, hromada klád, čerstvý pařez a špalek se sekerou.
+// Dřevařské kusy opuštěné pily: rozdělaný stěžeň na kozách, koza s pilou v kládě, hranice prken, hromada klád, čerstvý pařez, špalek se sekerou a hromádka trosek z majáku.
 // Tvar vybírá `form` u kusu v katalogu nábytku, barvy a rozměry má styl `timber`.
 import { flatPaint, placeAlongX, placeUpright, pushBox, pushCylinder, pushLog, pushLogEnd, pushPlacedBox } from './buildingGeometry.js';
 import { addLog, logShade, shaded } from './furnitureParts.js';
@@ -120,7 +120,31 @@ function buildStump(out, piece, style, place) {
   pushCylinder(out.planks, place, [-0.06, height + 0.07, 0], [-0.5, height + 0.42, 0], 0.02, shaded(out, style), { sides: 7 });
 }
 
-const FORMS = { mast: buildMast, sawhorse: buildSawhorse, stack: buildPlankStack, pile: buildLogPile };
+function buildWreckage(out, style, place) {
+  const { boards, spread, soot, ladder } = style.wreckage;
+  const { rng } = out;
+  for (let i = 0; i < boards; i += 1) {
+    const at = [(rng() * 2 - 1) * spread[0], 0.05 + i * 0.03, (rng() * 2 - 1) * spread[1]];
+    const size = [0.7 + rng() * 0.9, 0.045, 0.16 + rng() * 0.06];
+    const paint = shaded(out, i % 3 ? style : { tint: soot, shadeSpread: 0.3 });
+    pushPlacedBox(out.planks, place, at, size, paint, { yaw: rng() * Math.PI, tiltZ: (rng() - 0.5) * 0.3 }, style.tile);
+  }
+  const { length, half, rungs, lost } = ladder;
+  const lift = (x) => 0.36 + x * 0.16;
+  const paint = shaded(out, { tint: soot.map((value) => value * 1.7), shadeSpread: 0.1 });
+  const bar = (from, to, radius) => pushCylinder(out.planks, place, from, to, radius, paint, { sides: 7, tile: style.tile });
+  for (const side of [-1, 1]) {
+    const end = length / 2 - (side > 0 ? 0.35 : 0);
+    bar([-length / 2, lift(-length / 2), side * half], [end, lift(end), side * half], 0.045);
+  }
+  for (let i = 0; i < rungs; i += 1) {
+    const x = -length / 2 + ((i + 0.5) / rungs) * length;
+    const reach = lost.includes(i) ? -half * 0.3 : half + 0.05;
+    bar([x, lift(x), -half - 0.05], [x, lift(x) - (reach < 0 ? 0.05 : 0), reach], 0.028);
+  }
+}
+
+const FORMS = { mast: buildMast, sawhorse: buildSawhorse, stack: buildPlankStack, pile: buildLogPile, wreckage: buildWreckage };
 
 export function buildTimber(out, piece, style, place) {
   if (piece.form === 'stump') buildStump(out, piece, style, place);

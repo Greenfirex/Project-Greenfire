@@ -324,6 +324,53 @@ const MAP_SITES = {
   pirate_harbor: { displayName: 'Pirátský přístav', mapIcon: 'cabin.png', lamplighter: { dayness: [0.1, 0.5], reach: 6 }, sound: { place: 'harbor', reach: 8 } },
 };
 
+const LIGHTHOUSE_TOWER = {
+  outer: 4.7,
+  inner: 3.9,
+  lean: 0.05,
+  floor: 4,
+  reach: 6.8,
+  stub: 0.9,
+  tear: 2.3,
+  rim: [[0, 0.7], [50, 0.5], [75, 0], [90, -0.9], [108, -1.2], [125, -0.2], [140, 2.4], [160, 5], [185, 6.1], [205, 5], [225, 3.2], [250, 1.5], [290, 0.9], [330, 0.65], [360, 0.7]],
+  stone: {
+    tint: [1, 0.97, 0.88], course: 0.38, courseSpread: 0.25, block: 0.82, blockSpread: 0.3, bevel: 0.035, jitter: 0.012, jut: 0.025,
+    shadeSpread: 0.3, warmSpread: 0.1, raggedDepth: 0.8, raggedMissing: 0.22,
+  },
+  lime: { tint: [2.5, 2.42, 2.2], amount: 0.85, from: 0.52, scale: 0.42 },
+  wet: { height: 0.55, tint: [0.5, 0.58, 0.46] },
+  door: {
+    at: 270, width: 1.3, bottom: 0, spring: 1.6, inset: 0.5, battens: [[0.4, 0, 1.18], [0.96, 0.8, 1.35], [1.52, 0, 1.18]],
+    style: { openHint: PIRATE_DOOR.openHint, closeHint: PIRATE_DOOR.closeHint, swing: 1.45, seconds: 0.9 },
+    bar: { y: 0.75, length: 1.42, slide: 1.28, seconds: 0.7, hint: 'odsunout závoru', note: 'Dveře drží zevnitř závora.' },
+  },
+  windows: {
+    lower: [{ at: 340, width: 0.5, bottom: 1.6, spring: 2.3 }, { at: 25, width: 0.5, bottom: 1.6, spring: 2.3 }],
+    upper: [{ at: 182, width: 0.7, bottom: 2.3, spring: 3.4 }, { at: 226, width: 0.6, bottom: 0.9, spring: 1.8 }],
+  },
+  stairs: { from: 60, to: 210, count: 20, inner: 2.6 },
+  opening: [124, 211],
+  hatch: { at: [0, 0], size: 1.1, level: -1, seconds: 1.1 },
+  rubble: {
+    lower: [[20, 3.2, 7, 1.2], [235, 3.3, 5, 0.9]],
+    upper: [[0, 3.3, 9, 1.3], [40, 3, 10, 1.5], [75, 1.9, 9, 1.6], [300, 3.4, 6, 1]],
+  },
+  vines: [[250, 5.2, 0, -1, 3], [285, 4.7, 0, -1, 2.4], [350, 4.6, 1, 0, 2.8], [20, 4.6, 1, 0, 2], [235, 6.4, 0, -1, 3.2]],
+  gallery: { radius: 4, inner: 2.5, kept: [[0, 1], [150, 1], [175, 0.2], [225, 0.1], [250, 1], [360, 1]] },
+  basket: { radii: [0.95, 1.12, 1.3], heights: [0.35, 1, 1.7], bars: 12, lost: [3, 8], iron: [0.13, 0.12, 0.12], rust: [0.36, 0.19, 0.1] },
+  wreck: {
+    clear: [[-1.4, 5.2, 2.6, 16], [-12, 9.9, -7.4, 11.9], [-7.6, 10.6, -3.8, 12.6], [-4, 9.8, -1.2, 11.8]],
+    trail: { count: 95, spread: 3.2, points: [[-2, 5.8], [-4.5, 9], [-6, 15], [-7, 21], [-9, 28]] },
+    heaps: [{ at: [-5, 8.4], radius: 2.8, height: 2, count: 55 }, { at: [-6.5, 13], radius: 2.4, height: 0.9, count: 18 }, { at: [-6.5, 24], radius: 2.6, height: 1.2, count: 20 }],
+    beams: [[-2.7, 14.6, 80, 2.8, 0.05], [-9.4, 8.2, 160, 2.8, 0.1], [-4.6, 19.5, 20, 3.6, 0], [-9.5, 20, 95, 2.4, 0.08]],
+    pieces: [
+      { at: [-6.5, 16], yaw: 104, pitch: -3, lift: 1.2, length: 4.4, radius: 3.9, thick: 0.7, jag: 1.8, arc: [[0, 0.1], [20, 0], [122, 0], [150, 1], [300, 1], [335, 0.4], [360, 0.1]], windows: [{ at: 175, width: 0.7, bottom: 1.4, spring: 2.5 }] },
+      { at: [-3.6, 21.5], yaw: 60, pitch: 4, lift: -3.1, length: 2.8, radius: 3.8, thick: 0.65, jag: 1, arc: [[0, 0], [48, 0], [60, 1], [122, 1], [134, 0], [360, 0]] },
+      { crown: true, whole: true, sea: true, at: [-9, 29], yaw: 62, pitch: 25, roll: 25, lift: -2.1, length: 5.4, radius: 3.45, thick: 0.6, jag: 2.4, arc: [[0, 1], [360, 1]], windows: [{ at: 60, width: 0.7, bottom: 2.2, spring: 3.2 }] },
+    ],
+  },
+};
+
 export const BUILDINGS = {
   pirate_cabin: {
     displayName: 'Opuštěný pirátský srub',
@@ -529,8 +576,8 @@ export const BUILDINGS = {
   lighthouse: {
     displayName: 'Opuštěný maják',
     mapIcon: 'lighthouse.png',
-    width: 4,
-    depth: 4,
+    width: 5,
+    depth: 5,
     age: {
       moss: [0.4, 0.47, 0.27],
       mossAmount: 0.6,
@@ -547,8 +594,8 @@ export const BUILDINGS = {
       texture: CLIFF_TEXTURE,
       normal: CLIFF_NORMAL,
       tile: 1.6,
-      radius: 3.4,
-      lift: 0.75,
+      radius: 4.9,
+      lift: 0.45,
       sink: 0.3,
       depth: 0.55,
       course: 0.3,
@@ -564,6 +611,7 @@ export const BUILDINGS = {
       core: [0.5, 0.48, 0.44],
       stepKey: 'stone',
       paving: {
+        bevel: 0.03,
         center: 0.5,
         ring: 0.65,
         slab: 0.85,
@@ -575,11 +623,11 @@ export const BUILDINGS = {
         moss: 0.25,
         tint: [0.84, 0.82, 0.76],
       },
-      steps: { width: 1.5, piece: 0.75, rise: 0.22, run: 0.38, tuck: 0.3, overlap: 0.05, cracked: 0.2, sink: 0.04 },
+      steps: { side: [0, -1], width: 1.5, piece: 0.75, rise: 0.22, run: 0.38, tuck: 0.3, overlap: 0.05, cracked: 0.2, sink: 0.04 },
       ruin: {
         spread: 1.1,
         elsewhere: 0.12,
-        missing: [0.75, 0.45, 0.15],
+        missing: [0.3, 0.2, 0.1],
         fallen: { chance: 0.7, out: [0.3, 1.8], size: [0.7, 1], sink: 0.25, tilt: 0.6, moss: 0.3 },
       },
     },
@@ -587,6 +635,9 @@ export const BUILDINGS = {
       holes: { chance: 0.8, species: ['broadleaf', 'coastal', 'fern'], size: [0.9, 1.4] },
       ring: { step: 0.45, out: [-0.1, 0.8], chance: 0.75, species: ['broadleaf', 'fern', 'coastal', 'cushion'], size: [0.8, 1.4], fallenChance: 0.5 },
     },
+    logs: { ...CABIN_LOGS, tint: [0.7, 0.62, 0.5], sag: 0.03, lift: 0.02, bow: 0.03, taper: 0.08 },
+    floor: { ...CABIN_FLOOR, tint: [0.66, 0.56, 0.45], shadeSpread: 0.4 },
+    tower: LIGHTHOUSE_TOWER,
   },
   jungle_ruins: {
     displayName: 'Zarostlé ruiny',

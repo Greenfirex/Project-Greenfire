@@ -60,6 +60,7 @@ import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
+import playerClimb from './playerClimb.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
 import playerMotion from './playerMotion.js';
@@ -206,7 +207,7 @@ function rollTravel(progress) {
 }
 const MODEL_HEIGHT = 2.0;
 export const PLAYER_EYE_HEIGHT = MODEL_HEIGHT * 0.92;
-const MODEL_BASE_HEIGHT = PLAYER_BASE_HEIGHT;
+export const PLAYER_SCALE = MODEL_HEIGHT / PLAYER_BASE_HEIGHT;
 const MODEL_YAW = PLAYER_MODEL_YAW;
 const SPAWN = { x: 0, z: 0 };
 const MOVE_KEYS = {
@@ -423,6 +424,11 @@ export default class PlayerSystem {
     this.riseKey = null;
     this.seat = null;
     this.craftPose = null;
+    this.climb = null;
+    this.climbStowed = false;
+    this.pushWeight = 0;
+    this.pushPoint = null;
+    this.onRung = null;
     this.rootMotion = {};
     this.turn = null;
     this.talkTimer = 0;
@@ -474,8 +480,7 @@ export default class PlayerSystem {
     const rig = this.mesh.parent;
     if (rig) rig.parent = root;
     this.root = root;
-    const scale = MODEL_HEIGHT / MODEL_BASE_HEIGHT;
-    root.scaling = new Vector3(scale, scale, scale);
+    root.scaling = new Vector3(PLAYER_SCALE, PLAYER_SCALE, PLAYER_SCALE);
     root.rotation.y = MODEL_YAW;
     const spawn = this.spawnCell;
     const start = spawn ? cellToWorldCoords(spawn.cx, spawn.cz) : SPAWN;
@@ -919,6 +924,7 @@ export default class PlayerSystem {
     this.reachHip(dt);
     this.reachPocket(dt);
     this.reachUse();
+    this.poseClimb(dt);
     this.holdInFist(dt);
     this.holdOffHand();
     this.holdShield();
@@ -957,7 +963,7 @@ export default class PlayerSystem {
   holdInFist(dt) {
     const tool = TOOL_TYPES[this.toolNodeKey];
     const grip = tool && tool.grip;
-    if (!grip || !grip.fist || !this.toolNode || !this.handSlot || !this.armNodes) return;
+    if (this.climb || !grip || !grip.fist || !this.toolNode || !this.handSlot || !this.armNodes) return;
     if (this.toolSwapLeft > 0 && !this.hipSwap) return;
     const authored = CLUB_MOTIONS.has(this.currentKey);
     if (authored || grip.support || (this.strikeTimer > 0 && this.strikeAnim === 'noviceSwing')) {
@@ -2233,7 +2239,7 @@ export default class PlayerSystem {
   }
 
   flinch(crit = false) {
-    if (!this.ready || this.dead || this.lying) return 0;
+    if (!this.ready || this.dead || this.lying || this.climb) return 0;
     if (this.seat) {
       this.standUp();
       return 0;
@@ -2249,7 +2255,7 @@ export default class PlayerSystem {
   }
 
   evade() {
-    if (!this.anims.evade || !this.ready || this.dead || this.lying || this.seat) return 0;
+    if (!this.anims.evade || !this.ready || this.dead || this.lying || this.seat || this.climb) return 0;
     if (!EVADE_FROM.includes(this.currentKey) || this.flinchTimer > 0 || this.dodgeTimer > 0) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0 || this.riseTimer > 0 || this.useTimer > 0) return 0;
     if (this.mealStage || this.drinkState || this.toolSwapLeft > 0) return 0;
@@ -2260,7 +2266,7 @@ export default class PlayerSystem {
   }
 
   faceTo(x, z, maxDistance) {
-    if (!this.root || this.root.isDisposed() || this.seat) return;
+    if (!this.root || this.root.isDisposed() || this.seat || this.climb) return;
     const dx = x - this.root.position.x;
     const dz = z - this.root.position.z;
     const distSq = dx * dx + dz * dz;
@@ -2376,6 +2382,8 @@ export default class PlayerSystem {
       this.anims[key] = group;
     }
 
+    this.addClimbDown();
+
     const key = TOOL_TYPES.club.weapon.finisher.anim;
     const source = this.anims[key];
     const stance = this.anims.combatStance;
@@ -2400,6 +2408,10 @@ export default class PlayerSystem {
   prepareAnimation(key, group) {
     if (!group) return;
     if (CLUB_MOTIONS.has(key)) return;
+    if (key === 'climbLoop' || key === 'climbTop') {
+      this.prepareClimb(key, group);
+      return;
+    }
     if (key === 'sitDown') this.seatShift = hipsTravel(group);
     const travel = PLAYER_ANIM_ENDS_HOME.includes(key) ? hipsTravel(group) : null;
     const offset = PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : travel && { x: -travel.x, z: -travel.z };
@@ -2509,13 +2521,13 @@ export default class PlayerSystem {
       root.position = this.positionAt(this.homeX, this.homeZ);
     }
     if (!root.isEnabled(false)) root.setEnabled(true);
-    this.applyGroundHeight();
+    if (!this.climb) this.applyGroundHeight();
     if (!this.mesh || this.mesh.isDisposed()) return;
     if (!this.mesh.isEnabled(false)) this.mesh.setEnabled(true);
   }
 
   canDodge() {
-    if (!this.ready || !this.root || this.dead || this.lying) return false;
+    if (!this.ready || !this.root || this.dead || this.lying || this.climb) return false;
     if (this.dodgeTimer > 0 || this.dodgeWait > 0 || this.flinchTimer > 0 || this.seat) return false;
     return this.pickupTimer <= 0 && this.igniteTimer <= 0;
   }
@@ -2698,6 +2710,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.climb = null;
     this.craftPose = null;
     this.talkTimer = 0;
     this.igniteTimer = 0;
@@ -2737,6 +2750,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.climb = null;
     this.craftPose = null;
     this.talkTimer = 0;
     this.igniteTimer = 0;
@@ -2910,6 +2924,10 @@ export default class PlayerSystem {
           this.play(this.idleAnim());
         }
       }
+      return;
+    }
+    if (this.climb) {
+      this.updateClimb(dt);
       return;
     }
     if (this.flinchTimer > 0) {
@@ -3123,12 +3141,14 @@ export default class PlayerSystem {
   }
 
   serialize() {
+    const place = this.climb ? this.climb.start : this.root ? this.root.position : null;
+    const level = this.climb ? this.climb.start.level : this.level;
     return {
-      x: this.root ? this.root.position.x : SPAWN.x,
-      y: this.root ? this.root.position.y : null,
-      z: this.root ? this.root.position.z : SPAWN.z,
+      x: place ? place.x : SPAWN.x,
+      y: place ? place.y : null,
+      z: place ? place.z : SPAWN.z,
       facing: this.facing,
-      level: Number.isFinite(this.level) ? this.level : 0,
+      level: Number.isFinite(level) ? level : 0,
       weaponDrawn: this.weaponDrawn,
     };
   }
@@ -3140,6 +3160,7 @@ export default class PlayerSystem {
   apply(data) {
     const d = data || {};
     this.dead = false;
+    this.climb = null;
     this.weaponDrawn = d.weaponDrawn === true;
     if (!this.root) {
       this.pendingState = d;
@@ -3194,4 +3215,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);

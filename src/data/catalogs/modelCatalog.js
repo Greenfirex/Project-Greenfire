@@ -23,10 +23,11 @@ export const HUMANOID_ANIMS = {
   craft: `${HUMANOID_ANIM_DIR}craft.glb`,
   magic: `${HUMANOID_ANIM_DIR}magic.glb`,
   loot: `${HUMANOID_ANIM_DIR}loot.glb`,
+  climb: `${HUMANOID_ANIM_DIR}climb.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.bow];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -121,6 +122,8 @@ const PLAYER_ANIM_LIBRARY = {
   mageThrow: 'mage_throw',
   spinLunge: 'Skill_03',
   lootKneel: 'Loot_Kneel',
+  ladderLoop: 'Ladder_Climb_Loop',
+  ladderFinish: 'Ladder_Climb_Finish',
   archeryAim: 'Archery_Aim_with_Lateral_Scan',
   archeryShot: 'Archery_Shot_1',
   archeryHit: 'Hit_Reaction_with_Bow',
@@ -192,6 +195,8 @@ export const PLAYER_ANIM_NAMES = {
   lootDown: PLAYER_ANIM_LIBRARY.lootKneel,
   lootSearch: PLAYER_ANIM_LIBRARY.lootKneel,
   lootUp: PLAYER_ANIM_LIBRARY.lootKneel,
+  climbLoop: PLAYER_ANIM_LIBRARY.ladderLoop,
+  climbTop: PLAYER_ANIM_LIBRARY.ladderFinish,
   bowAim: PLAYER_ANIM_LIBRARY.archeryAim,
   bowShot: PLAYER_ANIM_LIBRARY.archeryShot,
   bowFlinch: PLAYER_ANIM_LIBRARY.archeryHit,
@@ -237,6 +242,8 @@ export const PLAYER_ANIM_SPEEDS = {
   castSpell: 1.25,
   summonSpell: 1.2,
   throwSpell: 1.2,
+  climbLoop: 1.5,
+  climbTop: 1.5,
 };
 
 export const PLAYER_ANIM_RANGES = {
@@ -279,6 +286,14 @@ export const PLAYER_ANIM_RANGES = {
   castSpell: { start: 0.2, end: 1.8 },
   summonSpell: { start: 9.5, end: 11 },
   throwSpell: { start: 0.3, end: 1.4 },
+  climbTop: { start: 0, end: 3.15 },
+};
+
+export const PLAYER_CLIMB = { rise: 0.585, ahead: 0.155, topRise: 1.425, topAhead: 1.3, grip: 0.53, toes: 0.11, sole: 0.04 };
+export const PLAYER_CLIMB_DOWN = {
+  climbStepBack: { of: 'walk', pace: 0.5, from: 1, to: 0 },
+  climbLower: { of: 'climbTop', pace: 0.09, from: 0.65, to: 0.6 },
+  climbTopDown: { of: 'climbTop', pace: 0.42, from: 0.6, to: 0 },
 };
 
 export const PLAYER_CAST_PEAKS = { castSpell: 0.8, summonSpell: 10.25 };

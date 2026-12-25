@@ -22,7 +22,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 
 | Vstup | Akce |
 |---|---|
-| **W A S D / šipky** | Pohyb postavy (vzhledem ke kameře), Shift = běh. V editoru posouvají pohled po mapě, Shift zrychlí |
+| **W A S D / šipky** | Pohyb postavy (vzhledem ke kameře), Shift = běh. Na žebříku W leze nahoru a S dolů. V editoru posouvají pohled po mapě, Shift zrychlí |
 | **Tažení pravým tlačítkem** | Rotace kamery (i v editoru); v editoru pravé kliknutí bez tažení odebírá buňku |
 | **Kolečko** | Zoom (v editoru jde oddálit víc než ve hře) |
 | **1–9, 0** | Výběr předmětu v ruce z lišty dole, jídlo na liště sní; na lištu se věci přetahují z batohu, nebo na věc v batohu najeď myší a stiskni číslo políčka; pravé tlačítko je z ní sundá |

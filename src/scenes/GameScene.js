@@ -14,6 +14,7 @@ import CreatureSystem from '../systems/creatures/creatureSystem.js';
 import SkySystem from '../systems/atmosphere/skySystem.js';
 import DecoSystem from '../systems/world/decoSystem.js';
 import BuildingSystem from '../systems/world/buildingSystem.js';
+import LadderSystem from '../systems/world/ladderSystem.js';
 import { buildingCellKeys } from '../data/catalogs/buildings.js';
 import RevealSystem from '../systems/world/revealSystem.js';
 import { setNightLight } from '../systems/materials/nightLightPlugin.js';
@@ -154,6 +155,7 @@ import sceneIntroParts from './sceneIntro.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneTollParts from './sceneToll.js';
 import sceneSeatsParts from './sceneSeats.js';
+import sceneLadderParts from './sceneLadder.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneBoltParts from './sceneBolt.js';
 import sceneArcheryParts from './sceneArchery.js';
@@ -256,6 +258,8 @@ export default class GameScene {
       return this.waterLevelAtCell(cx, cz);
     };
     this.buildingSystem.onMesh = (mesh) => this.addShadowCaster(mesh);
+    this.ladderSystem = new LadderSystem(scene);
+    this.ladderSystem.floorAt = (x, z, level) => (this.navigation.isWalkableAt(x, z, level) ? this.terrainSystem.walkHeightAt(x, z, level) : NaN);
     this.buildingSystem.doorShutLead = DOOR_SHUT_LEAD;
     this.buildingSystem.onDoorShut = (door) => this.playDoorShut(door);
     this.floraSystem = new FloraSystem(scene);
@@ -326,7 +330,7 @@ export default class GameScene {
     this.navigation.buildingGapAt = (x, z, feetY, level) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, feetY) : Infinity);
     this.navigation.objectGapAt = (x, z, radius, level, feetY, barriersOnly) => {
       const contact = this.decoSystem.nearestContact(x, z, radius, 0, level, feetY, barriersOnly);
-      return contact ? contact.gap : Infinity;
+      return Math.min(contact ? contact.gap : Infinity, this.ladderSystem.gapAt(x, z, level) - radius);
     };
     this.navigation.stepLimit = STEP_LIMIT;
     this.inputSystem = new InputSystem(scene, this);
@@ -698,6 +702,7 @@ export default class GameScene {
       this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot, portraitView);
       this.updateReveal(dt);
       this.updateBridgeOutline();
+      this.updateLadderOutline();
       this.updateBuildingInside(dt);
       this.updateDaylightGrade(dt);
       const fireFocus = this.fireFocus();
@@ -999,7 +1004,7 @@ export default class GameScene {
       const target = this.hintTarget(pointed);
       this.targetCursor = this.cursorForTarget(target);
       this.setPointerCursorState();
-      this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, left: leftAction(target.detail) } : null;
+      this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, ref: target.ref, left: leftAction(target.detail) } : null;
       this.setHoverHint(target || this.missingToolHint(pointed));
     }
     if (!moved) return;
@@ -1014,7 +1019,7 @@ export default class GameScene {
   }
 
   hintTarget(cell) {
-    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'door', 'station', 'seat', 'campfire', 'drink']) {
+    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'campfire', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1103,7 +1108,7 @@ export default class GameScene {
   handleLeftDown() {
     if (!this.loaded || this.editor.active) return;
     if (this.skipIntro() || this.intro) return;
-    if (this.playerSystem.lying || this.dying) return;
+    if (this.playerSystem.lying || this.playerSystem.climb || this.dying) return;
     if (this.campfireSystem.pending) {
       this.cancelCampfireIgnite();
       return;
@@ -1253,11 +1258,15 @@ export default class GameScene {
         }
         const door = this.buildingSystem.doorAt(this.s.pointerX, this.s.pointerY, cell ? cell.point : null);
         if (!door) return null;
-        return { ref: door, detail: leftAction(this.buildingSystem.doorHint(door)), inReach: this.buildingSystem.inReach(door, root.position) };
+        return { ref: door, detail: leftAction(this.buildingSystem.doorHint(door, this.buildingSystem.insideAt(root.position.x, root.position.z))), inReach: this.buildingSystem.inReach(door, root.position) };
       },
       act: (target) => {
         this.playerSystem.useToward(target.ref.x, target.ref.z);
         if (this.doorLocked(target.ref)) return true;
+        if (this.buildingSystem.unbar(target.ref)) {
+          this.audioSystem.play('doorOpen');
+          return true;
+        }
         if (this.buildingSystem.toggleDoor(target.ref)) this.audioSystem.play('doorOpen');
         return true;
       },
@@ -1285,6 +1294,11 @@ export default class GameScene {
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
       },
+    });
+    this.interaction.register('ladder', {
+      priority: 46,
+      pick: (context) => this.ladderTarget(context),
+      act: (target) => this.useLadder(target),
     });
     this.interaction.register('seat', {
       priority: 42,
@@ -1353,6 +1367,7 @@ export default class GameScene {
       return point ? Vector3.Distance(ray.origin, point) : Infinity;
     };
     this.playerSystem.groundHeightAt = (x, z, level) => this.standHeightAt(x, z, level);
+    this.playerSystem.onRung = () => this.playRung();
     this.playerSystem.onTeleport = (x, z) => this.cameraSystem.snapTo(x, z, this.playerSystem.root ? this.playerSystem.root.position.y : 0);
     this.playerSystem.onIntroChange = (lying) => {
       if (lying) this.prepareIntro();
@@ -1860,12 +1875,13 @@ export default class GameScene {
   updateReveal(dt) {
     const root = this.playerSystem ? this.playerSystem.root : null;
     const level = this.playerSystem ? this.playerSystem.level : 0;
+    const spot = this.viewSpot();
     const view = this.editor.floorView();
     const under = Boolean(view) || (Boolean(root) && !this.editor.active && this.isUnderRoof(root.position.x, root.position.z, level));
     const bow = root && (level < 0 || under || this.revealSystem.isOpen()) ? this.playerSystem.bowMeshes() : [];
     if (view) {
       const floor = this.editor.mode.floorLevel;
-      const own = [...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoMeshes(floor)];
+      const own = [...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoMeshes(floor)];
       if (root && level === floor) own.push(...root.getChildMeshes(false), ...bow);
       own.push(...this.arrowSystem.shotMeshes(shot => shot.level === floor));
       for (const creature of this.creatureSystem.bodies()) {
@@ -1873,9 +1889,9 @@ export default class GameScene {
       }
       this.revealSystem.setKeptMeshes(own);
     } else if (under || this.revealSystem.isOpen()) {
-      const viewer = { x: root.position.x, y: root.position.y, z: root.position.z, level };
+      const viewer = { x: spot.x, y: spot.y, z: spot.z, level };
       const seen = ({ x, y, z }, floor) => this.navigation.seesAcrossFloors(viewer, { x, y, z, level: floor });
-      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes(), ...this.creatureSystem.shotMeshes()];
+      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes(), ...this.creatureSystem.shotMeshes()];
       own.push(...bow, ...this.arrowSystem.shotMeshes(shot => seen(shot, shot.level)));
       for (const creature of this.creatureSystem.bodies()) {
         const floor = creature.level || 0;
@@ -1884,16 +1900,17 @@ export default class GameScene {
       }
       this.revealSystem.setKeptMeshes(own);
     }
+    this.revealSystem.setThroughMeshes(dt, this.throughMeshes());
     this.updateUndergroundMeshes(dt, root, level, bow);
     this.updateSight(dt, view, under);
     this.revealSystem.setCaveLevel(under && !view ? level : 0);
     const peeking = root && !view && !this.editor.active && !this.film?.flight && level === 0;
     const eye = this.camera ? this.camera.globalPosition : null;
     if (this.editor.active) this.revealSystem.setPeek(dt, view ? null : this.editorPeekPoint(), eye, EDITOR_PEEK_RADIUS);
-    else this.revealSystem.setPeek(dt, this.warmingCave || (peeking ? root.position : null), eye);
-    this.revealSystem.setCanopy(dt, peeking ? root.position : null);
+    else this.revealSystem.setPeek(dt, this.warmingCave || (peeking ? spot : null), eye);
+    this.revealSystem.setCanopy(dt, peeking ? spot : null);
     this.revealSystem.setCanopyAll(dt, this.editor.active ? this.editor.crownsHidden : Boolean(this.film?.flight?.hideCrowns));
-    this.revealSystem.update(dt, under || Boolean(this.warmingCave), this.warmingCave || root?.position, this.camera, view, this.isLoading);
+    this.revealSystem.update(dt, under || Boolean(this.warmingCave), this.warmingCave || spot, this.camera, view, this.isLoading);
     this.terrainSystem.showCaveRing(this.revealSystem.isOpen());
   }
 
@@ -1944,7 +1961,7 @@ export default class GameScene {
       this.caveDecoTimer = CAVE_DECO_REFRESH_SECONDS;
       this.caveDecoList = this.decoSystem.caveDecoInSight(() => true);
     }
-    const meshes = [...this.caveDecoList];
+    const meshes = [...this.caveDecoList, ...this.ladderSystem.meshes()];
     if (root && level < 0) meshes.push(...root.getChildMeshes(false), ...bow);
     meshes.push(...this.arrowSystem.shotMeshes(shot => shot.level < 0));
     meshes.push(...this.creatureSystem.meshesBelowGround());
@@ -1954,7 +1971,8 @@ export default class GameScene {
   updateSight(dt, view, under) {
     const root = this.playerSystem ? this.playerSystem.root : null;
     const watching = root && !view && !this.editor.active && (!this.film || this.playerSystem.level < 0);
-    const eye = watching ? { x: root.position.x, y: root.position.y + PLAYER_EYE_HEIGHT, z: root.position.z } : null;
+    const spot = this.viewSpot();
+    const eye = watching ? { x: spot.x, y: spot.y + PLAYER_EYE_HEIGHT, z: spot.z } : null;
     const doors = [];
     if (eye && under) {
       for (const station of this.stationSystem.stations) {
@@ -2251,6 +2269,7 @@ export default class GameScene {
   }
 
   selectTool(key) {
+    if (this.playerSystem.climb) return;
     if (itemFood(key)) this.eatItem(key);
     else if (itemSpell(key)) this.readScroll(key);
     else if (!hotbarTool(key)) this.readyWeapon(key);
@@ -2691,6 +2710,7 @@ export default class GameScene {
       const key = this.heldItemSystem.bar[index];
       if (!key) return;
       evt.preventDefault();
+      if (this.playerSystem.climb) return;
       if (this.heldItemSystem.key === key && (!this.heldItemSystem.tool()?.offHand || this.playerSystem.offHandKey === key)) this.heldItemSystem.set(null);
       else this.selectTool(key);
       return;
@@ -2983,4 +3003,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts);

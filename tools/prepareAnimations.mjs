@@ -50,6 +50,9 @@ const LIBRARY = {
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Read_Magic_Scroll', 'mage_soell_cast']],
     ['_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate.glb', [['mage_soell_cast_4', 'mage_throw'], ['mage_soell_cast_5', 'mage_summon']], { retarget: true }],
   ],
+  climb: [
+    ['_sources/Meshy_AI_CASTAWAY_20261209_animate.glb', ['Ladder_Climb_Loop', 'Ladder_Climb_Finish'], { retarget: true }],
+  ],
   loot: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', [['Collect_Object', 'Loot_Kneel']]],
   ],
@@ -97,7 +100,7 @@ function stripBody(doc) {
   for (const extension of root.listExtensionsUsed()) extension.dispose();
 }
 
-async function readSource(file, reference, bones) {
+async function readSource(file, reference, { bones, retarget }) {
   const doc = await io.read(sourcePath(file));
   if (bones) {
     adoptJointNames(doc, bones);
@@ -106,6 +109,7 @@ async function readSource(file, reference, bones) {
   const names = jointNames(doc);
   const known = new Set(reference);
   if (!names.every((name) => known.has(name))) {
+    if (names.length !== reference.length && retarget) return doc;
     if (names.length !== reference.length) throw new Error(`${file}: kostra se neshoduje s trosečníkem (${names.length} kostí místo ${reference.length})`);
     doc.getRoot().listSkins()[0].listJoints().forEach((joint, index) => joint.setName(reference[index]));
   }
@@ -230,7 +234,7 @@ for (const [theme, parts] of Object.entries(LIBRARY)) {
     if (missing && !fs.existsSync(built)) throw new Error(`chybí ${sourcePath(wanted)} i hotový ${built}`);
     const file = missing ? built : wanted;
     if (missing) console.log(`  ${wanted} chybí, pohyby ${clips.join(', ')} beru z ${built}`);
-    if (!sources.has(file)) sources.set(file, missing ? await io.read(file) : await readSource(file, reference, how.bones));
+    if (!sources.has(file)) sources.set(file, missing ? await io.read(file) : await readSource(file, reference, how));
     for (const entry of clips) {
       const [original, name] = clipNames(entry);
       const available = !missing && sources.get(file).getRoot().listAnimations().some((a) => a.getName() === original);

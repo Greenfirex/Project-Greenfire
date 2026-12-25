@@ -99,7 +99,7 @@ export default {
     return !this.heldToolKey && !this.offNode && !this.spellFire && this.bowState !== 'hand' && !this.weaponDrawn
       && !this.eatBlend && !this.mealStage && !this.drinkState && this.useTimer <= 0 && this.toolSwapLeft <= 0
       && !this.lying && !this.dead && this.strikeTimer <= 0 && this.pickupTimer <= 0 && this.igniteTimer <= 0
-      && !this.craftPose && !this.seat;
+      && !this.craftPose && !this.seat && !this.climb;
   },
 
   advanceRest(dt) {

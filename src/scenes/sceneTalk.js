@@ -250,7 +250,7 @@ export default {
       if (buildings.insideAt(npc.x, npc.z) === buildings.insideAt(npc.targetX, npc.targetZ)) continue;
       const pace = npc.type.walkSpeed * npc.tier.speed * this.simSystem.speed;
       for (const door of buildings.doors) {
-        if (door.kind !== 'hinge' || door.goal > 0) continue;
+        if (door.kind !== 'hinge' || door.goal > 0 || buildings.barred(door)) continue;
         if (Math.hypot(door.x - npc.x, door.z - npc.z) > pace * door.style.seconds + NPC_DOOR_MARGIN || !buildings.toggleDoor(door)) continue;
         const ear = this.listener();
         this.audioSystem.play('doorOpen', { distance: Math.hypot(door.x - ear.x, door.z - ear.z) });
@@ -265,7 +265,7 @@ export default {
   },
 
   doorLocked(door) {
-    const lock = this.doorLock(door);
+    const lock = this.buildingSystem.barred(door) ? door.bar : this.doorLock(door);
     const root = this.playerSystem.root;
     if (!lock || door.goal > 0 || (root && this.buildingSystem.insideAt(root.position.x, root.position.z))) return false;
     this.log.add(lock.note, 'warn');

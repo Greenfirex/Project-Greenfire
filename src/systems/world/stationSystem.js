@@ -195,7 +195,7 @@ export default class StationSystem {
   }
 
   at(pointerX, pointerY, point, level) {
-    const list = this.stations.filter(station => station.level === level && !this.openDoors.has(station.id));
+    const list = this.stations.filter(station => station.level === level && !this.openDoors.has(station.id) && !station.anchor.metadata.entry.keepLit);
     if (!list.length) return null;
     const hit = this.s.pick(pointerX, pointerY, (mesh) => Boolean(mesh.metadata && mesh.metadata.station) && mesh.isEnabled());
     if (hit && hit.hit && hit.pickedMesh && list.includes(hit.pickedMesh.metadata.station)) return hit.pickedMesh.metadata.station;

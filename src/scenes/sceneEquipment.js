@@ -51,6 +51,7 @@ export default {
   },
 
   equipItem(itemKey, slot) {
+    if (this.playerSystem.climb) return false;
     const def = ITEM_TYPES[itemKey];
     if (slot === 'offhand' && def?.slot !== 'offhand') {
       const key = toolForItem(itemKey);
@@ -97,6 +98,7 @@ export default {
   },
 
   unequipSlot(slot, index = null) {
+    if (this.playerSystem.climb) return false;
     if (slot === 'offhand' && this.heldItemSystem.tool()?.offHand) {
       if (this.offHandBlocked()) return false;
       this.heldItemSystem.set(null);
@@ -175,7 +177,7 @@ export default {
   },
 
   toggleWeapon() {
-    if (this.dying || this.editor.active) return;
+    if (this.playerSystem.climb || this.dying || this.editor.active) return;
     if (!this.sheathWeapon()) this.drawWeapon();
   },
 

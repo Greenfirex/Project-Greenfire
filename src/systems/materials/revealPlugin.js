@@ -1,5 +1,6 @@
 // Rentgen v materiálech — přidá běžným materiálům mizení a ztmavení z revealGlsl.js.
 // Terén nad podlahou patra zmizí stejně ve hře i v editoru, venku zůstane jen osvětlené okolí vchodu; modely mizí, pokud nepatří hráči nebo tvorům v jeho patře.
+// Kdo leze po žebříku skrz strop jeskyně, a žebřík, u kterého hráč stojí, se řezem nad podlahou neuříznou a skála je nezakryje (`revealThrough`).
 // Slunce a obloha se v jeskyni tlumí od vchodu dovnitř — u terénu jeskyně vždy, u modelů, když jsou v podzemí.
 // Průhled ke kameře vyřezává terén, rámy vchodů a modely kromě tvorů; dno řezu je vidět jen skrz díru.
 // Materiály označené jako koruna stromu (`markCanopy`) se kolem postavy rozpustí.
@@ -13,6 +14,7 @@ const REVEAL_CODE_PBR = revealBlock('finalColor', 'vPositionW', REVEAL_RULES);
 const KEEP_UNIFORM = 'revealKeep';
 const CREATURE_UNIFORM = 'revealCreature';
 const UNDER_UNIFORM = 'revealUnder';
+const THROUGH_UNIFORM = 'revealThrough';
 const WALL_CUT = 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(1.35, 2.0))';
 const wallCut = editorCut => `(revealSightDepth.w > 0.5 ? ${WALL_CUT} : ${editorCut})`;
 const BASE_VARYING = 'vRevealBase';
@@ -70,7 +72,7 @@ const KIND_DEFINES = {
   frame: { above: 'step(revealParams.y + 0.9, vPositionW.y)', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
   peekCap: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', peekOnly: '1.0' },
   overlay: { above: '1.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
-  model: { above: '1.0', hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },
+  model: { above: `(1.0 - ${THROUGH_UNIFORM})`, hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sight: `(1.0 - ${THROUGH_UNIFORM})`, sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },
 };
 
 export function markCanopy(material) {
@@ -124,7 +126,7 @@ export default class RevealPlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    return { externalUniforms: [...REVEAL_UNIFORM_NAMES, KEEP_UNIFORM, CREATURE_UNIFORM, UNDER_UNIFORM, 'revealSunOpening', 'revealSunFrame'] };
+    return { externalUniforms: [...REVEAL_UNIFORM_NAMES, KEEP_UNIFORM, CREATURE_UNIFORM, UNDER_UNIFORM, THROUGH_UNIFORM, 'revealSunOpening', 'revealSunFrame'] };
   }
 
   hardBindForSubMesh(ubo, scene, engine, subMesh) {
@@ -148,6 +150,7 @@ export default class RevealPlugin extends MaterialPluginBase {
     effect.setFloat('revealCanopyAll', this.state.canopyAll);
     effect.setFloat(KEEP_UNIFORM, kept.has(subMesh.getMesh()) ? 1 : 0);
     effect.setFloat(CREATURE_UNIFORM, this.state.creatures.has(subMesh.getMesh()) ? 1 : 0);
+    effect.setFloat(THROUGH_UNIFORM, this.state.through.has(subMesh.getMesh()) ? this.state.throughShare : 0);
     effect.setFloat(UNDER_UNIFORM, this.state.underground.has(subMesh.getMesh()) ? 1 : 0);
   }
 
@@ -166,6 +169,7 @@ ${BASE_VARYING} = (world * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     const definitions = `${DEFINE_FALLBACKS}\n${REVEAL_UNIFORMS}\n${DIRECT_SUN}\nuniform float ${KEEP_UNIFORM};
 uniform float ${CREATURE_UNIFORM};
 uniform float ${UNDER_UNIFORM};
+uniform float ${THROUGH_UNIFORM};
 varying vec3 ${BASE_VARYING};`;
     if (this._material.getClassName() !== 'StandardMaterial') {
       return {
