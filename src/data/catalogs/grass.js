@@ -84,6 +84,21 @@ export const GRASS_COVER = {
   tint: [0.52, 0.72, 0.4],
 };
 
+export const GRASS_FRINGE = {
+  perMeter: { low: 3, medium: 6, high: 9 },
+  floors: ['floor_grass', 'floor_jungle'],
+  tint: [0.6, 0.68, 0.4],
+  shapes: 3,
+  blades: 7,
+  bladeWidth: 0.03,
+  spread: 0.26,
+  reach: 0.26,
+  hang: 0.34,
+  inset: 0.1,
+  patchNoise: 1.7,
+  sparse: 0.6,
+};
+
 export const GRASS_EDGE = {
   band: 0.6,
   bandNoise: 2.3,

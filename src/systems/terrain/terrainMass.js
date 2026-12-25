@@ -247,17 +247,24 @@ export default {
   createEdgeAnchors() {
     if (!this.shelfAnchors) return;
     this.eachCliffSide(({ cx, cz, dx, dz, here, below, x0, z0 }) => {
-      for (const step of [1, 3]) {
+      const rim = [0, 1, 2, 3, 4].map((step) => {
         const t = step / 4;
         const gx = dx !== 0 ? x0 + (dx > 0 ? CELL_SIZE : 0) : x0 + CELL_SIZE * t;
         const gz = dz !== 0 ? z0 + (dz > 0 ? CELL_SIZE : 0) : z0 + CELL_SIZE * t;
         const shift = this.surfaceShiftAt(gx, gz);
-        const y = this.edgeHeightAt(gx, gz, cx, cz, dx, dz, here);
-        if (!Number.isFinite(y)) continue;
-        this.shelfAnchors.push({
+        return {
           x: gx + (shift ? shift.x : 0),
-          y,
+          y: this.edgeHeightAt(gx, gz, cx, cz, dx, dz, here),
           z: gz + (shift ? shift.z : 0),
+        };
+      });
+      for (const step of [1, 3]) {
+        if (!Number.isFinite(rim[step].y)) continue;
+        this.shelfAnchors.push({
+          ...rim[step],
+          cx,
+          cz,
+          rim: rim.slice(step - 1, step + 2),
           dirX: dx,
           dirZ: dz,
           depth: EDGE_ANCHOR_DEPTH,

@@ -14,7 +14,7 @@ import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
 import { dropPointCopy } from '../../utils/pointCopy.js';
 import { createGrassMaterial, tickGrass } from './grassShader.js';
-import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
+import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
@@ -29,6 +29,12 @@ const COVER_SEGMENTS = 2;
 const COVER_BLADES = 4;
 const COVER_WIDTH = 0.022;
 const ACCENT_SPREAD = 0.7;
+const FRINGE_CURVE = [
+  { out: 0, up: 0, half: 1 },
+  { out: 0.45, up: 0.1, half: 1 },
+  { out: 0.8, up: -0.25, half: 0.75 },
+  { out: 1, up: -1, half: 0.12 },
+];
 
 function isFree(deco, cx, cz) {
   if (deco.isBlocked(cx, cz) && !deco.isTreeCell(cx, cz)) return false;
@@ -87,6 +93,45 @@ function coverShape(height) {
     }
   }
   return { positions, uvs, normals, indices, height };
+}
+
+function fringeShape(seed) {
+  const positions = [];
+  const uvs = [];
+  const normals = [];
+  const indices = [];
+  for (let blade = 0; blade < GRASS_FRINGE.blades; blade += 1) {
+    const side = (blade + cellNoise(seed, blade, 5)) / GRASS_FRINGE.blades - 0.5;
+    const root = side * GRASS_FRINGE.spread;
+    const fan = side * 0.12 + (cellNoise(seed, blade, 7) - 0.5) * 0.1;
+    const reach = GRASS_FRINGE.reach * (0.7 + cellNoise(seed, blade, 11) * 0.5);
+    const hang = GRASS_FRINGE.hang * (0.25 + cellNoise(seed, blade, 13) * 0.75);
+    const offset = positions.length / 3;
+    FRINGE_CURVE.forEach((point, step) => {
+      const t = step / (FRINGE_CURVE.length - 1);
+      const half = GRASS_FRINGE.bladeWidth * 0.5 * point.half;
+      const x = root + fan * t;
+      const y = point.up * hang;
+      const z = point.out * reach;
+      positions.push(x - half, y, z, x + half, y, z);
+      uvs.push(0, 0.2 + t * 0.6, 1, 0.2 + t * 0.6);
+      normals.push(0, 0.5, 1, 0, 0.5, 1);
+      if (step > 0) {
+        const a = offset + (step - 1) * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    });
+  }
+  return { positions, uvs, normals, indices, height: GRASS_COVER.height };
+}
+
+function rimPoint(rim, t) {
+  const at = t * (rim.length - 1);
+  const index = Math.min(rim.length - 2, Math.floor(at));
+  const share = at - index;
+  const a = rim[index];
+  const b = rim[index + 1];
+  return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: a.z + (b.z - a.z) * share };
 }
 
 function fitShape(shape, height) {
@@ -190,6 +235,7 @@ export default class FloraSystem {
     this.observer = null;
     this.groundTex = null;
     this.floorKeyAt = null;
+    this.waterLevelAtCell = null;
     this.shade = [1, 1, 1];
     this.clock = 0;
     this.lastTime = performance.now();
@@ -336,15 +382,22 @@ export default class FloraSystem {
 
   buildCover() {
     if (!GRASS_COVER.perCell[this.density]) return;
-    const material = createGrassMaterial(this.s, {
-      name: 'grassMatCover',
+    const material = this.groundGrassMaterial('grassMatCover', GRASS_COVER.tint);
+    this.assets.set('cover', { variants: [{ shape: coverShape(GRASS_COVER.height), material }] });
+    const fringe = this.groundGrassMaterial('grassMatFringe', GRASS_FRINGE.tint);
+    const variants = Array.from({ length: GRASS_FRINGE.shapes }, (_, seed) => ({ shape: fringeShape(seed), material: fringe }));
+    this.assets.set('fringe', { variants });
+  }
+
+  groundGrassMaterial(name, tint) {
+    return createGrassMaterial(this.s, {
+      name,
       height: GRASS_COVER.height,
-      tint: this.scaledTint(GRASS_COVER.tint.map((value) => value * GRASS_GROUND.shade)),
+      tint: this.scaledTint(tint.map((value) => value * GRASS_GROUND.shade)),
       texture: this.groundTexture(),
       lightDir: this.sunDirection,
       groundTile: GRASS_GROUND.tile,
     });
-    this.assets.set('cover', { variants: [{ shape: coverShape(GRASS_COVER.height), material }] });
   }
 
   groundTexture() {
@@ -356,6 +409,15 @@ export default class FloraSystem {
     if (this.floorKeyAt) return this.floorKeyAt(cx, cz);
     warnMissingWiring('tráva: druh půdy');
     return null;
+  }
+
+  underWater(cx, cz, y) {
+    if (!this.waterLevelAtCell) {
+      warnMissingWiring('tráva: hladina vody');
+      return false;
+    }
+    const level = this.waterLevelAtCell(cx, cz);
+    return Number.isFinite(level) && level >= y;
   }
 
   scaledTint(base, gain = 1) {
@@ -798,11 +860,35 @@ export default class FloraSystem {
     if (slots.length) this.buildChunks(slots, 'spots');
   }
 
+  addFringe(slots, anchor) {
+    if (!anchor.rim || !this.assets.has('fringe')) return;
+    if (!GRASS_FRINGE.floors.includes(this.floorAt(anchor.cx, anchor.cz)) || !isFree(this.deco, anchor.cx, anchor.cz)) return;
+    if (this.underWater(anchor.cx, anchor.cz, anchor.y)) return;
+    const count = GRASS_FRINGE.perMeter[this.density] || 0;
+    for (let index = 0; index < count; index += 1) {
+      const point = rimPoint(anchor.rim, (index + cellNoise(anchor.x, anchor.z, index + 71)) / count);
+      if (!Number.isFinite(point.y)) continue;
+      const lush = valueNoise(point.x / GRASS_FRINGE.patchNoise, point.z / GRASS_FRINGE.patchNoise);
+      if (cellNoise(anchor.x, anchor.z, index + 81) > GRASS_FRINGE.sparse + (1 - GRASS_FRINGE.sparse) * smoothstep(0.15, 0.5, lush)) continue;
+      slots.push({
+        x: point.x - anchor.dirX * GRASS_FRINGE.inset,
+        z: point.z - anchor.dirZ * GRASS_FRINGE.inset,
+        y: point.y + GRASS_LIFT,
+        species: 'fringe',
+        variant: Math.floor(cellNoise(anchor.x, anchor.z, index + 91) * GRASS_FRINGE.shapes) % GRASS_FRINGE.shapes,
+        size: 0.6 + lush * 0.5 + cellNoise(anchor.x, anchor.z, index + 101) * 0.3,
+        yaw: Math.atan2(anchor.dirX, anchor.dirZ) + (cellNoise(anchor.x, anchor.z, index + 111) - 0.5) * 0.7,
+        lean: 0,
+      });
+    }
+  }
+
   addShelfGrass(anchors) {
     if (!this.deco || !this.assets.size || !this.grass || !anchors || !anchors.length) return;
     const slots = [];
     for (const anchor of anchors) {
       if (!anchor || (anchor.depth || 0) < 0.12) continue;
+      this.addFringe(slots, anchor);
       if (cellNoise(anchor.x, anchor.z, 3.7) > 0.45) continue;
       const species = this.resolveSpecies(grassFloor(this.floorAt(worldToCell(anchor.x), worldToCell(anchor.z))).edge || 'cushion');
       if (!species) continue;

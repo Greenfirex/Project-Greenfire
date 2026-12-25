@@ -23,6 +23,7 @@ uniform float grassTime;
 uniform float clumpHeight;
 uniform float sway;
 uniform float windScale;
+uniform float groundMode;
 
 varying vec2 vUV;
 varying vec3 vNormal;
@@ -37,7 +38,7 @@ void main(void) {
   vec3 worldPos = (finalWorld * vec4(position, 1.0)).xyz;
   vec3 rootPos = (finalWorld * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 
-  float h = clamp(position.y / max(clumpHeight, 0.001), 0.0, 1.0);
+  float h = groundMode > 0.5 ? uv.y : clamp(position.y / max(clumpHeight, 0.001), 0.0, 1.0);
   float flex = h * h;
   float phase = rootPos.x * 0.55 + rootPos.z * 0.42;
 

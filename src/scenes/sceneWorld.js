@@ -11,7 +11,7 @@ import { PAINT_TERRAIN, PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CR
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { fillLakes } from '../utils/lakeFill.js';
 import { riverCells, riverFalls } from '../utils/riverPlan.js';
-import { cellKey, cellToWorldCoords, worldToCellCoords } from '../utils/gridMath.js';
+import { CELL_SIZE, cellKey, cellToWorldCoords, worldToCellCoords } from '../utils/gridMath.js';
 import { nestSpots } from '../utils/nestGuard.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { addCaveHearth } from '../effects/caveHearth.js';
@@ -25,6 +25,9 @@ const MODEL_LANES = 4;
 const LOAD_RETRIES = 2;
 const VIEW_WARMUP_MS = 2500;
 const WATER_REACH = 2;
+const BOULDER_CLEAR = 1.5;
+const BOULDER_DOOR_CLEAR = 4;
+const BOULDER_MIN_CLIFF = 1;
 const REBUILD_HEIGHTS = 'heights';
 const RESEAT_DECORATIONS = 'reseat';
 const REBUILD_LABELS = [
@@ -101,6 +104,7 @@ export default {
     this.decoSystem.updateView(view);
     this.cliffDressSystem.updateView(view);
     this.caveDressSystem.updateView(view);
+    this.boulderDressSystem.updateView(view);
     this.cliffVineSystem.updateView(view);
     this.floraSystem.updateView(view);
     let quietFrames = 0;
@@ -238,6 +242,23 @@ export default {
       this.bodyCache = { list, cells, falls };
     }
     return this.bodyCache;
+  },
+
+  refreshBoulders() {
+    const water = this.waterSystem;
+    const hulls = this.buildingSystem.waterRocks();
+    const seaDepthAt = (x, z) => {
+      if (water.isDryLand(x, z) || water.bodyAt(x, z) || this.buildingSystem.keepsClear(x, z, BOULDER_CLEAR)) return null;
+      if (hulls.some(([hullX, hullZ]) => Math.hypot(hullX - x, hullZ - z) < BOULDER_CLEAR)) return null;
+      return water.level - this.terrainSystem.heightAt(x, z);
+    };
+    const clear = [...this.waterBodies().falls, ...this.terrainSystem.caveDoors()]
+      .map(({ cx, cz, dx, dz }) => [(cx + dx / 2) * CELL_SIZE, (cz + dz / 2) * CELL_SIZE]);
+    const faces = !Number.isFinite(water.level) || !water.isDryLand ? [] : this.terrainSystem.cliffFaces().filter((face) => (
+      !face.lintel && face.foot < water.level && face.top > water.level + BOULDER_MIN_CLIFF
+      && clear.every(([x, z]) => Math.hypot(face.x - x, face.z - z) > BOULDER_DOOR_CLEAR)));
+    water.setBoulders(this.boulderDressSystem.createBoulders(faces, water.level, seaDepthAt,
+      (style, mossy, source) => this.terrainSystem.cliffDressMaterial(style, mossy, source)));
   },
 
   waterfallCells() {
@@ -529,6 +550,7 @@ export default {
       this.gatherFireflies();
     }
     this.waterSystem.setRocks(this.buildingSystem.waterRocks(), this.buildingSystem.waterRockEdges());
+    this.refreshBoulders();
     this.waveSpray.build(this.waterSystem);
     this.cliffVineSystem.hideGroups(this.buildingSystem.hiddenGroups());
     this.fireLights.refreshCasters();

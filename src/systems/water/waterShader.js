@@ -33,7 +33,7 @@ function lakeColorGlsl(name) {
   return `vec3(${LAKE_COLORS[name].map(glslFloat).join(', ')})`;
 }
 
-function foamTextureSet(scene) {
+export function foamTextureSet(scene) {
   const cached = foamTextures.get(scene);
   if (cached) return cached;
   const load = (url, normal) => {
@@ -57,7 +57,7 @@ function foamTextureSet(scene) {
 
 export const REVEAL_WATER = { above: '1.0', hide: 'revealSightDepth.w * (1.0 - exitShare)', keep: '0.0', inside: '0.0', restore: '0.0', dark: '1.0' };
 
-const WAVE = `
+export const WAVE = `
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }

@@ -19,6 +19,7 @@ import { WATER_SINK, DEPTH_STEP, DEPTH_MAX, DEPTH_RANGE, LAKE_SHORE_CELLS, CLIFF
 import { reachDistance } from '../../utils/heightReach.js';
 import waterBodiesParts, { extendIntoCliffs } from './waterBodies.js';
 import waterFallsParts from './waterFalls.js';
+import waterBouldersParts from './waterBoulders.js';
 import { signedNoise } from '../../utils/noise.js';
 import { HEIGHT_STEP, MIN_HEIGHT } from '../../data/maps/layoutStore.js';
 
@@ -217,6 +218,9 @@ export default class WaterSystem {
     this.mistTexture = null;
     this.groundAt = null;
     this.rocksMark = '';
+    this.boulders = [];
+    this.boulderFoam = null;
+    this.foamColor = FOAM_COLOR;
   }
 
   setSun(light) {
@@ -254,6 +258,7 @@ export default class WaterSystem {
     if (this.sideMesh && !this.sideMesh.isDisposed()) this.sideMesh.setEnabled(!this.hidden);
     for (const body of this.bodies) body.mesh.setEnabled(!this.hidden);
     this.showFalls(!this.hidden);
+    if (this.boulderFoam) this.boulderFoam.setEnabled(!this.hidden);
     if (!this.hidden) return;
     for (const ripple of this.ripples) {
       ripple.life = 0;
@@ -275,6 +280,7 @@ export default class WaterSystem {
     this.groundAt = null;
     this.clearBodies();
     this.clearFalls();
+    this.clearBoulders();
     this.shoreCells = [];
     for (const ripple of this.ripples) {
       ripple.life = 0;
@@ -1293,6 +1299,10 @@ export default class WaterSystem {
     this.time += dt;
     this.updateRipples(dt);
     this.updateFalls();
+    if (this.boulderFoam) {
+      tickWater(this.boulderFoam.material, this.time);
+      this.boulderFoam.material.setFloat('dayness', this.dayness);
+    }
     const materials = this.surfaceMaterials();
     if (!materials.length) return;
     if (this.sideMaterial) tickWater(this.sideMaterial, this.time);
@@ -1331,4 +1341,4 @@ export default class WaterSystem {
   }
 }
 
-Object.assign(WaterSystem.prototype, waterBodiesParts, waterFallsParts);
+Object.assign(WaterSystem.prototype, waterBodiesParts, waterFallsParts, waterBouldersParts);

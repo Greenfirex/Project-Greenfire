@@ -260,10 +260,12 @@ export default class GameScene {
     this.buildingSystem.onDoorShut = (door) => this.playDoorShut(door);
     this.floraSystem = new FloraSystem(scene);
     this.floraSystem.floorKeyAt = (cx, cz) => this.terrainSystem.floorKeyAt(cx, cz);
+    this.floraSystem.waterLevelAtCell = (cx, cz) => this.waterLevelAtCell(cx, cz);
     this.cliffVineSystem = new CliffVineSystem(scene);
     this.caveFrameSystem = new CaveFrameSystem(scene);
     this.cliffDressSystem = new CliffDressSystem(scene);
     this.caveDressSystem = new CliffDressSystem(scene);
+    this.boulderDressSystem = new CliffDressSystem(scene);
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
     this.seatPieces = new Map();
@@ -679,6 +681,7 @@ export default class GameScene {
         this.cliffVineSystem.updateView(this.viewCircle());
         this.cliffDressSystem.updateView(this.viewCircle());
         this.caveDressSystem.updateView(this.viewCircle());
+        this.boulderDressSystem.updateView(this.viewCircle());
         if (!this.isLoading) this.decoSystem.updateView(this.viewCircle());
         this.plantLights.update(this.decoSystem.anchors, this.waterDayness(), particleLevel);
         this.plantSparkles.update(this.plantLights.cues);
@@ -1456,6 +1459,7 @@ export default class GameScene {
     }
     this.gatherFireflies();
     this.terrainSystem.setSeaDry(this.waterSystem.dryMap, this.waterSystem.dryArea);
+    this.refreshBoulders();
     this.waveSpray.build(this.waterSystem);
     this.refreshWaterVisibility();
     this.refreshFish();

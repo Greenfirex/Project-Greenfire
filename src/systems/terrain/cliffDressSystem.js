@@ -15,7 +15,7 @@ import { rockModelUrl } from '../../data/catalogs/rocks.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
 import { loadModel } from '../../utils/assetLoader.js';
 import { CLIFF_STONE_MAX_OUT, CHUNK_WORLD, VIEW_MARGIN, VIEW_HYSTERESIS, detailedCave } from './terrainSettings.js';
-import { hashValues, between } from '../../utils/noise.js';
+import { hashValues, between, valueNoise, smoothstep } from '../../utils/noise.js';
 import { sameValues } from '../../utils/sameValues.js';
 import { shareGeometry } from '../../utils/sharedGeometry.js';
 
@@ -67,6 +67,18 @@ const COLUMNS_ODD = [-1, 0];
 const ALONG_JITTER = 0.15;
 const YAW_JITTER = 0.5;
 const DOOR_CLEAR = 0.25;
+const BOULDER = {
+  keys: ['cliff_stone_block', 'cliff_stone_wide', 'cliff_stone_wide_b', 'cliff_stone_ledge'],
+  patch: 7,
+  chance: 0.9,
+  most: 4,
+  half: [0.55, 1.05],
+  shrink: 0.68,
+  above: [0.45, 1.1],
+  out: 0.35,
+  shallowest: 0.7,
+  sunk: 2.5,
+};
 const INSIDE_BACK = 0.35;
 const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
@@ -181,6 +193,46 @@ export default class CliffDressSystem {
     }
     if (debris.length) this.dressDebris(debris);
     this.buildChunks(materialFor);
+  }
+
+  createBoulders(faces, level, seaDepthAt, materialFor) {
+    this.pieces = [];
+    const boulders = [];
+    for (const face of faces) {
+      const noise = (salt) => hashValues(face.x, face.z, salt);
+      const thick = valueNoise(face.x / BOULDER.patch, face.z / BOULDER.patch);
+      if (noise(120) > BOULDER.chance * smoothstep(0.25, 0.6, thick)) continue;
+      const count = 1 + Math.floor(noise(121) * BOULDER.most);
+      const center = (noise(122) - 0.5) * CELL_SIZE * 0.6;
+      const side = noise(123) < 0.5 ? -1 : 1;
+      for (let i = 0; i < count; i += 1) {
+        const salt = 130 + i * 10;
+        const half = between(BOULDER.half, noise(salt)) * Math.pow(BOULDER.shrink, i);
+        const along = center + (i ? side * (i % 2 ? 1 : -1) * (0.75 + noise(salt + 1) * 0.6) : 0);
+        const out = half * (i ? 1 : 0.55) + noise(salt + 2) * BOULDER.out;
+        const x = face.x + face.dx * out + face.dz * along;
+        const z = face.z + face.dz * out - face.dx * along;
+        const depth = seaDepthAt(x, z);
+        if (depth === null || depth < BOULDER.shallowest) continue;
+        const shape = this.shapeFor(BOULDER.keys[Math.floor(noise(salt + 3) * BOULDER.keys.length) % BOULDER.keys.length]);
+        if (!shape) continue;
+        const sunk = Math.min(depth, BOULDER.sunk) + SINK;
+        const height = sunk + half * between(BOULDER.above, noise(salt + 4));
+        const waist = Math.sqrt(Math.max(0.2, 1 - Math.pow(sunk / height * 2 - 1, 2)));
+        const halfX = half * between(STRETCH_WIDE, noise(salt + 5));
+        const halfZ = half * between(STRETCH_DEEP, noise(salt + 6));
+        const yaw = noise(salt + 7) * Math.PI * 2;
+        this.pieces.push({
+          key: shape.key, style: face.style, mossy: false,
+          x, y: level - sunk, z, yaw,
+          pitch: 0, roll: 0,
+          scaleX: halfX / waist / shape.side, scaleY: height / shape.height, scaleZ: halfZ / waist / shape.front,
+        });
+        boulders.push({ x, z, yaw, halfX, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(salt + 8) });
+      }
+    }
+    this.buildChunks(materialFor);
+    return boulders;
   }
 
   dressDebris(debris) {

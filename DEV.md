@@ -172,6 +172,9 @@ změna nepozná. Kontrola: po přestavbě kolem změny musí otisky sítí, vah 
   (recepty `cliff_stone_*`, hroudy `cliff_clod_*`). Pod kusy zůstává celá stěna, takže
   nejsou díry. U volného konce se kusy zúží, na vnějším rohu je menší kus (jinak převisy).
   Kameny rámů vchodů jsou modely `boulder_*` s texturou a reliéfem stěny (`cliffStonePlugin.js`).
+- **Převislá tráva na hraně** (`addFringe` ve `floraSystem.js`, čísla v `GRASS_FRINGE`): zakrývá
+  hnědý pás nad kameny. Roste jen na trávě a v džungli, ne pod hladinou (jinak visí ve vodopádech).
+  Jde po skutečném obrysu hrany (`rim` u kotev), ne po mřížce.
 - **Liany** (`cliffVineSystem.js`): z hran útesů, poliček, nad vchody a ze stěn staveb.
   Svislé, vodorovné (`drape`) a do U (`swag`, jen listové); vodorovná a U jen kde hrana
   pokračuje (`edgeContinues`), jinak by visely do vzduchu.
@@ -389,12 +392,19 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
 Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plochy.
 
 - Vlastní program pro ortografickou kameru — Babylon WaterMaterial na ní dělá bílé pruhy.
-- Vlny u břehu sledují obrys ostrova, dál volné vlnění; fáze se láme po celých periodách.
+- Vlny u břehu sledují obrys ostrova, dál volné vlnění; fáze se láme po celých periodách. Rychlost příboje, pěny, vody na písku i cákanců určuje jediné číslo `SURF_PERIOD`
+  ve `waterWaves.js`; `WAVE_TIME_WRAP` jím musí jít dělit beze zbytku, jinak moře jednou za hodinu poskočí.
   Útes vs. pláž podle sklonu (1,2 m), u útesu se vlna rozbije a pěna se vypne.
 - Kamera shora bez perspektivy výšku vlny neukáže, tvar proto dělá světlý hřeben a stín (`relief` ve `waterShader.js`).
 - **Jazyky vody na písku** kreslí terén (`terrainWetPlugin.js`), je to jen vzhled. Musí běžet podle stejné vlny jako moře
   (`surfPhaseGlsl`, `surfWobbleGlsl`); kdy kam vlna dorazí, počítá `markShoreArrival` do průhlednosti mapy suchých jam.
   **Past:** vzdálenost od břehu u čáry vody skáče z několika metrů na nulu, proto se bere hodnota z vody, ne průměr.
+- **Balvany s pěnou u paty útesů** (`refreshBoulders`, `createBoulders` ve `cliffDressSystem.js`): skládají se samy, jen u moře
+  a kde je hloubka aspoň 0,7 m, aby jimi postava neprocházela. Vynechávají se vodopády, vchody a stavby. Pěna je
+  vlastní síť (`waterBoulders.js`), protože mapa hloubek má u velké mapy skoro dvoumetrová políčka a prstenec by neudržela. Pěna se řídí
+  stejnou fází vlny jako příboj (`surfPhaseGlsl`): s nárazem vyskočí a do další vlny skoro zmizí, stálý lem působil jako límec.
+  Rozstřik (`waveSpraySystem.js`) bere okamžik i sílu nárazu ze stejných funkcí (`hitPhaseAt`, `hitForceAt` ve `waterWaves.js`; pěna má jejich
+  dvojče pro grafickou kartu), proto s pěnou sedí. Všechna místa sdílejí dva emitory, takže jejich počet hru nebrzdí.
 - Hloubka, mokrý pruh a „suché jámy" jsou v obrázcích pro terén (`limitToOcean`, kanály
   mapy suchých jam). Moře je jen to, co je spojené s otevřeným mořem.
 - **Jezero** (`lakes`): voda se rozlije od buňky do sousedních níž než hladina

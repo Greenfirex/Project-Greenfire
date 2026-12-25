@@ -12,6 +12,7 @@ export default {
     this.s.animationTimeScale = saving ? 0 : 1;
     this.cliffDressSystem.setHidden(saving);
     this.caveDressSystem.setHidden(saving);
+    this.boulderDressSystem.setHidden(saving);
     this.cliffVineSystem.setHidden(saving);
     this.applyGrassVisibility();
     this.applyReflections();

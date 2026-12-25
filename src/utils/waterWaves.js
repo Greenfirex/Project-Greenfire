@@ -3,11 +3,12 @@
 // a na každé straně běží ke břehu; kratší vlnky dodělá až jemný šum v programu.
 import { smoothstep } from './noise.js';
 
+const SURF_PERIOD = 5.625;
 const SWELL_WAVES = [
-  { wavelength: 9, period: 4, height: 0.055, phase: 0.6, shape: true },
-  { wavelength: 5.6, period: 4, height: 0.032, phase: 2.4, shape: true },
-  { wavelength: 4, period: 4, height: 0.018, phase: 4.9, shape: false },
-  { wavelength: 2.8, period: 4, height: 0.01, phase: 1.2, shape: false },
+  { wavelength: 9, period: SURF_PERIOD, height: 0.055, phase: 0.6, shape: true },
+  { wavelength: 5.6, period: SURF_PERIOD, height: 0.032, phase: 2.4, shape: true },
+  { wavelength: 4, period: SURF_PERIOD, height: 0.018, phase: 4.9, shape: false },
+  { wavelength: 2.8, period: SURF_PERIOD, height: 0.01, phase: 1.2, shape: false },
 ];
 
 export const WAVE_REACH = SWELL_WAVES
@@ -33,7 +34,7 @@ const GUST = {
   fast: 0.05,
   fastSpeed: (Math.PI * 2) / 16,
 };
-const SWASH_TIME = (Math.PI * 2) / 4;
+const SWASH_TIME = (Math.PI * 2) / SURF_PERIOD;
 const SWASH_DIST = 0.9;
 export const FOAM_SWING = 0.5;
 export const SHORE_SWING = 0.08;
@@ -50,9 +51,9 @@ const RIPPLE_WAVES = [
   { wavelength: 0.15, period: 1.2, slope: 0.01, angle: -1.05, phase: 1.9 },
 ];
 const CHOP_WAVES = [
-  { wavelength: 4.3, period: 3, height: 0.5, phase: 0.4, bend: [3.4, 1.2] },
-  { wavelength: 2.7, period: 2.4, height: 0.32, phase: 2.6, bend: [-2.6, 2.4] },
-  { wavelength: 1.7, period: 1.8, height: 0.18, phase: 4.4, bend: [1.4, -3.2] },
+  { wavelength: 4.3, period: 4, height: 0.5, phase: 0.4, bend: [3.4, 1.2] },
+  { wavelength: 2.7, period: 3, height: 0.32, phase: 2.6, bend: [-2.6, 2.4] },
+  { wavelength: 1.7, period: 2.4, height: 0.18, phase: 4.4, bend: [1.4, -3.2] },
 ];
 const RIPPLE_WARP = { scale: 0.33, amount: 0.15 };
 export const SHORE_BREATH = { scale: 0.26, amount: 0.3, speed: 0.06 };
@@ -159,9 +160,40 @@ float surfWobbleAt(vec2 p) {
 `;
 }
 
+const HIT_LEAD = 0.08;
+const HIT = { calm: 0.2, foam: [0.08, 0.5], weakest: 0.7, step: 0.618034, spread: 7.31 };
+
+function crestOffset() {
+  return Number((SWELL_WAVES[0].phase / (Math.PI * 2) - 0.25).toFixed(4));
+}
+
+export function hitPhaseAt(dist, time) {
+  const main = SWELL_WAVES[0];
+  return dist / main.wavelength + time / main.period + crestOffset() + HIT_LEAD;
+}
+
+export function waveLuckAt(beat, foam) {
+  const value = beat * HIT.step + foam * HIT.spread;
+  return value - Math.floor(value);
+}
+
+export function hitForceAt(beat, foam) {
+  return (HIT.calm + (1 - HIT.calm) * smoothstep(HIT.foam[0], HIT.foam[1], foam))
+    * (HIT.weakest + (1 - HIT.weakest) * waveLuckAt(beat, foam));
+}
+
+export function hitPhaseGlsl(distExpr, timeExpr) {
+  return `(${surfPhaseGlsl(distExpr, timeExpr)} + ${glslFloat(HIT_LEAD)})`;
+}
+
+export function hitForceGlsl(beatExpr, foamExpr) {
+  return `(mix(${glslFloat(HIT.calm)}, 1.0, smoothstep(${HIT.foam.map(glslFloat).join(', ')}, ${foamExpr}))
+       * mix(${glslFloat(HIT.weakest)}, 1.0, fract(${beatExpr} * ${glslFloat(HIT.step)} + ${foamExpr} * ${glslFloat(HIT.spread)})))`;
+}
+
 export function surfPhaseGlsl(distExpr, timeExpr) {
   const main = SWELL_WAVES[0];
-  const crest = Number((main.phase / (Math.PI * 2) - 0.25).toFixed(4));
+  const crest = crestOffset();
   return `(${distExpr} / ${glslFloat(main.wavelength)} + ${timeExpr} / ${glslFloat(main.period)} + (${glslFloat(crest)}))`;
 }
 
