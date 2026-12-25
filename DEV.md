@@ -912,6 +912,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   skalní stěnu sama (`LEDGE_MIN` v `terrainCaves.js`). Buňky 25–27, 36 nezastavuj, je to jediný průchod ze svahu nahoru.
   Poklop leží uprostřed věže, proto horní část jeskyně sahá až k buňce 28, 38: žebřík potřebuje podlahu pod patou i pod horním koncem.
   **Past:** pořadí náhodných čísel ve stavbě věže se nesmí změnit, jinak se přeskládají všechny kameny.
+  Okolí (zapuštěné schody od jihu, trosky v trávě) jsou obyčejné dekorace v mapě, kusy staví `utils/lighthousePieces.js`. Stupně jsou natočené po spádu, proto má mít terén po stranách schodů (27 a 29, 30–33) skoro stejnou výšku;
+  buňky pod schody se smí od sebe lišit nejvýš o 1,99 m, jinak z nich vznikne útes. Po změně výšky buňky dej stejný `liftY` i dekoracím v ní.
+  Terén u 26–27, 33–34 nesnižuj, prokoukl by strop jeskyně.
+  `rotation` dekorací v mapě jsou čtvrtotáčky, ne radiány. Ošlehané keře ohýbá recept (`sweep` v `bushes.js`)
+  ke kladnému x, proto je nech skoro bez otočení.
 - **Žebřík a poklop** (`world/ladderSystem.js`, `scenes/sceneLadder.js`, `player/playerClimb.js`): poklop je v katalogu u věže (`hatch`) a chová
   se jako dveře druhu `hatch`, takže se otevření ukládá s dveřmi. Shora zavřený poklop otevřít nejde. Žebřík se spočítá sám z polohy poklopu
   a podlahy jeskyně; příčky sedí na krok animace, proto se po výměně animace musí přeměřit `PLAYER_CLIMB` (`modelCatalog.js`, míry modelu).

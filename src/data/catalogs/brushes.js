@@ -291,6 +291,14 @@ export const BRUSHES = {
     cluster: { spread: 0.65, scaleMin: 0.7, scaleMax: 1.3 },
     deco: true,
   },
+  windBushes: {
+    label: 'Ošlehané keře',
+    note: 'Nasadí nízké keře ohnuté větrem od moře. Bez otočení se klaní k východu.',
+    shape: 'blob',
+    pool: ['bush_windswept'],
+    rotate: true,
+    deco: true,
+  },
   moss: {
     label: 'Mech',
     note: 'Rozhází mechové polštáře: zhruba na dvě třetiny buněk jeden až tři shluky, různě velké a různě natočené. Náhoda střídá malý, střední a rozlezlý shluk.',

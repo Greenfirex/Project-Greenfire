@@ -507,6 +507,18 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
   },
+  bush_windswept: {
+    displayName: 'Ošlehaný keř',
+    bush: 'windswept',
+    scale: 1,
+    radius: 1,
+    blocks: false,
+    castsShadow: false,
+    stackable: true,
+    noReflection: true,
+    noTint: true,
+    kind: 'ground',
+  },
   mushroom_red: {
     displayName: 'Červená houba',
     gather: { mushroom_red: 1 },

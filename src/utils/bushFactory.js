@@ -139,6 +139,9 @@ function buildBush(scene, key, recipe) {
     });
   }
 
+  if (recipe.sweep) {
+    for (let i = 0; i < buffer.positions.length; i += 3) buffer.positions[i] += buffer.positions[i + 1] * recipe.sweep;
+  }
   const root = new TransformNode(`tplBush_${key}`, scene);
   const leaves = buildMesh(scene, `bush_${key}_leaves`, buffer, bushMaterial(scene, key, recipe));
   leaves.parent = root;

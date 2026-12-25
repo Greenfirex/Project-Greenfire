@@ -1,6 +1,7 @@
 // Recepty na keře — tvar, rozměry v metrech, počet karet listí a textura.
 // Keř nevzniká v modelovém souboru, takže se dá ladit jedním číslem.
-// sprigs = podíly větviček vedle sebe v textuře, leafTint = korekce jen listí (květy zůstanou), saturation = sytost.
+// sprigs = podíly větviček vedle sebe v textuře, leafTint = korekce jen listí (květy zůstanou), saturation = sytost,
+// sweep = o kolik metrů na metr výšky je keř skloněný po větru (ke kladnému x).
 const BUSH_TYPES = {
   round: {
     label: 'Kulatý keř',
@@ -62,6 +63,21 @@ const BUSH_TYPES = {
     lean: 0.4,
     tint: [0.5, 0.78, 0.32],
     saturation: 0.82,
+  },
+  windswept: {
+    label: 'Ošlehaný keř',
+    seed: 3163,
+    texture: 'bush_broadleaf2.png',
+    shape: 'dome',
+    height: 1.7,
+    width: 3.4,
+    depth: 2.6,
+    cards: 72,
+    cardSize: 0.95,
+    lean: 0.4,
+    sweep: 0.8,
+    tint: [0.58, 0.66, 0.5],
+    saturation: 0.6,
   },
 };
 

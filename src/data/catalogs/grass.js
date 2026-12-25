@@ -13,6 +13,14 @@ export const GRASS_TYPES = {
     tint: [0.39, 0.52, 0.27],
     gain: 1.1,
   },
+  dry: {
+    label: 'Suchá pobřežní tráva',
+    models: ['grass_coastal.glb'],
+    height: 0.75,
+    perCell: { low: 2, medium: 4, high: 6 },
+    tint: [0.92, 0.62, 0.46],
+    gain: 1,
+  },
   broadleaf: {
     label: 'Širokolistý trs',
     models: ['grass_broadleaf.glb'],
@@ -140,6 +148,7 @@ export const GRASS_MIXES = {
   coastal: { label: 'Pobřežní', weights: { coastal: 7, cushion: 3 } },
   meadow: { label: 'Louka', weights: { broadleaf: 4, cushion: 5 } },
   ferns: { label: 'Kapradiny', weights: { fern: 6, cushion: 3 } },
+  windswept: { label: 'Ošlehaný útes', weights: { dry: 6, coastal: 3 } },
   jungle: { label: 'Džungle', weights: { fern: 1 } },
 };
 

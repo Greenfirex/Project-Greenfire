@@ -14,12 +14,13 @@ import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
 import { shaded, addLog, logShade } from './furnitureParts.js';
 import { buildTimber } from './sawmillPieces.js';
+import { buildLighthousePiece } from './lighthousePieces.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
 import { signedNoise, smoothstep } from './noise.js';
-import { CLIFF_TEXTURE, LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
+import { CLIFF_TEXTURE, CLIFF_NORMAL, LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
 
 const templates = new WeakMap();
@@ -48,7 +49,12 @@ function materialsFor(scene) {
   const glow = new StandardMaterial('furnitureGlowMat', scene);
   glow.disableLighting = true;
   glow.emissiveColor = new Color3(1, 1, 1);
-  const set = { planks: plankMaterial(scene), painted, logs, ends, glow };
+  const stones = new StandardMaterial('furnitureStoneMat', scene);
+  stones.diffuseTexture = new Texture(CLIFF_TEXTURE, scene);
+  stones.bumpTexture = new Texture(CLIFF_NORMAL, scene);
+  stones.bumpTexture.gammaSpace = false;
+  stones.specularColor = new Color3(0.025, 0.025, 0.025);
+  const set = { planks: plankMaterial(scene), painted, logs, ends, stones, glow };
   materialSets.set(scene, set);
   return set;
 }
@@ -483,6 +489,7 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'netRack') buildNetRack(out, style, place);
   else if (piece.kind === 'oars') buildOars(out, style, place);
   else if (piece.kind === 'timber') buildTimber(out, piece, style, place);
+  else if (piece.kind === 'lighthouse') buildLighthousePiece(out, piece, style);
 }
 
 export function furnitureTemplate(scene, piece) {
@@ -498,6 +505,7 @@ export function furnitureTemplate(scene, piece) {
     painted: createBuffer(),
     logs: createBuffer(),
     ends: createBuffer(),
+    stones: createBuffer(),
     glow: createBuffer(),
     sheet: null,
     rng: createRng(piece.seed),
@@ -506,7 +514,7 @@ export function furnitureTemplate(scene, piece) {
   buildPiece(out, piece);
   const materials = materialsFor(scene);
   const root = new TransformNode(`tplFurniture_${piece.kind}_${piece.seed}`, scene);
-  for (const part of ['planks', 'painted', 'logs', 'ends', 'glow', 'sheet']) {
+  for (const part of ['planks', 'painted', 'logs', 'ends', 'stones', 'glow', 'sheet']) {
     if (!out[part]) continue;
     const mesh = meshFromBuffer(`furniture_${piece.kind}_${piece.seed}_${part}`, out[part], scene);
     if (!mesh) continue;

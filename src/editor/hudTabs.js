@@ -57,7 +57,7 @@ export const HUD_TABS = [
     row: 1,
     sections: [
       { label: 'Stromy', brushes: ['forestTrees', 'palms', 'tropicTrees'] },
-      { label: 'Podrost', brushes: ['bushes', 'thickets', 'monsteras', 'elephantEars', 'ferns', 'reeds', 'herbs', 'mushrooms', 'grass', 'moss'] },
+      { label: 'Podrost', brushes: ['bushes', 'windBushes', 'thickets', 'monsteras', 'elephantEars', 'ferns', 'reeds', 'herbs', 'mushrooms', 'grass', 'moss'] },
     ],
   },
   {

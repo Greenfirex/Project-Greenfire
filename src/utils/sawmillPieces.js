@@ -1,7 +1,7 @@
 // Dřevařské kusy opuštěné pily: rozdělaný stěžeň na kozách, koza s pilou v kládě, hranice prken, hromada klád, čerstvý pařez, špalek se sekerou a hromádka trosek z majáku.
 // Tvar vybírá `form` u kusu v katalogu nábytku, barvy a rozměry má styl `timber`.
-import { flatPaint, placeAlongX, placeUpright, pushBox, pushCylinder, pushLog, pushLogEnd, pushPlacedBox } from './buildingGeometry.js';
-import { addLog, logShade, shaded } from './furnitureParts.js';
+import { flatPaint, placeAlongX, placeUpright, pushCylinder, pushLog, pushLogEnd, pushPlacedBox } from './buildingGeometry.js';
+import { addLog, logShade, pushBoard, shaded } from './furnitureParts.js';
 import { PLANKS_TEXTURE_PLANKS } from '../data/catalogs/assetPaths.js';
 
 function lying(from, to, radius, lift, rng) {
@@ -13,13 +13,6 @@ function lying(from, to, radius, lift, rng) {
 
 function fresh(out, style, spread = 0.2) {
   return shaded(out, { tint: style.fresh, shadeSpread: spread });
-}
-
-function pushBoard(out, center, size, paint, tile, yaw = 0) {
-  const pick = Math.floor(out.rng() * PLANKS_TEXTURE_PLANKS);
-  const shift = out.rng();
-  const grain = (across, wide, along) => [(pick + 0.08 + 0.84 * (across / wide)) / PLANKS_TEXTURE_PLANKS, along / tile + shift];
-  pushBox(out.planks, { center, size, yaw, uvMap: (a, b, spanA, spanB) => (spanA >= spanB ? grain(b, spanB, a) : grain(a, spanA, b)) }, paint, tile);
 }
 
 function pushTrestle(out, style, place, x, top, width) {
