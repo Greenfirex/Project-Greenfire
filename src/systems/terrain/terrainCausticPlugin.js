@@ -17,6 +17,22 @@ float lakeLevelAt(vec2 point, vec4 area) {
   float code = floor(texture2D(seaDrySampler, (cell + 0.5) / area.zw).b * 255.0 + 0.5);
   return code < 0.5 ? -1000.0 : (code - 1.0 + ${MIN_HEIGHT.toFixed(1)}) * ${HEIGHT_STEP.toFixed(2)};
 }
+float bankLevelAt(vec2 p, float here, vec4 area) {
+  vec2 grid = p / ${CELL_SIZE.toFixed(1)} - area.xy;
+  vec2 base = floor(grid);
+  vec2 f = smoothstep(0.0, 1.0, grid - base);
+  float sum = 0.0;
+  float total = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec2 corner = vec2(mod(float(k), 2.0), floor(float(k) * 0.5));
+    float level = lakeLevelAt((base + corner + area.xy) * ${CELL_SIZE.toFixed(1)}, area);
+    vec2 side = mix(1.0 - f, f, corner);
+    float weight = side.x * side.y * step(abs(level - here), 0.8);
+    sum += level * weight;
+    total += weight;
+  }
+  return total > 0.0 ? sum / total : here;
+}
 float waterCellAt(vec2 point, vec4 area) {
   vec2 cell = floor(point / ${CELL_SIZE.toFixed(1)} - area.xy + 0.5);
   return texture2D(seaDrySampler, (cell + 0.5) / area.zw).g < 0.002 ? 1.0 : 0.0;

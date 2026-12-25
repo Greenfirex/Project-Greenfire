@@ -1205,6 +1205,7 @@ export default class WaterSystem {
     mesh.isPickable = false;
     mesh.alphaIndex = 2;
     const material = this.materialFor();
+    this.setPlungeSpots(material, (fall) => Math.abs(fall.level - level) < HEIGHT_STEP);
     material.setTexture('depthMap', this.depthMap);
     material.setFloat('reflectionOn', this.reflectionsOn ? 1 : 0);
     material.setVector2('depthOrigin', this.depthOrigin);

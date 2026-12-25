@@ -20,6 +20,9 @@ export const LAKE_COLORS = {
   deep: [0.02, 0.115, 0.145],
 };
 
+export const PLUNGE_SPOTS = 6;
+export const PLUNGE_RING_REACH = 6.5;
+
 export const FLOW_CYCLE = 3;
 export const FLOW_TIME_WRAP = FLOW_CYCLE * 2000;
 

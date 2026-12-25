@@ -1,4 +1,5 @@
 // Mokrý pruh na zemi u vody — ztmaví a mírně ochladí písek i trávu jen kousek od moře či jezera a nízko nad hladinou.
+// U jezer a řek je navíc úzký tmavší proužek přímo u čáry vody.
 // Drží jen tvar pruhu; kde je voda a jak vysoko, mu hlásí systém terénu.
 // Na mořské pláži kreslí i tenké jazyky vody, které vlna vyplaví na písek, a mokré fleky, které po nich vysychají.
 // Po dešti ztmavne a zaleskne se i ostatní zem; mokrost platí pro všechnu zem naráz (setRainWet).
@@ -9,6 +10,8 @@ import { surfPhaseGlsl, surfWobbleGlsl } from '../../utils/waterWaves.js';
 const WET_SEA_NEAR = '1.4';
 const WET_SEA_FAR = '3.2';
 const WET_SEA_WOBBLE = '1.4';
+const BANK_WET_NEAR = '0.15';
+const BANK_WET_FAR = '0.75';
 const SWASH_REACH_MIN = '0.03';
 const SWASH_REACH_MAX = '0.19';
 const SWASH_TOP = '0.23';
@@ -142,9 +145,10 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
           surfaceWet = dot(blendWeights, vec4(blendWet, wetStrength));
         #endif
         float wetAmount = 0.0;
+        float bankWet = 0.0;
         vec3 swash = vec3(0.0);
         if (surfaceWet > 0.0 && (wetNearLake || seaDryAt(vPositionW.xz, seaDryArea) < 0.5)) {
-          float wetAbove = vPositionW.y - (wetNearLake ? wetLake : wetLevel);
+          float wetAbove = vPositionW.y - (wetNearLake ? bankLevelAt(vPositionW.xz, wetLake, seaDryArea) : wetLevel);
           float wetEdge = wetShape(vPositionW.xz * 0.85) - 0.5;
           float wetTop = wetNearLake ? 0.30 : mix(0.05, 0.30, smoothstep(0.25, 0.75, wetNoise(vPositionW.xz * 0.23 + 9.4)));
           float wetByHeight = 1.0 - smoothstep(-0.05, wetTop, wetAbove + wetEdge * 0.18);
@@ -152,6 +156,13 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
           float wetFromSea = seaDistanceAt(vPositionW.xz, seaDryArea) + wetEdge * ${WET_SEA_WOBBLE};
           float wetBySea = 1.0 - smoothstep(${WET_SEA_NEAR}, ${WET_SEA_FAR}, wetFromSea);
           wetAmount = clamp(min(wetByHeight, wetBySea), 0.0, 1.0) * surfaceWet;
+          if (wetNearLake) {
+            float bankUp = clamp(abs(normalize(vNormalW).y), 0.2, 1.0);
+            float bankSlope = max(sqrt(1.0 - bankUp * bankUp) / bankUp, 0.12);
+            float bankDist = max(wetAbove, 0.0) / bankSlope + wetEdge * 0.7;
+            bankWet = (1.0 - smoothstep(${BANK_WET_NEAR}, ${BANK_WET_FAR}, bankDist)) * min(wetByHeight, wetBySea);
+            bankWet *= mix(0.35, 1.0, smoothstep(-0.3, -0.02, wetAbove));
+          }
           if (!wetNearLake && wetAbove > -0.15 && wetAbove < ${SWASH_TOP} && abs(normalize(vNormalW).y) > 0.75) {
             swash = swashAtShore(vPositionW.xz, wetAbove, shoreWaveDistAt(vPositionW.xz, seaDryArea), causticTime) * (1.0 - smoothstep(${WET_SEA_FAR}, 4.5, wetFromSea));
             wetAmount = max(wetAmount, swash.z * 0.85 * surfaceWet);
@@ -160,6 +171,7 @@ export default class TerrainWetPlugin extends MaterialPluginBase {
         float rainPatch = clamp(0.7 + (wetShape(vPositionW.xz * 0.4 + vec2(31.0, 7.0)) - 0.5) * 0.9, 0.0, 1.0);
         float rainAmount = rainWet * rainPatch * max(surfaceWet, ${RAIN_SURFACE_MIN});
         color.rgb *= mix(vec3(1.0), wetTint, max(wetAmount, rainAmount) * (1.0 - swash.x * 0.5));
+        color.rgb *= mix(vec3(1.0), vec3(0.62, 0.59, 0.57), bankWet * (1.0 - 0.6 * rainAmount));
         color.rgb *= mix(vec3(1.0), vec3(0.66, 1.3, 1.45), swash.x * 0.85);
         color.rgb = mix(color.rgb, vec3(dot(color.rgb, vec3(0.34))) * vec3(1.55, 1.75, 1.75), swash.y * 0.6);
       `,

@@ -416,6 +416,10 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   **Past:** vlnky ze sinusovek dělají na velké hladině proužky a mřížku, proto jsou ze šumu (`lakeRelief`) a sílí jen místy.
   Proužky po proudu (`flowLines`) průměrují šum podél směru toku. **Past:** natočené souřadnice by se v zatáčkách trhaly
   a rozestup vzorků rovný velikosti buňky šumu dělá pravidelné korálky.
+- **Břeh jezer a řek** (`bankWet` v `terrainWetPlugin.js`): úzký tmavý proužek u čáry vody. **Past:** hladina řeky je v mapě
+  suchých jam po schodech za buňky, proto ji `bankLevelAt` (`terrainCausticPlugin.js`) vyhlazuje; jinak jsou na trávě hranaté stíny.
+- **Kruhy pod vodopádem** kreslí hladina sama (`plungeRings` ve `waterShader.js`), místa dopadu jí předá `setPlungeSpots`,
+  nejvýš `PLUNGE_SPOTS` na jednu vodní plochu. Rychlost kruhů musí dát za `FLOW_TIME_WRAP` celý počet vln, jinak by poskočily.
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).

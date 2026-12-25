@@ -11,7 +11,7 @@ import {
   waveAmpGlsl, waveFieldGlsl, rippleSlopeGlsl, rippleWarpGlsl, chopGlsl, surfPhaseGlsl, surfWobbleGlsl, glslFloat,
 } from '../../utils/waterWaves.js';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
-import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP, SEA_COLORS, LAKE_COLORS } from './waterSettings.js';
+import { WATER_SINK, FLOW_CYCLE, FLOW_TIME_WRAP, PLUNGE_SPOTS, PLUNGE_RING_REACH, SEA_COLORS, LAKE_COLORS } from './waterSettings.js';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock } from '../../utils/revealGlsl.js';
 import { FIRE_LIGHTS, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS } from '../../utils/fireGlsl.js';
 
@@ -130,6 +130,7 @@ uniform float swellScale;
 uniform float reflectionOn;
 uniform float detailPixel;
 uniform float rainRipples;
+uniform vec4 plungeSpots[${PLUNGE_SPOTS}];
 uniform sampler2D depthMap;
 uniform vec2 depthOrigin;
 uniform vec2 depthScale;
@@ -237,6 +238,25 @@ float lakeRelief(vec2 p) {
   float broad = rippleNoise(a + driftA) - rippleNoise(a + driftA + vec2(0.12, 0.38));
   float small = rippleNoise(b + driftB) - rippleNoise(b + driftB + vec2(0.15, 0.4));
   return broad * 0.36 * detailWeight(0.35) + small * 0.26 * detailWeight(0.2);
+}
+
+vec2 plungeRings(vec2 p) {
+  float wave = 0.0;
+  float cover = 0.0;
+  for (int i = 0; i < ${PLUNGE_SPOTS}; i++) {
+    vec4 spot = plungeSpots[i];
+    if (spot.w <= 0.0) break;
+    vec2 away = p - spot.xy;
+    float dist = length(away);
+    if (dist > ${glslFloat(PLUNGE_RING_REACH)} || abs(vRest - spot.z) > 0.4) continue;
+    float bent = dist + rippleNoise(p * 0.55 + spot.xy) * 0.5;
+    float fade = 1.0 - smoothstep(1.2, ${glslFloat(PLUNGE_RING_REACH)}, dist);
+    float shown = smoothstep(0.9, 1.7, dist) * fade * fade * spot.w;
+    shown *= clamp(0.75 + rippleNoise(p * 0.45 + spot.yx + flowTime * 0.1) * 1.6, 0.15, 1.1);
+    wave += sin(6.28318 * (bent / 0.7 - flowTime * 0.9)) * shown;
+    cover = max(cover, shown);
+  }
+  return vec2(wave, cover);
 }
 
 float flowLines(vec2 q, vec2 dir) {
@@ -353,6 +373,8 @@ void main(void) {
   vec3 base = mix(shallowColor, deepColor, clamp(scatter.r, 0.0, 1.0));
   vec3 marsh = mix(vec3(0.31, 0.34, 0.15), vec3(0.09, 0.16, 0.095), scatter.r);
   base = mix(base, marsh, (1.0 - depthSample.a) * 0.78);
+  vec2 plunge = plungeRings(p) * smoothstep(0.03, 0.3, depth);
+  plunge.x *= detailWeight(0.4);
   float clearLake = sea ? 0.0 : smoothstep(0.35, 1.0, depthSample.a);
   if (clearLake > 0.0) {
     float bed = depth + (surfaceWarp.x * 1.2 + rippleNoise(p * 0.07 + 3.7) * 1.3) * smoothstep(0.3, 1.4, depth);
@@ -365,7 +387,7 @@ void main(void) {
       float lines = mix(flowLines(p - flowShiftB, flowDir), flowLines(p - flowShiftA, flowDir), flowWeightA);
       lines /= length(vec2(flowWeightA, 1.0 - flowWeightA));
       float swift = clamp(0.45 + 0.35 * smoothstep(0.6, 2.4, flowSpeed) + 0.4 * vFlow.z, 0.0, 1.0);
-      swift *= flowBlend * detailWeight(0.2) * smoothstep(0.05, 0.4, depth);
+      swift *= (1.0 - 0.8 * plunge.y) * flowBlend * detailWeight(0.2) * smoothstep(0.05, 0.4, depth);
       lake *= clamp(1.0 + lines * 1.7 * swift, 0.78, 1.3);
       lake += (lake * 0.45 + 0.03) * smoothstep(0.06, 0.26, lines) * swift;
     }
@@ -378,6 +400,10 @@ void main(void) {
     base = mix(base, ${seaColorGlsl('shallow')}, clamp(relief, 0.0, 1.0) * 0.3);
     base *= clamp(1.0 + relief * 0.9 - dot(chop + detailSlope + bigSlope * 0.6, sunDir.xz) * 1.7, 0.45, 1.8);
   }
+
+  float ringCrest = smoothstep(0.35, 1.0, plunge.x / max(plunge.y, 0.001)) * plunge.y;
+  base *= 1.0 + clamp(plunge.x, -1.0, 1.0) * 0.14;
+  base += (base * 0.3 + 0.012) * ringCrest;
 
   vec3 ambient = vec3(0.1, 0.15, 0.18) * daylight;
   vec3 fire = fireLightAt(vPosition, shadeNormal, 0.0);
@@ -436,7 +462,7 @@ void main(void) {
   float shoreBand = 1.0 - smoothstep(0.0, shoreWidth, dShore);
   float shoreLace = shoreBand * (0.85 + 0.6 * foamPatch) * (0.65 + 0.35 * swash) * (1.0 - 0.9 * cliff);
   float shallowFoam = (1.0 - smoothstep(0.03, 0.5, rawDrop + shoreRise * ${glslFloat(SHORE_SWING)})) * (0.45 + 0.85 * foamPatch) * (0.6 + 0.4 * swash);
-  shallowFoam *= mix(0.3, 1.0, swellScale);
+  shallowFoam *= sea ? 1.0 : mix(0.3, 0.12, clearLake);
 
   float breaker = crestShape * (1.0 - smoothstep(2.5, 10.0, d)) * (0.2 + 0.9 * foamPatch);
   float whitecap = crestShape * smoothstep(10.0, 26.0, d) * 0.08 * foamPatch;
@@ -471,6 +497,8 @@ void main(void) {
   color += foamColor * crash * 0.1 * dayness;
 
   float lakeAlpha = mix(mix(0.62, 0.96, t), mix(0.28, 0.96, 1.0 - exp(-depth * 1.15)), clearLake);
+  float lap = depth + rippleNoise(p * 0.7 + waterTime * 0.12) * 0.05;
+  lakeAlpha *= mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 0.16, lap)), clearLake);
   float alpha = (sea ? mix(0.3, 0.97, 1.0 - exp(-depth * 1.5)) : lakeAlpha) * visible;
   alpha = max(alpha, mix(foamAmount * 0.5, 0.96, foamAmount * foamAmount));
   ${revealBlock('color', 'vPosition', REVEAL_WATER)}
@@ -566,7 +594,7 @@ export function createWaterMaterial(scene, options) {
       'viewProjection', 'waterTime', 'sunDir', 'sunColor', 'sunIntensity', 'skyColor',
       'cameraDir', 'shallowColor', 'deepColor', 'foamColor', 'dayness', 'maxDepth',
       'reflectionSampler', 'reflectionViewProjection', 'flowTime', 'swellScale',
-      'depthMap', 'reflectionOn', 'detailPixel', 'rainRipples', 'depthOrigin', 'depthScale', 'depthRange', 'foamDir',
+      'depthMap', 'reflectionOn', 'detailPixel', 'rainRipples', 'plungeSpots', 'depthOrigin', 'depthScale', 'depthRange', 'foamDir',
       ...REVEAL_UNIFORM_NAMES,
       ...FIRE_UNIFORM_NAMES,
     ],
@@ -590,6 +618,7 @@ export function createWaterMaterial(scene, options) {
   material.setFloat('reflectionOn', 1);
   material.setFloat('detailPixel', 0.02);
   material.setFloat('rainRipples', 0);
+  material.setArray4('plungeSpots', new Array(PLUNGE_SPOTS * 4).fill(0));
   material.setVector2('foamDir', new Vector2(0, -1));
   const foam = foamTextureSet(scene);
   material.setTexture('foamFineColor', foam.fineColor);

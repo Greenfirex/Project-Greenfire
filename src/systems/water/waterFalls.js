@@ -10,7 +10,7 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 import { fireParticleTexture } from '../../effects/fireParticles.js';
 import { createWaterfallMaterial, fallFlight, surgeAt, LIP_REACH } from './waterfallShader.js';
-import { WATER_SINK, FLOW_TIME_WRAP } from './waterSettings.js';
+import { WATER_SINK, FLOW_TIME_WRAP, PLUNGE_SPOTS, PLUNGE_RING_REACH } from './waterSettings.js';
 import { reachDistance } from '../../utils/heightReach.js';
 
 const FALL_SPAN = 1;
@@ -244,6 +244,21 @@ export default {
       flows[at] = flows[at] * (1 - weight) + outX * speed;
       flows[at + 1] = flows[at + 1] * (1 - weight) + outZ * speed;
     }
+  },
+
+  setPlungeSpots(material, touches) {
+    const spots = new Array(PLUNGE_SPOTS * 4).fill(0);
+    this.falls.filter(touches).slice(0, PLUNGE_SPOTS).forEach((fall, index) => {
+      const drop = Math.min(1, (fall.top - fall.level) / 4);
+      [fall.impactX, fall.impactZ, fall.level, fall.stream * (0.6 + 0.4 * drop)].forEach((value, part) => { spots[index * 4 + part] = value; });
+    });
+    material.setArray4('plungeSpots', spots);
+  },
+
+  fallNearCells(fall, cells) {
+    const reach = PLUNGE_RING_REACH + CELL_SIZE;
+    return cells.some(({ cx, cz, level }) => Math.abs(level - fall.level) <= PLUNGE_LEVEL_GAP
+      && Math.hypot(cx * CELL_SIZE - fall.impactX, cz * CELL_SIZE - fall.impactZ) < reach);
   },
 
   fallHeardAt(x, z, y = null) {

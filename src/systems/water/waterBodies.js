@@ -358,6 +358,7 @@ export default {
     material.setVector2('depthScale', new Vector2(1 / (x1 - x0), 1 / (z1 - z0)));
     material.setFloat('depthRange', DEPTH_RANGE);
     material.setVector2('foamDir', new Vector2(LAKE_FOAM_DIR[0], LAKE_FOAM_DIR[1]));
+    this.setPlungeSpots(material, (fall) => this.fallNearCells(fall, cells));
     material.disableDepthWrite = true;
     mesh.material = material;
     mesh.setEnabled(!this.hidden);
