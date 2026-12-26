@@ -67,6 +67,7 @@ import playerMotion from './playerMotion.js';
 import playerTerrain from './playerTerrain.js';
 import playerCondition from './playerCondition.js';
 import playerScroll from './playerScroll.js';
+import playerFishing from './playerFishing.js';
 import playerBow from './playerBow.js';
 import playerQuiver from './playerQuiver.js';
 import playerAmulet from './playerAmulet.js';
@@ -168,6 +169,9 @@ const HIP_SWAP_TIME = 0.6;
 const HIP_SWAP_SHARE = 0.45;
 const BACK_SWAP_TIME = 1.2;
 const BACK_GRAB = 0.38;
+const SIDE_SWAP_TIME = 1;
+const SIDE_GRAB = 0.36;
+const SIDE_CARRY = { out: 0.3, back: 0.2, lean: 0.4, clear: 0.12, tip: 0.35 };
 const HIP_REACH_HOLD = 1.5;
 const HIP_STANCE_DELAY = 0.55;
 const HIP_HANDOFF_TIME = 0.2;
@@ -332,6 +336,9 @@ export default class PlayerSystem {
     this.scrollNode = null;
     this.scrollToken = null;
     this.scrollInk = [];
+    this.tackle = null;
+    this.rodState = null;
+    this.waterSurfaceAt = () => 0;
     this.bowState = null;
     this.bowTravel = 0;
     this.bowModel = null;
@@ -880,9 +887,13 @@ export default class PlayerSystem {
     if (fromHip && !instant && this.ready && !this.lying && !this.dead && this.sheathSlot && this.armNodes) {
       this.strikeTimer = 0;
       const stow = Boolean(this.toolNode) && this.toolNodeKey === this.sheathedKey && key !== this.sheathedKey;
-      const back = Boolean(TOOL_TYPES[this.sheathedKey]?.sheath?.onBack);
-      this.hipSwap = { time: 0, stow, back };
-      this.toolSwapLeft = back ? BACK_SWAP_TIME * (stow ? 1 - BACK_GRAB : BACK_GRAB) : HIP_SWAP_TIME * HIP_SWAP_SHARE;
+      const sheath = TOOL_TYPES[this.sheathedKey]?.sheath;
+      const back = Boolean(sheath?.onBack && !sheath.oneHand);
+      const around = Boolean(sheath?.oneHand);
+      this.hipSwap = { time: 0, stow, back, around };
+      if (back) this.toolSwapLeft = BACK_SWAP_TIME * (stow ? 1 - BACK_GRAB : BACK_GRAB);
+      else if (around) this.toolSwapLeft = SIDE_SWAP_TIME * (stow ? 1 - SIDE_GRAB : SIDE_GRAB);
+      else this.toolSwapLeft = HIP_SWAP_TIME * HIP_SWAP_SHARE;
       return;
     }
     const moving = this.wantsMove();
@@ -931,6 +942,7 @@ export default class PlayerSystem {
     this.holdSpellArm(dt);
     this.feedMouth(dt);
     this.placeScroll();
+    this.placeRod(dt);
     this.placeBow(dt);
     this.updateSwingTrail(dt);
     if (this.torchFire) this.torchFire.update(dt);
@@ -963,7 +975,7 @@ export default class PlayerSystem {
   holdInFist(dt) {
     const tool = TOOL_TYPES[this.toolNodeKey];
     const grip = tool && tool.grip;
-    if (this.climb || !grip || !grip.fist || !this.toolNode || !this.handSlot || !this.armNodes) return;
+    if (this.climb || this.fishing() || !grip || !grip.fist || !this.toolNode || !this.handSlot || !this.armNodes) return;
     if (this.toolSwapLeft > 0 && !this.hipSwap) return;
     const authored = CLUB_MOTIONS.has(this.currentKey);
     if (authored || grip.support || (this.strikeTimer > 0 && this.strikeAnim === 'noviceSwing')) {
@@ -998,6 +1010,7 @@ export default class PlayerSystem {
       along.subtractInPlace(axis.scale(Vector3.Dot(axis, along))).normalize();
       axis.addInPlace(along.scale(Math.tan(14 * Math.PI / 180))).normalize();
     }
+    if (this.hipSwap?.axis) axis.copyFrom(Vector3.Lerp(this.hipSwap.axis, axis, this.hipSwap.free).normalize());
     let wanted = Quaternion.Identity();
     Quaternion.FromUnitVectorsToRef(Vector3.Up(), axis, wanted);
     if (grip.edge) {
@@ -1577,7 +1590,7 @@ export default class PlayerSystem {
     const axis = Vector3.TransformNormal(along, inverse).normalize();
     const hang = Quaternion.Identity();
     Quaternion.FromUnitVectorsToRef(Vector3.Up(), axis, hang);
-    slot.rotationQuaternion = rollEdgeToward(hang, tool.grip.edge, Vector3.TransformNormal(up, inverse));
+    slot.rotationQuaternion = tool.grip.edge ? rollEdgeToward(hang, tool.grip.edge, Vector3.TransformNormal(up, inverse)) : hang;
     slot.computeWorldMatrix(true);
   }
 
@@ -1586,7 +1599,7 @@ export default class PlayerSystem {
     this.hipWeight = 0;
     if (!swap) return;
     swap.time += dt;
-    const t = swap.time / (swap.back ? BACK_SWAP_TIME : HIP_SWAP_TIME);
+    const t = swap.time / (swap.back ? BACK_SWAP_TIME : swap.around ? SIDE_SWAP_TIME : HIP_SWAP_TIME);
     if (t >= 1 || !this.armNodes || !this.sheathSlot) {
       this.hipSwap = null;
       if (swap.back && swap.stow && this.offHandKey) this.refreshOffNode();
@@ -1607,6 +1620,10 @@ export default class PlayerSystem {
       this.guideSwingGrip(grip, 1, false, 0);
       return;
     }
+    if (swap.around) {
+      this.carryAroundSide(swap, swap.stow ? 1 - t : t);
+      return;
+    }
     const weight = swap.stow && t < HIP_SWAP_SHARE
       ? smoothstep(0, 1, t / HIP_SWAP_SHARE)
       : Math.min(1, Math.sin(Math.PI * t) * HIP_REACH_HOLD);
@@ -1619,6 +1636,25 @@ export default class PlayerSystem {
     const grip = (tool && tool.grip) || {};
     const hangs = Vector3.TransformNormal(Vector3.Up(), this.sheathSlot.getWorldMatrix()).normalize();
     this.reachPoint(this.armNodes, slot, pole, grip, hangs, weight);
+  }
+
+  carryAroundSide(swap, phase) {
+    refreshChain(this.sheathSlot);
+    const slot = this.sheathSlot.getAbsolutePosition().clone();
+    const hangs = Vector3.TransformNormal(Vector3.Up(), this.sheathSlot.getWorldMatrix()).normalize();
+    const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
+    const out = this.weaponSideOut(forward);
+    const carried = Math.max(0, (phase - SIDE_GRAB) / (1 - SIDE_GRAB));
+    const aside = smoothstep(0, 0.45, carried);
+    const beside = this.armNodes.upper.getAbsolutePosition().add(out.scale(SIDE_CARRY.out)).subtract(forward.scale(SIDE_CARRY.back));
+    beside.y = slot.y;
+    const leaning = Vector3.Up().add(out.scale(SIDE_CARRY.lean)).normalize();
+    const behind = forward.scale(-Math.sin(Math.PI * aside));
+    swap.axis = Vector3.Lerp(hangs, leaning, aside).add(behind.scale(SIDE_CARRY.tip)).normalize();
+    swap.free = smoothstep(0.6, 1, carried);
+    this.hipWeight = smoothstep(0, SIDE_GRAB, phase) * (1 - smoothstep(0.4, 1, carried));
+    const pole = forward.scale(-1).add(out.scale(HIP_ELBOW_OUT)).add(Vector3.Up().scale(HIP_ELBOW_UP));
+    this.reachPoint(this.armNodes, Vector3.Lerp(slot, beside, aside).add(behind.scale(SIDE_CARRY.clear)), pole, TOOL_TYPES[this.sheathedKey].grip, swap.axis, this.hipWeight);
   }
 
   reachPocket(dt) {
@@ -2001,7 +2037,7 @@ export default class PlayerSystem {
         if (!node.rotationQuaternion) node.rotationQuaternion = Quaternion.FromEulerVector(node.rotation);
         node.rotationQuaternion.copyFrom(rest);
       }
-      const bend = across ? joints[index % joints.length] : 1;
+      const bend = across ? -joints[index % joints.length] : 1;
       this.turnBone(node, side, curl * bend * (arm.curlSign || 1));
       node.computeWorldMatrix(true);
     }
@@ -2594,7 +2630,7 @@ export default class PlayerSystem {
 
   portraitView() {
     const still = !this.dead && !PORTRAIT_STILL_SKIP.includes(this.currentKey) && this.strikeTimer <= 0 && this.dodgeTimer <= 0;
-    const extras = [this.bowModel && this.bowModel.root, this.mealNode, this.scrollNode].filter((node) => node && !node.isDisposed() && node.isEnabled());
+    const extras = [this.bowModel && this.bowModel.root, this.mealNode, this.scrollNode, this.tackle && this.tackle.root].filter((node) => node && !node.isDisposed() && node.isEnabled());
     const spine = this.idleNodes ? this.idleNodes.spine : [];
     const gesture = this.eatBlend > 0 || this.useTimer > 0;
     const calm = still && !gesture && this.idleRelax >= 1;
@@ -2765,7 +2801,7 @@ export default class PlayerSystem {
     const group = this.current;
     if (!group || group.isStarted || this.pickupTimer > 0 || this.strikeTimer > 0) return;
     if (this.seat && this.seat.phase !== 'sit') return;
-    if (this.craftPose && this.craftPose.phase !== 'work') return;
+    if (this.craftPose && (this.craftPose.phase !== 'work' || this.craftPose.pose.once)) return;
     if (this.turning()) return;
     group.restart();
   }
@@ -3215,4 +3251,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerFishing, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);

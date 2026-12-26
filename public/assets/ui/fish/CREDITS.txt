@@ -1,0 +1,2 @@
+Obrázky ryb do deníku jsou vyrenderované v Blenderu (tools/bl_icon.py) z modelů z Meshy AI (public/assets/fish).
+Licence: podle licence účtu Meshy, na kterém byly modely vytvořeny.

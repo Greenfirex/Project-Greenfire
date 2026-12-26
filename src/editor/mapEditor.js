@@ -149,6 +149,7 @@ export default class MapEditor {
     this.mode.wallSpotAt = (x, z, level) => this.s.wallSpotAt(x, z, level);
     this.mode.deckUnder = (x, z) => this.s.editorDeckUnder(x, z);
     this.mode.inlandWaterAt = (cx, cz) => Boolean(this.s.waterBodyAtCell(cx, cz));
+    this.mode.waterLevelAt = (cx, cz) => this.s.waterLevelAtCell(cx, cz);
     this.mode.waterPlantAt = (cx, cz) => this.s.waterSystem.plantAtCell(cx, cz);
     this.mode.onHeightsChange = () => this.s.renderHeights();
     this.mode.onHeightDraftChange = () => this.refreshHeightDraftView();

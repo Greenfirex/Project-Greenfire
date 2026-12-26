@@ -9,6 +9,7 @@ import TerrainSystem from '../systems/terrain/terrainSystem.js';
 import { MESH_WORLD } from '../systems/terrain/terrainSettings.js';
 import WaterSystem from '../systems/water/waterSystem.js';
 import FishSystem from '../systems/water/fishSystem.js';
+import FishingSystem from '../systems/player/fishingSystem.js';
 import CrabSystem from '../systems/creatures/crabSystem.js';
 import CreatureSystem from '../systems/creatures/creatureSystem.js';
 import SkySystem from '../systems/atmosphere/skySystem.js';
@@ -89,6 +90,7 @@ import Hotbar from '../ui/hotbar.js';
 import VitalsBar from '../ui/vitalsBar.js';
 import EffectsBar from '../ui/effectsBar.js';
 import XpBar from '../ui/xpBar.js';
+import FishingPanel from '../ui/fishingPanel.js';
 import ActionSlots from '../ui/actionSlots.js';
 import HoverHint from '../ui/hoverHint.js';
 import TitleTips from '../ui/titleTips.js';
@@ -116,6 +118,7 @@ import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
+import { ROD } from '../data/catalogs/fishing.js';
 import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
@@ -160,6 +163,8 @@ import sceneSeatsParts from './sceneSeats.js';
 import sceneLadderParts from './sceneLadder.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneBoltParts from './sceneBolt.js';
+import sceneFishingParts from './sceneFishing.js';
+import sceneAnglerParts from './sceneAngler.js';
 import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
@@ -185,7 +190,7 @@ const EDITOR_PEEK_RADIUS = 3;
 const FREE_PREVIEW_LIFT = 0.02;
 const DECK_PICK_SLACK = 0.1;
 const DECO_POINTER_MARGIN = 12;
-const TARGET_CURSORS = { bundle: 'grab', caveBridge: 'inspect', station: 'craft' };
+const TARGET_CURSORS = { fish: 'grab', bundle: 'grab', caveBridge: 'inspect', station: 'craft' };
 const DOOR_SHUT_LEAD = 0.24;
 const WADE_SPEED = 0.65;
 const WADE_RAMP = 0.2;
@@ -481,6 +486,10 @@ export default class GameScene {
     this.playerWard = null;
     this.scrollRead = null;
     this.castGesture = null;
+    this.fishing = new FishingSystem();
+    this.fishingCast = null;
+    this.fishingSpot = null;
+    this.fishingPanel = new FishingPanel();
     this.spellOrigin = null;
     this.heldBolt = null;
     this.boltThrow = null;
@@ -754,6 +763,7 @@ export default class GameScene {
       this.updateIntro(dt);
       this.updateDeath(dt);
       if (!this.editorSaving) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
+      this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
       this.updateGathering(dt);
@@ -765,6 +775,7 @@ export default class GameScene {
       this.updateSpellSense(dt);
       this.updateBolt(dt);
       this.updateDrink();
+      this.updateFishing(dt);
       this.updatePlayerAttack(dt);
       const root = this.playerSystem.root;
       this.campfireSystem.update(dt, root, this.playerSystem.level);
@@ -1009,7 +1020,7 @@ export default class GameScene {
       this.targetCursor = this.cursorForTarget(target);
       this.setPointerCursorState();
       this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, ref: target.ref, left: leftAction(target.detail) } : null;
-      this.setHoverHint(target || this.missingToolHint(pointed));
+      this.setHoverHint(target || this.missingToolHint(pointed) || this.rodHint(pointed));
     }
     if (!moved) return;
     const pointer = this.inputSystem.lastCell;
@@ -1023,7 +1034,8 @@ export default class GameScene {
   }
 
   hintTarget(cell) {
-    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'campfire', 'drink']) {
+    if (this.playerSystem.fishing()) return null;
+    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'campfire', 'fish', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1053,13 +1065,13 @@ export default class GameScene {
       : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow('primary') } : null;
     const held = this.heldItemSystem.tool();
     const shield = this.equipmentSystem.get('offhand');
-    const quiver = weapon?.tool.bow ? weapon.tool.bow.ammo : null;
-    const arrows = quiver ? this.inventorySystem.count(quiver) : 0;
-    const arrowSlot = quiver ? { item: quiver, label: ITEM_TYPES[quiver].displayName, count: arrows, off: arrows === 0 } : null;
-    const off = arrowSlot && stance ? arrowSlot
+    const supply = weapon?.tool.bow ? weapon.tool.bow.ammo : weapon?.tool.item === ROD.item ? ROD.bait : null;
+    const supplyLeft = supply ? this.inventorySystem.count(supply) : 0;
+    const supplySlot = supply ? { item: supply, label: ITEM_TYPES[supply].displayName, count: supplyLeft, off: supplyLeft === 0 } : null;
+    const off = supplySlot && stance ? supplySlot
       : this.offHandBlocked(weapon) ? { item: weapon.tool.item, label: 'Obě ruce', locked: true }
         : held?.offHand ? { item: held.item, label: held.displayName }
-          : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : arrowSlot;
+          : shield ? { item: shield, label: ITEM_TYPES[shield].displayName } : supplySlot;
     this.actionSlots.set({ main, off });
     const ticking = stance && !spell;
     this.actionSlots.setCooldown(ticking ? attack.cooldownShare() : 0, ticking ? attack.cooldownLeft() : 0);
@@ -1117,6 +1129,7 @@ export default class GameScene {
       this.cancelCampfireIgnite();
       return;
     }
+    if (this.fishingClick()) return;
     const target = this.interactionTarget();
     if (this.playerSystem.seat) {
       if (target && target.id === 'npc' && target.inReach) this.interaction.act(target);
@@ -1331,6 +1344,11 @@ export default class GameScene {
       },
       act: (target) => this.openBundle(target.ref),
     });
+    this.interaction.register('fish', {
+      priority: 12,
+      pick: ({ cell }) => this.fishingTarget(cell),
+      act: (target) => this.startFishing(target),
+    });
     this.interaction.register('drink', {
       priority: 10,
       pick: ({ cell }) => this.drinkTarget(cell),
@@ -1372,6 +1390,7 @@ export default class GameScene {
       return point ? Vector3.Distance(ray.origin, point) : Infinity;
     };
     this.playerSystem.groundHeightAt = (x, z, level) => this.standHeightAt(x, z, level);
+    this.playerSystem.waterSurfaceAt = (x, z) => this.waterSystem.surfaceHeightAt(x, z);
     this.playerSystem.onRung = () => this.playRung();
     this.playerSystem.onTeleport = (x, z) => this.cameraSystem.snapTo(x, z, this.playerSystem.root ? this.playerSystem.root.position.y : 0);
     this.playerSystem.onIntroChange = (lying) => {
@@ -1501,7 +1520,7 @@ export default class GameScene {
       level,
       this.waterSystem,
       (x, z) => this.terrainSystem.heightAt(x, z),
-      () => (this.playerSystem.root ? this.playerSystem.root.position : null),
+      () => (this.playerSystem.root && !this.fishing.phase ? this.playerSystem.root.position : null),
     );
   }
 
@@ -2398,6 +2417,7 @@ export default class GameScene {
     this.registerSavedState(this.harvestSystem, 'harvest', 15);
     this.registerSavedState(this.creatureSystem, 'creatures', 16);
     this.registerSavedState(this.bestiary, 'bestiary', 17);
+    this.registerSavedState(this.fishing, 'fishing', 17);
     this.registerSavedState(this.exploration, 'exploration', 18);
     this.saveSystem.register('quests', {
       serialize: () => this.quests.serialize(),
@@ -2621,7 +2641,7 @@ export default class GameScene {
     }
     if (evt.key === 'Escape') {
       evt.preventDefault();
-      if (!this.closeOpenWindows() && !evt.repeat) this.togglePause();
+      if (!this.closeOpenWindows() && !this.endFishing() && !evt.repeat) this.togglePause();
       return;
     }
     if ((evt.key === 'o' || evt.key === 'O') && !typing) {
@@ -2993,7 +3013,7 @@ export default class GameScene {
 
   handleCellRightClick(cell) {
     if (!this.editor.active) {
-      if (!this.loaded || this.dying || this.paused) return;
+      if (!this.loaded || this.dying || this.paused || this.playerSystem.fishing()) return;
       if (this.playerSystem.weaponDrawn && this.playerAttackSystem.hasSecondary) this.secondaryAttackToward();
       return;
     }
@@ -3018,4 +3038,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

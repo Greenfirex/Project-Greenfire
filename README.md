@@ -88,6 +88,14 @@ vypitím kokosu. Mořská voda se pít nedá. Nad lištou jsou ikonky efektů: s
 rychleji hojíš, hladový nebo žíznivý jsi slabší a rychleji se unavíš, a když
 sytost nebo voda dojde úplně, začne ubývat zdraví. Najetí myší na ikonku ukáže popis.
 
+**Rybaření.** Naučí tě ho Pirát Ukecanec v rybářském kempu, ráno a navečer ho najdeš na mole.
+Prut nasaď jako zbraň a vytáhni ho (X), nebo ho měj na liště. Pak si stoupni k vodě a klikni na hlubinu do 9 metrů.
+Brání se s ním špatně a na rybaření potřebuješ obě ruce, takže štít i pochodeň jdou stranou.
+Když splávek jen ťuká, čekej. Jakmile zmizí celý, rychle klikni. Pak drž levé tlačítko,
+čímž rybu přitahuješ, a povol, než vlasec zčervená. Moc volný vlasec rybu pustí.
+Návnada a hejno poblízku záběr urychlí, některé ryby berou jen v noci nebo za deště.
+Co jsi chytil, ukazuje deník v záložce Úlovky. Pohybem nebo klávesou Esc skončíš.
+
 **Voda.** Mělká voda u břehu tě zpomalí, do hluboké se nedá vejít. Hladina má
 vlny, pěnu, odlesky a u břehů příboj, který je slyšet; pod hladinou se honí
 hejna ryb.

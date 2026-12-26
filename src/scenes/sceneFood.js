@@ -26,6 +26,7 @@ export default {
       this.playerSystem.standUp();
       return false;
     }
+    this.endFishing();
     if (food.medicine) return this.applyMedicine(itemKey, food.medicine);
     const bite = this.playerSystem.eat(food.hold || null, Boolean(food.swig));
     if (!bite) return false;

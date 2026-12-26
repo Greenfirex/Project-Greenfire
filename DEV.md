@@ -492,7 +492,8 @@ stojí stejně (směry kostí mezi klouby sedí na pár stupňů), liší se jen
 přímá kopie stop nefunguje, ale převod přes klidovou pózu ano (otočení kosti vůči klidu ve světě se
 přenese na klid hráče; v `prepareAnimations.mjs` zdroj s `{ retarget: true }`, tak je vzaté téma `talk`). Neplatí jen pro postavu, která v klidu stojí jinak (ruce do T místo šikmo dolů).
 Stejně dostávají pohyby i jiné postavy: v `prepareCreatures.mjs` pole `borrow` vloží převedené pohyby rovnou do modelu
-(piráti z rybářského kempu mají z Meshy jen chůzi, zbytek je od starého piráta; převod je v `tools/retarget.mjs`).
+(piráti z rybářského kempu mají z Meshy jen chůzi, zbytek je od starého piráta; převod je v `tools/retarget.mjs`). Zdroj pohybů `Lie_on_the_ground` a `Standing_up` v `_sources/` chybí, berou se
+  z hotového `pirate_deckhand.glb`; ten se proto nesmí smazat před přegenerováním.
 Kost navíc (čelenka, prsty na nohou) zůstane vůči rodiči v klidu; chybějící díl páteře (Bručoun) nevadí, protože se
 převádí otočení ve světě. Jiná postava těla (břicho) se ale převodem nespraví, to se kontroluje ve hře.
 Meshy někdy stejnou postavu vrátí s kostmi pojmenovanými po Mixamu (`mixamorig:Spine2` místo `Spine` atd.; tak je
@@ -519,6 +520,26 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 - Model je **zrcadlený**: kost `RightHand` je z pohledu `front` vpravo, prsty pravé ruky se
   ohýbají opačně (`RIGHT_CURL_SIGN` = −1), dopředu boků je `Cross(side, up)`.
 
+### Rybaření
+- Pravidla minihry (`systems/player/fishingSystem.js`) neznají postavu ani vodu; propojuje je `scenes/sceneFishing.js`.
+  Druhy ryb, praxe a všechna čísla jsou v `data/catalogs/fishing.js`.
+- Obtížnost: síla ryby (`power`) naráz zrychluje napínání, brzdí přitahování i zvětšuje ztrátu při povolení. Účinky se
+  násobí, takže malé zvýšení ve `FIGHT` udělá silné ryby nechytitelné. Míra: malá ryba asi 5 s, silná 15 s, Stará Bába 20–30 s.
+- Prut se nasazuje jako obouruční zbraň (`TOOL_TYPES.fishing_rod`) a nahodit jde jen s tasenou. Při rybaření se model
+  z ruky schová a nahradí ho ohebný prut s vlascem: pravá pěst drží patu, levá násadu, směr udává `ROD_MOTIONS` ve stejném čase jako pohyb
+  z balíku KayKit. Nový pohyb proto potřebuje i vlastní řadu směrů. Hráče drží `playerFishing.js`, postavy `utils/rodHold.js`
+  (kostry jsou zrcadlené, strana dlaně je proto opačná než u skutečné ruky).
+- Tasení prutu ze zad (`sheath.oneHand`, `carryAroundSide`): ruka ho nejdřív vytočí za zády ven a teprve bokem
+  přenese dopředu. Přímý přesun ze zad do ruky vede dlouhý předmět skrz trup. Zandání jde stejnou dráhou zpět.
+- Prut s vlascem a splávkem (`effects/fishingTackle.js`) je jeden pro hráče i pro postavy. Tenčí vlasec se při běžném
+  přiblížení rozpadá na tečky.
+- Ukecanec rybaří na místě `camp.fishing.at` v `pirateDeckhand.js` (souřadnice ve světě). Při posunutí mola v editoru
+  je potřeba posunout i je. Průběh řídí `scenes/sceneAngler.js`, při rozhovoru vlasec jen stáhne a prut drží dál.
+- Záložka Úlovky dává jen náznak, dokud hráč nezná recept na prut nebo nic nechytil (`fishingKnown`), a nechycené druhy ani další
+  stupně praxe neprozrazuje. Drž to tak i u nových ryb.
+- Stará Bába bere jen v jezeře u kempu, s úkolem, na návnadu a za šera, v noci nebo za deště.
+- Hejna si pamatují svou vodu: hladinu berou z jezera, ne z moře, a z jezera neodplavou.
+
 ### Úchopy předmětů
 
 1. **Vyber podobný předmět podle způsobu držení.** V `src/data/catalogs/items.js`
@@ -537,7 +558,7 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 | V pěsti za tenkou část | `roast_mushroom` | U `food.hold` vede osa Y od spodku k soustu. `grip` je výška středu sevření od spodku dělená celkovou výškou. `thickness` je poloměr držené části v metrech. |
 | Za hrdlo | `rum` | Stejně jako v pěsti, navíc `food.swig` a `hold.neck` pro začátek hrdla ve stejném poměru jako `grip`. Ověř zvlášť hrdlo u rtů a prsty kolem něj. |
 | Nástroj v pěsti | `TOOL_TYPES` s `grip.fist` | U nového modelu veď osu Y podél násady a počátek dej do středu sevření. Pak je `grip.hold` nulový. Jinak je to souřadnice Y v modelu před změnou měřítka. |
-| Na předloktí | `turtle_shield` | Osa Y modelu vede od lokte k prstům, vnější strana je +Z. `shield.hold.grip` je bod poutka v modelu (v metrech), sedí ve středu pěsti. Směr ven se bere od hrudníku k předloktí, ne podle dlaně (dlaň v klidu míří k tělu nespolehlivě). Prsty se zavírají kolem čáry kloubů (`joints`) se záporným `curl`, s kladným se ohýbaly ke hřbetu ruky. `shield.back` je poloha na zádech. |
+| Na předloktí | `turtle_shield` | Osa Y modelu vede od lokte k prstům, vnější strana je +Z. `shield.hold.grip` je bod poutka v modelu (v metrech), sedí ve středu pěsti. Směr ven se bere od hrudníku k předloktí, ne podle dlaně (dlaň v klidu míří k tělu nespolehlivě). Prsty se zavírají kolem čáry kloubů (`joints`). `shield.back` je poloha na zádech. |
 | Zvláštní držení | Pochodeň, luk, svitek | Pochodeň používá `grip.upright`, luk má vlastní `bow.grip` a `bow.carry`, svitek používá `playerScroll.js`. Jejich orientaci řeší příslušný kód. |
 
 **Pořadí oprav.** Nejprve ověř měřítko a osu, pak polohu předmětu v otevřené dlani,
@@ -547,6 +568,15 @@ sevřením. Hra odhaduje povrch pomocí elipsoidu nebo válců. Ruční `fingers
 kontrolu dotyku i `spread`. Použij ho jen po ověření, kde odhad selhává, a důvod
 uveď při předání. Pokud stejnou chybu vykazují různé modely, prověř společný výpočet
 dřív, než upravíš hodnoty u více předmětů.
+
+**Směr prstů (opakovaná chyba).** Kladný `curl` vždy znamená ohyb do dlaně, u obou rukou,
+s `joints` i bez. Když jdou prsty ke hřbetu, neotáčej znaménko v katalogu, hledej chybu ve
+výpočtu (`closeFist` v `playerSystem.js`, u postav `rodHold.js`). Ruce jsou zrcadlené, takže
+co sedí na pravé, nemusí sedět na levé. Směr do dlaně = `Cross(malík→ukazovák, zápěstí→prostředník)`,
+u levé ruky s opačným znaménkem. Pro každou ruku ověř, že konečky prstů leží od kořenů tímto
+směrem (kladný skalární součin). Pak se podívej zblízka ze dvou stran: předmět prochází pěstí
+a prsty ho objímají proti palci. Obrácené prsty zdálky vypadají jako pěst a posun předmětu
+(`palm`) je umí zamaskovat, proto po opravě směru zkontroluj i polohu předmětu.
 
 **Kontrola před dokončením.** V ateliéru podle `tools/README.md` zkontroluj zepředu
 a z boku začátek, použití i návrat ruky. Například pro jídlo spusť

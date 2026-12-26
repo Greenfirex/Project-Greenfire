@@ -126,6 +126,10 @@ export default {
       }
     }
     spots.push(...this.furnitureSeats(), ...this.furnitureBeds(), ...this.buildingSystem.counterSpots());
+    for (const { type } of this.creatureSystem.npcs) {
+      const pier = type.camp && type.camp.fishing;
+      if (pier) spots.push({ kind: 'fishing', key: `pier|${pier.at.join('|')}`, x: pier.at[0], z: pier.at[1], facing: pier.facing });
+    }
     const player = this.playerSeatKeys();
     return player.size ? spots.filter((spot) => !player.has(spot.key)) : spots;
   },
@@ -1018,6 +1022,7 @@ export default {
     this.playerSystem.stopDrinking();
     this.interruptMedicine('přikládání přerušil zásah');
     this.interruptScroll('čtení přerušil zásah');
+    if (this.endFishing()) this.log.add('Rybaření přerušil zásah', 'warn');
     if (this.craftJob) this.stopCrafting(true);
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');
     if (this.playerStats.health > 0) this.audioSystem.play('playerHurt');

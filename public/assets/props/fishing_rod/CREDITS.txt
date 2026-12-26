@@ -1,0 +1,1 @@
+fishing_rod.glb a bobber.glb (rybářský prut a splávek) jsou vlastní modely vyrobené v Blenderu skriptem tools/bl_fishing_rod.py, bez cizí předlohy.

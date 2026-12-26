@@ -80,6 +80,7 @@ export default {
 
   questStepState(step) {
     if (step.type === 'have') {
+      if (step.worn) return this.usableCount(step.target);
       const other = step.instead;
       return other && this.dialogues.passes(other.when) && this.hasOrWears(other.item) ? questStepNeed(step) : this.inventorySystem.count(step.target);
     }
@@ -373,6 +374,7 @@ export default {
       const place = getMapSite(step.target) || getBuilding(step.target);
       if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
     }
+    if (step.type === 'catch') return { item: 'raw_fish' };
     if (step.type === 'reach' || step.type === 'try') return { icon: 'visit' };
     return { icon: step.type };
   },
@@ -387,6 +389,7 @@ export default {
   refreshJournalWindow() {
     const { open, tab } = this.journalWindow;
     if (open && tab === 'bestiary') this.journalWindow.updateBestiary(this.bestiaryEntries());
+    else if (open && tab === 'catches') this.journalWindow.updateCatches(this.catchEntries());
     else if (open && tab === 'notes') {
       this.journalWindow.updateNotes(this.noteEntries());
       this.quests.markSeen(true);

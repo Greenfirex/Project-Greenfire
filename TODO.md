@@ -13,6 +13,17 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Vybrat strážce do přízemí.
 
+### Rybaření
+
+- [ ] Projít ve hře: odevzdat Starou Bábu, prodej ryb Bručounovi, výroba prutu a návnady, oprava prutu.
+Zvuky z ElevenLabs, nejdřív poslech a výběr, zapojit až potom (dnes zní náhradou luk a krok ve vodě):
+- [ ] Nahození: `thin wooden fishing rod whipped through the air, light line whoosh, short, dry, close`
+- [ ] Dopad splávku: `tiny cork float dropping into calm lake water, single small plop, close, dry`
+- [ ] Záběr: `fishing float suddenly pulled under water, quick gulp and small splash, close`
+- [ ] Napnutý vlasec (smyčka): `taut natural fiber line creaking under strain, wooden rod bending, quiet, seamless loop`
+- [ ] Prasknutí vlasce: `thin twine snapping under tension, single sharp snap, dry`
+- [ ] Ryba na břehu: `small fish flapping on wooden planks, wet slaps, two seconds, close`
+
 ### Lovec Kaimo (rozvaliny u cesty)
 
 - [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).

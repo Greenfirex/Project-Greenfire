@@ -28,9 +28,13 @@ const FIRE_MOVES = {
 };
 const COOK_FIRE_MOVES = { from: 'public/assets/creatures/pirate_cook/pirate_cook.glb', clips: FIRE_MOVES.clips };
 const FLOOR_MOVES = [
-  { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (2).glb', clips: ['Lie_on_the_ground'] },
-  { from: '_sources/Meshy_AI_Barefoot_Dockhand_20261213_animate (3).glb', clips: ['Standing_up'] },
+  { from: 'public/assets/creatures/pirate_deckhand/pirate_deckhand.glb', clips: ['Lie_on_the_ground', 'Standing_up'] },
 ];
+const FISHING_MOVES = {
+  from: 'public/assets/animations/humanoid/fishing.glb',
+  skeleton: 'public/assets/characters/castaway/castaway.glb',
+  clips: ['Fishing_Idle', 'Fishing_Cast', 'Fishing_Tug', 'Fishing_Reeling', 'Fishing_Catch'],
+};
 
 const CREATURES = {
   gnaw_rat: {
@@ -95,7 +99,7 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Pirát Ukecanec',
     dropAnimations: ['Running'],
-    borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES],
+    borrow: [NPC_MOVES, FIRE_MOVES, ...FLOOR_MOVES, FISHING_MOVES],
   },
   pirate_lounger: {
     source: '_sources/Meshy_AI_Weathered_Wayfarer_20261217_animate.glb',

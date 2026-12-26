@@ -1,4 +1,5 @@
 // Hejna ryb — roj se pomalu toulá po svém okolí a rybky se u toho drží pohromadě.
+// Hejno v jezeře nebo řece plave v jejich hladině a ven z vody se nedostane; splávek na vodě hejna z okolí přiláká.
 // Systém jen čte mapu a hýbe hotovými tvary; do terénu ani do hry nezasahuje.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -30,16 +31,19 @@ const SCHOOL_REACH_SPREAD = 0.6;
 const SCHOOL_TIMER_MIN = 3;
 const SCHOOL_TIMER_MAX = 14;
 const VIEW_MARGIN = 3;
+const BANK_DEPTH = 0.35;
+const LURE_REACH = 9;
+const LURE_NEAR = 1.2;
 
 export default class FishSystem {
 
   constructor(scene) {
     this.s = scene;
     this.schools = [];
-    this.level = null;
     this.water = null;
     this.groundAt = null;
     this.playerAt = null;
+    this.lure = null;
     this.time = 0;
     this.generation = 0;
     this.onSchoolsChanged = null;
@@ -55,7 +59,6 @@ export default class FishSystem {
     this.clear();
     const schools = (layout && layout.fish) || [];
     if (!schools.length || !Number.isFinite(level)) return null;
-    this.level = level;
     this.water = water;
     this.groundAt = groundAt;
     this.playerAt = playerAt;
@@ -69,6 +72,8 @@ export default class FishSystem {
       const radius = Number.isFinite(school.radius) ? school.radius : type.radius;
       const centerX = school.cx * CELL_SIZE;
       const centerZ = school.cz * CELL_SIZE;
+      const body = water ? water.bodyAt(centerX, centerZ) : null;
+      const schoolLevel = body ? water.levelAt(centerX, centerZ) : level;
       const cruise = 1.6 * type.speed;
       const separation = Math.max(0.16, type.length * 1.3);
       const group = byKind.get(kind) || { fish: [], schools: [], schoolFish: [], separation, type };
@@ -82,6 +87,8 @@ export default class FishSystem {
         targetX: centerX,
         targetZ: centerZ,
         radius,
+        body,
+        level: schoolLevel,
         timer: 0,
         wander: 0,
         alarm: 0,
@@ -113,6 +120,10 @@ export default class FishSystem {
         };
         group.fish.push(fishItem);
         group.schoolFish[schoolIndex].push(fishItem);
+        if (body && this.onBank(fishItem.x, fishItem.z, group.schools[schoolIndex])) {
+          fishItem.x = centerX;
+          fishItem.z = centerZ;
+        }
         if (startOut) this.startRoam(fishItem, group.schools[schoolIndex]);
       }
       byKind.set(kind, group);
@@ -122,13 +133,13 @@ export default class FishSystem {
       if (!group.fish.length) continue;
       fishTemplate(this.s, kind).then((mesh) => {
         if (generation !== this.generation || !mesh || mesh.isDisposed()) return;
-        this.attach(group, mesh);
+        this.attach(kind, group, mesh);
       });
     }
     return this.schools.length ? this.schools[0].mesh : null;
   }
 
-  attach(group, mesh) {
+  attach(kind, group, mesh) {
     const matrices = new Float32Array(group.fish.length * 16);
     mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
     mesh.alwaysSelectAsActiveMesh = true;
@@ -136,6 +147,7 @@ export default class FishSystem {
     mesh.setEnabled(true);
     const length = mesh.metadata && mesh.metadata.modelLength ? mesh.metadata.modelLength : 1;
     this.schools.push({
+      kind,
       mesh,
       matrices,
       fish: group.fish,
@@ -148,16 +160,36 @@ export default class FishSystem {
     if (this.onSchoolsChanged) this.onSchoolsChanged();
   }
 
-  depthAt(x, z) {
+  depthAt(x, z, school) {
     if (!this.groundAt) return Infinity;
+    if (school.body && this.water.bodyAt(x, z) !== school.body) return 0;
     const ground = this.groundAt(x, z);
-    return Number.isFinite(ground) ? this.level - ground : Infinity;
+    return Number.isFinite(ground) ? school.level - ground : Infinity;
   }
 
-  pathSwims(fromX, fromZ, toX, toZ) {
+  onBank(x, z, school) {
+    return this.depthAt(x, z, school) < BANK_DEPTH;
+  }
+
+  setLure(point) {
+    this.lure = point ? { x: point.x, z: point.z } : null;
+  }
+
+  schoolNear(x, z, range) {
+    let best = null;
+    for (const group of this.schools) {
+      for (const school of group.schools) {
+        const gap = Math.hypot(school.centerX - x, school.centerZ - z);
+        if (gap <= range && (!best || gap < best.gap)) best = { kind: group.kind, gap };
+      }
+    }
+    return best;
+  }
+
+  pathSwims(fromX, fromZ, toX, toZ, school) {
     for (let step = 1; step <= PATH_SAMPLES; step += 1) {
       const t = step / PATH_SAMPLES;
-      if (this.depthAt(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t) < FISH_SWIM_DEPTH) return false;
+      if (this.depthAt(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, school) < FISH_SWIM_DEPTH) return false;
     }
     return true;
   }
@@ -169,7 +201,7 @@ export default class FishSystem {
       const reach = school.radius * (SCHOOL_REACH_MIN + SCHOOL_REACH_SPREAD * hash01(school.homeZ + wander, school.homeX - wander));
       const targetX = school.homeX + Math.cos(angle) * reach;
       const targetZ = school.homeZ + Math.sin(angle) * reach;
-      if (!this.pathSwims(school.homeX, school.homeZ, targetX, targetZ)) continue;
+      if (!this.pathSwims(school.homeX, school.homeZ, targetX, targetZ, school)) continue;
       school.wander = wander;
       school.targetX = targetX;
       school.targetZ = targetZ;
@@ -198,8 +230,9 @@ export default class FishSystem {
         const item = fish[index];
         const ground = this.groundAt ? this.groundAt(item.x, item.z) : null;
         this.steerFish(item, group.schools[item.schoolIndex], group, step, time, player, ground);
-        if (!this.inView(item)) continue;
-        this.placeFish(group, item, shown, time, ground);
+        const { level } = group.schools[item.schoolIndex];
+        if (!this.inView(item, level)) continue;
+        this.placeFish(group, item, level, shown, time, ground);
         shown += 1;
       }
       group.mesh.thinInstanceCount = shown;
@@ -214,8 +247,8 @@ export default class FishSystem {
     else Frustum.GetPlanesToRef(transform, this.viewPlanes);
   }
 
-  inView(item) {
-    this.viewPoint.set(item.x, this.level, item.z);
+  inView(item, level) {
+    this.viewPoint.set(item.x, level, item.z);
     return this.viewPlanes.every((plane) => plane.dotCoordinate(this.viewPoint) >= -VIEW_MARGIN);
   }
 
@@ -229,6 +262,14 @@ export default class FishSystem {
       const toTargetZ = school.targetZ - school.centerZ;
       if (school.timer <= 0 || Math.hypot(toTargetX, toTargetZ) < 0.5) this.pickTarget(school);
     }
+    if (this.lure && school.alarm <= 0) {
+      const gap = Math.hypot(this.lure.x - school.centerX, this.lure.z - school.centerZ);
+      if (gap > LURE_NEAR && gap < LURE_REACH && this.pathSwims(school.centerX, school.centerZ, this.lure.x, this.lure.z, school)) {
+        school.targetX = this.lure.x;
+        school.targetZ = this.lure.z;
+        school.timer = SCHOOL_TIMER_MIN;
+      }
+    }
     if (player) {
       const gap = Math.hypot(player.x - school.centerX, player.z - school.centerZ);
       if (gap < FLEE_RANGE) {
@@ -238,7 +279,7 @@ export default class FishSystem {
         const awayLength = Math.hypot(awayX, awayZ) || 1;
         const fleeX = school.homeX + (awayX / awayLength) * school.radius;
         const fleeZ = school.homeZ + (awayZ / awayLength) * school.radius;
-        const dryFlee = !this.pathSwims(school.centerX, school.centerZ, fleeX, fleeZ);
+        const dryFlee = !this.pathSwims(school.centerX, school.centerZ, fleeX, fleeZ, school);
         school.targetX = dryFlee ? school.homeX : fleeX;
         school.targetZ = dryFlee ? school.homeZ : fleeZ;
         school.timer = FLEE_TIME;
@@ -250,7 +291,7 @@ export default class FishSystem {
     const speed = school.alarm > 0 ? FLEE_SPEED : DRIFT_SPEED;
     school.centerX += (stepX / length) * speed * dt;
     school.centerZ += (stepZ / length) * speed * dt;
-    if (this.depthAt(school.centerX, school.centerZ) < FISH_SWIM_DEPTH) {
+    if (this.depthAt(school.centerX, school.centerZ, school) < FISH_SWIM_DEPTH) {
       school.centerX += (school.homeX - school.centerX) * 0.25;
       school.centerZ += (school.homeZ - school.centerZ) * 0.25;
       school.targetX = school.homeX;
@@ -267,7 +308,7 @@ export default class FishSystem {
       const reach = ROAM_MIN + hash01(seed * 2.1, seed * 0.7) * (ROAM_MAX - ROAM_MIN);
       const x = school.centerX + Math.cos(angle) * reach;
       const z = school.centerZ + Math.sin(angle) * reach;
-      if (!this.pathSwims(school.centerX, school.centerZ, x, z)) continue;
+      if (!this.pathSwims(school.centerX, school.centerZ, x, z, school)) continue;
       item.targetX = x;
       item.targetZ = z;
       item.state = 'roam';
@@ -282,7 +323,7 @@ export default class FishSystem {
       item.roamTimer -= dt;
       if (item.roamTimer <= 0) this.startRoam(item, school);
     }
-    if (item.state === 'roam' && Number.isFinite(ground) && this.level - ground < FISH_SWIM_DEPTH) {
+    if (item.state === 'roam' && Number.isFinite(ground) && school.level - ground < FISH_SWIM_DEPTH) {
       item.state = 'back';
     }
     const headingX = item.state === 'roam' ? item.targetX : school.centerX;
@@ -344,8 +385,19 @@ export default class FishSystem {
     const targetZ = desiredZ * (1 - 0.3 * (1 - alignment));
     item.vx += (targetX - item.vx) * blend;
     item.vz += (targetZ - item.vz) * blend;
-    item.x += item.vx * dt;
-    item.z += item.vz * dt;
+    const nextX = item.x + item.vx * dt;
+    const nextZ = item.z + item.vz * dt;
+    if (school.body && this.onBank(nextX, nextZ, school)) {
+      const homeX = school.centerX - item.x;
+      const homeZ = school.centerZ - item.z;
+      const gap = Math.hypot(homeX, homeZ) || 1;
+      item.vx = (homeX / gap) * item.speed * 0.5;
+      item.vz = (homeZ / gap) * item.speed * 0.5;
+      if (item.state === 'roam') item.state = 'back';
+    } else {
+      item.x = nextX;
+      item.z = nextZ;
+    }
 
     if (item.state === 'roam' && distance < 1.8) item.state = 'back';
     if (item.state === 'back' && distance < school.radius * 0.7) {
@@ -360,10 +412,10 @@ export default class FishSystem {
     item.yaw += turn * Math.min(1, TURN_RATE * dt * 1.4);
   }
 
-  placeFish(group, item, index, time, ground) {
+  placeFish(group, item, level, index, time, ground) {
     const bob = Math.sin(time * 1.6 + item.phase);
-    let y = this.level - item.depth + bob * BOB;
-    const surface = (this.water ? this.water.surfaceHeightAt(item.x, item.z, ground) : this.level) - item.margin;
+    let y = level - item.depth + bob * BOB;
+    const surface = (this.water ? this.water.surfaceHeightAt(item.x, item.z, ground) : level) - item.margin;
     if (y > surface) y = surface;
     if (Number.isFinite(ground)) {
       const floor = ground + item.floor;
@@ -391,10 +443,10 @@ export default class FishSystem {
       if (group.mesh && !group.mesh.isDisposed()) group.mesh.setEnabled(false);
     }
     this.schools = [];
-    this.level = null;
     this.water = null;
     this.groundAt = null;
     this.playerAt = null;
+    this.lure = null;
   }
 
   dispose() {

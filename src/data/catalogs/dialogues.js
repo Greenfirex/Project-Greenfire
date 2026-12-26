@@ -47,6 +47,10 @@ const COOK_TOPICS = [
 const DECKHAND_TOPICS = [
   { text: 'Nepotřebuješ s něčím pomoct?', next: 'furs', when: { quest: 'deckhand_furs', stage: 'new' } },
   { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
+  { text: 'Naučíš mě rybařit?', next: 'rod', when: { quest: 'deckhand_rod', stage: 'new' } },
+  { text: 'Jak se to s tím prutem dělá?', next: 'rod_wait', when: { quest: 'deckhand_rod', stage: 'active' } },
+  { text: 'Pojďme chytit tu obří rybu.', next: 'giant', when: { has: 'deckhand_angler', quest: 'deckhand_giant', stage: 'new' } },
+  { text: 'Ještě k té obří rybě…', next: 'giant_wait', when: { quest: 'deckhand_giant', stage: 'active' } },
 ];
 
 const LOUNGER_QUESTIONS = [
@@ -627,6 +631,8 @@ export const DIALOGUES = {
     starts: [
       { when: { not: 'deckhand_met' }, node: 'first' },
       { when: { quest: 'deckhand_furs', stage: 'report' }, node: 'furs_done' },
+      { when: { quest: 'deckhand_giant', stage: 'report' }, node: 'giant_done' },
+      { when: { quest: 'deckhand_rod', stage: 'report' }, node: 'rod_done' },
       { node: 'again' },
     ],
     nodes: {
@@ -639,7 +645,7 @@ export const DIALOGUES = {
         choices: [{ text: 'Velká jako člun?', next: 'fish' }, ...DECKHAND_TOPICS, { text: 'Hodně štěstí.', end: true }],
       },
       again: {
-        text: ['Nazdar! Ještě pořád nic. Ale dneska to cítím, dneska zabere!'],
+        text: ['Nazdar! Dneska to cítím, dneska zabere!'],
         choices: [{ text: 'Ta velká ryba?', next: 'fish' }, ...DECKHAND_TOPICS, { text: 'Měj se.', end: true }],
       },
       furs: {
@@ -676,9 +682,77 @@ export const DIALOGUES = {
         voice: 'laugh',
         text: [
           'No, možná jako půl člunu. Ale utrhla mi tři háčky, to je pravda!',
-          'Kdybys našel lepší vlasec nebo pořádnou návnadu, víš, kde mě hledat.',
+          'Říkám jí Stará Bába. Žije tady v jezeře a bere, jen když se šeří. Nebo když leje. Nebo když se nedívám.',
         ],
         choices: [{ text: 'Budu mít oči otevřené.', end: true }],
+      },
+      rod: {
+        voice: 'laugh',
+        text: [
+          'Jestli tě naučím rybařit? Sedm let čekám, až se mě na to někdo zeptá! Bručoun rybu jen kouše.',
+          'Dva klacky, provázek a kousek mušle na háček. Mušli vybrus, ať má hranu. A splávek z kůry, ten ti přidám do postupu zadarmo.',
+          'Nahodíš, čekáš. Když splávek jen ťuká, ani se nehni. Zmizí celej? Zasekni! Pak přitahuj, a když vlasec zpívá, povol. Kdo nepovolí, ten plete novej.',
+        ],
+        recipes: ['fishing_rod'],
+        choices: [
+          { text: 'Vyrobím si ho a něco chytím.', next: 'rod_yes', give: 'deckhand_rod' },
+          { text: 'Teď na to nemám čas.', next: 'again' },
+        ],
+      },
+      rod_yes: {
+        text: ['Tři ryby! To je zkouška. Klidně tady z mola, místa je dost. Jen mi nelez do vlasce.'],
+        choices: [{ text: 'Jdu na to.', end: true }],
+      },
+      rod_wait: {
+        text: [
+          'Vezmi prut do ruky, stoupni si k vodě a hoď splávek tam, kde je hloubka. Kde vidíš hejno, tam bere dřív.',
+          'Počkej, až splávek zmizí celej. Pak přitahuj a povoluj. Přitahuj a povoluj. Jako když se hádáš s Bručounem.',
+        ],
+        choices: [{ text: 'Ta velká ryba?', next: 'fish' }, { text: 'Měj se.', end: true }],
+      },
+      rod_done: {
+        voice: 'laugh',
+        text: [
+          'Tři! A máš všechny prsty! To je lepší začátek, než měl můj děda.',
+          'Teď tajemství: návnada. Kus masa nakrájíš, necháš chvíli na sluníčku a ryby se o to poperou. Na, tady máš první várku.',
+          'Ryby ti Bručoun vykoupí. Tváří se, že nechce, ale chce.',
+        ],
+        report: true,
+        set: 'deckhand_angler',
+        choices: [
+          { text: 'A ta obří ryba?', next: 'giant' },
+          { text: 'Díky za naučení.', end: true },
+        ],
+      },
+      giant: {
+        text: [
+          'Stará Bába. Já věděl, že se zeptáš. Je tady, v našem jezeře. Tři háčky, jedny kalhoty. To všechno mi vzala.',
+          'Bez návnady se ani nepodívá. A přes den se směje u dna. Musíš za šera, v noci, nebo když prší.',
+          'Já už na ni nemám ruce. Ty jo. Chytíš ji?',
+        ],
+        choices: [
+          { text: 'Chytím ji.', next: 'giant_yes', give: 'deckhand_giant' },
+          { text: 'To zní jako práce na jindy.', next: 'again' },
+        ],
+      },
+      giant_yes: {
+        voice: 'laugh',
+        text: ['To je řeč! A hlavně povoluj. Kdo ji táhne silou, ten jde na druhej konec vlasce.'],
+        choices: [{ text: 'Budu si to pamatovat.', end: true }],
+      },
+      giant_wait: {
+        text: ['Návnada, šero a trpělivost. A nahazuj tady do jezera u kempu, jinde ji nenajdeš. Slyšel jsem ji v noci plácnout.'],
+        choices: [{ text: 'Zkusím to znovu.', end: true }],
+      },
+      giant_done: {
+        text: [
+          '…',
+          'To je ona. To je fakt ona! Bručoune! Pojď sem! Říkal jsem to! ŘÍKAL JSEM TO!',
+          'Víš co? Pustíme ji. Co bych pak celej den vyprávěl? Tohle měla v puse, vem si to. Moje háčky si nechám.',
+        ],
+        report: true,
+        handOver: 'deckhand_giant',
+        choices: [{ text: 'Ať se jí daří.', end: true }],
       },
     },
   },

@@ -1757,7 +1757,7 @@ export default class CreatureSystem {
       creature.spot = spot;
       creature.restFacing = spot.facing;
       creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
-      if (spot.sit || spot.kind === 'fire' || spot.kind === 'counter') this.reachSpot(creature, true);
+      if (spot.sit || spot.kind === 'fire' || spot.kind === 'counter' || spot.kind === 'fishing') this.reachSpot(creature, true);
       return;
     }
     if (spot) {
@@ -1860,10 +1860,15 @@ export default class CreatureSystem {
     this.faceToward(npc, npc.talkWith, dt);
   }
 
+  standingAt(creature, kind) {
+    const spot = creature.spot;
+    return Boolean(spot) && spot.kind === kind && creature.mode === 'idle' && !creature.walking
+      && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE;
+  }
+
   leaning(creature) {
     const spot = creature.spot;
-    return Boolean(spot) && spot.kind === 'counter' && creature.mode === 'idle' && !creature.walking
-      && Math.hypot(spot.x - creature.x, spot.z - creature.z) <= SPOT_ARRIVE
+    return this.standingAt(creature, 'counter')
       && Math.cos(creature.renderFacing - spot.facing) > Math.cos(LEAN_TURN * 1.5);
   }
 
@@ -1936,6 +1941,7 @@ export default class CreatureSystem {
     if (spot.kind === 'fire') this.beginChore(creature, spot);
     const camp = creature.type.camp;
     if (spot.kind === 'counter') creature.timer = randomBetween(camp.counterSeconds[0], camp.counterSeconds[1]);
+    if (spot.kind === 'fishing') creature.timer = randomBetween(camp.fishing.seconds[0], camp.fishing.seconds[1]);
     if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     creature.seated = true;
     creature.timer = randomBetween(camp.seatSeconds[0], camp.seatSeconds[1]);
@@ -1989,12 +1995,21 @@ export default class CreatureSystem {
     if (!camp) return null;
     const chore = this.fireSpot(creature);
     if (chore) return chore;
+    if (camp.fishing && Math.random() < this.fishingChance(camp.fishing)) {
+      const pier = this.freeSpot(creature, 'fishing');
+      if (pier) return pier;
+    }
     if (Math.random() < (camp.counter || 0)) return this.freeSpot(creature, 'counter');
     const roll = Math.random();
     if (roll < camp.seat || this.waitsForPlayer(creature)) return this.freeSpot(creature, 'seat');
     if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
     if (roll < camp.seat + (camp.visit || 0) + (camp.chair || 0)) return this.freeSpot(creature, 'chair');
     return null;
+  }
+
+  fishingChance({ hours, chance, otherwise }) {
+    const time = this.dayTimeAt ? this.dayTimeAt() : 0;
+    return hours.some(([from, to]) => time >= from && time < to) ? chance : otherwise;
   }
 
   npcDrinks(creature) {
@@ -2718,6 +2733,7 @@ export default class CreatureSystem {
       const moved = Math.hypot(creature.renderX - creature.poseX, creature.renderZ - creature.poseZ);
       creature.poseX = creature.renderX;
       creature.poseZ = creature.renderZ;
+      creature.angling = Boolean(creature.type.camp && creature.type.camp.fishing) && this.standingAt(creature, 'fishing');
       const pose = creature.type.rig
         ? creature.type.rig.pose(creature.rig, seconds, {
           mode: this.shownMode(creature),
@@ -2733,6 +2749,7 @@ export default class CreatureSystem {
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
           lean: this.leaning(creature) ? creature.spot : null,
+          fish: creature.angling ? creature.fishing : null,
           chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
           armed: Boolean(creature.armed),
           draw: creature.draw ? { ...creature.draw, time: Math.min(creature.draw.time + sinceTick, creature.draw.length) } : null,

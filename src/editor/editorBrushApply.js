@@ -399,7 +399,6 @@ export default {
     const style = this.styleFor(brushKey);
     const kind = brush.styles && brush.styles.includes(style) ? style : brush.style;
     const type = getFishType(kind);
-    const level = Number.isFinite(this.layout.waterLevel) ? this.layout.waterLevel : null;
     let changed = 0;
     for (const { cx, cz } of zone) {
       const key = cellKey(cx, cz);
@@ -409,7 +408,8 @@ export default {
         if (this.layout.fish.length !== before) changed += 1;
         continue;
       }
-      if (level === null) continue;
+      const level = this.waterLevelAt ? this.waterLevelAt(cx, cz) : null;
+      if (!Number.isFinite(level)) continue;
       const depth = level - this.cellHeightValue(cx, cz);
       if (depth < FISH_SWIM_DEPTH) continue;
       this.layout.fish.push({

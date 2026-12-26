@@ -67,6 +67,7 @@ export default {
     this.deathScreen.hide();
     this.audioSystem.hushMusic(false);
     this.dropCastGesture();
+    this.endFishing();
     this.clearBolts();
     this.playerSystem.resetActions();
     this.playerAttackSystem.reset();

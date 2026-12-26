@@ -82,7 +82,8 @@ Společná pravidla pro Codex, Claude Code a Cline udržuj jen v tomto souboru.
   místech je chyba, i když zrovna sedí.
 - Při přidání nebo změně předmětu drženého v ruce, modelu ruky či úchopu
   postupuj podle oddílu „Úchopy předmětů“ v `DEV.md`. Nejdřív urči typ úchopu
-  a změř model. V závěru uveď, co jsi ověřil a co ještě vyžaduje kontrolu ve hře.
+  a změř model. U obou rukou zvlášť změř a zblízka zkontroluj, že se prsty ohýbají
+  do dlaně, ne ke hřbetu (častá chyba). V závěru uveď, co jsi ověřil a co ještě vyžaduje kontrolu ve hře.
 
 ## Save systém (`src/systems/core/saveSystem.js`)
 - Každý nový trvalý stav se zaregistruje: jak se uloží, jak se vrátí a v jakém

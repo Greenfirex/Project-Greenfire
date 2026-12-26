@@ -6,10 +6,10 @@ const NEVER_BOUGHT = ['money', 'quest'];
 
 export const MERCHANTS = {
   cook: {
-    stock: { cooked_fish: 6, raw_fish: 8, rum: 2, rope: 3, torch: 4, coconut_bowl: 2 },
+    stock: { cooked_fish: 6, raw_fish: 8, fishing_bait: 10, rum: 2, rope: 3, torch: 4, coconut_bowl: 2 },
     gold: 120,
     buyShare: 1 / 3,
-    wants: ['meat', 'coconut', 'herb', 'koa_egg', 'mushroom_tan'],
+    wants: ['raw_fish', 'meat', 'coconut', 'herb', 'koa_egg', 'mushroom_tan'],
     wantShare: 1 / 2,
     lines: {
       buy: ['Hrmph. Platí.', 'Ber a nešahej mi na rožeň.', 'Lepší rybu na ostrově nenajdeš.', 'Kosti si vyber sám.'],

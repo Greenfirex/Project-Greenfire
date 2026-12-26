@@ -1,6 +1,6 @@
 // Zlatá oznámení uprostřed obrazovky — to nejdůležitější, co hráč nemá přehlédnout (nový úkol, nová úroveň, nové recepty).
 // Oznámení má malý nadpis (co se stalo), velký název a drobný řádek pod ním. Ukazují se po jednom; když čeká další, zmizí dřív.
-// Zmizí kliknutím kamkoli (kliknutí přitom normálně projde do hry) nebo samy po chvíli. Do hry nezasahují, zvuk pustí scéna přes onShow.
+// Zmizí kliknutím kamkoli (kliknutí přitom normálně projde do hry, tookClick jen řekne, že patřilo oznámení) nebo samy po chvíli. Do hry nezasahují, zvuk pustí scéna přes onShow.
 const SHOW_MS = 4200;
 const SHOW_QUEUED_MS = 2600;
 const FADE_MS = 450;
@@ -18,6 +18,7 @@ export default class ToastNotices {
     this.held = true;
     this.timer = 0;
     this.shownAt = 0;
+    this.tookClick = false;
     this.onShow = null;
   }
 
@@ -32,6 +33,7 @@ export default class ToastNotices {
     this.detailEl = root.querySelector('.hud-toast__detail');
     root.addEventListener('mousedown', (evt) => evt.preventDefault());
     window.addEventListener('pointerdown', () => {
+      this.tookClick = this.busy;
       if (performance.now() - this.shownAt >= CLICK_AFTER_MS) this.dismiss();
     }, true);
     document.getElementById('hud-layer').appendChild(root);

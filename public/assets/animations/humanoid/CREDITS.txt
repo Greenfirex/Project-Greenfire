@@ -10,3 +10,4 @@ Témata magic (čtení svitku) a loot (sbírání v dřepu, převzaté jako Loot
 z Meshy_AI_CASTAWAY_20261102_animate (2).glb.
 Téma climb (šplhání po žebříku) je z Meshy_AI_CASTAWAY_20261209_animate.glb, převedené na kostru trosečníka.
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly animace vytvořeny.
+Výjimka: fishing.glb (rybaření) je převzaté z balíku KayKit Character Animations 1.1, autor Kay Lousberg (www.kaylousberg.com), licence CC0, převedené na kostru postavy.

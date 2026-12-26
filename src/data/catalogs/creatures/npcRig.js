@@ -6,10 +6,13 @@
 // Boj (`weapon`, animace `draw`, `stance`, útoky z `fight.attacks`, `kneel`, `flinch`) popisuje pole `fight` v README tvorů; kopí v ruce míří kód (`aimSpear`).
 // `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
 // `lean` (předklon, rozteč rukou, zápěstí nad deskou) opře postavu na místě u pultu oběma rukama o desku; při řeči zůstane opřená levou a pravou gestikuluje.
+// `fish` (pohyb s prutem a jeho čas) postaví postavu k rybaření; kde prut prochází pěstí a kam míří, si scéna přečte z `rig.rod`.
 // `drink` dá při pití vsedě do ruky předmět z `held` (láhev); systém tvorů pití vypne, dokud postava nesmí pít (`info.drink`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
 import { findBone, nodeOf, approach, worldScale, reachLimb, turnNodeToward } from '../../../utils/proceduralRig.js';
+import { holdRod, rodArms } from '../../../utils/rodHold.js';
+import { ROD_MOTIONS, rodAim } from '../fishing.js';
 import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js';
 
 const BONES = { hips: 'Hips', head: 'Head', forearm: 'RightForeArm', feet: ['LeftToeBase', 'RightToeBase'], limbs: [
@@ -41,6 +44,9 @@ const TALK_FOLLOW = 3;
 const TALK_FADE = 0.6;
 const BED_FADE = 0.5;
 const CHORE_FADE = 0.35;
+const FISH_FOLLOW = 4;
+const FISH_FADE = 0.25;
+const FISH_AIM_FOLLOW = 14;
 const STANCE_FOLLOW = 5;
 const DRAW_FADE = 0.25;
 const DRAW_HOLD = 0.5;
@@ -373,6 +379,9 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     weapon: weaponParts(spec, mesh),
     drink: drinkProp(spec, clips, node, held),
     lean: leanParts(spec, node),
+    rodArms: spec.clips.fishIdle ? rodArms(node) : null,
+    fishWeight: 0,
+    rod: null,
     stance: 0,
     flinch: null,
   };
@@ -661,6 +670,35 @@ function choreLayer(rig) {
   return { clip, time: chore.time, weight: smoothStep(Math.min(chore.time, clip.duration - chore.time) / CHORE_FADE) };
 }
 
+function fishLayers(rig, fish) {
+  if (rig.fishWeight < 0.001) return [];
+  const { fishIdle } = rig.clips;
+  const layers = [{ clip: fishIdle, time: loopTime(fishIdle, rig.time), weight: smoothStep(rig.fishWeight), inPlace: true }];
+  const clip = fish && fish.motion !== 'idle' ? rig.clips[ROD_MOTIONS[fish.motion].anim] : null;
+  if (clip) {
+    const edge = smoothStep(Math.min(fish.time, fish.length - fish.time) / FISH_FADE);
+    layers.push({ clip, time: loopTime(clip, fish.time), weight: edge * smoothStep(rig.fishWeight), inPlace: true });
+  }
+  return layers;
+}
+
+function carryRod(rig, seconds, fish, facing) {
+  if (!fish || !rig.rodArms) {
+    rig.rod = null;
+    return;
+  }
+  const forward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
+  const { ahead, up } = rodAim(fish.motion, fish.time);
+  const last = rig.rod || { ahead, up };
+  const follow = 1 - Math.exp(-FISH_AIM_FOLLOW * seconds);
+  const tilt = { ahead: last.ahead + (ahead - last.ahead) * follow, up: last.up + (up - last.up) * follow };
+  const aim = forward.scale(tilt.ahead).add(UP.scale(tilt.up)).normalize();
+  const [from, to] = ROD_MOTIONS[fish.motion].oneHand || [Infinity, Infinity];
+  const away = Number.isFinite(from) ? smoothStep((fish.time - from) / FISH_FADE + 1) * (1 - smoothStep((fish.time - to) / FISH_FADE)) : 0;
+  const grip = holdRod(rig.rodArms, aim, forward, 1 - away, smoothStep(rig.fishWeight));
+  rig.rod = { ...tilt, aim, forward, grip };
+}
+
 function holdWeapon(rig, inHand) {
   const parts = rig.weapon;
   if (!parts || parts.inHand === inHand) return;
@@ -883,10 +921,12 @@ function pose(rig, dt, info) {
   updateChore(rig, seconds, standing && info ? info.chore : null);
   updateWeapon(rig, seconds, info, standing);
   updateFlinch(rig, seconds, Boolean(info && info.hit && !info.strike), standing);
+  const fish = standing && !moving && info && rig.clips.fishIdle ? info.fish || null : null;
+  rig.fishWeight = approach(rig.fishWeight, fish ? 1 : 0, seconds, FISH_FOLLOW);
   const armed = rig.stance > 0.001 || Boolean(info && (info.draw || info.armed));
-  const talking = Boolean(info && info.talking) && standing && !rig.chore;
+  const talking = Boolean(info && info.talking) && standing && !rig.chore && !fish;
   updateTalk(rig, seconds, talking);
-  updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning && !(info && info.lean));
+  updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning && !fish && !(info && info.lean));
 
   const { clips } = rig;
   blendPose(rig.rest, rig.pose, [
@@ -894,6 +934,7 @@ function pose(rig, dt, info) {
     fidgetLayer(rig),
     talkLayer(rig),
     rig.stance > 0.001 && clips.stance ? { clip: clips.stance, time: loopTime(clips.stance, rig.time), weight: rig.stance, inPlace: true } : null,
+    ...fishLayers(rig, fish),
     choreLayer(rig),
     standing ? drawLayer(rig, info && info.draw) : null,
     flinchLayer(rig),
@@ -911,6 +952,7 @@ function pose(rig, dt, info) {
   }
   if (rig.bed && rig.bed.phase !== 'loop' && !rig.bed.plan.floor) keepLimbsOnBed(rig);
   leanOver(rig, seconds, standing && !rig.chore && info ? info.lean : null);
+  carryRod(rig, seconds, fish, fish ? info.facing : 0);
   aimSpear(rig, seconds, info);
   const trail = rig.weapon ? { trailNode: rig.weapon.inHand ? rig.weapon.hand : null, swinging: Boolean(info && info.strike && info.strike.time < strikeWindow(info.strike)) } : {};
   return { bob: 0, ...trail, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };

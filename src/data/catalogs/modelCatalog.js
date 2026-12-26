@@ -24,10 +24,11 @@ export const HUMANOID_ANIMS = {
   magic: `${HUMANOID_ANIM_DIR}magic.glb`,
   loot: `${HUMANOID_ANIM_DIR}loot.glb`,
   climb: `${HUMANOID_ANIM_DIR}climb.glb`,
+  fishing: `${HUMANOID_ANIM_DIR}fishing.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow, HUMANOID_ANIMS.fishing];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -131,6 +132,13 @@ const PLAYER_ANIM_LIBRARY = {
   archeryBack: 'Walk_Backward_with_Bow_inplace',
   archeryDrawBack: 'Draw_and_Shoot_from_Back',
   archeryDrawBack2: 'Draw_and_Shoot_from_Back_2',
+  fishingIdle: 'Fishing_Idle',
+  fishingCast: 'Fishing_Cast',
+  fishingBite: 'Fishing_Bite',
+  fishingTug: 'Fishing_Tug',
+  fishingReel: 'Fishing_Reeling',
+  fishingFight: 'Fishing_Struggling',
+  fishingCatch: 'Fishing_Catch',
 };
 
 export const PLAYER_ANIM_NAMES = {
@@ -204,6 +212,13 @@ export const PLAYER_ANIM_NAMES = {
   bowBack: PLAYER_ANIM_LIBRARY.archeryBack,
   bowDrawBack: PLAYER_ANIM_LIBRARY.archeryDrawBack,
   bowDrawBack2: PLAYER_ANIM_LIBRARY.archeryDrawBack2,
+  fishIdle: PLAYER_ANIM_LIBRARY.fishingIdle,
+  fishCast: PLAYER_ANIM_LIBRARY.fishingCast,
+  fishBite: PLAYER_ANIM_LIBRARY.fishingBite,
+  fishTug: PLAYER_ANIM_LIBRARY.fishingTug,
+  fishReel: PLAYER_ANIM_LIBRARY.fishingReel,
+  fishFight: PLAYER_ANIM_LIBRARY.fishingFight,
+  fishCatch: PLAYER_ANIM_LIBRARY.fishingCatch,
 };
 
 export const PLAYER_ANIM_SPEEDS = {

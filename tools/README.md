@@ -614,6 +614,8 @@ Velikosti `small`, `medium`, `large` jsou soubory `potion_red_small.glb`, `potio
 `blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "C:/.../public/assets/props/potion/potion_red_small.glb", "size": "small"}'`
 Kořist z tvorů: `bl_loot_icons.py` postaví a vyfotí jen ikony (model do světa nemají), za cestou jde vypsat jen některé klíče:
 `blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" toad_gland sand_shell`
+Rybaření: `bl_fishing_rod.py` vyrobí modely prutu a splávku
+(vše vlastní tvary ve skriptu). Držení prutu vyfotí `node tools/capture.cjs player fish --motion idle` (také `cast`, `fight` a další z `ROD_MOTIONS`).
 Zlaťáky: `bl_coins.py` z jednoho modelu mince poskládá samostatnou minci a tři hromádky (`gold_one`, `gold_small`, `gold_medium`, `gold_large`)
 do zadané složky, rovnou 256 × 256:
 `blender --background --factory-startup --python tools/bl_coins.py -- '{"src": ..., "out": "public/assets/ui/items"}'`

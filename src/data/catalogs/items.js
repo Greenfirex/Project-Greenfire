@@ -441,6 +441,37 @@ export const ITEM_TYPES = {
     kind: 'product',
     food: { hunger: 60, thirst: 10, buff: 'meal_strength', sound: 'eatEgg' },
   },
+  giant_fish: {
+    displayName: 'Stará Bába',
+    description: 'Ryba velká jako… no, jako půl člunu. Kouká na tebe, jako bys jí dlužil peníze. Ukecanec ji musí vidět.',
+    icon: '🐟',
+    image: `${ASSET_DIRS.fishIcons}fish_green.png`,
+    stackSize: 1,
+    weight: 14,
+    kind: 'quest',
+    rarity: 'rare',
+  },
+  fishing_rod: {
+    displayName: 'Rybářský prut',
+    description: 'Rovný klacek, provázek a háček z mušle. Vezmi ho do ruky a klikni na hlubší vodu. Ryby si ho budou pamatovat, tedy ty, co utečou.',
+    icon: '🎣',
+    image: `${ASSET_DIRS.itemIcons}fishing_rod.png`,
+    stackSize: 1,
+    weight: 0.8,
+    kind: 'product',
+    slot: 'weapon',
+    durability: { uses: 60, repair: { cost: { twine: 2 }, time: 4 } },
+  },
+  fishing_bait: {
+    displayName: 'Návnada',
+    description: 'Kroutí se to a voní to po mase. Nahodí se sama, když ji máš u sebe. Ryby berou dřív a větší.',
+    icon: '🪱',
+    image: `${ASSET_DIRS.itemIcons}fishing_bait.png`,
+    stackSize: 30,
+    weight: 0.05,
+    kind: 'product',
+    use: 'tool',
+  },
   cooked_fish: {
     displayName: 'Pečená ryba',
     description: 'Upečená na rožni, kůrčička křupe. Kosti si vyber sám.',
@@ -880,7 +911,7 @@ export const ITEM_TYPES = {
     model: `${ASSET_DIRS.props}turtle_shield/turtle_shield.glb`,
     shield: {
       blockChance: TURTLE_SHIELD_BLOCK,
-      hold: { grip: [0, 0.365, -0.045], cant: 0.12, curl: -1.25, joints: FINGER_BEND },
+      hold: { grip: [0, 0.365, -0.045], cant: 0.12, curl: 1.25, joints: FINGER_BEND },
       back: { anchor: [0, 0.25, -0.1], out: 0.04, drop: -0.165, side: 0.04, tilt: 2.65,
         strap: { ...BACK_ROPE, tilt: -0.96 }, withQuiver: { out: 0.16, side: 0.095 } },
     },
@@ -916,6 +947,8 @@ export const ITEM_PRICES = {
   torch: 3,
   meat: 3,
   raw_fish: 2,
+  fishing_rod: 12,
+  fishing_bait: 1,
   koa_egg: 5,
   cooked_meat: 6,
   cooked_fish: 5,
@@ -964,6 +997,8 @@ export const RECIPES = {
   rope: { cost: { twine: 3 }, time: 3 },
   sharp_stone: { cost: { stone: 2 }, time: 3 },
   stick: { cost: { wood: 1 }, tools: ['sharp_stone'], amount: 3, time: 3 },
+  fishing_rod: { cost: { stick: 2, twine: 3, shell: 1 }, time: 6, taught: true },
+  fishing_bait: { cost: { meat: 1 }, amount: 4, time: 2, taught: true },
   spear: { cost: { stick: 1, shell: 2 }, time: 4 },
   stone_axe: { cost: { stick: 1, sharp_stone: 1, twine: 2 }, time: 5 },
   bow: { cost: { stick: 2, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
@@ -1074,6 +1109,19 @@ const PICK = {
   },
 };
 
+const ROD = {
+  kind: 'weapon',
+  model: 'fishing_rod',
+  file: `${ASSET_DIRS.props}fishing_rod/fishing_rod.glb`,
+  grip: { scale: 0.917, fist: 1, curl: 1.1, tilt: -0.3, wrist: 1 },
+  sheath: { onBack: true, oneHand: true, tilt: 2.75, out: 0.135, lift: -0.42 },
+  guard: { ...BASIC_GUARD, club: [0.1, 0.9, 0.45] },
+  weapon: {
+    hands: 2, skill: 'blade', damage: [6, 12], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+    primary: { reach: 1.7, arc: 40, cooldown: 1.1, anim: 'thrust' },
+  },
+};
+
 const SPEAR = {
   kind: 'weapon',
   model: 'spear',
@@ -1136,6 +1184,7 @@ export const TOOL_TYPES = {
     },
   },
   spear: { ...SPEAR, item: 'spear' },
+  fishing_rod: { ...ROD, item: 'fishing_rod' },
   iron_spear: {
     ...SPEAR,
     item: 'iron_spear',
@@ -1268,6 +1317,6 @@ export function bagFilterOf(itemKey) {
   if (def.slot === 'weapon') return 'weapon';
   if (def.slot) return 'wear';
   if (itemFood(itemKey)) return 'food';
-  if (toolForItem(itemKey) || itemSpell(itemKey)) return 'tool';
+  if (toolForItem(itemKey) || itemSpell(itemKey) || def.use === 'tool') return 'tool';
   return 'raw';
 }

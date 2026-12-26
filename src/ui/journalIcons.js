@@ -8,6 +8,7 @@ export const JOURNAL_KIND_ICONS = {
   quest: lineIcon('<path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2 2 2 0 0 0 2-2V6"/><path d="M12 9h4M12 13h4"/>'),
   find: lineIcon('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>'),
   done: CRAFT_ICONS.ok,
+  catch: lineIcon('<path d="M3 12c3-5 10-6.5 14-1.5L21 7v10l-4-3.5C13 18.5 6 17 3 12z"/><path d="M8 11.5v.01"/>'),
 };
 
 export const JOURNAL_GOAL_ICONS = {

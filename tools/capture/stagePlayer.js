@@ -13,7 +13,7 @@ const STEP = 1 / 60;
 const TOOL_WAIT_MS = 15000;
 const HIP_LENGTH = 0.8;
 const TRACKS_START = -1.6;
-const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft', 'read', 'loot'];
+const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft', 'read', 'loot', 'fish'];
 const EAT_LENGTH = 1.6;
 const SIT_HOLD = 1.5;
 const CRAFT_KEYS = { hand: ['craftIn', 'craftWork'], bench: ['benchIn', 'benchWork'], fire: [null, 'cookWork'] };
@@ -97,7 +97,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   player.groundHeightAt = () => 0;
   const root = await player.create();
   if (!root) return { error: 'postava se nenačetla' };
-  if ((scenario === 'strike' || HIP_SCENES.includes(scenario)) && player.lying) {
+  if ((scenario === 'strike' || scenario === 'fish' || HIP_SCENES.includes(scenario)) && player.lying) {
     player.lying = false;
     player.snapFacing(0);
   }
@@ -219,6 +219,14 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       craftEnd = read.seconds;
       return read.seconds + 0.5;
     },
+    fish: () => {
+      player.startFishing({ x: 0, z: 1 });
+      const motion = options.motion || 'idle';
+      if (motion !== 'idle') player.fishMotion(motion);
+      if (motion === 'cast') player.tackle.cast({ x: 0, z: 5 }, 0.8);
+      if (motion === 'fight') player.tackle.fight({ x: 0.6, z: 4 }, 0.8);
+      return options.seconds || 2;
+    },
     sit: () => {
       player.sitOn(STAGE_SEAT);
       return player.animLength('sitDown', 0) + SIT_HOLD + player.animLength('sitUp', 0) + 0.3;
@@ -275,6 +283,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   let seconds = options.seconds || 2;
   if (action) {
     const length = HIP_SCENES.includes(scenario) ? HIP_LENGTH : action();
+    if (scenario === 'fish') {
+      await player.tackle.ready;
+      await Promise.all(player.tackle.meshes().map((mesh) => mesh.material.forceCompilationAsync(mesh)));
+    }
     player.strikeTimer = 0;
     player.pickupTimer = 0;
     player.dodgeTimer = 0;

@@ -1,6 +1,6 @@
 // Dva větší sloty po stranách lišty nástrojů — zrcadlo obou rukou z postavy: vlevo zbraň (klávesa X tasí a schová)
 // s cenou energie a odpočtem do další rány, vpravo druhá ruka, zčervenalá, když ji tasená obouruční zbraň zamkne
-// (u luku místo toho šípy s počtem). Jen kreslí, co dostane.
+// (u luku místo toho šípy s počtem, u prutu návnada). Jen kreslí, co dostane.
 import { EQUIP_SLOTS } from '../data/catalogs/items.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { fillIcon, fillItemIcon } from './itemIcons.js';

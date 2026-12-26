@@ -1,11 +1,28 @@
 // Převod pohybu z jedné postavy z Meshy na jinou se stejně pojmenovanými kostmi: otočení každé kosti vůči klidové póze
 // ve světě se přenese na klidovou pózu cílové postavy (osy kostí mají postavy natočené jinak). Kost, kterou zdroj nemá,
 // zůstane v klidu vůči rodiči; kost, kterou nemá cíl, předá své otočení dětem.
-// Zdroj s jinak pojmenovanou kostrou (Mixamo) se nejdřív přejmenuje přes `adoptJointNames`.
+// Zdroj s jinak pojmenovanou kostrou (Mixamo, KayKit) se nejdřív přejmenuje přes `adoptJointNames`. Kostra s jinou klidovou
+// pózou (KayKit stojí s rukama do T) potřebuje `align`: končetiny cíle se napřed srovnají do směru zdroje a boky se posouvají podle délky nohou.
 
 const RETARGET_FPS = 30;
 
 export const MESHY_FROM_MIXAMO = { prefix: 'mixamorig:', rename: { Spine: 'Spine02', Spine2: 'Spine', Neck: 'neck' } };
+export const MESHY_FROM_KAYKIT = {
+  align: true,
+  prefix: '',
+  rename: {
+    hips: 'Hips', spine: 'Spine02', chest: 'Spine', head: 'Head',
+    'upperarm.l': 'LeftArm', 'lowerarm.l': 'LeftForeArm', 'hand.l': 'LeftHand',
+    'upperarm.r': 'RightArm', 'lowerarm.r': 'RightForeArm', 'hand.r': 'RightHand',
+    'upperleg.l': 'LeftUpLeg', 'lowerleg.l': 'LeftLeg', 'foot.l': 'LeftFoot',
+    'upperleg.r': 'RightUpLeg', 'lowerleg.r': 'RightLeg', 'foot.r': 'RightFoot',
+  },
+};
+const LIMB_ENDS = {
+  LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', RightArm: 'RightForeArm', RightForeArm: 'RightHand',
+  LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot', RightUpLeg: 'RightLeg', RightLeg: 'RightFoot',
+};
+const HAND_LIKE = { LeftHand: 'LeftForeArm', RightHand: 'RightForeArm' };
 
 function quatMul(a, b) {
   const [ax, ay, az, aw] = a;
@@ -15,6 +32,20 @@ function quatMul(a, b) {
 
 function quatInv(a) {
   return [-a[0], -a[1], -a[2], a[3]];
+}
+
+function rotate([x, y, z, w], [a, b, c]) {
+  const tx = 2 * (y * c - z * b);
+  const ty = 2 * (z * a - x * c);
+  const tz = 2 * (x * b - y * a);
+  return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx];
+}
+
+function turnBetween(from, to) {
+  const cross = [from[1] * to[2] - from[2] * to[1], from[2] * to[0] - from[0] * to[2], from[0] * to[1] - from[1] * to[0]];
+  const w = 1 + from[0] * to[0] + from[1] * to[1] + from[2] * to[2];
+  const length = Math.hypot(...cross, w);
+  return [...cross.map((value) => value / length), w / length];
 }
 
 function quatSlerp(a, b, t) {
@@ -80,7 +111,24 @@ function skeletonOf(doc, names) {
   return { parent, byName, restWorld: (node) => worldOf(node) };
 }
 
-export function retargetClip(target, source, clip, file, name = clip, targetJoints = jointNames(target)) {
+function restDirection(skeleton, name, end) {
+  const offset = rotate(skeleton.restWorld(skeleton.byName.get(name)), skeleton.byName.get(end).getTranslation());
+  const length = Math.hypot(...offset);
+  return offset.map((value) => value / length);
+}
+
+function limbTurns(src, dst) {
+  const turns = new Map();
+  for (const [name, end] of Object.entries(LIMB_ENDS)) turns.set(name, turnBetween(restDirection(dst, name, end), restDirection(src, name, end)));
+  for (const [hand, arm] of Object.entries(HAND_LIKE)) turns.set(hand, turns.get(arm));
+  return turns;
+}
+
+function legLength(skeleton) {
+  return Math.hypot(...skeleton.byName.get('LeftLeg').getTranslation()) + Math.hypot(...skeleton.byName.get('LeftFoot').getTranslation());
+}
+
+export function retargetClip(target, source, clip, file, name = clip, targetJoints = jointNames(target), align = false) {
   const from = source.getRoot().listAnimations().find((animation) => animation.getName() === clip);
   if (!from) throw new Error(`${file}: chybí animace ${clip}`);
   const src = skeletonOf(source, jointNames(source));
@@ -98,7 +146,8 @@ export function retargetClip(target, source, clip, file, name = clip, targetJoin
   const times = Array.from({ length: count }, (_, index) => Math.min(duration, index / RETARGET_FPS));
   const srcHips = src.byName.get('Hips');
   const dstHips = dst.byName.get('Hips');
-  const scale = dstHips.getTranslation()[1] / srcHips.getTranslation()[1];
+  const turns = align ? limbTurns(src, dst) : new Map();
+  const scale = align ? legLength(dst) / legLength(src) : dstHips.getTranslation()[1] / srcHips.getTranslation()[1];
   const joints = [...dst.byName.values()];
   const rotations = new Map(joints.map((joint) => [joint, []]));
   const hipsPath = [];
@@ -117,8 +166,10 @@ export function retargetClip(target, source, clip, file, name = clip, targetJoin
       if (!node || dst.byName.get(node.getName()) !== node) return node ? dst.restWorld(node) : [0, 0, 0, 1];
       if (!dstWorld.has(node)) {
         const twin = src.byName.get(node.getName());
+        const turn = turns.get(node.getName());
+        const rest = turn ? quatMul(turn, dst.restWorld(node)) : dst.restWorld(node);
         dstWorld.set(node, twin
-          ? quatMul(quatMul(srcWorldOf(twin), quatInv(src.restWorld(twin))), dst.restWorld(node))
+          ? quatMul(quatMul(srcWorldOf(twin), quatInv(src.restWorld(twin))), rest)
           : quatMul(dstWorldOf(dst.parent.get(node)), node.getRotation()));
       }
       return dstWorld.get(node);

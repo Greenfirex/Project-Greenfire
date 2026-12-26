@@ -1,7 +1,7 @@
 // Skládá knihovnu animací lidských postav z exportů Meshy: z každého zdroje vezme jen vyjmenované pohyby,
 // kostem dá jména kostry trosečníka a uloží je po tématech bez těla a textur. Model trosečníka uloží bez animací.
 // Pohyby jiné postavy z Meshy (`retarget`) převede přes klidovou pózu, protože osy jejích kostí jsou natočené jinak;
-// zdroj s kostmi pojmenovanými po Mixamu (`bones`) nejdřív přejmenuje.
+// zdroj s kostmi pojmenovanými po Mixamu nebo KayKitu (`bones`) nejdřív přejmenuje.
 // Se jmény témat v příkazu (`node tools/prepareAnimations.mjs craft`) sestaví jen ta. Chybí-li zdroj v _sources, vezme pohyby
 // z hotového souboru tématu ve hře (už mají kostru trosečníka) a kostru z modelu ve hře.
 // Pohyb jde při převzetí přejmenovat (`['Collect_Object', 'Loot_Kneel']`), když se jméno tluče s jiným v knihovně.
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune } from '@gltf-transform/functions';
-import { MESHY_FROM_MIXAMO, adoptJointNames, jointNames, retargetClip, sampleAt } from './retarget.mjs';
+import { MESHY_FROM_KAYKIT, MESHY_FROM_MIXAMO, adoptJointNames, jointNames, retargetClip, sampleAt } from './retarget.mjs';
 
 const SOURCE_DIR = '_sources/castaway';
 const MODEL_SOURCE = `${SOURCE_DIR}/castaway.glb`;
@@ -55,6 +55,9 @@ const LIBRARY = {
   ],
   loot: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', [['Collect_Object', 'Loot_Kneel']]],
+  ],
+  fishing: [
+    ['_sources/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb', ['Fishing_Bite', 'Fishing_Cast', 'Fishing_Catch', 'Fishing_Idle', 'Fishing_Reeling', 'Fishing_Struggling', 'Fishing_Tug'], { retarget: true, bones: MESHY_FROM_KAYKIT }],
   ],
   bow: [
     ['castaway_2026-12-07.glb', ['Archery_Aim_with_Lateral_Scan', 'Archery_Shot_1', 'Hit_Reaction_with_Bow', 'Walk_Forward_with_Bow_Aimed', 'Walk_Backward_with_Bow_Aimed', 'Walk_Backward_with_Bow_inplace']],
@@ -244,7 +247,7 @@ for (const [theme, parts] of Object.entries(LIBRARY)) {
         if (!missing) console.log(`  ${file} neobsahuje ${original}, beru ${name} z ${built}`);
         if (!sources.has(built)) sources.set(built, await io.read(built));
         copyClip(doc, sources.get(built), name, built, name);
-      } else if (how.retarget) retargetClip(doc, sources.get(file), original, file, name, reference);
+      } else if (how.retarget) retargetClip(doc, sources.get(file), original, file, name, reference, Boolean(how.bones && how.bones.align));
       else copyClip(doc, sources.get(file), original, file, name);
     }
   }

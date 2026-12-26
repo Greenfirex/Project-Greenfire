@@ -363,7 +363,7 @@ export default {
     const grip = this.closeFist((hold.curl || 0) * weight, arm, hold.joints) || arm.hand.getAbsolutePosition().clone();
     if (hold.palm) {
       const fingers = grip.subtract(arm.hand.getAbsolutePosition());
-      grip.addInPlace(Vector3.Cross(up, fingers).normalize().scale(hold.palm));
+      grip.addInPlace(Vector3.Cross(fingers, up).normalize().scale(hold.palm));
     }
     if (arm.thumb && arm.thumb.parent && hold.thumb) {
       refresh(arm.thumb);

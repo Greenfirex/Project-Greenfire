@@ -1,7 +1,7 @@
-// Okno deníku jako rozevřená kniha uprostřed obrazovky se záložkami nahoře: Úkoly (J), Zápisky a Bestiář (B).
+// Okno deníku jako rozevřená kniha uprostřed obrazovky se záložkami nahoře: Úkoly (J), Zápisky, Úlovky a Bestiář (B).
 // Úkoly: vlevo seznam (hlavní příběh, úkoly, splněné) s filtrem, vpravo stránka úkolu s obrázkem cíle, kroky a odměnou.
 // Zápisky: vlevo přečtené stránky a nápisy, vpravo jejich text.
-// Postup se ukazuje jen u kroku, kde se něco počítá, aby deník neprozradil, kolik kroků úkol ještě má. Bestiář kreslí bestiaryPages.js.
+// Postup se ukazuje jen u kroku, kde se něco počítá, aby deník neprozradil, kolik kroků úkol ještě má. Bestiář kreslí bestiaryPages.js, úlovky catchPages.js.
 import { itemIconElement } from './itemIcons.js';
 import { readingSheet } from './readingWindow.js';
 import { ringSvg } from './progressRing.js';
@@ -9,10 +9,12 @@ import { CRAFT_ICONS } from './craftIcons.js';
 import { PANEL_ICONS } from './panelIcons.js';
 import { JOURNAL_GOAL_ICONS, JOURNAL_KIND_ICONS } from './journalIcons.js';
 import BestiaryPages from './bestiaryPages.js';
+import CatchPages from './catchPages.js';
 
 const TABS = [
   { key: 'quests', label: 'Úkoly', title: 'Deník', hotkey: 'J', icon: PANEL_ICONS.journal },
   { key: 'notes', label: 'Zápisky', title: 'Zápisky', icon: JOURNAL_KIND_ICONS.find },
+  { key: 'catches', label: 'Úlovky', title: 'Úlovky', icon: JOURNAL_KIND_ICONS.catch },
   { key: 'bestiary', label: 'Bestiář', title: 'Bestiář', hotkey: 'B', icon: PANEL_ICONS.bestiary },
 ];
 
@@ -53,6 +55,8 @@ export default class JournalWindow {
     this.filter = 'all';
     this.bestiary = new BestiaryPages();
     this.bestiary.onSelect = () => this.refresh();
+    this.catches = new CatchPages();
+    this.catches.onSelect = () => this.refresh();
     this.shownKey = null;
     this.lastSignature = '';
     this.open = false;
@@ -132,10 +136,16 @@ export default class JournalWindow {
     this.refresh();
   }
 
+  updateCatches(data) {
+    this.catches.data = data;
+    this.refresh();
+  }
+
   refresh() {
     this.mount();
     let content;
     if (this.tab === 'bestiary') content = this.bestiary.signature();
+    else if (this.tab === 'catches') content = this.catches.signature();
     else if (this.tab === 'notes') content = JSON.stringify([this.notes, this.selectedNote]);
     else content = JSON.stringify([this.entries, this.selected, this.filter]);
     const signature = JSON.stringify([this.tab, this.news, content]);
@@ -165,6 +175,10 @@ export default class JournalWindow {
     if (tab.key === 'bestiary') {
       this.filtersEl.replaceChildren();
       shownKey = this.bestiary.render(this.root, this.listEl, this.pageEl);
+    } else if (tab.key === 'catches') {
+      this.root.classList.remove('is-debug');
+      this.filtersEl.replaceChildren();
+      shownKey = this.catches.render(this.listEl, this.pageEl);
     } else {
       this.root.classList.remove('is-debug');
       shownKey = tab.key === 'notes' ? this.renderNotes() : this.renderQuests();
