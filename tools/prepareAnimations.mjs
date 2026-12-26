@@ -45,6 +45,7 @@ const LIBRARY = {
   ],
   sleep: [
     ['public/assets/creatures/pirate_hermit/pirate_hermit.glb', ['Lie_down', 'Wake_up_from_bed'], { retarget: true }],
+    ['public/assets/creatures/pirate_cook/pirate_cook.glb', ['Lie_on_the_ground', 'Standing_up'], { retarget: true }],
   ],
   craft: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (1).glb', ['Outdoor_crafting', 'Working_Workbench', 'Cooking_on_campfire']],

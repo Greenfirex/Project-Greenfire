@@ -50,7 +50,7 @@ import {
   PLAYER_ANIM_ROOTLESS,
   PLAYER_ANIM_SEATED,
   PLAYER_ANIM_ENDS_HOME,
-  PLAYER_BED,
+  PLAYER_BED_MOTIONS,
   PLAYER_ANIM_PLANTED,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
@@ -931,6 +931,7 @@ export default class PlayerSystem {
     this.idleGesture();
     this.reachDown(dt);
     this.poseIntro(dt);
+    this.raiseToBed();
     this.curlInBed();
     this.cupDrinkHands(dt);
     this.standTaller(dt);
@@ -2456,11 +2457,11 @@ export default class PlayerSystem {
       this.prepareClimb(key, group);
       return;
     }
-    if (PLAYER_BED[key]) this.prepareBed(key, group);
+    if (PLAYER_BED_MOTIONS[key]) this.prepareBed(key, group);
     if (key === 'sitDown') this.seatShift = hipsTravel(group);
     const travel = PLAYER_ANIM_ENDS_HOME.includes(key) ? hipsTravel(group) : null;
     const offset = PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : travel && { x: -travel.x, z: -travel.z };
-    if (!PLAYER_BED[key]) this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), offset);
+    if (!PLAYER_BED_MOTIONS[key]) this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), offset);
     this.takeRootMotion(key, group);
     const range = PLAYER_ANIM_RANGES[key];
     if (range) {

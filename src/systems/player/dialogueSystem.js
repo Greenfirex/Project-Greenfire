@@ -164,6 +164,11 @@ export default class DialogueSystem {
     this.current = null;
   }
 
+  knowsName(key) {
+    const talk = getDialogue(key);
+    return Boolean(talk) && this.talkedWith(key) && this.speakerOf(key) === talk.speaker;
+  }
+
   talkedWith(key) {
     const prefix = `${key}:`;
     for (const entry of this.heard) {

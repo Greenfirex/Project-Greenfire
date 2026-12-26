@@ -2096,6 +2096,26 @@ export default class CreatureSystem {
     return [...this.creatures, ...this.npcs].some((other) => other.spot && other.health > 0 && other.spot.key === key);
   }
 
+  bedOwners(beds) {
+    const pairs = [];
+    for (const npc of this.npcs) {
+      const { camp, sleeps } = npc.type;
+      if (!camp || !sleeps || npc.guard || npc.homeLevel !== 0) continue;
+      for (const bed of beds) {
+        const away = Math.hypot(bed.x - npc.postX, bed.z - npc.postZ);
+        if (away <= camp.reach) pairs.push({ npc, key: bed.key, away });
+      }
+    }
+    const owners = new Map();
+    const housed = new Set();
+    for (const { npc, key } of pairs.sort((first, second) => first.away - second.away)) {
+      if (owners.has(key) || housed.has(npc)) continue;
+      owners.set(key, npc);
+      housed.add(npc);
+    }
+    return owners;
+  }
+
   freeSpot(creature, kind) {
     const camp = creature.type.camp;
     if (!camp || !this.campSpots || creature.homeLevel !== 0) return null;

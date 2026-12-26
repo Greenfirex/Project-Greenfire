@@ -164,16 +164,19 @@ export default {
         this.bedPieces.delete(node);
         continue;
       }
-      if (piece.level !== 0) continue;
-      node.computeWorldMatrix(true);
-      const world = node.getWorldMatrix();
-      const { at: [x, z], face, top } = piece.bedding;
-      const at = Vector3.TransformCoordinates(new Vector3(x, 0, z), world);
-      const look = Vector3.TransformNormal(new Vector3(Math.sin(face), 0, Math.cos(face)), world);
-      const mattress = Vector3.TransformCoordinates(new Vector3(x, top, z), world).y - at.y;
-      spots.push({ kind: 'bed', key: `${piece.id}|bed`, x: at.x, y: at.y, z: at.z, facing: Math.atan2(look.x, look.z), lie: true, top: mattress });
+      if (piece.level === 0) spots.push(this.bedSpot(node, piece));
     }
     return spots;
+  },
+
+  bedSpot(node, piece) {
+    node.computeWorldMatrix(true);
+    const world = node.getWorldMatrix();
+    const { at: [x, z], face, top } = piece.bedding;
+    const at = Vector3.TransformCoordinates(new Vector3(x, 0, z), world);
+    const look = Vector3.TransformNormal(new Vector3(Math.sin(face), 0, Math.cos(face)), world);
+    const mattress = Vector3.TransformCoordinates(new Vector3(x, top, z), world).y - at.y;
+    return { kind: 'bed', key: `${piece.id}|bed`, x: at.x, y: at.y, z: at.z, facing: Math.atan2(look.x, look.z), lie: true, top: mattress };
   },
 
   creatureLayoutSignature() {

@@ -9,6 +9,7 @@
 // stará až poté, co mu hráč přinese dřevo (`afterQuest`); do té doby jeho oheň z mapy dohoří. Animaci přikládání zatím nemá.
 // `waitsForPlayer`: dokud s ním hráč aspoň jednou nepromluví, nejde spát ani dovnitř ke stolu, aby na něj začátek příběhu nemusel čekat.
 import { ASSET_DIRS } from '../assetPaths.js';
+import { LOW_BED_TOP } from '../furniture.js';
 import { createNpcRig } from './npcRig.js';
 
 const HEIGHT = 1.85;
@@ -37,7 +38,7 @@ export const PIRATE_BED = {
   settle: [0.22, 0.36],
   rise: { turn: Math.PI / 2, window: [0.4, 0.7], slide: [-0.75, 0] },
   floor: {
-    below: 0.4,
+    below: LOW_BED_TOP,
     settle: [0.18, 0.3],
     slide: 0.75,
     slideWindow: [0.3, 0.55],

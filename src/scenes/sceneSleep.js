@@ -1,13 +1,20 @@
-// Část herní scény: spánek hráče — klik na houpací síť, výběr hodin, ulehnutí, zatmění a rychlé uplynutí času.
+// Část herní scény: spánek hráče — klik na houpací síť nebo volnou postel, výběr hodin, ulehnutí, zatmění a rychlé uplynutí času.
 // Během spánku běžná hra stojí a po malých krocích ubíhá jen den, počasí, ohně, jídlo a voda, zdraví a návrat surovin i tvorů.
-// Postele ostatních jsou vždy obsazené. Patří ke GameScene (sdílí její this).
+// Postel, u které bydlí nějaká postava, je její a hráč ji jen okomentuje. Patří ke GameScene (sdílí její this).
 import { EFFECTS, FIRST_SLEEP_EFFECT, effectSummary, sleepEffect } from '../data/catalogs/effects.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
+import { BED_REMARKS } from '../data/catalogs/remarks.js';
+import { PLAYER_BODY } from '../systems/player/playerSystem.js';
 import { USE_REACH, USE_REACH_HEIGHT } from '../utils/outlineStyle.js';
 
 const REST = PLAYER_BASE.sleep;
 const DEFAULT_HOURS = 8;
-const BED_ARRIVE = 0.35;
+const BED_REACH = 0.35;
+const BED_ARRIVE = 0.45;
+const NO_WAY = 'K posteli se odtud nedá dojít.';
+const PATH_STEP = 0.3;
+const PATH_REACH = 4.5;
+const PATH_SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, -1], [-1, 1]];
 const FADE_FROM = 0.72;
 const FADE_SECONDS = 0.9;
 const NIGHT_SECONDS = { base: 4, perHour: 0.35 };
@@ -45,17 +52,35 @@ export default {
     const hit = this.s.pick(this.s.pointerX, this.s.pointerY, (mesh) => mesh.isEnabled() && mesh.isVisible && (mine(mesh) || beds.has(this.bedOf(mesh))));
     if (!hit || !hit.hit) return null;
     if (mine(hit.pickedMesh)) return { ref: hammock, detail: 'Lehnout si', inReach: true };
-    return { ref: null, detail: 'Obsazeno', note: true, inReach: true };
+    const node = this.bedOf(hit.pickedMesh);
+    const bed = { node, piece: this.bedPieces.get(node) };
+    const refusal = this.bedRefusal(bed);
+    if (!refusal) return { ref: null, bed, detail: 'Lehnout si', inReach: true };
+    return { ref: null, refusal, detail: refusal === 'spoiled' ? 'Plesnivý slamník' : 'Obsazeno', note: true, inReach: true };
+  },
+
+  bedRefusal({ node, piece }) {
+    if (piece.bedding.spoiled) return 'spoiled';
+    const { key } = this.bedSpot(node, piece);
+    if (this.creatureSystem.spotTaken(key)) return 'full';
+    const owner = piece.level === 0 ? this.creatureSystem.bedOwners(this.furnitureBeds()).get(key) : null;
+    if (!owner) return null;
+    const talk = owner.type.npc?.dialogue;
+    return BED_REMARKS[talk] && this.dialogues.knowsName(talk) ? talk : 'unknown';
   },
 
   useBed(target) {
-    if (target.ref) {
-      this.askSleep(target.ref);
-      return true;
-    }
-    this.audioSystem.play('denied');
-    this.log.add('Tahle postel patří někomu jinému.', 'info');
+    if (target.ref) this.askSleep(this.hammockSpot(target.ref));
+    else if (target.bed) this.askSleep(this.furnitureSpot(target.bed));
+    else this.sayAboutBed(target.refusal);
     return true;
+  },
+
+  sayAboutBed(refusal) {
+    const lines = BED_REMARKS[refusal].filter((text) => text !== this.lastBedRemark);
+    this.lastBedRemark = lines[Math.floor(Math.random() * lines.length)];
+    this.audioSystem.play('denied');
+    this.playerSay(this.lastBedRemark);
   },
 
   sleepRefusal() {
@@ -118,8 +143,13 @@ export default {
     return { key: null, label: 'Bez bonusu', text: `Od ${first.sleepHours} hodin spánku budeš ${first.label}.` };
   },
 
-  askSleep(hammock) {
-    if (this.refuseSleep()) return;
+  askSleep(bed) {
+    if (!bed || this.refuseSleep()) return;
+    if (!this.wayToBed(bed)) {
+      this.audioSystem.play('denied');
+      this.log.add(NO_WAY, 'info');
+      return;
+    }
     this.sleepScreen.mount();
     this.closeOpenWindows();
     this.playerSystem.releaseKeys();
@@ -133,21 +163,81 @@ export default {
       reward: (hours) => this.sleepRewardText(hours),
       onConfirm: (hours) => {
         this.audioSystem.play('confirm');
-        this.goToBed(hammock, hours);
+        this.goToBed(bed, hours);
       },
     });
   },
 
-  goToBed(hammock, hours) {
+  hammockSpot(hammock) {
     const bed = this.buildingSystem.hammockBed(hammock);
-    if (!bed) return;
+    return bed && this.playerSystem.hammockStand(bed);
+  },
+
+  furnitureSpot({ node, piece }) {
+    return node.isDisposed() ? null : this.playerSystem.furnitureStand(this.bedSpot(node, piece));
+  },
+
+  wayToBed(stand) {
     const player = this.playerSystem;
-    const stand = player.bedStand(bed);
-    player.walkTo(stand.x, stand.z, () => {
+    const { x: startX, y: feetY, z: startZ } = player.root.position;
+    const { level } = player;
+    const free = (from, to) => player.bodyFree(to.x, to.z, level, { x: from.x, z: from.z, level, feetY }, PLAYER_BODY);
+    const clear = (from, to) => {
+      const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (PATH_STEP / 2));
+      let last = from;
+      for (let index = 1; index <= steps; index += 1) {
+        const next = { x: from.x + ((to.x - from.x) * index) / steps, z: from.z + ((to.z - from.z) * index) / steps };
+        if (!free(last, next)) return false;
+        last = next;
+      }
+      return true;
+    };
+    const left = (point) => Math.hypot(stand.x - point.x, stand.z - point.z);
+    const open = [{ i: 0, j: 0, x: startX, z: startZ, cost: 0, from: null }];
+    const best = new Map([['0,0', 0]]);
+    while (open.length) {
+      const at = open.reduce((first, second) => (second.cost + left(second) < first.cost + left(first) ? second : first));
+      open.splice(open.indexOf(at), 1);
+      if (left(at) <= BED_REACH) {
+        const way = [];
+        for (let point = at; point.from; point = point.from) way.unshift(point);
+        const path = [];
+        let here = { x: startX, z: startZ };
+        way.forEach((point, index) => {
+          if (index < way.length - 1 && clear(here, way[index + 1])) return;
+          path.push({ x: point.x, z: point.z });
+          here = point;
+        });
+        return path;
+      }
+      for (const [di, dj] of PATH_SIDES) {
+        const next = { i: at.i + di, j: at.j + dj, cost: at.cost + PATH_STEP * Math.hypot(di, dj), from: at };
+        next.x = startX + next.i * PATH_STEP;
+        next.z = startZ + next.j * PATH_STEP;
+        const key = `${next.i},${next.j}`;
+        if (Math.hypot(next.x - startX, next.z - startZ) > PATH_REACH || next.cost >= (best.get(key) ?? Infinity) || !clear(at, next)) continue;
+        best.set(key, next.cost);
+        open.push(next);
+      }
+    }
+    return null;
+  },
+
+  goToBed(stand, hours) {
+    const player = this.playerSystem;
+    const path = this.wayToBed(stand);
+    const arrive = () => {
       const { x, z } = player.root.position;
-      if (Math.hypot(x - stand.x, z - stand.z) > BED_ARRIVE) this.log.add('K síti se odtud nedá dojít.', 'info');
+      if (!path || Math.hypot(x - stand.x, z - stand.z) > BED_ARRIVE) this.log.add(NO_WAY, 'info');
+      else if (stand.key && this.creatureSystem.spotTaken(stand.key)) this.sayAboutBed('full');
       else this.fallAsleep(hours, stand);
-    });
+    };
+    const follow = () => {
+      const next = path?.shift();
+      if (next) player.walkTo(next.x, next.z, follow, true);
+      else arrive();
+    };
+    follow();
   },
 
   fallAsleep(hours, stand) {
@@ -160,7 +250,7 @@ export default {
     this.heldItemSystem.set(null);
     this.setHoverHint(null);
     this.playerSystem.lieInBed(stand);
-    this.sleep = { phase: 'lie', hours, reward: stays ? null : key, total, left: total, fade: FADE_SECONDS, spent: 0, seconds: NIGHT_SECONDS.base + NIGHT_SECONDS.perHour * hours };
+    this.sleep = { phase: 'lie', key: stand.key || null, hours, reward: stays ? null : key, total, left: total, fade: FADE_SECONDS, spent: 0, seconds: NIGHT_SECONDS.base + NIGHT_SECONDS.perHour * hours };
     this.simSystem.setHalted(true);
     this.audioSystem.hushMusic(true);
   },

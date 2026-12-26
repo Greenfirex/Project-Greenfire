@@ -115,6 +115,8 @@ const PLAYER_ANIM_LIBRARY = {
   sitUp: 'Sit_to_Stand_Transition_M',
   lieDown: 'Lie_down',
   wakeFromBed: 'Wake_up_from_bed',
+  lieOnFloor: 'Lie_on_the_ground',
+  riseFromFloor: 'Standing_up',
   idleTurnLeft: 'Idle_Turn_Left',
   idleTurnRight: 'Idle_Turn_Right',
   outdoorCrafting: 'Outdoor_crafting',
@@ -190,6 +192,8 @@ export const PLAYER_ANIM_NAMES = {
   sitUp: PLAYER_ANIM_LIBRARY.sitUp,
   bedDown: PLAYER_ANIM_LIBRARY.lieDown,
   bedUp: PLAYER_ANIM_LIBRARY.wakeFromBed,
+  floorDown: PLAYER_ANIM_LIBRARY.lieOnFloor,
+  floorUp: PLAYER_ANIM_LIBRARY.riseFromFloor,
   talkA: PLAYER_ANIM_LIBRARY.talkHandsOpen,
   talkB: PLAYER_ANIM_LIBRARY.talkRightHand,
   turnLeft: PLAYER_ANIM_LIBRARY.idleTurnLeft,
@@ -254,6 +258,8 @@ export const PLAYER_ANIM_SPEEDS = {
   sitUp: 1.4,
   bedDown: 1.6,
   bedUp: 1.35,
+  floorDown: 1.1,
+  floorUp: 1.2,
   getUp: 1,
   flinch: 2.2,
   flinchCrit: 1.8,
@@ -299,6 +305,8 @@ export const PLAYER_ANIM_RANGES = {
   sitUp: { start: 1.2, end: 4.0 },
   bedDown: { start: 0.7, end: 6.5 },
   bedUp: { start: 1.2, end: 5.0 },
+  floorDown: { start: 0.2, end: 3.6 },
+  floorUp: { start: 1.2, end: 4.3 },
   craftIn: { start: 0, end: 0.8 },
   craftWork: { start: 0.8, end: 4.4 },
   craftOut: { start: 5.8, end: 6.97 },
@@ -314,13 +322,17 @@ export const PLAYER_ANIM_RANGES = {
 };
 
 export const PLAYER_BED = {
-  away: 0.8,
-  along: 0.15,
-  lift: 0.08,
+  hammock: { away: 0.8, along: 0.15, top: 0.42 },
+  high: { down: 'bedDown', up: 'bedUp', curl: 1, towardHead: 0.35 },
+  low: { down: 'floorDown', up: 'floorUp', curl: 0 },
   curlFrom: 0.55,
   curl: { back: 0.2, head: 0.12, legs: 0.2 },
-  bedDown: { lying: 'end', side: 1, yaw: 0, turn: (75 * Math.PI) / 180, turnWindow: [3, 5.4], slideWindow: [2.2, 4.4], liftWindow: [2, 3.6] },
-  bedUp: { lying: 'start', side: -1, yaw: Math.PI / 2, turn: Math.PI / 2, turnWindow: [2.4, 3.9], slideWindow: [2.6, 4.4], liftWindow: [3.2, 4.5] },
+};
+export const PLAYER_BED_MOTIONS = {
+  bedDown: { away: 0.8, rest: -0.33, lying: 'end', side: 1, yaw: 0, turn: (75 * Math.PI) / 180, turnWindow: [3, 5.4], slideWindow: [2.2, 4.4], liftWindow: [2, 3.6] },
+  bedUp: { away: 0.8, rest: -0.33, lying: 'start', side: -1, yaw: Math.PI / 2, turn: Math.PI / 2, turnWindow: [2.4, 3.9], slideWindow: [2.6, 4.4], liftWindow: [3.2, 4.5] },
+  floorDown: { away: 1.31, rest: 0, lying: 'end', side: -1, yaw: 0, turn: 0, turnWindow: [0, 1], slideWindow: [1.6, 3], liftWindow: [1, 1.6] },
+  floorUp: { away: 1.31, rest: 0.05, lying: 'start', side: -1, yaw: 0, turn: 0, turnWindow: [0, 1], slideWindow: [1.6, 2.8], liftWindow: [2.7, 3.4] },
 };
 export const PLAYER_CLIMB = { rise: 0.585, ahead: 0.155, topRise: 1.425, topAhead: 1.3, grip: 0.53, toes: 0.11, sole: 0.04 };
 export const PLAYER_CLIMB_DOWN = {

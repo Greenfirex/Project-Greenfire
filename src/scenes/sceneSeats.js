@@ -65,6 +65,7 @@ export default {
     const own = this.playerSystem.seatKey();
     if (own) keys.add(own);
     if (this.seatWanted && this.playerSystem.autoWalk) keys.add(this.seatWanted.key);
+    if (this.sleep?.key) keys.add(this.sleep.key);
     return keys;
   },
 };

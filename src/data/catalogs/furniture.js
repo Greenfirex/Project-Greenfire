@@ -1,8 +1,13 @@
 // Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, postel, slamník, dělo s koulemi, sušáky, rozcestník, vesla, rožeň, dřevařské kusy),
 // drobností na něj a pracovních míst (ponk, hliněná pec, kovárna, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
-// `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`),
+// `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`;
+// postel nižší než `LOW_BED_TOP` je slamník, na který se lehá ze země; `spoiled` na sobě hráče spát nenechá),
 // `use` dělá z kusu pracovní místo na klik (výroba, skrýš hráče, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS } from './assetPaths.js';
+
+export const LOW_BED_TOP = 0.4;
+
+const STRAW_MATTRESS = { kind: 'bed', displayName: 'Slamník na zemi', model: `${ASSET_DIRS.props}pirate/mattress.glb`, box: [0.88, 0.52], height: 0.17, seed: 233, bedding: { at: [1.2, 0], face: Math.PI / 2, top: 0.13 } };
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
 
@@ -192,7 +197,8 @@ export const FURNITURE_PIECES = {
   furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', model: `${ASSET_DIRS.props}pirate/bench.glb`, box: [0.67, 0.22], height: 0.45, seed: 71, seating: [-0.4, 0.4].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
   furniture_cot: { kind: 'bed', displayName: 'Postel', model: `${ASSET_DIRS.props}pirate/cot.glb`, box: [0.95, 0.47], height: 0.59, seed: 229, bedding: { at: [0.15, 0.78], face: Math.PI, top: 0.48 } },
   furniture_hide_bed: { kind: 'bed', displayName: 'Kůže na rohoži', model: `${ASSET_DIRS.props}kaimo/hide_bed.glb`, box: [0.58, 0.92], height: 0.1, seed: 241, bedding: { at: [0.03, -1], face: 0.66, top: 0.16 } },
-  furniture_mattress: { kind: 'bed', displayName: 'Slamník na zemi', model: `${ASSET_DIRS.props}pirate/mattress.glb`, box: [0.88, 0.52], height: 0.17, seed: 233, bedding: { at: [1.2, 0], face: Math.PI / 2, top: 0.13 } },
+  furniture_mattress: STRAW_MATTRESS,
+  furniture_mattress_moldy: { ...STRAW_MATTRESS, displayName: 'Plesnivý slamník', bedding: { ...STRAW_MATTRESS.bedding, spoiled: true } },
   furniture_hide_rack: { kind: 'rack', displayName: 'Sušák na kůže', model: `${ASSET_DIRS.props}goblin_camp/hide_rack.glb`, box: [0.85, 0.45], height: 1.54, seed: 127 },
   furniture_meat_spit: { kind: 'spit', displayName: 'Rožeň s masem', model: `${ASSET_DIRS.props}goblin_camp/meat_spit.glb`, height: 0.9, seed: 131 },
 };

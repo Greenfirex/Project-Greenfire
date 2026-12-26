@@ -6,7 +6,8 @@ Zdroje: Meshy_AI_CASTAWAY_All_Animations (2).glb, pozdější exporty bojových 
 a Meshy_AI_CASTAWAY_20261102_animate.glb (přikrčení, otočky, zastavení, sezení, luk).
 Téma talk (gesta při mluvení) je převzaté od postavy „pirate_hermit“ (také Meshy AI)
 a převedené na kostru trosečníka.
-Téma sleep (lehnutí a vstávání z postele) je převzaté stejně od „pirate_hermit“.
+Téma sleep (lehnutí a vstávání z postele) je převzaté stejně od „pirate_hermit“,
+lehání na zem a vstávání ze země od „pirate_cook“.
 Témata magic (čtení svitku) a loot (sbírání v dřepu, převzaté jako Loot_Kneel) jsou
 z Meshy_AI_CASTAWAY_20261102_animate (2).glb.
 Téma climb (šplhání po žebříku) je z Meshy_AI_CASTAWAY_20261209_animate.glb, převedené na kostru trosečníka.

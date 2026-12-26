@@ -24,6 +24,7 @@ export const LOADING_TIPS = [
   'Divoké prase se před útokem rozběhne. Uskoč mu z cesty.',
   'Když neseš víc, než uneseš, zpomalíš. S půldruhým nákladem už neuděláš ani krok.',
   'V houpací síti v patře srubu se vyspíš a vyléčíš. Hra se po probuzení sama uloží.',
+  'Po ostrově najdeš i volné postele a slamníky. Vyspíš se v nich stejně dobře jako v síti.',
   'Vzácné rostliny ti natrvalo zvednou některou vlastnost.',
   'Techniky zbraní tě naučí postavy ve světě za body učení a zlaťáky.',
 ];
