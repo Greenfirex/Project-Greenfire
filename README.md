@@ -110,6 +110,9 @@ objeví jiný.
 unavuje, nad 125 % už nejde běžet a nad 150 % se nepohneš z místa, dokud něco nezahodíš.
 Nosnost zvyšuje síla.
 
+**Skrýš.** V patře srubu máš truhlu, kam si odložíš, co nechceš nosit. Má 60 políček a váha v ní nevadí.
+Dvojklikem přesuneš celý stoh, přetažením si vybereš počet. Úkolové věci do ní nejdou a výroba bere suroviny jen z batohu.
+
 **Úrovně.** Za zabité tvory dostáváš zkušenosti (modrý proužek pod lištou nástrojů). Každá nová úroveň dá 3 body, které v okně postavy (C) rozdělíš tlačítkem + do síly, obratnosti, výdrže nebo inteligence.
 
 **Zdraví a energie.** Sprint, úskok, těžba a techniky zbraní ubírají energii.

@@ -802,6 +802,9 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
   Zahození blízko jiného uzlíku přidá věc do něj, prázdný zmizí; uzlíky nemizí časem. Uzlík nese i opotřebení
   (`durability.part` při zahození, `mend` při sebrání), jinak by zahození a sebrání opravilo načatý nebo rozbitý kus.
   Od druhu je načatý nejvýš jeden kus, takže při sebrání druhého načatého zůstane ten opotřebenější.
+- **Skrýš** (`scenes/sceneStash.js`, `ui/stashWindow.js`, nábytek s `use: { kind: 'stash' }`): je to druhý `InventorySystem` a druhý
+  `DurabilitySystem`, opotřebení se předává stejně jako u uzlíku. Obsah je jeden společný pro všechny takové truhly, takže další truhla
+  na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Starší uložené hry ji mají prázdnou, verze uložení se proto nezvedla.
 
 ## Stavby
 

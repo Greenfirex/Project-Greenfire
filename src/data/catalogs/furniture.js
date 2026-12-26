@@ -1,7 +1,7 @@
 // Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, postel, slamník, dělo s koulemi, sušáky, rozcestník, vesla, rožeň, dřevařské kusy),
 // drobností na něj a pracovních míst (ponk, hliněná pec, kovárna, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
 // `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`),
-// `use` dělá z kusu pracovní místo na klik (výroba, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
+// `use` dělá z kusu pracovní místo na klik (výroba, skrýš hráče, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS } from './assetPaths.js';
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
@@ -219,6 +219,7 @@ export const TRINKET_PIECES = {
 };
 
 export const STATION_PIECES = {
+  furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', hint: 'otevřít skrýš' } },
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
   furniture_furnace: { kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
   furniture_forge: { kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },

@@ -28,6 +28,7 @@ export default {
     this.updateGatherImpact(dt);
     this.updateLootPickup(dt);
     this.updateLootWindow();
+    this.updateStashWindow();
     this.playerSystem.kneeling = Boolean(this.lootSource) && this.lootWindow.open;
     this.pickupSparkles.update([...this.decoHighlight.pickupCues(), ...this.creatureSystem.corpseCues(), ...this.bundleSystem.pickupCues()]);
   },

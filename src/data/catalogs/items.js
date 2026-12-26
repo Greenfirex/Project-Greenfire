@@ -1215,6 +1215,7 @@ export const TOOL_TYPES = {
 
 export const HOTBAR_SLOTS = 10;
 export const INVENTORY_SLOTS = 30;
+export const STASH_SLOTS = 60;
 
 export function getTool(toolKey) {
   const tool = TOOL_TYPES[toolKey];

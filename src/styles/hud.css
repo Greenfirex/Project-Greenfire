@@ -10,6 +10,7 @@
 @import './hud/character.css';
 @import './hud/crafting.css';
 @import './hud/trade.css';
+@import './hud/stash.css';
 @import './hud/clock.css';
 @import './hud/pause.css';
 @import './hud/menu.css';

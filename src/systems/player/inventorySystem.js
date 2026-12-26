@@ -1,11 +1,13 @@
-// Inventář hráče — kolik čeho nese, na kterém políčku batohu to leží a co z toho jde vyrobit.
+// Inventář hráče — kolik čeho nese, na kterém políčku batohu to leží a co z toho jde vyrobit. Stejně funguje i skrýš, jen s jiným počtem políček.
 // Drží jen počty a rozložení předmětů, žádnou scénu ani modely.
 import { RECIPES, INVENTORY_SLOTS } from '../../data/catalogs/items.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 
 export default class InventorySystem {
 
-  constructor() {
+  constructor({ slots = INVENTORY_SLOTS, items = PLAYER_BASE.startItems } = {}) {
+    this.size = slots;
+    this.startItems = items || {};
     this.apply(this.defaultState());
   }
 
@@ -26,7 +28,7 @@ export default class InventorySystem {
     if (this.items[itemKey] <= 0) {
       delete this.items[itemKey];
       this.slots[this.slots.indexOf(itemKey)] = null;
-      while (this.slots.length > INVENTORY_SLOTS && this.slots[this.slots.length - 1] === null) this.slots.pop();
+      while (this.slots.length > this.size && this.slots[this.slots.length - 1] === null) this.slots.pop();
     }
     return true;
   }
@@ -79,8 +81,8 @@ export default class InventorySystem {
       next[key] = Math.floor(amount);
     }
     this.items = next;
-    this.slots = new Array(INVENTORY_SLOTS).fill(null);
-    const saved = data && Array.isArray(data.slots) ? data.slots.slice(0, INVENTORY_SLOTS) : [];
+    this.slots = new Array(this.size).fill(null);
+    const saved = data && Array.isArray(data.slots) ? data.slots.slice(0, this.size) : [];
     saved.forEach((key, index) => {
       if (typeof key === 'string' && next[key] && !this.slots.includes(key)) this.slots[index] = key;
     });
@@ -90,6 +92,6 @@ export default class InventorySystem {
   }
 
   defaultState() {
-    return { items: { ...(PLAYER_BASE.startItems || {}) }, slots: [] };
+    return { items: { ...this.startItems }, slots: [] };
   }
 }

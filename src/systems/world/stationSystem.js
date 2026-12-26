@@ -1,4 +1,4 @@
-// Pracovní místa z dekorací — ponk (otevře výrobu), pec a kovárnu (hoří, jen když se v nich pracuje), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
+// Pracovní místa z dekorací — ponk (otevře výrobu), truhla se skrýší hráče, pec a kovárnu (hoří, jen když se v nich pracuje), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
 // zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
 // V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Lucerna ve stavbě svítí jen do místnosti.
 // Otevřený plamen venku bez střechy (pochodeň v zemi) v bouřce ztlumí; střechu zjistí scéna.

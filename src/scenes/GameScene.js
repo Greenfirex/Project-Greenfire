@@ -78,6 +78,7 @@ import WaveSpraySystem from '../systems/water/waveSpraySystem.js';
 import AudioSystem from '../systems/atmosphere/audioSystem.js';
 import CharacterPanel from '../ui/characterPanel.js';
 import LootWindow from '../ui/lootWindow.js';
+import StashWindow from '../ui/stashWindow.js';
 import TradeWindow from '../ui/tradeWindow.js';
 import TradeSystem from '../systems/world/tradeSystem.js';
 import LogPanel from '../ui/logPanel.js';
@@ -119,7 +120,7 @@ import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
 import { ROD } from '../data/catalogs/fishing.js';
-import { ITEM_TYPES, RECIPE_STATIONS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { caveRegion } from '../data/maps/caveNames.js';
@@ -173,6 +174,7 @@ import sceneTorchParts from './sceneTorch.js';
 import sceneTradeParts from './sceneTrade.js';
 import sceneDurabilityParts from './sceneDurability.js';
 import sceneDropParts from './sceneDrop.js';
+import sceneStashParts from './sceneStash.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -477,6 +479,10 @@ export default class GameScene {
     this.portraitLight = null;
     this.lootWindow = new LootWindow();
     this.lootSource = null;
+    this.stash = new InventorySystem({ slots: STASH_SLOTS, items: {} });
+    this.stashWear = new DurabilitySystem();
+    this.stashWindow = new StashWindow();
+    this.stashSource = null;
     this.vitalsBar = new VitalsBar();
     this.effectsBar = new EffectsBar();
     this.timedEffects = [];
@@ -1310,6 +1316,7 @@ export default class GameScene {
             this.log.add(target.ref.use.locked || 'Závora je na druhé straně dveří.', 'info');
           }
         }
+        if (target.ref.use.kind === 'stash') this.openStash(target.ref);
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
         return true;
       },
@@ -2188,6 +2195,10 @@ export default class GameScene {
     this.lootWindow.onTakeAll = () => this.takeAllLoot();
     this.lootWindow.onClose = () => this.closeLoot();
     this.lootWindow.describe = (itemKey, amount) => this.hoverItemView(itemKey, { amount });
+    this.stashWindow.onMove = (side, itemKey, whole) => this.askStashCount(side, itemKey, whole);
+    this.stashWindow.onClose = () => this.closeStash();
+    this.stashWindow.onGrab = () => this.audioSystem.play('itemGrab');
+    this.stashWindow.describe = (side, itemKey, amount, wear) => this.describeStashItem(side, itemKey, amount, wear);
     this.tradeWindow.onTrade = (side, itemKey, amount) => this.tradeItem(side, itemKey, amount);
     this.tradeWindow.onDropStack = (side, itemKey) => this.askTradeStack(side, itemKey);
     this.tradeWindow.onClose = () => this.closeTrade();
@@ -2261,6 +2272,7 @@ export default class GameScene {
       this.closeLoot();
       closed = true;
     }
+    if (this.closeStash()) closed = true;
     if (this.dismissCreaturePanel()) closed = true;
     return closed;
   }
@@ -2324,6 +2336,7 @@ export default class GameScene {
     this.refreshSkillsPage();
     this.refreshCrafting();
     this.refreshTrade();
+    this.refreshStash();
     this.settleQuests();
   }
 
@@ -2454,6 +2467,7 @@ export default class GameScene {
       order: 21,
     });
     this.registerSavedState(this.simSystem, 'sim', 25);
+    this.registerStash();
     this.saveSystem.register('inventory', {
       serialize: () => this.inventorySystem.serialize(),
       apply: (data) => {
@@ -3042,4 +3056,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

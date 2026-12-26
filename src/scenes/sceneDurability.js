@@ -32,18 +32,21 @@ export default {
 
   updateItemWear() {
     for (const itemKey of this.durability.settle()) this.breakItem(itemKey);
-    const wear = {};
-    for (const itemKey of this.durability.tracked()) wear[itemKey] = this.itemWearState(itemKey);
-    Object.assign(wear, this.torchWear());
+    const wear = this.bagWear();
     this.hotbar.setWear(wear);
     this.characterPanel.setWear(wear);
   },
 
-  itemWearState(itemKey) {
+  bagWear() {
+    const wear = {};
+    for (const itemKey of this.durability.tracked()) wear[itemKey] = this.itemWearState(itemKey, this.durability, this.ownedCounts(itemKey));
+    return Object.assign(wear, this.torchWear());
+  },
+
+  itemWearState(itemKey, source, { bag, held }) {
     const durability = itemDurability(itemKey);
-    const left = this.durability.leftOf(itemKey);
-    const broken = this.durability.brokenOf(itemKey);
-    const { bag, held } = this.ownedCounts(itemKey);
+    const left = source.leftOf(itemKey);
+    const broken = source.brokenOf(itemKey);
     const usable = bag + held - broken;
     const fresh = usable - (left !== null ? 1 : 0);
     const share = left !== null ? left / durability.max : usable > 0 ? null : 0;

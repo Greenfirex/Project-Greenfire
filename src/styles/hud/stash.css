@@ -1,0 +1,44 @@
+/* Okno skrýše — truhla vlevo, batoh vpravo. Políčka, filtry a mřížku sdílí s obchodem (trade.css), panely s výrobou (crafting.css). */
+.stash-pane {
+  width: 380px;
+}
+
+.stash-pane--stash {
+  left: max(12px, calc(50% - 560px));
+  animation: craft-in-left 0.24s ease-out;
+}
+
+.stash-pane--bag {
+  right: max(12px, calc(50% - 560px));
+  animation: craft-in-right 0.24s ease-out;
+}
+
+.stash-pane.is-drop::before {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(var(--gold-bright-rgb), 0.35) inset;
+}
+
+.stash-pane .bag-cell.is-kept {
+  opacity: 0.45;
+}
+
+.stash-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.stash-foot strong {
+  color: var(--text-bright);
+}
+
+.stash-foot strong.is-over {
+  color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stash-pane {
+    animation: none;
+  }
+}
