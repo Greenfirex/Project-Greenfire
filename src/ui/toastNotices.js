@@ -1,5 +1,5 @@
 // Zlatá oznámení uprostřed obrazovky — to nejdůležitější, co hráč nemá přehlédnout (nový úkol, nová úroveň, nové recepty).
-// Oznámení má malý nadpis (co se stalo), velký název a drobný řádek pod ním. Ukazují se po jednom; když čeká další, zmizí dřív.
+// Oznámení má malý nadpis (co se stalo), velký název a drobný řádek pod ním, nahoře může být obrázek. Ukazují se po jednom; když čeká další, zmizí dřív.
 // Zmizí kliknutím kamkoli (kliknutí přitom normálně projde do hry, tookClick jen řekne, že patřilo oznámení) nebo samy po chvíli. Do hry nezasahují, zvuk pustí scéna přes onShow.
 const SHOW_MS = 4200;
 const SHOW_QUEUED_MS = 2600;
@@ -10,6 +10,7 @@ export default class ToastNotices {
 
   constructor() {
     this.root = null;
+    this.imageEl = null;
     this.captionEl = null;
     this.titleEl = null;
     this.detailEl = null;
@@ -27,7 +28,8 @@ export default class ToastNotices {
     const root = document.createElement('div');
     root.className = 'hud-toast';
     root.title = 'Kliknutím zavřeš';
-    root.innerHTML = '<div class="hud-toast__caption"></div><div class="hud-toast__title"></div><div class="hud-toast__detail"></div>';
+    root.innerHTML = '<img class="hud-toast__image" alt="" hidden><div class="hud-toast__caption"></div><div class="hud-toast__title"></div><div class="hud-toast__detail"></div>';
+    this.imageEl = root.querySelector('.hud-toast__image');
     this.captionEl = root.querySelector('.hud-toast__caption');
     this.titleEl = root.querySelector('.hud-toast__title');
     this.detailEl = root.querySelector('.hud-toast__detail');
@@ -41,9 +43,9 @@ export default class ToastNotices {
     return root;
   }
 
-  push({ caption = '', title = '', detail = '', sound, tone = '' } = {}) {
+  push({ caption = '', title = '', detail = '', sound, tone = '', image = '' } = {}) {
     if (!title) return;
-    this.queue.push({ caption, title, detail, sound, tone });
+    this.queue.push({ caption, title, detail, sound, tone, image });
     if (this.busy && this.root.classList.contains('is-on')) this.hurry();
     this.next();
   }
@@ -62,6 +64,8 @@ export default class ToastNotices {
     this.mount();
     const toast = this.queue.shift();
     this.busy = true;
+    this.imageEl.hidden = !toast.image;
+    if (toast.image) this.imageEl.src = toast.image;
     this.captionEl.textContent = toast.caption;
     this.captionEl.hidden = !toast.caption;
     this.titleEl.textContent = toast.title;

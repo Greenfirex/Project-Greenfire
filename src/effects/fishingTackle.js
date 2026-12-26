@@ -1,5 +1,5 @@
 // Prut s vlascem a splávkem — ohýbá se podle tahu, vlasec se prověsí a splávek letí, houpe se na vlnách, ťuká a při záběru zmizí pod hladinou.
-// Úlovek visí na konci vlasce. Stejné nářadí používá hráč i rybařící postava; kam prut míří, určuje ten, kdo ho drží.
+// Napnutý vlasec rudne a chvěje se. Zdolávaná ryba plave na jeho konci a umí vyskočit, úlovek na něm visí. Stejné nářadí používá hráč i rybařící postava; kam prut míří, určuje ten, kdo ho drží.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -27,6 +27,13 @@ const NIBBLE_TIME = 0.45;
 const NIBBLE_DIP = 0.09;
 const BITE_DIP = 0.3;
 const FIGHT_DIP = 0.12;
+const FISH_DIP = 0.2;
+const JUMP_HEIGHT = 1;
+const HEADING_FOLLOW = 7;
+const TIGHT_COLOR = new Color3(0.93, 0.72, 0.36);
+const SNAP_COLOR = new Color3(0.92, 0.22, 0.14);
+const TIGHT_FROM = 0.55;
+const TREMBLE = 0.05;
 const DIP_FOLLOW = 14;
 
 function byBody(node) {
@@ -57,9 +64,13 @@ export default class FishingTackle {
     this.tipAt = new Vector3();
     this.dip = 0;
     this.nibbleLeft = 0;
+    this.nibbleDip = NIBBLE_DIP;
     this.biting = false;
     this.placed = false;
     this.onSplash = null;
+    this.tension = 0;
+    this.jump = 0;
+    this.heading = new Vector3(1, 0, 0);
     this.path = Array.from({ length: LINE_POINTS }, () => new Vector3());
     this.line = this.makeLine();
     this.ready = this.build();
@@ -153,12 +164,14 @@ export default class FishingTackle {
   }
 
   hang() {
+    this.setTension(0);
     this.mode = 'hang';
     this.biting = false;
     this.nibbleLeft = 0;
   }
 
   cast(point, seconds, onSplash = null) {
+    this.setTension(0);
     this.releaseFish();
     this.mode = 'fly';
     this.time = 0;
@@ -171,28 +184,42 @@ export default class FishingTackle {
     this.nibbleLeft = 0;
   }
 
-  nibble() {
+  nibble(strength = 1) {
     this.nibbleLeft = NIBBLE_TIME;
+    this.nibbleDip = NIBBLE_DIP * strength;
   }
 
   bite(on) {
     this.biting = on;
   }
 
-  fight(point, load) {
+  setTension(tension) {
+    if (tension === this.tension) return;
+    this.tension = tension;
+    const { diffuseColor, emissiveColor } = this.line.material;
+    if (tension < TIGHT_FROM) Color3.LerpToRef(LINE_COLOR, TIGHT_COLOR, tension / TIGHT_FROM, diffuseColor);
+    else Color3.LerpToRef(TIGHT_COLOR, SNAP_COLOR, Math.min(1, (tension - TIGHT_FROM) / 0.3), diffuseColor);
+    diffuseColor.scaleToRef(0.12 + 0.5 * tension, emissiveColor);
+  }
+
+  fight(point, load, tension = 0, jump = 0) {
     this.mode = 'fight';
     this.load = load;
+    this.jump = jump;
+    this.setTension(tension);
     this.target.set(point.x, 0, point.z);
   }
 
   land(seconds, fish = null) {
+    this.setTension(0);
+    this.jump = 0;
     this.mode = 'return';
     this.time = 0;
     this.length = seconds;
     this.from.copyFrom(this.end);
     this.biting = false;
     this.nibbleLeft = 0;
-    if (fish) this.hookFish(fish);
+    if (fish && !this.fishToken) this.hookFish(fish);
   }
 
   hookFish({ kind, length }) {
@@ -254,7 +281,7 @@ export default class FishingTackle {
 
   moveFloating(dt) {
     this.nibbleLeft = Math.max(0, this.nibbleLeft - dt);
-    const nibble = this.nibbleLeft > 0 ? NIBBLE_DIP * Math.abs(Math.sin((NIBBLE_TIME - this.nibbleLeft) / NIBBLE_TIME * Math.PI * 2)) : 0;
+    const nibble = this.nibbleLeft > 0 ? this.nibbleDip * Math.abs(Math.sin((NIBBLE_TIME - this.nibbleLeft) / NIBBLE_TIME * Math.PI * 2)) : 0;
     const goal = this.biting ? BITE_DIP + 0.05 * Math.sin(this.time * 26) : nibble;
     this.dip += (goal - this.dip) * (1 - Math.exp(-DIP_FOLLOW * dt));
     this.end.set(this.target.x, this.surfaceAt(this.target.x, this.target.z) - this.dip, this.target.z);
@@ -262,9 +289,16 @@ export default class FishingTackle {
 
   moveFighting(dt) {
     const follow = 1 - Math.exp(-6 * dt);
+    const before = this.end.clone();
     this.end.x += (this.target.x - this.end.x) * follow;
     this.end.z += (this.target.z - this.end.z) * follow;
-    this.end.y = this.surfaceAt(this.end.x, this.end.z) - FIGHT_DIP;
+    this.end.y = this.surfaceAt(this.end.x, this.end.z) - (this.fish ? FISH_DIP : FIGHT_DIP) + JUMP_HEIGHT * Math.sin(Math.PI * this.jump);
+    const moved = this.end.subtract(before);
+    if (this.jump <= 0) moved.y = 0;
+    if (moved.lengthSquared() < 1e-8) return;
+    Vector3.LerpToRef(this.heading, moved.normalize(), 1 - Math.exp(-HEADING_FOLLOW * dt), this.heading);
+    if (this.heading.lengthSquared() < 1e-4) this.heading.copyFrom(moved);
+    this.heading.normalize();
   }
 
   moveHanging(dt) {
@@ -274,10 +308,11 @@ export default class FishingTackle {
   drawLine() {
     const reach = Vector3.Distance(this.tipAt, this.end);
     const sag = this.biting ? 0 : (SAG[this.mode] || 0) * reach;
+    const tremble = TREMBLE * Math.max(0, this.tension - TIGHT_FROM) * Math.sin(this.time * 90);
     for (const [index, point] of this.path.entries()) {
       const t = index / (LINE_POINTS - 1);
       Vector3.LerpToRef(this.tipAt, this.end, t, point);
-      point.y -= sag * 4 * t * (1 - t);
+      point.y -= (sag + tremble) * 4 * t * (1 - t);
     }
     CreateTube('fishingLine', { path: this.path, radius: LINE_RADIUS, instance: this.line });
   }
@@ -289,12 +324,25 @@ export default class FishingTackle {
       Quaternion.RotationYawPitchRollToRef(this.time * 0.2, lean, 0, this.bobber.rotationQuaternion);
     }
     if (!this.fish) return;
+    if (this.mode === 'fight') {
+      this.drawSwimmer();
+      return;
+    }
     const up = this.tipAt.subtract(this.end).normalize();
     const flap = Math.sin(this.time * 17) * 0.35;
     const side = Vector3.Cross(up, new Vector3(Math.sin(flap), 0.001, Math.cos(flap))).normalize();
     Quaternion.RotationQuaternionFromAxisToRef(up, side, Vector3.Cross(up, side), this.fish.rotationQuaternion);
     const half = this.fish.scaling.x * 0.5;
     this.fish.position.set(this.end.x - up.x * half, this.end.y - up.y * half, this.end.z - up.z * half);
+  }
+
+  drawSwimmer() {
+    const wag = Math.sin(this.time * 14) * 0.22;
+    const nose = this.heading.add(new Vector3(-this.heading.z * wag, 0, this.heading.x * wag)).normalize();
+    const side = Vector3.Cross(nose, Vector3.Up()).normalize();
+    Quaternion.RotationQuaternionFromAxisToRef(nose, Vector3.Cross(side, nose), side, this.fish.rotationQuaternion);
+    const half = this.fish.scaling.x * 0.5;
+    this.end.subtractToRef(nose.scaleInPlace(half), this.fish.position);
   }
 
   dispose() {

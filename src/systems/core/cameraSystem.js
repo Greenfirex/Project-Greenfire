@@ -20,6 +20,8 @@ export default class CameraSystem {
     this.s = scene;
     this.zoom = 18;
     this.maxZoom = ZOOM_MAX;
+    this.closeness = 1;
+    this.closenessGoal = 1;
     this.target = new Vector3(0, 0, 0);
     this.camera = null;
     this.terrainAreas = [];
@@ -91,7 +93,7 @@ export default class CameraSystem {
   applyOrtho() {
     const engine = this.s.getEngine();
     const aspect = engine.getRenderWidth() / engine.getRenderHeight();
-    const halfHeight = this.zoom / 2;
+    const halfHeight = this.zoom / 2 * this.closeness;
     const halfWidth = halfHeight * aspect;
     this.camera.orthoTop = halfHeight;
     this.camera.orthoBottom = -halfHeight;
@@ -102,6 +104,17 @@ export default class CameraSystem {
   setZoom(zoom) {
     this.zoom = Math.min(this.maxZoom, Math.max(ZOOM_MIN, zoom));
     this.camera.radius = this.zoom * ORTHO_RADIUS_FACTOR;
+    this.applyOrtho();
+  }
+
+  setCloseness(goal) {
+    this.closenessGoal = goal;
+  }
+
+  easeCloseness(k) {
+    if (this.closeness === this.closenessGoal) return;
+    const next = this.closeness + (this.closenessGoal - this.closeness) * k * 0.5;
+    this.closeness = Math.abs(next - this.closenessGoal) < 0.001 ? this.closenessGoal : next;
     this.applyOrtho();
   }
 
@@ -128,6 +141,7 @@ export default class CameraSystem {
   follow(x, z, y, dt) {
     if (!this.camera) return;
     const k = 1 - Math.pow(0.001, Math.min(0.25, Math.max(0, dt)));
+    this.easeCloseness(k);
     const goalY = Number.isFinite(y) ? y : 0;
     this.target.x += (x - this.target.x) * k;
     this.target.z += (z - this.target.z) * k;

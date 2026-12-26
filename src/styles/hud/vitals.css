@@ -434,6 +434,11 @@
   color: #ff8f7a;
 }
 
+.hud-float--catch {
+  font-family: var(--font-title);
+  color: var(--gold-bright);
+}
+
 .hud-float--crit {
   font-size: 30px;
   font-weight: 900;

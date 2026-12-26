@@ -29,14 +29,7 @@ export default {
     this.updateLootPickup(dt);
     this.updateLootWindow();
     this.playerSystem.kneeling = Boolean(this.lootSource) && this.lootWindow.open;
-    this.hotbar.setPrompt(this.gatherPrompt());
     this.pickupSparkles.update([...this.decoHighlight.pickupCues(), ...this.creatureSystem.corpseCues(), ...this.bundleSystem.pickupCues()]);
-  },
-
-  gatherPrompt() {
-    if (this.editor.active) return '';
-    if (this.campfireSystem.pending) return 'Zapaluji táborák…';
-    return '';
   },
 
   inHandReach(target) {

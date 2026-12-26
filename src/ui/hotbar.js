@@ -27,8 +27,6 @@ export default class Hotbar {
     this.describe = null;
     this.tooltip = null;
     this.pointed = null;
-    this.prompt = null;
-    this.lastPrompt = '';
     this.wear = {};
     this.wearSign = wearSign({}, true);
   }
@@ -44,9 +42,6 @@ export default class Hotbar {
     this.setVisibleSlots(this.visibleSlots);
     dock.appendChild(root);
     this.root = root;
-    this.prompt = document.createElement('div');
-    this.prompt.className = 'gather-prompt';
-    document.getElementById('hud-layer').appendChild(this.prompt);
     this.tooltip = new ItemTooltip(document.getElementById('hud-layer'));
     this.render();
     return root;
@@ -119,19 +114,6 @@ export default class Hotbar {
     view.hint = `${action} · pravý klik odebere z lišty`;
     if (!this.isAvailable(key)) view.warn = 'Zatím ji nemáš u sebe.';
     this.tooltip.show(this.slotEls[index], view, true);
-  }
-
-  setPrompt(text) {
-    if (!this.prompt) return;
-    const value = text || '';
-    if (value === this.lastPrompt) return;
-    this.lastPrompt = value;
-    if (!value) {
-      this.prompt.classList.remove('is-open');
-      return;
-    }
-    this.prompt.textContent = value;
-    this.prompt.classList.add('is-open');
   }
 
   setSlots(bar) {

@@ -227,7 +227,7 @@ export const QUESTS = {
         target: 'fish',
         count: 3,
         text: 'Nachytej ryby',
-        tip: 'Postav se k jezeru nebo k moři, vezmi prut do ruky a klikni na hlubší vodu. Až splávek zmizí celý, klikni. Pak drž tlačítko, a když vlasec zčervená, povol.',
+        tip: 'Vezmi prut do ruky a hledej na hladině kruhy, tam je hejno. Klikni na ně, a až splávek zmizí celý, klikni znovu. Pak drž tlačítko a jeď myší po směru šipek. Když vlasec zčervená, povol.',
         note: 'Prut drží pohromadě. Nahodit z mola u kempu by šlo i poslepu, ryby tam plavou skoro pod nohama.',
       },
       {

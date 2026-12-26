@@ -691,7 +691,7 @@ export const DIALOGUES = {
         text: [
           'Jestli tě naučím rybařit? Sedm let čekám, až se mě na to někdo zeptá! Bručoun rybu jen kouše.',
           'Dva klacky, provázek a kousek mušle na háček. Mušli vybrus, ať má hranu. A splávek z kůry, ten ti přidám do postupu zadarmo.',
-          'Nahodíš, čekáš. Když splávek jen ťuká, ani se nehni. Zmizí celej? Zasekni! Pak přitahuj, a když vlasec zpívá, povol. Kdo nepovolí, ten plete novej.',
+          'Nahodíš, čekáš. Když splávek jen ťuká, ani se nehni. Zmizí celej? Zasekni! Pak ji táhni na druhou stranu, než chce ona. A když vlasec zpívá, povol. Kdo nepovolí, ten plete novej.',
         ],
         recipes: ['fishing_rod'],
         choices: [
@@ -705,8 +705,8 @@ export const DIALOGUES = {
       },
       rod_wait: {
         text: [
-          'Vezmi prut do ruky, stoupni si k vodě a hoď splávek tam, kde je hloubka. Kde vidíš hejno, tam bere dřív.',
-          'Počkej, až splávek zmizí celej. Pak přitahuj a povoluj. Přitahuj a povoluj. Jako když se hádáš s Bručounem.',
+          'Vezmi prut do ruky a koukej na hladinu. Kde se dělají kruhy, tam je hejno, a jinde ani neházej. Po pár rybách se rozplaší, tak ho nech chvíli být.',
+          'Počkej, až splávek zmizí celej. Táhne doleva? Ty doprava. Skočí? Povol. Jako když se hádáš s Bručounem.',
         ],
         choices: [{ text: 'Ta velká ryba?', next: 'fish' }, { text: 'Měj se.', end: true }],
       },

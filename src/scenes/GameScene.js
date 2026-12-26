@@ -1520,7 +1520,7 @@ export default class GameScene {
       level,
       this.waterSystem,
       (x, z) => this.terrainSystem.heightAt(x, z),
-      () => (this.playerSystem.root && !this.fishing.phase ? this.playerSystem.root.position : null),
+      () => (this.playerSystem.root && !this.fishing.phase && !this.rodInHand() ? this.playerSystem.root.position : null),
     );
   }
 

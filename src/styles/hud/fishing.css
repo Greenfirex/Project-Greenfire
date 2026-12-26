@@ -1,98 +1,184 @@
-/* Ukazatel rybaření: text nad spodní lištou a při zdolávání dva proužky (napětí vlasce a postup ryby ke břehu). */
-.hud-fishing {
-  position: fixed;
-  left: 50%;
-  bottom: 190px;
-  z-index: 20;
-  min-width: 240px;
-  padding: 9px 18px;
-  transform: translateX(-50%);
-  border: 1px solid var(--border-glow);
-  border-radius: 4px;
-  background: var(--bg-panel);
-  color: var(--text-main);
-  font-family: var(--font-text);
-  font-size: 13px;
-  text-align: center;
+/* Značky rybaření u vody (kroužek pod kurzorem, vykřičník, oblouk napětí a šipky u ryby) a nápověda pro začátečníky nad spodní lištou. */
+#hud-layer > .hud-fishing {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
   pointer-events: none;
 }
 
-.hud-fishing.is-hidden {
-  display: none;
-}
-
-.hud-fishing.is-bite {
-  border-color: var(--gold-bright);
-  color: var(--text-hover);
-  font-family: var(--font-title);
-  font-size: 22px;
-  animation: hud-fishing-bite 0.25s ease-in-out infinite alternate;
-}
-
-.hud-fishing__fight {
-  display: none;
-}
-
-.hud-fishing.is-fight .hud-fishing__fight {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.hud-fishing__row {
-  display: grid;
-  grid-template-columns: 52px 220px;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-dim);
-  font-size: 12px;
-  text-align: left;
-}
-
-.hud-fishing__bar {
-  position: relative;
-  height: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(var(--gold-rgb), 0.5);
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.hud-fishing__bar i {
-  display: block;
-  width: 0;
-  height: 100%;
-  background: var(--ok);
-}
-
-.hud-fishing__bar.is-line::after {
-  content: '';
+.hud-fishing > * {
   position: absolute;
   top: 0;
-  right: 0;
-  width: 20%;
-  height: 100%;
-  border-left: 1px solid var(--bad);
-  background: rgba(var(--bad-rgb), 0.28);
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
 }
 
-.hud-fishing__bar.is-fish i {
-  background: var(--glow-warm);
+.hud-fishing > .is-shown {
+  opacity: 1;
 }
 
-.hud-fishing.is-warn .is-line i {
-  background: var(--glow-warm);
+.hud-fishing__aim::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: -9px;
+  width: 30px;
+  height: 18px;
+  border: 1.3px dashed rgba(236, 227, 204, 0.4);
+  border-radius: 50%;
 }
 
-.hud-fishing.is-danger {
-  border-color: var(--bad);
+.hud-fishing__aim.is-empty::before {
+  border-style: solid;
+  border-color: rgba(236, 227, 204, 0.5);
 }
 
-.hud-fishing.is-danger .is-line i {
-  background: var(--bad);
+.hud-fishing__aim.is-good::before {
+  left: -23px;
+  top: -14px;
+  width: 46px;
+  height: 28px;
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 0 9px rgba(var(--gold-bright-rgb), 0.7), inset 0 0 9px rgba(var(--gold-bright-rgb), 0.35);
+  animation: hud-fishing-aim 0.6s ease-in-out infinite alternate;
+}
+
+.hud-fishing__bite::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: -51px;
+  width: 26px;
+  height: 26px;
+  transform: rotate(45deg);
+  border: 1.6px solid var(--gold-bright);
+  background: rgba(12, 16, 12, 0.92);
+  box-shadow: 0 0 14px rgba(var(--gold-bright-rgb), 0.9);
+}
+
+.hud-fishing__bite span {
+  position: absolute;
+  left: -13px;
+  top: -51px;
+  width: 26px;
+  font: 23px/26px var(--font-title);
+  text-align: center;
+  color: var(--text-hover);
+}
+
+.hud-fishing__bite.is-shown::before,
+.hud-fishing__bite.is-shown span {
+  animation: hud-fishing-bite 0.22s ease-in-out infinite alternate;
+}
+
+.hud-fishing__fight svg {
+  position: absolute;
+  left: -80px;
+  top: -80px;
+  width: 160px;
+  height: 160px;
+  fill: none;
+}
+
+.hud-fishing__arc {
+  transform: translateY(-10px);
+}
+
+.hud-fishing__back {
+  stroke: rgba(8, 10, 8, 0.6);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.hud-fishing__edge {
+  stroke: rgba(var(--gold-rgb), 0.45);
+}
+
+.hud-fishing__tick {
+  stroke: rgba(var(--gold-rgb), 0.75);
+}
+
+.hud-fishing__tick.is-danger {
+  stroke: var(--bad);
+}
+
+.hud-fishing__tension {
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.hud-fishing__stamina {
+  stroke: var(--ok);
+  stroke-width: 1.8;
+}
+
+.hud-fishing__arrows {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.hud-fishing__arrows.is-shown {
+  opacity: 1;
+}
+
+.hud-fishing__arrows.is-shown.is-led {
+  opacity: 0.4;
+}
+
+.hud-fishing__arrows path {
+  stroke: var(--gold-bright);
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  animation: hud-fishing-arrow 0.75s linear infinite;
+}
+
+.hud-fishing__arrows path:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hud-fishing__arrows path:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.hud-fishing-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: 640px;
+  padding: 6px 0 7px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, rgba(10, 8, 4, 0), rgba(10, 8, 4, 0.78) 25%, rgba(10, 8, 4, 0.78) 75%, rgba(10, 8, 4, 0));
+  border: 1px solid;
+  border-width: 1px 0;
+  border-image: linear-gradient(90deg, rgba(var(--gold-rgb), 0), rgba(var(--gold-rgb), 0.9), rgba(var(--gold-rgb), 0)) 1;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-main);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.hud-fishing-hint.is-shown {
+  opacity: 1;
+}
+
+.hud-fishing-hint b {
+  font: 17px var(--font-title);
+  color: var(--gold-bright);
+}
+
+@keyframes hud-fishing-aim {
+  to { transform: scale(1.1); }
 }
 
 @keyframes hud-fishing-bite {
-  from { transform: translateX(-50%) scale(1); }
-  to { transform: translateX(-50%) scale(1.07); }
+  to { translate: 0 -6px; }
+}
+
+@keyframes hud-fishing-arrow {
+  0%, 100% { opacity: 0.35; }
+  40% { opacity: 1; }
 }

@@ -1,4 +1,5 @@
-// Pravidla minihry na rybaření — nahození, čekání s falešnými ťuky, záběr, zdolávání napnutým vlascem a výsledek.
+// Pravidla minihry na rybaření — nahození, čekání s falešnými ťuky, záběr, zdolávání a výsledek. Ryba táhne do stran,
+// vedením na opačnou stranu (`lead`) se unavuje a unavená jde přitáhnout; při výskoku a při přetažení praská vlasec.
 // Zároveň si pamatuje, co už hráč chytil, kolik kusů a jak velký byl nejdelší. Postavu, vodu ani batoh nezná, jen hlásí, co se stalo.
 import { FISH_SPECIES, FLOTSAM, FISHING, FIGHT, RANK_EASE, anglerRank } from '../../data/catalogs/fishing.js';
 import { randomIn } from '../../utils/rng.js';
@@ -56,13 +57,18 @@ export default class FishingSystem {
     this.phase = 'wait';
     this.left = randomIn(FISHING.wait) * scale * (1 - RANK_EASE.wait * this.rank()) + extra;
     this.nibbled = Infinity;
-    this.nextNibble = randomIn(FISHING.nibbleGap);
+    this.prize = this.pickPrize();
+    this.nextNibble = this.nibbleGap();
   }
 
-  tick(dt, pulling) {
+  nibbleGap() {
+    return this.prize.flotsam ? Infinity : randomIn(FISH_SPECIES[this.prize.species].nibble);
+  }
+
+  tick(dt, pulling, lead) {
     if (!this.phase || this.phase === 'rest') return;
     if (this.phase === 'fight') {
-      this.fight(dt, pulling);
+      this.fight(dt, pulling, lead);
       return;
     }
     this.left -= dt;
@@ -78,20 +84,18 @@ export default class FishingSystem {
     this.nibbled += dt;
     this.nextNibble -= dt;
     if (this.nextNibble > 0 || this.left < 1.2) return;
-    this.nextNibble = randomIn(FISHING.nibbleGap);
+    this.nextNibble = this.nibbleGap();
     this.nibbled = 0;
     this.tell('nibble');
   }
 
   bite() {
-    this.prize = this.pickPrize();
     this.phase = 'bite';
     this.left = FISHING.biteWindow + RANK_EASE.biteWindow * this.rank();
     this.tell('bite');
   }
 
   miss() {
-    this.prize = null;
     this.tell('missed');
     this.place = { ...this.place, bait: false };
     this.startWait();
@@ -119,37 +123,73 @@ export default class FishingSystem {
       return;
     }
     this.phase = 'fight';
-    this.progress = FIGHT.start.progress;
-    this.tension = FIGHT.start.tension;
+    this.tension = FIGHT.tension;
+    this.stamina = 1;
+    this.far = 1;
+    this.side = 0;
+    this.led = 0;
     this.slack = 0;
-    this.rush = 0;
-    this.nextRush = randomIn(FIGHT.rushGap);
+    this.warning = 0;
+    this.jump = 0;
+    this.pull = Math.random() < 0.5 ? -1 : 1;
+    this.runLeft = randomIn(this.mood().run);
     this.tell('hooked', { prize: this.prize });
   }
 
-  fight(dt, pulling) {
-    const { power } = this.prize;
-    if (this.rush > 0) this.rush = Math.max(0, this.rush - dt);
-    else {
-      this.nextRush -= dt * (0.6 + power);
-      if (this.nextRush <= 0) {
-        this.rush = randomIn(FIGHT.rushLength) * (0.6 + 0.5 * power);
-        this.nextRush = randomIn(FIGHT.rushGap);
-        this.tell('rush');
+  mood() {
+    const fish = FISH_SPECIES[this.prize.species];
+    if (!fish.moods) return fish;
+    const index = Math.min(fish.moods.length - 1, Math.floor((1 - this.stamina) * fish.moods.length));
+    return FISH_SPECIES[fish.moods[index]];
+  }
+
+  swim(dt) {
+    const mood = this.mood();
+    if (this.jump > 0) {
+      this.jump = Math.max(0, this.jump - dt);
+      if (this.jump === 0) this.tell('fellBack');
+    } else if (this.warning > 0) {
+      this.warning = Math.max(0, this.warning - dt);
+      if (this.warning === 0) {
+        this.jump = FIGHT.jumpSeconds;
+        this.tell('jumped');
       }
-    }
-    const rushing = this.rush > 0 ? 1 : 0;
-    const ease = 1 - RANK_EASE.tighten * this.rank();
-    const { tighten, gain, lose } = FIGHT;
-    if (pulling) {
-      this.tension += (tighten.base + tighten.power * power + tighten.rush * rushing * power) * ease * dt;
-      const firm = this.tension < FIGHT.slackTension ? gain.slack : 1;
-      this.progress += (gain.base - gain.power * power) * firm * (rushing ? gain.rush : 1) * dt;
     } else {
-      this.tension -= FIGHT.loosen * dt * (rushing ? 0.6 : 1);
-      this.progress -= (lose.base + lose.power * power + lose.rush * rushing) * dt;
+      this.runLeft -= dt;
+      if (this.runLeft <= 0) this.changePull(mood);
     }
-    this.progress = clamp01(this.progress);
+    if (Math.abs(this.side) > 1) this.turnBack();
+    this.side += this.pull * mood.sway * (0.35 + 0.5 * this.stamina) * dt;
+  }
+
+  changePull(mood) {
+    if (mood.jump && Math.random() < mood.jump) this.warning = FIGHT.jumpWarning;
+    if (this.pull && Math.random() < mood.rest) this.pull = 0;
+    else this.pull = this.pull ? -this.pull : Math.random() < 0.5 ? -1 : 1;
+    this.runLeft = randomIn(this.pull ? mood.run : FIGHT.restSeconds);
+    if (this.pull) this.tell('turned');
+  }
+
+  turnBack() {
+    if (this.pull && Math.sign(this.side)) this.pull = -Math.sign(this.side);
+  }
+
+  fight(dt, pulling, lead) {
+    const { power } = this.prize;
+    const { strain, tire, reel } = FIGHT;
+    this.swim(dt);
+    const jumping = this.jump > 0;
+    this.led = this.pull ? -lead * this.pull : 0;
+    if (pulling) {
+      const weight = strain.base + strain.power * power * (strain.tired + (1 - strain.tired) * this.stamina);
+      const ease = 1 - RANK_EASE.tighten * this.rank();
+      this.tension += (weight * (1 - strain.led * this.led) + (jumping ? strain.jump : 0)) * ease * dt;
+    } else this.tension -= FIGHT.loosen * dt;
+    if (this.led > 0) this.stamina -= tire.pace * this.led * (pulling ? 1 : tire.loose) / (tire.base + tire.power * power ** tire.curve) * dt;
+    else this.stamina -= FIGHT.recover * this.led * dt;
+    this.stamina = clamp01(this.stamina);
+    if (!pulling) this.far = Math.min(FIGHT.farthest, this.far + FIGHT.drift * power * this.stamina * dt);
+    else if (!jumping) this.far -= (reel.fresh + reel.tired * (1 - this.stamina) ** reel.curve) / (reel.base + reel.power * power) * dt;
     if (this.tension >= 1) {
       this.lose('snapped');
       return;
@@ -160,7 +200,7 @@ export default class FishingSystem {
       this.lose('escaped');
       return;
     }
-    if (this.progress >= 1) this.startLanding();
+    if (this.far <= 0) this.startLanding();
   }
 
   lose(type) {
@@ -181,6 +221,7 @@ export default class FishingSystem {
       const before = this.catches[prize.species] || { count: 0, best: 0 };
       const rank = this.rank();
       prize.first = before.count === 0;
+      prize.before = before.best;
       prize.record = !prize.first && prize.size > before.best;
       this.catches[prize.species] = { count: before.count + 1, best: Math.max(before.best, prize.size) };
       prize.rankUp = this.rank() > rank;

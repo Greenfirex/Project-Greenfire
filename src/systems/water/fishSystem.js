@@ -1,5 +1,6 @@
 // Hejna ryb — roj se pomalu toulá po svém okolí a rybky se u toho drží pohromadě.
 // Hejno v jezeře nebo řece plave v jejich hladině a ven z vody se nedostane; splávek na vodě hejna z okolí přiláká.
+// Hejno, ze kterého hráč vylovil dost ryb, se na čas rozplaší a nebere (`restUntil`).
 // Systém jen čte mapu a hýbe hotovými tvary; do terénu ani do hry nezasahuje.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -92,6 +93,8 @@ export default class FishSystem {
         timer: 0,
         wander: 0,
         alarm: 0,
+        taken: 0,
+        restUntil: 0,
         mode: school.mode === 'orbit' ? 'orbit' : 'wander',
       });
       for (let index = 0; index < count; index += 1) {
@@ -175,15 +178,20 @@ export default class FishSystem {
     this.lure = point ? { x: point.x, z: point.z } : null;
   }
 
-  schoolNear(x, z, range) {
-    let best = null;
-    for (const group of this.schools) {
-      for (const school of group.schools) {
-        const gap = Math.hypot(school.centerX - x, school.centerZ - z);
-        if (gap <= range && (!best || gap < best.gap)) best = { kind: group.kind, gap };
-      }
-    }
-    return best;
+  schoolsNear(x, z, range) {
+    return this.schools.flatMap(({ kind, schools }) => schools
+      .filter((school) => school.restUntil <= this.time)
+      .map((school) => ({ kind, school, gap: Math.hypot(school.centerX - x, school.centerZ - z) })))
+      .filter(({ gap }) => gap <= range)
+      .sort((a, b) => a.gap - b.gap);
+  }
+
+  takeFrom(school, limit, rest) {
+    school.taken += 1;
+    if (school.taken < limit) return false;
+    school.taken = 0;
+    school.restUntil = this.time + rest;
+    return true;
   }
 
   pathSwims(fromX, fromZ, toX, toZ, school) {

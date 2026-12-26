@@ -523,7 +523,10 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 ### Rybaření
 - Pravidla minihry (`systems/player/fishingSystem.js`) neznají postavu ani vodu; propojuje je `scenes/sceneFishing.js`.
   Druhy ryb, praxe a všechna čísla jsou v `data/catalogs/fishing.js`.
-- Obtížnost: síla ryby (`power`) naráz zrychluje napínání, brzdí přitahování i zvětšuje ztrátu při povolení. Účinky se
+- Zdolávání: ryba táhne do strany (`pull`) a hráč vede myš proti ní. Scéna z myši spočítá `lead` (−1 až 1) podle místa ryby na
+  obrazovce, takže sedí i po otočení kamery. Vedení proti tahu rybu unavuje a šetří vlasec, šipky u ryby ukazují kam.
+  Výskok, přetažení a volný vlasec jsou tři způsoby, jak chybovat.
+- Obtížnost: síla ryby (`power`) naráz zrychluje napínání, brzdí únavu i přitahování. Účinky se
   násobí, takže malé zvýšení ve `FIGHT` udělá silné ryby nechytitelné. Míra: malá ryba asi 5 s, silná 15 s, Stará Bába 20–30 s.
 - Prut se nasazuje jako obouruční zbraň (`TOOL_TYPES.fishing_rod`) a nahodit jde jen s tasenou. Při rybaření se model
   z ruky schová a nahradí ho ohebný prut s vlascem: pravá pěst drží patu, levá násadu, směr udává `ROD_MOTIONS` ve stejném čase jako pohyb
@@ -538,6 +541,9 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 - Záložka Úlovky dává jen náznak, dokud hráč nezná recept na prut nebo nic nechytil (`fishingKnown`), a nechycené druhy ani další
   stupně praxe neprozrazuje. Drž to tak i u nových ryb.
 - Stará Bába bere jen v jezeře u kempu, s úkolem, na návnadu a za šera, v noci nebo za deště.
+- Nahodit jde jen k hejnu, které prozradí kruhy na hladině. Po `schoolCatches` úlovcích se na `schoolRest` sekund rozplaší;
+  je to dočasný stav hejna a neukládá se. S prutem v ruce hejna před hráčem neutíkají, jinak by se držela mimo dohoz.
+- Ukazatele jsou přímo u ryby a bez textů. Nápověda nad lištou se ukazuje jen do `LEARNING_FISH` chycených ryb.
 - Hejna si pamatují svou vodu: hladinu berou z jezera, ne z moře, a z jezera neodplavou.
 
 ### Úchopy předmětů
