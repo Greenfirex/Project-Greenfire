@@ -821,6 +821,8 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
   ještě jednou nahoře, aby za ni měsíc a slunce zapadly. Nový obraz musí mít stejnou kompozici. Měsíc, slunce i hvězdy obíhají jeden střed pod obzorem (`SKY` v `sleepScreen.js`);
   dráha začíná vlevo nad mořem, kde je namalovaný odlesk.
 - **Bonus za spánek** (`nap`, `well_rested` v `effects.js`): sdílí mechanismus jídla (`meal: 'sleep'`). Slabší nepřepíše silnější, který ještě běží.
+- **Únava** (`tired`, `worn_out` v `effects.js`): `survivalSystem.js` počítá hodiny vzhůru (`awake`) v herním čase, takže se hranice posunou s délkou dne.
+  Počítání končí na hranici vyčerpání, aby osm hodin spánku (`clearsAwakeHours`) vždy stačilo. Starší uložené hry začínají odpočaté, verze se proto nezvedla.
 - **Ulehnutí** (`playerBed.js`, čísla `PLAYER_BED`): pirátovy pohyby se při načtení přepočítají tak, aby kořen postavy stál celou dobu vedle sítě
   a hýbala se jen pánev. Do výšky matrace (`top`) ji zvedá až `raiseToBed` za běhu. Postel nižší než `LOW_BED_TOP` je slamník a má vlastní pohyby (`floorDown`, `floorUp`),
   protože při sedání na okraj by nohy propadly zemí. Čísla pohybů jsou v `PLAYER_BED_MOTIONS`.

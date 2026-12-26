@@ -117,11 +117,14 @@ Dvojklikem přesuneš celý stoh, přetažením si vybereš počet. Úkolové v�
 hlad a žízeň ubývají ve spánku pomaleji. Od 4 hodin spánku se ti chvíli rychleji vrací energie, od 8 hodin ještě víc a běh tolik neunavuje. Neusneš, když po tobě někdo jde, jsi otrávený, vyhladovělý nebo dehydrovaný.
 Po probuzení se hra sama uloží. Vyspat se můžeš i na volných postelích a slamnících po ostrově. Kde někdo bydlí, tam ti postava řekne, proč si tam nelehne.
 
+**Únava.** Po 30 hodinách vzhůru jsi unavený a energie se vrací pomaleji. Po 48 hodinách jsi vyčerpaný a víc tě unavuje i běh. Pomůže jen spánek: hodina smaže 6 hodin vzhůru.
+Jak dlouho jsi vzhůru, ukáže najetí na ikonu únavy.
+
 **Úrovně.** Za zabité tvory dostáváš zkušenosti (modrý proužek pod lištou nástrojů). Každá nová úroveň dá 3 body, které v okně postavy (C) rozdělíš tlačítkem + do síly, obratnosti, výdrže nebo inteligence.
 
 **Zdraví a energie.** Sprint, úskok, těžba a techniky zbraní ubírají energii.
 Po chvíli se začne doplňovat i během série běžných útoků.
-Když dojde zdraví, probudíš se na startovním místě mapy.
+Když dojde zdraví, zemřeš a hra nabídne načtení uložené hry.
 
 **Editor mapy.** Ve hře jde otevřít editor (F2) a malovat mapu — zóny, povrchy,
 výšky, pláž, útesy, vodu, tvory a start hráče. Při spuštění přes `npm run dev`

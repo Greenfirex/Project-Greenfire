@@ -27,6 +27,7 @@ export default {
     this.soakPlayer(dt);
     this.tickPoisonNumbers(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
+    this.tickAwake(dt);
     const low = this.survival.max * NEED_QUEST_SHARE;
     if (this.survival.hunger <= low) this.questTrigger('food');
     if (this.survival.thirst <= low) this.questTrigger('water');
@@ -34,6 +35,15 @@ export default {
     if (drainPerSecond > 0) this.playerStats.drain(drainPerSecond * dt);
     if (this.playerStats.health <= 0) this.onPlayerDeath(false);
     else this.tickBodySounds(dt / this.simSystem.speed);
+  },
+
+  tickAwake(dt) {
+    const before = this.survival.tiredKey();
+    this.survival.stayAwake(dt / this.hourSeconds());
+    const now = this.survival.tiredKey();
+    if (!now || now === before) return;
+    this.log.add(`${EFFECTS[now].label}: ${effectSummary(now)}`, 'warn');
+    this.remark(now);
   },
 
   tickBodySounds(dt) {
@@ -142,6 +152,8 @@ export default {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
     if (load.stage) this.effectsBar.setProgress(load.stage, 1, `${effectSummary(load.stage)} · neseš ${load.weight.toFixed(1).replace('.', ',')} z ${load.capacity} kg`);
+    const tired = this.survival.tiredKey();
+    if (tired) this.effectsBar.setProgress(tired, this.survival.awakeShare(), `${effectSummary(tired)} · vzhůru ${Math.floor(this.survival.awake)} h`);
     const wet = this.survival.wetKey();
     if (wet) this.effectsBar.setProgress(wet, this.survival.wetness, `${effectSummary(wet)} · promočení ${Math.round(this.survival.wetness * 100)} %`);
     this.updateSoakLook();

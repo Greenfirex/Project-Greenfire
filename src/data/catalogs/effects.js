@@ -1,6 +1,7 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
 // Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
+// Únava (`need: 'awake'`) počítá hodiny vzhůru; čísla spánku jsou v PLAYER_BASE.sleep.
 // Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
 // Efekty jídla, pití a spánku (meal: 'food' / 'drink' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
 // Které jídlo dá který efekt, je u jídla v katalogu předmětů; spánek dá ten s nejvyšším splněným `sleepHours`.
@@ -83,6 +84,23 @@ export const EFFECTS = {
     replaces: 'thirsty',
     mods: { staminaRegen: 0.5, sprintCost: 1.5, healthRegen: 0 },
     drainPerSecond: 2.5,
+  },
+  tired: {
+    label: 'Unavený',
+    kind: 'debuff',
+    text: 'Jsi dlouho vzhůru a tělo zpomaluje. Pomůže jen spánek.',
+    need: 'awake',
+    above: 30,
+    mods: { staminaRegen: 0.85 },
+  },
+  worn_out: {
+    label: 'Vyčerpaný',
+    kind: 'debuff',
+    text: 'Sotva se držíš na nohou. Pomůže jen spánek.',
+    need: 'awake',
+    above: 48,
+    replaces: 'tired',
+    mods: { staminaRegen: 0.7, sprintCost: 1.2 },
   },
   damp: {
     label: 'Vlhký',

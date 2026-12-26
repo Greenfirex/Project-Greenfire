@@ -294,7 +294,7 @@ export default class PlayerSystem {
     this.healthShare = null;
     this.survivalEffects = null;
     this.rainExposure = 0;
-    this.condition = { fatigue: 0, hurt: 0, limp: 0, clutch: 0, brace: 0, dip: 0, weakness: 0, rain: 0 };
+    this.condition = { fatigue: 0, hurt: 0, limp: 0, clutch: 0, brace: 0, dip: 0, weakness: 0, rain: 0, worn: 0 };
     this.sprinting = false;
     this.sprintSpent = false;
     this.decoSystem = null;

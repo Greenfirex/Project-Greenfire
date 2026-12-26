@@ -1,9 +1,12 @@
 // Přežití — hlad a žízeň hráče. Pomalu ubývají (během rychleji), jídlo a pití je doplní.
 // Sytost jde jídlem nad plnou hodnotu (do hungerTop), takže sytý stav vydrží déle; voda končí na plné hodnotě.
+// Počítá i hodiny vzhůru (z nich je únava), které maže spánek.
 // Drží i efekty z posledního jídla a posledního pití (v každé skupině jeden, na čas) a promočení (od 0 do 1; co postavu smáčí a suší, hlásí scéna).
 // Z toho všeho skládá efekty a jejich součet úprav; scéně jen hlásí změnu.
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { EFFECTS, needEffects, combineEffects } from '../../data/catalogs/effects.js';
+
+const AWAKE_LIMIT = Math.max(...Object.values(EFFECTS).filter((def) => def.need === 'awake').map((def) => def.above));
 
 export default class SurvivalSystem {
 
@@ -19,6 +22,7 @@ export default class SurvivalSystem {
     this.meals = {};
     this.soakConfig = PLAYER_BASE.soak;
     this.wetness = 0;
+    this.awake = 0;
     this.effects = [];
     this.onNeeds = null;
     this.onEffects = null;
@@ -56,6 +60,28 @@ export default class SurvivalSystem {
       if (meal.left <= 0) delete this.meals[slot];
     }
     this.changed();
+  }
+
+  stayAwake(hours) {
+    this.awake = Math.max(0, Math.min(AWAKE_LIMIT, this.awake + hours));
+    this.refreshEffects();
+  }
+
+  awakeAfterSleep(hours) {
+    return Math.max(0, this.awake - hours * PLAYER_BASE.sleep.clearsAwakeHours);
+  }
+
+  sleepOff(hours) {
+    this.awake = this.awakeAfterSleep(hours);
+    this.refreshEffects();
+  }
+
+  tiredKey(awake = this.awake) {
+    return needEffects({ awake })[0] || null;
+  }
+
+  awakeShare() {
+    return this.awake / AWAKE_LIMIT;
   }
 
   soak(dt, { water, rain, roof, fire }) {
@@ -99,7 +125,7 @@ export default class SurvivalSystem {
   }
 
   refreshEffects() {
-    const next = needEffects({ hunger: this.hunger, thirst: this.thirst });
+    const next = needEffects({ hunger: this.hunger, thirst: this.thirst, awake: this.awake });
     for (const meal of Object.values(this.meals)) next.push(meal.key);
     const wet = this.wetKey();
     if (wet) next.push(wet);
@@ -124,7 +150,7 @@ export default class SurvivalSystem {
 
   serialize() {
     const meals = Object.values(this.meals).map((meal) => ({ key: meal.key, left: meal.left }));
-    return { hunger: this.hunger, thirst: this.thirst, meals, wetness: this.wetness };
+    return { hunger: this.hunger, thirst: this.thirst, meals, wetness: this.wetness, awake: this.awake };
   }
 
   apply(data) {
@@ -133,10 +159,11 @@ export default class SurvivalSystem {
     this.thirst = Number.isFinite(source.thirst) ? this.clamp(source.thirst) : this.max;
     this.meals = this.readMeals(source.meals);
     this.wetness = Number.isFinite(source.wetness) ? Math.max(0, Math.min(1, source.wetness)) : 0;
+    this.awake = Number.isFinite(source.awake) ? Math.max(0, Math.min(AWAKE_LIMIT, source.awake)) : 0;
     this.changed();
   }
 
   defaultState() {
-    return { hunger: this.max, thirst: this.max, meals: [], wetness: 0 };
+    return { hunger: this.max, thirst: this.max, meals: [], wetness: 0, awake: 0 };
   }
 }

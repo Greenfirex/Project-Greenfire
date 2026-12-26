@@ -143,6 +143,12 @@ export default {
     return { key: null, label: 'Bez bonusu', text: `Od ${first.sleepHours} hodin spánku budeš ${first.label}.` };
   },
 
+  sleepTiredText(hours) {
+    if (!this.survival.tiredKey()) return '';
+    const left = this.survival.tiredKey(this.survival.awakeAfterSleep(hours));
+    return left ? `Po probuzení budeš pořád ${EFFECTS[left].label.toLowerCase()}.` : 'Únavy se zbavíš.';
+  },
+
   askSleep(bed) {
     if (!bed || this.refuseSleep()) return;
     if (!this.wayToBed(bed)) {
@@ -161,6 +167,7 @@ export default {
       dawnHours: this.hoursToDawn(),
       preview: (hours) => this.sleepPreview(hours),
       reward: (hours) => this.sleepRewardText(hours),
+      tired: (hours) => this.sleepTiredText(hours),
       onConfirm: (hours) => {
         this.audioSystem.play('confirm');
         this.goToBed(bed, hours);
@@ -287,6 +294,7 @@ export default {
     this.tickTrade();
     this.soakPlayer(step);
     this.survival.rest(step, REST.needsPace);
+    this.survival.sleepOff(step / this.hourSeconds());
     this.playerStats.rest(step, REST.fullHealHours * this.hourSeconds());
   },
 

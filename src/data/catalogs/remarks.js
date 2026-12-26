@@ -20,6 +20,16 @@ export const REMARKS = {
     again: 600,
     urgent: true,
   },
+  tired: {
+    text: 'Klíží se mi oči. Měl bych si najít postel.',
+    again: 0,
+    urgent: true,
+  },
+  worn_out: {
+    text: 'Sotva stojím na nohou. Musím se vyspat.',
+    again: 0,
+    urgent: true,
+  },
   first_rain: {
     text: 'Prší. Pod stromy bych tolik nezmokl.',
   },

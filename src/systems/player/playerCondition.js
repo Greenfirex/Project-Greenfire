@@ -2,6 +2,9 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { smoothstep } from '../../utils/noise.js';
 
+const WORN_CYCLE = 26;
+const WORN_REST_FROM = 18;
+
 function approach(value, target, rate, dt) {
   const next = target + (value - target) * Math.exp(-rate * dt);
   return Math.abs(next - target) < 0.001 ? target : next;
@@ -20,14 +23,16 @@ export default {
   updateCondition(dt, idle, moving) {
     const pose = this.condition;
     if ((!idle && !moving) || !this.freeToRelax() || this.inCombat?.()) {
-      pose.hurt = pose.limp = pose.clutch = pose.brace = pose.fatigue = pose.dip = 0;
+      pose.hurt = pose.limp = pose.clutch = pose.brace = pose.fatigue = pose.dip = pose.worn = 0;
       pose.weakness = pose.rain = 0;
       return;
     }
     const health = this.healthShare?.() ?? 1;
     const stamina = this.staminaShare?.() ?? 1;
-    const exhausted = idle && (this.canSprint?.() === false || this.weighedDown()) && health > 0;
     const effects = this.survivalEffects?.();
+    pose.worn = idle && effects?.includes('worn_out') ? pose.worn + dt : 0;
+    const catchesBreath = pose.worn % WORN_CYCLE > WORN_REST_FROM;
+    const exhausted = idle && (this.canSprint?.() === false || this.weighedDown() || catchesBreath) && health > 0;
     const critical = effects?.includes('starving') || effects?.includes('dehydrated');
     pose.weakness = approach(pose.weakness, critical ? 1 : 0, 3, dt);
     pose.rain = approach(pose.rain, this.rainExposure, 5, dt);

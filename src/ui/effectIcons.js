@@ -8,12 +8,16 @@ export const BOWL = '<path d="M3.5 12h17a8.5 6.5 0 0 1-17 0z"/><path d="M9.5 20.
 export const DROP = '<path d="M12 3.5C9.2 7.3 6.5 10.5 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.7-6.7-5.5-10.5z"/>';
 const SACK = '<path d="M9.5 7.5C6.5 9.5 4.5 13 4.5 16.5c0 2.6 1.6 4 4 4h7c2.4 0 4-1.4 4-4 0-3.5-2-7-5-9z"/><path d="M9.5 7.5L8 3.5h8l-1.5 4z"/>';
 
+const EYE = '<path d="M3.5 11c2.4 3.4 5.2 5 8.5 5s6.1-1.6 8.5-5"/><path d="M6 14.5l-1.6 2.3M10 16l-.6 2.8M14 16l.6 2.8M18 14.5l1.6 2.3"/>';
+
 export const EFFECT_ICONS = {
   well_fed: icon(`${BOWL}<path d="M6.5 12c1-2.6 3-3.6 5.5-3.6s4.5 1 5.5 3.6"/><path d="M10 3.5c-.8 1 .8 2 0 3M14 3.5c-.8 1 .8 2 0 3"/>`),
   hungry: icon(BOWL),
   starving: icon(`${BOWL}<path d="M12.5 12l-1.4 2.4 1.9 1.4-1 2.4"/>`),
   thirsty: icon(`${DROP}<path d="M8.2 14.8c1.2-.8 2.4.8 3.8 0s2.6-.8 3.8 0"/>`),
   dehydrated: icon(`${DROP}<path d="M12.6 8l-1.6 3.4 2.4 1.6-1.6 3.6"/>`),
+  tired: icon(EYE),
+  worn_out: icon(`${EYE}<path d="M12.6 4l-1.6 2.6 2.2 1.4-1.4 2.6"/>`),
   damp: icon('<path d="M8 4.5C6.2 7 4.5 9 4.5 11.5a3.5 3.5 0 0 0 7 0C11.5 9 9.8 7 8 4.5z"/><path d="M16 11.5c-1.8 2.5-3.5 4.5-3.5 7a3.5 3.5 0 0 0 7 0c0-2.5-1.7-4.5-3.5-7z"/>'),
   soaked: icon('<path d="M7 3.5C5.4 5.8 4 7.5 4 9.5a3 3 0 0 0 6 0c0-2-1.4-3.7-3-6z"/><path d="M17 3.5c-1.6 2.3-3 4-3 6a3 3 0 0 0 6 0c0-2-1.4-3.7-3-6z"/><path d="M12 11c-1.8 2.6-3.5 4.6-3.5 7a3.5 3.5 0 0 0 7 0c0-2.4-1.7-4.4-3.5-7z"/>'),
   burdened: icon(SACK),

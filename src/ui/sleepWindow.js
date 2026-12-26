@@ -58,6 +58,7 @@ export default class SleepWindow {
           <button type="button" class="craft-qty__step" data-act="more">${CRAFT_ICONS.plus}</button>
         </div>
         <div class="sleep-window__wake"></div>
+        <div class="sleep-window__tired"></div>
         <div class="sleep-window__needs"></div>
         <div class="sleep-reward"></div>
         <div class="confirm-card__actions">
@@ -78,6 +79,7 @@ export default class SleepWindow {
     this.countEl = root.querySelector('.sleep-window__count');
     this.rewardEl = root.querySelector('.sleep-reward');
     this.wakeEl = root.querySelector('.sleep-window__wake');
+    this.tiredEl = root.querySelector('.sleep-window__tired');
     this.needsEl = root.querySelector('.sleep-window__needs');
     this.dawnBtn = root.querySelector('[data-act="dawn"]');
     const actions = {
@@ -141,7 +143,7 @@ export default class SleepWindow {
   }
 
   setHours(raw) {
-    const { now, day, maxHours, dawnHours, preview, reward } = this.options;
+    const { now, day, maxHours, dawnHours, preview, reward, tired } = this.options;
     const hours = Math.min(maxHours, Math.max(1, Math.round(raw)));
     this.hours = hours;
     const { sun, progress } = skyBody(now + hours / 24, day);
@@ -151,6 +153,7 @@ export default class SleepWindow {
     this.bodyEl.style.setProperty('--low', lowInSky(progress));
     this.countEl.innerHTML = `<b>${hours}</b> ${hoursWord(hours)}`;
     this.wakeEl.textContent = `Vstaneš v ${clockText(now + hours / 24)}`;
+    this.tiredEl.textContent = tired(hours);
     this.dawnBtn.classList.toggle('is-on', hours === dawnHours);
     this.root.querySelector('[data-act="less"]').disabled = hours <= 1;
     this.root.querySelector('[data-act="more"]').disabled = hours >= maxHours;

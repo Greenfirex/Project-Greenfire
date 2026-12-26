@@ -24,7 +24,7 @@ const MAPS = {
       shadowMapSize: 2048,
     },
     dayNight: {
-      dayLengthSeconds: 600,
+      dayLengthSeconds: 1200,
       startTime: 0.35,
       dawnTime: 0.25,
       duskTime: 0.75,

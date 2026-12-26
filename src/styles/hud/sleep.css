@@ -141,6 +141,15 @@
   color: var(--text-bright);
 }
 
+.sleep-window__tired {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.sleep-window__tired:empty {
+  display: none;
+}
+
 .sleep-window__needs {
   display: flex;
   flex-direction: column;
