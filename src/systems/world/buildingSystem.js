@@ -58,6 +58,34 @@ const ROOM_FEET_BELOW_UPPER = 0.5;
 const ROOM_BOX_BELOW = 0.3;
 const ROOM_BOX_ABOVE = 0.2;
 const ENTRY_SLACK = 0.5;
+const WALL_GAP_REACH = 2;
+
+function worldBounds(world, boxes, margin) {
+  const bounds = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+  for (const { x0, x1, z0, z1 } of boxes) {
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+      const point = Vector3.TransformCoordinates(new Vector3(x, 0, z), world);
+      bounds.x0 = Math.min(bounds.x0, point.x - margin);
+      bounds.x1 = Math.max(bounds.x1, point.x + margin);
+      bounds.z0 = Math.min(bounds.z0, point.z - margin);
+      bounds.z1 = Math.max(bounds.z1, point.z + margin);
+    }
+  }
+  return bounds;
+}
+
+function blockBox(block) {
+  const slide = block.door ? block.to - block.from : 0;
+  const half = Math.max(0, block.half);
+  const along = [block.from - slide, block.to + slide];
+  const across = [block.at - half, block.at + half];
+  const [[x0, x1], [z0, z1]] = block.alongX ? [along, across] : [across, along];
+  return { x0, x1, z0, z1 };
+}
+
+function outsideBounds(bounds, x, z) {
+  return x < bounds.x0 || x > bounds.x1 || z < bounds.z0 || z > bounds.z1;
+}
 
 export default class BuildingSystem {
 
@@ -223,6 +251,7 @@ export default class BuildingSystem {
     const reach = fromY + STEP_UP;
     let best = null;
     for (const deck of this.decks) {
+      if (outsideBounds(deck.walkBounds, x, z)) continue;
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
       for (const rect of deck.rects) {
         if (p.x < rect.x0 - WALK_MARGIN || p.x > rect.x1 + WALK_MARGIN || p.z < rect.z0 - WALK_MARGIN || p.z > rect.z1 + WALK_MARGIN) continue;
@@ -444,6 +473,7 @@ export default class BuildingSystem {
   wallGapAt(x, z, feetY, throughDoors = false) {
     let best = Infinity;
     for (const deck of this.decks) {
+      if (outsideBounds(deck.wallBounds, x, z)) continue;
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
       const feet = feetY - deck.top;
       for (const block of deck.blocks) {
@@ -757,7 +787,9 @@ export default class BuildingSystem {
       world,
       top,
       rects: plan.walk,
+      walkBounds: worldBounds(world, plan.walk, WALK_MARGIN * 2),
       blocks: plan.blocks,
+      wallBounds: worldBounds(world, plan.blocks.map(blockBox), WALL_GAP_REACH),
       clear: plan.keepClear,
       parts: plan.parts,
       outline: plan.outline || [],

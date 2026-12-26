@@ -69,6 +69,7 @@ const SEARCH_SHARE = 0.5;
 const ARRIVE = 0.12;
 const PATH_REPLAN = 0.8;
 const PATH_RETRY = 0.15;
+const NO_PATH_REST = 2;
 const PATH_REACH = 0.35;
 const DOOR_REACH = 0.08;
 const DOOR_LINEUP = DOOR_FRAME_DEPTH + 0.25;
@@ -625,6 +626,7 @@ export default class CreatureSystem {
       path: null,
       pathIndex: 0,
       pathClock: 0,
+      pathLost: null,
       poseX: spot.x,
       poseZ: spot.z,
       giveUpUntil: 0,
@@ -892,6 +894,7 @@ export default class CreatureSystem {
     if (this.now < (creature.routeCheckAt || 0)) return Boolean(creature.routeOpen);
     creature.routeCheckAt = this.now + ROUTE_CHECK_SECONDS;
     const cells = this.searchRoute(creature, player.x, player.z, level, ROUTE_GOAL_RINGS, false, player.y);
+    if (!cells) creature.routeCheckAt = this.now + NO_PATH_REST;
     creature.routeOpen = Boolean(cells) && cells.length * CELL_SIZE <= aggro * ROUTE_AGGRO_SHARE && this.routeInLeash(creature, cells);
     return creature.routeOpen;
   }
@@ -1081,7 +1084,8 @@ export default class CreatureSystem {
       return true;
     }
     creature.pathClock = (creature.pathClock || 0) - dt;
-    if (creature.pathLevel !== creature.level) creature.pathClock = 0;
+    const lost = creature.pathLost;
+    if (creature.pathLevel !== creature.level || (lost && Math.hypot(targetX - lost.x, targetZ - lost.z) > CELL_SIZE)) creature.pathClock = 0;
     if (creature.pathClock <= 0) {
       creature.pathClock = PATH_REPLAN;
       creature.pathLevel = creature.level;
@@ -1089,9 +1093,10 @@ export default class CreatureSystem {
         || this.hutExit(creature, targetX, targetZ, targetLevel)
         || this.hutEntry(creature, targetX, targetZ, targetLevel);
       const goal = creature.waypoint || { x: targetX, z: targetZ, level: targetLevel, y: targetY };
-      creature.path = this.directReach(creature, goal.x, goal.z, goal.level, goal.y)
-        ? null
-        : this.buildPath(creature, goal.x, goal.z, goal.level, goal.y);
+      const direct = this.directReach(creature, goal.x, goal.z, goal.level, goal.y);
+      creature.path = direct ? null : this.buildPath(creature, goal.x, goal.z, goal.level, goal.y);
+      creature.pathLost = !direct && !creature.path ? { x: targetX, z: targetZ } : null;
+      if (creature.pathLost) creature.pathClock = NO_PATH_REST;
       creature.pathIndex = 1;
     }
     const path = creature.path;
@@ -1107,7 +1112,7 @@ export default class CreatureSystem {
       const point = path[Math.min(creature.pathIndex, path.length - 1)];
       this.walkTo(creature, point.x, point.z, speed, dt);
     }
-    if (!creature.walking) creature.pathClock = Math.min(creature.pathClock, PATH_RETRY);
+    if (!creature.walking && !creature.pathLost) creature.pathClock = Math.min(creature.pathClock, PATH_RETRY);
     const exit = creature.waypoint && creature.waypoint.hut ? creature.waypoint : null;
     if (exit && Math.hypot(exit.x - creature.x, exit.z - creature.z) <= PATH_REACH) creature.pathClock = 0;
     return false;
