@@ -45,6 +45,7 @@ import {
   PLAYER_TOE_BONES,
   PLAYER_ANIM_NAMES,
   PLAYER_ANIM_SPEEDS,
+  PLAYER_ANIM_STEPS,
   PLAYER_ANIM_FALLBACKS,
   PLAYER_ANIM_RANGES,
   PLAYER_ANIM_ROOTLESS,
@@ -60,6 +61,7 @@ import TorchFire from '../../effects/torchFire.js';
 import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
+import playerFill from './playerFill.js';
 import playerSeat from './playerSeat.js';
 import playerBed from './playerBed.js';
 import playerClimb from './playerClimb.js';
@@ -151,7 +153,7 @@ const STRIKE_FALLBACK = 0.5;
 const IGNITE_SHARE = { ignite: 0.6, feed: 0.47 };
 const IGNITE_FALLBACK = 0.75;
 const PICKUP_SHARE = 1;
-const DRINK_RISE_BLEND = 0.02;
+const DRINK_LEAVE_BLEND = 0.05;
 const PICKUP_HOLD = 0.12;
 const PICKUP_FALLBACK = 0.75;
 const FLINCH_FALLBACK = 0.5;
@@ -387,6 +389,8 @@ export default class PlayerSystem {
     this.drinkState = null;
     this.onDrinkSip = null;
     this.onDrinkScoop = null;
+    this.onBottleDip = null;
+    this.onBottleFull = null;
     this.autoWalk = null;
     this.idleRelax = 0;
     this.guardBlend = 0;
@@ -449,6 +453,7 @@ export default class PlayerSystem {
     this.eatClock = 0;
     this.eatBlend = 0;
     this.mealNode = null;
+    this.fillHeld = false;
     this.mealToken = null;
     this.mealCurl = null;
     this.mealInPalm = false;
@@ -2415,8 +2420,8 @@ export default class PlayerSystem {
       const source = pick(key);
       if (!source) continue;
       source.stop();
-      const adjustLegs = Boolean(PLAYER_ANIM_PLANTED[key]);
-      const group = source.clone(`player_${key}`, ownNode, adjustLegs, adjustLegs);
+      const ownKeys = Boolean(PLAYER_ANIM_PLANTED[key]) || PLAYER_ANIM_STEPS.includes(key);
+      const group = source.clone(`player_${key}`, ownNode, ownKeys, ownKeys);
       if (!group) continue;
       group.weight = 1;
       group.enableBlending = true;
@@ -3016,11 +3021,12 @@ export default class PlayerSystem {
     if (this.pickupTimer > 0) {
       this.pickupImpactAt -= dt;
       const moving = this.wantsMove();
-      const stay = this.kneeling && !moving;
+      const filling = this.fillCrouching();
+      const stay = (this.kneeling || filling) && !moving;
       const leave = moving && (this.pickupKey === 'lootDown' || (this.pickupPoint && this.pickupImpactAt <= 0));
       this.pickupTimer = leave ? 0 : stay ? Math.max(this.pickupTimer - dt, dt) : this.pickupTimer - dt;
       if (this.pickupTimer > 0) {
-        const searching = stay && this.pickupKey === 'lootDown' && this.pickupImpactAt <= 0 && this.anims.lootSearch;
+        const searching = stay && !filling && this.pickupKey === 'lootDown' && this.pickupImpactAt <= 0 && this.anims.lootSearch;
         this.play(searching ? 'lootSearch' : this.pickupKey);
         return;
       }
@@ -3029,19 +3035,18 @@ export default class PlayerSystem {
       this.pickupImpactAt = 0;
       const ended = this.pickupKey;
       this.pickupKey = 'pickup';
-      if (ended === 'drink') this.nextBlend = DRINK_RISE_BLEND;
-      else {
-        const rise = { pickup: 'pickupRise', lootDown: 'lootUp' }[ended];
-        if (rise && this.anims[rise] && !this.wantsMove()) {
-          this.riseKey = rise;
-          this.riseTimer = this.animLength(rise, 0);
-          this.play(rise, true, false);
-        }
-      }
+      const down = this.currentKey === ended || this.currentKey === 'lootSearch';
+      const rise = { pickup: 'pickupRise', lootDown: 'lootUp', drink: 'drinkRise' }[ended];
+      if (down && rise && this.anims[rise] && !this.wantsMove()) {
+        this.riseKey = rise;
+        this.riseTimer = this.animLength(rise, 0);
+        this.play(rise, true, false);
+      } else if (ended === 'drink') this.nextBlend = DRINK_LEAVE_BLEND;
     }
     if (this.riseTimer > 0) {
       if (this.currentKey !== this.riseKey || this.wantsMove()) this.riseTimer = 0;
       else {
+        this.stepRise(dt);
         this.riseTimer -= dt;
         if (this.riseTimer > 0) return;
       }
@@ -3267,4 +3272,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerBed, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerFishing, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerFill, playerSeat, playerBed, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerFishing, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);

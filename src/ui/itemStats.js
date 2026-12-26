@@ -1,6 +1,6 @@
 // Co předmět dělá (jídlo, lék, svitek s kouzlem, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
 // Stejný výpis ukazuje detail v inventáři i okno výroby, aby se popisy nerozcházely.
-import { ITEM_TYPES, ITEM_TAG_LABELS, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
+import { ITEM_TYPES, ITEM_TAG_LABELS, itemFill, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, empowerSpell } from '../data/catalogs/spells.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
@@ -40,6 +40,7 @@ function foodSection(food) {
     lines.push({ label: 'Přikládání', value: `${decimal(food.medicine.seconds)} s` });
     lines.push({ note: 'Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.' });
   }
+  if (food.leaves) lines.push({ note: 'Po vypití ti zůstane prázdná láhev a můžeš ji znovu naplnit.' });
   return { heading: 'Efekt', lines };
 }
 
@@ -119,6 +120,7 @@ export function itemStatSections(key, scale = 1) {
   const sections = [];
   const food = itemFood(key);
   if (food) sections.push(foodSection(food));
+  if (itemFill(key)) sections.push({ heading: 'Naplnění', lines: [{ note: 'Stoupni si k jezeru, řece nebo kaluži v jeskyni a klikni na láhev. Naplníš všechny prázdné najednou. Mořská voda se pít nedá.' }] });
   const spell = getSpell(itemSpell(key));
   if (spell) sections.push(spellSection(spell, ITEM_TYPES[key].read ? ITEM_TYPES[key].read.seconds : 0));
   const weapon = itemWeapon(key);

@@ -2,7 +2,7 @@
 // a postava přešlápne po dráze, kterou animace ušla. Patří k PlayerSystem (sdílí jeho this).
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { angleGap } from '../../utils/angles.js';
-import { PLAYER_ANIM_SPEEDS, PLAYER_TURNS, PLAYER_ANIM_FACE_BACK } from '../../data/catalogs/modelCatalog.js';
+import { PLAYER_ANIM_SPEEDS, PLAYER_TURNS, PLAYER_ANIM_STEPS, PLAYER_ANIM_FACE_BACK } from '../../data/catalogs/modelCatalog.js';
 
 const TURN_FROM = 1.2;
 const TURN_SWING_MIN = 0.3;
@@ -20,13 +20,27 @@ function sampleMotion(motion, frame) {
 
 export default {
   takeRootMotion(key, group) {
-    if (!PLAYER_TURNS.includes(key) || !this.hipsNode || !this.hipsRest) return;
+    const steps = PLAYER_ANIM_STEPS.includes(key);
+    if (!(steps || PLAYER_TURNS.includes(key)) || !this.hipsNode || !this.hipsRest) return;
     const list = group.targetedAnimations || [];
     const track = (property) => list.find((item) => item && item.target === this.hipsNode
       && item.animation && item.animation.targetProperty === property);
     const spin = track('rotationQuaternion');
     const shift = track('position');
     if (!spin || !shift) return;
+    if (steps) {
+      const spots = shift.animation.getKeys().filter((item) => item.value);
+      if (spots.length < 2) return;
+      this.rootMotion[key] = {
+        frames: spots.map((item) => item.frame),
+        yaw: spots.map(() => 0),
+        x: spots.map((item) => item.value.x),
+        z: spots.map((item) => item.value.z),
+        fps: shift.animation.framePerSecond || 30,
+      };
+      this.pinHips(shift.animation);
+      return;
+    }
     const keys = spin.animation.getKeys().filter((item) => item.value);
     if (keys.length < 2) return;
     const motion = { frames: [], yaw: [], x: [0], z: [0], fps: spin.animation.framePerSecond || 30 };
@@ -55,12 +69,36 @@ export default {
     keys.forEach((item, index) => {
       item.value = Quaternion.RotationAxis(up, -motion.yaw[index]).multiply(item.value);
     });
-    for (const item of shift.animation.getKeys()) {
+    this.pinHips(shift.animation);
+    this.rootMotion[key] = motion;
+  },
+
+  pinHips(animation) {
+    for (const item of animation.getKeys()) {
       if (!item.value) continue;
       item.value.x = this.hipsRest.x;
       item.value.z = this.hipsRest.z;
     }
-    this.rootMotion[key] = motion;
+  },
+
+  moveWithHips(before, now) {
+    const frame = this.hipsFrame();
+    if (!frame) return;
+    const step = Vector3.TransformNormal(new Vector3(now.x - before.x, 0, now.z - before.z), frame);
+    const length = Math.hypot(step.x, step.z);
+    if (length <= 1e-5) return;
+    const pos = this.root.position;
+    this.tryMove(pos.x + step.x, pos.z + step.z, step.x / length, step.z / length, length);
+    this.updateHome();
+  },
+
+  stepRise(dt) {
+    const motion = this.rootMotion[this.riseKey];
+    const group = this.anims[this.riseKey];
+    if (!motion || !group) return;
+    const pace = motion.fps * group.speedRatio;
+    const frame = group.to - this.riseTimer * pace;
+    this.moveWithHips(sampleMotion(motion, frame), sampleMotion(motion, Math.min(group.to, frame + dt * pace)));
   },
 
   faceBack(key, group) {
@@ -131,16 +169,7 @@ export default {
     turn.frame = Math.min(group.to, turn.frame + dt * motion.fps * group.speedRatio);
     const now = sampleMotion(motion, turn.frame);
     this.snapFacing(turn.from + turn.want * ((now.yaw - turn.start.yaw) * turn.sign / turn.swing));
-    const frame = this.hipsFrame();
-    if (frame) {
-      const step = Vector3.TransformNormal(new Vector3(now.x - before.x, 0, now.z - before.z), frame);
-      const length = Math.hypot(step.x, step.z);
-      if (length > 1e-5) {
-        const pos = this.root.position;
-        this.tryMove(pos.x + step.x, pos.z + step.z, step.x / length, step.z / length, length);
-        this.updateHome();
-      }
-    }
+    this.moveWithHips(before, now);
     this.updateFootprints(dt, false);
     if (turn.frame < group.to) return true;
     this.turn = null;

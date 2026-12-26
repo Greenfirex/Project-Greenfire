@@ -547,6 +547,17 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 - Ukazatele jsou přímo u ryby a bez textů. Nápověda nad lištou se ukazuje jen do `LEARNING_FISH` chycených ryb.
 - Hejna si pamatují svou vodu: hladinu berou z jezera, ne z moře, a z jezera neodplavou.
 
+### Láhev s vodou
+- Plná a prázdná láhev jsou dva předměty, protože batoh drží jen počty. Spojuje je `food.leaves` (co zbude po vypití) a `fillsTo`
+  (na co se naplní). Výměna jde vždy přes `swapContainer`, aby láhev zůstala na svém místě v batohu i na liště.
+- Pití z vody a plnění láhve jsou schválně dva oddělené pohyby. Zkoušelo se obojí naráz (jedna ruka láhev, druhá k puse) a působilo to křečovitě.
+- Z vody se pije dokola, dokud není žízeň plná: `sipWater` po každém doušku vrátí, jestli pít dál, a `scoopAgain` naváže pohyb od začátku.
+  Na konci hráč vstane s krokem dozadu (`drinkRise`). Pohyby v `PLAYER_ANIM_STEPS` posouvají postavu opravdu, jinak by po vstání poskočila.
+- Místo pro plnění láhve vybírá `nearestFill`: nejbližší břeh, kde láhev neprojde kamenem (`FILL_PATH` je změřená dráha láhve;
+  po změně pohybu v `playerFill.js` ji změř znovu). Kameny břehu nemají kolize, proto se na ně ptá `cliffDressSystem.stoneAt`.
+- Plnění (`playerFill.js`) stojí na klidném dřepu od truhel (`lootDown`, `lootUp`), kód vede jen levou ruku s láhví a mírný předklon podle skutečné
+  mezery k hladině. Naplní se všechny prázdné naráz ve chvíli, kdy se v ruce vymění model za plný; přerušení předtím nenaplní nic.
+
 ### Úchopy předmětů
 
 1. **Vyber podobný předmět podle způsobu držení.** V `src/data/catalogs/items.js`

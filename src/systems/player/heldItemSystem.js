@@ -50,6 +50,13 @@ export default class HeldItemSystem {
     this.barChanged();
   }
 
+  replace(fromKey, toKey) {
+    const index = this.bar.indexOf(fromKey);
+    if (index < 0 || !barItem(toKey) || this.bar.includes(toKey)) return;
+    this.bar[index] = toKey;
+    this.barChanged();
+  }
+
   inBar(index) {
     return Number.isInteger(index) && index >= 0 && index < HOTBAR_SLOTS;
   }

@@ -83,8 +83,9 @@ zamíříš, levým kliknutím ji hodíš a zasažený tvor chvíli hoří. Do 3
 
 **Hlad a žízeň.** Pod proužky zdraví a energie jsou sytost a voda. Pomalu ubývají,
 při běhu rychleji. Najíst se dá jídlem z batohu nebo z lišty, napít kliknutím na
-jezero nebo řeku (postava dojde na břeh, klekne si a nabere vodu do dlaní) nebo
-vypitím kokosu. Mořská voda se pít nedá. Nad lištou jsou ikonky efektů: sytý se
+jezero nebo řeku (postava dojde na břeh, klekne si a pije z dlaní, dokud nemá dost; pohybem přestane) nebo
+vypitím kokosu. Prázdnou láhev naplníš, když na ni u vody klikneš na liště (v batohu pravým tlačítkem), a máš pití s sebou;
+po vypití ti prázdná láhev zůstane. Prodává ji Bručoun a bývá v truhlách. Mořská voda se pít nedá. Nad lištou jsou ikonky efektů: sytý se
 rychleji hojíš, hladový nebo žíznivý jsi slabší a rychleji se unavíš, a když
 sytost nebo voda dojde úplně, začne ubývat zdraví. Najetí myší na ikonku ukáže popis.
 

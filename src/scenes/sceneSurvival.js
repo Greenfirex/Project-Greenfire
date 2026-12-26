@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { EFFECTS, combineEffects, effectSummary, loadEffect } from '../data/catalogs/effects.js';
 import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
+import { ITEM_TYPES, itemFill, itemFood } from '../data/catalogs/items.js';
 import { WEATHER_WET } from '../data/catalogs/weather.js';
 import { WATER_STEP_DEPTH, RAIN_UNDER_CANOPY } from './sceneSettings.js';
 
@@ -16,6 +17,10 @@ const DRINK_HAND_LIMIT = 1.2;
 const DRINK_ARRIVE_SLACK = 0.6;
 const DRINK_SPLASH = 0.6;
 const DRINK_MAX_DROP = 0.6;
+const FILL_SEARCH = { reach: 8, step: 0.4, turns: 24, sides: 16 };
+const FILL_WAY = { step: 0.25, climb: 0.4 };
+const FILL_EASY_DROP = 0.3;
+const FILL_PATH = { points: [[0.3, 0.45], [0.45, 0.25], [0.32, 0.22], [0.5, 0.1], [0.36, 0.08], [0.55, -0.06], [0.7, 0.04], [0.85, 0], [1, -0.13]], side: 0.2, margin: 0.05 };
 const NEED_QUEST_SHARE = 0.5;
 const POISON_NUMBER_SECONDS = 1;
 
@@ -178,6 +183,132 @@ export default {
     if (fresh) this.log.combat(message, 'hurt');
   },
 
+  emptyBottles() {
+    return this.inventorySystem.layout().filter((entry) => entry && itemFill(entry[0]));
+  },
+
+  bottleToFill() {
+    const [first] = this.emptyBottles();
+    if (!first) return null;
+    return { empty: ITEM_TYPES[first[0]].hold, full: itemFood(itemFill(first[0])).hold };
+  },
+
+  fillBottles() {
+    const empty = this.emptyBottles();
+    for (const [key, amount] of empty) {
+      const full = itemFill(key);
+      if (!this.swapContainer(key, full, amount)) continue;
+      this.log.add(`Naplněno: ${ITEM_TYPES[full].displayName}${amount > 1 ? ` (${amount}×)` : ''}`, 'gain');
+    }
+    if (empty.length) this.refreshInventory();
+  },
+
+  fillAtWater() {
+    if (!this.loaded || this.dying || this.paused || this.editor.active || this.playerSystem.climb) return false;
+    if (this.meal || this.drink || this.scrollRead || this.craftJob || this.drawStrike || this.playerAttackSystem.pending) return false;
+    if (this.playerSystem.seat) {
+      this.playerSystem.standUp();
+      return false;
+    }
+    const { spot, sea, deep } = this.playerSystem.level === 0 ? this.nearestFill() : this.nearestPool();
+    if (spot) {
+      this.endFishing();
+      this.beginDrink(spot, true);
+      return true;
+    }
+    this.log.add(deep ? 'Na vodu odsud nedosáhneš, je moc hluboko pod tebou.'
+      : sea ? 'Mořská voda se pít nedá. Láhev naplň u jezera nebo řeky.'
+        : 'Tady není kde láhev naplnit. Dojdi k jezeru nebo řece.', 'info');
+    this.audioSystem.play('denied');
+    return false;
+  },
+
+  nearestPool() {
+    const { position } = this.playerSystem.root;
+    for (let away = FILL_SEARCH.step; away <= FILL_SEARCH.reach; away += FILL_SEARCH.step) {
+      for (let turn = 0; turn < FILL_SEARCH.turns; turn++) {
+        const angle = this.playerSystem.bodyFacing + turn * Math.PI * 2 / FILL_SEARCH.turns;
+        const point = { x: position.x + Math.sin(angle) * away, z: position.z + Math.cos(angle) * away };
+        const target = this.drinkTarget({ point });
+        const spot = target && this.poolDrinkSpot(target.pool);
+        if (spot) return { spot };
+      }
+    }
+    return {};
+  },
+
+  nearestFill() {
+    const player = this.playerSystem;
+    const from = player.root.position;
+    const found = { spot: null, sea: false, deep: false };
+    let fewest = Infinity;
+    for (let away = 0; away <= FILL_SEARCH.reach; away += FILL_SEARCH.step) {
+      for (let turn = 0; turn < (away ? FILL_SEARCH.turns : 1); turn++) {
+        const angle = player.bodyFacing + turn * Math.PI * 2 / FILL_SEARCH.turns;
+        const stand = { x: from.x + Math.sin(angle) * away, z: from.z + Math.cos(angle) * away };
+        const spots = this.fillSpots(stand, found);
+        if (!spots.length || !this.openWay(from, stand)) continue;
+        for (const spot of spots) {
+          const blocked = this.fillObstacles(spot);
+          if (blocked >= fewest) continue;
+          fewest = blocked;
+          found.spot = spot;
+          if (!blocked) return found;
+        }
+      }
+    }
+    return found;
+  },
+
+  fillSpots(stand, found) {
+    const spots = [];
+    if (this.waterDepthAt(stand.x, stand.z) > WATER_STEP_DEPTH) return spots;
+    const height = this.standHeightAt(stand.x, stand.z, 0);
+    for (let side = 0; side < FILL_SEARCH.sides; side++) {
+      const angle = this.playerSystem.bodyFacing + side * Math.PI * 2 / FILL_SEARCH.sides;
+      const x = stand.x + Math.sin(angle) * DRINK_HAND_AHEAD;
+      const z = stand.z + Math.cos(angle) * DRINK_HAND_AHEAD;
+      if (this.waterDepthAt(x, z) <= DRINK_WET_DEPTH) continue;
+      if (!this.waterSystem.bodyAt(x, z)) {
+        found.sea = true;
+        continue;
+      }
+      const water = new Vector3(x, this.waterSystem.surfaceHeightAt(x, z), z);
+      if (height - water.y > DRINK_MAX_DROP) found.deep = true;
+      else spots.push({ stand, water });
+    }
+    return spots;
+  },
+
+  openWay(from, stand) {
+    const steps = Math.ceil(Math.hypot(stand.x - from.x, stand.z - from.z) / FILL_WAY.step);
+    let height = from.y;
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + (stand.x - from.x) * i / steps;
+      const z = from.z + (stand.z - from.z) * i / steps;
+      const next = this.standHeightAt(x, z, 0);
+      if (Math.abs(next - height) > FILL_WAY.climb || !this.playerSystem.free(x, z, 0)) return false;
+      height = next;
+    }
+    return true;
+  },
+
+  fillObstacles({ stand, water }) {
+    const steep = Math.max(0, this.standHeightAt(stand.x, stand.z, 0) - water.y - FILL_EASY_DROP) * 10;
+    const away = Math.hypot(water.x - stand.x, water.z - stand.z);
+    const dirX = (water.x - stand.x) / away;
+    const dirZ = (water.z - stand.z) / away;
+    return steep + FILL_PATH.points.filter(([ahead, up]) => {
+      const point = new Vector3(
+        stand.x + dirX * ahead + dirZ * FILL_PATH.side,
+        water.y + up,
+        stand.z + dirZ * ahead - dirX * FILL_PATH.side,
+      );
+      return this.cliffDressSystem.stoneAt(point, FILL_PATH.margin)
+        || this.decoSystem.overlaps(point.x, point.z, FILL_PATH.margin, 0, point.y);
+    }).length;
+  },
+
   drinkTarget(cell) {
     const root = this.playerSystem.root;
     if (!cell || !cell.point || !root) return null;
@@ -280,11 +411,15 @@ export default {
       this.audioSystem.play('denied');
       return true;
     }
+    this.beginDrink(spot, false);
+    return true;
+  },
+
+  beginDrink(spot, fill) {
     this.sheathWeapon('instant');
-    this.drink = { spot, started: false, sipped: false };
+    this.drink = { spot, fill, started: false, sipped: false };
     if (spot.pool) this.approachPool(spot);
     else this.playerSystem.walkTo(spot.stand.x, spot.stand.z, () => this.kneelToDrink());
-    return true;
   },
 
   approachPool(spot) {
@@ -307,7 +442,8 @@ export default {
     if (!drink || !root) return;
     const { stand, water } = drink.spot;
     const far = Math.hypot(root.position.x - stand.x, root.position.z - stand.z) > DRINK_ARRIVE_SLACK;
-    if (far || !this.playerSystem.drink(water)) {
+    const player = this.playerSystem;
+    if (far || !(drink.fill ? player.fillBottle(water, this.bottleToFill()) : player.drink(water))) {
       this.drink = null;
       return;
     }
@@ -324,11 +460,12 @@ export default {
   },
 
   sipWater() {
-    if (!this.drink) return;
+    if (!this.drink) return false;
     this.drink.sipped = true;
     this.audioSystem.play('drinkGulp');
     this.survival.feed(0, PLAYER_BASE.drink.thirst);
     this.questEvent('drink', 'water');
+    return this.survival.thirst < this.survival.max;
   },
 
   updateDrink() {
@@ -339,7 +476,7 @@ export default {
       return;
     }
     if (this.playerSystem.drinking()) return;
-    if (drink.sipped) this.log.add('Napil ses', 'action');
+    if (drink.sipped) this.log.add(this.emptyBottles().length ? 'Napil ses. Prázdnou láhev naplníš kliknutím na ni.' : 'Napil ses', 'action');
     this.drink = null;
   },
 };

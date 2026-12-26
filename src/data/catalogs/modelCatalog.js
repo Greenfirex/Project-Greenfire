@@ -179,6 +179,7 @@ export const PLAYER_ANIM_NAMES = {
   pickup: PLAYER_ANIM_LIBRARY.collectObject,
   pickupRise: PLAYER_ANIM_LIBRARY.collectObject,
   drink: PLAYER_ANIM_LIBRARY.scoopWater,
+  drinkRise: PLAYER_ANIM_LIBRARY.scoopWater,
   swig: PLAYER_ANIM_LIBRARY.bottleDrink,
   combatStance: PLAYER_ANIM_LIBRARY.combatStance,
   getUp: PLAYER_ANIM_LIBRARY.standUp1,
@@ -250,6 +251,8 @@ export const PLAYER_ANIM_SPEEDS = {
   feed: 1.2,
   pickup: 2.0,
   pickupRise: 2.0,
+  drink: 1.2,
+  drinkRise: 1.5,
   lootDown: 2.0,
   lootUp: 2.0,
   swig: 1.3,
@@ -294,7 +297,8 @@ export const PLAYER_ANIM_RANGES = {
   lootDown: { start: 0, end: 1.3 },
   lootSearch: { start: 1.3, end: 3.5 },
   lootUp: { start: 3.5, end: 5.4 },
-  drink: { start: 0, end: 4.0 },
+  drink: { start: 0, end: 4.2 },
+  drinkRise: { start: 4.2, end: 6.0 },
   swig: { start: 1.8, end: 5.8 },
   flinch: { start: 0, end: 0.8 },
   flinchCrit: { start: 0, end: 1.0 },
@@ -359,6 +363,7 @@ export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 export const PLAYER_ANIM_ENDS_HOME = ['getUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
+export const PLAYER_ANIM_STEPS = ['drinkRise'];
 export const PLAYER_ANIM_FACE_BACK = { spinLunge: { turn: -45, from: 0.85 } };
 
 export const PLAYER_ANIM_PLANTED = {

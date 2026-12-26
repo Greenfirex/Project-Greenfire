@@ -33,6 +33,15 @@ export default class InventorySystem {
     return true;
   }
 
+  swap(fromKey, toKey, amount) {
+    if (!(amount > 0) || this.count(fromKey) < amount) return false;
+    const slot = this.slots.indexOf(fromKey);
+    this.remove(fromKey, amount);
+    if (this.slots[slot] === null && !this.slots.includes(toKey)) this.slots[slot] = toKey;
+    this.add(toKey, amount);
+    return true;
+  }
+
   hasRoomFor(itemKey) {
     return this.count(itemKey) > 0 || this.slots.includes(null);
   }

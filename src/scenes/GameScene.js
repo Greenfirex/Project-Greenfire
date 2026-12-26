@@ -122,7 +122,7 @@ import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
 import { ROD } from '../data/catalogs/fishing.js';
-import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFill, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { caveRegion } from '../data/maps/caveNames.js';
@@ -587,6 +587,8 @@ export default class GameScene {
     this.survival.onEffects = () => this.applyEffects();
     this.playerSystem.onDrinkSip = () => this.sipWater();
     this.playerSystem.onDrinkScoop = () => this.splashDrink();
+    this.playerSystem.onBottleDip = () => this.splashDrink();
+    this.playerSystem.onBottleFull = () => this.fillBottles();
     this.unlockAudio = () => {
       this.audioSystem.unlock();
       this.audioSystem.startAmbient();
@@ -2333,6 +2335,7 @@ export default class GameScene {
     if (this.playerSystem.climb) return;
     if (itemFood(key)) this.eatItem(key);
     else if (itemSpell(key)) this.readScroll(key);
+    else if (itemFill(key)) this.fillAtWater();
     else if (!hotbarTool(key)) this.readyWeapon(key);
     else if (this.ownsTool(key)) {
       if (this.playerSystem.weaponDrawn) this.sheathWeapon();

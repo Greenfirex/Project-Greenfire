@@ -2,7 +2,7 @@
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { warmScrollInk } from '../effects/scrollInk.js';
-import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool } from '../data/catalogs/items.js';
+import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
 
 export default {
   ownedItemKeys() {
@@ -36,10 +36,11 @@ export default {
     if (!def) return;
     const tool = toolForItem(itemKey);
     const food = itemFood(itemKey);
+    const filled = itemFood(itemFill(itemKey));
     const warm = await this.playerSystem.itemWarmup({
       tools: tool ? [tool] : [],
       wears: def.wear ? [def.wear] : [],
-      meals: [food && food.hold, def.read && def.read.hold].filter(Boolean),
+      meals: [food && food.hold, def.read && def.read.hold, filled && def.hold, filled && filled.hold].filter(Boolean),
       models: def.model ? [def.model] : [],
     });
     if (def.spell && def.read) await warmScrollInk(this.s, def.spell);
@@ -86,6 +87,7 @@ export default {
     if (def.slot) return this.equipItem(itemKey, def.slot);
     if (itemFood(itemKey)) return this.eatItem(itemKey);
     if (itemSpell(itemKey)) return this.readScroll(itemKey);
+    if (itemFill(itemKey)) return this.fillAtWater();
     const toolKey = toolForItem(itemKey);
     if (!toolKey || !hotbarTool(toolKey)) return false;
     const bar = this.heldItemSystem.bar;

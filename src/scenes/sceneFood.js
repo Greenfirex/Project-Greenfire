@@ -3,6 +3,7 @@
 // Od plné sytosti postava jídlo odmítne; léky (medicine) a jídlo, které zažene i žízeň, když má žízeň, sní vždy.
 // Lektvar (instant) doplní zdraví hned po loku; s plným zdravím ho postava odmítne, aby nepřišel nazmar.
 // Lék si postava chvíli přikládá rukama na místě (medicine.seconds); pohyb nebo zásah přikládání přeruší a lék zůstane v batohu.
+// Po nápoji s `leaves` zůstane prázdná nádoba na stejném políčku batohu i lišty.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemFood } from '../data/catalogs/items.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
@@ -16,6 +17,10 @@ export default {
     if (this.drawStrike || this.playerAttackSystem.pending) return false;
     if (this.tooFullFor(food)) {
       this.log.add('Jsi plný, víc už do sebe nedostaneš', 'warn');
+      return false;
+    }
+    if (food.leaves && Math.ceil(this.survival.thirst) >= this.survival.max) {
+      this.log.add('Žízeň nemáš, vodu si nech na cestu', 'warn');
       return false;
     }
     if (food.instant && this.playerStats.health >= this.playerStats.maxHealth) {
@@ -32,6 +37,12 @@ export default {
     if (!bite) return false;
     if (food.openSound) this.audioSystem.play(food.openSound);
     this.meal = { itemKey, left: bite };
+    return true;
+  },
+
+  swapContainer(fromKey, toKey, amount) {
+    if (!this.inventorySystem.swap(fromKey, toKey, amount)) return false;
+    if (!this.inventorySystem.count(fromKey)) this.heldItemSystem.replace(fromKey, toKey);
     return true;
   },
 
@@ -74,7 +85,9 @@ export default {
     this.meal = null;
     if (meal.medicine) this.playerSystem.endCraftPose();
     const food = itemFood(meal.itemKey);
-    if (!food || !this.inventorySystem.remove(meal.itemKey, 1)) return;
+    if (!food) return;
+    const used = food.leaves ? this.swapContainer(meal.itemKey, food.leaves, 1) : this.inventorySystem.remove(meal.itemKey, 1);
+    if (!used) return;
     if (food.sound) this.audioSystem.play(food.sound);
     if (food.instant) this.playerStats.healNow(food.heal);
     else this.playerStats.healOverTime(food.heal, food.perSecond);

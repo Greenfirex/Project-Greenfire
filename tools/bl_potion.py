@@ -1,4 +1,5 @@
 # Vyrobí model léčivého lektvaru: baculatá skleněná lahvička s červenou třpytivou tekutinou, provázkem a zátkou.
+# Umí i láhev na vodu (size bottle) s náplní water nebo empty.
 # Velikosti: small je štíhlá kapka s tenkým hrdlem, medium kulatá lahvička, large široká kónická baňka.
 # Hrdlo střední a velké má stejné rozměry jako zelená láhev od rumu, aby v ruce sedělo stejné držení.
 # blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "...glb", "size": "medium"}'
@@ -18,9 +19,12 @@ BODIES = {
                (0.068, 0.12), (0.053, 0.142), (0.038, 0.158)],
     'large': [(0.0, 0.004), (0.085, 0.0), (0.102, 0.005), (0.115, 0.022), (0.117, 0.042), (0.110, 0.068), (0.096, 0.1),
               (0.079, 0.135), (0.061, 0.17), (0.047, 0.2), (0.038, 0.228)],
+    'bottle': [(0.0, 0.012), (0.045, 0.0), (0.056, 0.003), (0.063, 0.014), (0.065, 0.03), (0.064, 0.075), (0.065, 0.12),
+               (0.064, 0.145), (0.059, 0.167), (0.05, 0.186), (0.042, 0.199), (0.038, 0.21)],
 }
-NECK_SCALES = {'small': 0.6, 'medium': 1.0, 'large': 1.0}
+NECK_SCALES = {'small': 0.6, 'medium': 1.0, 'large': 1.0, 'bottle': 1.0}
 KIND = args.get('size', 'medium')
+FILL = args.get('fill', 'potion')
 BODY = BODIES[KIND]
 BODY_TOP = BODY[-1][1]
 NECK_SCALE = NECK_SCALES[KIND]
@@ -86,6 +90,39 @@ def paint():
         glow = glow + np.array([0.35, 0.09, 0.05]) * spot
     color = color + np.array([0.45, 0.16, 0.13]) * rim[..., None]
     return np.clip(color, 0, 1), np.clip(glow, 0, 1)
+
+
+def paint_bottle(full):
+    v, u = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    z = v * HEIGHT
+    around = u * math.tau
+    rng = np.random.default_rng(11)
+    tone = 0.5 + 0.5 * np.sin(around * 3 + 1.2 * np.sin(z * 40 + around))
+    glass = np.array([0.12, 0.215, 0.18]) * (0.75 + 0.4 * tone[..., None])
+    foot = 1 - smooth(0.0, 0.016, z)
+    glass = glass * (1 - 0.45 * foot[..., None])
+    color = glass
+    if full:
+        level = 0.137 + 0.0012 * np.sin(around * 2)
+        water = (1 - smooth(level - 0.0015, level + 0.0015, z))[..., None]
+        depth = np.clip(z / 0.137, 0, 1)[..., None]
+        ripple = np.sin(around * 4 + z * 95 + 1.6 * np.sin(around * 3 - z * 60)) * np.sin(around * 3 - z * 70 + 1.3 * np.sin(around * 2 + z * 50))
+        light = np.exp(-(ripple / 0.13) ** 2)[..., None]
+        blue = np.array([0.018, 0.13, 0.27]) * (1 - depth) + np.array([0.06, 0.34, 0.50]) * depth
+        blue = blue + np.array([0.05, 0.13, 0.15]) * light
+        color = glass * (1 - water) + blue * water
+        rim = np.exp(-((z - level) / 0.0022) ** 2)[..., None]
+        color = color + np.array([0.30, 0.38, 0.38]) * rim
+    for k in range(34 if full else 16):
+        bu, bz, br = rng.uniform(0, 1), rng.uniform(0.012, 0.13), rng.uniform(0.0009, 0.0026)
+        du = np.abs(u - bu)
+        du = np.minimum(du, 1 - du) * 0.41
+        spot = np.exp(-((du ** 2 + (z - bz) ** 2) / br ** 2) ** 2)[..., None]
+        color = color * (1 - 0.5 * spot) + np.array([0.62, 0.80, 0.82]) * 0.5 * spot
+    for at, wide, power in ((0.10, 0.016, 0.34), (0.145, 0.006, 0.2), (0.43, 0.012, 0.26), (0.72, 0.016, 0.34), (0.765, 0.006, 0.2)):
+        streak = np.exp(-((u - at) / wide) ** 4) * smooth(0.02, 0.04, z) * (1 - smooth(0.13, 0.15, z))
+        color = color + np.array([0.8, 0.95, 0.92]) * power * streak[..., None]
+    return np.clip(color, 0, 1)
 
 
 def picture(name, rgb):
@@ -157,8 +194,12 @@ def lathe(name, profile, mat):
     bpy.context.scene.collection.objects.link(obj)
 
 
-color, glow = paint()
-lathe('potion_glass', BODY + neck(NECK), material('potion_glass', (1, 1, 1), 0.14, picture('potion_color', color), picture('potion_glow', glow)))
+if FILL == 'potion':
+    color, glow = paint()
+    glass = material('potion_glass', (1, 1, 1), 0.14, picture('potion_color', color), picture('potion_glow', glow))
+else:
+    glass = material('bottle_glass', (1, 1, 1), 0.16, picture('bottle_color', paint_bottle(FILL == 'water')))
+lathe('potion_glass', BODY + neck(NECK), glass)
 lathe('potion_cork', neck(CORK), material('potion_cork', (0.36, 0.21, 0.105), 0.9))
 lathe('potion_twine', neck(TWINE), material('potion_twine', (0.42, 0.29, 0.14), 0.95))
 bpy.ops.export_scene.gltf(filepath=args['out'], export_format='GLB', export_yup=True)

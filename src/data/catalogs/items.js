@@ -7,6 +7,7 @@ const TURTLE_SHIELD_BLOCK = 0.1;
 const BACK_ROPE = { width: 0.30, depth: 0.255, drop: -0.24, radius: 0.011, color: [0.45, 0.34, 0.21] };
 
 const POTION_HOLD = { scale: 0.42, thickness: 0.025, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 };
+const BOTTLE_HOLD = { ...POTION_HOLD, grip: 0.768, neck: 0.666 };
 const POTION = { icon: '🧪', stackSize: 5, kind: 'product' };
 const POTION_FOOD = { instant: true, sound: 'drinkGulp', openSound: 'corkPop', swig: true };
 
@@ -544,6 +545,29 @@ export const ITEM_TYPES = {
     rarity: 'uncommon',
     food: { heal: 225, perSecond: 12.5, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
+  water_bottle: {
+    displayName: 'Láhev s vodou',
+    description: 'Čistá voda na cestu. Na ostrově obklopeném mořem má větší cenu než zlato.',
+    icon: '💧',
+    image: `${ASSET_DIRS.itemIcons}water_bottle.png`,
+    stackSize: 5,
+    weight: 0.8,
+    kind: 'product',
+    rarity: 'uncommon',
+    food: { thirst: 45, leaves: 'water_bottle_empty', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { ...BOTTLE_HOLD, model: `${ASSET_DIRS.props}water_bottle/water_bottle.glb` } },
+  },
+  water_bottle_empty: {
+    displayName: 'Prázdná láhev',
+    description: 'Poctivé sklo, dobrá zátka a uvnitř nic. To se dá u každého potoka napravit.',
+    icon: '🍶',
+    image: `${ASSET_DIRS.itemIcons}water_bottle_empty.png`,
+    stackSize: 5,
+    weight: 0.3,
+    kind: 'product',
+    rarity: 'uncommon',
+    fillsTo: 'water_bottle',
+    hold: { ...BOTTLE_HOLD, model: `${ASSET_DIRS.props}water_bottle/water_bottle_empty.glb` },
+  },
   healing_potion_small: {
     ...POTION,
     displayName: 'Malý léčivý lektvar',
@@ -958,6 +982,8 @@ export const ITEM_PRICES = {
   coconut_bowl: 3,
   herb_paste: 6,
   herb_mash: 10,
+  water_bottle: 9,
+  water_bottle_empty: 8,
   healing_potion_small: 25,
   healing_potion: 60,
   healing_potion_large: 130,
@@ -1241,17 +1267,23 @@ export function itemSpell(itemKey) {
   return def && def.spell ? def.spell : null;
 }
 
+export function itemFill(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  return def && ITEM_TYPES[def.fillsTo] ? def.fillsTo : null;
+}
+
 export function barItem(key) {
-  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key)) || Boolean(itemSpell(key));
+  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key)) || Boolean(itemSpell(key)) || Boolean(itemFill(key));
 }
 
 export function barEntry(key) {
   if (TOOL_TYPES[key]) return getTool(key);
   const food = itemFood(key);
   const spell = itemSpell(key);
-  if (!food && !spell) return null;
+  const fill = itemFill(key);
+  if (!food && !spell && !fill) return null;
   const def = ITEM_TYPES[key];
-  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food, spell };
+  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food, spell, fill };
 }
 
 export function toolForItem(itemKey) {
@@ -1317,7 +1349,7 @@ export function bagFilterOf(itemKey) {
   if (!def) return 'raw';
   if (def.slot === 'weapon') return 'weapon';
   if (def.slot) return 'wear';
-  if (itemFood(itemKey)) return 'food';
+  if (itemFood(itemKey) || itemFill(itemKey)) return 'food';
   if (toolForItem(itemKey) || itemSpell(itemKey) || def.use === 'tool') return 'tool';
   return 'raw';
 }

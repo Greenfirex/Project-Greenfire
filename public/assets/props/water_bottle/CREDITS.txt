@@ -1,0 +1,1 @@
+Láhev na vodu (plná a prázdná) — vlastní modely vyrobené skriptem tools/bl_potion.py.

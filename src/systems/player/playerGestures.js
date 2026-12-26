@@ -4,6 +4,7 @@
 import { Vector3, Quaternion, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { getDecoration } from '../../data/catalogs/decorations.js';
 import { FINGER_BEND } from '../../data/catalogs/items.js';
+import { FILL_POSE } from './playerFill.js';
 import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
 
 const EAT_SECONDS = 1.2;
@@ -32,6 +33,8 @@ const USE_ELBOW_OUT = 0.5;
 const USE_CURL = 0.35;
 const DRINK_ENTER_BLEND = 0.025;
 const DRINK_SIP_AT = 3.0;
+const DRINK_AGAIN_AT = 4.0;
+const DRINK_AGAIN_BLEND = 0.04;
 const DRINK_SCOOP = [0.1, 0.5, 1.6, 2.2];
 const DRINK_SPREAD = 0.06;
 const DRINK_ELBOW_OUT = 0.6;
@@ -77,20 +80,7 @@ export default {
     if (!this.ready || this.dead || this.lying || this.climb || !this.leftArm) return 0;
     if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0) return 0;
     if (this.dodgeTimer > 0 || this.flinchTimer > 0 || this.mealStage || this.leftSwap) return 0;
-    this.mealCurl = !hold ? EAT_CURL : Number.isFinite(hold.curl) ? hold.curl : WRAP_CURL;
-    this.mealThickness = hold && Number.isFinite(hold.thickness) ? hold.thickness : MEAL_THICKNESS;
-    this.mealInPalm = Boolean(hold && hold.palm);
-    this.mealSideBite = null;
-    this.mealTurn = hold && Number.isFinite(hold.turn) ? hold.turn : 0;
-    this.mealPalmAt = hold && Number.isFinite(hold.at) ? hold.at : PALM_AT;
-    this.mealThumbward = hold && Number.isFinite(hold.thumbward) ? hold.thumbward : 0;
-    this.mealSpread = hold && Number.isFinite(hold.spread) ? hold.spread : 0;
-    this.mealFingers = hold && Array.isArray(hold.fingers) ? hold.fingers : null;
-    this.mealTwist = hold && Number.isFinite(hold.twist) ? hold.twist : 0;
-    this.mealTilt = hold && Array.isArray(hold.tilt) ? hold.tilt : null;
-    this.mealAhead = hold && Number.isFinite(hold.ahead) ? hold.ahead : SWIG_AHEAD;
-    this.mealAbove = hold && Number.isFinite(hold.above) ? hold.above : SWIG_ABOVE;
-    this.mealWrist = hold && Array.isArray(hold.wrist) ? hold.wrist : null;
+    this.takeHold(hold);
     this.mealSwig = swig && Boolean(this.anims.swig);
     const bite = this.mealSwig ? SWIG_SIP_AT / (this.anims.swig.speedRatio || 1) : EAT_BITE_AT;
     if (this.bowTravel > 0) {
@@ -106,6 +96,24 @@ export default {
       return bite;
     }
     return this.startPocket(stow, () => this.stowForMeal(true), () => this.beginBite()) + bite;
+  },
+
+  takeHold(hold) {
+    this.fillHeld = false;
+    this.mealCurl = !hold ? EAT_CURL : Number.isFinite(hold.curl) ? hold.curl : WRAP_CURL;
+    this.mealThickness = hold && Number.isFinite(hold.thickness) ? hold.thickness : MEAL_THICKNESS;
+    this.mealInPalm = Boolean(hold && hold.palm);
+    this.mealSideBite = null;
+    this.mealTurn = hold && Number.isFinite(hold.turn) ? hold.turn : 0;
+    this.mealPalmAt = hold && Number.isFinite(hold.at) ? hold.at : PALM_AT;
+    this.mealThumbward = hold && Number.isFinite(hold.thumbward) ? hold.thumbward : 0;
+    this.mealSpread = hold && Number.isFinite(hold.spread) ? hold.spread : 0;
+    this.mealFingers = hold && Array.isArray(hold.fingers) ? hold.fingers : null;
+    this.mealTwist = hold && Number.isFinite(hold.twist) ? hold.twist : 0;
+    this.mealTilt = hold && Array.isArray(hold.tilt) ? hold.tilt : null;
+    this.mealAhead = hold && Number.isFinite(hold.ahead) ? hold.ahead : SWIG_AHEAD;
+    this.mealAbove = hold && Number.isFinite(hold.above) ? hold.above : SWIG_ABOVE;
+    this.mealWrist = hold && Array.isArray(hold.wrist) ? hold.wrist : null;
   },
 
   beginBite() {
@@ -213,7 +221,7 @@ export default {
     const token = {};
     this.mealToken = token;
     const build = (template) => {
-      if (this.mealToken !== token || !this.eating()) return;
+      if (this.mealToken !== token || !(this.eating() || this.fillHeld)) return;
       const node = instantiateModel(this.s, template, 'playerMeal');
       if (!node) return;
       node.scaling.scaleInPlace(factor);
@@ -280,7 +288,7 @@ export default {
   feedMouth(dt) {
     const eating = this.eatTimer > 0;
     this.eatBlend = clamp01(this.eatBlend + (eating ? dt : -dt) / EAT_FADE);
-    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.craftPose || this.climb));
+    this.hideTorchForMeal(this.bowTravel > 0 || this.mealStowed || this.eatBlend > 0 || Boolean(this.fillHeld || this.craftPose || this.climb));
     if (this.mealStage === 'draw' && !this.eatBlend && !this.leftSwap) this.drawAfterMeal();
     if (!this.eatBlend || !this.leftArm || !this.headSlot || !this.idleNodes || !this.armNodes) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
@@ -338,7 +346,10 @@ export default {
       this.reachArm(arm.upper, arm.fore, arm.hand, target.subtract(offset), pole, 1);
       this.aimMealFist(mouth, 1, along);
     }
-    const weight = this.eatBlend ** 2 * (3 - 2 * this.eatBlend);
+    this.blendBones(bones, before, this.eatBlend ** 2 * (3 - 2 * this.eatBlend));
+  },
+
+  blendBones(bones, before, weight) {
     bones.forEach((bone, index) => {
       Quaternion.SlerpToRef(before[index], bone.rotationQuaternion, weight, bone.rotationQuaternion);
       const turned = this.boneTurns.get(bone);
@@ -460,10 +471,7 @@ export default {
       this.aimBone(thumb.parent, thumb, channel.add(along.scale(0.035)), 0.65 * this.eatBlend);
     }
     if (Number.isFinite(shape.neck) && shape.half) {
-      node.setAbsolutePosition(channel);
-      node.computeWorldMatrix(true);
-      const held = new Vector3(shape.center.x, shape.center.y + (shape.grip * 2 - 1) * shape.half.y, shape.center.z);
-      node.setAbsolutePosition(channel.scale(2).subtract(Vector3.TransformCoordinates(held, node.getWorldMatrix())));
+      this.seatBottle(node, channel);
       this.wrapFingers(hand, this.bottleTouch(node, shape));
       return;
     }
@@ -474,6 +482,14 @@ export default {
       if (height < -(shape.below ?? Infinity) || height > (shape.above ?? Infinity)) return false;
       return offset.subtract(along.scale(height)).length() < reach;
     });
+  },
+
+  seatBottle(node, channel) {
+    const shape = node.metadata;
+    node.setAbsolutePosition(channel);
+    node.computeWorldMatrix(true);
+    const held = new Vector3(shape.center.x, shape.center.y + (shape.grip * 2 - 1) * shape.half.y, shape.center.z);
+    node.setAbsolutePosition(channel.scale(2).subtract(Vector3.TransformCoordinates(held, node.getWorldMatrix())));
   },
 
   tiltInFist(along, hand) {
@@ -634,7 +650,7 @@ export default {
     this.pickupImpactAt = 0;
     this.nextBlend = DRINK_ENTER_BLEND;
     this.play('drink', true, false);
-    this.drinkState = { water: water.clone(), clock: 0, scooped: false, sipped: false };
+    this.drinkState = { water: water.clone(), clock: 0, scooped: false, sipped: false, again: false };
     return length;
   },
 
@@ -645,7 +661,7 @@ export default {
   stopDrinking() {
     if (!this.drinkState) return;
     this.drinkState = null;
-    if (this.pickupKey === 'drink' && this.pickupTimer > 0) this.pickupTimer = Math.min(this.pickupTimer, 1e-4);
+    if ((this.pickupKey === 'drink' || this.pickupKey === FILL_POSE) && this.pickupTimer > 0) this.pickupTimer = Math.min(this.pickupTimer, 1e-4);
   },
 
   drinkClip() {
@@ -656,6 +672,10 @@ export default {
   tickDrink(dt) {
     const state = this.drinkState;
     if (!state) return;
+    if (state.fill) {
+      this.tickFill(dt);
+      return;
+    }
     if (this.dead || this.pickupKey !== 'drink' || this.pickupTimer <= 0) {
       this.drinkState = null;
       return;
@@ -669,9 +689,20 @@ export default {
       state.scooped = true;
       if (this.onDrinkScoop) this.onDrinkScoop();
     }
-    if (state.sipped || this.drinkClip() < DRINK_SIP_AT) return;
-    state.sipped = true;
-    if (this.onDrinkSip) this.onDrinkSip();
+    if (!state.sipped && this.drinkClip() >= DRINK_SIP_AT) {
+      state.sipped = true;
+      state.again = Boolean(this.onDrinkSip && this.onDrinkSip());
+    }
+    if (state.again && this.drinkClip() >= DRINK_AGAIN_AT) this.scoopAgain();
+  },
+
+  scoopAgain() {
+    const group = this.anims.drink;
+    group.stop();
+    group.blendingSpeed = DRINK_AGAIN_BLEND;
+    this.play('drink', true, false);
+    this.pickupTimer = this.animLength('drink', 0);
+    Object.assign(this.drinkState, { clock: 0, scooped: false, sipped: false, again: false });
   },
 
   scoopWeight() {
@@ -684,9 +715,14 @@ export default {
     return ease((end - time) / (end - hold));
   },
 
-  cupDrinkHands() {
+  cupDrinkHands(dt) {
     const state = this.drinkState;
+    if (!state?.fill) this.dropFill();
     if (!state || !this.leftArm || !this.armNodes || !this.idleNodes) return;
+    if (state.fill) {
+      this.poseFill(dt);
+      return;
+    }
     const weight = this.scoopWeight();
     if (!weight) return;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));

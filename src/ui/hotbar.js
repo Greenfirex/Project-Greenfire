@@ -110,7 +110,7 @@ export default class Hotbar {
       return;
     }
     const tool = barEntry(key);
-    const action = tool.food ? 'Klik sní' : tool.spell ? 'Klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'Klik nasadí a tasí, další schová' : 'Klik vezme do ruky';
+    const action = tool.food ? (tool.food.swig ? 'Klik vypije' : 'Klik sní') : tool.fill ? 'Klik u vody naplní' : tool.spell ? 'Klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'Klik nasadí a tasí, další schová' : 'Klik vezme do ruky';
     view.hint = `${action} · pravý klik odebere z lišty`;
     if (!this.isAvailable(key)) view.warn = 'Zatím ji nemáš u sebe.';
     this.tooltip.show(this.slotEls[index], view, true);

@@ -67,6 +67,7 @@ const COLUMNS_ODD = [-1, 0];
 const ALONG_JITTER = 0.15;
 const YAW_JITTER = 0.5;
 const DOOR_CLEAR = 0.25;
+const STONE_SPAN = 2;
 const BOULDER = {
   keys: ['cliff_stone_block', 'cliff_stone_wide', 'cliff_stone_wide_b', 'cliff_stone_ledge'],
   patch: 7,
@@ -635,6 +636,20 @@ export default class CliffDressSystem {
       this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
     }
     for (const chunk of old.values()) chunk.mesh.dispose(false, false);
+  }
+
+  stoneAt(point, margin) {
+    for (const { mesh, buffer, minX, minZ } of this.chunks) {
+      if (point.x < minX - STONE_SPAN || point.x > minX + CHUNK_WORLD + STONE_SPAN) continue;
+      if (point.z < minZ - STONE_SPAN || point.z > minZ + CHUNK_WORLD + STONE_SPAN) continue;
+      const { minimum, maximum } = mesh.getRawBoundingInfo().boundingBox;
+      for (let i = 0; i < buffer.length; i += 16) {
+        if (Math.hypot(point.x - buffer[i + 12], point.y - buffer[i + 13], point.z - buffer[i + 14]) > STONE_SPAN) continue;
+        const spot = Vector3.TransformCoordinates(point, Matrix.Invert(Matrix.FromArray(buffer, i)));
+        if (['x', 'y', 'z'].every((axis) => spot[axis] > minimum[axis] - margin && spot[axis] < maximum[axis] + margin)) return true;
+      }
+    }
+    return false;
   }
 
   updateView(view) {
