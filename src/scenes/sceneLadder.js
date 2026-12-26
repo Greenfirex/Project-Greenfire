@@ -47,6 +47,7 @@ export default {
       this.audioSystem.play('denied');
       return false;
     }
+    if (this.refusePinned()) return false;
     if (player.weaponDrawn) this.sheathWeapon();
     const { route } = ladder;
     const back = Vector3.Dot(route.foot.subtract(player.root.position), route.ahead);

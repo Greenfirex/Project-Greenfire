@@ -1,4 +1,4 @@
-// Únava, zranění, hlad, žízeň a déšť mění držení těla bez zásahu do ovládání hráče.
+// Únava, zranění, hlad, žízeň, déšť a neúnosný náklad mění držení těla bez zásahu do ovládání hráče.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { smoothstep } from '../../utils/noise.js';
 
@@ -8,6 +8,10 @@ function approach(value, target, rate, dt) {
 }
 
 export default {
+  weighedDown() {
+    return this.loadPace?.() === 0;
+  },
+
   needsRest() {
     const { fatigue, hurt, brace } = this.condition;
     return fatigue > 0.1 || hurt > 0.1 || brace > 0;
@@ -22,7 +26,7 @@ export default {
     }
     const health = this.healthShare?.() ?? 1;
     const stamina = this.staminaShare?.() ?? 1;
-    const exhausted = idle && this.canSprint?.() === false && health > 0;
+    const exhausted = idle && (this.canSprint?.() === false || this.weighedDown()) && health > 0;
     const effects = this.survivalEffects?.();
     const critical = effects?.includes('starving') || effects?.includes('dehydrated');
     pose.weakness = approach(pose.weakness, critical ? 1 : 0, 3, dt);

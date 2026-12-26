@@ -2,6 +2,7 @@
 // Najetí věc ukáže uprostřed, klik ji tam podrží (klik vedle pustí), dvojklik koupí či prodá kus, přetažení mezi stranami se zeptá posuvníkem na počet kusů (onDropStack, scéna se zeptá).
 // Obsah i ceny dodá scéna; obchod hlásí přes onTrade.
 import { BAG_FILTERS, ITEM_TYPES, MONEY_ITEM, bagFilterOf } from '../data/catalogs/items.js';
+import { effectSummary, loadEffect } from '../data/catalogs/effects.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_ICONS } from './craftIcons.js';
 import { appendStatSections, itemStatSections } from './itemStats.js';
@@ -349,8 +350,9 @@ export default class TradeWindow {
     if (buying && max) {
       const load = this.view.load;
       const after = load.weight + (def.weight || 0) * qty;
-      if (load.capacity > 0 && after > load.capacity) {
-        foot.appendChild(element('div', 'trade-warn', `Poneseš ${kilos(after)} / ${kilos(load.capacity)} kg, budeš přetížený`));
+      const stage = loadEffect(after, load.capacity);
+      if (stage) {
+        foot.appendChild(element('div', 'trade-warn', `Poneseš ${kilos(after)} / ${kilos(load.capacity)} kg: ${effectSummary(stage)}`));
       }
     }
     detail.appendChild(foot);

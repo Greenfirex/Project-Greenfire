@@ -480,6 +480,8 @@ export default class GameScene {
     this.vitalsBar = new VitalsBar();
     this.effectsBar = new EffectsBar();
     this.timedEffects = [];
+    this.loadStage = null;
+    this.pinnedPush = false;
     this.stomachWait = 0;
     this.heartbeatWait = 0;
     this.beatsLeft = 0;
@@ -1365,6 +1367,8 @@ export default class GameScene {
     this.playerSystem.barredTo = (x, z) => this.tollSlide(x, z);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
+    this.playerSystem.loadPace = () => this.playerStats.mods.moveSpeed;
+    this.playerSystem.canRun = () => this.playerStats.mods.run > 0;
     this.playerSystem.canWalkWithBow = () => this.playerStats.stamina > 0;
     this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
     this.playerSystem.healthShare = () => this.playerStats.health / this.playerStats.maxHealth;

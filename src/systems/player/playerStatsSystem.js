@@ -24,7 +24,7 @@ export default class PlayerStatsSystem {
     this.poison = null;
     this.poisonDrained = 0;
     this.spells = {};
-    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
     this.sinceHurt = Infinity;
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
@@ -87,6 +87,8 @@ export default class PlayerStatsSystem {
       healthRegen: factor(source.healthRegen),
       staminaRegen: factor(source.staminaRegen),
       sprintCost: factor(source.sprintCost),
+      moveSpeed: factor(source.moveSpeed),
+      run: factor(source.run),
       attack: extra(source.attack),
       defense: extra(source.defense),
       damage: extra(source.damage),

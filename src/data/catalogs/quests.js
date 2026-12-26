@@ -34,7 +34,7 @@ export const QUESTS = {
         type: 'talk',
         target: 'hermit',
         text: 'Vystoupej údolím ke kouři',
-        note: 'U ohně na útesu sedí starý pirát. Prý tu zbyl jako poslední ze své posádky. Srub hned vedle patřil kapitánovi, který se z ostrova pokoušel dostat. Pirát mi dal klíč, ať se tam porozhlédnu.',
+        note: 'U ohně na útesu sedí starý pirát. Prý tu zbyl jako poslední ze své posádky. Srub hned vedle patřil kapitánovi, který se z ostrova pokoušel dostat. Pirát mi dal klíč, ať se tam porozhlédnu. Sám spí dole, patro prý můžu mít pro sebe.',
       },
     ],
     reward: { xp: 30 },

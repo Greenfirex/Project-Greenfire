@@ -286,6 +286,8 @@ export default class PlayerSystem {
     this.inCombat = null;
     this.skillLevel = null;
     this.canSprint = null;
+    this.loadPace = null;
+    this.canRun = null;
     this.staminaShare = null;
     this.healthShare = null;
     this.survivalEffects = null;
@@ -2219,8 +2221,9 @@ export default class PlayerSystem {
   }
 
   walkTo(x, z, onArrive, allowLongWalk = false) {
+    const pace = this.loadPace?.() ?? 1;
     const distance = allowLongWalk ? Math.hypot(this.root.position.x - x, this.root.position.z - z) : 0;
-    const left = AUTO_WALK_LIMIT + distance / (WALK_SPEED * CROUCH_PACE);
+    const left = (AUTO_WALK_LIMIT + distance / (WALK_SPEED * CROUCH_PACE)) / Math.max(0.1, pace);
     this.autoWalk = { x, z, onArrive, left, best: Infinity, stuck: 0 };
   }
 
@@ -2241,13 +2244,14 @@ export default class PlayerSystem {
     } else {
       walk.stuck += dt;
     }
-    const step = Math.min(distance, WALK_SPEED * (this.crouching ? CROUCH_PACE : 1) * dt);
+    const pace = this.loadPace?.() ?? 1;
+    const step = Math.min(distance, WALK_SPEED * pace * (this.crouching ? CROUCH_PACE : 1) * dt);
     const dirX = distance > 0 ? dx / distance : 0;
     const dirZ = distance > 0 ? dz / distance : 0;
     const startX = pos.x;
     const startZ = pos.z;
     const arrived = distance < AUTO_WALK_DONE;
-    if (arrived || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
+    if (arrived || pace <= 0 || walk.left <= 0 || walk.stuck > AUTO_WALK_STUCK
       || !this.tryMove(pos.x + dirX * step, pos.z + dirZ * step, dirX, dirZ, step)) {
       this.autoWalk = null;
       if (walk.onArrive) walk.onArrive(arrived);
@@ -3058,7 +3062,7 @@ export default class PlayerSystem {
 
     const allowed = !this.canSprint || this.canSprint();
     if (!allowed && this.input.sprint) this.sprintSpent = true;
-    const sprint = this.input.sprint && allowed && !this.sprintSpent && !this.eating() && !this.crouching;
+    const sprint = this.input.sprint && allowed && this.canRun?.() !== false && !this.sprintSpent && !this.eating() && !this.crouching;
     const { x, z } = this.root.position;
     const moved = this.moveAlong(move, sprint ? MOVE_SPEED : WALK_SPEED, dt);
     this.sprinting = sprint && moved;
@@ -3068,7 +3072,7 @@ export default class PlayerSystem {
   moveAlong(move, speed, dt) {
     const { x, z } = this.root.position;
     const scale = this.speedScale ? this.speedScale(x, z) : 1;
-    const pace = (Number.isFinite(scale) ? scale : 1) * (this.crouching ? CROUCH_PACE : 1);
+    const pace = (Number.isFinite(scale) ? scale : 1) * (this.loadPace?.() ?? 1) * (this.crouching ? CROUCH_PACE : 1);
     const step = speed * pace * dt;
     return this.tryMove(x + move.x * step, z + move.z * step, move.x, move.z, step);
   }

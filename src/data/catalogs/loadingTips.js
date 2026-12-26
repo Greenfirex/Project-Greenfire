@@ -22,6 +22,7 @@ export const LOADING_TIPS = [
   'Promoklé šaty uschnou samy, pod střechou rychleji a u ohně nejrychleji.',
   'Mokrého tě oheň pálí méně, ale blesk víc.',
   'Divoké prase se před útokem rozběhne. Uskoč mu z cesty.',
+  'Když neseš víc, než uneseš, zpomalíš. S půldruhým nákladem už neuděláš ani krok.',
   'Vzácné rostliny ti natrvalo zvednou některou vlastnost.',
   'Techniky zbraní tě naučí postavy ve světě za body učení a zlaťáky.',
 ];

@@ -1,6 +1,7 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
 // Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
+// Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
 // Efekty jídla a pití (meal: 'food' / 'drink') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
 // Které jídlo dá který efekt, je u jídla v katalogu předmětů.
 const EFFECT_MODS = {
@@ -8,6 +9,8 @@ const EFFECT_MODS = {
   healthRegen: 'multiply',
   staminaRegen: 'multiply',
   sprintCost: 'multiply',
+  moveSpeed: 'multiply',
+  run: 'multiply',
   damage: 'add',
   attack: 'add',
   defense: 'add',
@@ -21,6 +24,8 @@ const MOD_TEXT = {
   regen: (value) => `hojení ${signed(value)} / s`,
   staminaRegen: (value) => `obnova energie ${signed(percentOf(value), ' %')}`,
   sprintCost: (value) => `energie při běhu ${signed(percentOf(value), ' %')}`,
+  moveSpeed: (value) => (value > 0 ? `pohyb ${signed(percentOf(value), ' %')}` : 'neuděláš ani krok'),
+  run: () => 'nemůžeš běžet',
   damage: (value) => `rána ${signed(value, ' %')}`,
   attack: (value) => `útok ${signed(value)}`,
   defense: (value) => `obrana ${signed(value)}`,
@@ -91,6 +96,27 @@ export const EFFECTS = {
     text: 'Promočený na kůži. Oheň ublíží mnohem méně, blesk mnohem víc. Uschneš sám, pod střechou rychleji, u ohně nejrychleji.',
     mods: { fireResist: 50, lightningResist: -50 },
   },
+  burdened: {
+    label: 'Přetížený',
+    kind: 'debuff',
+    text: 'Neseš víc, než je zdrávo. Jdeš pomaleji a běh víc unavuje.',
+    load: 1,
+    mods: { moveSpeed: 0.85, sprintCost: 1.5 },
+  },
+  overburdened: {
+    label: 'Těžce přetížený',
+    kind: 'debuff',
+    text: 'Pod takovou váhou se sotva vlečeš. Běžet nejde vůbec.',
+    load: 1.25,
+    mods: { moveSpeed: 0.6, run: 0 },
+  },
+  pinned: {
+    label: 'Neuneseš to',
+    kind: 'debuff',
+    text: 'Náklad tě drží na místě. Něco zahoď nebo spotřebuj.',
+    load: 1.5,
+    mods: { moveSpeed: 0 },
+  },
   healing: {
     label: 'Hojení',
     kind: 'buff',
@@ -151,6 +177,15 @@ export function effectSummary(key) {
     .filter(([mod, value]) => MOD_TEXT[mod] && Number.isFinite(value))
     .map(([mod, value]) => MOD_TEXT[mod](value))
     .join(', ');
+}
+
+export function loadEffect(weight, capacity) {
+  let heaviest = null;
+  for (const [key, def] of Object.entries(EFFECTS)) {
+    if (!(weight > def.load * capacity)) continue;
+    if (!heaviest || def.load > EFFECTS[heaviest].load) heaviest = key;
+  }
+  return heaviest;
 }
 
 export function needEffects(needs) {

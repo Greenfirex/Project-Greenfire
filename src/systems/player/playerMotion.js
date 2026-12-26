@@ -107,6 +107,8 @@ export default {
     if (this.sprinting) {
       const fatigue = 1 - (this.staminaShare?.() ?? 1);
       motion.effort = Math.min(1, motion.effort + dt * (0.18 + 0.16 * fatigue));
+    } else if (this.weighedDown()) {
+      motion.effort = Math.min(1, motion.effort + dt * 0.8);
     } else {
       motion.effort = Math.max(0, motion.effort - dt * 0.16);
     }

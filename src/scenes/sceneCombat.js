@@ -302,6 +302,7 @@ export default {
     const root = player.root;
     const dodge = PLAYER_BASE.dodge || {};
     if (!root || !player.canDodge() || this.playerAttackSystem.pending) return false;
+    if (this.refusePinned()) return false;
     const cost = this.dodgeCost();
     if (!this.playerStats.canSpend(cost)) return false;
     let direction = player.inputDirection();

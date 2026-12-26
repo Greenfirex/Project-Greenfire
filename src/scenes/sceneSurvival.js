@@ -2,7 +2,7 @@
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { EFFECTS, combineEffects, effectSummary } from '../data/catalogs/effects.js';
+import { EFFECTS, combineEffects, effectSummary, loadEffect } from '../data/catalogs/effects.js';
 import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
 import { WEATHER_WET } from '../data/catalogs/weather.js';
 import { WATER_STEP_DEPTH, RAIN_UNDER_CANOPY } from './sceneSettings.js';
@@ -97,13 +97,36 @@ export default {
     this.refreshProgress();
   },
 
+  updateLoad() {
+    const { weight, capacity } = this.carriedLoad();
+    const stage = loadEffect(weight, capacity);
+    const before = this.loadStage;
+    this.loadStage = stage;
+    if (stage && stage !== before && (!before || EFFECTS[stage].load > EFFECTS[before].load)) {
+      this.log.add(`${EFFECTS[stage].label}: ${effectSummary(stage)}`, 'warn');
+    }
+    const push = stage === 'pinned' && this.playerSystem.wantsMove();
+    if (push && !this.pinnedPush) this.refusePinned();
+    this.pinnedPush = push;
+    return { stage, weight, capacity };
+  },
+
+  refusePinned() {
+    if (this.loadStage !== 'pinned') return false;
+    this.log.add('Neuneseš to. Něco zahoď.', 'warn');
+    this.audioSystem.play('denied');
+    return true;
+  },
+
   updateTimedEffects() {
+    const load = this.updateLoad();
     const seat = this.playerSystem.seat;
     const timed = {
       healing: this.playerStats.healState(),
       resting: Boolean(seat && seat.phase === 'sit'),
       poisoned: this.playerStats.poisonState(),
     };
+    if (load.stage) timed[load.stage] = true;
     const spells = this.playerStats.spellStates();
     const held = this.heldBolt;
     const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key), ...(held ? [held.spellKey] : [])];
@@ -118,6 +141,7 @@ export default {
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
+    if (load.stage) this.effectsBar.setProgress(load.stage, 1, `${effectSummary(load.stage)} · neseš ${load.weight.toFixed(1).replace('.', ',')} z ${load.capacity} kg`);
     const wet = this.survival.wetKey();
     if (wet) this.effectsBar.setProgress(wet, this.survival.wetness, `${effectSummary(wet)} · promočení ${Math.round(this.survival.wetness * 100)} %`);
     this.updateSoakLook();

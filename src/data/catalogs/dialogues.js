@@ -34,7 +34,8 @@ const HERMIT_GREETING = [
 ];
 const HERMIT_KEY = [
   'Hledáš, kde složit hlavu? Srub tady vedle patřil kapitánovi. Na, tady máš klíč.',
-  'Porozhlédni se tam, jestli chceš. Já na jeho věci nesahám.',
+  'Dole spím já, ale celý patro je tvoje. Visí tam síť na spaní a já po těch schodech stejně nelezu.',
+  'A klidně se tam porozhlédni. Já na kapitánovy věci nesahám.',
 ];
 
 const COOK_TOPICS = [
@@ -473,7 +474,7 @@ export const DIALOGUES = {
       },
       cabin: {
         text: [
-          'Srub patřil kapitánovi. Já tam jen spím, když prší, a na jeho věci nesahám.',
+          'Srub patřil kapitánovi. Já spím dole, patro je tvoje. Na jeho věci nesahám.',
           'Ty bys taky neměl… ale stejně sáhneš, že jo? Všichni sáhnou.',
         ],
         choices: HERMIT_QUESTIONS,

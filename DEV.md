@@ -784,8 +784,9 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
 - Obchodník má omezenou pokladnu (`gold` v katalogu): nákupem u něj roste, prodejem mu klesá a nad ni nevykoupí.
 - Zásoby i pokladna se doplní na stav z katalogu, když čas dne přejde přes `dawnTime` (i přeskočením času). Co hráč
   obchodníkovi prodal, může si do rána koupit zpátky, ráno to zmizí. Ukládá se jen stav zásob a pokladny.
-- Batoh hlídá políčka (`hasRoomFor`): plný batoh nákup nové věci nepustí. Váhu jen ukáže jako varování,
-  protože přetížení zatím nic nedělá a sběr ho taky nehlídá.
+- Batoh hlídá políčka (`hasRoomFor`): plný batoh nákup nové věci nepustí. Váhu jen ukáže jako varování;
+  ani sběr ji nehlídá, přetížení řeší až efekty (`load` v `catalogs/effects.js`). Nad 150 % se postava nehne, ale zahodit věci,
+  jíst, bránit se a otevřít věc na dosah musí jít vždy, jinak by hráč uvízl.
 
 ## Kořist v kontejnerech
 

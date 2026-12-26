@@ -106,6 +106,10 @@ hejna ryb.
 zabít, zůstane po nich tělo s kořistí a po pár herních dnech se na stejném místě
 objeví jiný.
 
+**Nosnost.** Každá věc něco váží a kolik uneseš, ukazuje batoh. Nad nosnost jdeš pomaleji a běh víc
+unavuje, nad 125 % už nejde běžet a nad 150 % se nepohneš z místa, dokud něco nezahodíš.
+Nosnost zvyšuje síla.
+
 **Úrovně.** Za zabité tvory dostáváš zkušenosti (modrý proužek pod lištou nástrojů). Každá nová úroveň dá 3 body, které v okně postavy (C) rozdělíš tlačítkem + do síly, obratnosti, výdrže nebo inteligence.
 
 **Zdraví a energie.** Sprint, úskok, těžba a techniky zbraní ubírají energii.
