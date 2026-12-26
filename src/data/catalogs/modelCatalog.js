@@ -25,10 +25,11 @@ export const HUMANOID_ANIMS = {
   loot: `${HUMANOID_ANIM_DIR}loot.glb`,
   climb: `${HUMANOID_ANIM_DIR}climb.glb`,
   fishing: `${HUMANOID_ANIM_DIR}fishing.glb`,
+  sleep: `${HUMANOID_ANIM_DIR}sleep.glb`,
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow, HUMANOID_ANIMS.fishing];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow, HUMANOID_ANIMS.fishing, HUMANOID_ANIMS.sleep];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -112,6 +113,8 @@ const PLAYER_ANIM_LIBRARY = {
   sitDown: 'Stand_to_Sit_Transition_M',
   sitIdle: 'Chair_Sit_Idle_M',
   sitUp: 'Sit_to_Stand_Transition_M',
+  lieDown: 'Lie_down',
+  wakeFromBed: 'Wake_up_from_bed',
   idleTurnLeft: 'Idle_Turn_Left',
   idleTurnRight: 'Idle_Turn_Right',
   outdoorCrafting: 'Outdoor_crafting',
@@ -185,6 +188,8 @@ export const PLAYER_ANIM_NAMES = {
   sitDown: PLAYER_ANIM_LIBRARY.sitDown,
   sitIdle: PLAYER_ANIM_LIBRARY.sitIdle,
   sitUp: PLAYER_ANIM_LIBRARY.sitUp,
+  bedDown: PLAYER_ANIM_LIBRARY.lieDown,
+  bedUp: PLAYER_ANIM_LIBRARY.wakeFromBed,
   talkA: PLAYER_ANIM_LIBRARY.talkHandsOpen,
   talkB: PLAYER_ANIM_LIBRARY.talkRightHand,
   turnLeft: PLAYER_ANIM_LIBRARY.idleTurnLeft,
@@ -247,6 +252,8 @@ export const PLAYER_ANIM_SPEEDS = {
   evade: 2.2,
   sitDown: 1.3,
   sitUp: 1.4,
+  bedDown: 1.6,
+  bedUp: 1.35,
   getUp: 1,
   flinch: 2.2,
   flinchCrit: 1.8,
@@ -290,6 +297,8 @@ export const PLAYER_ANIM_RANGES = {
   talkA: { start: 0, end: 2.9 },
   talkB: { start: 0, end: 2.9 },
   sitUp: { start: 1.2, end: 4.0 },
+  bedDown: { start: 0.7, end: 6.5 },
+  bedUp: { start: 1.2, end: 5.0 },
   craftIn: { start: 0, end: 0.8 },
   craftWork: { start: 0.8, end: 4.4 },
   craftOut: { start: 5.8, end: 6.97 },
@@ -304,6 +313,15 @@ export const PLAYER_ANIM_RANGES = {
   climbTop: { start: 0, end: 3.15 },
 };
 
+export const PLAYER_BED = {
+  away: 0.8,
+  along: 0.15,
+  lift: 0.08,
+  curlFrom: 0.55,
+  curl: { back: 0.2, head: 0.12, legs: 0.2 },
+  bedDown: { lying: 'end', side: 1, yaw: 0, turn: (75 * Math.PI) / 180, turnWindow: [3, 5.4], slideWindow: [2.2, 4.4], liftWindow: [2, 3.6] },
+  bedUp: { lying: 'start', side: -1, yaw: Math.PI / 2, turn: Math.PI / 2, turnWindow: [2.4, 3.9], slideWindow: [2.6, 4.4], liftWindow: [3.2, 4.5] },
+};
 export const PLAYER_CLIMB = { rise: 0.585, ahead: 0.155, topRise: 1.425, topAhead: 1.3, grip: 0.53, toes: 0.11, sole: 0.04 };
 export const PLAYER_CLIMB_DOWN = {
   climbStepBack: { of: 'walk', pace: 0.5, from: 1, to: 0 },

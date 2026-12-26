@@ -38,7 +38,9 @@ export default {
   },
 
   async applyInPlace(restore) {
+    this.sleepWindow.close();
     if (this.paused) this.setPaused(false);
+    this.endSleep();
     this.closeOpenWindows();
     this.saveSlots.close();
     this.simSystem.setHalted(true);

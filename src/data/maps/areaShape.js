@@ -147,25 +147,6 @@ export function columnsByCell(world) {
   }
   return out;
 }
-function columnAt(world, cx, cz) {
-  const layers = world || {};
-  const planes = new Map();
-  for (const name of PLANE_LAYERS) {
-    for (const entry of layers[name] || []) {
-      if (!entry || entry.cx !== cx || entry.cz !== cz) continue;
-      const level = levelOfEntry(entry);
-      let plane = planes.get(level);
-      if (!plane) {
-        plane = { level, entries: [], lift: null, ceil: null };
-        planes.set(level, plane);
-      }
-      plane.entries.push(entry);
-      if (plane.lift === null) plane.lift = entry.liftY || 0;
-      if (plane.ceil === null && Number.isFinite(entry.ceilY)) plane.ceil = entry.ceilY;
-    }
-  }
-  return [...planes.values()].sort((a, b) => a.lift - b.lift);
-}
 export function planeLevels(world) {
   const layers = world || {};
   const levels = new Set();
@@ -177,9 +158,14 @@ export function planeLevels(world) {
   }
   return [...levels].sort((a, b) => a - b);
 }
-export function ceilingLiftAt(world, cx, cz, level = 0) {
-  const plane = columnAt(world, cx, cz).find((item) => item.level === level);
-  return plane ? plane.ceil : null;
+export function roofedCells(world) {
+  const cells = new Set();
+  for (const name of PLANE_LAYERS) {
+    for (const entry of (world && world[name]) || []) {
+      if (entry && Number.isFinite(entry.ceilY)) cells.add(`${entry.cx},${entry.cz},${levelOfEntry(entry)}`);
+    }
+  }
+  return cells;
 }
 export function dropLayerCell(world, cx, cz, level = 0) {
   if (!world) return false;

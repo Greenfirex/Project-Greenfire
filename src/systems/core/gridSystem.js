@@ -46,6 +46,8 @@ function speciesOf(def) {
 const ZONE_SLOTS = 12;
 
 
+const HOVER_SPOT_SHARE = 0.35;
+
 export default class GridSystem {
 
   constructor(scene) {
@@ -395,6 +397,15 @@ export default class GridSystem {
   }
 
   showHoverCell(cx, cz, surfaceAt, span = 1, erasing = false) {
+    const size = Math.max(1, Math.round(Number(span) || 1));
+    this.placeHover(cx * CELL_SIZE, surfaceAt(cx, cz), cz * CELL_SIZE, size, erasing);
+  }
+
+  showHoverSpot({ x, y, z }) {
+    this.placeHover(x, y, z, HOVER_SPOT_SHARE, false);
+  }
+
+  placeHover(x, y, z, size, erasing) {
     if (!this.hoverMaster) {
       this.hoverMaster = MeshBuilder.CreateGround('hoverCellMaster', {
         width: CELL_SIZE * 0.96,
@@ -411,9 +422,7 @@ export default class GridSystem {
     this.hoverMaster.renderingGroupId = this.overlayGroup;
     this.hoverMaterial.diffuseColor = erasing ? new Color3(1, 0.5, 0.45) : new Color3(0.78, 0.96, 1);
     this.hoverMaterial.emissiveColor = erasing ? new Color3(0.95, 0.35, 0.3) : new Color3(0.55, 0.86, 1);
-    const y = surfaceAt(cx, cz) + 0.09;
-    this.hoverMaster.position = new Vector3(cx * CELL_SIZE, y, cz * CELL_SIZE);
-    const size = Math.max(1, Math.round(Number(span) || 1));
+    this.hoverMaster.position = new Vector3(x, y + 0.09, z);
     this.hoverMaster.scaling.set(size, 1, size);
     this.hoverMaster.setEnabled(true);
   }

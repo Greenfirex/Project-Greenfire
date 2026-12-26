@@ -284,7 +284,7 @@ export default {
   },
 
   canAutosave() {
-    if (!this.loaded || this.reloadingSave || this.editor.active || this.dying || this.paused || this.dialog.open || this.storyTest.active) return false;
+    if (!this.loaded || this.reloadingSave || this.editor.active || this.dying || this.sleep || this.paused || this.dialog.open || this.storyTest.active) return false;
     if (!this.playerSystem.root || this.playerSystem.lying) return false;
     return !this.playerSystem.inCombat();
   },
@@ -292,6 +292,10 @@ export default {
   updateAutosave(dt) {
     this.autosaveTimer += dt;
     if (this.autosaveTimer < AUTOSAVE_INTERVAL_S || !this.canAutosave()) return;
+    this.autosave();
+  },
+
+  autosave() {
     this.autosaveTimer = 0;
     const ok = this.saveSystem.save('auto', this.saveMeta());
     this.log.add(ok ? 'Hra se sama uložila' : 'Automatické uložení selhalo', ok ? 'info' : 'warn');

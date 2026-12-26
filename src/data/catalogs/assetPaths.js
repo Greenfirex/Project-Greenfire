@@ -20,6 +20,7 @@ export const ASSET_DIRS = {
   fishIcons: 'assets/ui/fish/',
   mapArt: 'assets/ui/map/',
   chapters: 'assets/ui/chapters/',
+  sleep: 'assets/ui/sleep/',
   effects: 'assets/effects/',
 };
 

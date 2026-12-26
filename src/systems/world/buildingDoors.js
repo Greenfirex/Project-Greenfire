@@ -191,7 +191,7 @@ export default {
   updateInteractive(dt) {
     this.doorTime = (this.doorTime || 0) + dt;
     const pulse = 0.5 + 0.5 * Math.sin(this.doorTime * OUTLINE_PULSE_SPEED);
-    for (const thing of this.doors) {
+    for (const thing of [...this.doors, ...this.decks.flatMap((deck) => deck.hammocks)]) {
       if (!thing.mesh) continue;
       const lit = thing === this.hovered;
       thing.mesh.renderOutline = lit;

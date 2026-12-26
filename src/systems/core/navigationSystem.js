@@ -1,7 +1,7 @@
 // Kudy se dá chodit — pochozí místa, přechody mezi patry po spojích, průchody a stropy nad hlavou.
 // Sám nic nestaví; mapu, mosty, hloubku vody a výšku dekorací mu dodá scéna jako dotazy.
 import { worldToCellCoords, CELL_SIZE } from '../../utils/gridMath.js';
-import { worldCells, levelOfEntry, ceilingLiftAt, DOOR_WALK_HALF, DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
+import { worldCells, levelOfEntry, roofedCells, DOOR_WALK_HALF, DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 
 const FLOOR_LINK_RADIUS = 8;
 const BODY_SAMPLES = 8;
@@ -38,6 +38,8 @@ export default class NavigationSystem {
     this.doorwayFor = null;
     this.caveSet = null;
     this.caveSetFor = null;
+    this.roofSet = null;
+    this.roofSetFor = null;
   }
 
   layout() {
@@ -52,6 +54,7 @@ export default class NavigationSystem {
   resetArea() {
     this.areaLookup = null;
     this.floorSets.clear();
+    this.roofSet = null;
   }
 
   floorCells(level) {
@@ -299,7 +302,11 @@ export default class NavigationSystem {
     const layout = this.layout();
     if (!layout) return false;
     const { cx, cz } = worldToCellCoords(x, z);
-    return Number.isFinite(ceilingLiftAt(layout, cx, cz, level));
+    if (!this.roofSet || this.roofSetFor !== layout) {
+      this.roofSet = roofedCells(layout);
+      this.roofSetFor = layout;
+    }
+    return this.roofSet.has(`${cx},${cz},${level}`);
   }
 
   nearestWalkable(x, z) {

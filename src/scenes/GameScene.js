@@ -104,6 +104,8 @@ import { fitHud } from '../ui/hudFit.js';
 import MapEditor from '../editor/mapEditor.js';
 import PauseScreen from '../ui/pauseScreen.js';
 import DeathScreen from '../ui/deathScreen.js';
+import SleepScreen from '../ui/sleepScreen.js';
+import SleepWindow from '../ui/sleepWindow.js';
 import Dialog from '../ui/dialog.js';
 import LoadingScreen from '../ui/loadingScreen.js';
 import TooltipPanel from '../ui/tooltipPanel.js';
@@ -130,6 +132,7 @@ import { describeWorld } from '../data/catalogs/worldStages.js';
 import { loadingLine } from '../data/catalogs/loadingLines.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
+import { clockText } from '../utils/clockText.js';
 import { nearestWallSpot } from '../utils/wallSpot.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
@@ -175,6 +178,7 @@ import sceneTradeParts from './sceneTrade.js';
 import sceneDurabilityParts from './sceneDurability.js';
 import sceneDropParts from './sceneDrop.js';
 import sceneStashParts from './sceneStash.js';
+import sceneSleepParts from './sceneSleep.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -284,6 +288,7 @@ export default class GameScene {
     this.seatPieces = new Map();
     this.bedPieces = new Map();
     this.seatWanted = null;
+    this.sleep = null;
     this.stationSystem.hasKey = key => this.inventorySystem.count(key) > 0;
     this.decoSystem.doorOpen = entry => this.stationSystem.doorOpen(entry);
     this.stationSystem.onDoorsChanged = () => this.decoSystem.refreshBlocked(this.decoSystem.layout || {});
@@ -518,10 +523,13 @@ export default class GameScene {
     this.busyNotice = new BusyNotice();
     this.pauseScreen = new PauseScreen();
     this.deathScreen = new DeathScreen();
+    this.sleepScreen = new SleepScreen();
+    this.sleepWindow = new SleepWindow();
+    this.sleepWindow.onToggle = (open) => this.holdGame(open);
     this.dialog = new Dialog();
     this.dialog.onConfirmed = () => this.audioSystem.play('confirm');
     this.paused = false;
-    this.optionsPaused = false;
+    this.quietPause = false;
     this.dying = false;
     this.intro = null;
     this.film = null;
@@ -750,6 +758,7 @@ export default class GameScene {
         return;
       }
       if (!this.isLoading) this.simSystem.update(dt);
+      this.updateSleep(dt);
       if (!this.simSystem.halted) {
         this.dayNightSystem.update(dt * this.simSystem.speed);
         this.updateWeather(dt * this.simSystem.speed);
@@ -770,7 +779,7 @@ export default class GameScene {
       this.playerSystem.update(dt);
       this.updateIntro(dt);
       this.updateDeath(dt);
-      if (!this.editorSaving) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
+      if (!this.editorSaving && !this.sleep) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
@@ -1043,7 +1052,7 @@ export default class GameScene {
 
   hintTarget(cell) {
     if (this.playerSystem.fishing()) return null;
-    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'campfire', 'fish', 'drink']) {
+    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'bed', 'campfire', 'fish', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1097,10 +1106,10 @@ export default class GameScene {
 
   setHoverHint(target) {
     const live = target && !this.editor.active;
-    this.buildingSystem.setHover(live && target.id === 'door' ? target.ref : null);
+    this.buildingSystem.setHover(live && ['door', 'bed'].includes(target.id) ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
     this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
-    if (!target || !target.inReach || this.editor.active || this.dying) {
+    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep) {
       this.hoverHint.hide();
       return;
     }
@@ -1132,7 +1141,7 @@ export default class GameScene {
   handleLeftDown() {
     if (!this.loaded || this.editor.active) return;
     if (this.skipIntro() || this.intro) return;
-    if (this.playerSystem.lying || this.playerSystem.climb || this.dying) return;
+    if (this.playerSystem.lying || this.playerSystem.climb || this.dying || this.sleep) return;
     if (this.campfireSystem.pending) {
       this.cancelCampfireIgnite();
       return;
@@ -1331,6 +1340,11 @@ export default class GameScene {
       pick: () => this.seatTarget(),
       act: (target) => this.goSit(target.ref),
     });
+    this.interaction.register('bed', {
+      priority: 41,
+      pick: () => this.sleepTarget(),
+      act: (target) => this.useBed(target),
+    });
     this.interaction.register('loot', {
       priority: 45,
       pick: ({ cell }) => {
@@ -1366,7 +1380,7 @@ export default class GameScene {
   }
 
   async setupPlayer() {
-    this.playerSystem.inputBlocked = () => Boolean(this.intro) || this.dialog.open || this.dying || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
+    this.playerSystem.inputBlocked = () => Boolean(this.intro) || this.dialog.open || this.sleepWindow.open || this.dying || Boolean(this.sleep) || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
     this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
@@ -1618,16 +1632,20 @@ export default class GameScene {
     ));
   }
 
-  standHeightAt(x, z, level) {
+  standHeightAt(x, z, level, fromY = this.playerSystem?.root?.position.y ?? Infinity) {
     const ground = this.terrainSystem.walkHeightAt(x, z, level);
     if ((level || 0) !== 0) return ground;
-    const root = this.playerSystem && this.playerSystem.root;
-    const deck = this.buildingSystem.walkHeightAt(x, z, root ? Math.max(root.position.y, ground) : Infinity);
+    const deck = this.buildingSystem.walkHeightAt(x, z, Math.max(fromY, ground));
     return deck === null ? ground : Math.max(ground, deck);
   }
 
-  editorMovePlayer(point, level) {
+  editorPlayerSpot(cell, level) {
+    return (level === 0 && this.pointedFloor(cell)) || cell.point;
+  }
+
+  editorMovePlayer(cell, level) {
     const player = this.playerSystem;
+    const point = this.editorPlayerSpot(cell, level);
     if (!player || !player.root || !point || !this.isWalkableAt(point.x, point.z, level)) return false;
     player.resetActions();
     player.apply({ x: point.x, y: point.y, z: point.z, level, facing: player.facing, weaponDrawn: player.weaponDrawn });
@@ -1643,13 +1661,13 @@ export default class GameScene {
     return (level || 0) === 0 && this.standHeightAt(x, z, level) > this.terrainSystem.walkHeightAt(x, z, level) + DECK_ABOVE_GROUND;
   }
 
-  pointedFloorY(cell) {
+  pointedFloor(cell) {
     const ray = this.inputSystem.pointerRay();
     if (!ray || !cell.point) return null;
     const storey = this.editor.active ? this.editor.buildingView : null;
-    const hit = this.buildingSystem.deckOnRay(ray.origin, ray.direction, storey, this.inputSystem.seesThrough);
+    const hit = this.buildingSystem.deckOnRay(ray.origin, ray.direction, storey, storey ? null : this.inputSystem.seesThrough);
     if (!hit || hit.t > Vector3.Distance(ray.origin, cell.point) + DECK_PICK_SLACK) return null;
-    return hit.y;
+    return hit;
   }
 
   coveredByFloor(entry) {
@@ -1830,10 +1848,7 @@ export default class GameScene {
   refreshClock() {
     const cfg = this.dayNightSystem.config;
     const time = this.dayNightSystem.getTime();
-    const minutes = Math.floor(time * 24 * 60) % (24 * 60);
-    const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
-    const mm = String(minutes % 60).padStart(2, '0');
-    this.clockText = `${hh}:${mm}`;
+    this.clockText = clockText(time);
     this.hud.setClockText(this.clockText);
     this.hud.setClockPhase(`${this.describeDayPhase(time, cfg)} · ${this.weatherSystem.name()}`);
     this.hud.setClockSpeed(this.paused || this.simSystem.halted, this.simSystem.speed);
@@ -1952,7 +1967,8 @@ export default class GameScene {
   editorPeekPoint() {
     if (!this.inputSystem || !this.inputSystem.pointerInside()) return null;
     const cell = this.inputSystem.cellAtPointer();
-    return cell ? cell.point : null;
+    if (!cell) return null;
+    return (this.editor.buildingView && this.pointedFloor(cell)) || cell.point;
   }
 
   fireFocus() {
@@ -2354,7 +2370,7 @@ export default class GameScene {
       if (plane !== null) return plane;
       const level = wanted !== null ? wanted : this.gatherSystem.levelOf();
       if (level !== 0 && !this.navigation.isWalkableAt(x, z, level)) return NO_FLOOR_PICK_HEIGHT;
-      return this.standHeightAt(x, z, level);
+      return this.standHeightAt(x, z, level, this.editor.active ? -Infinity : undefined);
     };
     this.inputSystem.shouldPickByRay = () => this.editor.active && this.editor.mode.selectsArea;
     this.inputSystem.seesThrough = (x, y, z) => this.revealSystem.peekAt(x, y, z) >= PEEK_PICK_THROUGH;
@@ -2525,17 +2541,20 @@ export default class GameScene {
     this.setPaused(!this.paused);
   }
 
+  holdGame(on) {
+    if (on ? this.paused || this.editor.active : !this.quietPause) return;
+    this.quietPause = on;
+    this.setPaused(on);
+  }
+
   holdGameForOptions(open) {
     if (open) {
       if (this.paused) this.pauseScreen.hide();
-      if (this.paused || this.editor.active) return;
-      this.optionsPaused = true;
-      this.setPaused(true);
+      this.holdGame(true);
       return;
     }
-    if (this.optionsPaused) {
-      this.optionsPaused = false;
-      this.setPaused(false);
+    if (this.quietPause) {
+      this.holdGame(false);
       return;
     }
     if (this.paused && !this.editor.active) this.pauseScreen.show();
@@ -2550,7 +2569,7 @@ export default class GameScene {
     this.engine.maxFPS = paused ? 60 : this.defaultMaxFPS;
     if (paused) {
       this.pauseScreen.setSpeed(this.simSystem.speed);
-      if (!this.editor.active && !this.optionsPaused) this.pauseScreen.show();
+      if (!this.editor.active && !this.quietPause) this.pauseScreen.show();
       this.hoverHint.hide();
     } else {
       this.pauseScreen.hide();
@@ -2604,9 +2623,17 @@ export default class GameScene {
       return;
     }
     if (this.introKey(evt)) return;
+    if (this.sleep) {
+      evt.preventDefault();
+      return;
+    }
     if (evt.key === 'F6' || (this.film && evt.key === 'Escape')) {
       evt.preventDefault();
       if (!evt.repeat) this.toggleFilm();
+      return;
+    }
+    if (this.sleepWindow.handleKey(evt)) {
+      evt.preventDefault();
       return;
     }
     if (this.dialog.handleKey(evt)) {
@@ -2811,10 +2838,7 @@ export default class GameScene {
     this.dayNightSystem.setTime(time);
     this.refreshAmbient();
     this.refreshClock();
-    const minutes = Math.floor(time * 24 * 60) % (24 * 60);
-    const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
-    const mm = String(minutes % 60).padStart(2, '0');
-    this.hud.flashClock(`+${TIME_SKIP.hours} h → ${hh}:${mm}`);
+    this.hud.flashClock(`+${TIME_SKIP.hours} h → ${clockText(time)}`);
   }
 
   cellSurfaceAt(cx, cz) {
@@ -2851,7 +2875,9 @@ export default class GameScene {
     const hoverSpan = mapMode === 'height' ? this.editor.mode.heightStampSpan : mapMode === 'zone' ? this.editor.mode.brushSpan : 1;
     const hoverSurfaceAt = (cx, cz) => this.cellSurfaceAt(cx, cz);
     const erasing = Boolean(this.editor.mode.eraseKind) || this.editor.erasing;
-    if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush) this.gridSystem.clearHoverCell();
+    const playerSpot = this.editor.mode.isPlayerBrush ? this.editorPlayerSpot(cell, this.editor.mode.paintLevel) : null;
+    if (playerSpot) this.gridSystem.showHoverSpot(playerSpot);
+    else if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush) this.gridSystem.clearHoverCell();
     else this.gridSystem.showHoverCell(cell.cx, cell.cz, hoverSurfaceAt, hoverSpan, erasing);
     this.editor.syncCreatureRadius(cell);
     if (this.editor.mapMode === 'floors' || this.editor.mode.undergroundView) {
@@ -2864,7 +2890,8 @@ export default class GameScene {
       this.editor.showAreaHoverReadout(cell);
       return;
     }
-    this.editor.showCellHoverReadout(cell);
+    if (playerSpot) this.editor.showPlayerSpotReadout(playerSpot);
+    else this.editor.showCellHoverReadout(cell);
   }
 
   editorPlaceSpot(cell) {
@@ -2957,7 +2984,7 @@ export default class GameScene {
     }
     const level = Number.isFinite(cell.level) ? cell.level : this.gatherSystem.levelOf();
     const ground = this.terrainSystem.walkHeightAt(cell.cx * CELL_SIZE, cell.cz * CELL_SIZE, level);
-    const floorY = level === 0 ? this.pointedFloorY(cell) : null;
+    const floorY = level === 0 ? this.pointedFloor(cell)?.y : null;
     const onFloor = Number.isFinite(floorY);
     const detail = `výška ${metersText(onFloor ? floorY : ground)}`;
     const at = cell.point ? { x: cell.point.x, y: onFloor ? floorY : cell.point.y, z: cell.point.z } : null;
@@ -3056,4 +3083,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

@@ -27,7 +27,6 @@ import mapWaterParts from './mapWater.js';
 import mapLakesParts from './mapLakes.js';
 import mapRiversParts from './mapRivers.js';
 import mapLootParts from './mapLoot.js';
-import mapPlansParts from './mapPlans.js';
 import mapWalksParts from './mapWalks.js';
 
 const SHAPING_MODES = ['height', 'area', 'floors'];
@@ -587,12 +586,12 @@ export default class MapEditor {
       this.openLootTool();
       return;
     }
-    if (this.mode.isPlanBrush) {
-      this.openPlanTool();
-      return;
-    }
     if (this.mode.isWalkBrush) {
       this.openWalkTool();
+      return;
+    }
+    if (this.mode.isPlayerBrush) {
+      this.openPlayerTool();
       return;
     }
     this.mode.beginDraft(brushKey);
@@ -603,10 +602,17 @@ export default class MapEditor {
     if (this.mode.isJoinBrush) this.hud.setReadout('Spojnice: klikni na vrchol, pak na spodek');
     else if (this.mode.isBridgeBrush) this.hud.setReadout('Most: klikni na první břeh, pak na protější');
     else if (this.mode.isSpawnBrush) this.hud.setReadout('Start hráče: klikni na buňku, kam má hráč začínat');
-    else if (this.mode.isPlayerBrush) this.hud.setReadout('Přesunout hráče: klikni do mapy, kam se má hráč hned přesunout');
     else if (this.mode.isLakeBrush) this.hud.setReadout('Jezero: klikni do prohlubně · klik na jezero zvedne hladinu, pravé tlačítko ji sníží');
     else if (this.mode.isRiverBrush) this.hud.setReadout('Řeka: táhni myší od pramene k ústí a potvrď Aplikovat · pravé tlačítko řeku smaže');
     this.refreshUndoButton();
+    this.refreshZoneOverlay();
+    this.refreshCreatureMarks();
+    this.s.handleHover(this.s.hoverCell);
+  }
+
+  openPlayerTool() {
+    this.brushPanel.close();
+    this.hud.setReadout('Přesunout hráče: klikni do mapy, kam se má hráč hned přesunout');
     this.refreshZoneOverlay();
     this.refreshCreatureMarks();
     this.s.handleHover(this.s.hoverCell);
@@ -790,4 +796,4 @@ export default class MapEditor {
   }
 }
 
-Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts, mapPlansParts, mapWalksParts);
+Object.assign(MapEditor.prototype, mapFloorsParts, mapInputParts, mapOverlaysParts, mapReadoutsParts, mapSaveParts, mapWaterParts, mapLakesParts, mapRiversParts, mapLootParts, mapWalksParts);

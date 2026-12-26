@@ -59,6 +59,7 @@ const ROOM_BOX_BELOW = 0.3;
 const ROOM_BOX_ABOVE = 0.2;
 const ENTRY_SLACK = 0.5;
 const WALL_GAP_REACH = 2;
+const VIEW_BLOCK_MIN = 0.6;
 
 function worldBounds(world, boxes, margin) {
   const bounds = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
@@ -85,6 +86,18 @@ function blockBox(block) {
 
 function outsideBounds(bounds, x, z) {
   return x < bounds.x0 || x > bounds.x1 || z < bounds.z0 || z > bounds.z1;
+}
+
+function missesLine(bounds, from, to) {
+  return Math.max(from.x, to.x) < bounds.x0 || Math.min(from.x, to.x) > bounds.x1 || Math.max(from.z, to.z) < bounds.z0 || Math.min(from.z, to.z) > bounds.z1;
+}
+
+function floorBetween(rect, a, b) {
+  if ((a.y > rect.y) === (b.y > rect.y)) return false;
+  const t = (rect.y - a.y) / (b.y - a.y);
+  const x = a.x + (b.x - a.x) * t;
+  const z = a.z + (b.z - a.z) * t;
+  return x >= rect.x0 && x <= rect.x1 && z >= rect.z0 && z <= rect.z1;
 }
 
 export default class BuildingSystem {
@@ -337,6 +350,27 @@ export default class BuildingSystem {
     return null;
   }
 
+  hammockNear(position, reach) {
+    for (const deck of this.decks) {
+      if (!deck.hammocks.length) continue;
+      const storey = this.storeyInside(deck, position);
+      const p = Vector3.TransformCoordinates(new Vector3(position.x, 0, position.z), deck.inverse);
+      const near = deck.hammocks.find((hammock) => hammock.storey === storey
+        && Math.hypot(p.x - Math.max(hammock.from, Math.min(hammock.to, p.x)), p.z - hammock.z) <= reach);
+      if (near) return near;
+    }
+    return null;
+  }
+
+  hammockBed(hammock) {
+    const deck = this.decks.find((item) => item.hammocks.includes(hammock));
+    if (!deck) return null;
+    const side = deck.room && deck.room.z1 - hammock.z < hammock.z - deck.room.z0 ? 1 : -1;
+    const at = Vector3.TransformCoordinates(new Vector3((hammock.from + hammock.to) / 2, 0, hammock.z), deck.world);
+    const inward = Vector3.TransformNormal(new Vector3(0, 0, side), deck.world).normalize();
+    return { x: at.x, z: at.z, inward };
+  }
+
   roomAt(position) {
     for (const deck of this.decks) {
       const storey = this.storeyInside(deck, position);
@@ -489,6 +523,43 @@ export default class BuildingSystem {
       }
     }
     return best;
+  }
+
+  hidesView(from, to) {
+    for (const deck of this.decks) {
+      if (missesLine(deck.wallBounds, from, to) && missesLine(deck.walkBounds, from, to)) continue;
+      const a = Vector3.TransformCoordinates(new Vector3(from.x, 0, from.z), deck.inverse);
+      const b = Vector3.TransformCoordinates(new Vector3(to.x, 0, to.z), deck.inverse);
+      a.y = from.y - deck.top;
+      b.y = to.y - deck.top;
+      if (deck.rects.some((rect) => !rect.plane && floorBetween(rect, a, b))) return true;
+      if (deck.blocks.some((block) => this.blockHides(block, a, b))) return true;
+    }
+    return false;
+  }
+
+  blockHides(block, a, b) {
+    const { door } = block;
+    if (door && door.kind === 'hinge' && door.goal > 0) return false;
+    if (door && door.kind === 'hatch' && door.goal === 0) return false;
+    if (Math.max(block.to - block.from, block.half * 2) < VIEW_BLOCK_MIN) return false;
+    const shift = door ? this.doorShift(door) : 0;
+    const [along, across] = block.alongX ? ['x', 'z'] : ['z', 'x'];
+    let enter = 0;
+    let leave = 1;
+    for (const [axis, low, high] of [[along, block.from + shift, block.to + shift], [across, block.at - block.half, block.at + block.half], ['y', block.bottom, block.top]]) {
+      const step = b[axis] - a[axis];
+      if (Math.abs(step) < 1e-6) {
+        if (a[axis] < low || a[axis] > high) return false;
+        continue;
+      }
+      const first = (low - a[axis]) / step;
+      const second = (high - a[axis]) / step;
+      enter = Math.max(enter, Math.min(first, second));
+      leave = Math.min(leave, Math.max(first, second));
+      if (enter > leave) return false;
+    }
+    return true;
   }
 
   collisionShapes() {
@@ -776,7 +847,10 @@ export default class BuildingSystem {
       this.addMesh(plan, `painted_${suffix}`, buffers.painted, paintMat, key);
       this.addMesh(plan, `ropes_${suffix}`, buffers.ropes, ropeMat, key);
     }
-    for (const sheet of plan.sheets) this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
+    for (const sheet of plan.sheets) {
+      const mesh = this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
+      if (sheet.hammock) sheet.hammock.mesh = mesh;
+    }
     this.finishSwings(plan, paintMat);
     this.finishDoors(plan, { planks: plankMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });
 
@@ -795,6 +869,7 @@ export default class BuildingSystem {
       outline: plan.outline || [],
       exit: plan.exit || null,
       beds: plan.beds || [],
+      hammocks: plan.hammocks || [],
       counters: plan.counters || [],
       upperTop: plan.upperTop,
       lowerTop: plan.lowerTop,

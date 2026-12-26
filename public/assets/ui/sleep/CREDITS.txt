@@ -1,0 +1,2 @@
+night.jpg, dawn.jpg, day.jpg, moon.webp a sun.webp jsou vygenerované v Gemini (Google AI) autorem projektu.
+land.png je maska krajiny ze čtvrtého obrázku stejného výhledu (tools/prepareSleepScene.cjs).

@@ -20,7 +20,6 @@ import editorFloorsParts, { DEFAULT_CLEARANCE } from './editorFloors.js';
 import editorFreePlaceParts from './editorFreePlace.js';
 import editorBuildingMoveParts from './editorBuildingMove.js';
 import editorLootParts from './editorLoot.js';
-import editorPlansParts from './editorPlans.js';
 import editorWalksParts from './editorWalks.js';
 
 function droppable(layout, cx, cz) {
@@ -88,7 +87,6 @@ export default class EditorMode {
     this.areaDrag = null;
     this.areaStroke = null;
     this.areaBase = null;
-    this.planStroke = null;
     this.realCells = null;
     this.brushOpts = {};
     this.history = [];
@@ -460,11 +458,6 @@ export default class EditorMode {
     return this.mode === 'zone' && Boolean(brush && brush.lootEdit);
   }
 
-  get isPlanBrush() {
-    const brush = BRUSHES[this.brushKey];
-    return this.mode === 'zone' && Boolean(brush && brush.planMark);
-  }
-
   get isWalkBrush() {
     const brush = BRUSHES[this.brushKey];
     return this.mode === 'zone' && Boolean(brush && brush.walkTool);
@@ -723,4 +716,4 @@ export default class EditorMode {
   }
 }
 
-Object.assign(EditorMode.prototype, editorHistoryParts, editorLayoutEditsParts, editorHeightsParts, editorAreaParts, editorJoinBridgeParts, editorBrushApplyParts, editorQueryParts, editorFloorsParts, editorFreePlaceParts, editorBuildingMoveParts, editorLootParts, editorPlansParts, editorWalksParts);
+Object.assign(EditorMode.prototype, editorHistoryParts, editorLayoutEditsParts, editorHeightsParts, editorAreaParts, editorJoinBridgeParts, editorBrushApplyParts, editorQueryParts, editorFloorsParts, editorFreePlaceParts, editorBuildingMoveParts, editorLootParts, editorWalksParts);

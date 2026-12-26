@@ -44,6 +44,11 @@ export default {
     this.s.tooltipPanel.show(`Plocha — ${state}`, `${cell.cx}, ${cell.cz} · ${zone}`);
   },
 
+  showPlayerSpotReadout({ y, storey }) {
+    const where = { upper: 'Hráč do patra stavby', lower: 'Hráč na podlahu stavby' }[storey] || 'Hráč na zem';
+    this.s.tooltipPanel.show(where, `výška ${formatMeters(Math.round(y * 100) / 100)}`);
+  },
+
   showCellHoverReadout(cell) {
     const info = this.mode.describeAt(cell.cx, cell.cz);
     const parts = [];

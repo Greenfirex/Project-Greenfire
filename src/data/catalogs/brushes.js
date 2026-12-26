@@ -622,11 +622,6 @@ export const BRUSHES = {
     note: 'Prkenné plošiny na kůlech, schody a uvazovací kůly. Nástroj Lávky: tažením natáhneš novou (rohy skáčou po půl metru, tah začatý na lávce naváže v její výšce), klik lávku vybere, tah za okraj ji roztáhne, tah zevnitř posune; Q/E výška, T zábradlí, Delete smaže. Nástroj Schody: klik na okraj lávky postaví schody k lávce naproti, jinak na zem. Nástroj Kůly: klik postaví kůl. Zábradlí, kůly pod lávkou a trámy se dopočítají samy.',
     walkTool: true,
   },
-  plan_mark: {
-    label: 'Značka pro Clauda',
-    note: 'Vybarvi buňky, kam má něco přijít (stavba, cesta…), a Claudovi napiš, co tam chceš. Tažením přidáváš; tah začatý na značce maže, pravé tlačítko smaže jednu buňku. Značky se uloží s mapou, do hry se nekreslí.',
-    planMark: true,
-  },
   loot_contents: {
     label: 'Obsah kontejnerů',
     note: 'Označí v mapě truhly, koše a kostlivce. Klikni na kus a v okénku uprav, co v něm hráč najde. Bez úprav platí výchozí obsah daného druhu.',
@@ -669,7 +664,7 @@ export const BRUSHES = {
   },
   player: {
     label: 'Přesunout hráče',
-    note: 'Klikni do mapy a hráč se tam hned přesune, i do zobrazeného patra jeskyně. Mapu to nemění, jen polohu hráče ve hře.',
+    note: 'Klikni do mapy a hráč se tam hned přesune, i do patra stavby nebo do zobrazeného patra jeskyně. Mapu to nemění, jen polohu hráče ve hře.',
     playerMove: true,
   },
   eraser: {
@@ -733,7 +728,7 @@ export function brushPaintParts(brushKey, style) {
 }
 
 export function brushOptions(brush) {
-  if (!brush || brush.move) return [];
+  if (!brush || brush.move || brush.playerMove) return [];
   const list = [...(Array.isArray(brush.options) ? brush.options : (brush.option ? [brush.option] : []))];
   if (brush.join || brush.bridge || brush.creature || brush.creatureSettings || brush.spawn || brush.lake || brush.river) return list;
   if (brush.deco && !brush.wall) list.push(CELLS_OPTION);

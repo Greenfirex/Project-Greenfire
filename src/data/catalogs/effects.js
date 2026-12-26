@@ -2,8 +2,8 @@
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
 // Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
 // Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
-// Efekty jídla a pití (meal: 'food' / 'drink') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
-// Které jídlo dá který efekt, je u jídla v katalogu předmětů.
+// Efekty jídla, pití a spánku (meal: 'food' / 'drink' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
+// Které jídlo dá který efekt, je u jídla v katalogu předmětů; spánek dá ten s nejvyšším splněným `sleepHours`.
 const EFFECT_MODS = {
   regen: 'add',
   healthRegen: 'multiply',
@@ -168,7 +168,35 @@ export const EFFECTS = {
     text: 'Rum dodá odvahy. Trefuješ se líp, ale sám se míň kryješ.',
     mods: { attack: 2, defense: -2 },
   },
+  nap: {
+    label: 'Zdřímnutý',
+    kind: 'buff',
+    meal: 'sleep',
+    sleepHours: 4,
+    seconds: 300,
+    text: 'Pár hodin spánku pomohlo. Energie se vrací o něco rychleji.',
+    mods: { staminaRegen: 1.1 },
+  },
+  well_rested: {
+    label: 'Vyspalý',
+    kind: 'buff',
+    meal: 'sleep',
+    sleepHours: 8,
+    seconds: 600,
+    text: 'Pořádně ses vyspal. Energie se vrací rychleji a běh tolik neunavuje.',
+    mods: { staminaRegen: 1.2, sprintCost: 0.9 },
+  },
 };
+
+const SLEEP_EFFECTS = Object.keys(EFFECTS)
+  .filter((key) => EFFECTS[key].sleepHours)
+  .sort((a, b) => EFFECTS[a].sleepHours - EFFECTS[b].sleepHours);
+
+export const FIRST_SLEEP_EFFECT = SLEEP_EFFECTS[0];
+
+export function sleepEffect(hours) {
+  return SLEEP_EFFECTS.filter((key) => hours >= EFFECTS[key].sleepHours).pop() || null;
+}
 
 export function effectSummary(key) {
   const def = EFFECTS[key];

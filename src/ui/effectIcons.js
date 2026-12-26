@@ -25,6 +25,8 @@ export const EFFECT_ICONS = {
   meal_mending: icon(`${BOWL}<path d="M9 3.5c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3M15 3.5c-.8 1 .8 2 0 3"/>`),
   drink_light: icon('<path d="M19.5 4.5c-6 0-11 4-12.5 11.5"/><path d="M19.5 4.5C18 11 13.5 15 7 16"/><path d="M7 16l-2.5 3.5"/>'),
   drink_courage: icon('<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/><path d="M8.5 13h7"/>'),
+  nap: icon('<path d="M19 14.5A7.5 7.5 0 1 1 10.5 4a6 6 0 0 0 8.5 10.5z"/>'),
+  well_rested: icon('<path d="M4 18.5h16M7 15a5 5 0 0 1 10 0M12 4.5v2.5M4.8 8.3l1.8 1.8M19.2 8.3l-1.8 1.8M2.5 15h1.5M20 15h1.5"/>'),
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
   magic_light: icon(`<path d="${SPELLS.magic_light.ink.sign}"/>`),
   sixth_sense: icon(`<path d="${SPELLS.sixth_sense.ink.sign}"/>`),

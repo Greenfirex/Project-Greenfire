@@ -960,6 +960,10 @@ export default {
     const ground = this.creatureGroundAt(creature.x, creature.z, creature.level || 0, creature.y);
     const eye = new Vector3(creature.x, ground + (creature.markHeight || 0) * CREATURE_EYE_SHARE, creature.z);
     const target = root.position.y + PLAYER_EYE_HEIGHT - SIGHT_GROUND_LIFT;
+    if ((creature.level || 0) === 0 && (this.playerSystem.level || 0) === 0) {
+      const head = { x: root.position.x, y: root.position.y + PLAYER_EYE_HEIGHT, z: root.position.z };
+      if (this.buildingSystem.hidesView(eye, head)) return false;
+    }
     return this.seesSpot(eye, root.position.x, target, root.position.z, Infinity);
   },
 

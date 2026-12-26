@@ -65,7 +65,7 @@ export default {
         evt.preventDefault();
         return;
       }
-      if (this.mode.hasDraft) {
+      if (this.mode.hasDraft || this.mode.isPlayerBrush) {
         this.cancelBrushDraft();
         evt.preventDefault();
       }
@@ -190,7 +190,6 @@ export default {
     else if (this.mode.isMoveBrush) this.pickUpFreeAt(cell);
     else if (this.mode.isPlayerBrush) this.movePlayerTo(cell);
     else if (this.mode.isLootBrush) this.pickLootBox(cell);
-    else if (this.mode.isPlanBrush) this.startPlanStroke(cell);
     else if (this.mode.isWalkBrush) this.startWalk(cell);
     else if (cell.shift) {
       this.hud.onBrush('move');
@@ -209,7 +208,7 @@ export default {
 
   movePlayerTo(cell) {
     const level = this.mode.paintLevel;
-    const moved = this.s.editorMovePlayer(cell.point, level);
+    const moved = this.s.editorMovePlayer(cell, level);
     this.hud.setReadout(moved
       ? `Hráč přesunut na ${cell.cx}, ${cell.cz}${level < 0 ? ` (patro ${String(level).replace('-', '−')})` : ''}`
       : 'Sem hráče přesunout nejde — místo není pochozí');
@@ -388,7 +387,6 @@ export default {
     else if (this.mode.mode === 'area') this.mode.moveAreaDrag(cell.cx, cell.cz);
     else if (this.mode.mode === 'height') this.mode.paintRun(from, cell);
     else if (this.mode.isRiverBrush) this.extendRiver(cell);
-    else if (this.mode.isPlanBrush) this.movePlanStroke(cell);
     else if (this.mode.isWalkBrush) this.hoverWalk();
     else if (!this.mode.isJoinBrush && !this.mode.isLakeBrush && (!this.mode.isBridgeBrush || this.mode.draftMode === 'remove')) this.mode.moveDraftDrag(cell.cx, cell.cz);
     this.lastPaintCell = { cx: cell.cx, cz: cell.cz };
@@ -396,7 +394,6 @@ export default {
 
   endPaint() {
     if (this.riverDrawing) this.endRiverStroke();
-    this.endPlanStroke();
     this.endWalk();
     this.lastPaintCell = null;
   },
@@ -436,10 +433,6 @@ export default {
     }
     if (this.mode.isLootBrush) {
       this.closeLootPanel();
-      return;
-    }
-    if (this.mode.isPlanBrush) {
-      this.removePlanAt(cell);
       return;
     }
     if (this.mode.isWalkBrush) {

@@ -43,6 +43,9 @@ const LIBRARY = {
   talk: [
     ['public/assets/creatures/pirate_hermit/pirate_hermit.glb', ['Talk_with_Hands_Open', 'Talk_with_Right_Hand_Open'], { retarget: true }],
   ],
+  sleep: [
+    ['public/assets/creatures/pirate_hermit/pirate_hermit.glb', ['Lie_down', 'Wake_up_from_bed'], { retarget: true }],
+  ],
   craft: [
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (1).glb', ['Outdoor_crafting', 'Working_Workbench', 'Cooking_on_campfire']],
   ],

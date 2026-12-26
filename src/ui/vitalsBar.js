@@ -10,7 +10,7 @@ const VITALS = [
   { key: 'thirst', title: 'Voda', side: 'right', need: true },
 ];
 
-const VITAL_ICONS = {
+export const VITAL_ICONS = {
   health: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 4.8 6.6 4.8c2.2 0 3.6 1.3 5.4 3.3 1.8-2 3.2-3.3 5.4-3.3 3.4 0 5.5 3.6 4.1 6.9C19.5 16.4 12 21 12 21z"/></svg>',
   stamina: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>',
   hunger: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5c3.3 0 6 2.7 6 6 0 3.6-3.2 6.4-7.2 6.1l-2.6 2.6.6.6a2 2 0 1 1-2.8 2.8l-.4-.4-.4.4a2 2 0 1 1-2.8-2.8l.4-.4-.4-.4a2 2 0 1 1 2.8-2.8l.6.6 2.6-2.6C9.6 5.7 12.2 2.5 15.5 2.5z"/></svg>',

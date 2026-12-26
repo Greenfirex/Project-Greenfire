@@ -35,9 +35,22 @@ export default class SurvivalSystem {
 
   tick(dt, sprinting) {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    const pace = sprinting ? this.sprintFactor : 1;
-    this.hunger = this.clampHunger(this.hunger - this.hungerRate * pace * dt);
-    this.thirst = this.clamp(this.thirst - this.thirstRate * pace * dt);
+    this.pass(dt, sprinting ? this.sprintFactor : 1);
+  }
+
+  needsAfter(dt, pace) {
+    return {
+      hunger: this.clampHunger(this.hunger - this.hungerRate * pace * dt),
+      thirst: this.clamp(this.thirst - this.thirstRate * pace * dt),
+    };
+  }
+
+  rest(dt, pace) {
+    if (dt > 0) this.pass(dt, pace);
+  }
+
+  pass(dt, pace) {
+    Object.assign(this, this.needsAfter(dt, pace));
     for (const [slot, meal] of Object.entries(this.meals)) {
       meal.left -= dt;
       if (meal.left <= 0) delete this.meals[slot];

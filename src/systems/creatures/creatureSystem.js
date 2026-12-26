@@ -63,6 +63,7 @@ const HOME_PATIENCE = 12;
 const ATTACK_HEIGHT = 1;
 const LUNGE_SECONDS = 0.15;
 const SIGHT_HOLD = 0.2;
+const CHASE_MEMORY = 1.5;
 const CHASE_RANGE = 1.8;
 const SEARCH_PATIENCE = 8;
 const SEARCH_SHARE = 0.5;
@@ -1210,6 +1211,12 @@ export default class CreatureSystem {
     this.moveShots(dt, player);
   }
 
+  passTime(dt, now) {
+    this.now = now;
+    for (const creature of this.creatures) this.regenerate(creature, dt);
+    this.respawnDue(now, this.playerAt ? this.playerAt() : null);
+  }
+
   makeNoise(creature) {
     this.noises.push({ x: creature.x, z: creature.z, level: creature.level || 0 });
   }
@@ -2147,7 +2154,9 @@ export default class CreatureSystem {
     if (!this.seesPlayer) return true;
     if (this.now < (creature.sightCheckAt || 0)) return Boolean(creature.seesPlayerCached);
     creature.sightCheckAt = this.now + SIGHT_HOLD;
-    creature.seesPlayerCached = Boolean(this.seesPlayer(creature));
+    const sees = Boolean(this.seesPlayer(creature));
+    if (sees) creature.sawPlayerAt = this.now;
+    creature.seesPlayerCached = sees || (creature.mode === 'chase' && this.now - (creature.sawPlayerAt ?? -Infinity) < CHASE_MEMORY);
     return creature.seesPlayerCached;
   }
 
@@ -2878,6 +2887,12 @@ export default class CreatureSystem {
 
   isHostile(creature) {
     return Boolean(creature) && (HOSTILE_MODES.includes(creature.mode) || (creature.mode === 'ward' && creature.engaged));
+  }
+
+  hunterNear(player, level, reach) {
+    return this.creatures.some((creature) => !creature.dead && !creature.buried && !creature.foe
+      && (creature.level || 0) === level && (creature.engaged || ATTACK_MODES.includes(creature.mode))
+      && Math.hypot(player.x - creature.x, player.z - creature.z) <= reach);
   }
 
   isPlayerInCombat(player) {

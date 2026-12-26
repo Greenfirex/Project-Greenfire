@@ -65,6 +65,10 @@ export default class SimSystem {
     if (ticks >= MAX_TICKS_PER_FRAME) this.acc = 0;
   }
 
+  skip(seconds) {
+    if (seconds > 0) this.time += seconds;
+  }
+
   runTick() {
     this.time += TICK_SECONDS;
     for (const fn of this.subscribers) fn(TICK_SECONDS, this.time);

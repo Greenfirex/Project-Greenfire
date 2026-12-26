@@ -229,6 +229,7 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
 - **Průhled ke kameře** (`revealPeekAt`, čísla v `PEEK`): trubka od kamery k postavě rozptýleně
   vyřízne, co je před ní. Stejný výpočet v JS používá myš (`seesThrough`). Pod řezem se kreslí
   kamenné dno (`revealSystem.updateCap`), protože terén je jen slupka.
+  V editoru míří průhled pod myš: při zobrazení „Celé“ na zem, při zvoleném přízemí nebo patře na jeho podlahu (jinak by ji vyřízl).
 - **Průhled korun** (`revealCanopyAt`, čísla v `CANOPY`): jen materiály s `markCanopy` (stromy
   z `treeFactory` i z modelů). Bod listí se po paprsku od kamery promítne do výšky postavy a měří se
   jeho vzdálenost od ní, takže mizí jen to, co na obrazovce zakrývá okolí; listí nad hlavou za postavou
@@ -680,6 +681,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Chodí a vidí podle stejných pravidel jako hráč. **Kudy se vejde tělo** je jedno pravidlo pro
   oba (`navigationSystem.bodyFree`); dřív měl každý svoje a tvorové se zasekávali ve vchodech.
 - Výška pod tvorem je jedna funkce (`sceneCombat.creatureGroundAt`), i podlahy staveb.
+- Přes stěnu, zavřené dveře ani podlahu stavby tvor hráče nevidí (`buildingSystem.hidesView`; okno se počítá jako stěna, kusy užší než
+  `VIEW_BLOCK_MIN` ne). Kdo už hráče honí, pamatuje si ho ještě `CHASE_MEMORY` sekund, jinak by se vzdal na každém rohu.
 - Do jiného patra jen s `entersCaves`; míří nejdřív na vchod (`floorWaypoint`), protože
   hledání cesty vchody nezná a má omezený počet kroků.
 - Rovnou k cíli (bez hledání cesty) jde tvor, jen když mu v přímce nestojí zeď, terén ani předmět
@@ -805,6 +808,17 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
 - **Skrýš** (`scenes/sceneStash.js`, `ui/stashWindow.js`, nábytek s `use: { kind: 'stash' }`): je to druhý `InventorySystem` a druhý
   `DurabilitySystem`, opotřebení se předává stejně jako u uzlíku. Obsah je jeden společný pro všechny takové truhly, takže další truhla
   na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Starší uložené hry ji mají prázdnou, verze uložení se proto nezvedla.
+- **Spánek** (`scenes/sceneSleep.js`, `ui/sleepWindow.js`, `ui/sleepScreen.js`, společný výpočet oblohy `utils/skyClock.js`, čísla v `PLAYER_BASE.sleep`): běžná simulace stojí (`setHalted`) a `passSleepTime`
+  posouvá čas po malých krocích, aby počasí, ohně a obchodníci nepřeskočili změnu. Nový systém, který stárne s herním časem, se musí
+  přidat i tam. Tvorové se během spánku nehýbou, jen se léčí a vracejí; proto nemůžou spícího napadnout. Spánku brání jen tvor,
+  který útočí nebo pronásleduje. Při výběru hodin hra stojí (`holdGame`, pauza bez pauzového okna). Místo ke spaní
+  hlásí stavba (`deck.hammocks`), ne `hutSpots`, jinak by si do sítě lehl i pirát. Kusy nábytku s `bedding` jsou pro hráče vždy obsazené.
+- **Výhled při spánku** (`public/assets/ui/sleep/`, převod `tools/prepareSleepScene.cjs`): tři obrazy téhož místa se prolínají, krajina je přes masku
+  ještě jednou nahoře, aby za ni měsíc a slunce zapadly. Nový obraz musí mít stejnou kompozici. Měsíc, slunce i hvězdy obíhají jeden střed pod obzorem (`SKY` v `sleepScreen.js`);
+  dráha začíná vlevo nad mořem, kde je namalovaný odlesk.
+- **Bonus za spánek** (`nap`, `well_rested` v `effects.js`): sdílí mechanismus jídla (`meal: 'sleep'`). Slabší nepřepíše silnější, který ještě běží.
+- **Ulehnutí** (`playerBed.js`, čísla `PLAYER_BED`): pirátovy pohyby se při načtení přepočítají tak, aby kořen postavy stál celou dobu vedle sítě
+  a hýbala se jen pánev. `PLAYER_BED` je naměřené na síť (`away` od osy sítě, `lift` výška); jiná postel bude potřebovat vlastní čísla.
 
 ## Stavby
 

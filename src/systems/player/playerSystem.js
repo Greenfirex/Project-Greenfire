@@ -50,6 +50,7 @@ import {
   PLAYER_ANIM_ROOTLESS,
   PLAYER_ANIM_SEATED,
   PLAYER_ANIM_ENDS_HOME,
+  PLAYER_BED,
   PLAYER_ANIM_PLANTED,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
@@ -60,6 +61,7 @@ import SwingTrail from '../../effects/swingTrail.js';
 import playerWear from './playerWear.js';
 import playerGestures from './playerGestures.js';
 import playerSeat from './playerSeat.js';
+import playerBed from './playerBed.js';
 import playerClimb from './playerClimb.js';
 import playerCraft from './playerCraft.js';
 import playerTurns from './playerTurns.js';
@@ -432,6 +434,7 @@ export default class PlayerSystem {
     this.riseTimer = 0;
     this.riseKey = null;
     this.seat = null;
+    this.bed = null;
     this.craftPose = null;
     this.climb = null;
     this.climbStowed = false;
@@ -928,6 +931,7 @@ export default class PlayerSystem {
     this.idleGesture();
     this.reachDown(dt);
     this.poseIntro(dt);
+    this.curlInBed();
     this.cupDrinkHands(dt);
     this.standTaller(dt);
     this.leanIntoStrike();
@@ -2452,10 +2456,11 @@ export default class PlayerSystem {
       this.prepareClimb(key, group);
       return;
     }
+    if (PLAYER_BED[key]) this.prepareBed(key, group);
     if (key === 'sitDown') this.seatShift = hipsTravel(group);
     const travel = PLAYER_ANIM_ENDS_HOME.includes(key) ? hipsTravel(group) : null;
     const offset = PLAYER_ANIM_SEATED.includes(key) ? this.seatShift : travel && { x: -travel.x, z: -travel.z };
-    this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), offset);
+    if (!PLAYER_BED[key]) this.settleRoot(group, PLAYER_ANIM_ROOTLESS.includes(key), offset);
     this.takeRootMotion(key, group);
     const range = PLAYER_ANIM_RANGES[key];
     if (range) {
@@ -2750,6 +2755,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.bed = null;
     this.climb = null;
     this.craftPose = null;
     this.talkTimer = 0;
@@ -2790,6 +2796,7 @@ export default class PlayerSystem {
     this.pickupTimer = 0;
     this.riseTimer = 0;
     this.seat = null;
+    this.bed = null;
     this.climb = null;
     this.craftPose = null;
     this.talkTimer = 0;
@@ -2964,6 +2971,10 @@ export default class PlayerSystem {
           this.play(this.idleAnim());
         }
       }
+      return;
+    }
+    if (this.bed) {
+      this.updateBed(dt);
       return;
     }
     if (this.climb) {
@@ -3255,4 +3266,4 @@ function turnToward(current, target, maxDelta) {
   return current + Math.sign(diff) * maxDelta;
 }
 
-Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerFishing, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);
+Object.assign(PlayerSystem.prototype, playerWear, playerGestures, playerSeat, playerBed, playerClimb, playerCraft, playerTurns, playerMotion, playerTerrain, playerCondition, playerScroll, playerFishing, playerBow, playerQuiver, playerAmulet, playerShield, playerIntro);

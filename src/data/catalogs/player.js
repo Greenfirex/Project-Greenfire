@@ -51,6 +51,7 @@ export const PLAYER_BASE = {
   resistances: zeroResistances(),
   soak: { rainSeconds: 90, waterSeconds: 15, waterDepth: 0.1, drySeconds: 240, roofSeconds: 120, fireSeconds: 35, fireReach: 3.5, dampAt: 0.15, soakedAt: 0.6 },
   regenPauseAfterHitSeconds: 8,
+  sleep: { maxHours: 12, fullHealHours: 8, needsPace: 0.5, dangerReach: 20 },
   handReach: {
     distance: 2.6,
     heightLimit: 1,

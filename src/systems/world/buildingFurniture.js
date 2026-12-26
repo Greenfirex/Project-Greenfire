@@ -62,7 +62,9 @@ export default {
       const across = (v - 0.5) * width;
       return [from + (to - from) * u, hang - style.sag * 4 * u * (1 - u) + style.curl * (across / style.width) ** 2, z + across];
     }, white);
-    plan.sheets.push({ suffix: 'hammock', buffer: net, material: this.drawnMaterial(`buildingNetMat_${plan.key}`, () => fishingNetTexture(this.s, `buildingNet_${plan.key}`, plan.netColors), true), part: 'upper' });
+    const hammock = { from, to, z, storey: item.on === 'upper' ? 'upper' : 'lower', mesh: null };
+    plan.hammocks = [...(plan.hammocks || []), hammock];
+    plan.sheets.push({ hammock, suffix: 'hammock', buffer: net, material: this.drawnMaterial(`buildingNetMat_${plan.key}`, () => fishingNetTexture(this.s, `buildingNet_${plan.key}`, plan.netColors), true), part: 'upper' });
     const ropeTint = style.ropeTint;
     for (const [end, anchor, top] of [[from, x0, item.anchorTop[0]], [to, x1, item.anchorTop[1]]]) {
       const rope = roughLog(rng, plan.walls, Math.min(end, anchor), Math.max(end, anchor), 0, style.ropeRadius, 3);

@@ -37,7 +37,7 @@ export default {
     }
     this.heightLabels.clear();
     this.heightHologram.clear();
-    const extraZones = [this.spawnZone(), this.planZone()].filter(Boolean);
+    const extraZones = [this.spawnZone()].filter(Boolean);
     if (!this.mode.hasDraft) {
       if (extraZones.length) this.s.gridSystem.showZones(extraZones, (cx, cz) => this.s.cellSurfaceAt(cx, cz));
       else this.s.gridSystem.clearZones();

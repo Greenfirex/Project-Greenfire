@@ -394,6 +394,12 @@ export default class PlayerStatsSystem {
     if (this.onChange) this.onChange(this.health, this.maxHealth);
   }
 
+  rest(dt, fullHealSeconds) {
+    if (!(dt > 0) || this.health <= 0) return;
+    this.tick(dt, false);
+    this.healNow((this.maxHealth * dt) / fullHealSeconds);
+  }
+
   regenRate() {
     if (this.sinceHurt < this.amount(PLAYER_BASE.regenPauseAfterHitSeconds, 0, 0)) return 0;
     return this.mods.regen * this.mods.healthRegen;
