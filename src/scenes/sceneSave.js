@@ -284,7 +284,7 @@ export default {
   },
 
   canAutosave() {
-    if (!this.loaded || this.reloadingSave || this.editor.active || this.dying || this.paused || this.dialog.open) return false;
+    if (!this.loaded || this.reloadingSave || this.editor.active || this.dying || this.paused || this.dialog.open || this.storyTest.active) return false;
     if (!this.playerSystem.root || this.playerSystem.lying) return false;
     return !this.playerSystem.inCombat();
   },

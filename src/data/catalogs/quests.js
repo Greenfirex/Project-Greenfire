@@ -1,7 +1,7 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny. Úkol hlavní linky má `chapter` (klíč z chapters.js).
-// Krok má type (kill, have, craft, visit, reach, read, talk, drink, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
-// `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. Krok se `skippable`
-// se přeskočí, když hráč rovnou splní další krok (k pirátovi se dostal jinudy, nebo hledané věci už nese). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
+// Krok má type (kill, have, craft, visit, reach, read, try, talk, drink, eat), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru), count, text a note.
+// `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. `say` řekne postava v bublině, když hráč krok splní (ne když ho přeskočí). Krok se `skippable`
+// se přeskočí, když hráč rovnou splní některý další (k pirátovi se dostal jinudy, nebo hledané věci už nese). Přeskočený krok deník ukáže bez zápisu, protože ho hráč nezažil. Krok try splní marný pokus o dveře na závoru (`bar.quest` v katalogu staveb). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
 // Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou.
@@ -70,19 +70,31 @@ export const QUESTS = {
         type: 'visit',
         target: 'lighthouse',
         text: 'Dojdi k majáku na útesu',
-        note: 'Dveře majáku drží zevnitř závora a nepovolí. Půlka věže se zřítila z útesu a leží dole na pláži.',
+        note: 'Z majáku zbyla jen půlka. Zbytek věže se zřítil z útesu a leží dole na pláži.',
       },
       {
-        type: 'read',
-        target: 'lighthouse_wreckage',
-        text: 'Zkus prohledat trosky na pláži pod majákem',
-        note: 'V troskách leží kus žebříku a ve skále za nimi je otvor. Možná se do majáku dá dostat jeskyní.',
+        type: 'try',
+        target: 'lighthouse_door',
+        text: 'Zkus otevřít dveře majáku',
+        say: 'Závora. Zevnitř. A škvírou vidím v podlaze poklop. Ten musí někam vést.',
+        note: 'Dveře majáku drží zevnitř závora. Škvírou mezi prkny je vidět poklop v podlaze. Kdo tu závoru zavřel, odešel nejspíš tudy, dolů skrz skálu.',
+        skippable: true,
+      },
+      {
+        type: 'reach',
+        target: 'lighthouse_cave',
+        at: [28, 43],
+        reach: 1.5,
+        text: 'Najdi jinou cestu do majáku',
+        tip: 'Pod majákem je pláž. Zkus se porozhlédnout pod útesem.',
+        say: 'Jeskyně. A táhne z ní studený vzduch. Tudy by se dalo dostat pod maják.',
+        note: 'Pod útesem je ve skále vchod do jeskyně a táhne z něj studený vzduch. Poklop v majáku by mohl vést právě sem.',
         skippable: true,
       },
       {
         type: 'read',
         target: 'log_lighthouse',
-        text: 'Najdi cestu do majáku a odemkni kapitánovu truhlu',
+        text: 'Dostaň se jeskyní do majáku a odemkni kapitánovu truhlu',
         note: 'Kapitán svítil čtyřicet nocí a žádná loď nepřistála. Piráti ukradli něco ze svatyně a od té doby je ostrov nepustí. Musím najít tu svatyni a zjistit, co v ní chybí.',
       },
     ],

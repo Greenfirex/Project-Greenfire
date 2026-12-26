@@ -56,7 +56,6 @@ export const FURNITURE_STYLES = {
     stack: { length: 2.4, layers: 6, boards: 4, board: 0.21, thick: 0.05 },
     pile: { length: 3, radius: 0.23, rows: 3 },
     stump: { radius: 0.36, height: 0.38 },
-    wreckage: { boards: 9, spread: [0.75, 0.4], soot: [0.3, 0.26, 0.23], ladder: { length: 1.9, half: 0.3, rungs: 6, lost: [2, 5] } },
   },
   lighthouse: {
     tint: [0.6, 0.53, 0.44], shadeSpread: 0.25, tile: 1.2, soot: [0.2, 0.18, 0.17],
@@ -163,10 +162,6 @@ export const FURNITURE_PIECES = {
   furniture_sawhorse: { kind: 'timber', form: 'sawhorse', displayName: 'Koza s pilou v kládě', box: [1.1, 0.4], height: 1.25, seed: 409 },
   furniture_plank_stack: { kind: 'timber', form: 'stack', displayName: 'Hranice prken', box: [1.25, 0.45], height: 0.52, seed: 419 },
   furniture_log_pile: { kind: 'timber', form: 'pile', displayName: 'Hromada klád', box: [1.6, 0.75], height: 1.25, seed: 421 },
-  furniture_lighthouse_wreckage: {
-    kind: 'timber', form: 'wreckage', displayName: 'Trosky z majáku', box: [0.85, 0.45], height: 0.5, seed: 439,
-    use: { kind: 'read', reading: 'lighthouse_wreckage', hint: 'prohledat trosky' },
-  },
   furniture_path_step: { kind: 'lighthouse', form: 'pathStep', slabs: [0.42, 0.58], displayName: 'Vyšlapaný stupeň', height: 0.05, seed: 443 },
   furniture_path_step_b: { kind: 'lighthouse', form: 'pathStep', slabs: [0.3, 0.36, 0.34], displayName: 'Popraskaný stupeň', height: 0.05, seed: 449 },
   furniture_path_step_c: { kind: 'lighthouse', form: 'pathStep', slabs: [0.66, 0.26], displayName: 'Ulomený stupeň', height: 0.05, seed: 457 },

@@ -1,7 +1,7 @@
 // Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
 // Kroky jdou po sobě. Zabití, výrobu a rozhovor počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
 // Krok s `keep` musí platit až do konce úkolu (suroviny pro postavu): když hráč věci ztratí, úkol se k němu vrátí.
-// Kroky se `skippable` se přeskočí, když hráč rovnou splní první další krok bez toho označení (třeba došel k cíli jinudy, nebo už hledané věci nese).
+// Kroky se `skippable` se přeskočí, když hráč rovnou splní některý další krok (událostí jen první bez toho označení; třeba došel k cíli jinudy, nebo už hledané věci nese).
 // Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
 import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
 import { READINGS } from '../../data/catalogs/readings.js';
@@ -60,9 +60,17 @@ export default class QuestSystem {
     while (index < steps.length && steps[index].skippable) index += 1;
     const step = steps[index];
     if (index === quest.step || !step || step.type !== type || step.target !== target) return null;
-    for (; quest.step < index; quest.step += 1) changes.push({ key, kind: 'step', step: quest.step });
-    quest.count = 0;
+    this.skipTo(key, index, changes);
     return step;
+  }
+
+  skipTo(key, index, changes) {
+    const quest = this.quests.get(key);
+    for (; quest.step < index; quest.step += 1) {
+      quest.skipped.push(quest.step);
+      changes.push({ key, kind: 'step', step: quest.step, skipped: true });
+    }
+    quest.count = 0;
   }
 
   settle(changes = []) {
@@ -86,6 +94,7 @@ export default class QuestSystem {
       if (!step.keep || this.stateOf(step) >= questStepNeed(step)) continue;
       quest.step = index;
       quest.count = 0;
+      quest.skipped = quest.skipped.filter((item) => item < index);
       this.unseen.add(key);
       changes.push({ key, kind: 'back', step: index });
       return true;
@@ -97,13 +106,13 @@ export default class QuestSystem {
     const quest = this.quests.get(key);
     if (!this.stateOf || !this.currentStep(key)) return false;
     const steps = QUESTS[key].steps;
-    let index = quest.step;
-    while (index < steps.length && steps[index].skippable) index += 1;
-    const step = steps[index];
-    if (index === quest.step || !step) return false;
-    const live = this.stateOf(step);
-    if (!Number.isFinite(live) || live < questStepNeed(step)) return false;
-    return Boolean(this.skipAhead(key, step.type, step.target, changes));
+    for (let index = quest.step + 1; index < steps.length && steps[index - 1].skippable; index += 1) {
+      const live = this.stateOf(steps[index]);
+      if (!Number.isFinite(live) || live < questStepNeed(steps[index])) continue;
+      this.skipTo(key, index, changes);
+      return true;
+    }
+    return false;
   }
 
   advance(key, changes) {
@@ -145,7 +154,7 @@ export default class QuestSystem {
 
   begin(key, changes) {
     this.order += 1;
-    this.quests.set(key, { status: 'active', step: 0, count: 0, at: this.order });
+    this.quests.set(key, { status: 'active', step: 0, count: 0, at: this.order, skipped: [] });
     this.unseen.add(key);
     changes.push({ key, kind: 'start' });
   }
@@ -199,7 +208,8 @@ export default class QuestSystem {
       const count = Math.max(0, Math.floor(Number(entry.count) || 0));
       const at = Number.isFinite(entry.at) ? entry.at : 0;
       order = Math.max(order, at);
-      this.quests.set(key, { status: done ? 'done' : 'active', step, count: done ? 0 : count, at });
+      const skipped = (Array.isArray(entry.skipped) ? entry.skipped : []).filter((index) => Number.isInteger(index) && index < step);
+      this.quests.set(key, { status: done ? 'done' : 'active', step, count: done ? 0 : count, at, skipped });
     }
     const read = data && data.read && typeof data.read === 'object' ? data.read : {};
     for (const [key, at] of Object.entries(read)) {

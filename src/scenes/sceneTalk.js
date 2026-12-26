@@ -270,6 +270,7 @@ export default {
     if (!lock || door.goal > 0 || (root && this.buildingSystem.insideAt(root.position.x, root.position.z))) return false;
     this.log.add(lock.note, 'warn');
     this.audioSystem.play('denied');
+    this.questEvent('try', lock.quest);
     return true;
   },
 

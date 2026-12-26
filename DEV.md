@@ -1029,6 +1029,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po
   splnění objeví v deníku. Ze stejného důvodu deník neukazuje celkový postup úkolu (kolik kroků
   zbývá), kruh a proužek jen postup kroku s `count`.
+- `note` smí říkat jen to, co hráč při splnění kroku opravdu zažil (objevení stavby se počítá už z několika buněk). Přeskočený
+  krok (`skippable`) je v deníku bez zápisu (`skipped` v savu). Zamčené dveře majáku mají proto vlastní krok `try`.
 - Krok může mít dvě cesty: `instead` je věc, která ho splní místo `target` (amulet místo zlata pro Skálu). Věci si
   bere uzel rozhovoru, ne úkol: `handOver` vezme to, co chtěl krok, `takes` konkrétní věc, i když ji má hráč na sobě.
 - Placený průchod (`npc.toll` u Skály, `scenes/sceneToll.js`): hráče zastaví neviditelná stěna napříč můstkem, ne postava; ta za ním
@@ -1045,6 +1047,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   neukládá: pozná se podle toho, že žádný jiný úkol té kapitoly ještě nezačal. Proto se v rozehrané hře neukáže
   znovu, ale ani dodatečně, když kapitola obrázek dostane později. Na začátku nové hry postava leží
   (`START_LYING`) a zvedne se sama, jakmile karta začne mizet.
+- **Zkoušení příběhu (F3, jen při vývoji):** `scenes/sceneStoryTest.js`, okno `ui/storyTestWindow.js`. Začne čistou hru u vybraného
+  kroku hlavní linky. Kroky, zápisky, věci i zkušenosti se berou z úkolů, rozhovorů a nálezů, takže nový krok se objeví sám;
+  ručně se přidává jen místo začátku do `catalogs/storyTest.js` (bez něj začne hráč rovnou u cíle). Vybírej suché místo dál od
+  nepřátel a po přestavbě mapy ho zkontroluj. Od prvního použití se hra sama neukládá, aby zkouška nepřepsala automatické uložení;
+  načtení uložené hry zkoušku ukončí. Když načteš uložení pořízené při zkoušce, automatické ukládání zase běží.
 - Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
   nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
 

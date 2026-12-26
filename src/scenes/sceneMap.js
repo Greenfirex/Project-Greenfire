@@ -6,6 +6,7 @@ import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../dat
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { caveNameAt, caveNameIndex } from '../data/maps/caveNames.js';
 import { worldToCellCoords, cellToWorld } from '../utils/gridMath.js';
+import { MAP_FOUND_XP } from './sceneSettings.js';
 
 const MAP_REVEAL_RADIUS = 8;
 const MAP_DEBUG_SHOW_ALL = false;
@@ -16,7 +17,6 @@ const MAP_BUILDING_REACH = 5;
 const MAP_BUILDING_RISE = 3;
 const MAP_SITE_GAP = 6;
 const MAP_FOUND_TITLE = 'Objeveno';
-const MAP_FOUND_XP = 20;
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
 const COMPASS_GOAL_NEAR = 3;

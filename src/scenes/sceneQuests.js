@@ -134,7 +134,7 @@ export default {
 
   questPlace(step) {
     if (step.type === 'visit') {
-      const site = this.questSiteList().find((item) => (item.group || item.key) === step.target);
+      const site = this.questSite(step.target);
       return site ? { cx: (site.minCx + site.maxCx) / 2, cz: (site.minCz + site.maxCz) / 2 } : null;
     }
     if (step.type === 'read') {
@@ -143,6 +143,10 @@ export default {
         return Boolean(def && def.use && def.use.reading === step.target);
       });
       return entry ? { cx: entry.cx + (entry.offsetX || 0) / CELL_SIZE, cz: entry.cz + (entry.offsetZ || 0) / CELL_SIZE } : null;
+    }
+    if (step.type === 'try') {
+      const door = this.buildingSystem.doors.find((item) => item.bar && item.bar.quest === step.target);
+      return door ? { cx: door.x / CELL_SIZE, cz: door.z / CELL_SIZE } : null;
     }
     if (step.type === 'reach') return { cx: step.at[0], cz: step.at[1] };
     if (step.type === 'talk') {
@@ -177,6 +181,10 @@ export default {
     return this.questSites;
   },
 
+  questSite(place) {
+    return this.questSiteList().find((site) => (site.group || site.key) === place) || null;
+  },
+
   placeVisited(place) {
     return this.questSiteList().some((site) => (site.group || site.key) === place && this.exploration.discovered(site.id));
   },
@@ -197,7 +205,8 @@ export default {
       } else if (change.kind === 'step') {
         const step = quest.steps[change.step];
         if (change.step < quest.steps.length - 1) this.log.add(`${quest.title}: splněno — ${step.text}`, 'gain');
-        if (step.note && !quiet.has(change.key)) this.toasts.push({ caption: 'Nový zápis v deníku', title: quest.title, tone: 'minor' });
+        if (step.say && !change.skipped) this.playerSay(step.say);
+        if (step.note && !change.skipped && !quiet.has(change.key)) this.toasts.push({ caption: 'Nový zápis v deníku', title: quest.title, tone: 'minor' });
       } else if (change.kind === 'back') {
         this.log.add(`${quest.title}: zase ti něco chybí — ${quest.steps[change.step].text}`, 'warn');
       } else if (change.kind === 'done') {
@@ -311,7 +320,7 @@ export default {
           text: step.text,
           done: !current,
           count: need > 1 ? `${have}/${need}` : '',
-          note: !current && step.note ? step.note : '',
+          note: !current && step.note && !state.skipped.includes(index) ? step.note : '',
           tip: current ? this.questStepTip(step) : '',
         };
       });
@@ -364,7 +373,7 @@ export default {
       const place = getMapSite(step.target) || getBuilding(step.target);
       if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
     }
-    if (step.type === 'reach') return { icon: 'visit' };
+    if (step.type === 'reach' || step.type === 'try') return { icon: 'visit' };
     return { icon: step.type };
   },
 
@@ -372,6 +381,7 @@ export default {
     this.questGoalDirty = true;
     this.mapFogVersion = -1;
     this.refreshJournalWindow();
+    this.refreshStoryTest();
   },
 
   refreshJournalWindow() {

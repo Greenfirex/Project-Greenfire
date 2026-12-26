@@ -20,7 +20,10 @@ export default {
     this.reloadingSave = true;
     const started = performance.now();
     try {
-      await this.withBusy('Načítám uloženou hru…', () => this.applySaveInPlace(slot));
+      await this.withBusy('Načítám uloženou hru…', () => this.applyInPlace(() => {
+        if (!this.saveSystem.load(slot)) throw new Error(`Uložení „${slot}“ nejde přečíst.`);
+      }));
+      this.endStoryTest();
     } catch (err) {
       console.error('[save] Načtení bez přestavby selhalo, hra se načte znovu celá.', err);
       this.reloadingSave = false;
@@ -34,14 +37,14 @@ export default {
     console.info(`[save] Načteno bez přestavby světa za ${((performance.now() - started) / 1000).toFixed(2)} s`);
   },
 
-  async applySaveInPlace(slot) {
+  async applyInPlace(restore) {
     if (this.paused) this.setPaused(false);
     this.closeOpenWindows();
     this.saveSlots.close();
     this.simSystem.setHalted(true);
     this.resetSceneState();
     this.resetWorldState();
-    if (!this.saveSystem.load(slot)) throw new Error(`Uložení „${slot}“ nejde přečíst.`);
+    restore();
     this.syncFelling();
     this.syncHarvest();
     this.syncLootHighlights();

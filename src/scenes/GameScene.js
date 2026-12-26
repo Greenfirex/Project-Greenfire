@@ -59,6 +59,7 @@ import SaveSystem from '../systems/core/saveSystem.js';
 import MainMenu from '../ui/mainMenu.js';
 import MenuBackdrop from '../ui/menuBackdrop.js';
 import SaveSlotsWindow from '../ui/saveSlotsWindow.js';
+import StoryTestWindow from '../ui/storyTestWindow.js';
 import GatherSystem from '../systems/gathering/gatherSystem.js';
 import FellingSystem from '../systems/gathering/fellingSystem.js';
 import HarvestSystem from '../systems/gathering/harvestSystem.js';
@@ -148,6 +149,7 @@ import sceneReloadParts from './sceneReload.js';
 import sceneEditorViewParts from './sceneEditorView.js';
 import sceneMapParts from './sceneMap.js';
 import sceneFilmParts from './sceneFilm.js';
+import sceneStoryTestParts from './sceneStoryTest.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneRemarksParts from './sceneRemarks.js';
@@ -518,6 +520,8 @@ export default class GameScene {
     this.menuBackdrop = new MenuBackdrop();
     this.mainMenu = new MainMenu();
     this.saveSlots = new SaveSlotsWindow();
+    this.storyTestWindow = new StoryTestWindow();
+    this.storyTest = { active: false, speed: 1 };
     this.menuKeyHandler = null;
     this.gameStarted = false;
     this.pendingLoadSlot = null;
@@ -1353,11 +1357,12 @@ export default class GameScene {
       return Math.min(1, Math.max(0, (depth - WATER_STEP_DEPTH) / (WADE_DEPTH - WATER_STEP_DEPTH)));
     };
     this.playerSystem.speedScale = (x, z) => {
-      if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return 1;
+      const { speed } = this.storyTest;
+      if (this.playerSystem.level !== 0 || this.terrainSystem.bridgeDeckAt(x, z) !== null) return speed;
       const depth = this.waterDepthNowAt(x, z);
-      if (depth <= WATER_STEP_DEPTH) return 1;
+      if (depth <= WATER_STEP_DEPTH) return speed;
       const wet = Math.min(1, depth / WADE_RAMP);
-      return 1 - (1 - WADE_SPEED) * wet;
+      return speed * (1 - (1 - WADE_SPEED) * wet);
     };
     this.playerSystem.decoSystem = this.decoSystem;
     this.creatureSystem.pointerLevel = () => this.viewLevel();
@@ -2124,6 +2129,7 @@ export default class GameScene {
       this.bestiaryButton.setActive(false);
       this.audioSystem.play('windowClose');
     };
+    this.wireStoryTest();
     this.readingWindow.onClose = () => this.audioSystem.play('windowClose');
     this.dialogueWindow.onChoose = (index) => this.chooseTalk(index);
     this.dialogueWindow.onClose = () => {
@@ -2214,6 +2220,10 @@ export default class GameScene {
     }
     if (this.readingWindow.open) {
       this.readingWindow.close();
+      closed = true;
+    }
+    if (this.storyTestWindow.open) {
+      this.storyTestWindow.close();
       closed = true;
     }
     if (this.talk) {
@@ -2721,6 +2731,11 @@ export default class GameScene {
       if (!evt.repeat) this.takeAllLoot();
       return;
     }
+    if (import.meta.env.DEV && evt.key === 'F3') {
+      evt.preventDefault();
+      if (!evt.repeat) this.toggleStoryTest();
+      return;
+    }
     if (import.meta.env.DEV && evt.key === 'F8' && !typing) {
       evt.preventDefault();
       if (!evt.repeat) this.previewWeaponSkill(evt.shiftKey);
@@ -3003,4 +3018,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

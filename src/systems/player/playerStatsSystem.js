@@ -10,6 +10,7 @@ export default class PlayerStatsSystem {
     this.attributes = startAttributes();
     this.level = 1;
     this.xp = 0;
+    this.invulnerable = false;
     this.points = 0;
     this.gear = {};
     this.skillBonus = {};
@@ -277,7 +278,7 @@ export default class PlayerStatsSystem {
 
   hurt(points, damageType) {
     if (!Number.isFinite(points) || points <= 0) return 0;
-    if (this.immunity > 0 || this.health <= 0) return 0;
+    if (this.invulnerable || this.immunity > 0 || this.health <= 0) return 0;
     this.lastHit = damageBreakdown(points, damageType, this.resistances, this.armor);
     const dealt = this.lastHit.dealt;
     this.health = Math.max(0, this.health - dealt);
@@ -288,7 +289,7 @@ export default class PlayerStatsSystem {
   }
 
   drain(points) {
-    if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return 0;
+    if (this.invulnerable || !Number.isFinite(points) || points <= 0 || this.health <= 0) return 0;
     const lost = Math.min(this.health, points);
     this.health -= lost;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
@@ -373,7 +374,7 @@ export default class PlayerStatsSystem {
     this.tickStamina(dt, sprinting);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
     const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
-    if (poisoned > 0) {
+    if (poisoned > 0 && !this.invulnerable) {
       this.poisonDrained += Math.min(this.health, poisoned);
       this.health = Math.max(0, this.health - poisoned);
       if (this.onChange) this.onChange(this.health, this.maxHealth);

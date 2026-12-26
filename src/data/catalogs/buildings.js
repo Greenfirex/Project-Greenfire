@@ -342,7 +342,7 @@ const LIGHTHOUSE_TOWER = {
   door: {
     at: 270, width: 1.3, bottom: 0, spring: 1.6, inset: 0.5, battens: [[0.4, 0, 1.18], [0.96, 0.8, 1.35], [1.52, 0, 1.18]],
     style: { openHint: PIRATE_DOOR.openHint, closeHint: PIRATE_DOOR.closeHint, swing: 1.45, seconds: 0.9 },
-    bar: { y: 0.75, length: 1.42, slide: 1.28, seconds: 0.7, hint: 'odsunout závoru', note: 'Dveře drží zevnitř závora.' },
+    bar: { y: 0.75, length: 1.42, slide: 1.28, seconds: 0.7, hint: 'odsunout závoru', note: 'Dveře drží zevnitř závora.', quest: 'lighthouse_door' },
   },
   windows: {
     lower: [{ at: 340, width: 0.5, bottom: 1.6, spring: 2.3 }, { at: 25, width: 0.5, bottom: 1.6, spring: 2.3 }],

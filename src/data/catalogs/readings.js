@@ -34,14 +34,6 @@ export const READINGS = {
     ],
     gives: { lighthouse_key: 1 },
   },
-  lighthouse_wreckage: {
-    title: 'Trosky majáku na pláži',
-    text: [
-      'Z vršku majáku zbyla hromada kamení, rozlámaná prkna a trámy černé od sazí. Tady nahoře kdysi hořel kapitánův oheň.',
-      'Pod prkny leží ulomený kus žebříku. K čemu žebřík, když jsou v majáku schody? A dveře na útesu někdo zavřel závorou zevnitř. Ven tedy musel jinudy.',
-      'Ve skále hned za troskami je otvor a táhne z něj studený vzduch. Možná se něco najde v té jeskyni. Třeba se do majáku leze zespodu.',
-    ],
-  },
   log_lighthouse: {
     title: 'Kapitánův deník — stránka z truhly v majáku',
     needs: 'lighthouse_key',

@@ -103,16 +103,19 @@ export default class SaveSystem {
   load(slot) {
     const payload = this.readSlot(slot);
     if (!payload) return false;
+    this.applyState(payload.state);
+    return true;
+  }
 
+  applyState(state) {
     for (const [key, provider] of this.orderedProviders()) {
-      const data = payload.state[key];
+      const data = state[key];
       try {
         provider.apply(data === undefined ? null : data);
       } catch (err) {
         console.warn(`[save] Načtení stavu "${key}" selhalo (přeskakuji).`, err);
       }
     }
-    return true;
   }
 
   clear(slot) {
