@@ -4,6 +4,7 @@ import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
 import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
 import { CREATURE_KEYS, CREATURE_TYPES } from './creatures/index.js';
+import { questFoes } from './questFoes.js';
 import { HEIGHT_STEP, formatMeters } from '../maps/layoutStore.js';
 import { FISH_KEYS, FISH_TYPES } from './fish.js';
 import { WATER_PLANTS, WATER_PLANT_KEYS, WATER_PLANT_AUTO } from './waterPlants.js';
@@ -22,6 +23,13 @@ const RANDOM_OPTION = { key: 'random', label: 'Náhodně střídat varianty', de
 const CELLS_OPTION = { key: 'cells', label: 'Do buněk (tažením vyplní plochu)', default: false };
 const PACK_OPTION = { key: 'pack', label: 'Smečka: svolá ostatní a přijde na zavolání', default: false };
 const GUARD_OPTION = { key: 'guard', label: 'Hlídka: nespí a hlídá místo, kam ho dáš', default: false };
+const ONCE_OPTION = { key: 'once', label: 'Nevrací se: po zabití zůstane mrtvý napořád', default: false };
+export const KEEP_SETTING = 'keep';
+const FLAG_CHOICES = [
+  { value: KEEP_SETTING, label: 'Neměnit' },
+  { value: 'on', label: 'Ano' },
+  { value: 'off', label: 'Ne' },
+];
 const LIGHT_ROCKS = [
   'rock_large', 'rock_large_c', 'rock_small', 'rock_small_flat', 'rock_tall',
   'rock_pair', 'rock_jagged', 'rock_pebbles',
@@ -75,6 +83,16 @@ const SURFACE_BRUSH = SURFACES.length
     }
   : null;
 
+function flagChoice(key, label) {
+  return { key, label, kind: 'choice', default: KEEP_SETTING, values: FLAG_CHOICES };
+}
+
+function questOptions(kind) {
+  const foes = questFoes(kind);
+  if (!foes.length) return [];
+  return [{ key: 'quest', label: 'Úkolový', kind: 'choice', default: '', values: [{ value: '', label: 'Ne' }, ...foes.map((foe) => ({ value: foe.quest, label: foe.title }))] }];
+}
+
 function creatureBrush(kind) {
   const type = CREATURE_TYPES[kind];
   const tierKeys = type && type.tiers ? Object.keys(type.tiers) : [];
@@ -87,7 +105,7 @@ function creatureBrush(kind) {
     style: type.defaultTier,
     styles: tierKeys,
     styleLabels: Object.fromEntries(tierKeys.map((key) => [key, type.tiers[key].label])),
-    options: [PACK_OPTION, GUARD_OPTION],
+    options: [PACK_OPTION, GUARD_OPTION, ONCE_OPTION, ...questOptions(kind)],
   };
 }
 
@@ -117,10 +135,25 @@ export const BRUSHES = {
   ...CREATURE_BRUSHES,
   creature_settings: {
     label: 'Nastavit tvory',
-    note: 'Táhni přes tvory, kteří už na mapě stojí, a změň jim nastavení. Levé tlačítko použije zaškrtnutí, pravé smečku i hlídku vypne.',
+    note: 'Táhni přes tvory, kteří už na mapě stojí, a změň jim nastavení. Co necháš na Neměnit, zůstane. Úkol dostanou jen tvorové druhu, který k němu patří, a ti se pak po zabití nevracejí. Pravé tlačítko vypne všechno.',
     shape: 'blob',
     creatureSettings: true,
-    options: [PACK_OPTION, GUARD_OPTION],
+    options: [
+      flagChoice('pack', 'Smečka'),
+      flagChoice('guard', 'Hlídka'),
+      flagChoice('once', 'Nevrací se'),
+      {
+        key: 'quest',
+        label: 'Úkolový',
+        kind: 'choice',
+        default: KEEP_SETTING,
+        values: [
+          { value: KEEP_SETTING, label: 'Neměnit' },
+          { value: '', label: 'Ne' },
+          ...questFoes().map((foe) => ({ value: foe.quest, label: `${foe.title} (${CREATURE_TYPES[foe.kind].label})` })),
+        ],
+      },
+    ],
   },
   forestTrees: {
     label: 'Lesní stromy',

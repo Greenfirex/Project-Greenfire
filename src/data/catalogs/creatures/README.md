@@ -72,7 +72,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `roamRadius` | jak daleko od domova se toulá | 0 = stojí na místě |
 | `slopeTilt` | jak moc se tělo nakloní podle svahu (1 = celý sklon pod hlavou a zadkem, max. asi 34°; 0 = vždy vodorovně, hodí se pro dvounohé) | 1 |
 | `footprint` | stopy v písku (viz níž) | jedna šmouha bez detailů |
-| `respawnDays` | po kolika herních dnech se obnoví | povinné |
+| `respawnDays` | po kolika herních dnech se obnoví; neplatí pro tvory, kteří mají v mapě `once` nebo `quest` (úkoloví) | povinné |
 | `idleSeconds` | rozsah `[min, max]`, jak dlouho postává | povinné |
 | `idleCallSeconds` | rozsah `[min, max]`, jak často v klidu zavolá (zvuk `idle`) | v klidu mlčí |
 | `defaultTier` | který tier platí, když mapa nic neřekne | povinné |

@@ -1,7 +1,7 @@
 // Část herní scény: zkoušení příběhu (F3, jen při vývoji) — začne čistou hru u vybraného kroku hlavní linky, jako by hráč vše před ním už splnil.
 // Umí i nesmrtelnost, rychlý běh a splnění právě běžícího kroku. Od prvního použití do načtení uložené hry se hra sama neukládá.
 // Patří ke GameScene (sdílí její this).
-import { QUESTS, QUEST_KEYS, questStepNeed } from '../data/catalogs/quests.js';
+import { QUESTS, QUEST_KEYS, questStepNeed, questStepTarget } from '../data/catalogs/quests.js';
 import { READINGS } from '../data/catalogs/readings.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
 import { STORY_STARTS, STORY_TEST_SPEED } from '../data/catalogs/storyTest.js';
@@ -198,7 +198,7 @@ export default {
       if (node) {
         this.dialogues.remember(node.set);
         this.dialogues.act(step.target, node);
-      } else this.questEvent(step.type, step.target, questStepNeed(step));
+      } else this.questEvent(step.type, questStepTarget(quest, step), questStepNeed(step));
     }
     this.refreshStoryTest();
   },

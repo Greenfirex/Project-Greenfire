@@ -447,7 +447,7 @@ export default {
     if (!met) this.log.combat(`${name} — nový zápis v bestiáři`, 'gain');
     else if (entry.unlocked.length) this.log.combat(`${name} — doplněný zápis v bestiáři`, 'gain');
     this.refreshJournalWindow();
-    this.questEvent('kill', creature.kind);
+    this.questKill(creature);
   },
 
   bestiaryEntries() {
@@ -827,7 +827,7 @@ export default {
       return;
     }
     this.log.combat(`${who} ulovil: ${label}`, 'warn');
-    this.questEvent('kill', creature.kind);
+    this.questKill(creature);
   },
 
   npcWounded(npc, creature, damage, quality, down) {

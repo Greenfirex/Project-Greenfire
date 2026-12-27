@@ -1,0 +1,73 @@
+/* Ukazatel úkolů pod hodinami s tlačítkem na sbalení; když je otevřený panel vybraného tvora, seznam uhne vlevo od něj. */
+#hud-layer > .quest-tracker {
+  position: absolute;
+  top: 102px;
+  right: 18px;
+  text-align: right;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+#hud-layer > .quest-tracker.is-hidden,
+.quest-tracker.is-folded .quest-tracker__list {
+  display: none;
+}
+
+.quest-tracker__toggle {
+  padding: 2px 9px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-glow);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.quest-tracker__toggle:hover {
+  border-color: var(--glow-warm);
+  color: var(--text-main);
+}
+
+.quest-tracker__list {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 260px;
+}
+
+#hud-layer:has(> .creature-pane.is-open) .quest-tracker__list {
+  right: 300px;
+}
+
+.quest-tracker__title {
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.quest-tracker__line {
+  font-family: var(--font-title);
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--gold-bright);
+}
+
+.quest-tracker__line.is-changed {
+  animation: quest-tracker-change 900ms ease-out;
+}
+
+@keyframes quest-tracker-change {
+  0% {
+    color: #fff;
+    text-shadow: 0 0 14px rgba(var(--gold-bright-rgb), 1);
+  }
+
+  100% {
+    color: var(--gold-bright);
+  }
+}

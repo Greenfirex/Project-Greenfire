@@ -6,6 +6,7 @@ import { cellKey, cellToWorld } from '../utils/gridMath.js';
 import { nestSpots, guardedNest } from '../utils/nestGuard.js';
 import { PLANE_LAYERS, ENTRY_LAYERS, levelOfEntry, worldCells } from '../data/maps/areaShape.js';
 import { getCreatureType, getCreatureTier, creatureStat } from '../data/catalogs/creatures/index.js';
+import { creatureTypeOf, neverReturns, questFoeOf, questFoes } from '../data/catalogs/questFoes.js';
 
 function hashText(text) {
   let hash = 2166136261;
@@ -64,10 +65,30 @@ export default {
   creatureInfoAt(cx, cz) {
     const entry = this.creatureAt(cx, cz);
     if (!entry) return null;
-    const type = getCreatureType(entry.kind);
+    const type = creatureTypeOf(entry);
     if (!type) return null;
     const tierKey = entry.tier && type.tiers[entry.tier] ? entry.tier : type.defaultTier;
-    return { entry, type, tierKey, tier: getCreatureTier(type, tierKey) };
+    const foe = questFoeOf(entry);
+    return {
+      entry,
+      type,
+      tierKey,
+      tier: getCreatureTier(type, tierKey),
+      quest: foe ? { title: foe.title, need: foe.need, marked: this.markedFoes(foe.quest) } : null,
+      once: neverReturns(entry),
+    };
+  },
+
+  markedFoes(quest) {
+    return ((this.layout && this.layout.creatures) || []).filter((entry) => entry && entry.quest === quest && questFoeOf(entry)).length;
+  },
+
+  missingFoesNote() {
+    return questFoes()
+      .map((foe) => ({ ...foe, marked: this.markedFoes(foe.quest) }))
+      .filter((foe) => foe.marked < foe.need)
+      .map((foe) => ` · POZOR: úkol ${foe.title} má označeno jen ${foe.marked} z potřebných ${foe.need}`)
+      .join('');
   },
 
   creatureTierFor(brushKey) {
@@ -116,6 +137,7 @@ export default {
         kind: entry.kind,
         tierKey,
         pack: Boolean(entry.pack),
+        quest: Boolean(questFoeOf(entry)),
       });
     }
     return marks;

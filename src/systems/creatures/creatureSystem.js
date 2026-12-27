@@ -28,6 +28,7 @@ import {
   PACK_CALL_RANGE,
   rollLoot,
 } from '../../data/catalogs/creatures/index.js';
+import { creatureTypeOf, neverReturns, questFoeOf } from '../../data/catalogs/questFoes.js';
 import { getSpell } from '../../data/catalogs/spells.js';
 import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.js';
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
@@ -336,7 +337,7 @@ export default class CreatureSystem {
     this.pendingState = null;
     const wanted = new Map();
     for (const entry of this.entriesFor(layout)) {
-      const type = getCreatureType(entry.kind);
+      const type = creatureTypeOf(entry);
       const tierKey = entry.tier && type.tiers[entry.tier] ? entry.tier : type.defaultTier;
       wanted.set(slotKeyOf(entry.kind, tierKey, entry.cx, entry.cz, entry.level || 0), { entry, type, tierKey });
     }
@@ -348,6 +349,12 @@ export default class CreatureSystem {
       built += 1;
       if (this.onCreateProgress) await this.onCreateProgress(built, wanted.size);
       const slot = this.slots.get(key);
+      if (slot && slot.entry.quest !== want.entry.quest) {
+        const state = this.slotState(slot);
+        this.dropSlot(slot);
+        await this.fillSlot(key, want, new Map([[key, state]]));
+        continue;
+      }
       if (slot) {
         slot.entry = { ...want.entry, tier: want.tierKey };
         if (slot.creature) {
@@ -570,6 +577,7 @@ export default class CreatureSystem {
     console.info(`[creature] ${type.label} (${tier.label}) na ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)} — ${boneSummary}`);
     const creature = {
       kind: entry.kind,
+      quest: questFoeOf(entry) ? entry.quest : null,
       pack: Boolean(entry.pack),
       packCalled: false,
       guard: Boolean(entry.guard),
@@ -1389,7 +1397,7 @@ export default class CreatureSystem {
   respawnDue(now, player) {
     if (!(this.daySeconds > 0)) return;
     for (const slot of this.slots.values()) {
-      if (slot.creature || !Number.isFinite(slot.deadAt)) continue;
+      if (slot.creature || !Number.isFinite(slot.deadAt) || neverReturns(slot.entry)) continue;
       const days = Number(slot.type.respawnDays);
       if (!Number.isFinite(days) || days <= 0) continue;
       if (now - slot.deadAt < days * this.daySeconds) continue;
@@ -1416,7 +1424,9 @@ export default class CreatureSystem {
     const slot = this.slots.get(slotKeyOf(kind, tierKey, cx, cz, level));
     if (!slot) return null;
     const days = Number(slot.type.respawnDays);
+    const returns = !neverReturns(slot.entry);
     const remainingDays = !slot.creature
+      && returns
       && Number.isFinite(slot.deadAt)
       && Number.isFinite(days)
       && days > 0
@@ -1427,6 +1437,7 @@ export default class CreatureSystem {
     return {
       alive: Boolean(live),
       waiting: Number.isFinite(slot.deadAt),
+      returns,
       remainingDays,
       x: live ? live.renderX : null,
       z: live ? live.renderZ : null,
@@ -3271,6 +3282,25 @@ export default class CreatureSystem {
     ].filter(Boolean);
   }
 
+  fallenFoes(quest) {
+    let fallen = 0;
+    for (const slot of this.slots.values()) {
+      if (Number.isFinite(slot.deadAt) && slot.entry.quest === quest && questFoeOf(slot.entry)) fallen += 1;
+    }
+    return fallen;
+  }
+
+  livingFoes(quest) {
+    return this.creatures.filter((creature) => creature.quest === quest);
+  }
+
+  foeMarkSpots(quests, center, range, level) {
+    return this.creatures
+      .filter((creature) => quests.includes(creature.quest) && !creature.buried && !creature.unseen
+        && (creature.level || 0) === level && Math.hypot(creature.renderX - center.x, creature.renderZ - center.z) <= range)
+      .map((creature) => ({ x: creature.renderX, y: creature.holder.position.y + creature.markHeight, z: creature.renderZ }));
+  }
+
   corpseCues() {
     return this.corpses.length ? this.cues : [];
   }
@@ -3362,36 +3392,33 @@ export default class CreatureSystem {
     }
   }
 
-  serialize() {
-    const list = [];
-    for (const slot of this.slots.values()) {
-      const base = {
-        kind: slot.kind,
-        tier: slot.tierKey,
-        cx: slot.entry.cx,
-        cz: slot.entry.cz,
-        slotLevel: slot.entry.level || 0,
+  slotState(slot) {
+    const base = {
+      kind: slot.kind,
+      tier: slot.tierKey,
+      cx: slot.entry.cx,
+      cz: slot.entry.cz,
+      slotLevel: slot.entry.level || 0,
+    };
+    const creature = slot.creature;
+    if (creature) {
+      return {
+        ...base,
+        alive: true,
+        x: creature.x,
+        z: creature.z,
+        facing: creature.facing,
+        health: creature.health,
+        level: Number.isFinite(creature.level) ? creature.level : 0,
+        homeLevel: creature.homeLevel,
+        y: Number.isFinite(creature.y) ? creature.y : null,
       };
-      const creature = slot.creature;
-      if (creature) {
-        list.push({
-          ...base,
-          alive: true,
-          x: creature.x,
-          z: creature.z,
-          facing: creature.facing,
-          health: creature.health,
-          level: Number.isFinite(creature.level) ? creature.level : 0,
-          homeLevel: creature.homeLevel,
-          y: Number.isFinite(creature.y) ? creature.y : null,
-        });
-      } else if (Number.isFinite(slot.deadAt)) {
-        list.push({ ...base, alive: false, deadAt: slot.deadAt });
-      } else {
-        list.push({ ...base, alive: true });
-      }
     }
-    return { list };
+    return Number.isFinite(slot.deadAt) ? { ...base, alive: false, deadAt: slot.deadAt } : { ...base, alive: true };
+  }
+
+  serialize() {
+    return { list: [...this.slots.values()].map((slot) => this.slotState(slot)) };
   }
 
   defaultState() {

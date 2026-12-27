@@ -1,5 +1,5 @@
 // Kompas — vodorovný pruh nahoře uprostřed se světovými stranami, posouvá se podle toho, kam míří kamera.
-// Scéna mu jen posílá směr pohledu (0 = sever, kladně po směru hodin) a směr k cíli úkolu, který ukáže zlatým kosočtvercem.
+// Scéna mu jen posílá směr pohledu (0 = sever, kladně po směru hodin) a směry k cílům úkolů: cíl ukáže plným zlatým kosočtvercem, úkolové tvory dutým.
 const PX_PER_DEGREE = 2;
 const TICK_STEP = 15;
 const POINTS = [
@@ -15,7 +15,7 @@ export default class CompassBar {
     this.shown = -1;
     this.visible = true;
     this.goals = [];
-    this.goalShown = null;
+    this.goalsShown = '';
   }
 
   mount() {
@@ -38,12 +38,6 @@ export default class CompassBar {
       }
       track.appendChild(mark);
     }
-    for (let copy = 0; copy < 3; copy += 1) {
-      const goal = document.createElement('span');
-      goal.className = 'hud-compass__goal is-hidden';
-      track.appendChild(goal);
-      this.goals.push(goal);
-    }
     root.appendChild(track);
     const needle = document.createElement('div');
     needle.className = 'hud-compass__needle';
@@ -63,14 +57,27 @@ export default class CompassBar {
     this.track.style.transform = `translateX(${-(rounded + 360) * PX_PER_DEGREE}px)`;
   }
 
-  setGoal(radians) {
+  setGoals(list) {
     if (!this.track) return;
-    const degrees = Number.isFinite(radians) ? Math.round(((radians * 180 / Math.PI) % 360 + 360) % 360) : null;
-    if (degrees === this.goalShown) return;
-    this.goalShown = degrees;
-    this.goals.forEach((goal, copy) => {
-      goal.classList.toggle('is-hidden', degrees === null);
-      if (degrees !== null) goal.style.left = `${(degrees + copy * 360) * PX_PER_DEGREE}px`;
+    const marks = list.flatMap(({ angle, foe }) => {
+      const degrees = Math.round(((angle * 180 / Math.PI) % 360 + 360) % 360);
+      return [0, 360, 720].map((turn) => ({ left: (degrees + turn) * PX_PER_DEGREE, foe }));
+    });
+    const signature = JSON.stringify(marks);
+    if (signature === this.goalsShown) return;
+    this.goalsShown = signature;
+    while (this.goals.length < marks.length) {
+      const goal = document.createElement('span');
+      goal.className = 'hud-compass__goal';
+      this.track.appendChild(goal);
+      this.goals.push(goal);
+    }
+    this.goals.forEach((goal, index) => {
+      const mark = marks[index];
+      goal.classList.toggle('is-hidden', !mark);
+      if (!mark) return;
+      goal.classList.toggle('is-foe', mark.foe);
+      goal.style.left = `${mark.left}px`;
     });
   }
 

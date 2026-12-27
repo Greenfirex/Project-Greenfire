@@ -17,6 +17,15 @@ function brushLabel(key) {
   return brush ? brush.label : key;
 }
 
+function beastLabel({ type, tier, entry, quest, once }) {
+  const parts = [tier ? `${type.label} (${tier.label})` : type.label];
+  if (quest) parts.push(`úkol ${quest.title}`, quest.marked < quest.need ? `POZOR: označeno jen ${quest.marked} z potřebných ${quest.need}` : `označeno ${quest.marked}, stačí ${quest.need}`);
+  if (entry.pack) parts.push('smečka');
+  if (entry.guard) parts.push('hlídka');
+  if (once) parts.push('nevrací se');
+  return parts.join(', ');
+}
+
 function respawnLabel(days) {
   if (!Number.isFinite(days)) return 'čeká na obnovu';
   const whole = Math.max(0, Math.ceil(days));
@@ -56,7 +65,7 @@ export default {
     if (surface) parts.push(surface);
     for (const item of info.decorations || []) parts.push(item.name);
     const beast = info.creature;
-    if (beast) parts.push(`${beast.tier ? `${beast.type.label} (${beast.tier.label})` : beast.type.label}${beast.entry.pack ? ', smečka' : ''}${beast.entry.guard ? ', hlídka' : ''}`);
+    if (beast) parts.push(beastLabel(beast));
     const water = this.s.waterBodyAtCell(cell.cx, cell.cz);
     if (water) parts.push(`${water.kind === 'river' ? 'Řeka' : 'Jezero'} ${formatMeters(water.level)}`);
     const plant = this.s.waterSystem.plantAtCell(cell.cx, cell.cz);
@@ -86,7 +95,7 @@ export default {
       ? this.s.creatureStatusAt(cell.cx, cell.cz, beast.entry.kind, beast.tierKey)
       : null;
     const status = runtime
-      ? (runtime.alive ? ' · živý' : runtime.waiting ? ` · mrtvý, ${respawnLabel(runtime.remainingDays)}` : '')
+      ? (runtime.alive ? ' · živý' : runtime.waiting ? ` · mrtvý, ${runtime.returns ? respawnLabel(runtime.remainingDays) : 'už se nevrátí'}` : '')
       : '';
     const title = parts.length ? parts.join(' · ') : 'Prázdno';
     this.s.tooltipPanel.show(title, `${cell.cx}, ${cell.cz} · výška ${formatMeters(lift)}${target}${draft}${roam}${status}`);

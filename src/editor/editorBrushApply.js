@@ -1,6 +1,6 @@
 // Část editoru: použití štětce — co který štětec do vybraných buněk zapíše (pláž, útes, ryby, krabi, tvorové, rostliny).
 // Patří k EditorMode (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
-import { BRUSHES, brushPaintParts, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
+import { BRUSHES, brushPaintParts, PAINT_TERRAIN, KEEP_SETTING } from '../data/catalogs/brushes.js';
 import { getDecoration, DEFAULT_FLOOR, PALM_FROND_KEYS } from '../data/catalogs/decorations.js';
 import { cellKey, cellToWorld } from '../utils/gridMath.js';
 import { floorCellAt, layerLiftAt, dropLayerCell, dropDecorationCell, levelOfEntry } from '../data/maps/areaShape.js';
@@ -10,6 +10,7 @@ import { getFishType, FISH_SWIM_DEPTH } from '../data/catalogs/fish.js';
 import { WATER_PLANT_AUTO } from '../data/catalogs/waterPlants.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { getCreatureType, CREATURE_FLAGS } from '../data/catalogs/creatures/index.js';
+import { questFoeOf } from '../data/catalogs/questFoes.js';
 import { hash01, valueNoise } from '../utils/noise.js';
 import { SIDES, AROUND, onSurface, parseCell } from './editorSettings.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
@@ -445,6 +446,8 @@ export default {
       for (const flag of CREATURE_FLAGS) {
         if (this.brushOptionValue(brushKey, flag)) placed[flag] = true;
       }
+      const quest = this.brushOptionValue(brushKey, 'quest');
+      if (quest) placed.quest = quest;
       this.layout.creatures.push(placed);
       changed += 1;
     }
@@ -452,17 +455,23 @@ export default {
   },
 
   applyCreatureSettings(brushKey, zone, mode) {
-    const wanted = Object.fromEntries(CREATURE_FLAGS.map((flag) => [flag, mode !== 'remove' && Boolean(this.brushOptionValue(brushKey, flag))]));
+    const removing = mode === 'remove';
+    const flags = CREATURE_FLAGS
+      .map((flag) => [flag, removing ? 'off' : this.brushOptionValue(brushKey, flag)])
+      .filter(([, value]) => value !== KEEP_SETTING);
+    const quest = removing ? '' : this.brushOptionValue(brushKey, 'quest');
     const cells = new Set(zone.map(({ cx, cz }) => cellKey(cx, cz)));
     let changed = 0;
     for (const entry of this.layout.creatures || []) {
       if (!entry || levelOfEntry(entry) !== this.paintLevel || !cells.has(cellKey(entry.cx, entry.cz))) continue;
-      const flags = CREATURE_FLAGS.filter((flag) => Boolean(entry[flag]) !== wanted[flag]);
-      for (const flag of flags) {
-        if (wanted[flag]) entry[flag] = true;
+      const before = JSON.stringify(entry);
+      for (const [flag, value] of flags) {
+        if (value === 'on') entry[flag] = true;
         else delete entry[flag];
       }
-      if (flags.length) changed += 1;
+      if (quest === '') delete entry.quest;
+      else if (quest !== KEEP_SETTING && questFoeOf({ kind: entry.kind, quest })) entry.quest = quest;
+      if (JSON.stringify(entry) !== before) changed += 1;
     }
     return changed;
   },

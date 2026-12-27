@@ -1,6 +1,6 @@
 // Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
-// a přes questStage / questAt (cíl právě běžícího kroku) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
+// a přes questStage / questAt (cíl právě běžícího kroku) / questSlain (úkoloví tvorové jsou už mrtví) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
 // `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, `takes` (seznam předmětů) přes onTakeItems, že si je od hráče vzala, `recipes` přes onRecipes, že ho naučila recepty, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
@@ -24,6 +24,7 @@ export default class DialogueSystem {
     this.current = null;
     this.questStage = null;
     this.questAt = null;
+    this.questSlain = null;
     this.questCarried = null;
     this.onGive = null;
     this.onReport = null;
@@ -46,6 +47,7 @@ export default class DialogueSystem {
     if (when.wears && !(this.wearsItem && this.wearsItem(when.wears))) return false;
     if (when.quest && (this.questStage ? this.questStage(when.quest) : 'new') !== when.stage) return false;
     if (when.at && (this.questAt ? this.questAt(when.quest) : null) !== when.at) return false;
+    if (when.slain !== undefined && Boolean(this.questSlain && this.questSlain(when.quest)) !== when.slain) return false;
     if (when.carries && !(this.questCarried && this.questCarried(when.carries))) return false;
     return true;
   }

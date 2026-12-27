@@ -54,8 +54,9 @@ export default class TooltipPanel {
     return root;
   }
 
-  show(title, detail) {
+  show(title, detail, quest = false) {
     this.mount();
+    this.titleEl.classList.toggle('is-quest', quest);
     const nextTitle = title || '';
     const nextDetail = detail || '';
     if (nextTitle !== this.lastTitle) {

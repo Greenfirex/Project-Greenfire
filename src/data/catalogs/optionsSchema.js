@@ -10,6 +10,7 @@ export const OPTION_DEFAULTS = {
   pickupSparkles: true,
   remarks: true,
   tips: true,
+  questTracker: true,
   customCursor: true,
   autoTune: false,
   grass: 'high',

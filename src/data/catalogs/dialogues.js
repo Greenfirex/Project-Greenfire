@@ -1,6 +1,6 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `slain` (true / false) hlídá, jestli je už dost úkolových tvorů toho úkolu mrtvých, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `takes` (seznam předmětů) hráči věci vezme, i z těla, `recipes` ho naučí recepty; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
@@ -234,7 +234,8 @@ export const DIALOGUES = {
           'Plivou jed a v noci kvákají, že neslyším vlastní kotel. Zabij jich pár. Tři stačí, ostatní to pochopí.',
         ],
         choices: [
-          { text: 'Postarám se o ně.', next: 'toads_yes', give: 'morgana_toads' },
+          { text: 'Postarám se o ně.', next: 'toads_yes', give: 'morgana_toads', when: { quest: 'morgana_toads', stage: 'new', slain: false } },
+          { text: 'Ty Kvakouny? Ty už jsem povraždil.', next: 'toads_done', give: 'morgana_toads', when: { quest: 'morgana_toads', stage: 'new', slain: true } },
           { text: 'Teď ne.', next: 'more' },
         ],
       },
@@ -526,7 +527,8 @@ export const DIALOGUES = {
           'Moje kolena už na honičky nejsou. Ale ty jsi mladej. Pět jich zaklepni a zbytek snad pochopí.',
         ],
         choices: [
-          { text: 'Postarám se o ně.', next: 'rats_yes', give: 'hermit_rats' },
+          { text: 'Postarám se o ně.', next: 'rats_yes', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: false } },
+          { text: 'Ty krysy? Ty už jsem povraždil.', next: 'rats_done', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: true } },
           { text: 'Teď na to nemám čas.', next: 'more' },
         ],
       },
@@ -945,7 +947,8 @@ export const DIALOGUES = {
           'Já mám pilu a Bázlivec má strach. Tím je nezaženeme. Kdybys jich pět zabil, dostaneme se k lodi a já se ti odvděčím.',
         ],
         choices: [
-          { text: 'Pročistím vám ji.', next: 'devils_yes', give: 'wreck_devils' },
+          { text: 'Pročistím vám ji.', next: 'devils_yes', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: false } },
+          { text: 'Ty běsy? Ty už jsem povraždil.', next: 'devils_done', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: true } },
           { text: 'Teď ne.', next: 'more' },
         ],
       },

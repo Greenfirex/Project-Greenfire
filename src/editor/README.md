@@ -157,9 +157,13 @@ ostatní tvory se smečkou do 10 m (i jiného druhu). Ti k němu přiběhnou a z
 spolu s ním. Sám přijde, když zavolá jiný.
 Zaškrtávátko **Hlídka** udělá z tvora hlídku: nespí, nechodí k ohni ani do chýší
 a vrací se na buňku, kam ho dáš, čelem od nejbližšího ohně s místy k sezení (vchod kempu).
-Štětec **Nastavit tvory** mění smečku a hlídku tvorům, kteří už na mapě stojí: tahem
+Zaškrtávátko **Nevrací se** znamená, že tvor po zabití zůstane mrtvý napořád (jedinečný tvor).
+**Úkolový** přiřadí tvora k úkolu: dostane jeho jméno a odstín, počítá se do něj a po zabití se nevrací.
+Volba je jen u druhů, které nějaký úkol chce. Když je označených méně, než úkol potřebuje, editor
+to po použití štětce i v popisku pod myší připomene (POZOR).
+Štětec **Nastavit tvory** mění tahle nastavení tvorům, kteří už na mapě stojí: tahem
 (začít jde kdekoli) označíš obdélník, vyberou se jen buňky s tvorem, a Enterem
-nebo Aplikovat potvrdíš. Levé tlačítko použije zaškrtnutí, pravé smečku i hlídku vypne.
+nebo Aplikovat potvrdíš. Co necháš na **Neměnit**, zůstane tvorům, jak bylo; pravé tlačítko všechno vypne.
 Tvor ve smečce má fialovou značku a fialové spojnice vedou ke členům smečky,
 na které dovolá. Popisek pod myší u něj ukazuje „smečka“, případně „hlídka“.
 
@@ -219,6 +223,7 @@ Když je vybraný štětec tvora, editor označí všechna spawní místa v map�
 
 - **plný tyrkysový čtvereček** znamená živého tvora,
 - **obrysový a ztlumený čtvereček** znamená mrtvého tvora, který čeká na obnovu,
+- **zlatá značka** znamená úkolového tvora,
 - **neutrální značka** znamená nové místo, které ještě není potvrzené.
 
 Kruh kolem značky ukazuje poloměr toulání. U tvorů, kteří zůstávají na místě

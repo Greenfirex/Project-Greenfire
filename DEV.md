@@ -719,7 +719,7 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 řeší `creatureSystem.js` a o kostech nic neví. Návod a všechna pole:
 [manuál pro tvory](src/data/catalogs/creatures/README.md).
 
-- Tvor v mapě je zároveň spawní místo (`respawnDays`). Živý/mrtvý patří do savu.
+- Tvor v mapě je zároveň spawní místo (`respawnDays`; s `once` nebo `quest` se po smrti nevrátí). Živý/mrtvý patří do savu.
   **`kind` a `tier` jsou v savu** — nepřejmenovávat, jinak zvednout `SAVE_VERSION`.
 - Chodí a vidí podle stejných pravidel jako hráč. **Kudy se vejde tělo** je jedno pravidlo pro
   oba (`navigationSystem.bodyFree`); dřív měl každý svoje a tvorové se zasekávali ve vchodech.
@@ -1168,6 +1168,10 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   načtení uložené hry zkoušku ukončí. Když načteš uložení pořízené při zkoušce, automatické ukládání zase běží.
 - Cíl úkolu (`questGoal`): přednost má hlavní příběh; `visit` míří na střed stavby, `read` na kus
   nábytku v mapě. Počítá se znovu jen po změně úkolů (`refreshJournal`) nebo mapy, ne každý snímek.
+- **Úkoloví tvorové**: tvor v mapě má `quest` (klíč úkolu), krok úkolu má `foe` (jméno a odstín). `questFoes.js` z toho složí
+  druh se jménem, takže popisky i log fungují samy; `kind` zůstává, proto bestiář a savy nic nepoznají. Odlišní jsou pořád, značku mají jen při úkolu.
+  Nikdy se nevracejí, protože úkol počítá mrtvé přímo ze spawních míst. Díky tomu platí i ti zabití před přijetím (`slain` v rozhovorech).
+  V mapě jich musí být označeno aspoň tolik, kolik úkol chce, jinak nejde splnit; editor na to upozorní.
 
 ## Rozhraní
 

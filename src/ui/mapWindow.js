@@ -357,7 +357,7 @@ export default class MapWindow {
 
   drawGoal(marker) {
     const { x, y } = this.toScreen(marker.cx, marker.cz);
-    const radius = Math.max(GOAL_MIN_RADIUS, this.iconSize() * 0.55);
+    const radius = Math.max(GOAL_MIN_RADIUS, this.iconSize() * 0.55, (marker.reach || 0) * this.scale);
     const ctx = this.ctx;
     ctx.save();
     ctx.strokeStyle = GOAL_INK;

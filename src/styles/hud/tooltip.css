@@ -138,6 +138,14 @@
   line-height: 1.2;
 }
 
+.hud-tooltip__title.is-quest {
+  color: var(--gold-bright);
+}
+
+.hud-tooltip__title.is-quest::before {
+  content: '◆ ';
+}
+
 .hud-tooltip__detail {
   color: var(--text-main);
   font-size: 12px;

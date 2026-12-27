@@ -643,7 +643,7 @@ export default class MapEditor {
     const settingsBrush = this.mode.isCreatureSettingsBrush;
     const count = this.mode.applyDraft();
     if (count && settingsBrush) {
-      this.hud.setReadout(`Nastavení změněno: ${count} ${creatureWord(count)}`);
+      this.hud.setReadout(`Nastavení změněno: ${count} ${creatureWord(count)}${this.mode.missingFoesNote()}`);
     } else if (count && bridgeBrush) {
       this.hud.setReadout(removing ? `Most odstraněn: ${count}` : 'Most postaven');
     } else if (count && cliffBrush) {
@@ -654,7 +654,7 @@ export default class MapEditor {
       this.hud.setReadout(`Spojnice hotová: ${cellCount(count)}`);
     } else if (count && creatureBrush) {
       const word = creatureWord(count);
-      this.hud.setReadout(`${removing ? 'Odebráno' : 'Položeno'}: ${count} ${word}`);
+      this.hud.setReadout(`${removing ? 'Odebráno' : 'Položeno'}: ${count} ${word}${this.mode.missingFoesNote()}`);
     } else if (count && this.mode.isSpawnBrush) {
       const spawn = this.mode.spawnCell();
       this.hud.setReadout(spawn

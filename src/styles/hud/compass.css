@@ -69,6 +69,12 @@
   transform: translateX(-50%) rotate(45deg);
 }
 
+.hud-compass__goal.is-foe {
+  box-sizing: border-box;
+  background: #2a1c08;
+  border: 2px solid #f0c45c;
+}
+
 .hud-compass__goal.is-hidden {
   display: none;
 }

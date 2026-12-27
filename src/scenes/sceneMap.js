@@ -235,6 +235,7 @@ export default {
     }
     const goal = this.questGoal();
     if (goal) markers.push({ kind: 'quest', cx: goal.cx, cz: goal.cz, label: goal.label });
+    for (const area of this.foeAreas()) markers.push({ kind: 'quest', ...area });
     return markers;
   },
 
@@ -320,12 +321,18 @@ export default {
     this.compassBar.setVisible(!this.editor.active);
     if (camera) this.compassBar.setHeading(Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha)));
     const root = this.playerSystem.root;
-    const goal = root && this.loaded && !this.editor.active ? this.questGoal() : null;
-    const dx = goal ? cellToWorld(goal.cx) - root.position.x : 0;
-    const dz = goal ? cellToWorld(goal.cz) - root.position.z : 0;
-    this.compassBar.setGoal(goal && Math.hypot(dx, dz) > COMPASS_GOAL_NEAR ? Math.atan2(dx, dz) : null);
+    this.compassBar.setGoals(root && this.loaded && !this.editor.active ? this.compassGoals(root.position) : []);
     if (this.mapWindow.open) this.refreshMapWindow();
     this.updateEditorMinimap();
+  },
+
+  compassGoals(position) {
+    const goal = this.questGoal();
+    const spots = this.nearestFoes(position).map((spot) => ({ ...spot, foe: true }));
+    if (goal) spots.push({ dx: cellToWorld(goal.cx) - position.x, dz: cellToWorld(goal.cz) - position.z, foe: false });
+    return spots
+      .filter(({ dx, dz }) => Math.hypot(dx, dz) > COMPASS_GOAL_NEAR)
+      .map(({ dx, dz, foe }) => ({ angle: Math.atan2(dx, dz), foe }));
   },
 
   islandPicture() {

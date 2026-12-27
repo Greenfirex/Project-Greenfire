@@ -119,7 +119,9 @@ import SkillSystem from '../systems/player/skillSystem.js';
 import ReadingWindow from '../ui/readingWindow.js';
 import DialogueWindow from '../ui/dialogueWindow.js';
 import MapWindow from '../ui/mapWindow.js';
+import { questFoe } from '../data/catalogs/questFoes.js';
 import CompassBar from '../ui/compassBar.js';
+import QuestTracker from '../ui/questTracker.js';
 import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
@@ -435,7 +437,7 @@ export default class GameScene {
     this.runeCast = null;
     this.runeTrip = null;
     this.stationSystem.runeLit = (place) => this.runes.knows(place);
-    this.quests.stateOf = (step) => this.questStepState(step);
+    this.quests.stateOf = (step, key) => this.questStepState(step, key);
     this.questSites = null;
     this.questSitesLayout = null;
     this.questGoalCache = null;
@@ -445,6 +447,7 @@ export default class GameScene {
     this.dialogues = new DialogueSystem();
     this.remarks = new RemarkSystem();
     this.dialogues.questStage = (key) => this.questStage(key);
+    this.dialogues.questSlain = (key) => this.questSlain(key);
     this.dialogues.questCarried = (key) => this.questCarried(key);
     this.dialogues.hasItem = (itemKey) => this.hasOrWears(itemKey);
     this.dialogues.wearsItem = (itemKey) => this.equipmentSystem.slotOf(itemKey) !== null && this.equipmentSystem.get(this.equipmentSystem.slotOf(itemKey)) === itemKey;
@@ -474,6 +477,7 @@ export default class GameScene {
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
     this.mapWindow = new MapWindow();
     this.compassBar = new CompassBar();
+    this.questTracker = new QuestTracker();
     this.exploration = new ExplorationSystem();
     this.mapRevealedAt = null;
     this.mapFogVersion = -1;
@@ -741,6 +745,7 @@ export default class GameScene {
       this.refreshPinnedCreature();
       this.refreshMouseHint();
       this.updateMapHud();
+      this.updateQuestSigns(dt);
       const portraitView = this.characterPanel.open ? this.playerSystem.portraitView() : null;
       this.portraitSystem.update(this.playerSystem.root, this.playerSystem.anims.idle, this.playerSystem.handSlot, portraitView);
       this.updateReveal(dt);
@@ -1139,7 +1144,8 @@ export default class GameScene {
     const total = creature.tier && Number.isFinite(creature.tier.health) ? Math.round(creature.tier.health) : null;
     const left = Number.isFinite(creature.health) ? Math.max(0, Math.round(creature.health)) : null;
     const detail = total !== null && left !== null ? `Zdraví ${left} / ${total}` : '';
-    this.tooltipPanel.show(`${creature.type.label} (${creature.tier.label})`, detail);
+    const quest = this.wantedFoes().includes(creature.quest) ? `Úkol: ${questFoe(creature.quest).title}` : '';
+    this.tooltipPanel.show(`${creature.type.label} (${creature.tier.label})`, [quest, detail].filter(Boolean).join(' · '), Boolean(quest));
   }
 
   hideCreatureTooltip() {
@@ -2190,6 +2196,8 @@ export default class GameScene {
     this.craftButton.mount();
     this.refreshJournal();
     this.compassBar.mount();
+    this.questTracker.mount();
+    this.questTracker.onToggle = () => this.toggleQuestTracker();
     this.mapWindow.onPinClick = (cx, cz, reach) => this.clickMapPin(cx, cz, reach);
     this.mapWindow.onClose = () => {
       this.mapButton.setActive(false);

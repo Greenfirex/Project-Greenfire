@@ -2,7 +2,7 @@
 // a spojnice od spawního místa k živému tvorovi. U hnízd kruh, odkud se berou hlídači,
 // a spojnice k živým hlídačům (k mrtvým slabší spojnice k místu, kde se znovu objeví);
 // hnízdo bez hlídačů má jinou barvu. Tvorové ve smečce mají fialovou značku a fialové
-// spojnice ke členům smečky, na které dovolají.
+// spojnice ke členům smečky, na které dovolají. Úkoloví tvorové mají zlatou značku.
 import '@babylonjs/core/Meshes/Builders/groundBuilder';
 import '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -38,7 +38,13 @@ const NEST_LINK_ALPHA = 0.85;
 const NEST_WAITING_ALPHA = 0.35;
 const NEST_CORE = CELL_SIZE * 0.3;
 const PACK_COLOR = new Color3(0.78, 0.45, 1);
+const QUEST_COLOR = new Color3(1, 0.8, 0.12);
 const PACK_LINK_ALPHA = 0.75;
+
+function specialColor(mark) {
+  if (mark.quest) return QUEST_COLOR;
+  return mark.pack ? PACK_COLOR : null;
+}
 
 function circlePoints() {
   const points = [];
@@ -78,8 +84,7 @@ export default class CreatureOverlay {
     this.nestCores = [];
     this.nestLinks = [];
     this.packLinks = [];
-    this.squareMaterial = null;
-    this.packMaterial = null;
+    this.materials = new Map();
   }
 
   linesFrom(pool, index, name, points, updatable = false) {
@@ -157,7 +162,7 @@ export default class CreatureOverlay {
         width: SQUARE_SIZE,
         height: SQUARE_SIZE,
       }, this.s);
-      square.material = this.material();
+      square.material = this.material(SQUARE_COLOR);
       square.alphaIndex = SQUARE_ALPHA_INDEX;
       square.isPickable = false;
       square.setEnabled(false);
@@ -199,16 +204,14 @@ export default class CreatureOverlay {
     link.setEnabled(true);
   }
 
-  material(pack = false) {
-    const field = pack ? 'packMaterial' : 'squareMaterial';
-    if (this[field]) return this[field];
-    const color = pack ? PACK_COLOR : SQUARE_COLOR;
-    const material = new StandardMaterial(pack ? 'creatureMarkPackMat' : 'creatureMarkSquareMat', this.s);
+  material(color) {
+    if (this.materials.has(color)) return this.materials.get(color);
+    const material = new StandardMaterial(`creatureMarkMat_${this.materials.size}`, this.s);
     material.diffuseColor = color;
     material.emissiveColor = color;
     material.disableLighting = true;
     material.alpha = SQUARE_ALPHA;
-    this[field] = material;
+    this.materials.set(color, material);
     return material;
   }
 
@@ -258,7 +261,7 @@ export default class CreatureOverlay {
       }
       const square = this.squareAt(used);
       const outline = this.outlineAt(used);
-      square.material = this.material(Boolean(mark.pack));
+      square.material = this.material(specialColor(mark) || SQUARE_COLOR);
       if (state === 'alive') {
         square.position = new Vector3(x, y + SQUARE_LIFT, z);
         square.setEnabled(true);
@@ -270,7 +273,7 @@ export default class CreatureOverlay {
       } else {
         square.setEnabled(false);
         outline.position = new Vector3(x, y + SQUARE_LIFT, z);
-        outline.color = mark.pack ? PACK_COLOR : state === 'waiting' ? WAITING_COLOR : NEW_COLOR;
+        outline.color = specialColor(mark) || (state === 'waiting' ? WAITING_COLOR : NEW_COLOR);
         outline.alpha = state === 'waiting' ? RING_ALPHA : NEW_ALPHA;
         outline.setEnabled(true);
       }

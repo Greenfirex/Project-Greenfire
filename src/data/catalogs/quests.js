@@ -6,6 +6,7 @@
 // krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
 // Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou, rune_stone při přečtení kapitánovy stránky ve srubu (`trigger` v readings.js), a kdo ji četl dřív, dostane ho s kamenem z truhly.
 // Krok have s `worn` počítá i věc nasazenou na postavě. Krok have s `instead` splní i jiná věc `item` (v batohu nebo na sobě), jakmile platí její `when` (hráč už ví, že ji postava chce); `advice` je rada, která v deníku nahradí `tip`, jakmile platí její `when` (jako v rozhovorech).
+// Krok kill s `foe` počítá jen tvory, kteří mají v mapě `quest` s klíčem úkolu (i zabité před přijetím), ne celý druh: `name` je jejich jméno a `tint` odstín těla. Takoví tvorové se po smrti nevracejí.
 // Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
@@ -197,7 +198,7 @@ export const QUESTS = {
     title: 'Krysy u srubu',
     text: 'Starý pirát u ohně si stěžuje na hryzokrysy. Rozkousaly mu zásoby a v noci mu lezou až k ohništi. Slíbil jsem, že je trochu prořídím.',
     steps: [
-      { type: 'kill', target: 'gnaw_rat', count: 5, text: 'Zabij hryzokrysy' },
+      { type: 'kill', target: 'gnaw_rat', foe: { name: 'Otravná hryzokrysa', tint: [1, 0.66, 0.5] }, count: 5, text: 'Zabij otravné hryzokrysy', tip: 'Potulují se kolem srubu nad útesem. Obyčejné hryzokrysy odjinud se nepočítají.' },
       {
         type: 'talk',
         target: 'hermit',
@@ -323,7 +324,7 @@ export const QUESTS = {
     title: 'Pláž plná kusadel',
     text: 'Tříska s Bázlivcem si rozbili tábor nad vrakem a chtějí ho rozebrat na prkna. Jenže písek kolem lodi je plný písečných běsů a oba se bojí sejít na pláž. Slíbil jsem, že ji trochu pročistím.',
     steps: [
-      { type: 'kill', target: 'sand_devil', count: 5, text: 'Zabij písečné běsy', tip: 'Drží se zahrabaní v písku na pláži pod táborem a kolem vraku. Vylezou, až když jsi skoro u nich. Ostří na ně platí líp než kyj.' },
+      { type: 'kill', target: 'sand_devil', foe: { name: 'Vrakový běs', tint: [0.52, 0.8, 0.68] }, count: 5, text: 'Zabij vrakové běsy', tip: 'Drží se zahrabaní v písku na pláži pod táborem a kolem vraku. Vylezou, až když jsi skoro u nich. Ostří na ně platí líp než kyj.' },
       {
         type: 'talk',
         target: 'salvager',
@@ -357,7 +358,7 @@ export const QUESTS = {
     title: 'Kvákání pod okny',
     text: 'Morgana si stěžuje na Kvakouny. Stahují se čím dál blíž k jejímu domu, plivou jed a v noci kvákají, že neslyší vlastní kotel. Mám jich pár zabít.',
     steps: [
-      { type: 'kill', target: 'poison_toad', count: 3, text: 'Zabij Kvakouny', tip: 'Drží se severně od domu ve skále. Uhýbej jejich plivancům, jed pálí i na zemi.' },
+      { type: 'kill', target: 'poison_toad', foe: { name: 'Ukvákaný Kvakoun', tint: [1, 0.7, 0.42] }, count: 3, text: 'Zabij ukvákané Kvakouny', tip: 'Drží se severně od domu ve skále. Uhýbej jejich plivancům, jed pálí i na zemi.' },
       {
         type: 'talk',
         target: 'morgana',
@@ -370,6 +371,10 @@ export const QUESTS = {
 };
 
 export const QUEST_KEYS = Object.keys(QUESTS);
+
+export function questStepTarget(key, step) {
+  return step.foe ? key : step.target;
+}
 
 export function questStepNeed(step) {
   return Number.isFinite(step && step.count) && step.count > 0 ? Math.floor(step.count) : 1;

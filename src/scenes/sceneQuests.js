@@ -1,7 +1,9 @@
 // Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá zápisky ke čtení, rozdává odměny, ohlašuje novinky (na začátku kapitoly kartou kapitoly),
-// bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly, Zápisky a Bestiář, tečky novinek) a hledá, kam úkol vede (značka na mapě a kompasu).
+// bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly, Zápisky a Bestiář, tečky novinek), hledá, kam úkol vede (značka na mapě a kompasu), a plní ukazatel pod hodinami a značky nad úkolovými tvory.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
+import { questFoe } from '../data/catalogs/questFoes.js';
+import { createQuestMarks } from '../effects/questMarks.js';
 import { CHAPTERS } from '../data/catalogs/chapters.js';
 import { ITEM_TYPES, RECIPES } from '../data/catalogs/items.js';
 import { READINGS } from '../data/catalogs/readings.js';
@@ -10,10 +12,112 @@ import { getBuilding, getMapSite } from '../data/catalogs/buildings.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 
+const TRACKER_SECONDS = 0.25;
+const TRACKER_MAX = 3;
+const FOE_MARK_RANGE = 60;
+const FOE_AREA_EDGE = 2;
+
 export default {
   questEvent(type, target, amount = 1) {
     if (!target) return;
     this.handleQuestChanges(this.quests.record(type, target, amount));
+  },
+
+  questKill(creature) {
+    this.questEvent('kill', creature.kind);
+    this.questEvent('kill', creature.quest);
+  },
+
+  questSlain(key) {
+    const foe = questFoe(key);
+    return Boolean(foe) && this.creatureSystem.fallenFoes(key) >= foe.need;
+  },
+
+  wantedFoes() {
+    return [...this.quests.quests.keys()].filter((key) => {
+      const step = this.quests.currentStep(key);
+      return Boolean(step && step.foe);
+    });
+  },
+
+  foeAreas() {
+    const areas = [];
+    for (const key of this.wantedFoes()) {
+      const cells = this.creatureSystem.livingFoes(key).map((creature) => [creature.originX / CELL_SIZE, creature.originZ / CELL_SIZE]);
+      if (!cells.length) continue;
+      const cx = cells.reduce((sum, cell) => sum + cell[0], 0) / cells.length;
+      const cz = cells.reduce((sum, cell) => sum + cell[1], 0) / cells.length;
+      const reach = Math.max(...cells.map(([x, z]) => Math.hypot(x - cx, z - cz))) + FOE_AREA_EDGE;
+      areas.push({ cx, cz, reach, label: `${QUESTS[key].title}: ${this.quests.currentStep(key).text}` });
+    }
+    return areas;
+  },
+
+  nearestFoes(position) {
+    const spots = [];
+    for (const key of this.wantedFoes()) {
+      let nearest = null;
+      for (const creature of this.creatureSystem.livingFoes(key)) {
+        const dx = creature.renderX - position.x;
+        const dz = creature.renderZ - position.z;
+        const distance = Math.hypot(dx, dz);
+        if (!nearest || distance < nearest.distance) nearest = { dx, dz, distance };
+      }
+      if (nearest) spots.push(nearest);
+    }
+    return spots;
+  },
+
+  updateQuestSigns(dt) {
+    const root = this.playerSystem.root;
+    const on = Boolean(root) && this.loaded && !this.editor.active;
+    const wanted = on && !this.film ? this.wantedFoes() : [];
+    if (wanted.length && !this.questMarks) this.questMarks = createQuestMarks(this.s);
+    if (this.questMarks) {
+      const spots = wanted.length ? this.creatureSystem.foeMarkSpots(wanted, root.position, FOE_MARK_RANGE, this.playerSystem.level || 0) : [];
+      this.questMarks.update(dt, spots);
+    }
+    this.trackerClock = (this.trackerClock || 0) + dt;
+    if (this.trackerClock < TRACKER_SECONDS) return;
+    this.trackerClock = 0;
+    this.refreshQuestTracker();
+  },
+
+  refreshQuestTracker() {
+    this.questTracker.update(this.loaded && !this.editor.active ? this.trackerEntries() : [], this.options.questTracker);
+  },
+
+  toggleQuestTracker() {
+    this.storeOptions({ ...this.options, questTracker: !this.options.questTracker });
+    this.optionsPanel.values = { ...this.options };
+    this.refreshQuestTracker();
+  },
+
+  trackerEntries() {
+    const entries = [];
+    for (const [key, state] of this.quests.quests) {
+      const step = this.quests.currentStep(key);
+      if (!step) continue;
+      const { title, steps } = QUESTS[key];
+      const need = questStepNeed(step);
+      const counted = need > 1;
+      const returning = step.type === 'talk' && state.step > 0 && questStepNeed(steps[state.step - 1]) > 1;
+      if (!counted && !returning) continue;
+      entries.push({
+        key,
+        at: state.at,
+        title,
+        label: this.trackerLabel(step),
+        count: counted ? `${Math.min(need, this.quests.progress(key))}/${need}` : '',
+      });
+    }
+    return entries.sort((a, b) => b.at - a.at).slice(0, TRACKER_MAX);
+  },
+
+  trackerLabel(step) {
+    if (step.foe) return step.foe.name;
+    if ((step.type === 'have' || step.type === 'craft') && ITEM_TYPES[step.target]) return ITEM_TYPES[step.target].displayName;
+    return step.text;
   },
 
   questTrigger(kind) {
@@ -78,7 +182,8 @@ export default {
     else if (this.journalWindow.open) this.refreshJournal();
   },
 
-  questStepState(step) {
+  questStepState(step, key) {
+    if (step.foe) return this.creatureSystem.fallenFoes(key);
     if (step.type === 'have') {
       if (step.worn) return this.usableCount(step.target);
       const other = step.instead;

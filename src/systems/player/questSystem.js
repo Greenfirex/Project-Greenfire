@@ -1,9 +1,10 @@
 // Úkoly hráče — které úkoly má rozpracované a hotové, na kterém kroku je a co v deníku ještě neviděl.
 // Kroky jdou po sobě. Zabití, výrobu a rozhovor počítá z událostí; „měj u sebe“, „navštiv“ a „přečti“ se ptá scény (stateOf), jak to zrovna je.
+// U kroku s `foe` platí vyšší z počtu mrtvých úkolových tvorů a uloženého počtu, aby rozdělaný úkol ze starší hry o nic nepřišel.
 // Krok s `keep` musí platit až do konce úkolu (suroviny pro postavu): když hráč věci ztratí, úkol se k němu vrátí.
 // Kroky se `skippable` se přeskočí, když hráč rovnou splní některý další krok (událostí jen první bez toho označení; třeba došel k cíli jinudy, nebo už hledané věci nese).
 // Pamatuje si i přečtené nálezy (read). Vrací seznam změn (start, progress, step, done); odměny, oznámení a okno deníku řeší scéna.
-import { QUESTS, QUEST_KEYS, questStepNeed } from '../../data/catalogs/quests.js';
+import { QUESTS, QUEST_KEYS, questStepNeed, questStepTarget } from '../../data/catalogs/quests.js';
 import { READINGS } from '../../data/catalogs/readings.js';
 
 export default class QuestSystem {
@@ -35,8 +36,10 @@ export default class QuestSystem {
   progress(key) {
     const step = this.currentStep(key);
     if (!step) return 0;
-    const live = this.stateOf ? this.stateOf(step) : null;
-    return Number.isFinite(live) ? live : this.quests.get(key).count;
+    const live = this.stateOf ? this.stateOf(step, key) : null;
+    const { count } = this.quests.get(key);
+    if (!Number.isFinite(live)) return count;
+    return step.foe ? Math.max(live, count) : live;
   }
 
   record(type, target, amount = 1) {
@@ -44,11 +47,12 @@ export default class QuestSystem {
     if (!Number.isFinite(amount) || amount <= 0) return changes;
     for (const [key, quest] of this.quests) {
       let step = this.currentStep(key);
-      if (step && (step.type !== type || step.target !== target)) step = this.skipAhead(key, type, target, changes);
+      if (step && (step.type !== type || questStepTarget(key, step) !== target)) step = this.skipAhead(key, type, target, changes);
       if (!step) continue;
       const need = questStepNeed(step);
       quest.count = Math.min(need, quest.count + amount);
-      if (quest.count < need) changes.push({ key, kind: 'progress', step: quest.step, count: quest.count, need });
+      const count = this.progress(key);
+      if (count < need) changes.push({ key, kind: 'progress', step: quest.step, count, need });
     }
     return this.settle(changes);
   }
@@ -59,7 +63,7 @@ export default class QuestSystem {
     let index = quest.step;
     while (index < steps.length && steps[index].skippable) index += 1;
     const step = steps[index];
-    if (index === quest.step || !step || step.type !== type || step.target !== target) return null;
+    if (index === quest.step || !step || step.type !== type || questStepTarget(key, step) !== target) return null;
     this.skipTo(key, index, changes);
     return step;
   }
@@ -91,7 +95,7 @@ export default class QuestSystem {
     const steps = QUESTS[key].steps;
     for (let index = 0; index < quest.step; index += 1) {
       const step = steps[index];
-      if (!step.keep || this.stateOf(step) >= questStepNeed(step)) continue;
+      if (!step.keep || this.stateOf(step, key) >= questStepNeed(step)) continue;
       quest.step = index;
       quest.count = 0;
       quest.skipped = quest.skipped.filter((item) => item < index);
@@ -107,7 +111,7 @@ export default class QuestSystem {
     if (!this.stateOf || !this.currentStep(key)) return false;
     const steps = QUESTS[key].steps;
     for (let index = quest.step + 1; index < steps.length && steps[index - 1].skippable; index += 1) {
-      const live = this.stateOf(steps[index]);
+      const live = this.stateOf(steps[index], key);
       if (!Number.isFinite(live) || live < questStepNeed(steps[index])) continue;
       this.skipTo(key, index, changes);
       return true;

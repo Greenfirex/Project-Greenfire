@@ -45,7 +45,7 @@ export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);
 
 export const PACK_CALL_RANGE = 10;
 
-export const CREATURE_FLAGS = ['pack', 'guard'];
+export const CREATURE_FLAGS = ['pack', 'guard', 'once'];
 
 export function lootRules(type, tier) {
   return Object.entries((tier && tier.loot) || (type && type.loot) || {}).map(([itemKey, rule]) => {
