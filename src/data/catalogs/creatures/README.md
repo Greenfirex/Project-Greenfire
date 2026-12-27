@@ -102,7 +102,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `groundBed` | Postava (`npcRig`) bez postele si doma lehne na zem celým pohybem lehání (`lieFloor`, `riseFloor`), ne jen prolnutím do spánku | bez postele se jen prolne do spánku |
 | `camp` | `{ reach, seat, visit, seatSeconds }`: život v kempu. Místa, která jsou do `reach` metrů od jeho buňky v mapě: sedátka kolem ohně s `seats` (katalog dekorací), pelechy v chýších a místa před jejich vchody. Když ho přestane bavit stát, s šancí `seat` si sedne k ohni (čelem k ohni, na `seatSeconds`; po vstání se jde vždy projít, jinak by si hned sedl zpátky a vypadalo to jako škubnutí), s šancí `visit` dojde ke vchodu některé chýše, jinak se toulá jako dřív. Každé místo zabere jen jeden tvor; nedosažitelné místo chvíli vynechává. Postava s `keepFire: { reach, fuel, below, stand, hit }` (NPC) si přednostně dojde k ohni do `reach` metrů od svého domova, když nehoří a neleje nebo má méně než `below` hodin paliva: postaví se `stand` m od středu ze strany, odkud jde, přehraje animaci `light` či `feed` (jména v `clips` rigu) a v její části `hit` (0–1 pro každou) oheň zapálí či přiloží `fuel` S `counter` (šance) a `counterSeconds` (rozsah) si NPC stoupne za pult domu (`shack.counter.keeper` v katalogu staveb) a rig s `lean` ho opře rukama o desku, i při rozhovoru přes pult. S `work` má postava denní práci (bušení do vraku, nošení beden): pole a vzory jsou v `pirateSalvager.js` a `pirateLookout.js`, rig k ní potřebuje `hands: true` | žije bez kempu |
 | `ward` | `{ spell, windup, recover, fightPause, calmPause }`: ochranné kouzlo na sebe (`spell` = klíč v `catalogs/spells.js`, odtud zbroj, doba, jméno a zvuky kouzla). Zvuk tvora `wardCast` zazní při samostatném vyvolání. V boji ho vyvolá při varování (za `windup` s) nebo jako samostatné kouzlo (mód `ward`: `windup` + `recover`, zbroj naskočí po `windup`), znovu za `fightPause` s po zhasnutí. Mimo boj ho obnoví za `calmPause` s po zhasnutí, kdykoli nesedí (v klidu, na procházce i při hledání; klidovou akci přeruší, sezení ne, to rig hlásí funkcí `sitting`). Kritická rána kouzlo přeruší, obyčejná ne. Stav se neukládá. Vzhled je `effects/arcaneWard.js` | nemá |
-| `knockdown` | `{ seconds, push }`: kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
+| `knockdown` | `{ seconds, push, cooldown }`: po vstání je `cooldown` sekund chráněný před dalším sražením. Kritická rána ho srazí (přeruší útok, odhodí o `push` m dozadu, `seconds` leží a vstává; délka musí sedět s animací v rigu) | kritická rána ho nesrazí |
 
 ## Střelba na dálku (`ranged`)
 
@@ -118,9 +118,9 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `projectile` | vzhled střely: `dart` (šipka, výchozí), `fireBolt` (ohnivý šíp) nebo `spit` (kapka jedu, po dopadu i po zásahu hráče bublající louže na zemi); seznam je v systému tvorů |
 | `closeShare` | šance, že zblízka místo rány vystřelí (střelba zblízka ignoruje `minRange`) |
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
-| `damage`, `damageType` | poškození střely (tier ho přebije polem `shot`) a jeho typ |
+| `damage`, `damageType` | pevné poškození střely (stupeň ho může změnit hodnotou `shot`) a jeho typ |
 | `reloadAway` | po výstřelu nabíjí (`cooldown`) a mezitím si drží aspoň tuhle vzdálenost (m) a nepřibližuje se, dokud je hráč na dostřel |
-| `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; další zásah jed přičte |
+| `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; škrábnutí přidá poloviční dávku, další zásah jed přičte |
 | `groundMark` | `true`: při míření slabě pulzuje kroužek pod hráčem, po výstřelu jasný kroužek tam, kam střela doletí, a vnější kruh se k němu stahuje do chvíle dopadu |
 
 Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho
@@ -168,7 +168,7 @@ Tier je stáří tvora. Klíč tieru se ukládá do savu, takže přejmenování
 | `tint` | `[r, g, b]` nádech barvy | `[1, 1, 1]` |
 | `health` | životy | povinné |
 | `xp` | zkušenosti pro hráče za zabití | 0 |
-| `bite` | zranění z rány jako rozsah `[min, max]` | povinné |
+| `bite` | pevné poškození rány před násobky a obranou | povinné |
 | `damageType` | přebije typ poškození z druhu tvora | typ tvora |
 | `attack` | síla útoku proti obraně hráče | povinné |
 | `defense` | obrana proti útoku hráče | povinné |
@@ -486,8 +486,8 @@ ffmpeg -i vstup.wav -ar 44100 -ac 1 -c:a libvorbis -q:a 4 vystup.ogg
 - **Paměť:** když tě ztratí, dojde na místo, kde tě viděl naposledy, rozhlédne se tam
   (`confusedSeconds`, otazníky nad hlavou) a teprve pak jde domů. Stejně tápe, když mu
   utečeš během varování.
-- **Zásah rozhodují vlastnosti** (`attack` proti `defense`, ohraničeno 5–95 %); citlivý
-  zásah se nevyplňuje, je odvozený z téhož porovnání.
+- **Kvalita zásahu** závisí na rozdílu `attack` a `defense`. Po kontaktu nastane škrábnutí,
+  běžný nebo kritický zásah. Uhnout lze pohybem nebo úskokem.
 - **Kopírování modelu:** `LoadAssetContainerAsync` + `instantiateModelsToScene`;
   ruční `clone()` skinned meshe rozbije kostru.
 - **`pose` dostane `emergeProgress` o snímek starší** — nevadí to, ale nepočítej s ním

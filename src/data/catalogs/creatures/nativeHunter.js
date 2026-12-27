@@ -55,7 +55,7 @@ export const NATIVE_HUNTER = {
   sounds: { greet: 'kaimoGreet', bye: 'kaimoBye', laugh: 'kaimoLaugh', idle: 'kaimoIdle', snore: 'kaimoSnore', hit: 'kaimoHit',
     thrust: 'kaimoThrust', spin: 'kaimoSpin', draw: 'kaimoDraw' },
   idleCallSeconds: [70, 160],
-  fight: { reach: 2.2, range: 12, pace: 4.5, damage: [90, 120], cooldown: 2.3, attacks: ATTACKS, settle: 0.6, wait: 6, hitSound: 'hitSpear',
+  fight: { reach: 2.2, range: 12, pace: 4.5, damage: 105, cooldown: 2.3, attacks: ATTACKS, settle: 0.6, wait: 6, hitSound: 'hitSpear',
     rally: 0.5, downText: 'Kaimo padl na koleno! Kryj ho, než se zvedne.' },
   tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, health: 900, defense: 18 } },
   regenPerSecond: 4,

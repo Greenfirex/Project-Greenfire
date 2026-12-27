@@ -1,5 +1,5 @@
 // Šípy hráče — let obloukem, zásah prvního tvora v dráze a zapíchnutí do země nebo zdi.
-// Zapíchnutý šíp chvíli zůstane ležet a hráč ho sebere, když k němu dojde. Šíp, kterému kostka řekne „minul“, letí dál.
+// Zapíchnutý šíp chvíli zůstane ležet a hráč ho sebere, když k němu dojde.
 // Co je země, zeď a tvor, i co se stane při zásahu a sebrání, dodá scéna; šípy se neukládají.
 import { createArrow } from '../../effects/arrowShot.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
@@ -28,16 +28,15 @@ export default class ArrowSystem {
     this.onPlant = null;
   }
 
-  fire({ spread = 0, model = null, ...shot }) {
-    const turn = (Math.random() - 0.5) * 2 * spread * Math.PI / 180;
+  fire({ model = null, ...shot }) {
     const { x, y, z } = shot;
-    this.flying.push({ ...this.launch(shot, turn), arrow: createArrow(this.s, { x, y, z, model }) });
+    this.flying.push({ ...this.launch(shot), arrow: createArrow(this.s, { x, y, z, model }) });
   }
 
-  launch({ x, y, z, toX, toY, toZ, speed, reach = Infinity, level = 0, payload = null }, turn = 0) {
+  launch({ x, y, z, toX, toY, toZ, speed, reach = Infinity, level = 0, payload = null }) {
     const flat = Math.max(0.001, Math.hypot(toX - x, toZ - z));
     const flight = flat / speed;
-    const heading = Math.atan2(toX - x, toZ - z) + turn;
+    const heading = Math.atan2(toX - x, toZ - z);
     return {
       x, y, z,
       remaining: reach / speed,
@@ -47,7 +46,6 @@ export default class ArrowSystem {
       age: 0,
       level,
       payload,
-      passed: new Set(),
     };
   }
 
@@ -55,7 +53,7 @@ export default class ArrowSystem {
     const shot = this.launch(aimed);
     for (let age = 0; age < MAX_FLIGHT; age += PREDICT_STEP) {
       const { advance, next } = this.move(shot, PREDICT_STEP);
-      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level, shot.passed) : null;
+      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level) : null;
       if (creature) return { x: creature.x, z: creature.z, creature };
       const stop = this.blocked(shot, next);
       if (stop) return { ...this.landing(shot, next, stop), creature: null };
@@ -107,14 +105,11 @@ export default class ArrowSystem {
     const step = dt / STEPS;
     for (let index = 0; index < STEPS; index += 1) {
       const { advance, next } = this.move(shot, step);
-      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level, shot.passed) : null;
+      const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level) : null;
       if (creature) {
-        const result = this.onHit ? this.onHit(creature, shot.payload) : 'hit';
-        if (result !== 'miss') {
-          shot.arrow.dispose();
-          return false;
-        }
-        shot.passed.add(creature);
+        if (this.onHit) this.onHit(creature, shot.payload);
+        shot.arrow.dispose();
+        return false;
       }
       const stop = this.blocked(shot, next);
       if (stop) {

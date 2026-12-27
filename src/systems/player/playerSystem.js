@@ -245,8 +245,7 @@ function rollEdgeToward(rotation, edge, target) {
   return Quaternion.RotationAxis(axis, angle).multiply(rotation);
 }
 
-const EVADE_FROM = ['idle', 'holdTool', 'combatStance', 'crouchIdle', 'walk', 'crouchWalk', 'turnLeft', 'turnRight'];
-const PORTRAIT_STILL_SKIP = ['walk', 'run', 'crouchWalk', 'bowWalk', 'bowBack', 'roll', 'evade', 'turnLeft', 'turnRight', 'dieFall', 'dieShot', 'getUp'];
+const PORTRAIT_STILL_SKIP = ['walk', 'run', 'crouchWalk', 'bowWalk', 'bowBack', 'roll', 'turnLeft', 'turnRight', 'dieFall', 'dieShot', 'getUp'];
 
 function isHips(name) {
   return name === 'Hips' || String(name).endsWith(':Hips');
@@ -2301,17 +2300,6 @@ export default class PlayerSystem {
     this.flinchKey = key;
     this.flinchTimer = Math.max(0.2, this.animLength(key, FLINCH_FALLBACK));
     this.play(key, true, false);
-    return this.flinchTimer;
-  }
-
-  evade() {
-    if (!this.anims.evade || !this.ready || this.dead || this.lying || this.seat || this.climb) return 0;
-    if (!EVADE_FROM.includes(this.currentKey) || this.flinchTimer > 0 || this.dodgeTimer > 0) return 0;
-    if (this.strikeTimer > 0 || this.pickupTimer > 0 || this.igniteTimer > 0 || this.riseTimer > 0 || this.useTimer > 0) return 0;
-    if (this.mealStage || this.drinkState || this.toolSwapLeft > 0) return 0;
-    this.flinchKey = 'evade';
-    this.flinchTimer = this.animLength('evade', 0);
-    this.play('evade', true, false);
     return this.flinchTimer;
   }
 

@@ -398,7 +398,6 @@ export default class GameScene {
       return this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     };
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
-    this.playerAttackSystem.onMiss = (creature) => this.missCreature(creature);
     this.setupArchery();
     this.setupBolt();
     this.interaction = new InteractionSystem(scene);

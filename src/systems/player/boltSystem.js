@@ -37,14 +37,13 @@ export default class BoltSystem {
       left: range,
       level,
       payload,
-      passed: new Set(),
     };
   }
 
   advance(shot, distance) {
     const travel = Math.min(distance, shot.left);
     const next = { x: shot.x + shot.dirX * travel, y: shot.y + shot.dirY * travel, z: shot.z + shot.dirZ * travel };
-    const creature = this.creatureAt(shot, next, shot.level, shot.passed);
+    const creature = this.creatureAt(shot, next, shot.level);
     if (creature) return { creature, next, stopped: true };
     if (this.crossesWall(shot.x, shot.z, next.x, next.z, shot.level, shot.y)) return { creature: null, next: { x: shot.x, y: shot.y, z: shot.z }, stopped: true };
     shot.left -= travel;

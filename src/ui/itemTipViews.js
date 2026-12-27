@@ -5,7 +5,6 @@ import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { RUNE_TRAVEL } from '../data/catalogs/runes.js';
-import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { skillStage } from '../data/catalogs/skills.js';
 import { decimal, itemStatSections, weaponGripLabel, weaponSeriesNote } from './itemStats.js';
@@ -14,11 +13,6 @@ import { STAT_ICONS } from './statIcons.js';
 
 function kilos(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 });
-}
-
-function middle(value) {
-  const [low, high] = normalizeRange(value);
-  return (low + high) / 2;
 }
 
 function glyph(svg) {
@@ -80,7 +74,7 @@ function weaponRows(skills, weapon, stats, other, otherStats) {
   const before = other === undefined ? null : primary(other, otherStats.reload);
   if (!before) {
     return [
-      row('Rána', damageText(stats.damage)),
+      row('Rána', String(stats.damage)),
       row('Útok', decimal(stats.attack)),
       row('Dosah', `${decimal(blow.reach)} m`),
       row('Úhel rány', `${Math.round(blow.arc)}°`),
@@ -89,7 +83,7 @@ function weaponRows(skills, weapon, stats, other, otherStats) {
     ];
   }
   return [
-    row('Rána', damageText(stats.damage), damageText(otherStats.damage), middle(stats.damage) - middle(otherStats.damage)),
+    row('Rána', String(stats.damage), String(otherStats.damage), stats.damage - otherStats.damage),
     row('Útok', decimal(stats.attack), decimal(otherStats.attack), stats.attack - otherStats.attack),
     row('Dosah', `${decimal(blow.reach)} m`, `${decimal(before.reach)} m`, blow.reach - before.reach),
     row('Úhel rány', `${Math.round(blow.arc)}°`, `${Math.round(before.arc)}°`, blow.arc - before.arc),

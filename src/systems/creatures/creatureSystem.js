@@ -15,7 +15,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { createCreatureMarker, setMarkerIcon } from '../../utils/creatureMarker.js';
-import { rollQuality, rollDamage, CREATURE_CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
+import { rollQuality, qualityMultiplier, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
 import { angleGap } from '../../utils/angles.js';
 import {
   getCreatureType,
@@ -645,6 +645,7 @@ export default class CreatureSystem {
       health: tier.health,
       hitPulse: false,
       flinchCooldown: 0,
+      knockCooldown: 0,
       attackKind: null,
       corneredUntil: 0,
       retreatStuck: 0,
@@ -1451,6 +1452,7 @@ export default class CreatureSystem {
     const type = creature.type;
     creature.walking = false;
     creature.cooldown = Math.max(0, creature.cooldown - dt);
+    creature.knockCooldown = Math.max(0, creature.knockCooldown - dt);
     creature.flinchCooldown = Math.max(0, creature.flinchCooldown - dt);
     creature.timer -= dt;
     if (creature.spot && !SPOT_MODES.includes(creature.mode)) this.leaveSpot(creature);
@@ -1536,7 +1538,10 @@ export default class CreatureSystem {
 
     if (creature.mode === 'knocked') {
       if (creature.knockLeft > 0) this.knockBack(creature, dt);
-      if (creature.timer <= 0) this.beginCharge(creature);
+      if (creature.timer <= 0) {
+        creature.knockCooldown = type.knockdown.cooldown;
+        this.beginCharge(creature);
+      }
       return;
     }
 
@@ -2662,14 +2667,12 @@ export default class CreatureSystem {
     const attack = creatureStat(creature.type, creature.tier, 'attack');
     const defense = this.defenseAt ? this.defenseAt() : 0;
     const quality = rollQuality(attack, defense);
-    if (quality === 'miss') {
-      if (this.onBiteMiss) this.onBiteMiss(creature, false);
-      return;
-    }
-    const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    const damage = rollDamage(creature.tier.shot || ranged.damage) * scale;
+    const damage = (creature.tier.shot ?? ranged.damage) * qualityMultiplier(quality);
+    const poison = ranged.poison && quality === 'graze'
+      ? { ...ranged.poison, damage: ranged.poison.damage * GRAZE_MULTIPLIER }
+      : ranged.poison;
     this.playSound(creature, 'shotHit', at);
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', ranged.poison || null);
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', poison || null);
   }
 
   updateShots(seconds) {
@@ -2718,12 +2721,12 @@ export default class CreatureSystem {
   resolveBite(creature, player) {
     if (!player) return;
     if (!this.biteReaches(creature, player)) {
-      if (!player.npc && this.onBiteMiss) this.onBiteMiss(creature, true);
+      if (!player.npc && this.onBiteMiss) this.onBiteMiss(creature);
       return;
     }
     if (player.npc) {
       const blow = this.biteRoll(creature, creatureStat(player.npc.type, player.npc.tier, 'defense'), this.meleeOf(creature).damage);
-      if (blow) this.woundNpc(player.npc, creature, blow.damage, blow.quality);
+      this.woundNpc(player.npc, creature, blow.damage, blow.quality);
       return;
     }
     this.landBlow(creature, this.meleeOf(creature).damage);
@@ -2731,21 +2734,12 @@ export default class CreatureSystem {
 
   biteRoll(creature, defense, power) {
     const quality = rollQuality(creatureStat(creature.type, creature.tier, 'attack'), defense);
-    if (quality === 'miss') return null;
-    const bite = creature.tier && creature.tier.bite !== undefined
-      ? creature.tier.bite
-      : creature.type.bite;
-    const scale = quality === 'crit' ? CREATURE_CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    return { quality, damage: rollDamage(bite) * scale * power };
+    const bite = creatureStat(creature.type, creature.tier, 'bite');
+    return { quality, damage: bite * qualityMultiplier(quality) * power };
   }
 
   landBlow(creature, power) {
-    const blow = this.biteRoll(creature, this.defenseAt ? this.defenseAt() : 0, power);
-    if (!blow) {
-      if (this.onBiteMiss) this.onBiteMiss(creature, false);
-      return;
-    }
-    const { quality, damage } = blow;
+    const { quality, damage } = this.biteRoll(creature, this.defenseAt ? this.defenseAt() : 0, power);
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');
   }
@@ -3103,7 +3097,7 @@ export default class CreatureSystem {
     if (blow && blow.quiet) return creature.health > 0 ? false : this.kill(creature, now);
     creature.hitPulse = true;
     if (blow && blow.armor > 0 && this.wardActive(creature)) creature.wardHit = { x: blow.fromX, z: blow.fromZ };
-    const knocks = creature.health > 0 && Boolean((blow?.crit || blow?.knockdown) && creature.type.knockdown) && creature.mode !== 'knocked' && !creature.leashed;
+    const knocks = creature.health > 0 && Boolean((blow?.crit || blow?.knockdown) && creature.type.knockdown) && !creature.knockCooldown && creature.mode !== 'knocked' && !creature.leashed;
     this.playSound(creature, knocks && creature.type.sounds && creature.type.sounds.knock ? 'knock' : 'hit');
     if (creature.health > 0) {
       creature.giveUpUntil = 0;

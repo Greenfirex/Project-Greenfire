@@ -7,7 +7,6 @@ import { createHeldFire, createFireImpact, createSmokePuff } from '../effects/sp
 import { getSpell, empowerSpell } from '../data/catalogs/spells.js';
 import { creatureResistances } from '../data/catalogs/creatures/index.js';
 import { damageBreakdown } from '../data/catalogs/damage.js';
-import { rollDamage } from '../utils/combatRoll.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 
 const AIM_COLOR = new Color3(1, 0.5, 0.15);
@@ -21,7 +20,7 @@ export default {
     const bolts = new BoltSystem(this.s);
     bolts.groundAt = (x, z, level, fromY) => this.creatureGroundAt(x, z, level, fromY);
     bolts.crossesWall = (fromX, fromZ, toX, toZ, level, y) => this.creatureSystem.crossesWall(fromX, fromZ, toX, toZ, level, y);
-    bolts.creatureAt = (from, to, level, passed) => this.arrowStruckCreature(from, to, level, passed);
+    bolts.creatureAt = (from, to, level) => this.arrowStruckCreature(from, to, level);
     bolts.flameSpot = (creature) => this.flameSpot(creature);
     bolts.onHit = (creature, payload) => this.boltHit(creature, payload);
     bolts.onBurn = (creature, damage) => this.spellDamage(creature, damage, 'fire', { sound: null, quiet: true, tick: true });
@@ -146,13 +145,13 @@ export default {
 
   spellDamage(creature, points, damageType, options) {
     const result = damageBreakdown(points, damageType, creatureResistances(creature.type, creature.tier), 0);
-    const detail = { ...result, roll: points, scale: 1, share: 1 };
+    const detail = { ...result, base: points, scale: 1, share: 1 };
     this.damageCreature(creature, result.dealt, false, false, Math.round(points) - result.dealt, detail, options);
   },
 
   boltHit(creature, payload) {
     const { bolt } = payload;
-    this.spellDamage(creature, rollDamage(bolt.damage), bolt.damageType, { sound: null });
+    this.spellDamage(creature, bolt.damage, bolt.damageType, { sound: null });
     if (creature.dead) return;
     this.creatureSystem.rememberAttacker(creature, payload.origin, creature.level);
     this.focusCreature(creature);

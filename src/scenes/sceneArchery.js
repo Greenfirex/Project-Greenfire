@@ -17,7 +17,7 @@ export default {
     const arrows = new ArrowSystem(this.s);
     arrows.groundAt = (x, z, level, fromY) => this.creatureGroundAt(x, z, level, fromY);
     arrows.crossesWall = (fromX, fromZ, toX, toZ, level, y) => this.creatureSystem.crossesWall(fromX, fromZ, toX, toZ, level, y);
-    arrows.creatureAt = (from, to, level, passed) => this.arrowStruckCreature(from, to, level, passed);
+    arrows.creatureAt = (from, to, level) => this.arrowStruckCreature(from, to, level);
     arrows.onHit = (creature, payload) => this.arrowHit(creature, payload);
     arrows.onPickup = (payloads) => this.pickUpArrows(payloads);
     arrows.onPlant = (at) => this.arrowLanded(at);
@@ -48,7 +48,6 @@ export default {
     const from = { x: root.position.x, y: grip ? grip.y : root.position.y + RELEASE_HEIGHT, z: root.position.z };
     this.arrowSystem.fire({
       ...this.arrowFlight(pending.aim, pending.blow, bow, from),
-      spread: bow.spread,
       model: (ITEM_TYPES[bow.ammo] || {}).model || null,
     });
     this.audioSystem.play('bowRelease');
@@ -94,7 +93,7 @@ export default {
     return { x, y: this.creatureGroundAt(x, z, this.playerSystem.level || 0, from.y) + GROUND_AIM, z };
   },
 
-  arrowStruckCreature(from, to, level, passed) {
+  arrowStruckCreature(from, to, level) {
     const dx = to.x - from.x;
     const dz = to.z - from.z;
     const span = dx * dx + dz * dz;
@@ -102,7 +101,7 @@ export default {
     let bestT = Infinity;
     const { origin, blow } = from.payload;
     for (const creature of this.creatureSystem.creatures) {
-      if (!creature || creature.dead || creature.buried || passed.has(creature) || (creature.level || 0) !== level) continue;
+      if (!creature || creature.dead || creature.buried || (creature.level || 0) !== level) continue;
       const t = span > 1e-9 ? Math.max(0, Math.min(1, ((creature.x - from.x) * dx + (creature.z - from.z) * dz) / span)) : 0;
       if (Math.hypot(creature.x - origin.x, creature.z - origin.z) > blow.reach) continue;
       const x = from.x + dx * t;
@@ -118,12 +117,10 @@ export default {
   },
 
   arrowHit(creature, payload) {
-    const quality = this.playerAttackSystem.strikeCreature(creature, payload.blow);
-    if (quality === 'miss') return 'miss';
+    this.playerAttackSystem.strikeCreature(creature, payload.blow);
     if (!creature.dead) this.creatureSystem.rememberAttacker(creature, payload.origin, creature.level);
     this.focusCreature(creature);
     if (Math.random() < payload.keep) this.creatureSystem.lodge(creature, payload.ammo);
-    return 'hit';
   },
 
   pickUpArrows(payloads) {

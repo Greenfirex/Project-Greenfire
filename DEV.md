@@ -773,9 +773,10 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.
   Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.
-- Útok proti obraně rozhodne kvalitu (`rollQuality` v `combatRoll.js`): kritická, běžná,
-  škrábnutí, minutí. Poškození: los → kritický násobek → odolnost → zbroj → nejméně 1
-  (`damageBreakdown` v `damage.js`). Záporná odolnost je slabina.
+- Po kontaktu rozhodne rozdíl útoku a obrany o škrábnutí, běžné či kritické ráně (`combatRoll.js`).
+  Základ je pevné číslo. Po násobku zásahu a rozdělení mezi cíle se uplatní odolnost
+  a pak procentuální snížení fyzické rány zbrojí (`damageBreakdown` v `damage.js`).
+  Průraz snižuje zbroj před převodem na procenta. Záporná odolnost je slabina.
 - Tvorové bijí stejným systémem: výseč (na zemi jako vyjíždějící oblouk) s nápřahem, směr zamknou až `BITE_AIM_LOCK` před
   dopadem (jinak chůze dokola nešlo nikdy trefit), v posledních 0,15 s vyrazí vpřed. Uhnout
   jde sprintem nebo úskokem (kotoul, `PLAYER_BASE.dodge`).
@@ -797,8 +798,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   `blow.reach` určuje délku čáry míření i vodorovný dolet od místa vypuštění. Na hranici šíp klesne k zemi.
   Bez cíle míří šíp do země pod kurzorem (ne do výšky hrudníku), aby čára míření končila u kurzoru.
   Po zásahu si tvor pamatuje místo výstřelu a použije stejnou dobu pronásledování jako při zapojení do smečky.
-  Šíp vyletí v `STRIKE_IMPACT_SHARE.bowShot` (animace končí v plném natažení, puštění v ní není). Kostka se hází až
-  při nárazu šípu (`strikeCreature`); „minul“ znamená, že šíp letí dál. Část šípů zůstane v tvorovi (`keep`,
+  Šíp vyletí v `STRIKE_IMPACT_SHARE.bowShot` (animace končí v plném natažení, puštění v ní není). První střet s tvorem
+  zastaví šíp. Kvalitu zásahu řeší `strikeCreature` s hodnotami z okamžiku výstřelu. Část šípů zůstane v tvorovi (`keep`,
   `creatureSystem.lodge` → kořist mrtvoly). Zapíchnuté šípy se neukládají. Dráha šípu začíná v těle ve výšce pěsti:
   natažená paže sahá až do tvora těsně u postavy a šíp z pěsti ho míjel. Modely luku a šípu z Meshy se nenatáčí ručně,
   úchop, konce ramen a hrot se změří z bodů modelu (`utils/modelPoints.js`); tětivu kreslí kód.

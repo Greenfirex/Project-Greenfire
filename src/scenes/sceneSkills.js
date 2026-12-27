@@ -1,6 +1,6 @@
 // Část herní scény: dovednosti — učení u postav za body učení a zlaťáky, co dovednosti dávají postavě a zbrani a záložka Dovednosti (K) v knize postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL_MAX_LEVEL, skillStage, skillTechnique, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
+import { COMBO_END_ATTACK, SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL_MAX_LEVEL, skillStage, skillTechnique, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
 import { MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
@@ -105,6 +105,7 @@ export default {
         lines.push(`${hits} v sérii se šavlí, sekerou nebo kyjem`);
       }
       if (level > 0) {
+        lines.push(`Poslední rána série má útok +${COMBO_END_ATTACK}`);
         const { attack, damage, speed } = skillStage(key, level);
         lines.push(`Útok +${attack} · Poškození +${damage} % · Rychlost útoků +${speed} %`);
       }

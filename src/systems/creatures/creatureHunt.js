@@ -2,7 +2,6 @@
 // u stanoviště a bodá nebo se otočí s máchnutím (zásah dostane scéna přes `onNpcStrike`). Když kořist není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
 // Kořist ji se zbraní v ruce bere jako hráče a vrhne se na ni bez varování (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
 import { angleGap } from '../../utils/angles.js';
-import { rollDamage } from '../../utils/combatRoll.js';
 
 const AIM_GAP = 0.35;
 const REACH_SLACK = 0.6;
@@ -199,7 +198,7 @@ export default {
       strike.done = true;
       const reaches = Math.hypot(prey.x - npc.x, prey.z - npc.z) <= fight.reach + REACH_SLACK;
       const hit = attack.sweep ? this.preyInReach(npc) : (alive && reaches ? [prey] : []);
-      if (this.onNpcStrike) for (const target of hit) this.onNpcStrike(npc, target, rollDamage(fight.damage));
+      if (this.onNpcStrike) for (const target of hit) this.onNpcStrike(npc, target, fight.damage);
     }
     if (strike.time >= strike.length) npc.strike = null;
     return true;

@@ -2,7 +2,6 @@
 // Jen zobrazuje a hlásí callbacky; co hráč nese, má na sobě a umí, drží systémy scény. Popisek předmětu kreslí itemTooltip.js.
 import { EQUIP_SLOTS, ITEM_TYPES, BAG_FILTERS, MONEY_ITEM, bagFilterOf, barKeyForItem, toolForItem, getTool } from '../data/catalogs/items.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { fillIcon, fillItemIcon, itemIconElement } from './itemIcons.js';
 import { wearDragType, SLOT_DRAG_TYPE, BAG_DRAG_TYPE, HAND_DRAG_TYPE, BAR_DRAG_TYPE } from './dragTypes.js';
 import { CRAFT_ICONS } from './craftIcons.js';
@@ -31,16 +30,7 @@ function element(tag, className, text) {
   return node;
 }
 
-function statScore(value) {
-  if (Array.isArray(value)) {
-    const [low, high] = normalizeRange(value);
-    return (low + high) / 2;
-  }
-  return Number(value) || 0;
-}
-
 function statText(value) {
-  if (Array.isArray(value)) return damageText(value);
   return value === undefined || value === null || value === '' ? '—' : decimal(value);
 }
 
@@ -634,7 +624,7 @@ export default class CharacterPanel {
       if (!el) continue;
       const now = data[key];
       const next = preview[key];
-      const change = next === undefined || now === undefined ? 0 : Math.sign(statScore(next) - statScore(now));
+      const change = next === undefined || now === undefined ? 0 : Math.sign(next - now);
       el.textContent = statText(change ? next : now);
       el.classList.toggle('is-up', change > 0);
       el.classList.toggle('is-down', change < 0);

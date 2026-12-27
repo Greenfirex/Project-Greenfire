@@ -2,6 +2,8 @@
 // Kromě Neučeného má každá dva stupně k naučení (Učeň, Bojovník); stupeň říká, co dává celkem (ne navíc k předchozímu). Cena stupně je v bodech učení a zlaťácích.
 // Kdo učí, je u dovednosti (klíč rozhovoru postavy a nejvyšší stupeň, který naučí).
 
+export const COMBO_END_ATTACK = 3;
+
 export const SKILL_PROGRESS = {
   pointsPerLevel: 2,
   start: { brawl: 1 },

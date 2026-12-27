@@ -11,13 +11,13 @@ import { smoothstep } from '../utils/noise.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootOverview } from '../data/catalogs/creatures/index.js';
-import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, ARMOR_FLOOR } from '../data/catalogs/damage.js';
+import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { PLAYER_OVERHEAD_HEIGHT } from './sceneSettings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
-import { strikeChances, damageText } from '../utils/combatRoll.js';
+import { strikeChances, qualityMultiplier } from '../utils/combatRoll.js';
 import BiteMarks from '../effects/biteMarks.js';
 import ShotMarks from '../effects/shotMarks.js';
 import AimMarks from '../effects/aimMarks.js';
@@ -80,7 +80,7 @@ export default {
     };
     system.onSound = (key, creature, at) => this.playCreatureSound(key, creature, at);
     system.onBite = (creature, damage, crit, damageType, graze, poison) => this.onCreatureBite(creature, damage, crit, damageType, graze, poison);
-    system.onBiteMiss = (creature, dodged) => this.onCreatureBiteMiss(creature, dodged);
+    system.onBiteMiss = (creature) => this.onCreatureBiteMiss(creature);
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
     system.questDone = (key) => this.questStage(key) === 'done';
@@ -391,7 +391,7 @@ export default {
         { label: 'Odolnosti', rows: pick('resistances'), grid: true },
         { label: 'Pohyb', rows: pick('sight', 'speed') },
       ],
-      hint: `Zabito${tier.label ? ` (${tier.label.toLocaleLowerCase('cs')})` : ''}: ${this.bestiary.killsOf(kind, creature.tierKey)} · Esc nebo × zavře`,
+      hint: `${this.strikeSummary(creature)}\nZabito${tier.label ? ` (${tier.label.toLocaleLowerCase('cs')})` : ''}: ${this.bestiary.killsOf(kind, creature.tierKey)} · Esc nebo × zavře`,
     };
   },
 
@@ -404,7 +404,7 @@ export default {
       : { stat, label, value: '???', locked: true, stage: this.bestiary.needed(stat) });
     const damageType = DAMAGE_TYPES[type.damageType];
     const bite = tier.bite ?? type.bite;
-    const biteText = bite === undefined ? '—' : `${damageText(bite)}${damageType ? ` ${damageType.short.toLocaleLowerCase('cs')}` : ''}`;
+    const biteText = bite === undefined ? '—' : `${bite}${damageType ? ` ${damageType.short.toLocaleLowerCase('cs')}` : ''}`;
     const resistances = creatureResistances(type, tier);
     const ward = type.ward ? getSpell(type.ward.spell) : null;
     return [
@@ -419,19 +419,24 @@ export default {
     ];
   },
 
+  strikeSummary(creature) {
+    if (this.creatureSystem.asleep(creature)) return 'Spící cíl · jistý kritický zásah';
+    const defense = creatureStat(creature.type, creature.tier, 'defense');
+    const { graze, crit } = strikeChances(this.playerAttackSystem.aimedAttack(), defense);
+    const percent = (value) => String(Math.round(value * 1000) / 10).replace('.', ',');
+    return `Škrábnutí ${percent(graze)} % · Kritický zásah ${percent(crit)} %`;
+  },
+
   hitChanceText(creature) {
     if (!creature) return '';
-    const defense = creatureStat(creature.type, creature.tier, 'defense');
-    const { hit } = strikeChances(this.playerAttackSystem.attack, defense);
-    const percent = (value) => `${Math.round(value * 100)} %`;
     const attack = this.playerAttackSystem;
     const root = this.playerSystem.root;
     if (attack.ranged && root) {
       const distance = Math.hypot(creature.x - root.position.x, creature.z - root.position.z);
       const range = `${distance.toFixed(1).replace('.', ',')} / ${attack.reach} m`;
-      return distance > attack.reach ? `Mimo dosah · ${range}` : `Zásah ${percent(hit)} · ${range}`;
+      return distance > attack.reach ? `Mimo dosah · ${range}` : `${this.strikeSummary(creature)} · ${range}`;
     }
-    return `Zásah ${percent(hit)}`;
+    return this.strikeSummary(creature);
   },
 
   creatureName(creature) {
@@ -848,32 +853,20 @@ export default {
     if (!this.options.combatDetails || !detail) return null;
     const number = (value) => String(Math.round(value * 10) / 10).replace('.', ',');
     const steps = [];
-    if (Number.isFinite(detail.roll)) {
-      steps.push(`rána ${number(detail.roll)}`);
-      if (detail.scale > 1) steps.push(`kritický ×${number(detail.scale)} = ${number(detail.roll * detail.scale)}`);
-      if (detail.scale < 1) steps.push(`škrábnutí ×${number(detail.scale)} = ${number(detail.roll * detail.scale)}`);
+    if (Number.isFinite(detail.base)) {
+      steps.push(`rána ${number(detail.base)}`);
+      if (detail.scale > 1) steps.push(`kritický ×${number(detail.scale)} = ${number(detail.base * detail.scale)}`);
+      if (detail.scale < 1) steps.push(`škrábnutí ×${number(detail.scale)} = ${number(detail.base * detail.scale)}`);
       if (detail.share < 1) steps.push(`rozděleno mezi ${Math.round(1 / detail.share)} = ${number(detail.damage)}`);
-    } else {
-      steps.push(`rána tvora ${number(detail.damage)}`);
     }
     const type = DAMAGE_TYPES[detail.damageType];
     const typeName = type ? type.short.toLocaleLowerCase('cs') : 'bez typu';
     if (detail.resistance > 0) steps.push(`odolnost na ${typeName} −${detail.resistance} % = ${number(detail.afterResist)}`);
     else if (detail.resistance < 0) steps.push(`slabina na ${typeName} +${-detail.resistance} % = ${number(detail.afterResist)}`);
     else steps.push(`${typeName}, bez odolnosti`);
-    if (detail.floored) steps.push(`zbroj ${number(detail.armor)}, ale aspoň ${Math.round(ARMOR_FLOOR * 100)} % projde = ${number(detail.afterResist * ARMOR_FLOOR)}`);
-    else if (detail.armor > 0) steps.push(`zbroj −${number(detail.armor)} = ${number(detail.afterResist - detail.armor)}`);
+    if (detail.armor > 0) steps.push(`zbroj ${number(detail.armor)} (−${number(detail.reduction * 100)} %) = ${number(detail.afterArmor)}`);
     steps.push(`zaokrouhleno ${detail.dealt}`);
     return steps.join(' · ');
-  },
-
-  missCreature(creature) {
-    if (!creature) return;
-    this.audioSystem.play('miss');
-    const label = creature.type ? creature.type.label : 'Tvor';
-    this.log.combat(`Minul jsi: ${label}`, 'action');
-    const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
-    this.spawnFloatingText('Minul', creature.renderX, ground + creature.markHeight, creature.renderZ, 'miss');
   },
 
   showFloatingDamage(creature, amount, crit, graze = false, absorbed = 0, damageType = null, tick = false) {
@@ -1061,7 +1054,7 @@ export default {
     if (!this.loaded || this.paused || this.dying) return;
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     if (this.playerStats.immunity > 0) {
-      this.onCreatureBiteMiss(creature, true);
+      this.onCreatureBiteMiss(creature);
       return;
     }
     const who = creature && creature.type ? creature.type.label : 'Útok';
@@ -1077,18 +1070,19 @@ export default {
     if (!dealt) return;
     this.remarkBitten();
     const blocked = Math.round(damage) - dealt;
-    this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt',this.damageDetailText(this.playerStats.lastHit));
+    const scale = qualityMultiplier(crit ? 'crit' : graze ? 'graze' : 'normal');
+    const detail = { ...this.playerStats.lastHit, base: damage / scale, scale };
+    this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt', this.damageDetailText(detail));
     this.showFloatingOverPlayer(dealt, crit, blocked, graze);
     if (poison) this.poisonPlayer(poison);
   },
 
-  onCreatureBiteMiss(creature, dodged = false) {
+  onCreatureBiteMiss(creature) {
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     const who = creature && creature.type ? creature.type.label : 'Útok';
     this.audioSystem.play('miss');
-    if (!dodged) this.playerSystem.evade();
-    this.log.combat(dodged ? `${who} — uhnul jsi` : `${who} — útok minul`, 'info');
-    this.showFloatingTextOverPlayer(dodged ? 'Uhnul' : 'Minul', 'miss');
+    this.log.combat(`${who} — uhnul jsi`, 'info');
+    this.showFloatingTextOverPlayer('Uhnul', 'miss');
   },
 
   showFloatingTextOverPlayer(text, kind) {

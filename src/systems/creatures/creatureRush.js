@@ -123,7 +123,7 @@ export default {
     creature.rushBrake = brake;
     creature.rushSpeed = rush.speed * creature.tier.speed;
     creature.timer = brake + rush.stun;
-    if (this.onBiteMiss) this.onBiteMiss(creature, true);
+    if (this.onBiteMiss) this.onBiteMiss(creature);
   },
 
   rushBrakeStep(creature, dt) {

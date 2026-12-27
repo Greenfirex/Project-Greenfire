@@ -5,10 +5,10 @@ import { getSpell, playerSpellSeconds, empowerSpell } from '../data/catalogs/spe
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
-import { damageText, scaleDamage } from '../utils/combatRoll.js';
+import { scaleDamage } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { SKILLS } from '../data/catalogs/skills.js';
+import { COMBO_END_ATTACK, SKILLS } from '../data/catalogs/skills.js';
 
 export function decimal(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
@@ -58,7 +58,7 @@ function spellSection(base, readSeconds) {
   if (spell.senseRange > 0) lines.push({ label: 'Dosah', value: `${decimal(spell.senseRange)} m`, tone: 'buff' });
   if (spell.bolt) {
     const { damage, burn, range } = spell.bolt;
-    lines.push({ label: 'Poškození ohněm', value: `${damage[0]}–${damage[1]}`, tone: 'buff' });
+    lines.push({ label: 'Poškození ohněm', value: String(damage), tone: 'buff' });
     lines.push({ label: 'Hoření', value: `${burn.damage} za sekundu, ${burn.seconds} s`, tone: 'buff' });
     lines.push({ label: 'Dolet', value: `${range} m` });
     lines.push({ label: 'V ruce vydrží', value: `${spell.holdSeconds} s` });
@@ -72,7 +72,7 @@ function spellSection(base, readSeconds) {
 
 function blowLines(blow, scale) {
   return [
-    { label: 'Poškození', value: damageText(scaleDamage(blow.damage, scale)) },
+    { label: 'Poškození', value: String(scaleDamage(blow.damage, scale)) },
     { label: 'Dosah', value: `${decimal(blow.reach)} m` },
     { label: 'Úhel', value: `${Math.round(blow.arc)}°` },
     { label: 'Prodleva', value: `${decimal(blow.cooldown)} s` },
@@ -90,8 +90,9 @@ export function weaponSeriesNote(weapon, level = null) {
   const steps = combos[level ?? (combos.length - 1)];
   const count = level === 0 && weapon.primary.noviceSwings ? 1 : steps.length;
   const hits = count === 1 ? '1 rána' : count < 5 ? `${count} rány` : `${count} ran`;
-  const text = level == null ? `Podle dovednosti až ${hits} v sérii.`
+  let text = level == null ? `Podle dovednosti až ${hits} v sérii.`
     : count === 1 ? 'Jednotlivé údery bez série.' : `${hits} v sérii.`;
+  if (level > 0 && count > 1) text += ` Závěr série má útok +${COMBO_END_ATTACK}.`;
   const last = steps.at(-1);
   if (Array.isArray(last) && last.every((key) => weapon.swings?.[key]?.knockdown)) {
     const finish = level == null ? 'Bojovník může poslední ranou' : 'Poslední rána může';

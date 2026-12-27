@@ -66,7 +66,7 @@ const SNACK = { size: 0.16, lap: { fwd: 0.16, up: -0.02 }, mouth: { fwd: 0.03, u
 
 export function goblinKnockdown(standUp = {}) {
   const { length, rate } = { ...STAND_UP, ...standUp };
-  return { seconds: KNOCK_FALL_SECONDS + length / rate, push: 0.7 };
+  return { seconds: KNOCK_FALL_SECONDS + length / rate, push: 0.7, cooldown: 2 };
 }
 
 export const GOBLIN_BASE = {

@@ -61,7 +61,7 @@ export const PLAYER_BASE = {
   },
   punch: {
     skill: 'brawl',
-    damage: [10, 30],
+    damage: 18,
     damageType: 'blunt',
     hitSound: 'hitPunch',
     heightLimit: 0.9,

@@ -2,16 +2,16 @@
 // Body do vlastností se nejdřív jen rozdělí (náhled zeleně) a platí až po Potvrdit; zavření okna je vrátí.
 import { PLAYER_ATTRIBUTES, attributeBonus } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../data/catalogs/damage.js';
-import { damageText, scaleDamage, strikeChances } from '../utils/combatRoll.js';
+import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, armorReduction, damageBreakdown } from '../data/catalogs/damage.js';
+import { scaleDamage, strikeChances } from '../utils/combatRoll.js';
 import { decimal } from './itemStats.js';
 
 const EXAMPLE_HITS = [30, 60, 100];
 const EXAMPLE_DEFENSES = [6, 10, 15];
 const EXAMPLE_ATTACKS = [9, 14, 20];
 const COMBAT = [
-  { key: 'attack', sub: 'šance trefit' },
-  { key: 'defense', sub: 'šance uhnout' },
+  { key: 'attack', sub: 'kvalita rány' },
+  { key: 'defense', sub: 'odvrácení rány' },
   { key: 'damage', sub: '' },
   { key: 'armor', sub: 'z výbavy' },
 ];
@@ -27,12 +27,13 @@ function signed(value, unit = '') {
   return `${value < 0 ? '−' : '+'}${decimal(Math.abs(value))}${unit}`;
 }
 
-function percent(value) {
-  return Math.round(value * 100);
-}
-
-function sameDamage(a, b) {
-  return damageText(a) === damageText(b);
+function chanceRows(label, values, chances) {
+  const percentages = (key) => chances.map((chance) => decimal(chance[key] * 100)).join(' / ') + ' %';
+  return [
+    { label, value: values.join(' / ') },
+    { label: 'Škrábnutí', value: percentages('graze') },
+    { label: 'Kritický zásah', value: percentages('crit') },
+  ];
 }
 
 export default class CharacterStats {
@@ -262,8 +263,8 @@ export default class CharacterStats {
       const text = element('span', 'char-combat__text');
       const now = data[entry.key];
       const after = next[entry.key];
-      const value = element('strong', '', Array.isArray(after) ? damageText(after) : decimal(after));
-      const changed = Array.isArray(after) ? !sameDamage(now, after) : after !== now;
+      const value = element('strong', '', decimal(after));
+      const changed = after !== now;
       if (changed) value.className = 'is-up';
       text.append(element('span', 'char-combat__label', info.label), value);
       const sub = entry.key === 'damage' ? (data.weaponName || 'pěsti') : entry.sub;
@@ -298,51 +299,51 @@ export default class CharacterStats {
   }
 
   attackRows(next) {
-    const chances = EXAMPLE_DEFENSES.map((defense) => percent(strikeChances(next.attack, defense).hit));
+    const chances = EXAMPLE_DEFENSES.map((defense) => strikeChances(next.attack, defense));
     return [
       ...this.sourceRows(this.data.attackSources),
       ...this.pendingRow(next.delta.attack),
       { label: 'Útok', value: decimal(next.attack), tone: 'total' },
-      { label: `Trefíš obranu ${EXAMPLE_DEFENSES.join(' / ')}`, value: `${chances.join(' / ')} %` },
+      ...chanceRows('Proti obraně', EXAMPLE_DEFENSES, chances),
     ];
   }
 
   defenseRows(next) {
-    const chances = EXAMPLE_ATTACKS.map((attack) => percent(strikeChances(attack, next.defense).hit));
+    const chances = EXAMPLE_ATTACKS.map((attack) => strikeChances(attack, next.defense));
     return [
       ...this.sourceRows(this.data.defenseSources),
       ...this.pendingRow(next.delta.defense),
       { label: 'Obrana', value: decimal(next.defense), tone: 'total' },
-      { label: `Útok ${EXAMPLE_ATTACKS.join(' / ')} tě trefí`, value: `${chances.join(' / ')} %` },
+      ...chanceRows('Při útoku nepřítele', EXAMPLE_ATTACKS, chances),
     ];
   }
 
   damageRows(next) {
     const data = this.data;
     const base = data.baseDamage;
-    if (!base) return [{ label: 'Rána', value: damageText(data.damage), tone: 'total' }];
+    if (!base) return [{ label: 'Rána', value: decimal(data.damage), tone: 'total' }];
     const total = Math.round(((Number(data.damageScale) || 1) - 1) * 100);
     const strength = Math.round(attributeBonus(data.attributes).damage || 0);
     const skill = Math.round(Number(data.skillDamage) || 0);
     const other = total - strength;
+    let cumulative = 0;
     const added = (share) => {
-      const [low, high] = scaleDamage(base, 1 + share / 100);
-      const [baseLow, baseHigh] = scaleDamage(base, 1);
-      const [from, to] = [Math.abs(low - baseLow), Math.abs(high - baseHigh)].sort((a, b) => a - b);
-      return `${share < 0 ? '−' : '+'}${from === to ? from : `${from}–${to}`}`;
+      const previous = scaleDamage(base, 1 + cumulative / 100);
+      cumulative += share;
+      return signed(scaleDamage(base, 1 + cumulative / 100) - previous);
     };
-    const rows = [{ label: data.weaponName || 'Pěsti', value: damageText(base) }];
+    const rows = [{ label: data.weaponName || 'Pěsti', value: decimal(base) }];
     rows.push({ label: `Síla ${signed(strength, ' %')}`, value: added(strength) });
     if (skill) rows.push({ label: `Dovednost ${signed(skill, ' %')}`, value: added(skill) });
     if (other) rows.push({ label: `Efekty ${signed(other, ' %')}`, value: added(other) });
     if (next.delta.damage) rows.push({ label: `Nové body ${signed(next.delta.damage, ' %')}`, value: added(next.delta.damage), tone: 'up' });
-    rows.push({ label: 'Rána', value: damageText(next.damage), tone: 'total' });
+    rows.push({ label: 'Rána', value: decimal(next.damage), tone: 'total' });
     const technique = data.technique;
     if (technique) {
       const action = technique.finisher ? 'konec série' : 'pravé tl.';
       const multiplier = technique.damage.toLocaleString('cs-CZ');
       rows.push(technique.known
-        ? { label: `${technique.label} · ${action} ×${multiplier}`, value: damageText(scaleDamage(next.damage, technique.damage)) }
+        ? { label: `${technique.label} · ${action} ×${multiplier}`, value: decimal(scaleDamage(next.damage, technique.damage)) }
         : { label: `${technique.label} · ${action}`, value: 'neumíš', tone: 'off' });
     }
     return rows;
@@ -353,6 +354,7 @@ export default class CharacterStats {
     return [
       ...this.sourceRows(this.data.armorSources),
       { label: 'Zbroj', value: decimal(next.armor), tone: 'total' },
+      { label: 'Snížení fyzického poškození', value: `${decimal(armorReduction(next.armor) * 100)} %` },
       { label: `Z rány ${EXAMPLE_HITS.join(' / ')} projde`, value: dealt.join(' / ') },
     ];
   }

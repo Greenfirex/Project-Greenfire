@@ -1,12 +1,11 @@
 // Hráčův útok nablízko — kdy máchne, kdy je dopad a koho rána zasáhne.
 // Rána míří do výseče: dopadne na všechny tvory v ní a poškození se mezi ně rozdělí.
-// Dovednost přidává útok a sílu, u některých zbraní odemyká také techniku.
-// Kostka u každého tvora rozhodne, jestli rána sedla, škrábla, nebo minula.
-// Luk nemá výseč: ve chvíli dopadu jen pustí šíp (onLoose) a kostku hodí scéna, až šíp do tvora narazí.
+// U šípu se síla a typ útoku zachovají až do střetu s cílem.
+import { COMBO_END_ATTACK } from '../../data/catalogs/skills.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { creatureStat, creatureLength, creatureResistances } from '../../data/catalogs/creatures/index.js';
 import { damageBreakdown } from '../../data/catalogs/damage.js';
-import { rollQuality, rollDamage, scaleDamage, CRIT_MULTIPLIER, GRAZE_MULTIPLIER } from '../../utils/combatRoll.js';
+import { rollQuality, qualityMultiplier, scaleDamage } from '../../utils/combatRoll.js';
 import { weaponBlows } from '../../utils/weaponBlows.js';
 import { angleGap } from '../../utils/angles.js';
 
@@ -35,7 +34,6 @@ export default class PlayerAttackSystem {
     this.candidates = null;
     this.onHit = null;
     this.onWhiff = null;
-    this.onMiss = null;
     this.onStruck = null;
     this.onLoose = null;
     this.surprised = null;
@@ -81,12 +79,11 @@ export default class PlayerAttackSystem {
     const source = weapon || PLAYER_BASE.punch || {};
     this.hasSecondary = Boolean(source.secondary);
     this.hitSound = source.hitSound || (PLAYER_BASE.punch || {}).hitSound || null;
-    this.damageType = source.damageType || null;
     this.skill = skill;
-    this.attack = this.weaponStats(tool).attack;
-    const scale = this.skillScale(this.skill);
-    const blows = weaponBlows(weapon, this.skill.technique, this.ranged ? this.reload : 1, skill.level, skill.speed);
-    const inRadians = (blow) => (blow ? { ...blow, damage: scaleDamage(blow.damage, scale), arc: blow.arc * Math.PI / 180 } : null);
+    const { attack, damage } = this.weaponStats(tool);
+    this.attack = attack;
+    const blows = weaponBlows({ ...source, damage }, this.skill.technique, this.ranged ? this.reload : 1, skill.level, skill.speed);
+    const inRadians = (blow) => (blow ? { ...blow, attack, damageType: source.damageType, arc: blow.arc * Math.PI / 180 } : null);
     this.blows = { primary: inRadians(blows.primary), secondary: inRadians(blows.secondary) };
     this.reach = this.blows.primary.reach;
   }
@@ -140,6 +137,15 @@ export default class PlayerAttackSystem {
     return turn <= blow.arc / 2 + Math.asin(Math.min(1, body / distance));
   }
 
+  comboBonus(blow) {
+    return this.skill.level > 0 && Array.isArray(blow.anim) && blow.anim.length > 1
+      && this.comboIndex === blow.anim.length - 1 ? COMBO_END_ATTACK : 0;
+  }
+
+  aimedAttack() {
+    return this.pending?.blow.attack ?? (this.attack + this.comboBonus(this.blows.primary));
+  }
+
   canSwing() {
     return this.cooldown <= 0 && !this.pending;
   }
@@ -148,7 +154,9 @@ export default class PlayerAttackSystem {
     if (!this.canSwing() || !player) return false;
     let blow = this.blow(kind);
     if (!blow) return false;
-    if (blow.finisher && this.comboIndex === blow.anim.length - 1) {
+    const bonus = this.comboBonus(blow);
+    if (bonus) blow = { ...blow, attack: blow.attack + bonus };
+    if (bonus && blow.finisher) {
       blow = { ...blow, damage: scaleDamage(blow.damage, blow.finisher.damage), pace: blow.pace * blow.finisher.pace, interrupt: blow.finisher.interrupt };
     }
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
@@ -264,21 +272,15 @@ export default class PlayerAttackSystem {
 
   strikeCreature(creature, blow, share = 1) {
     const defense = creatureStat(creature.type, creature.tier, 'defense');
-    const quality = this.surprised && this.surprised(creature) ? 'crit' : rollQuality(this.attack, defense);
-    if (quality === 'miss') {
-      if (this.onMiss) this.onMiss(creature);
-      return quality;
-    }
-    const scale = quality === 'crit' ? CRIT_MULTIPLIER : quality === 'graze' ? GRAZE_MULTIPLIER : 1;
-    const roll = rollDamage(blow.damage);
-    const raw = roll * scale * share;
+    const quality = this.surprised && this.surprised(creature) ? 'crit' : rollQuality(blow.attack, defense);
+    const scale = qualityMultiplier(quality);
+    const raw = blow.damage * scale * share;
     const armor = this.armorOf ? this.armorOf(creature) : creatureStat(creature.type, creature.tier, 'armor');
-    const result = damageBreakdown(raw, this.damageType, creatureResistances(creature.type, creature.tier), armor * (1 - (blow.armorBypass || 0)));
+    const result = damageBreakdown(raw, blow.damageType, creatureResistances(creature.type, creature.tier), armor * (1 - (blow.armorBypass || 0)));
     const absorbed = Math.round(raw) - result.dealt;
-    const detail = { ...result, roll, scale, share, interrupt: blow.interrupt && quality !== 'graze',
+    const detail = { ...result, base: blow.damage, scale, share, interrupt: blow.interrupt && quality !== 'graze',
       knockdown: blow.knockdown && quality !== 'graze' && result.dealt > 0 };
     if (this.onHit) this.onHit(creature, result.dealt, quality === 'crit', quality === 'graze', absorbed, detail);
-    return quality;
   }
 
   struckAll(player, blow) {

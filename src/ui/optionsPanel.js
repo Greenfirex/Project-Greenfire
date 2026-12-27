@@ -74,7 +74,7 @@ const ITEMS = [
   { kind: 'toggle', key: 'cameraShake', tab: 'game', label: 'Třes kamery', note: 'Kamera se otřese, když tě tvor zasáhne kriticky.' },
   { kind: 'toggle', key: 'damageFlash', tab: 'game', label: 'Červené bliknutí', note: 'Záblesk po okrajích obrazovky při zásahu.' },
   { kind: 'toggle', key: 'floatingNumbers', tab: 'game', label: 'Plovoucí čísla', note: 'Poškození vypluje nad postavou a zmizí.' },
-  { kind: 'toggle', key: 'combatDetails', tab: 'game', label: 'Výpočet zásahů v logu', note: 'Pod každý zásah napíše, jak se rána spočítala: hod, kritický zásah, odolnost a zbroj.' },
+  { kind: 'toggle', key: 'combatDetails', tab: 'game', label: 'Výpočet zásahů v logu', note: 'Pod každý zásah napíše, jak sílu rány ovlivnily kvalita zásahu, odolnost a zbroj.' },
 ];
 
 function clampPercent(value, max = 100) {

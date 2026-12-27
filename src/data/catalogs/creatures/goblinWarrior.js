@@ -109,7 +109,7 @@ export const GOBLIN_WARRIOR = {
       tint: [1, 1, 1],
       health: 500,
       xp: 25,
-      bite: [40, 70],
+      bite: 55,
       attack: 15,
       defense: 11,
       speed: 1,

@@ -1,10 +1,12 @@
-// Typy poškození a odolností — jediné místo, které zná jejich klíče, názvy a skupiny.
-// Výchozí odolnost je nula; strop (MAX_RESISTANCE) a odečtení zbroje platí stejně pro hráče i tvory.
-// Záporná odolnost je slabina: rána se zvětší, nejvýš na dvojnásobek (MIN_RESISTANCE).
-// Zbroj nesmí ránu spolknout celou: vždy projde aspoň ARMOR_FLOOR (podíl) z toho, co zbylo po odolnosti.
+// Fyzické i magické odolnosti upraví zásah jako první. Zbroj pak tlumí jen fyzické rány.
+// Záporná odolnost je slabina. Stejná pravidla platí pro hráče i tvory.
 const MAX_RESISTANCE = 75;
 const MIN_RESISTANCE = -100;
-export const ARMOR_FLOOR = 0.15;
+const ARMOR_HALF = 50;
+
+export function armorReduction(armor) {
+  return armor > 0 ? armor / (armor + ARMOR_HALF) : 0;
+}
 
 export const DAMAGE_TYPES = {
   blunt: {
@@ -69,9 +71,9 @@ export function damageBreakdown(points, damageType, resistances, armor) {
   const type = DAMAGE_TYPES[damageType] || null;
   const resistance = type && resistances ? clampResistance(resistances[damageType]) : 0;
   const afterResist = damage * (1 - resistance / 100);
-  const flat = type && type.group === 'physical' && Number.isFinite(armor) && armor > 0 ? armor : 0;
-  const floor = afterResist * ARMOR_FLOOR;
-  const floored = flat > 0 && afterResist - flat < floor;
-  const dealt = Math.max(1, Math.round(floored ? floor : afterResist - flat));
-  return { damage, resistance, afterResist, armor: flat, floored, dealt, damageType };
+  const effectiveArmor = type?.group === 'physical' && Number.isFinite(armor) ? Math.max(0, armor) : 0;
+  const reduction = armorReduction(effectiveArmor);
+  const afterArmor = afterResist * (1 - reduction);
+  const dealt = Math.max(1, Math.round(afterArmor));
+  return { damage, resistance, afterResist, armor: effectiveArmor, reduction, afterArmor, dealt, damageType };
 }

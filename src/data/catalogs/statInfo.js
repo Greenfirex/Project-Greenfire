@@ -6,7 +6,7 @@ export const PLAYER_STAT_INFO = {
   },
   agility: {
     label: 'Obratnost',
-    text: 'Snáz trefíš a hůř tě trefí.',
+    text: 'Častěji zasadíš kritickou ránu a protivník tě častěji jen škrábne.',
   },
   endurance: {
     label: 'Výdrž',
@@ -54,19 +54,19 @@ export const PLAYER_STAT_INFO = {
   },
   attack: {
     label: 'Útok',
-    text: 'Šance, že rána zasáhne. Vyšší útok překonává obranu cíle.',
+    text: 'Čím víc tvůj útok převyšuje obranu cíle, tím častěji zasáhneš kriticky a méně často jen škrábneš.',
   },
   defense: {
     label: 'Obrana',
-    text: 'Ztěžuje nepříteli zásah. Není to totéž jako zbroj.',
+    text: 'Zvyšuje šanci, že tě nepřítel jen škrábne. Snižuje riziko kritického zásahu.',
   },
   armor: {
     label: 'Zbroj',
-    text: 'Po odolnosti odečte z fyzického poškození pevný počet. Celou ránu ale nikdy nespolkne.',
+    text: 'Po započtení odolností pohltí část fyzické rány. Proti kouzlům nepomáhá.',
   },
   damage: {
     label: 'Rána',
     unit: ' %',
-    text: 'Rozsah poškození, které udělíš. Kritický zásah ho zdvojnásobí.',
+    text: 'Poškození před odolnostmi a zbrojí cíle. Škrábnutí ubere polovinu, kritický zásah přidá polovinu.',
   },
 };

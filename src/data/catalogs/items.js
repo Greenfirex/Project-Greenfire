@@ -1118,7 +1118,7 @@ const AXE = {
   guards: BLADE_GUARDS,
   harvest: { kinds: ['tree'], cooldown: 0.8, power: 1 },
   weapon: {
-    skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+    skill: 'blade', damage: 56, attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
     primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
   },
 };
@@ -1131,7 +1131,7 @@ const PICK = {
   file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
   harvest: { kinds: ['rock'], cooldown: 1.4, power: 1 },
   weapon: {
-    hands: 2, skill: 'twoHanded', damage: [62, 92], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    hands: 2, skill: 'twoHanded', damage: 75, attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
     armorBypass: 0.3,
     primary: { reach: 2.15, arc: 80, cooldown: 1.45, cost: 6, combos: [
       [['wildChop', 'wildRight', 'wildLeft']],
@@ -1171,7 +1171,7 @@ const ROD = {
   sheath: { onBack: true, oneHand: true, tilt: 2.75, out: 0.135, lift: -0.42 },
   guard: { ...BASIC_GUARD, club: [0.1, 0.9, 0.45] },
   weapon: {
-    hands: 2, skill: 'blade', damage: [6, 12], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+    hands: 2, skill: 'blade', damage: 9, attack: 1, damageType: 'blunt', hitSound: 'hitClub',
     primary: { reach: 1.7, arc: 40, cooldown: 1.1, anim: 'thrust' },
   },
 };
@@ -1184,7 +1184,7 @@ const SPEAR = {
   sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
   guard: BASIC_GUARD,
   weapon: {
-    skill: 'blade', damage: [40, 70], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    skill: 'blade', damage: 55, attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
     primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
     secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
   },
@@ -1209,7 +1209,7 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06 },
     guards: BLADE_GUARDS,
     weapon: {
-      skill: 'blade', damage: [30, 50], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+      skill: 'blade', damage: 46, attack: 1, damageType: 'blunt', hitSound: 'hitClub',
       primary: {
         reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS,
         swingDuration: 32 / 60,
@@ -1233,7 +1233,7 @@ export const TOOL_TYPES = {
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
     guards: BLADE_GUARDS,
     weapon: {
-      skill: 'blade', damage: [40, 60], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+      skill: 'blade', damage: 50, attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
       primary: { reach: 1.8, arc: 80, cooldown: 0.85, combos: BLADE_COMBOS },
     },
   },
@@ -1244,7 +1244,7 @@ export const TOOL_TYPES = {
     item: 'iron_spear',
     model: 'iron_spear',
     file: `${ASSET_DIRS.props}kaimo/kaimo_spear.glb`,
-    weapon: { ...SPEAR.weapon, damage: [60, 95] },
+    weapon: { ...SPEAR.weapon, damage: 72 },
   },
   bow: {
     item: 'bow',
@@ -1252,19 +1252,19 @@ export const TOOL_TYPES = {
     model: 'bow',
     file: `${ASSET_DIRS.props}bow/bow.glb`,
     bow: {
-      ammo: 'arrow', speed: 24, spread: 1.5, keep: 0.6,
+      ammo: 'arrow', speed: 24, keep: 0.6,
       grip: { curl: 1.25, joints: FINGER_BEND, palm: 0.014, thumb: 0.035, slide: 0, twist: 0 },
       carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
     },
     weapon: {
-      hands: 2, skill: 'bow', damage: [30, 50], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
+      hands: 2, skill: 'bow', damage: 42, attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
       primary: { reach: 14, arc: 4, cooldown: 1.7, anim: 'bowShot' },
     },
   },
   stone_axe: { ...AXE, item: 'stone_axe' },
   stone_pick: { ...PICK, item: 'stone_pick' },
-  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: { ...AXE.weapon, damage: [55, 80] } },
-  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: [83, 120] } },
+  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: { ...AXE.weapon, damage: 72 } },
+  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: 95 } },
 };
 
 export const HOTBAR_SLOTS = 10;
