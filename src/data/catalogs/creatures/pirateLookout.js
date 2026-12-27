@@ -1,5 +1,5 @@
 // Pirát Drobek — Třískův věčně hladový parťák z tábora u vraku, chce teplá jídla. Nejde napadnout, rozhovor je `lookout`.
-// `work`: jakmile je pláž čistá (`after`), nosí ve dne bedny od vraku (`from`) na hromadu v táboře (`to`, `pile`), dokud nedojdou (`limit`); průběh řídí `sceneCampLife.js`.
+// `work`: jakmile je pláž čistá (`after`), nosí ve dne bedny od vraku (`from`) na hromadu v táboře (`to`, `pile`), dokud jich tam není `limit`; za noc jich `usedPerNight` ubude; průběh řídí `sceneCampLife.js`.
 // Dočasný vzhled: půjčený model Povaleče s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
@@ -19,6 +19,7 @@ const CRATE_HAUL = {
   to: { at: [-97.6, -17.5], facing: 0 },
   pile: { at: [-97.6, -16.25], yaw: 0.15 },
   limit: 9,
+  usedPerNight: [1, 2],
   mutterChance: 0.6,
   lines: ['Další bedna. A zase žádná svačina.', 'Uf. Tahle šustila. Radši to nechci vědět.', 'Za tohle chci dvojitou večeři.', 'Kdyby v ní byl sýr, nesla by se sama.', 'Záda mi kručí. Ne, to je břicho.'],
 };

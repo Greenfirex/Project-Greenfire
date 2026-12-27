@@ -742,6 +742,7 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   `facing` u záznamu v mapě (úhel v radiánech, editor ho zatím nenastavuje) určí, kam se na hlídce dívá.
 - Denní práce v táboře (`camp.work`, průběh v `scenes/sceneCampLife.js`): po úkolu s vrakovými běsy buší Tříska
   kladivem do vraku a Drobek nosí bedny do tábora. Ukládá se jen počet beden (`campLife`), rozdělaná práce ne.
+  Za svítání jich pár ubude (`usedPerNight`), aby měl Drobek pořád co nosit; svítání hlídá `tickNewDay` spolu s obchodníky.
   - Ruce vede kód (`utils/workHold.js`, zapíná `hands: true` u rigu), ne animace: `Working_Workbench` rukou skoro nehýbe.
     Nový model proto vlastní pohyb bušení nepotřebuje.
   - Násada kladiva nesmí mířit podél předloktí, jinak se zápěstí láme. Zápěstí jde za předloktím a většinu zkrutu

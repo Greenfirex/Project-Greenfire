@@ -1,5 +1,5 @@
 // Část herní scény: práce v táboře u vraku (`camp.work` v katalogu tvorů). Tříska po splněném úkolu ve dne buší kladivem do trupu lodi,
-// Drobek nosí bedny od vraku a v táboře z nich roste hromada; kolik jich donesl, se ukládá. Patří ke GameScene (sdílí její this).
+// Drobek nosí bedny od vraku a v táboře z nich roste hromada; kolik jich tam je, se ukládá a za každou noc jich pár ubude. Patří ke GameScene (sdílí její this).
 // Kladivo je dočasné, složené z válce a kvádru. Kde má předmět v rukou být, počítá rig postavy (`rig.hammer`, `rig.load`).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -188,9 +188,21 @@ export default {
     return root;
   },
 
-  campPileSpot() {
+  crateWork() {
     const owner = this.creatureSystem.npcs.find((npc) => npc.type.camp && npc.type.camp.work && npc.type.camp.work.pile);
-    return owner ? owner.type.camp.work.pile : null;
+    return owner ? owner.type.camp.work : null;
+  },
+
+  campPileSpot() {
+    const work = this.crateWork();
+    return work ? work.pile : null;
+  },
+
+  useCampCrates() {
+    const work = this.crateWork();
+    if (!work) return;
+    const [least, most] = work.usedPerNight;
+    this.campCrates = Math.max(0, this.campCrates - least - Math.floor(Math.random() * (most - least + 1)));
   },
 
   syncCampPile() {

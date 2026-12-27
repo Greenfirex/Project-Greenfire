@@ -291,7 +291,7 @@ export default {
     this.campfireSystem.burn(step, this.weatherSystem.mix().rain);
     this.updateHarvestRespawns();
     this.creatureSystem.passTime(step, this.simSystem.time);
-    this.tickTrade();
+    this.tickNewDay();
     this.soakPlayer(step);
     this.survival.rest(step, REST.needsPace);
     this.survival.sleepOff(step / this.hourSeconds());

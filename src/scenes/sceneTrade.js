@@ -154,15 +154,16 @@ export default {
     this.endTalk();
   },
 
-  tickTrade() {
+  tickNewDay() {
     const cfg = this.dayNightSystem.config;
     const now = this.dayNightSystem.getTime();
-    const last = this.tradeClock;
-    this.tradeClock = now;
+    const last = this.dawnClock;
+    this.dawnClock = now;
     if (!cfg || !Number.isFinite(last)) return;
     const span = (now - last + 1) % 1;
     if (span <= 0 || (cfg.dawnTime - last + 1) % 1 >= span) return;
     this.trade.restock();
     this.refreshTrade();
+    this.useCampCrates();
   },
 };

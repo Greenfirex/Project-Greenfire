@@ -475,7 +475,7 @@ export default class GameScene {
     this.talk = null;
     this.trade = new TradeSystem();
     this.tradeWindow = new TradeWindow();
-    this.tradeClock = null;
+    this.dawnClock = null;
     this.mapButton = new DockButton({ icon: PANEL_ICONS.map, label: 'Mapa', key: 'M', slot: 'map' });
     this.mapWindow = new MapWindow();
     this.compassBar = new CompassBar();
@@ -1875,7 +1875,7 @@ export default class GameScene {
       this.tickTalk();
       this.tickToll();
       this.tickRemarks(tick);
-      this.tickTrade();
+      this.tickNewDay();
       if (this.playerSystem.bowWalkDrain) this.playerStats.spendStamina(this.playerSystem.bowWalkDrain * tick);
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
@@ -2523,7 +2523,7 @@ export default class GameScene {
       serialize: () => this.trade.serialize(),
       apply: (data) => {
         this.trade.apply(data);
-        this.tradeClock = null;
+        this.dawnClock = null;
       },
       defaults: () => this.trade.defaultState(),
       order: 21,
