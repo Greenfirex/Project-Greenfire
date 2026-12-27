@@ -2,6 +2,7 @@
 // stejně se chová i posuvný kus nábytku (knihovna na páku). Zavřené jsou pro postavu i tvory zeď;
 // které dveře jsou otevřené, drží BuildingSystem (ukládá se). Dveře si pamatují svou stavbu (zámek stavby hlídá scéna).
 // Dveře se závorou (bar) jdou poprvé otevřít jen zevnitř. Poklop v podlaze (hatch) se překlápí na bok, otevírá ho jen postava lezoucí po žebříku a otevřená díra nepustí nikoho přes sebe.
+// Dveře s `once` (víko sarkofágu) se otevřou jednou provždy a s `tip` se na konci posunu opřou šikmo o zem.
 // Patří k BuildingSystem (sdílí jeho this).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -10,6 +11,8 @@ import { createRng, seedFor } from '../../utils/rng.js';
 import {
   OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, USE_PICK_RADIUS, USE_PICK_HEIGHT, USE_REACH, USE_REACH_HEIGHT,
 } from '../../utils/outlineStyle.js';
+
+const TIP_FROM = 0.6;
 
 const ease = (t) => t * t * (3 - 2 * t);
 
@@ -109,7 +112,14 @@ export default {
   },
 
   poseDoor(door) {
-    if (door.kind === 'slide') door.node.position.copyFrom(door.home.add(door.axis.scale(this.doorShift(door))));
+    if (door.kind === 'slide') {
+      door.node.position.copyFrom(door.home.add(door.axis.scale(this.doorShift(door))));
+      if (door.tip) {
+        const share = ease(Math.max(0, (door.open - TIP_FROM) / (1 - TIP_FROM)));
+        door.node.position.y -= door.tip.drop * share;
+        door.node.rotation.z = -door.tip.angle * share;
+      }
+    }
     else if (door.kind === 'hatch') door.node.rotation.z = door.style.swing * ease(door.open);
     else door.node.rotation.y = door.yaw - door.sign * door.style.swing * ease(door.open);
     if (door.bar) door.bar.node.position.x = door.bar.slide * ease(door.bar.open);
@@ -125,7 +135,8 @@ export default {
   },
 
   doorAt(pointerX, pointerY, point) {
-    return this.pickInteractive(this.doors, 'door', pointerX, pointerY, point);
+    const door = this.pickInteractive(this.doors, 'door', pointerX, pointerY, point);
+    return door && door.once && door.goal > 0 ? null : door;
   },
 
   pickInteractive(list, key, pointerX, pointerY, point) {
@@ -146,7 +157,7 @@ export default {
 
   inReach(thing, position) {
     return Boolean(thing && position)
-      && Math.hypot(position.x - thing.x, position.z - thing.z) <= USE_REACH
+      && Math.hypot(position.x - thing.x, position.z - thing.z) <= (thing.reach || USE_REACH)
       && Math.abs(position.y - thing.y) <= USE_REACH_HEIGHT;
   },
 

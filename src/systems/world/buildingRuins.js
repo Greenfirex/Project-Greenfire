@@ -19,6 +19,7 @@ export default {
     for (const column of ruins.columns) this.ruinColumn(plan, ruins, column);
     for (const altar of ruins.altars) this.ruinAltar(plan, ruins, altar);
     this.ruinRubble(plan, ruins);
+    for (const [x, z] of ruins.fireflies || []) this.addLife(plan, 'firefly', [[x, plan.groundAt(x, z), z]]);
   },
 
   ruinLevel(plan, name) {

@@ -382,7 +382,9 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   při chůzi blikala. Bažina přidá mlhu aspoň `swampFog` a opar po celé oblasti, i za jasna.
   Opar se tam klade nad hladinu mělké vody, ne nad dno. Oblast se přepočítá, jen když se změní
   počet políček půdy v mapě.
-  Mlha počasí zhoustne opar všude, kde se opar sází (koruny a bažina).
+  Mlha počasí zhoustne opar všude, kde se opar sází (koruny, bažina a mlžné ruiny).
+  Stejnou mlhu má kolem sebe stavba s `mist` v katalogu (Pobořená svatyně a krypta), jen hustší (`amount` nad 1). Do `swampAt` nepatří,
+  ten řídí i barvu vody a vodní rostliny.
 - **Mokrá země**: mokrost drží počasí a ukládá se. Platí naráz pro všechnu zem (`setRainWet`
   v `terrainWetPlugin.js`), ztmaví ji stejně jako pruh u vody a zvedne lesk. Jeskyně mají vlastní
   materiály bez tohoto pluginu, takže zůstanou suché. Lesk se mění změnou `specularColor`
@@ -924,6 +926,15 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
+- **Krypta u Pobořené svatyně** (`gravel_crypt`, `world/buildingCrypt.js`, −20…−10, 79…87): nádvoří staví `buildingRuins.js`, hrobku se sarkofágem
+  vlastní soubor. Schody nejsou nic zvláštního: v mapě je pod sarkofágem jáma (−15, 85…86, výška 6,5 m) a na jejím konci obyčejný vchod
+  do jeskyně (−15, 87, patro −2). Hráč jámou sejde po stupních stavby a patro se přepne samo. Jáma musí zůstat celá pod kryptou
+  a buňky kolem vchodu ve své výšce, jinak se průchod zavře. Délku sarkofágu určují
+  schody: postava musí pod jeho zadní stěnou projít hlavou. Víko je posuvné dveře s `once` (otevřou se navždy, ukládá se s dveřmi)
+  a `tip` (na konci se opře o zem). `keepClear` drží trávu z hran jámy mimo kryptu.
+  Rampa v podzemí smí klesat nejvýš o 1 m na buňku, větší rozdíl dostane skalní stěnu (`LEDGE_MIN`).
+  Hrobka (−17…−10, 76…85) nesmí sousedit s Měsíční slují (−23…−19, 83…88). Chodba na západ (−19…−18, 80…81) je zavalená
+  a čeká na pokračování. Sloupy, rakve a pohřební stůl staví `utils/cryptPieces.js`; sloupy jsou nižší než řez stropu (3 m), jinak by byly vidět duté.
 - **Kruh totemů** (`goblin_totems` v katalogu, plošina −38…−34, 154…158): kameny a oltář staví `buildingRuins.js`, totemy
   společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) je místo
   pro věc, kterou odnesl kapitán E. B.; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.

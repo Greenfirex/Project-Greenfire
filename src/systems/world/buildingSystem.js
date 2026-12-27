@@ -42,6 +42,7 @@ import buildingBoardwalkParts from './buildingBoardwalk.js';
 import { buildVillageHome } from './buildingVillageHome.js';
 import { buildTreeHouse } from './buildingTreeHouse.js';
 import { buildPyramid } from './buildingPyramid.js';
+import { buildCrypt } from './buildingCrypt.js';
 import { buildLeanTo } from './buildingLeanTo.js';
 import { buildShack } from './buildingShack.js';
 import { buildTower, towerShaft } from './buildingTower.js';
@@ -504,6 +505,17 @@ export default class BuildingSystem {
     plan.part = key;
   }
 
+  mistAt(x, z) {
+    let most = 0;
+    for (const { mist, world } of this.decks) {
+      if (!mist) continue;
+      const center = world.getTranslation();
+      const inside = Math.max(0, Math.min(1, 1 - (Math.hypot(x - center.x, z - center.z) - mist.reach) / mist.fade));
+      most = Math.max(most, mist.amount * inside * inside * (3 - 2 * inside));
+    }
+    return most;
+  }
+
   wallGapAt(x, z, feetY, throughDoors = false) {
     let best = Infinity;
     for (const deck of this.decks) {
@@ -804,6 +816,7 @@ export default class BuildingSystem {
     if (def.base) this.buildBase(plan, def.base);
     if (def.ruins?.pyramid) buildPyramid(this, plan, def.ruins);
     else if (def.ruins) this.buildRuins(plan, def.ruins);
+    if (def.ruins?.crypt) buildCrypt(this, plan, def.ruins.crypt);
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
     if (def.totems) def.totems.forEach((totem, index) => this.buildTotem(plan, totem, index));
@@ -852,7 +865,7 @@ export default class BuildingSystem {
       if (sheet.hammock) sheet.hammock.mesh = mesh;
     }
     this.finishSwings(plan, paintMat);
-    this.finishDoors(plan, { planks: plankMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });
+    this.finishDoors(plan, { planks: plankMat, stone: stoneMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });
 
     const deck = {
       name,
@@ -878,6 +891,7 @@ export default class BuildingSystem {
       loft: Boolean(plan.loftRoom),
       lowRoof: Boolean(def.hut),
       tree: Boolean(def.treeHouse),
+      mist: def.mist || null,
     };
     this.decks.push(deck);
     const floor = def.base || def.ruins || def.hull || def.hut || def.floor || (def.boardwalk && def.boardwalk.floor);

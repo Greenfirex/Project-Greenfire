@@ -1,7 +1,7 @@
 // Část herní scény: šero pod korunami — čím víc hustých korun je kolem postavy (pod útesem nebo nad ním slaběji), tím víc se ztlumí
 // světlo oblohy a zezelená a ztmavne tráva; mezi stromy padají paprsky slunce a nad zemí se převaluje opar (hustší za šera a v noci).
 // Bažina je oblast, kde je v širokém okolí hodně půdy se swampMist; uvnitř je opar vždycky a počasí přidá mlhu.
-// Oblast se spočítá jednou z mapy, takže střídání půd uvnitř bažiny mlhou nehýbe.
+// Oblast se spočítá jednou z mapy, takže střídání půd uvnitř bažiny mlhou nehýbe. Stejnou mlhu mají kolem sebe stavby s `mist` v katalogu (ruiny).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { between } from '../utils/noise.js';
 import { worldToCell, cellToWorldCoords, CELL_SIZE } from '../utils/gridMath.js';
@@ -22,7 +22,7 @@ const CANOPY_LOOK = {
 };
 const SHAFTS = { reach: 10, chance: 0.12, nearTree: 2, width: [1.6, 3.2], light: [0.5, 1.0], dayFrom: 0.25, dayFull: 0.6 };
 const SWAMP = { reach: 8, from: 0.12, full: 0.35, patch: 0.5 };
-const MIST = { reach: 12, chance: 0.22, size: [4, 7.5], lift: [0.35, 0.9], density: [0.55, 1], slope: 0.6, day: 0.55, swamp: 0.8, fog: 0.6 };
+const MIST = { reach: 12, chance: 0.22, ruinChance: 0.45, size: [4, 7.5], lift: [0.35, 0.9], density: [0.55, 1], slope: 0.6, day: 0.55, swamp: 0.8, fog: 0.6 };
 
 function shadeOf(key) {
   const def = getDecoration(key);
@@ -46,11 +46,11 @@ export default {
     const now = this.canopyShade || 0;
     const step = Math.max(0, dt) / SHADE_FADE_SECONDS;
     const next = target > now ? Math.min(target, now + step) : Math.max(target, now - step);
-    const swampGoal = outside ? this.swampAt(root.position.x, root.position.z) : 0;
-    const swampNow = this.swampShare || 0;
-    const swamp = swampGoal > swampNow ? Math.min(swampGoal, swampNow + step) : Math.max(swampGoal, swampNow - step);
-    if (swamp !== swampNow) {
-      this.swampShare = swamp;
+    const mistGoal = outside ? Math.max(this.swampAt(root.position.x, root.position.z), this.buildingSystem.mistAt(root.position.x, root.position.z)) : 0;
+    const mistNow = this.mistShare || 0;
+    const mistShare = mistGoal > mistNow ? Math.min(mistGoal, mistNow + step) : Math.max(mistGoal, mistNow - step);
+    if (mistShare !== mistNow) {
+      this.mistShare = mistShare;
       this.applyWeather();
     }
     const day = this.waterDayness();
@@ -58,7 +58,7 @@ export default {
     const daylight = Math.max(0, Math.min(1, (day - SHAFTS.dayFrom) / (SHAFTS.dayFull - SHAFTS.dayFrom)));
     this.sunShafts.update(next * daylight, sun ? sun.direction : null, this.camera ? this.camera.globalPosition : null);
     this.audioSystem.setJungle(next);
-    const mist = Math.max(next * (MIST.day + (1 - MIST.day) * (1 - day)), swamp * MIST.swamp, this.weatherSystem.mix().fog * MIST.fog);
+    const mist = Math.max(next * (MIST.day + (1 - MIST.day) * (1 - day)), mistShare * MIST.swamp, this.weatherSystem.mix().fog * MIST.fog);
     this.groundMist.update(dt, mist, root ? root.position : null);
     if (next === now && this.canopyShadeSent) return;
     this.canopyShade = next;
@@ -176,9 +176,10 @@ export default {
         if (Math.hypot(dx, dz) > reach) continue;
         const x = cx + dx;
         const z = cz + dz;
-        if (cellNoise(x, z, 91) > MIST.chance) continue;
         const center = cellToWorldCoords(x, z);
-        if (!shadeOf(this.terrainSystem.floorKeyAt(x, z)) && this.swampAt(center.x, center.z) < SWAMP.patch) continue;
+        const ruin = Math.min(1, this.buildingSystem.mistAt(center.x, center.z));
+        if (cellNoise(x, z, 91) > MIST.chance + (MIST.ruinChance - MIST.chance) * ruin) continue;
+        if (ruin < SWAMP.patch && !shadeOf(this.terrainSystem.floorKeyAt(x, z)) && this.swampAt(center.x, center.z) < SWAMP.patch) continue;
         const px = center.x + (cellNoise(x, z, 92) - 0.5) * CELL_SIZE;
         const pz = center.z + (cellNoise(x, z, 93) - 0.5) * CELL_SIZE;
         const size = between(MIST.size, cellNoise(x, z, 94));

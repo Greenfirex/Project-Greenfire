@@ -13,32 +13,17 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Vybrat strážce do přízemí.
 
+### Krypta u Pobořené svatyně
+
+- [ ] Rozhodnout, kam povede zavalená chodba z hrobky.
+
 ### Runový kámen
 
 - [ ] Po vyzkoušení přidat další místa: vrak, maják, kruh totemů.
-- [ ] Vlastní zvuky z ElevenLabs, nejdřív poslech a výběr (dnes znějí zvuky kouzel): rozsvícení znaku, soustředění, přenesení.
 
 ### Rybaření
 
 - [ ] Projít ve hře: odevzdat Starou Bábu, prodej ryb Bručounovi, výroba prutu a návnady, oprava prutu.
-Zvuky z ElevenLabs, nejdřív poslech a výběr, zapojit až potom (dnes zní náhradou luk a krok ve vodě):
-- [ ] Nahození: `thin wooden fishing rod whipped through the air, light line whoosh, short, dry, close`
-- [ ] Dopad splávku: `tiny cork float dropping into calm lake water, single small plop, close, dry`
-- [ ] Záběr: `fishing float suddenly pulled under water, quick gulp and small splash, close`
-- [ ] Napnutý vlasec (smyčka): `taut natural fiber line creaking under strain, wooden rod bending, quiet, seamless loop`
-- [ ] Prasknutí vlasce: `thin twine snapping under tension, single sharp snap, dry`
-- [ ] Ryba na břehu: `small fish flapping on wooden planks, wet slaps, two seconds, close`
-
-### Lovec Kaimo (rozvaliny u cesty)
-
-- [ ] Hlas Kaima z ElevenLabs (pozdrav, rozloučení, chrápání).
-
-### Morgana (dům čarodějnice ve skále)
-
-Zvuky z ElevenLabs, nejdřív poslech a výběr, zapojit až potom:
-- [ ] Bublání kotle (smyčka, asi 80 kreditů). Prompt: `thick potion slowly bubbling in an iron cauldron, close, quiet, seamless loop`
-- [ ] Cinkání lahviček a kostí ve větru (asi 50 kreditů). Prompt: `small glass bottles and bones gently clinking in a light breeze, sparse, dry`
-- [ ] Hlas Morgany: pozdrav, smích, rozloučení, chrápání (prompty a cena zatím nejsou).
 
 ### Železo
 
@@ -55,7 +40,7 @@ Zvuky z ElevenLabs, nejdřív poslech a výběr, zapojit až potom:
   - Sekera: `Hand-forged iron axe, simple single-bladed dark iron head with visible hammer marks and a brighter sharpened edge, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
   - Krumpáč: `Hand-forged iron pickaxe, slightly curved double-pointed dark iron head with visible hammer marks and worn brighter tips, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
 - [ ] Projít kovárnu u srubu: vzhled, plamen nad výhní, postoj u kovadliny, recepty železné sekery, krumpáče a kopí.
-- [ ] Model kovárny z Meshy (dnes složená v kódu, `furniture_forge`) a zvuk kladiva na kovadlině (dnes zní úder krumpáče).
+- [ ] Model kovárny z Meshy (dnes složená v kódu, `furniture_forge`).
 - [ ] Rozhodnout, jestli kovárnu přesunout do přístavu, kde by kovat naučil některý z pirátů (železné nástroje jako odměna za cestu).
 - [ ] Ikony: železná ruda, ingot, železná sekera, krumpáč a kopí.
 - [ ] Další recepty ze železa: železné šípy (luk dnes zná jen jeden druh střeliva), šavle.
@@ -157,18 +142,58 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 1. **Nabíjení foukačky.** Animace nabíjení mezi výstřely goblinky; v Meshy nebude, udělat kódem.
 
-### Zvuky, které ve hře chybí
+### Revize zvuků (odloženo, zatím nedělat)
 
-- [ ] Další várka zvuků z ElevenLabs (prompty zatím nenapsané):
-  - Výroba: smyčka práce rukama (pletení, škrábání kamenem) a u ponku (ťukání, škrábání dřeva), vlastní zvuk hotového kusu u ponku.
-  - Úkoly: posun (jemný cinkot), nový nález v deníku (šustění pergamenu).
-  - Pirát: mumlání při každé replice rozhovoru, pozdrav a rozloučení, chrápání ve spánku.
-  - Postava: suché polknutí (žízeň), zavrzání při sednutí a vstání, ulehnutí do postele.
-  - Plný batoh: vlastní zvuk místo obecného `denied`.
+Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zvuky boje mají vlastní body 5f, 14 a 15 výše.
+
+**Vypůjčené zvuky — hraje něco, co k ději nepatří**
+
+- [ ] Kamenné víko sarkofágu (dnes dveře): `heavy stone sarcophagus lid slowly grinding open, deep scrape, dull thud at the end, dry, close, three seconds`
+- [ ] Poklop a žebřík v majáku (dnes dveře a kroky na dřevě).
+- [ ] Tajné a posuvné dveře, odsunutí závory (dnes obyčejné dveře).
+- [ ] Runový kámen (dnes kouzla Světlo, Magická zbroj a Šestý smysl): rozsvícení znaku, otevření výběru místa, soustředění, přenesení.
+- [ ] Rybaření (dnes luk, minutí a voda):
+  - Nahození: `thin wooden fishing rod whipped through the air, light line whoosh, short, dry, close`
+  - Dopad splávku: `tiny cork float dropping into calm lake water, single small plop, close, dry`
+  - Záběr: `fishing float suddenly pulled under water, quick gulp and small splash, close`
+  - Napnutý vlasec (smyčka): `taut natural fiber line creaking under strain, wooden rod bending, quiet, seamless loop`
+  - Prasknutí vlasce: `thin twine snapping under tension, single sharp snap, dry`
+  - Ryba na břehu: `small fish flapping on wooden planks, wet slaps, two seconds, close`
+- [ ] Kladivo na kovadlině (dnes úder krumpáče).
+- [ ] Tavení v peci (dnes syčení jídla na ohni).
+- [ ] Nabírání vody do láhve (dnes krok ve vodě).
+- [ ] Léky a lektvary (dnes zvuk jedení).
+- [ ] Plný batoh (dnes obecné odmítnutí `denied`, které zní u všeho, co nejde).
+
+**Chybějící zvuky**
+
+- [ ] Morgana: bublání kotle (smyčka, asi 80 kreditů): `thick potion slowly bubbling in an iron cauldron, close, quiet, seamless loop`
+- [ ] Morgana: cinkání lahviček a kostí ve větru (asi 50 kreditů): `small glass bottles and bones gently clinking in a light breeze, sparse, dry`
+- [ ] Morgana: hlas – pozdrav, smích, rozloučení, chrápání (bez promptů).
+- [ ] Výroba (bez promptů): smyčka práce rukama (pletení, škrábání kamenem) a u ponku (ťukání, škrábání dřeva), vlastní zvuk hotového kusu u ponku.
+- [ ] Úkoly (bez promptů): posun (jemný cinkot), nový nález v deníku (šustění pergamenu).
+- [ ] Piráti (bez promptu): mumlání při každé replice rozhovoru.
+- [ ] Postava (bez promptů): suché polknutí (žízeň), zavrzání při sednutí a vstání, ulehnutí do postele.
+- [ ] Hospoda (bez promptu): říhnutí.
+
+**Ze stažených balíčků — postupně nahradit vlastními**
+
+- [ ] TomMusic: kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, zapálení, pochodeň; smyčky příboje, jeskyně, řeky a vodopádu.
+- [ ] Darkworld: písečný běs a trhání trávy (po nahrazení odpadá kontrola licence balíčku).
+- [ ] Švihnutí při minutí (`miss_1–6`), stažené bez licenčních údajů.
+- [ ] Rozhodnout, jestli nechat pět skladeb z Pixabay (`island_bamboo`, `island_drift`, `island_journey`, `island_ceremony`, `island_story`).
+
+**Bez zapsaného původu v `public/assets/audio/CREDITS.txt` — dohledat a zapsat, jinak nahradit**
+
+- [ ] Boj: `hurt_1–3`, `hurt_crit_1–2`, `blade_edge_1–4`, `flesh_cut_1–2`, `shield_block`, `weapon_draw_1–2`, `weapon_sheathe_1–2`.
+- [ ] Kotoul `dodge_roll_1–3`.
+- [ ] Všechny zvuky krysy (`creatures/rat/`).
+- [ ] Les ve dne a v noci (`forest_day`, `forest_night`), možná z balíčku TomMusic.
+
+### Hudba a přístav
 
 - [ ] Hudba ve hře: vymyslet systém výběru (den/noc, klid versus souboj) místo dnešního náhodného střídání skladeb; nové skladby z ElevenLabs Music (menu, přístav a hospoda už mají vlastní, ve hře přibyla jedna).
-- [ ] Přístav a hospoda: projít ve hře přepínání hudby (dosah přístavu 8 buněk), smyčky přístavu (den a noc) a hospody a její občasné zvuky (korbel, kostky, mince, smích). Chybí říhnutí.
-- [ ] Postupně nahradit zvuky ze stažených balíčků vlastními z ElevenLabs (seznam podle `public/assets/audio/CREDITS.txt`): kroky na hlíně, dřevě, kameni a ve vodě, sekání, těžba, pochodeň a oheň (TomMusic); příboj, jeskyně, řeka a vodopád (smyčky TomMusic); písečný běs a trhání trávy (Darkworld; po nahrazení odpadá kontrola jeho licence); švihnutí při minutí (`miss_1–6`, stažené bez licenčních údajů).
+- [ ] Přístav a hospoda: projít ve hře přepínání hudby (dosah přístavu 8 buněk), smyčky přístavu (den a noc) a hospody a její občasné zvuky (korbel, kostky, mince, smích).
 
 ## Džungle
 
