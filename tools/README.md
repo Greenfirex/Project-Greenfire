@@ -4,6 +4,14 @@ Vývojářské nástroje mimo běh hry. Pouští se ručně z rootu projektu (No
 
 - `_temp/` — dočasné soubory, náhledy, logy a scratch skripty. Nekomituje se.
 
+## Wiki ke hře
+
+`wiki/index.html` se otevírá rovnou z disku. Po změně hry ji obnov příkazem
+`node tools/wiki/build.mjs` a vyřiď řádky „Pozor“. Čísla bere ze `src/`, ručně psané
+texty jsou v `wiki/popisy.mjs`. Soubor `index.html` neupravuj, sestavení ho přepíše.
+Obraz ostrova (`ostrov.webp`, `ostrov.json`) se sám neobnoví, po přestavbě terénu ho
+vyrob ve hře přes `paintMap` ze `src/ui/mapPainter.js`.
+
 ## Kontrola hry přes Chrome DevTools MCP
 
 Otevři kořen Greenfire ve VS Code. Po `npm install` a spuštění `npm run dev`
