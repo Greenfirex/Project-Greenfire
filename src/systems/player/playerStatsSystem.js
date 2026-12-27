@@ -29,8 +29,8 @@ export default class PlayerStatsSystem {
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
     this.gatherCost = this.amount(stamina.gatherCost, 0, 0);
-    this.staminaRegenDelay = this.amount(stamina.regenDelaySeconds, 0, 0);
-    this.staminaRegenPerSecond = this.amount(stamina.regenPerSecond, 0, 0);
+    this.isPursued = null;
+    this.combatLeft = 0;
     this.sinceEffort = 0;
     this.sprintLocked = false;
     this.onChange = null;
@@ -259,6 +259,14 @@ export default class PlayerStatsSystem {
     this.notifyStamina();
   }
 
+  markCombat() {
+    this.combatLeft = PLAYER_BASE.stamina.combatLingerSeconds;
+  }
+
+  finishCombat() {
+    if (!this.isPursued?.()) this.combatLeft = 0;
+  }
+
   tickStamina(dt, sprinting) {
     if (sprinting) {
       this.drainSprint(dt);
@@ -269,9 +277,13 @@ export default class PlayerStatsSystem {
       return;
     }
     this.sinceEffort += dt;
-    if (this.sinceEffort < this.staminaRegenDelay) return;
-    if (this.staminaRegenPerSecond <= 0) return;
-    const next = Math.min(this.maxStamina, this.stamina + this.staminaRegenPerSecond * this.mods.staminaRegen * this.skillRegen * dt);
+    const stamina = PLAYER_BASE.stamina;
+    const combat = this.combatLeft > 0 || this.isPursued?.();
+    const delay = combat ? stamina.combatRegenDelaySeconds : stamina.regenDelaySeconds;
+    const rate = combat ? stamina.combatRegenPerSecond : stamina.regenPerSecond;
+    const elapsed = Math.min(dt, this.sinceEffort - delay);
+    if (elapsed <= 0 || rate <= 0) return;
+    const next = Math.min(this.maxStamina, this.stamina + rate * this.mods.staminaRegen * this.skillRegen * elapsed);
     if (next === this.stamina) return;
     this.stamina = next;
     this.refreshSprintLock();
@@ -286,6 +298,7 @@ export default class PlayerStatsSystem {
     this.health = Math.max(0, this.health - dealt);
     this.sinceEffort = 0;
     this.sinceHurt = 0;
+    if (dealt > 0) this.markCombat();
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     return dealt;
   }
@@ -374,6 +387,7 @@ export default class PlayerStatsSystem {
     this.sinceHurt += dt;
     this.tickSpells(dt);
     this.tickStamina(dt, sprinting);
+    this.combatLeft = Math.max(0, this.combatLeft - dt);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
     const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
     if (poisoned > 0 && !this.invulnerable) {
@@ -449,6 +463,7 @@ export default class PlayerStatsSystem {
     const savedStamina = data && Number.isFinite(data.stamina) ? data.stamina : this.maxStamina;
     this.stamina = Math.max(0, Math.min(this.maxStamina, savedStamina));
     this.sinceEffort = 0;
+    this.combatLeft = 0;
     this.immunity = 0;
     this.heals = (Array.isArray(data && data.heals) ? data.heals : []).map((heal) => this.readOverTime(heal)).filter(Boolean);
     this.poison = this.readOverTime(data && data.poison);

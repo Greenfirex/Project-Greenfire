@@ -289,6 +289,7 @@ export default {
     }
     const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, kind, aim.creature || null);
     if (swung) {
+      if (!attack.ranged) this.playerStats.markCombat();
       if (this.aimMarks) this.aimMarks.pulse();
       this.playerStats.spendStamina(blow.cost);
       this.audioSystem.play('grunt', { chance: GRUNT_CHANCE[kind] });
@@ -644,6 +645,7 @@ export default {
       const goal = this.arrowGoal(pending.aim, pending.blow.reach, this.playerSystem.root.position);
       this.playerSystem.aimBowAt(goal.x, goal.z);
     }
+    this.creatureSystem.updateHitFlashes(dt, this.options.hitFlash);
     this.playerAttackSystem.update(active ? dt : 0);
     this.updateArrows(active ? dt : 0);
     if (active) {
@@ -671,7 +673,8 @@ export default {
     const attack = this.playerAttackSystem;
     this.gameCursor.setBowCharge(show && ranged && player.holdingBow()
       ? attack.bowChargeShare() : null);
-    if (!show) {
+    const guide = ranged ? this.options.projectilePath : this.options.meleeArc;
+    if (!show || (!guide && !this.options.targetRings)) {
       this.aimMarks.update(dt, null);
       return;
     }
@@ -689,7 +692,7 @@ export default {
       if (aim) facing = Math.atan2(aim.x - root.position.x, aim.z - root.position.z);
     }
     const { x, y, z } = root.position;
-    return { x, y, z, facing, reach: blow.reach, arc: blow.arc, groundAt: this.markGround(player.level, y), targets: this.aimTargets(facing, blow) };
+    return { x, y, z, facing, reach: blow.reach, arc: blow.arc, groundAt: this.markGround(player.level, y), guide: this.options.meleeArc, targets: this.options.targetRings ? this.aimTargets(facing, blow) : [] };
   },
 
   bowAimView(root) {
@@ -706,7 +709,9 @@ export default {
     const end = hit.creature
       ? this.creatureRing(hit.creature)
       : { x: hit.x, y: groundAt(hit.x, hit.z), z: hit.z, radius: AIM_END_RADIUS, groundAt };
-    return { x, y, z, groundAt, end, reach, targets: [end] };
+    const guide = this.options.projectilePath;
+    const ring = hit.creature ? this.options.targetRings : guide;
+    return { x, y, z, groundAt, end, reach, guide, targets: ring ? [end] : [] };
   },
 
   aimedCreature(range) {
@@ -749,11 +754,13 @@ export default {
     if (!this.biteMarks) this.biteMarks = new Map();
     const level = this.playerSystem.level || 0;
     const shown = new Set();
-    for (const creature of active ? this.creatureSystem.creatures : []) {
+    const warnings = this.options.enemyWarnings;
+    for (const creature of active && warnings !== 'off' ? this.creatureSystem.creatures : []) {
       if (!creature || creature.unseen || (creature.level || 0) !== level) continue;
       const lane = this.creatureSystem.rushView(creature);
       const view = this.creatureSystem.biteView(creature) || (lane && { ...lane, reach: lane.length });
       if (!view) continue;
+      if (warnings === 'subtle' && !lane && !view.warn && view.progress < 0.6) continue;
       let mark = this.biteMarks.get(creature);
       if (!mark) {
         mark = new BiteMarks(this.s);
@@ -775,7 +782,7 @@ export default {
   updateShotMarks(dt, active) {
     if (!this.shotMarks) this.shotMarks = new ShotMarks(this.s);
     const level = this.playerSystem.level || 0;
-    const marks = active ? this.creatureSystem.shotMarks().filter((mark) => mark.level === level) : [];
+    const marks = active && this.options.enemyWarnings !== 'off' ? this.creatureSystem.shotMarks().filter((mark) => mark.level === level) : [];
     this.shotMarks.update(dt, marks.map((mark) => {
       const y = this.creatureGroundAt(mark.x, mark.z, level, mark.y);
       return { ...mark, y, groundAt: this.markGround(level, y) };
@@ -797,13 +804,16 @@ export default {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
     const blow = from ? { crit, knockdown: detail?.knockdown, interrupt: detail?.interrupt, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
+    const health = creature.health;
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
+    if (this.options.hitFlash && creature.health < health && !tick && !quiet) this.creatureSystem.flashHit(creature, crit, graze);
     this.questHit(creature.kind);
     if (sound) this.audioSystem.play(sound);
     if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';
     this.showFloatingDamage(creature, amount, crit, graze, absorbed, detail ? detail.damageType : null, tick);
     if (killed) {
+      this.playerStats.finishCombat();
       const xp = creatureStat(creature.type, creature.tier, 'xp');
       const xpText = xp > 0 ? `, +${xp} zkušeností` : '';
       this.log.combat(`Porazil jsi: ${label} (poslední rána ${Math.round(amount)}${xpText})`, 'warn', this.damageDetailText(detail));
@@ -996,7 +1006,7 @@ export default {
   },
 
   refreshCreatureHealthBars() {
-    if (!this.loaded || this.paused || this.editor.active) {
+    if (!this.options.creatureBars || !this.loaded || this.paused || this.editor.active) {
       this.creatureHealthBar.update([]);
       return;
     }

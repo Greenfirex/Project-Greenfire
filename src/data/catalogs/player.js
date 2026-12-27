@@ -83,6 +83,9 @@ export const PLAYER_BASE = {
     gatherCost: 6,
     regenDelaySeconds: 1.2,
     regenPerSecond: 14,
+    combatRegenPerSecond: 5,
+    combatRegenDelaySeconds: 2,
+    combatLingerSeconds: 5,
     sprintResumeShare: 0.2,
   },
   survival: {

@@ -115,6 +115,7 @@ export default {
   releaseBolt() {
     const { spellKey } = this.heldBolt;
     const { aim } = this.boltThrow;
+    this.playerStats.markCombat();
     this.bolts.shoot(this.boltFlight(aim, this.playerSystem.root.position.y + RELEASE_HEIGHT));
     this.spellSound(spellKey, 'launch');
     this.dropBolt();
@@ -122,7 +123,7 @@ export default {
 
   updateBoltAim(dt, active) {
     const player = this.playerSystem;
-    const shown = active && this.heldBolt && !this.boltThrow && player.root && !player.craftPose && this.inputSystem.pointerInside();
+    const shown = active && (this.options.projectilePath || this.options.targetRings) && this.heldBolt && !this.boltThrow && player.root && !player.craftPose && this.inputSystem.pointerInside();
     if (!this.boltMarks) {
       if (!shown) return;
       this.boltMarks = new AimMarks(this.s, AIM_COLOR);

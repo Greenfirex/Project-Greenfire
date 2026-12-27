@@ -46,6 +46,7 @@ export default {
     this.wearWeapon();
     this.refreshInventory();
     const from = { x: root.position.x, y: grip ? grip.y : root.position.y + RELEASE_HEIGHT, z: root.position.z };
+    this.playerStats.markCombat();
     this.arrowSystem.fire({
       ...this.arrowFlight(pending.aim, pending.blow, bow, from),
       model: (ITEM_TYPES[bow.ammo] || {}).model || null,

@@ -123,7 +123,6 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 **Potom vyzkoušet boj bez výsečí hráče**
 
-- [ ] V Možnostech umožnit skrýt dosah vlastní zbraně zblízka a samostatně vypnout zvýraznění cílů. Na první zkoušku výseč skrýt, kroužky zjemnit. Zachovat možnost výseč zapnout pro porovnání. Výpočet zásahů, varování nepřátel a míření lukem zatím ponechat.
 - [ ] Ze stejné kamery porovnat kyj, šavli a kopí s výsečí i bez ní. Zkusit goblina, dvojici vedle sebe, krysu a kajmanku na hranici dosahu. Zapsat, kdy zbraň viditelně projde cílem bez zásahu nebo zasáhne naprázdno.
 - [ ] Podle výsledku vyzkoušet na kyji zásah podle dráhy konce zbraně během úderu. V pevném herním kroku pokrýt dráhu mezi polohami, přidat malou toleranci pro nízké cíle a započítat každého tvora jen jednou za švih. Ověřit i při pomalém vykreslování. Další zbraně převádět až po porovnání s původním bojem.
 - [ ] Zvlášť porovnat plné, decentní a vypnuté varování nepřátel. Ověřit čas na úskok i beze zvuku. U rozběhu kance, jedovatého plivance a plošných útoků zachovat čitelné nebezpečné místo. Doplnit samostatné volby pro dráhu šípu, čísla poškození a zdraví tvorů.
@@ -181,7 +180,6 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 - [ ] Brnění v jednotlivých slotech má zvyšovat obranu o procento ze základu až do stanoveného stropu.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.
-- [ ] Záblesk obrysu při zásahu (zvuk zásahu už mají oba tvorové).
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)
 

@@ -15,6 +15,12 @@ export const OPTION_DEFAULTS = {
   autoTune: false,
   grass: 'high',
   reflections: true,
+  meleeArc: false,
+  targetRings: true,
+  projectilePath: true,
+  enemyWarnings: 'subtle',
+  creatureBars: true,
+  hitFlash: true,
   cameraShake: true,
   damageFlash: true,
   floatingNumbers: true,
@@ -44,6 +50,7 @@ export function mergeSavedOptions(saved) {
   }
   if (typeof values.shadows === 'boolean') values.shadows = values.shadows ? 'full' : 'off';
   if (values.sight !== 'simple' && values.sight !== 'full') values.sight = 'simple';
+  if (!['full', 'subtle', 'off'].includes(values.enemyWarnings)) values.enemyWarnings = OPTION_DEFAULTS.enemyWarnings;
   if (!UI_SCALES.includes(Number(values.uiScale))) values.uiScale = OPTION_DEFAULTS.uiScale;
   return values;
 }

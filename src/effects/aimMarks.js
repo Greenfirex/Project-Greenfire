@@ -7,7 +7,7 @@ const AIM_COLOR = new Color3(1, 0.88, 0.62);
 const EDGE_ALPHA = 0.5;
 const FLASH_ALPHA = 0.95;
 const FLASH_FADE = 0.3;
-const RING_ALPHA = 0.75;
+const RING_ALPHA = 0.45;
 const SEGMENTS = 48;
 const RING_SEGMENTS = 32;
 const RING_OUTER = 1.08;
@@ -91,7 +91,11 @@ export default class AimMarks {
       this.flash = 0;
       return;
     }
-    if (view.end) {
+    if (!view.guide) {
+      this.edge.hide();
+      this.hideDashes();
+      this.flash = 0;
+    } else if (view.end) {
       this.edge.hide();
       this.flash = 0;
       const end = view.end;

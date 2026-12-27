@@ -777,10 +777,14 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   Základ je pevné číslo. Po násobku zásahu a rozdělení mezi cíle se uplatní odolnost
   a pak procentuální snížení fyzické rány zbrojí (`damageBreakdown` v `damage.js`).
   Průraz snižuje zbroj před převodem na procenta. Záporná odolnost je slabina.
+- Obnova energie se řídí pronásledováním hráče na stejném patře a krátkou lhůtou od útoku nebo zásahu
+  (`PLAYER_BASE.stamina`). Kontrola dosahu `isPlayerInCombat` by po jediném úskoku dovolila rychlou obnovu.
 - Tvorové bijí stejným systémem: výseč (na zemi jako vyjíždějící oblouk) s nápřahem, směr zamknou až `BITE_AIM_LOCK` před
   dopadem (jinak chůze dokola nešlo nikdy trefit), v posledních 0,15 s vyrazí vpřed. Uhnout
   jde sprintem nebo úskokem (kotoul, `PLAYER_BASE.dodge`).
-- Míření nablízko neukazuje plochu, ale srpek na konci dosahu a kroužky pod zasaženými (`aimMarks.js`). Kroužky
+- V Možnostech na záložce Boj se zvlášť zapíná srpek dosahu, dráha střely a kroužky pod cíli (`aimMarks.js`).
+  Decentní varování zkracuje jen zobrazení běžného nápřahu. Rozběh a dopad střely potřebuje hráč vidět od začátku.
+  Záblesk po přímé ráně používá překryv na těle tvora, aby se nezměnil materiál sdílený s ostatními. Kroužky
   vybírá stejná funkce jako skutečnou ránu (`struckAll`), aby nikdy neslibovaly něco jiného.
   Značky míření i varování před útokem tvora (`biteMarks.js`) stojí na `groundMarks.js`, který je pokládá po terénu;
   u luku čára končí tam, kam šíp doletí: počítá ji `arrowSystem.predict` stejnou fyzikou jako let (bez rozptylu).

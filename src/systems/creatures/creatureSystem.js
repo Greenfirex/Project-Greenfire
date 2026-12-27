@@ -127,6 +127,9 @@ const OUTLINE_SENSED_SCALE = 1.15;
 const MARK_BOB = 0.02;
 const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
+const HIT_FLASH_SECONDS = 0.12;
+const HIT_COLOR = new Color3(1, 0.95, 0.85);
+const CRIT_COLOR = new Color3(1, 0.68, 0.18);
 const COMBAT_COLOR = new Color3(0.92, 0.16, 0.12);
 const RUSH_MODES = ['rushWindup', 'rush', 'rushBrake'];
 const ATTACK_MODES = ['chase', 'windup', 'recover', 'flinch', 'knocked', 'flip', ...RUSH_MODES];
@@ -238,6 +241,7 @@ export default class CreatureSystem {
 
   constructor(scene) {
     this.s = scene;
+    this.hitFlashes = new Map();
     this.creatures = [];
     this.npcs = [];
     this.hoveredNpc = null;
@@ -373,6 +377,7 @@ export default class CreatureSystem {
   }
 
   clearAll() {
+    this.hitFlashes.clear();
     for (const corpse of [...this.corpses]) this.disposeCorpse(corpse);
     for (const shot of this.shots) this.dropShot(shot);
     this.shots = [];
@@ -601,6 +606,7 @@ export default class CreatureSystem {
       holder,
       root,
       instance,
+      bodyMeshes: solid,
       meshes: [...solid, ...heldMeshes, ...(rig && type.rig.meshes ? type.rig.meshes(rig) : [])],
       rig,
       marker,
@@ -3022,6 +3028,28 @@ export default class CreatureSystem {
   outlineUnitOf(creature, mesh) {
     const unit = creature.outlineUnits ? creature.outlineUnits.get(mesh) : null;
     return Number.isFinite(unit) ? unit : 1;
+  }
+
+  flashHit(creature, crit, graze) {
+    const alpha = crit ? 0.55 : graze ? 0.14 : 0.32;
+    this.hitFlashes.set(creature, { alpha, left: HIT_FLASH_SECONDS });
+    for (const mesh of creature.bodyMeshes) {
+      mesh.overlayColor = crit ? CRIT_COLOR : HIT_COLOR;
+      mesh.overlayAlpha = alpha;
+      mesh.renderOverlay = true;
+    }
+  }
+
+  updateHitFlashes(dt, enabled) {
+    for (const [creature, flash] of this.hitFlashes) {
+      flash.left = enabled ? Math.max(0, flash.left - dt) : 0;
+      for (const mesh of creature.bodyMeshes) {
+        if (mesh.isDisposed()) continue;
+        mesh.overlayAlpha = flash.alpha * flash.left / HIT_FLASH_SECONDS;
+        if (!flash.left) mesh.renderOverlay = false;
+      }
+      if (!flash.left) this.hitFlashes.delete(creature);
+    }
   }
 
   applyOutline(creature, color, widthScale, pulseSpeed) {

@@ -1411,6 +1411,7 @@ export default class GameScene {
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
     this.playerSystem.bodyFree = (x, z, level, here, body) => !this.tollStops(x, z, level, here) && this.navigation.bodyFree(x, z, level, here, body);
     this.playerSystem.barredTo = (x, z) => this.tollSlide(x, z);
+    this.playerStats.isPursued = () => Boolean(this.playerSystem.root) && this.creatureSystem.hunterNear(this.playerSystem.root.position, this.playerSystem.level || 0, Infinity);
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
     this.playerSystem.loadPace = () => this.playerStats.mods.moveSpeed;

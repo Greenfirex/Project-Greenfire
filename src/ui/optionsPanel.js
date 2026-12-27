@@ -1,4 +1,4 @@
-// DOM panel Možnosti — tři záložky (obraz a výkon, zvuk, hra); volby posílá scéně přes jediný callback.
+// DOM panel Možnosti — obraz a výkon, zvuk, hra a boj; volby posílá scéně přes jediný callback.
 import { makeDraggable } from './draggable.js';
 import { OPTION_DEFAULTS, PRESET_OPTIONS, UI_SCALES } from '../data/catalogs/optionsSchema.js';
 
@@ -6,6 +6,7 @@ const TABS = [
   { key: 'view', label: 'Obraz a výkon' },
   { key: 'sound', label: 'Zvuk' },
   { key: 'game', label: 'Hra' },
+  { key: 'combat', label: 'Boj' },
 ];
 
 const PRESETS = [
@@ -71,10 +72,20 @@ const ITEMS = [
   { kind: 'toggle', key: 'remarks', tab: 'game', label: 'Poznámky postavy', note: 'Postava si občas sama něco řekne v bublině nad hlavou: když ji něco kousne, začne pršet nebo se setmí.' },
   { kind: 'toggle', key: 'tips', tab: 'game', label: 'Rady pro začátečníky', note: 'V bublině nad postavou se ve správnou chvíli ukáže, kterou klávesou co uděláš. Každá rada jen jednou.' },
   { kind: 'toggle', key: 'customCursor', tab: 'game', label: 'Vlastní kurzor', note: 'Fantasy ruka a nástroje místo systémové šipky. Vypnutím vrátíš šipku Windows.' },
-  { kind: 'toggle', key: 'cameraShake', tab: 'game', label: 'Třes kamery', note: 'Kamera se otřese, když tě tvor zasáhne kriticky.' },
-  { kind: 'toggle', key: 'damageFlash', tab: 'game', label: 'Červené bliknutí', note: 'Záblesk po okrajích obrazovky při zásahu.' },
-  { kind: 'toggle', key: 'floatingNumbers', tab: 'game', label: 'Plovoucí čísla', note: 'Poškození vypluje nad postavou a zmizí.' },
-  { kind: 'toggle', key: 'combatDetails', tab: 'game', label: 'Výpočet zásahů v logu', note: 'Pod každý zásah napíše, jak sílu rány ovlivnily kvalita zásahu, odolnost a zbroj.' },
+  { kind: 'choice', key: 'enemyWarnings', tab: 'combat', label: 'Varování před útokem', note: 'Decentní ukáže výpad až ke konci nápřahu. Dráhu rozběhu a místo dopadu střely uvidíš po celou dobu.', options: [
+    { value: 'full', label: 'Plné' },
+    { value: 'subtle', label: 'Decentní' },
+    { value: 'off', label: 'Vypnuté' },
+  ] },
+  { kind: 'toggle', key: 'meleeArc', tab: 'combat', label: 'Dosah zbraně', note: 'Oblouk na zemi ukáže dosah a šířku útoku zblízka.' },
+  { kind: 'toggle', key: 'targetRings', tab: 'combat', label: 'Kroužky pod cíli', note: 'Označí tvory, které bys teď zasáhl.' },
+  { kind: 'toggle', key: 'projectilePath', tab: 'combat', label: 'Dráha střely', note: 'Přerušovaná čára ukáže, kam doletí šíp nebo ohnivá koule.' },
+  { kind: 'toggle', key: 'creatureBars', tab: 'combat', label: 'Zdraví tvorů', note: 'Ukáže proužky zdraví nad tvory v boji.' },
+  { kind: 'toggle', key: 'hitFlash', tab: 'combat', label: 'Záblesk na tvorovi', note: 'Zasažený tvor krátce zesvětlá. Při škrábnutí jen slabě, při kritické ráně zlatě.' },
+  { kind: 'toggle', key: 'cameraShake', tab: 'combat', label: 'Třes kamery', note: 'Kamera se otřese, když tě tvor zasáhne kriticky.' },
+  { kind: 'toggle', key: 'damageFlash', tab: 'combat', label: 'Červené bliknutí', note: 'Záblesk po okrajích obrazovky, když dostaneš ránu.' },
+  { kind: 'toggle', key: 'floatingNumbers', tab: 'combat', label: 'Plovoucí čísla', note: 'Poškození vypluje nad postavou a zmizí.' },
+  { kind: 'toggle', key: 'combatDetails', tab: 'combat', label: 'Výpočet zásahů v logu', note: 'Pod každý zásah napíše, jak sílu rány ovlivnily kvalita zásahu, odolnost a zbroj.' },
 ];
 
 function clampPercent(value, max = 100) {

@@ -35,7 +35,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **X** | Tasit / zandat zbraň z políčka Zbraň v okně postavy. Bez zbraně zaujmeš postoj s pěstmi. Zbraň se sama zandá při prohledávání truhly nebo těla. Při tasení luku nebo krumpáče se pochodeň schová. Po zandání zbraně se vrátí do levé ruky. Kyj i pochodeň můžeš držet současně už jako Neučený. |
 | **Levé tlačítko u tvora** | Útok (podržet = opakovat); nasazenou zbraň rovnou tasí, bez zbraně bije pěstí |
 | **Série jednoruční zbraní** | Klikej nebo drž levé tlačítko. Neučený s kyjem střídá samostatné jednoruční švihy, se šavlí a sekerou má dvě rány. Kopí používá samostatné výpady. Učeň zvládne sérii tří ran a Bojovník čtyř. Od stupně Učeň má poslední rána série útok +3. S kyjem od stupně Učeň sérii automaticky zakončíš Drtivou ranou o čtvrtinu silnější. Po delší pauze, úskoku, technice, schování nebo výměně zbraně začínáš znovu. |
-| **Levé tlačítko v bojovém postoji** | Běžné útoky fungují i bez energie. Těžba energii spotřebovává dál. Rána míří ke kurzoru a zasáhne i tvora kousek vedle něj. Tenký oblouk ukazuje dosah. Poškození se rozdělí mezi tvory s kroužkem pod nohama. Pokud rána dosáhne na cíl, vždy ho zasáhne. Útok a obrana rozhodují o škrábnutí (polovina rány), běžném zásahu nebo kritickém zásahu (o polovinu víc). U luku ukazuje přerušovaná čára, kam šíp doletí. Od učně můžeš při střelbě chodit. Jako bojovník podrž levé tlačítko pro silnější ránu a pusť ho, až chceš vystřelit. |
+| **Levé tlačítko v bojovém postoji** | Běžné útoky fungují i bez energie. Těžba energii spotřebovává dál. Rána míří ke kurzoru a zasáhne i tvora kousek vedle něj. Poškození se rozdělí mezi zasažené tvory. Kroužky pod nohama ukazují, koho zasáhneš. V Možnostech na záložce Boj můžeš zapnout i oblouk dosahu. Pokud rána dosáhne na cíl, vždy ho zasáhne. Útok a obrana rozhodují o škrábnutí (polovina rány), běžném zásahu nebo kritickém zásahu (o polovinu víc). U luku ukazuje přerušovaná čára, kam šíp doletí. Od učně můžeš při střelbě chodit. Jako bojovník podrž levé tlačítko pro silnější ránu a pusť ho, až chceš vystřelit. |
 | **Pravé kliknutí v bojovém postoji** | Se šavlí, sekerou, kyjem, lukem a krumpáčem pravým tlačítkem při tažení jen otáčíš kamerou. S kopím můžeš použít naučenou otočku s výpadem a bez zbraně kop. Tyto útoky jsou o polovinu silnější, pomalejší a stojí energii. Kop umíš od začátku. Dovednosti tě učí postavy ve světě za body učení (2 za každou úroveň) a zlaťáky. Přehled najdeš v Dovednostech (K). |
 | **Prostřední kliknutí na tvora** | Připne panel se statistikami tvora (zavře ho křížek, Esc nebo prostřední kliknutí jinam); tažení prostředním otáčí kamerou. V boji se panel ukáže sám: u tvora, kterého jsi naposledy zasáhl, jinak u nejbližšího útočícího, a pár sekund po boji zmizí |
 | **Zahodit věc** | V batohu přetáhni věc ven z okna do světa nebo na tlačítko se šipkou dolů vpravo na řádku s filtry batohu; případně na tlačítko klikni a pak vyber věc (pravé tlačítko výběr zruší). U více kusů se zeptá posuvníkem, kolik zahodit; se Shiftem zahodíš celý stoh bez ptaní. Věc leží v uzlíku u nohou, kliknutím ho prohledáš |
@@ -47,7 +47,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **P** | Pauza / pokračovat jako Esc — v editoru jen zastaví hru |
 | **F1** | Nápověda a ovládání (rozbalit / sbalit) — také tlačítkem Ovládání v pauze |
 | **F2** | Editor mapy (zóny, výška, herní plocha, tvorové) — také tlačítkem Editor mapy v pauze |
-| **O** | Možnosti (záložky obraz a výkon, zvuk, hra) — také tlačítkem Možnosti v pauze |
+| **O** | Možnosti otevřeš i v pauze. Na záložce Boj si nastavíš míření, varování před útokem, záblesky zásahů, zdraví tvorů a podrobnosti v logu. |
 | **F5 / F9** | Rychlé uložení / rychlé načtení (načtení se ptá na potvrzení) |
 | **Uložit / Načíst v pauze** | Okno s pěti pojmenovanými pozicemi, rychlým a automatickým uložením (hra se sama ukládá každých 5 minut) |
 | **F6** | Filmový režim: schová celé rozhraní, kurzor, obrysy a šeď za dohledem postavy; stejnou klávesou nebo Esc se vrátí |
@@ -84,6 +84,11 @@ zahřívá. Pochodeň v ruce svítí, kam jdeš.
 rány, Světlo vyvolá zářivou kouli místo pochodně a Šestý smysl na chvíli ukáže věci
 k sebrání a tvory v okolí, i ty schované. Ohnivý šíp dá do ruky ohnivou kouli: kurzorem
 zamíříš, levým kliknutím ji hodíš a zasažený tvor chvíli hoří. Do 30 sekund sama vyhasne.
+
+**Energie.** Po úskoku nebo sprintu se v klidu začne vracet za 1,2 sekundy rychlostí 14 bodů za sekundu.
+V boji počkáš 2 sekundy a získáš jen 5 bodů za sekundu. To platí po dobu pronásledování a 5 sekund
+od tvého útoku nebo přijaté rány. Když porazíš posledního útočníka, hned se vrátí běžná pravidla.
+Samotné tasení zbraně obnovu nezpomalí.
 
 **Hlad a žízeň.** Pod proužky zdraví a energie jsou sytost a voda. Pomalu ubývají,
 při běhu rychleji. Najíst se dá jídlem z batohu nebo z lišty, napít kliknutím na
