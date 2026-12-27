@@ -15,6 +15,7 @@ import TerrainWetPlugin from './terrainWetPlugin.js';
 import CliffSurfacePlugin from './cliffSurfacePlugin.js';
 import CliffStonePlugin, { CoastalRockPlugin } from './cliffStonePlugin.js';
 import CliffMossPlugin from './cliffMossPlugin.js';
+import CliffShorePlugin from './cliffShorePlugin.js';
 import { SURFACE_VERTEX_TINT, WALL_TILE, color3 } from './terrainSettings.js';
 
 const CLIFF_STRATA_TEXTURE = `${ASSET_DIRS.textures}Rock023_1K-JPG_Color.jpg`;
@@ -100,7 +101,7 @@ export default {
     const key = `dress_${style}${suffix}${source ? `_${source.name}` : ''}`;
     if (!this.cliffMaterials[key] && source) {
       this.cliffMaterials[key] = this.dressStoneMaterial(`terrainCliffDressMat_${style}_${source.name}${suffix}`, style, source, {
-        mossy, shade: wet ? DRESS_STONE_SHADE * WET_STONE_SHADE : DRESS_STONE_SHADE,
+        mossy, relief: source.name.startsWith('rockMat_'), tint: true, shade: wet ? DRESS_STONE_SHADE * WET_STONE_SHADE : DRESS_STONE_SHADE,
       });
     }
     if (!this.cliffMaterials[key]) {
@@ -112,6 +113,7 @@ export default {
       material.specularColor = cliff.specularColor.clone();
       material.backFaceCulling = false;
       if (mossy) new CliffMossPlugin(material, this.cliffBlendTexture(DRESS_MOSS_TEXTURE));
+      new CliffShorePlugin(material);
       this.cliffMaterials[key] = material;
     }
     if (wet) {
@@ -121,7 +123,7 @@ export default {
     return this.cliffMaterials[key];
   },
 
-  dressStoneMaterial(name, style, source, { mossy = false, shade = DRESS_STONE_SHADE, relief = false } = {}) {
+  dressStoneMaterial(name, style, source, { mossy = false, shade = DRESS_STONE_SHADE, relief = false, tint = false } = {}) {
     const cliff = this.cliffMaterialFor(style);
     const wallBump = relief ? cliff.bumpTexture : null;
     const material = new StandardMaterial(name, this.s);
@@ -138,8 +140,10 @@ export default {
       shade,
       strata: style === 'stone' ? this.cliffBlendTexture(CLIFF_STRATA_TEXTURE) : null,
       moss: mossy ? this.cliffBlendTexture(DRESS_MOSS_TEXTURE) : null,
+      tint,
       relief: wallBump ? { texture: wallBump, strength: wallBump.level } : null,
     });
+    if (tint) new CliffShorePlugin(material);
     return material;
   },
 
@@ -191,6 +195,7 @@ export default {
     const moss = this.cliffBlendTexture(CLIFF_MOSS_TEXTURE);
     new CliffSurfacePlugin(material, { strata, moss });
     if (nearWater) this.addCliffWaterPlugins(material, 0.5);
+    if (nearWater) new CliffShorePlugin(material);
     return material;
   },
 
@@ -226,6 +231,7 @@ export default {
     bump.level = 1.2;
     material.bumpTexture = bump;
     if (nearWater) this.addCliffWaterPlugins(material, 0.55);
+    if (nearWater) new CliffShorePlugin(material);
     return material;
   },
 

@@ -172,6 +172,20 @@ změna nepozná. Kontrola: po přestavbě kolem změny musí otisky sítí, vah 
   (recepty `cliff_stone_*`, hroudy `cliff_clod_*`). Pod kusy zůstává celá stěna, takže
   nejsou díry. U volného konce se kusy zúží, na vnějším rohu je menší kus (jinak převisy).
   Kameny rámů vchodů jsou modely `boulder_*` s texturou a reliéfem stěny (`cliffStonePlugin.js`).
+  Přes ně jdou velké balvany (`cliff_stone_crag_*`, `cliff_clod_crag_*`); drobné kameny schované
+  za nimi se nestaví, jinak trojúhelníků přibude o polovinu. U paty leží suť. Barva každého kusu
+  (`tones`) tmavne k patě, nahoře je světlá a po skvrnách přechází z teplé do studené.
+  Na šedé skále stojí i bloky přes celou výšku (`TOWER`), které přečnívají hranu a mají kolem sebe
+  tmavé spáry; vodorovné vrstvy kreslí `cliffStonePlugin.js`. Mech se míchá až po obarvení, jinak
+  na světlých kamenech svítí. Rozdíly barev mezi sousedními kusy drž malé a bloky i vrstvy jen
+  místy (šum po ostrově), jinak je skála flekatá. Mokrý pás u hladiny (bez řas, ty působily jako fleky) kreslí
+  `cliffShorePlugin.js`. Musí být na všech materiálech útesu (drobné kameny, balvany, hroudy i stěna
+  za nimi), jinak je mokrý jen každý druhý kámen. Výšku vody nese každý kámen a bod stěny jako vlastní
+  číslo (`SHORE_ATTRIBUTE`, stěně ho dává `wetWalls`). Kameny nemají kolize: u lávek a staveb nic nepřečnívá (`calm`)
+  a u žil rudy velké kameny nejsou vůbec (`bare`), zakryly by je.
+- **Obklad jeskyní nesmí prolézt ven** (`pullInside`): kde jeskyně sousedí rovnou s volným terénem,
+  vnitřní kameny trčely z útesu jako černé kusy. Kámen se posune a zploští, jinak se vynechá.
+  Rohy mapových polí je potřeba zkoušet i šikmo.
 - **Převislá tráva na hraně** (`addFringe` ve `floraSystem.js`, čísla v `GRASS_FRINGE`): zakrývá
   hnědý pás nad kameny. Roste jen na trávě a v džungli, ne pod hladinou (jinak visí ve vodopádech).
   Jde po skutečném obrysu hrany (`rim` u kotev), ne po mřížce.
@@ -400,6 +414,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Jazyky vody na písku** kreslí terén (`terrainWetPlugin.js`), je to jen vzhled. Musí běžet podle stejné vlny jako moře
   (`surfPhaseGlsl`, `surfWobbleGlsl`); kdy kam vlna dorazí, počítá `markShoreArrival` do průhlednosti mapy suchých jam.
   **Past:** vzdálenost od břehu u čáry vody skáče z několika metrů na nulu, proto se bere hodnota z vody, ne průměr.
+- **Skalní jehly v moři** (`addNeedles` v `cliffDressSystem.js`): bez kolizí, proto jen v hloubce od 1,2 m,
+  kam postava nevejde. Pěnu dostávají stejně jako balvany níže.
 - **Balvany s pěnou u paty útesů** (`refreshBoulders`, `createBoulders` ve `cliffDressSystem.js`): skládají se samy, jen u moře
   a kde je hloubka aspoň 0,7 m, aby jimi postava neprocházela. Vynechávají se vodopády, vchody a stavby. Pěna je
   vlastní síť (`waterBoulders.js`), protože mapa hloubek má u velké mapy skoro dvoumetrová políčka a prstenec by neudržela. Pěna se řídí

@@ -10,12 +10,16 @@ import { valueNoise, smoothstep } from '../../utils/noise.js';
 import { SURFACE_SUB, MESH_CHUNK, WALL_TILE, SURFACE_VERTEX_TINT, SHADOW_ONLY_LAYER, pointId, detailedCave } from './terrainSettings.js';
 import { valuesMark } from '../../utils/valuesMark.js';
 import { pieceOf } from './terrainChange.js';
+import { SHORE_ATTRIBUTE, shoreMark } from './cliffShorePlugin.js';
+import { sameValues } from '../../utils/sameValues.js';
 
 const EDGE_ANCHOR_DEPTH = 0.4;
 const SURFACE_DEPTH = 1;
 const RING_KINDS = ['ringWall', 'ringCap', 'pillar', 'rim'];
 const CAVE_ROCK_KINDS = ['cave', 'ceiling', 'ceilingStep', ...RING_KINDS];
 const SHADOW_ONLY_KINDS = ['ceilingStep'];
+const CELL_KEY_STEP = 100000;
+const WALL_SIDES = [[-0.3, -0.3], [-0.3, 0.3], [0.3, -0.3], [0.3, 0.3]];
 
 function wallTint(x, y, z, t) {
   const grain = valueNoise(x * 0.37 + 4.1, z * 0.37 - 2.3);
@@ -206,6 +210,33 @@ export default {
         seen.add(edgeId);
         visit({ cx, cz, dx, dz, here, below, x0, z0 });
       }
+    }
+  },
+
+  wetWalls(shoreAtCell) {
+    const known = new Map();
+    const levelAt = (x, z) => {
+      const cx = Math.round(x / CELL_SIZE);
+      const cz = Math.round(z / CELL_SIZE);
+      const id = cx * CELL_KEY_STEP + cz;
+      let mark = known.get(id);
+      if (mark === undefined) {
+        mark = shoreMark(shoreAtCell(cx, cz));
+        known.set(id, mark);
+      }
+      return mark;
+    };
+    for (const mesh of this.surfaces) {
+      if (mesh.metadata?.kind !== 'cliff') continue;
+      const points = mesh.getVerticesData('position');
+      const shores = new Float32Array(points.length / 3);
+      for (let i = 0; i < shores.length; i += 1) {
+        for (const [dx, dz] of WALL_SIDES) {
+          shores[i] = Math.max(shores[i], levelAt(points[i * 3] + dx, points[i * 3 + 2] + dz));
+        }
+      }
+      const old = mesh.getVerticesData(SHORE_ATTRIBUTE);
+      if (!old || !sameValues(old, shores)) mesh.setVerticesData(SHORE_ATTRIBUTE, shores, false, 1);
     }
   },
 

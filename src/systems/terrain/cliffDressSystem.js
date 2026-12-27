@@ -7,6 +7,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CELL_SIZE } from '../../utils/gridMath.js';
+import { SHORE_ATTRIBUTE, shoreMark } from './cliffShorePlugin.js';
 import { rockRoot } from '../../utils/rockFactory.js';
 import { caveMossShape } from '../../utils/mossFactory.js';
 import { DECORATION_TYPES } from '../../data/catalogs/decorations.js';
@@ -23,12 +24,19 @@ const PIECES = {
   stone: {
     wall: ['cliff_stone_wide', 'cliff_stone_tall', 'cliff_stone_slab', 'cliff_stone_wide_b', 'cliff_stone_tall_b', 'cliff_stone_block', 'cliff_stone_ledge', 'cliff_stone_stack'],
     corner: ['cliff_stone_block', 'cliff_stone_tall', 'cliff_stone_tall_b'],
+    crag: ['cliff_stone_crag_a', 'cliff_stone_crag_b', 'cliff_stone_crag_c'],
+    scree: ['cliff_stone_block', 'cliff_stone_slab', 'cliff_stone_tall_b'],
+    tones: { low: [0.98, 0.98, 1], high: [1.3, 1.28, 1.23], sun: [1.48, 1.45, 1.37], warm: [1.04, 1, 0.95], cool: [0.97, 1, 1.03] },
+    tower: ['cliff_stone_crag_a', 'cliff_stone_crag_b'],
     terrace: 'cliff_stone_slab',
     moss: 0.45,
   },
   dirt: {
     wall: ['cliff_clod_round', 'cliff_clod_wide', 'cliff_clod_tall', 'cliff_clod_pair'],
     corner: ['cliff_clod_round', 'cliff_clod_tall'],
+    crag: ['cliff_clod_crag_a', 'cliff_clod_crag_b'],
+    scree: ['cliff_clod_round', 'cliff_clod_wide'],
+    tones: { low: [0.74, 0.7, 0.68], high: [1.22, 1.19, 1.12], sun: [1.22, 1.19, 1.12], warm: [1.08, 0.97, 0.88], cool: [0.96, 1.02, 1.04] },
     terrace: 'cliff_clod_wide',
     moss: 0,
   },
@@ -67,7 +75,18 @@ const COLUMNS_ODD = [-1, 0];
 const ALONG_JITTER = 0.15;
 const YAW_JITTER = 0.5;
 const DOOR_CLEAR = 0.25;
-const STONE_SPAN = 2;
+const STONE_SPAN = 4;
+const CRAG = {
+  minWall: 1.4, chance: 0.86, tier: [2.4, 3.8], short: [0.68, 1.04], overlap: 0.8,
+  width: [1.9, 3.3], along: 0.55, out: [0.2, 0.46], depth: [0.5, 0.75], lip: 0.32, sameTop: 0.4, hides: 0.85, tilt: 0.14, turn: 0.5,
+};
+const TOWER = { chance: 0.75, patch: 13, thick: [0.42, 0.62], height: [2, 7.5], slim: 0.46, width: [2, 3.3], narrow: 2.1, out: [0.34, 0.56], cornerOut: [0.2, 0.36], cornerWidth: [1.5, 2.5], depth: [0.42, 0.6], lip: [0.05, 0.65], seam: 0.74, tone: 0.65 };
+const SUNNY = 0.55;
+const CORNER_CRAG = { chance: 0.85, width: [1.2, 1.9], out: [0.1, 0.26] };
+const SCREE = { chance: 0.6, most: 4, half: [0.12, 0.34], shrink: 0.78, out: [0.12, 0.5], sunk: 0.35 };
+const TONE_PATCH = 16;
+const TONE_JITTER = 0.07;
+const POKE = { reach: 1.4, slack: 0.02, stride: 6, margin: 0.08, moves: [0.12, 0.24, 0.36], flatten: 0.75 };
 const BOULDER = {
   keys: ['cliff_stone_block', 'cliff_stone_wide', 'cliff_stone_wide_b', 'cliff_stone_ledge'],
   patch: 7,
@@ -80,6 +99,11 @@ const BOULDER = {
   shallowest: 0.7,
   sunk: 2.5,
 };
+const NEEDLE = {
+  key: 'cliff_stone_crag_a', chance: 0.3, away: [4.5, 11], drift: 3, deepest: 1.2, apart: 9, room: 2,
+  half: [0.8, 1.5], above: [2.2, 5.4], deep: [0.8, 1], tone: 0.55,
+  friends: 2, friendAway: [1.1, 1.7], friendHalf: [0.45, 0.7], friendAbove: [0.18, 0.5],
+};
 const INSIDE_BACK = 0.35;
 const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
@@ -88,6 +112,14 @@ function caveMushroom(style, detail) {
   if (!detailedCave(style)) return null;
   if (detail.key === 'roots') return 'mushroom_tan';
   return detail.puddle ? 'mushroom_glow' : null;
+}
+
+function pieceMatrix(piece) {
+  return Matrix.Compose(
+    new Vector3(piece.scaleX, piece.scaleY, piece.scaleZ),
+    Quaternion.RotationYawPitchRoll(piece.yaw, piece.pitch, piece.roll),
+    new Vector3(piece.x, piece.y, piece.z),
+  );
 }
 
 export default class CliffDressSystem {
@@ -157,6 +189,7 @@ export default class CliffDressSystem {
       key,
       source,
       model: Boolean(rockModelUrl(key)),
+      crag: key.includes('_crag_'),
       height: box.maximum.y - box.minimum.y,
       front: Math.max(box.maximum.z, -box.minimum.z),
       side: Math.max(box.maximum.x, -box.minimum.x),
@@ -173,7 +206,8 @@ export default class CliffDressSystem {
     const placed = (faces || []).filter((face) => PIECES[face.style] && (face.lintel ? face.top > face.foot : face.top - face.foot >= MIN_WALL));
     const sides = new Set((faces || []).map((face) => `${face.cx},${face.cz}|${face.dx},${face.dz}`));
     const wetSides = new Set((faces || []).filter((face) => face.wet).map((face) => `${face.cx},${face.cz}|${face.dx},${face.dz}`));
-    for (const face of placed) this.dressFace(face, sides, wetSides);
+    const tops = new Map((faces || []).filter((face) => !face.lintel && !face.wet).map((face) => [`${face.cx},${face.cz}|${face.dx},${face.dz}`, face.top]));
+    for (const face of placed) this.dressFace(face, sides, wetSides, tops);
     this.dressCorners(placed);
     for (const face of placed) {
       if (face.inside && !face.lintel) {
@@ -193,6 +227,7 @@ export default class CliffDressSystem {
       if (face.rim) this.dressRim(face);
     }
     if (debris.length) this.dressDebris(debris);
+    if (groundHeightAt) this.pullInside(groundHeightAt);
     this.buildChunks(materialFor);
   }
 
@@ -224,7 +259,7 @@ export default class CliffDressSystem {
         const halfZ = half * between(STRETCH_DEEP, noise(salt + 6));
         const yaw = noise(salt + 7) * Math.PI * 2;
         this.pieces.push({
-          key: shape.key, style: face.style, mossy: false,
+          key: shape.key, style: face.style, mossy: false, shore: level,
           x, y: level - sunk, z, yaw,
           pitch: 0, roll: 0,
           scaleX: halfX / waist / shape.side, scaleY: height / shape.height, scaleZ: halfZ / waist / shape.front,
@@ -232,8 +267,54 @@ export default class CliffDressSystem {
         boulders.push({ x, z, yaw, halfX, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(salt + 8) });
       }
     }
+    this.addNeedles(faces, level, seaDepthAt, boulders);
     this.buildChunks(materialFor);
     return boulders;
+  }
+
+  addNeedles(faces, level, seaDepthAt, boulders) {
+    const shape = this.shapeFor(NEEDLE.key);
+    if (!shape) return;
+    const placed = [];
+    const add = (face, x, z, half, above, noise) => {
+      const depth = seaDepthAt(x, z);
+      if (depth === null || depth < NEEDLE.deepest) return;
+      const sunk = Math.min(depth, BOULDER.sunk) + SINK;
+      const yaw = noise(7) * Math.PI * 2;
+      const halfZ = half * between(NEEDLE.deep, noise(8));
+      this.pieces.push({
+        key: shape.key, style: 'stone', mossy: false, shore: level, foot: level, top: level + above, tone: NEEDLE.tone,
+        x, y: level - sunk, z, yaw, pitch: 0, roll: (noise(10) - 0.5) * CRAG.tilt,
+        scaleX: half / shape.side, scaleY: (sunk + above) / shape.height, scaleZ: halfZ / shape.front,
+      });
+      boulders.push({ x, z, yaw, halfX: half, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(11) });
+    };
+    for (const face of faces) {
+      const noise = (salt) => hashValues(face.x, face.z, 600 + salt);
+      if (noise(0) > NEEDLE.chance) continue;
+      const out = between(NEEDLE.away, noise(1));
+      const along = (noise(2) - 0.5) * 2 * NEEDLE.drift;
+      const x = face.x + face.dx * out + face.dz * along;
+      const z = face.z + face.dz * out - face.dx * along;
+      if (placed.some((spot) => Math.hypot(spot.x - x, spot.z - z) < NEEDLE.apart)) continue;
+      const open = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => {
+        const depth = seaDepthAt(x + dx * NEEDLE.room, z + dz * NEEDLE.room);
+        return depth !== null && depth >= NEEDLE.deepest;
+      });
+      if (!open) continue;
+      placed.push({ x, z });
+      const half = between(NEEDLE.half, noise(3));
+      const above = between(NEEDLE.above, noise(4));
+      add(face, x, z, half, above, noise);
+      const turn = noise(5) * Math.PI * 2;
+      for (let i = 0; i < Math.floor(noise(6) * (NEEDLE.friends + 1)); i += 1) {
+        const near = (salt) => noise(20 + i * 20 + salt);
+        const angle = turn + i * 2.2;
+        const reach = half * between(NEEDLE.friendAway, near(0));
+        add(face, x + Math.cos(angle) * reach, z + Math.sin(angle) * reach,
+          half * between(NEEDLE.friendHalf, near(1)), above * between(NEEDLE.friendAbove, near(2)), near);
+      }
+    }
   }
 
   dressDebris(debris) {
@@ -475,6 +556,9 @@ export default class CliffDressSystem {
           this.dressCorner({
             style: first.style,
             inside: first.inside,
+            calm: first.calm || second.calm,
+            bare: first.bare || second.bare,
+            shore: first.shore ?? second.shore,
             x: first.x,
             z: second.z,
             dirX: first.dx * Math.SQRT1_2,
@@ -487,9 +571,127 @@ export default class CliffDressSystem {
     }
   }
 
+  addCrags(spot, { width, sticks, sway, lip, salt, tower = false }) {
+    const keys = tower ? PIECES[spot.style].tower : PIECES[spot.style].crag;
+    const noise = (index) => hashValues(spot.x, spot.z, salt + index);
+    const height = spot.top - spot.foot;
+    const crags = [];
+    let y = spot.foot - SINK;
+    for (let tier = 0; tier < ROW_LIMIT; tier += 1) {
+      const step = tier * 10;
+      const shape = this.shapeFor(keys[Math.floor(noise(step) * keys.length) % keys.length]);
+      if (!shape) return crags;
+      const left = spot.top + (tower ? between(TOWER.lip, noise(step + 1)) : lip * noise(step + 1)) - y;
+      const single = tower || (tier === 0 && height <= CRAG.tier[1]);
+      const tall = tower ? left : single ? left * Math.min(1, between(CRAG.short, noise(step + 2))) : Math.min(left, between(CRAG.tier, noise(step + 2)));
+      const along = sway * (noise(step + 3) - 0.5) * 2;
+      const half = width * between([0.85, 1.1], noise(step + 4)) / 2;
+      const deep = width * between(tower ? TOWER.depth : CRAG.depth, noise(step + 5)) / 2;
+      const out = between(sticks, noise(step + 6)) - deep;
+      const x = spot.x + spot.dirX * out + spot.dirZ * along;
+      const z = spot.z + spot.dirZ * out - spot.dirX * along;
+      this.pieces.push({
+        key: shape.key, style: spot.style, x, y, z, foot: spot.foot, top: spot.top, shore: spot.shore, tone: tower ? TOWER.tone : undefined,
+        mossy: tall >= left - 0.05 && noise(step + 7) < PIECES[spot.style].moss,
+        yaw: Math.atan2(spot.dirX, spot.dirZ) + (noise(step + 8) - 0.5) * CRAG.turn,
+        pitch: 0, roll: (noise(step + 9) - 0.5) * CRAG.tilt,
+        scaleX: half / shape.side, scaleY: tall / shape.height, scaleZ: deep / shape.front,
+      });
+      crags.push({ along, half, low: y, high: y + tall, tower });
+      y += tall * CRAG.overlap;
+      if (single || spot.top - y < CRAG.minWall / 2) return crags;
+    }
+    return crags;
+  }
+
+  dressCrags(face, { openBefore, openAfter }, tops) {
+    if (face.inside || face.lintel || face.wet || face.bare || face.doorBefore || face.doorAfter) return [];
+    if (face.top - face.foot < CRAG.minWall || hashValues(face.x, face.z, 200) > CRAG.chance) return [];
+    const alongX = face.dx !== 0 ? 0 : 1;
+    const alongZ = face.dx !== 0 ? 1 : 0;
+    const level = (step) => Math.abs((tops.get(`${face.cx + alongX * step},${face.cz + alongZ * step}|${face.dx},${face.dz}`) ?? Infinity) - face.top) < CRAG.sameTop;
+    const free = !openBefore && !openAfter && level(-1) && level(1);
+    if (this.towerFits(face, 202)) {
+      const wide = this.towerWidth(face, [TOWER.width[0], free ? TOWER.width[1] : TOWER.narrow]);
+      return this.addCrags({ ...face, dirX: face.dx, dirZ: face.dz }, { width: wide, sticks: TOWER.out, sway: free ? CRAG.along : 0.12, salt: 210, tower: true });
+    }
+    const width = free ? between(CRAG.width, hashValues(face.x, face.z, 201)) : between([1.4, 1.9], hashValues(face.x, face.z, 201));
+    return this.addCrags({ ...face, dirX: face.dx, dirZ: face.dz }, { width, sticks: CRAG.out, sway: free ? CRAG.along : 0.12, lip: face.calm ? LIP_MAX : CRAG.lip, salt: 210 });
+  }
+
+  towerFits({ x, z, top, foot, style, calm }, salt) {
+    const height = top - foot;
+    return !calm && PIECES[style].tower && height >= TOWER.height[0] && height <= TOWER.height[1] 
+      && hashValues(x, z, salt) < TOWER.chance * smoothstep(TOWER.thick[0], TOWER.thick[1], valueNoise(x / TOWER.patch, z / TOWER.patch));
+  }
+
+  towerWidth({ top, foot }, [least, most]) {
+    return Math.max(least, Math.min(most, (top - foot) * TOWER.slim));
+  }
+
+  dressScree(face) {
+    if (face.inside || face.lintel || face.wet || face.doorBefore || face.doorAfter) return;
+    const noise = (salt) => hashValues(face.x, face.z, salt);
+    if (face.top - face.foot < LOW_WALL || noise(300) > SCREE.chance) return;
+    const keys = PIECES[face.style].scree;
+    const count = 1 + Math.floor(noise(301) * SCREE.most);
+    const center = (noise(302) - 0.5) * 1.1;
+    for (let i = 0; i < count; i += 1) {
+      const salt = 310 + i * 10;
+      const shape = this.shapeFor(keys[Math.floor(noise(salt) * keys.length) % keys.length]);
+      if (!shape) continue;
+      const half = between(SCREE.half, noise(salt + 1)) * Math.pow(SCREE.shrink, i);
+      const along = Math.max(-0.85, Math.min(0.85, center + (noise(salt + 2) - 0.5) * 1.3));
+      const out = between(SCREE.out, noise(salt + 3));
+      const height = half * between([0.9, 1.6], noise(salt + 4));
+      this.pieces.push({
+        key: shape.key, style: face.style, mossy: false, foot: face.foot, top: face.top, shore: face.shore, tone: 0.45,
+        x: face.x + face.dx * out + face.dz * along,
+        y: face.foot - height * SCREE.sunk,
+        z: face.z + face.dz * out - face.dx * along,
+        yaw: noise(salt + 5) * Math.PI * 2, pitch: 0, roll: (noise(salt + 6) - 0.5) * 0.5,
+        scaleX: half / shape.side, scaleY: height / shape.height, scaleZ: half * 0.85 / shape.front,
+      });
+    }
+  }
+
+  pullInside(groundHeightAt) {
+    this.pieces = this.pieces.filter((piece) => {
+      if (!piece.inward || !this.pokesOut(piece, groundHeightAt)) return true;
+      const { x, z, scaleZ } = piece;
+      return POKE.moves.some((move, index) => {
+        piece.x = x + piece.inward[0] * move;
+        piece.z = z + piece.inward[1] * move;
+        piece.scaleZ = scaleZ * Math.pow(POKE.flatten, index + 1);
+        return !this.pokesOut(piece, groundHeightAt);
+      });
+    });
+  }
+
+  pokesOut(piece, groundHeightAt) {
+    const top = piece.y + this.shapeFor(piece.key).height * piece.scaleY;
+    const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+      .some(([dx, dz]) => groundHeightAt(piece.x + dx * POKE.reach, piece.z + dz * POKE.reach, 0) < top);
+    if (!near) return false;
+    const points = this.shapeFor(piece.key).source.getVerticesData('position');
+    const matrix = pieceMatrix(piece);
+    for (let i = 0; i < points.length; i += POKE.stride) {
+      const point = Vector3.TransformCoordinates(new Vector3(points[i], points[i + 1], points[i + 2]), matrix);
+      const covered = [-POKE.margin, POKE.margin].every((dx) => [-POKE.margin, POKE.margin]
+        .every((dz) => point.y <= groundHeightAt(point.x + dx, point.z + dz, 0) + POKE.slack));
+      if (!covered) return true;
+    }
+    return false;
+  }
+
   dressCorner(corner) {
     const keys = PIECES[corner.style].corner;
     const yaw = Math.atan2(corner.dirX, corner.dirZ);
+    if (!corner.inside && !corner.bare && corner.top - corner.foot >= CRAG.minWall && hashValues(corner.x, corner.z, 400) < CORNER_CRAG.chance) {
+      const tower = this.towerFits(corner, 402);
+      const width = tower ? this.towerWidth(corner, TOWER.cornerWidth) : between(CORNER_CRAG.width, hashValues(corner.x, corner.z, 401));
+      this.addCrags(corner, { width, sticks: tower ? TOWER.cornerOut : CORNER_CRAG.out, sway: 0, lip: corner.calm ? LIP_MAX : CRAG.lip, salt: 410, tower });
+    }
     let y = corner.foot - SINK;
     for (let row = 0; row < ROW_LIMIT; row += 1) {
       const shape = this.shapeFor(keys[Math.floor(hashValues(corner.x, corner.z, row, 21) * keys.length) % keys.length]);
@@ -507,6 +709,10 @@ export default class CliffDressSystem {
         ...look,
         key: shape.key,
         style: corner.style,
+        foot: corner.foot,
+        top: corner.top,
+        shore: corner.shore,
+        inward: corner.inside ? [corner.dirX, corner.dirZ] : null,
         mossy: !corner.inside && capped && hashValues(corner.x, corner.z, row, 31) < PIECES[corner.style].moss,
         yaw: yaw + look.turn,
         x: corner.x + corner.dirX * out,
@@ -518,7 +724,7 @@ export default class CliffDressSystem {
     }
   }
 
-  dressFace(face, sides, wetSides) {
+  dressFace(face, sides, wetSides, tops) {
     const pieces = PIECES[face.style];
     const low = face.top - face.foot < LOW_WALL ? LOW_WALL_SCALE : 1;
     const yaw = Math.atan2(face.dx, face.dz);
@@ -529,6 +735,8 @@ export default class CliffDressSystem {
     const wetAt = (step) => wetSides.has(`${face.cx + alongX * step},${face.cz + alongZ * step}|${face.dx},${face.dz}`);
     const openBefore = openAt(-1) || wetAt(-1);
     const openAfter = openAt(1) || wetAt(1);
+    const crags = this.dressCrags(face, { openBefore, openAfter }, tops);
+    this.dressScree(face);
     let y = face.lintel ? face.foot + LINTEL_GAP : face.foot - SINK;
     for (let row = 0; row < ROW_LIMIT; row += 1) {
       const columns = row % 2 ? COLUMNS_ODD : COLUMNS_EVEN;
@@ -555,6 +763,9 @@ export default class CliffDressSystem {
         const along = (openBefore && column <= -1 ? END_ALONG : column) + (hashValues(face.x, face.z, salt, 4) - 0.5) * ALONG_JITTER * 2;
         tallest = Math.max(tallest, reach);
         if ((face.doorAfter && along > DOOR_CLEAR) || (face.doorBefore && along < -DOOR_CLEAR)) return;
+        const place = (face.dz || -face.dx) * along;
+        const middle = y + reach / 2;
+        if (crags.some((crag) => Math.abs(place - crag.along) < crag.half * CRAG.hides && middle > crag.low && middle < crag.high)) return;
         const towardEnd = (openAfter && along > 0) || (openBefore && along < 0);
         if (towardEnd) look.scaleX = Math.min(look.scaleX, (1 + END_SLACK - Math.abs(along)) / shape.side);
         const stick = towardEnd || face.wet ? MIN_OUT : between([MIN_OUT, CLIFF_STONE_MAX_OUT], hashValues(face.x, face.z, salt, 5));
@@ -564,8 +775,13 @@ export default class CliffDressSystem {
           ...look,
           key: shape.key,
           style: face.style,
+          foot: face.foot,
+          top: face.top,
+          shore: face.shore,
+          inward: face.inside ? [face.dx, face.dz] : null,
           mossy: !face.inside && !face.wet && capped && hashValues(face.x, face.z, salt, 31) < pieces.moss,
           wet: Boolean(face.wet),
+          shade: crags[0]?.tower ? TOWER.seam : 1,
           yaw: yaw + look.turn + (hashValues(face.x, face.z, salt, 6) - 0.5) * YAW_JITTER,
           x: face.x + face.dx * out + alongX * along,
           y: capped || (face.inside && y + reach > face.top + lip) ? face.top + lip - reach : y,
@@ -588,19 +804,28 @@ export default class CliffDressSystem {
     };
   }
 
+  toneOf(piece) {
+    const tones = PIECES[piece.style]?.tones;
+    if (!tones || piece.inward || !Number.isFinite(piece.foot)) return [1, 1, 1, 1];
+    const middle = piece.y + this.shapeFor(piece.key).height * piece.scaleY / 2;
+    const rise = piece.tone ?? Math.max(0, Math.min(1, (middle - piece.foot) / Math.max(1, piece.top - piece.foot)));
+    const patch = valueNoise(piece.x / TONE_PATCH, piece.z / TONE_PATCH);
+    const light = (piece.shade ?? 1) * (1 + (hashValues(piece.x, piece.y, piece.z, 500) - 0.5) * TONE_JITTER);
+    const sun = smoothstep(SUNNY, 1, rise);
+    return [0, 1, 2].map((i) => between([between([tones.low[i], tones.high[i]], rise), tones.sun[i]], sun) * between([tones.cool[i], tones.warm[i]], patch) * light).concat(1);
+  }
+
   buildChunks(materialFor) {
     const byArea = new Map();
     for (const piece of this.pieces) {
       const areaX = Math.floor(piece.x / CHUNK_WORLD);
       const areaZ = Math.floor(piece.z / CHUNK_WORLD);
       const id = `${piece.key}|${piece.style}|${piece.mossy ? 1 : 0}|${piece.wet ? 1 : 0}|${areaX}|${areaZ}`;
-      if (!byArea.has(id)) byArea.set(id, { key: piece.key, style: piece.style, mossy: piece.mossy, wet: piece.wet, areaX, areaZ, matrices: [] });
-      const matrix = Matrix.Compose(
-        new Vector3(piece.scaleX, piece.scaleY, piece.scaleZ),
-        Quaternion.RotationYawPitchRoll(piece.yaw, piece.pitch, piece.roll),
-        new Vector3(piece.x, piece.y, piece.z),
-      );
+      if (!byArea.has(id)) byArea.set(id, { key: piece.key, style: piece.style, mossy: piece.mossy, wet: piece.wet, areaX, areaZ, matrices: [], tones: [], shores: [] });
+      const matrix = pieceMatrix(piece);
       byArea.get(id).matrices.push(matrix);
+      byArea.get(id).tones.push(...this.toneOf(piece));
+      byArea.get(id).shores.push(shoreMark(piece.shore));
       if (piece.puddle?.drip) {
         const tip = this.shapeFor(piece.key).tip;
         if (tip) this.dripTips.set(piece.puddle, Vector3.TransformCoordinates(tip, matrix));
@@ -610,15 +835,25 @@ export default class CliffDressSystem {
     this.chunks = [];
     for (const [id, area] of byArea) {
       const shape = this.shapeFor(area.key);
-      const material = shape.detailMaterial || materialFor(area.style, area.mossy, shape.model ? shape.source.material : null, area.wet);
+      const material = shape.detailMaterial || materialFor(area.style, area.mossy, shape.model || shape.crag ? shape.source.material : null, area.wet);
       const buffer = new Float32Array(area.matrices.length * 16);
       area.matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
+      const tones = new Float32Array(area.tones);
+      const shores = new Float32Array(area.shores);
       const kept = old.get(id);
       if (kept) {
         old.delete(id);
         if (!sameValues(buffer, kept.buffer)) {
           kept.mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
           kept.buffer = buffer;
+        }
+        if (!sameValues(tones, kept.tones)) {
+          kept.mesh.thinInstanceSetBuffer('color', tones, 4, true);
+          kept.tones = tones;
+        }
+        if (!sameValues(shores, kept.shores)) {
+          kept.mesh.thinInstanceSetBuffer(SHORE_ATTRIBUTE, shores, 1, true);
+          kept.shores = shores;
         }
         kept.mesh.material = material;
         this.chunks.push(kept);
@@ -631,9 +866,11 @@ export default class CliffDressSystem {
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
+      mesh.thinInstanceSetBuffer('color', tones, 4, true);
+      mesh.thinInstanceSetBuffer(SHORE_ATTRIBUTE, shores, 1, true);
       mesh.freezeWorldMatrix();
       mesh.setEnabled(!this.hidden);
-      this.chunks.push({ id, mesh, buffer, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
+      this.chunks.push({ id, mesh, buffer, tones, shores, minX: area.areaX * CHUNK_WORLD, minZ: area.areaZ * CHUNK_WORLD, enabled: true });
     }
     for (const chunk of old.values()) chunk.mesh.dispose(false, false);
   }

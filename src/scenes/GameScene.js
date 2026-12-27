@@ -208,6 +208,7 @@ const EDITOR_CAM_SPRINT = 32;
 const PLAYER_ZOOM_MAX = 22;
 const TIME_SKIP = { hours: 4 };
 const AMBIENT_TIME_STEP = 0.0005;
+const AROUND = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [dx, dz]));
 
 function leftAction(detail) {
   const text = String(detail || '');
@@ -1619,12 +1620,26 @@ export default class GameScene {
     for (const mesh of this.caveFrameSystem.meshes()) this.addShadowCaster(mesh);
     const fallCells = this.waterfallCells();
     const housed = buildingCellKeys((this.mapFile || {}).buildings);
+    const veins = new Set(((this.mapFile || {}).decorations || []).filter((entry) => getDecoration(entry.key)?.onWall).map(({ cx, cz }) => `${cx},${cz}`));
     const faces = this.terrainSystem.cliffFaces()
       .filter((face) => !housed.has(`${face.cx + face.dx},${face.cz + face.dz}`))
-      .map((face) => (fallCells.has(`${face.cx + face.dx},${face.cz + face.dz}`) ? { ...face, wet: true } : face));
+      .map((face) => ({
+        ...face,
+        shore: this.shoreLevelAt(face.cx + face.dx, face.cz + face.dz, face.foot),
+        wet: fallCells.has(`${face.cx + face.dx},${face.cz + face.dz}`),
+        bare: AROUND.some(([dx, dz]) => veins.has(`${face.cx + dx},${face.cz + dz}`)),
+        calm: AROUND.some(([dx, dz]) => housed.has(`${face.cx + dx},${face.cz + dz}`)
+          || this.terrainSystem.bridgeAt(face.x + dx * CELL_SIZE, face.z + dz * CELL_SIZE)),
+      }));
+    this.terrainSystem.wetWalls((cx, cz) => this.shoreLevelAt(cx, cz, this.terrainSystem.heightAtCell(cx, cz)));
     this.cliffDressSystem.create(faces, (style, mossy, source, wet) => this.terrainSystem.cliffDressMaterial(style, mossy, source, wet));
     this.wallFaces = [...caveFaces, ...faces];
     this.editor.syncFloorView();
+  }
+
+  shoreLevelAt(cx, cz, ground) {
+    const level = this.waterLevelAtCell(cx, cz);
+    return level !== null && ground < level ? level : undefined;
   }
 
   caveDoorsAround() {

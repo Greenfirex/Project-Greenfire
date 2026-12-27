@@ -120,7 +120,9 @@ function buildBlob(recipe, part) {
   const rng = mulberry32(part.seed || recipe.seed);
   const noise = valueNoise(rng);
   const sphere = icosphere(recipe.detail);
-  const points = sphere.vertices.map((vertex) => {
+  const cuts = cutPlanes(rng, recipe.cuts || 0);
+  const points = sphere.vertices.map((round) => {
+    const vertex = chisel(round, cuts);
     const broad = noise(vertex.x * 1.7 + 11, vertex.y * 1.7 + 5, vertex.z * 1.7 + 7) - 0.5;
     const fine = noise(vertex.x * 3.9 + 3, vertex.y * 3.9 + 19, vertex.z * 3.9 + 2) - 0.5;
     const radius = 1 + broad * 2 * roughness + fine * roughness * 0.7;
@@ -146,6 +148,23 @@ function buildBlob(recipe, part) {
   const uvScale = recipe.uvScale;
   const project = (normal) => boxProjection(normal, uvScale);
   return { points, faces: sphere.faces, middle, noise, project, tint: part.tint || recipe.tint, ore: Boolean(part.ore) };
+}
+
+function cutPlanes(rng, count) {
+  return Array.from({ length: count }, () => {
+    const turn = rng() * Math.PI * 2;
+    const rise = (rng() - 0.5) * 1.3;
+    return { normal: new Vector3(Math.cos(turn), rise, Math.sin(turn)).normalize(), reach: 0.62 + rng() * 0.2 };
+  });
+}
+
+function chisel(round, cuts) {
+  const point = round.clone();
+  for (const { normal, reach } of cuts) {
+    const over = Vector3.Dot(point, normal) - reach;
+    if (over > 0) point.subtractInPlace(normal.scale(over));
+  }
+  return point;
 }
 
 function pushFace(buffer, a, b, c, normal, project, tint, height, noise) {

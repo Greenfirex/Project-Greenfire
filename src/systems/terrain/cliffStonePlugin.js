@@ -162,6 +162,13 @@ baseColor.rgb = stoneColor * CLIFF_STONE_SHADE;
 float stoneStripe = 0.5 + 0.5 * sin(vPositionW.y * 1.15 + sin(vPositionW.x * 0.13 + vPositionW.z * 0.17) * 2.1);
 vec3 stoneStrata = texture2D(cliffStoneStrataSampler, stoneSideUv * 0.55 + vec2(13.1, 7.7)).rgb * CLIFF_STONE_SHADE;
 baseColor.rgb = mix(baseColor.rgb, stoneStrata, smoothstep(0.32, 0.80, stoneStripe) * 0.30 * CLIFF_STONE_STRATA);
+#ifdef CLIFF_STONE_TINT
+baseColor.rgb *= vColor.rgb;
+float stoneLayer = vPositionW.y * 1.7 + cliffStoneNoise(vPositionW.xz * 0.22) * 2.4;
+float stoneLayerPlace = smoothstep(0.45, 0.7, cliffStoneNoise(vPositionW.xz * 0.055 + 17.3));
+float stoneLayerTone = smoothstep(0.3, 0.7, cliffStoneNoise(vec2(stoneLayer, 5.3)));
+baseColor.rgb *= mix(vec3(1.0), mix(vec3(0.78, 0.79, 0.82), vec3(1.14, 1.12, 1.07), stoneLayerTone), CLIFF_STONE_STRATA * stoneLayerPlace);
+#endif
 vec2 stoneMossUv = stoneWeights.y > 0.5 ? vPositionW.xz : stoneSideUv * CLIFF_STONE_TILE;
 float stoneMossUp = smoothstep(0.2, 0.7, normalW.y);
 float stoneMossPatch = cliffStoneNoise(stoneMossUv * 1.6) * 0.65 + cliffStoneNoise(stoneMossUv * 4.3 + 7.1) * 0.35;
@@ -200,6 +207,7 @@ export default class CliffStonePlugin extends MaterialPluginBase {
       CLIFF_STONE_STRATA: '0.0',
       CLIFF_STONE_MOSS: '0.0',
       CLIFF_STONE_RELIEF: false,
+      CLIFF_STONE_TINT: false,
       CLIFF_STONE_RELIEF_STRENGTH: '1.000',
     }, true, true);
     this.tile = setup.tile;
@@ -207,6 +215,7 @@ export default class CliffStonePlugin extends MaterialPluginBase {
     this.strataTexture = setup.strata || null;
     this.mossTexture = setup.moss || null;
     this.relief = setup.relief || null;
+    this.tint = Boolean(setup.tint);
     this.fallbackTexture = material.diffuseTexture;
   }
 
@@ -220,6 +229,7 @@ export default class CliffStonePlugin extends MaterialPluginBase {
     defines.CLIFF_STONE_STRATA = this.strataTexture ? '1.0' : '0.0';
     defines.CLIFF_STONE_MOSS = this.mossTexture ? '1.0' : '0.0';
     defines.CLIFF_STONE_RELIEF = Boolean(this.relief);
+    defines.CLIFF_STONE_TINT = this.tint;
     defines.CLIFF_STONE_RELIEF_STRENGTH = (this.relief ? this.relief.strength : 1).toFixed(3);
   }
 

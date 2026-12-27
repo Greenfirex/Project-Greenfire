@@ -131,6 +131,33 @@ const ROCK_RECIPES = {
       { seed: 2293, size: [0.5, 0.5, 0.4], offset: [0.18, 0.62, 0] },
     ],
   },
+  cliff_stone_crag_a: {
+    ...DARK_STONE, seed: 4127, size: [0.8, 1.15, 0.6], detail: 3, roughness: 0.2, cuts: 11, uvScale: 0.4, tint: [1, 1, 1],
+  },
+  cliff_stone_crag_b: {
+    ...DARK_STONE, seed: 9643, detail: 2, roughness: 0.22, cuts: 10, uvScale: 0.4, tint: [1, 1, 1],
+    parts: [
+      { seed: 9643, size: [0.62, 1.2, 0.56], offset: [-0.24, 0, 0] },
+      { seed: 5171, size: [0.5, 0.8, 0.5], offset: [0.46, 0, 0.06] },
+    ],
+  },
+  cliff_stone_crag_c: {
+    ...DARK_STONE, seed: 3391, detail: 2, roughness: 0.2, cuts: 12, uvScale: 0.4, tint: [1, 1, 1],
+    parts: [
+      { seed: 3391, size: [0.92, 0.72, 0.58], offset: [0, 0, 0] },
+      { seed: 6229, size: [0.7, 0.66, 0.5], offset: [0.12, 0.72, -0.04] },
+    ],
+  },
+  cliff_clod_crag_a: {
+    ...CLAY, seed: 7577, size: [0.84, 1.1, 0.58], detail: 3, roughness: 0.2, cuts: 7, uvScale: 0.42, tint: [1, 1, 1],
+  },
+  cliff_clod_crag_b: {
+    ...CLAY, seed: 2851, detail: 2, roughness: 0.2, cuts: 6, uvScale: 0.42, tint: [1, 1, 1],
+    parts: [
+      { seed: 2851, size: [0.9, 0.7, 0.56], offset: [0, 0, 0.04] },
+      { seed: 6863, size: [0.72, 0.7, 0.5], offset: [-0.14, 0.7, 0] },
+    ],
+  },
   cliff_clod_round: {
     ...CLAY,
     seed: 6611,
