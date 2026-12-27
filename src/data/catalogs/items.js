@@ -109,6 +109,14 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'quest',
   },
+  carpenter_hammer: {
+    displayName: 'Třískovo kladivo',
+    description: 'Poctivé tesařské kladivo. Je oslizlé a voní po něčem, co radši nechceš znát.',
+    icon: '🔨',
+    stackSize: 1,
+    weight: 1,
+    kind: 'quest',
+  },
   wood: {
     displayName: 'Dřevo',
     description: 'Ze dřeva se dá postavit skoro všechno. Skoro.',

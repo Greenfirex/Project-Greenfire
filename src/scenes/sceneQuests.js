@@ -1,8 +1,8 @@
 // Část herní scény: deník úkolů — hlásí systému úkolů zabití a výrobu, otevírá zápisky ke čtení, rozdává odměny, ohlašuje novinky (na začátku kapitoly kartou kapitoly),
 // bere hráči věci, které úkol chtěl nasbírat, když je v rozhovoru předá (`handOver`), plní okno deníku (záložky Úkoly, Zápisky a Bestiář, tečky novinek), hledá, kam úkol vede (značka na mapě a kompasu), a plní ukazatel pod hodinami a značky nad úkolovými tvory.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { QUESTS, questStepNeed } from '../data/catalogs/quests.js';
-import { questFoe } from '../data/catalogs/questFoes.js';
+import { QUESTS, questStepItems, questStepNeed } from '../data/catalogs/quests.js';
+import { questFoe, questFoes } from '../data/catalogs/questFoes.js';
 import { createQuestMarks } from '../effects/questMarks.js';
 import { CHAPTERS } from '../data/catalogs/chapters.js';
 import { ITEM_TYPES, RECIPES } from '../data/catalogs/items.js';
@@ -26,6 +26,32 @@ export default {
   questKill(creature) {
     this.questEvent('kill', creature.kind);
     this.questEvent('kill', creature.quest);
+    const foe = questFoe(creature.quest);
+    if (!foe) return;
+    if (foe.keepsake && foe.keepsake.tier === creature.tierKey && this.keepsakeLost(foe)) this.creatureSystem.lodge(creature, foe.keepsake.item);
+    this.refreshJournal();
+  },
+
+  keepsakeLost({ quest, keepsake }) {
+    return this.questStage(quest) !== 'done' && !this.dialogues.flags.has(`${quest}_keepsake`)
+      && this.inventorySystem.count(keepsake.item) < 1 && !this.creatureSystem.corpseWith(keepsake.item);
+  },
+
+  recoverKeepsakes() {
+    for (const foe of questFoes()) {
+      if (!foe.keepsake) continue;
+      if (this.inventorySystem.count(foe.keepsake.item) > 0) this.dialogues.remember(`${foe.quest}_keepsake`);
+      const spot = this.keepsakeLost(foe) ? this.creatureSystem.fallenKeeperSpot(foe.quest, foe.keepsake.tier) : null;
+      if (!spot) continue;
+      this.bundleSystem.drop({ ...spot, y: this.terrainSystem.walkHeightAt(spot.x, spot.z, spot.level) }, foe.keepsake.item, 1);
+      this.dialogues.remember(`${foe.quest}_keepsake`);
+      this.refreshJournal();
+    }
+  },
+
+  keepsakePlace(itemKey) {
+    const at = this.creatureSystem.corpseWith(itemKey) || this.bundleSystem.bundles.find((bundle) => bundle.items[itemKey]);
+    return at ? { cx: at.x / CELL_SIZE, cz: at.z / CELL_SIZE } : null;
   },
 
   questSlain(key) {
@@ -33,18 +59,26 @@ export default {
     return Boolean(foe) && this.creatureSystem.fallenFoes(key) >= foe.need;
   },
 
+  foeWanted(creature) {
+    const step = creature.quest ? this.quests.currentStep(creature.quest) : null;
+    if (!step) return false;
+    return Boolean(step.foe || (step.keeper && questFoe(creature.quest).keepsake.tier === creature.tierKey));
+  },
+
   wantedFoes() {
-    return [...this.quests.quests.keys()].filter((key) => {
-      const step = this.quests.currentStep(key);
-      return Boolean(step && step.foe);
-    });
+    return this.creatureSystem.creatures.filter((creature) => this.foeWanted(creature));
+  },
+
+  wantedFoeGroups() {
+    const groups = new Map();
+    for (const creature of this.wantedFoes()) groups.set(creature.quest, [...(groups.get(creature.quest) || []), creature]);
+    return groups;
   },
 
   foeAreas() {
     const areas = [];
-    for (const key of this.wantedFoes()) {
-      const cells = this.creatureSystem.livingFoes(key).map((creature) => [creature.originX / CELL_SIZE, creature.originZ / CELL_SIZE]);
-      if (!cells.length) continue;
+    for (const [key, foes] of this.wantedFoeGroups()) {
+      const cells = foes.map((creature) => [creature.originX / CELL_SIZE, creature.originZ / CELL_SIZE]);
       const cx = cells.reduce((sum, cell) => sum + cell[0], 0) / cells.length;
       const cz = cells.reduce((sum, cell) => sum + cell[1], 0) / cells.length;
       const reach = Math.max(...cells.map(([x, z]) => Math.hypot(x - cx, z - cz))) + FOE_AREA_EDGE;
@@ -55,15 +89,15 @@ export default {
 
   nearestFoes(position) {
     const spots = [];
-    for (const key of this.wantedFoes()) {
+    for (const foes of this.wantedFoeGroups().values()) {
       let nearest = null;
-      for (const creature of this.creatureSystem.livingFoes(key)) {
+      for (const creature of foes) {
         const dx = creature.renderX - position.x;
         const dz = creature.renderZ - position.z;
         const distance = Math.hypot(dx, dz);
         if (!nearest || distance < nearest.distance) nearest = { dx, dz, distance };
       }
-      if (nearest) spots.push(nearest);
+      spots.push(nearest);
     }
     return spots;
   },
@@ -80,6 +114,7 @@ export default {
     this.trackerClock = (this.trackerClock || 0) + dt;
     if (this.trackerClock < TRACKER_SECONDS) return;
     this.trackerClock = 0;
+    if (on && !this.reloadingSave) this.recoverKeepsakes();
     this.refreshQuestTracker();
   },
 
@@ -101,13 +136,13 @@ export default {
       const { title, steps } = QUESTS[key];
       const need = questStepNeed(step);
       const counted = need > 1;
-      const returning = step.type === 'talk' && state.step > 0 && questStepNeed(steps[state.step - 1]) > 1;
+      const returning = (step.type === 'talk' || step.keeper) && steps.slice(0, state.step).some((item) => questStepNeed(item) > 1);
       if (!counted && !returning) continue;
       entries.push({
         key,
         at: state.at,
         title,
-        label: this.trackerLabel(step),
+        label: counted ? this.trackerLabel(step) : step.text,
         count: counted ? `${Math.min(need, this.quests.progress(key))}/${need}` : '',
       });
     }
@@ -116,6 +151,7 @@ export default {
 
   trackerLabel(step) {
     if (step.foe) return step.foe.name;
+    if (step.label) return step.label;
     if ((step.type === 'have' || step.type === 'craft') && ITEM_TYPES[step.target]) return ITEM_TYPES[step.target].displayName;
     return step.text;
   },
@@ -150,11 +186,15 @@ export default {
     if (!quest) return;
     const given = [];
     for (const step of quest.steps) {
-      if (step.type !== 'have' || !ITEM_TYPES[step.target]) continue;
-      const amount = Math.min(questStepNeed(step), this.inventorySystem.count(step.target));
-      if (amount <= 0) continue;
-      this.inventorySystem.remove(step.target, amount);
-      given.push(`${amount > 1 ? `${amount}× ` : ''}${ITEM_TYPES[step.target].displayName}`);
+      if (step.type !== 'have') continue;
+      let left = questStepNeed(step);
+      for (const itemKey of questStepItems(step)) {
+        const amount = Math.min(left, this.inventorySystem.count(itemKey));
+        if (amount <= 0) continue;
+        this.inventorySystem.remove(itemKey, amount);
+        left -= amount;
+        given.push(`${amount > 1 ? `${amount}× ` : ''}${ITEM_TYPES[itemKey].displayName}`);
+      }
     }
     if (!given.length) return;
     this.log.add(`Předáno: ${given.join(', ')}`, 'info');
@@ -187,7 +227,7 @@ export default {
     if (step.type === 'have') {
       if (step.worn) return this.usableCount(step.target);
       const other = step.instead;
-      return other && this.dialogues.passes(other.when) && this.hasOrWears(other.item) ? questStepNeed(step) : this.inventorySystem.count(step.target);
+      return other && this.dialogues.passes(other.when) && this.hasOrWears(other.item) ? questStepNeed(step) : this.stepItemCount(step);
     }
     if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
     if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
@@ -203,9 +243,13 @@ export default {
     return step && step.type === 'talk' ? 'report' : 'active';
   },
 
+  stepItemCount(step) {
+    return questStepItems(step).reduce((sum, itemKey) => sum + this.inventorySystem.count(itemKey), 0);
+  },
+
   questCarried(key) {
     const wanted = QUESTS[key] ? QUESTS[key].steps.filter((step) => step.type === 'have') : [];
-    return wanted.length > 0 && wanted.every((step) => this.inventorySystem.count(step.target) >= questStepNeed(step));
+    return wanted.length > 0 && wanted.every((step) => this.stepItemCount(step) >= questStepNeed(step));
   },
 
   readFind(key) {
@@ -241,6 +285,7 @@ export default {
   },
 
   questPlace(step) {
+    if (step.keeper) return this.keepsakePlace(step.target);
     if (step.type === 'visit') {
       const site = this.questSite(step.target);
       return site ? { cx: (site.minCx + site.maxCx) / 2, cz: (site.minCz + site.maxCz) / 2 } : null;

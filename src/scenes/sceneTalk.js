@@ -6,6 +6,7 @@
 // otevře jen hráč s klíčem a její dveře se za procházející postavou samy zavřou, jinak by jimi hráč vešel. Patří ke GameScene (sdílí její this).
 import { getBuilding } from '../data/catalogs/buildings.js';
 import { QUESTS } from '../data/catalogs/quests.js';
+import { BANTERS } from '../data/catalogs/dialogues.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
@@ -17,6 +18,7 @@ const TALK_LEAVE = 4.5;
 const HAIL_LEAVE_SLACK = 1.5;
 const NPC_DOOR_MARGIN = 1.2;
 const LOCKED_DOOR_CLEAR = 3;
+const BANTER_HEARD = 14;
 
 export default {
   npcInReach(npc) {
@@ -168,6 +170,7 @@ export default {
     const talk = this.talk;
     if (!talk) {
       if (!this.openWaitingChapter()) this.hailPlayer();
+      this.tickBanter();
       return;
     }
     if (talk.bank) {
@@ -178,6 +181,25 @@ export default {
     const root = this.playerSystem.root;
     const gone = !root || this.editor.active || this.dying || !this.creatureSystem.npcs.includes(talk.npc);
     if (gone || Math.hypot(talk.npc.x - root.position.x, talk.npc.z - root.position.z) > Math.max(TALK_LEAVE, talk.leave || 0)) this.endTalk();
+  },
+
+  startBanter(key) {
+    this.banter = [...BANTERS[key]];
+  },
+
+  tickBanter() {
+    const root = this.playerSystem.root;
+    if (!this.banter || !root || this.talk || this.remarksMuted() || this.npcBubble.speaking()) return;
+    const [who, line] = this.banter.shift();
+    const npc = this.creatureSystem.npcs.find((item) => item.type.npc.dialogue === who);
+    if (!npc || this.npcBusy(npc) || Math.hypot(npc.x - root.position.x, npc.z - root.position.z) > BANTER_HEARD) {
+      this.banter = null;
+      return;
+    }
+    if (!this.banter.length) this.banter = null;
+    this.npcBubble.say(line);
+    this.npcBubbleOwner = npc;
+    this.log.add(`${this.npcName(npc)}: „${line}“`, 'speech', null, 'talk');
   },
 
   hailPlayer() {

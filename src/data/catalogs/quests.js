@@ -5,8 +5,9 @@
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
 // Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou, rune_stone při přečtení kapitánovy stránky ve srubu (`trigger` v readings.js), a kdo ji četl dřív, dostane ho s kamenem z truhly.
+// Krok have s `anyOf` splní dohromady kterékoli věci ze seznamu (při předání se berou v tomhle pořadí) a `label` je jejich společné jméno v ukazateli.
 // Krok have s `worn` počítá i věc nasazenou na postavě. Krok have s `instead` splní i jiná věc `item` (v batohu nebo na sobě), jakmile platí její `when` (hráč už ví, že ji postava chce); `advice` je rada, která v deníku nahradí `tip`, jakmile platí její `when` (jako v rozhovorech).
-// Krok kill s `foe` počítá jen tvory, kteří mají v mapě `quest` s klíčem úkolu (i zabité před přijetím), ne celý druh: `name` je jejich jméno a `tint` odstín těla. Takoví tvorové se po smrti nevracejí.
+// Krok kill s `foe` počítá jen tvory, kteří mají v mapě `quest` s klíčem úkolu (i zabité před přijetím), ne celý druh: `name` je jejich jméno, `tint` odstín těla a `keepsake` věc, kterou má u sebe tvor daného stáří (`tier`). Krok have s `keeper` pak vede k němu. Takoví tvorové se po smrti nevracejí.
 // Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
   castaway: {
@@ -322,17 +323,34 @@ export const QUESTS = {
     kind: 'side',
     giver: 'salvager',
     title: 'Pláž plná kusadel',
-    text: 'Tříska s Bázlivcem si rozbili tábor nad vrakem a chtějí ho rozebrat na prkna. Jenže písek kolem lodi je plný písečných běsů a oba se bojí sejít na pláž. Slíbil jsem, že ji trochu pročistím.',
+    text: 'Tesař Tříska chce z vraku na pláži prkna. Jenže v písku kolem lodi žijí běsi a ten nejstarší mu spolkl kladivo. Slíbil jsem, že pláž trochu pročistím a kladivo z něj dostanu.',
     steps: [
-      { type: 'kill', target: 'sand_devil', foe: { name: 'Vrakový běs', tint: [0.52, 0.8, 0.68] }, count: 5, text: 'Zabij vrakové běsy', tip: 'Drží se zahrabaní v písku na pláži pod táborem a kolem vraku. Vylezou, až když jsi skoro u nich. Ostří na ně platí líp než kyj.' },
+      { type: 'kill', target: 'sand_devil', foe: { name: 'Vrakový běs', tint: [0.52, 0.8, 0.68], keepsake: { tier: 'elder', item: 'carpenter_hammer' } }, count: 5, text: 'Zabij vrakové běsy', tip: 'Drží se zahrabaní v písku na pláži pod táborem a kolem vraku. Vylezou, až když jsi skoro u nich. Ostří na ně platí líp než kyj. Kladivo má v sobě ten nejstarší.' },
+      { type: 'have', target: 'carpenter_hammer', keeper: true, keep: true, text: 'Najdi kladivo ve starém vrakovém běsovi', say: 'Našel jsem kladivo. Uvnitř běsa. Tohle nikomu vyprávět nebudu.', tip: 'Starého vrakového běsa zabij a prohledej. Kdyby jeho tělo zmizelo, zbude po něm na pláži uzlík.' },
       {
         type: 'talk',
         target: 'salvager',
-        text: 'Vrať se do tábora u vraku',
-        note: 'Tříska mi dal prkna a lano ze svých zásob. Bázlivec prý na pláž půjde taky. Zítra. Nebo pozítří.',
+        text: 'Vrať kladivo Třískovi',
+        note: 'Tříska si kladivo vzal dvěma prsty a dal mi za něj prkna, lano a pár zlatých. Prý se teď bude bát už jenom v noci.',
       },
     ],
     reward: { xp: 70, items: { gold: 35, plank: 4, rope: 2 } },
+  },
+  lookout_meals: {
+    kind: 'side',
+    giver: 'lookout',
+    title: 'Drobkův velký hlad',
+    text: 'Pirátům v táboře u vraku prý běsi sežrali všechny zásoby. Drobkovi kručí v břiše tak, že to musí slyšet i na pláži. Slíbil jsem mu tři teplá jídla.',
+    steps: [
+      { type: 'have', target: 'cooked_meat', anyOf: ['roast_mushroom', 'cooked_egg', 'cooked_fish', 'cooked_meat', 'meat_stew'], label: 'Teplé jídlo', count: 3, keep: true, text: 'Sežeň tři teplá jídla', tip: 'Drobek sní cokoli upečeného nebo uvařeného: maso, rybu, vejce, houby i guláš. Klidně každé jiné.' },
+      {
+        type: 'talk',
+        target: 'lookout',
+        text: 'Odnes jídlo Drobkovi',
+        note: 'Drobek snědl všechno na posezení a pak se s plnou pusou přiznal, že zásoby nesežrali běsi, ale on. Tříska o tom neví.',
+      },
+    ],
+    reward: { xp: 45, items: { gold: 20 } },
   },
   morgana_brew: {
     kind: 'side',
@@ -374,6 +392,10 @@ export const QUEST_KEYS = Object.keys(QUESTS);
 
 export function questStepTarget(key, step) {
   return step.foe ? key : step.target;
+}
+
+export function questStepItems(step) {
+  return step.anyOf || [step.target];
 }
 
 export function questStepNeed(step) {

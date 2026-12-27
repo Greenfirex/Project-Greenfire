@@ -9,6 +9,20 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 - [ ] Rozhodnout, jestli má část kořisti z tvorů padat na zem.
 - [ ] Výroba z nové kořisti: chrániče nebo hrudní plát z krunýřů písečného běsa (chce i model na postavu), pera na šípy, žláza na otrávené šípy.
 
+### Čeká na Meshy (kredity budou od 1. ledna 2027)
+
+Sem patří všechno, co potřebuje model nebo animaci z Meshy.
+
+- [ ] **Tříska** (dnes Ukecanec s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `pirateSalvager.js`; potom nový portrét `pirate_salvager.webp`.
+  - Prompt: `Skinny nervous pirate carpenter, middle-aged man, hunched shoulders, worried wide eyes, short messy brown beard, faded linen shirt with rolled sleeves, worn leather carpenter apron, patched trousers, bare feet, pencil behind ear, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Drobek** (dnes Povaleč s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `pirateLookout.js`; potom nový portrét `pirate_lookout.webp`.
+  - Prompt: `Big round-bellied pirate, chubby friendly face, short ginger beard with crumbs, tight striped shirt that does not cover his belly, rope belt with a wooden spoon, torn short trousers, bare feet, red bandana, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Třískovo kladivo** do ruky na bušení do lodi (dnes složené v kódu, `buildHammer` v `sceneCampLife.js`) a z něj ikona předmětu (dnes jen znak 🔨).
+  - Prompt: `Old carpenter claw hammer, dark forged iron head with worn edges, straight wooden handle polished by use, full length, standing vertically, head at the top, stylized realistic, 3D game asset, isolated single object on a plain white background, no scenery, no environment`
+- [ ] **Animace nošení bedny** pro Drobka, jen kdyby chůze s pažemi upravenými kódem vypadala špatně.
+  - Prompt: `Walking slowly forward in place while carrying a heavy wooden crate in front of the belly with both arms, elbows bent, back leaning slightly backward, short heavy steps, seamless loop`
+- [ ] Popsané ve svých oddílech níž: pec, dvě ložiska železa, železná sekera a krumpáč, kovárna (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), hostinský a obyvatelé přístavu (Výroba a vaření), zbytek ruin (Džungle).
+
 ### Maják
 
 - [ ] Vybrat strážce do přízemí.
@@ -19,8 +33,9 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Tábor u vraku
 
-- [ ] Projít ve hře: tábor (−51, −7), spaní a sezení obou pirátů, úkol s písečnými běsy a odměnu.
-- [ ] Vlastní modely a portréty Třísky a Bázlivce. Dnes mají půjčený vzhled Ukecance a Povaleče s jiným odstínem; co vyměnit, je nahoře v `pirateSalvager.js` a `pirateLookout.js`, portréty jsou `pirate_salvager.webp` a `pirate_lookout.webp`.
+- [ ] Projít ve hře: tábor (−51, −7), spaní a sezení obou pirátů, úkol s vrakovými běsy a kladivem, Drobkova tři jídla, přiznání a hádka po prozrazení.
+- [ ] Projít ve hře život po úkolu: Tříska buší do vraku, Drobek nosí bedny a hromádka zůstane i po načtení.
+- [ ] Vlastní zvuk kladiva do dřeva z ElevenLabs (dnes půjčený zvuk sekání sekerou).
 - [ ] Hlasy obou pirátů (zatím mlčí).
 
 ### Úkoloví tvorové

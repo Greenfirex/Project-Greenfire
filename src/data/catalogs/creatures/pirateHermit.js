@@ -7,6 +7,7 @@
 // oheň (`keepFire`: do jaké dálky od ohně, čím přikládají a pod kolik hodin paliva přiloží; `stand` jak daleko od středu ohně
 // při tom stojí a `hit`, v jaké části animace přiložení či zapálení oheň opravdu přiloží či chytne). Starý pirát se o oheň
 // stará až poté, co mu hráč přinese dřevo (`afterQuest`); do té doby jeho oheň z mapy dohoří. Animaci přikládání zatím nemá.
+// `CAMP_ROAD` jsou body volné cesty z tábora u vraku na pláž, kudy chodí Tříska s Drobkem (hledání cesty samo zachytává o ohniště, lavičky a sudy).
 // `waitsForPlayer`: dokud s ním hráč aspoň jednou nepromluví, nejde spát ani dovnitř ke stolu, aby na něj začátek příběhu nemusel čekat.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { LOW_BED_TOP } from '../furniture.js';
@@ -52,6 +53,8 @@ export const PIRATE_BED = {
 export const PIRATE_KEEPER_CLIPS = { ...PIRATE_CLIPS, feed: 'Adding_to_campfire', light: 'Light_campfire', lieFloor: 'Lie_on_the_ground', riseFloor: 'Standing_up' };
 
 export const PIRATE_FIRE_KEEPING = { reach: 6, fuel: 'wood', below: 6, stand: 0.8, hit: { feed: 0.47, light: 0.6 } };
+
+export const CAMP_ROAD = [[-98.9, -12.2], [-98.85, -14.5], [-98.85, -17.4], [-97, -21.5], [-96, -24.5], [-101, -32]];
 
 const RIG = createNpcRig({ kind: 'pirate_hermit', clips: PIRATE_CLIPS, walkCycle: 1.5, bed: PIRATE_BED });
 

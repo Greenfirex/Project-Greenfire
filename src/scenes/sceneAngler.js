@@ -90,7 +90,7 @@ export default {
     } else if (phase === 'land') {
       angler.length = clipLength('catch');
       tackle.land(FISHING.landSeconds, angler.fish);
-      this.anglerSays(npc, angler.fish ? plan.lines.caught : plan.lines.missed);
+      this.npcMutters(npc, angler.fish ? plan.lines.caught : plan.lines.missed);
     }
   },
 
@@ -117,7 +117,7 @@ export default {
     return { kind: fish.kind, length: randomIn(fish.size) / 100 };
   },
 
-  anglerSays(npc, lines) {
+  npcMutters(npc, lines) {
     const root = this.playerSystem.root;
     if (!root || npc.unseen || this.talk || this.remarksMuted() || this.npcBubble.speaking()) return;
     if (Math.hypot(root.position.x - npc.x, root.position.z - npc.z) > HEARD_FROM) return;

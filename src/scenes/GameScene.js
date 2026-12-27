@@ -174,6 +174,7 @@ import sceneSpellsParts from './sceneSpells.js';
 import sceneBoltParts from './sceneBolt.js';
 import sceneFishingParts from './sceneFishing.js';
 import sceneAnglerParts from './sceneAngler.js';
+import sceneCampLifeParts from './sceneCampLife.js';
 import sceneArcheryParts from './sceneArchery.js';
 import sceneSkillsParts from './sceneSkills.js';
 import sceneCharacterParts from './sceneCharacter.js';
@@ -351,7 +352,7 @@ export default class GameScene {
     this.navigation.buildingGapAt = (x, z, feetY, level) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, feetY) : Infinity);
     this.navigation.objectGapAt = (x, z, radius, level, feetY, barriersOnly) => {
       const contact = this.decoSystem.nearestContact(x, z, radius, 0, level, feetY, barriersOnly);
-      return Math.min(contact ? contact.gap : Infinity, this.ladderSystem.gapAt(x, z, level) - radius);
+      return Math.min(contact ? contact.gap : Infinity, this.ladderSystem.gapAt(x, z, level) - radius, this.campPileGap(x, z, level) - radius);
     };
     this.navigation.stepLimit = STEP_LIMIT;
     this.inputSystem = new InputSystem(scene, this);
@@ -452,6 +453,7 @@ export default class GameScene {
     this.dialogues.hasItem = (itemKey) => this.hasOrWears(itemKey);
     this.dialogues.wearsItem = (itemKey) => this.equipmentSystem.slotOf(itemKey) !== null && this.equipmentSystem.get(this.equipmentSystem.slotOf(itemKey)) === itemKey;
     this.dialogues.onTakeItems = (items) => this.takeItems(items);
+    this.dialogues.onBanter = (key) => this.startBanter(key);
     this.dialogues.onRecipes = (keys) => this.learnRecipes(keys);
     this.dialogues.questAt = (key) => {
       const step = this.quests.currentStep(key);
@@ -801,6 +803,7 @@ export default class GameScene {
       this.updateDeath(dt);
       if (!this.editorSaving && !this.sleep && !this.runeTrip) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
+      this.updateCampLife(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
       this.updateGathering(dt);
@@ -1144,7 +1147,7 @@ export default class GameScene {
     const total = creature.tier && Number.isFinite(creature.tier.health) ? Math.round(creature.tier.health) : null;
     const left = Number.isFinite(creature.health) ? Math.max(0, Math.round(creature.health)) : null;
     const detail = total !== null && left !== null ? `Zdraví ${left} / ${total}` : '';
-    const quest = this.wantedFoes().includes(creature.quest) ? `Úkol: ${questFoe(creature.quest).title}` : '';
+    const quest = this.foeWanted(creature) ? `Úkol: ${questFoe(creature.quest).title}` : '';
     this.tooltipPanel.show(`${creature.type.label} (${creature.tier.label})`, [quest, detail].filter(Boolean).join(' · '), Boolean(quest));
   }
 
@@ -2526,6 +2529,7 @@ export default class GameScene {
       order: 21,
     });
     this.registerSavedState(this.simSystem, 'sim', 25);
+    this.registerCampLife();
     this.registerStash();
     this.saveSystem.register('inventory', {
       serialize: () => this.inventorySystem.serialize(),
@@ -3126,4 +3130,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

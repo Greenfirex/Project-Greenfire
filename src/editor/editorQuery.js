@@ -86,8 +86,11 @@ export default {
   missingFoesNote() {
     return questFoes()
       .map((foe) => ({ ...foe, marked: this.markedFoes(foe.quest) }))
-      .filter((foe) => foe.marked < foe.need)
-      .map((foe) => ` · POZOR: úkol ${foe.title} má označeno jen ${foe.marked} z potřebných ${foe.need}`)
+      .map((foe) => {
+        if (foe.marked < foe.need) return ` · POZOR: úkol ${foe.title} má označeno jen ${foe.marked} z potřebných ${foe.need}`;
+        if (!foe.keepsake || this.layout.creatures.some((entry) => entry && entry.quest === foe.quest && entry.tier === foe.keepsake.tier && questFoeOf(entry))) return '';
+        return ` · POZOR: úkol ${foe.title} potřebuje i tvora stáří ${foe.type.tiers[foe.keepsake.tier].label}`;
+      })
       .join('');
   },
 

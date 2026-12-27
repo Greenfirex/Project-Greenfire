@@ -61,7 +61,7 @@ export default {
     system.walkableAt = (x, z, level) => this.isWalkableAt(x, z, level);
     system.bodyFree = (x, z, level, here, body, relaxed) => this.navigation.bodyFree(x, z, level, here, body, relaxed);
     system.objectInWay = (x, z, radius, level) => this.navigation.objectInWay(x, z, radius, level);
-    system.objectsVersion = () => this.decoSystem.blockedVersion;
+    system.objectsVersion = () => `${this.decoSystem.blockedVersion}|${this.campPile.length}`;
     system.playerRadius = PLAYER_BODY.radius;
     system.levelAcross = (fromX, fromZ, level, toX, toZ) => this.navigation.stepLevel(fromX, fromZ, level, toX, toZ);
     system.doorsBetween = (fromLevel, toLevel) => this.navigation.doorsBetween(fromLevel, toLevel);
@@ -84,6 +84,7 @@ export default {
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
     system.questDone = (key) => this.questStage(key) === 'done';
+    system.campWork = (npc) => this.campWork(npc);
     system.npcErrand = (npc) => this.npcErrand(npc);
     system.npcMet = (npc) => this.dialogues.talkedWith(npc.type.npc.dialogue);
     system.onNpcStrike = (npc, creature, amount) => this.npcStrike(npc, creature, amount);

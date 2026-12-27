@@ -175,6 +175,8 @@ const SLEEP_MARK_TURN = new Quaternion();
 const SLEEP_MARK_AT = new Vector3();
 const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
+const VIA_ARRIVE = 0.4;
+const VIA_FROM = 10;
 const LIE_ARRIVE = 0.8;
 const SPOT_BODY = 0.3;
 const SIT_BODY = 0.18;
@@ -274,6 +276,7 @@ export default class CreatureSystem {
     this.fireChores = null;
     this.questDone = null;
     this.npcErrand = null;
+    this.campWork = null;
     this.npcMet = null;
     this.onNpcStrike = null;
     this.onPreyGone = null;
@@ -1731,7 +1734,14 @@ export default class CreatureSystem {
       }
       const speed = creature.hurry || type.walkSpeed * creature.tier.speed * 0.6;
       const floorY = creature.spot && Number.isFinite(creature.spot.y) ? creature.spot.y : null;
-      const arrived = this.moveTo(creature, creature.targetX, creature.targetZ, speed, dt, creature.homeLevel, floorY);
+      const via = creature.via && creature.via[0];
+      if (via && Math.hypot(via.x - creature.x, via.z - creature.z) <= VIA_ARRIVE) {
+        creature.via.shift();
+        creature.pathClock = 0;
+      }
+      const passing = creature.via && creature.via[0];
+      const goal = passing || { x: creature.targetX, z: creature.targetZ };
+      const arrived = this.moveTo(creature, goal.x, goal.z, speed, dt, creature.homeLevel, passing ? null : floorY) && !passing;
       const headingHome = Math.abs(creature.targetX - creature.homeX) < 0.01
         && Math.abs(creature.targetZ - creature.homeZ) < 0.01;
       const gaveUp = creature.timer <= 0 && (!headingHome || creature.timer < -HOME_PATIENCE);
@@ -1780,7 +1790,7 @@ export default class CreatureSystem {
       creature.spot = spot;
       creature.restFacing = spot.facing;
       creature.timer = randomBetween(type.idleSeconds[0], type.idleSeconds[1]);
-      if (spot.sit || spot.kind === 'fire' || spot.kind === 'counter' || spot.kind === 'fishing') this.reachSpot(creature, true);
+      if (spot.sit || spot.kind === 'fire' || spot.kind === 'counter' || spot.kind === 'fishing' || spot.kind === 'work') this.reachSpot(creature, true);
       return;
     }
     if (spot) {
@@ -1789,6 +1799,7 @@ export default class CreatureSystem {
     }
     this.leaveSpot(creature);
     const target = this.roamTarget(creature);
+    this.planVia(creature, target);
     creature.targetX = target.x;
     creature.targetZ = target.z;
     creature.mode = 'roam';
@@ -1932,6 +1943,7 @@ export default class CreatureSystem {
 
   leaveSpot(creature) {
     creature.spot = null;
+    creature.via = null;
     creature.chore = null;
     creature.seated = false;
     creature.restFacing = null;
@@ -1949,8 +1961,22 @@ export default class CreatureSystem {
     creature.mode = 'roam';
     creature.targetX = place.x;
     creature.targetZ = place.z;
+    const length = this.planVia(creature, place);
     const speed = Math.max(0.1, creature.type.walkSpeed * creature.tier.speed * 0.6);
-    creature.timer = randomBetween(5, 9) + Math.hypot(place.x - creature.x, place.z - creature.z) / speed;
+    creature.timer = randomBetween(5, 9) + length / speed;
+  }
+
+  planVia(creature, place) {
+    const leg = (from, to) => Math.hypot(to.x - from.x, to.z - from.z);
+    const work = creature.type.camp && creature.type.camp.work;
+    creature.via = null;
+    if (!work || leg(creature, place) <= VIA_FROM || this.directReach(creature, place.x, place.z, creature.level)) return leg(creature, place);
+    const road = work.road.map(([x, z]) => ({ x, z }));
+    const [camp, beach] = [road[0], road[road.length - 1]];
+    if (leg(creature, camp) + leg(beach, place) > leg(creature, beach) + leg(camp, place)) road.reverse();
+    const from = road.findLastIndex((point) => this.directReach(creature, point.x, point.z, creature.level));
+    creature.via = road.slice(Math.max(0, from));
+    return [...creature.via, place].reduce((sum, point, index, points) => sum + leg(index ? points[index - 1] : creature, point), 0);
   }
 
   reachSpot(creature, arrived) {
@@ -1964,6 +1990,7 @@ export default class CreatureSystem {
     if (spot.kind === 'fire') this.beginChore(creature, spot);
     const camp = creature.type.camp;
     if (spot.kind === 'counter') creature.timer = randomBetween(camp.counterSeconds[0], camp.counterSeconds[1]);
+    if (spot.kind === 'work') creature.timer = randomBetween(spot.seconds[0], spot.seconds[1]);
     if (spot.kind === 'fishing') creature.timer = randomBetween(camp.fishing.seconds[0], camp.fishing.seconds[1]);
     if (spot.kind !== 'seat' && spot.kind !== 'chair') return;
     creature.seated = true;
@@ -2016,8 +2043,10 @@ export default class CreatureSystem {
     if (creature.guard) return this.postSpot(creature);
     const camp = creature.type.camp;
     if (!camp) return null;
-    const chore = this.fireSpot(creature);
+    const chore = creature.carrying ? null : this.fireSpot(creature);
     if (chore) return chore;
+    const work = this.workSpot(creature);
+    if (work || creature.carrying) return work;
     if (camp.fishing && Math.random() < this.fishingChance(camp.fishing)) {
       const pier = this.freeSpot(creature, 'fishing');
       if (pier) return pier;
@@ -2028,6 +2057,13 @@ export default class CreatureSystem {
     if (roll < camp.seat + (camp.visit || 0)) return this.freeSpot(creature, 'door');
     if (roll < camp.seat + (camp.visit || 0) + (camp.chair || 0)) return this.freeSpot(creature, 'chair');
     return null;
+  }
+
+  workSpot(creature) {
+    if (!creature.type.camp.work || !this.campWork || creature.homeLevel !== 0) return null;
+    const spot = this.campWork(creature);
+    if (!spot || (!creature.carrying && creature.badSpot && creature.badSpot.key === spot.key && this.now < creature.badSpot.until)) return null;
+    return { kind: 'work', ...spot };
   }
 
   fishingChance({ hours, chance, otherwise }) {
@@ -2145,7 +2181,7 @@ export default class CreatureSystem {
   }
 
   sleepingHours(creature) {
-    return !creature.onErrand && this.bedtime(creature);
+    return !creature.onErrand && !creature.carrying && this.bedtime(creature);
   }
 
   waitsForPlayer(creature) {
@@ -2795,7 +2831,9 @@ export default class CreatureSystem {
           talking: Boolean(creature.talkWith),
           lean: this.leaning(creature) ? creature.spot : null,
           fish: creature.angling ? creature.fishing : null,
-          chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : null),
+          chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : creature.workChore || null),
+          hammer: creature.hammering || null,
+          carry: creature.carrying || null,
           armed: Boolean(creature.armed),
           draw: creature.draw ? { ...creature.draw, time: Math.min(creature.draw.time + sinceTick, creature.draw.length) } : null,
           strike: creature.strike ? { ...creature.strike.attack, time: Math.min(creature.strike.time + sinceTick, creature.strike.length), settle: creature.type.fight.settle } : null,
@@ -3290,13 +3328,23 @@ export default class CreatureSystem {
     return fallen;
   }
 
-  livingFoes(quest) {
-    return this.creatures.filter((creature) => creature.quest === quest);
+  fallenKeeperSpot(quest, tierKey) {
+    for (const slot of this.slots.values()) {
+      if (Number.isFinite(slot.deadAt) && slot.tierKey === tierKey && slot.entry.quest === quest && questFoeOf(slot.entry)) {
+        return { ...cellToWorldCoords(slot.entry.cx, slot.entry.cz), level: slot.entry.level || 0 };
+      }
+    }
+    return null;
   }
 
-  foeMarkSpots(quests, center, range, level) {
-    return this.creatures
-      .filter((creature) => quests.includes(creature.quest) && !creature.buried && !creature.unseen
+  corpseWith(itemKey) {
+    const entry = this.corpses.find((item) => !item.looted && item.remaining[itemKey]);
+    return entry ? entry.creature : null;
+  }
+
+  foeMarkSpots(foes, center, range, level) {
+    return foes
+      .filter((creature) => !creature.buried && !creature.unseen
         && (creature.level || 0) === level && Math.hypot(creature.renderX - center.x, creature.renderZ - center.z) <= range)
       .map((creature) => ({ x: creature.renderX, y: creature.holder.position.y + creature.markHeight, z: creature.renderZ }));
   }
@@ -3453,6 +3501,7 @@ export default class CreatureSystem {
 
   applyLive(creature, saved) {
     if (!creature || !saved) return;
+    creature.carrying = null;
     if (Number.isFinite(saved.level)) creature.level = saved.level;
     if (Number.isFinite(saved.homeLevel)) creature.homeLevel = saved.homeLevel;
     if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) {

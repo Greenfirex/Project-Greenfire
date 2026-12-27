@@ -1,7 +1,8 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `slain` (true / false) hlídá, jestli je už dost úkolových tvorů toho úkolu mrtvých, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `slain` (true / false) hlídá, jestli je už dost úkolových tvorů toho úkolu mrtvých, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě, `lacks` (předmět), když ho nemá; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `takes` (seznam předmětů) hráči věci vezme, i z těla, `recipes` ho naučí recepty; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
+// `banter` (klíč z BANTERS) spustí po konci rozhovoru výměnu vět v bublinách mezi postavami, které hráč poslouchá.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
@@ -21,9 +22,9 @@ const HERMIT_TOPICS = [
   ASK,
   { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Můžeš mě něco naučit?', next: 'teach' },
-  { text: 'Potřebuješ s něčím pomoct?', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
+  { text: 'Ten oheň ti nějak skomírá.', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
   { text: 'Ještě k tomu dřevu…', next: 'wood_wait', when: { quest: 'hermit_firewood', stage: 'active' } },
-  { text: 'Potřebuješ s něčím pomoct?', next: 'rats', when: { has: 'hermit_warm', quest: 'hermit_rats', stage: 'new' } },
+  { text: 'Vypadáš, že jsi moc nespal.', next: 'rats', when: { has: 'hermit_warm', quest: 'hermit_rats', stage: 'new' } },
   { text: 'Ještě k těm krysám…', next: 'rats_wait', when: { quest: 'hermit_rats', stage: 'active' } },
 ];
 
@@ -40,13 +41,13 @@ const HERMIT_KEY = [
 
 const COOK_TOPICS = [
   { text: 'Co tu děláte?', next: 'camp' },
-  { text: 'Nepotřebuješ s něčím pomoct?', next: 'stew', when: { quest: 'cook_stew', stage: 'new' } },
+  { text: 'Co to vaříš? Voní to… zajímavě.', next: 'stew', when: { quest: 'cook_stew', stage: 'new' } },
   { text: 'Ještě k tomu guláši…', next: 'stew_wait', when: { quest: 'cook_stew', stage: 'active' } },
   { text: 'Ukaž, co máš na prodej.', trade: true },
 ];
 
 const DECKHAND_TOPICS = [
-  { text: 'Nepotřebuješ s něčím pomoct?', next: 'furs', when: { quest: 'deckhand_furs', stage: 'new' } },
+  { text: 'Vypadáš, že ti něco chybí.', next: 'furs', when: { quest: 'deckhand_furs', stage: 'new' } },
   { text: 'Ještě k těm kůžím…', next: 'furs_wait', when: { quest: 'deckhand_furs', stage: 'active' } },
   { text: 'Naučíš mě rybařit?', next: 'rod', when: { quest: 'deckhand_rod', stage: 'new' } },
   { text: 'Jak se to s tím prutem dělá?', next: 'rod_wait', when: { quest: 'deckhand_rod', stage: 'active' } },
@@ -65,7 +66,7 @@ const LOUNGER_TOPICS = [
   { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Nevíš, jak přes Skálu?', next: 'guard_tip', when: { has: ['lounger_trust', 'guard_met'], not: ['guard_secret', 'guard_paid'] } },
   { text: 'Skála ze mě vytáhl dvě stě.', next: 'guard_tip_late', when: { has: ['lounger_trust', 'guard_paid'], not: 'guard_secret' } },
-  { text: 'Nepotřebuješ něco?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
+  { text: 'Nemáš nějak sucho v krku?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'active' } },
   { text: 'Ještě k tomu rumu…', next: 'rum_wait', when: { quest: 'lounger_rum', stage: 'report', at: 'cook' } },
   { text: 'Nesu ti ty tři láhve rumu.', next: 'rum_done', when: { quest: 'lounger_rum', stage: 'report', at: 'lounger' } },
@@ -80,18 +81,33 @@ const SALVAGER_QUESTIONS = [
 ];
 const SALVAGER_TOPICS = [
   ASK,
-  { text: 'Nepotřebujete s něčím pomoct?', next: 'devils', when: { quest: 'wreck_devils', stage: 'new' } },
-  { text: 'Ještě k těm běsům…', next: 'devils_wait', when: { quest: 'wreck_devils', stage: 'active' } },
-  { text: 'Pláž je čistší.', next: 'devils_done', when: { quest: 'wreck_devils', stage: 'report' } },
+  { text: 'Proč pořád koukáš na tu pláž?', next: 'devils', when: { quest: 'wreck_devils', stage: 'new' } },
+  { text: 'Ještě k tomu kladivu…', next: 'devils_wait', when: { quest: 'wreck_devils', stage: 'active' } },
+  { text: 'Nesu ti něco. Radši se neptej, kde to bylo.', next: 'devils_done', when: { quest: 'wreck_devils', stage: 'report' } },
+  { text: 'Víš, kdo vám doopravdy snědl zásoby?', next: 'told', when: { has: 'lookout_confessed', not: 'lookout_told' } },
   { text: 'Měj se.', end: true },
 ];
 
 const LOOKOUT_TOPICS = [
-  { text: 'Čeho se bojíš?', next: 'fear' },
+  { text: 'Proč ti říkají Drobek?', next: 'nickname' },
+  { text: 'To kručelo tobě v břiše?', next: 'meals', when: { quest: 'lookout_meals', stage: 'new' } },
+  { text: 'Ještě k tomu jídlu…', next: 'meals_wait', when: { quest: 'lookout_meals', stage: 'active' } },
+  { text: 'Nesu ti něco teplého.', next: 'meals_done', when: { quest: 'lookout_meals', stage: 'report' } },
   { text: 'Jak se běsům ubránit?', next: 'advice', when: { quest: 'wreck_devils', stage: 'active' } },
   { text: 'Byl jsi ve vraku?', next: 'wreck' },
   { text: 'Měj se.', end: true },
 ];
+
+export const BANTERS = {
+  meal_quarrel: [
+    ['salvager', 'Drobku! Ten uzenej bok!'],
+    ['lookout', 'Jakej bok? …Jo, TEN bok. To běsi!'],
+    ['salvager', 'A běsi si k němu otevřeli hořčici?'],
+    ['lookout', 'Byli to… vychovaný běsi.'],
+    ['salvager', 'Dneska spíš za dveřma!'],
+    ['lookout', 'Třísko, my tu žádný dveře nemáme.'],
+  ],
+};
 
 const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
 const GUARD_TEACH = { text: 'Naučíš mě bojovat?', next: 'teach', when: { has: 'guard_paid' } };
@@ -136,9 +152,9 @@ const MORGANA_QUESTIONS = [
 ];
 const MORGANA_TOPICS = [
   ASK,
-  { text: 'Nepotřebuješ s něčím pomoct?', next: 'brew_ask', when: { quest: 'morgana_brew', stage: 'new' } },
+  { text: 'Ten kotel je nějak prázdný.', next: 'brew_ask', when: { quest: 'morgana_brew', stage: 'new' } },
   { text: 'Ještě k těm přísadám…', next: 'brew_wait', when: { quest: 'morgana_brew', stage: 'active' } },
-  { text: 'Nepotřebuješ ještě něco?', next: 'toads', when: { has: 'morgana_brewed', quest: 'morgana_toads', stage: 'new' } },
+  { text: 'Co je to venku za rámus?', next: 'toads', when: { has: 'morgana_brewed', quest: 'morgana_toads', stage: 'new' } },
   { text: 'Ještě k těm Kvakounům…', next: 'toads_wait', when: { quest: 'morgana_toads', stage: 'active' } },
   { text: 'Ukaž, co máš na prodej.', trade: true },
   { text: 'Už půjdu.', end: true },
@@ -200,7 +216,7 @@ export const DIALOGUES = {
       },
       brew_ask: {
         text: [
-          'Pomoct? To slyším ráda. Kotel mi hladoví a já už mám na skály špatný kolena.',
+          'Všiml sis. Hladoví, chudák. A já už mám na skály špatný kolena.',
           'Přines mi čtyři byliny, pět svítících hub a jeden želví krunýř. Celej, prasklej kazí chuť.',
           'A neptej se, na co to bude. Kotel nemá rád zvědavý.',
         ],
@@ -230,11 +246,11 @@ export const DIALOGUES = {
       },
       toads: {
         text: [
-          'Když se tak ptáš… Slyšíš je? Kvakouni. Dřív seděli u vody a dali pokoj. Teď lezou čím dál blíž.',
+          'Slyšíš je taky? Kvakouni. Dřív seděli u vody a dali pokoj. Teď lezou čím dál blíž.',
           'Plivou jed a v noci kvákají, že neslyším vlastní kotel. Zabij jich pár. Tři stačí, ostatní to pochopí.',
         ],
         choices: [
-          { text: 'Postarám se o ně.', next: 'toads_yes', give: 'morgana_toads', when: { quest: 'morgana_toads', stage: 'new', slain: false } },
+          { text: 'Zařídím ti klid.', next: 'toads_yes', give: 'morgana_toads', when: { quest: 'morgana_toads', stage: 'new', slain: false } },
           { text: 'Ty Kvakouny? Ty už jsem povraždil.', next: 'toads_done', give: 'morgana_toads', when: { quest: 'morgana_toads', stage: 'new', slain: true } },
           { text: 'Teď ne.', next: 'more' },
         ],
@@ -451,7 +467,7 @@ export const DIALOGUES = {
       },
       wood: {
         text: [
-          'Pomoct? Jo, dřevo. Došlo mi a oheň mi bez něj dlouho nevydrží.',
+          'Skomírá, co? Došlo mi dřevo a dlouho už to nevydrží.',
           'Přines mi trochu suchýho, najdeš ho v houští a na pláži. A jestli si chceš něco vyrobit, kapitán měl ve srubu ponk.',
         ],
         choices: [
@@ -522,12 +538,12 @@ export const DIALOGUES = {
       },
       rats: {
         text: [
-          'Pomoct? Hehe… no, když už se ptáš.',
+          'Hehe… nespal. A víš, kdo za to může?',
           'Kolem srubu se rozlezly hryzokrysy. Rozkousaly mi sušený maso a v noci mi lezou až k ohni.',
           'Moje kolena už na honičky nejsou. Ale ty jsi mladej. Pět jich zaklepni a zbytek snad pochopí.',
         ],
         choices: [
-          { text: 'Postarám se o ně.', next: 'rats_yes', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: false } },
+          { text: 'Pět krys? To půjde.', next: 'rats_yes', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: false } },
           { text: 'Ty krysy? Ty už jsem povraždil.', next: 'rats_done', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: true } },
           { text: 'Teď na to nemám čas.', next: 'more' },
         ],
@@ -619,7 +635,7 @@ export const DIALOGUES = {
       },
       stew: {
         text: [
-          'Pomoct? Hrmph. Víš, co je nejhorší na rybářským kempu? Ryby. Ráno ryba, večer ryba, ve snu ryba.',
+          'Hrmph. Nevoní, smrdí. Rybou. Víš, co je nejhorší na rybářským kempu? Ryby. Ráno ryba, večer ryba, ve snu ryba.',
           'Chci uvařit pořádnej guláš. Do kotlíku pro celej kemp. Potřebuju hromadu masa, pár bylinek, hnědý houby a vejce od Koa\'tiki, těch přerostlejch slepic. Vejce dělaj omáčku hustou, to ti řeknu.',
           'Jenže ty potvory hlídaj hnízda jak čerti. Já na to nemám nohy. Ty jo.',
         ],
@@ -674,7 +690,7 @@ export const DIALOGUES = {
       },
       furs: {
         text: [
-          'Pomoct? No… když už se ptáš. Víš, jaká je tu v noci zima? Ve dne pečeš, v noci mrzneš. To je celej ostrov.',
+          'Chybí? Deka mi chybí! Víš, jaká je tu v noci zima? Ve dne pečeš, v noci mrzneš. To je celej ostrov.',
           'Bručoun spí u ohně pod jedinou dekou, co v kempu je. A já? Já mám lehátko a vítr od moře. Drkotám zubama tak, že mi utíkaj ryby i ve snu.',
           'Kdybys mi sehnal pár kůží, ušil bych si pořádnou přikrývku. Tři by stačily. Kanci v lese jich maj dost, ale mně se k nim moc nechce.',
         ],
@@ -896,19 +912,24 @@ export const DIALOGUES = {
     speaker: 'Pirát Tříska',
     starts: [
       { when: { not: 'salvager_met' }, node: 'first' },
+      { when: { quest: 'wreck_devils', stage: 'done' }, node: 'calm' },
       { node: 'again' },
     ],
     nodes: {
       first: {
         text: [
-          'Stůj! …Aha, máš jen dvě nohy. To je dobrý. Ti druzí jich mají víc.',
-          'Říkají mi Tříska. Tamhleten, co kouká za každý keř, je Bázlivec.',
+          'Nedupej! …Aha, máš jen dvě nohy. Uf. Ti v písku jich mají víc.',
+          'Říkají mi Tříska. Tamhleten, co se na tebe kouká, jestli nemáš něco k jídlu, je Drobek.',
         ],
         set: 'salvager_met',
         choices: SALVAGER_TOPICS,
       },
       again: {
-        text: ['Á, ty. Sedni si k ohni, dokud je z čeho topit.'],
+        text: ['Á, ty. Pojď k ohni. Běsi oheň nemají rádi. Teda doufám.'],
+        choices: SALVAGER_TOPICS,
+      },
+      calm: {
+        text: ['Kladivo pořád trochu smrdí, ale buší jako nový. Jen se vyhýbám písku, kterej se hejbe.'],
         choices: SALVAGER_TOPICS,
       },
       more: {
@@ -916,14 +937,14 @@ export const DIALOGUES = {
         choices: SALVAGER_TOPICS,
       },
       ask: {
-        text: ['Ptej se. Stejně tu jenom sedíme.'],
+        text: ['Ptej se. Hlavně ne moc nahlas.'],
         questions: true,
         choices: SALVAGER_QUESTIONS,
       },
       camp: {
         text: [
           'Koukáme na vrak. Už pátý den.',
-          'Jsem tesař. Vidím tam dole dubový prkna, kování a trámy, a nemůžu na ně. To bolí víc než zub.',
+          'Jsem tesař. Vidím tam dole dubový prkna, kování a trámy, a bojím se k nim sejít. To bolí víc než zub.',
         ],
         choices: SALVAGER_QUESTIONS,
       },
@@ -943,68 +964,132 @@ export const DIALOGUES = {
       },
       devils: {
         text: [
-          'Vidíš tu pláž? Vypadá prázdná, co? Není. Písek je plný běsů. Šlápneš vedle a už tě drží za kotník.',
-          'Já mám pilu a Bázlivec má strach. Tím je nezaženeme. Kdybys jich pět zabil, dostaneme se k lodi a já se ti odvděčím.',
+          'Protože ona kouká na mě. Šel jsem k vraku pro pár prken. Sotva jsem se napřáhl, písek se zvedl a vylezl běs starej jak ta loď sama.',
+          'Hodil jsem po něm kladivo. A on ho spolkl! Celý, i s násadou. Pak se podíval, jestli mám ještě jedno.',
+          'Zabij jich pět, ať se tam dá chodit. A toho starýho prosím tě prohledej. Tesař bez kladiva je jenom chlap, co se bojí u moře.',
         ],
         choices: [
-          { text: 'Pročistím vám ji.', next: 'devils_yes', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: false } },
-          { text: 'Ty běsy? Ty už jsem povraždil.', next: 'devils_done', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: true } },
+          { text: 'Vyřeším to. I s kladivem.', next: 'devils_yes', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: false } },
+          { text: 'Myslíš tohle kladivo? Ty běsy už jsem povraždil.', next: 'devils_done', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: true, owns: 'carpenter_hammer' } },
+          { text: 'Ty běsy? Ty už jsem povraždil.', next: 'devils_slain', give: 'wreck_devils', when: { quest: 'wreck_devils', stage: 'new', slain: true, lacks: 'carpenter_hammer' } },
           { text: 'Teď ne.', next: 'more' },
         ],
       },
       devils_yes: {
-        text: ['Výborně! Hledej je v písku pod táborem a kolem vraku. My ti budeme fandit. Odsud.'],
-        choices: [{ text: 'To jste hodní.', end: true }],
+        text: [
+          'Drží se v písku pod táborem a kolem vraku. Ten starej je největší a kouká, jako by věděl, kde bydlíš.',
+          'Budu ti fandit. Odsud. Zpoza Drobka.',
+        ],
+        choices: [{ text: 'To mě uklidňuje.', end: true }],
+      },
+      devils_slain: {
+        text: ['Povraždil? A to říkáš jen tak? …A co ten starej? Má v sobě moje kladivo. Najdi ho a prohledej, prosím tě. Já tam nejdu.'],
+        choices: [{ text: 'Podívám se.', end: true }],
       },
       devils_wait: {
-        text: ['Pět jich stačí. Bázlivec je počítá, ale vždycky u třetího zavře oči.'],
+        text: ['Nemáš ho, viď? Takže je pořád… uvnitř. Pět běsů a z toho starýho moje kladivo. Já počkám. V čekání jsem dobrej.'],
         choices: SALVAGER_TOPICS,
       },
       devils_done: {
         text: [
-          'Viděli jsme to! Teda já. Bázlivec to slyšel zpod deky.',
-          'Tady máš prkna, lano a pár zlatých. Dobrý dřevo, sám jsem ho hobloval. A do vraku si klidně běž, prkna ti neutečou a mně taky ne.',
+          'Moje kladivo! Ukaž. …Proč je teplý? A proč lepí?',
+          'Opláchl jsi ho aspoň? Ne? Tak já si ho vezmu takhle. Dvěma prstama.',
+          'Tady máš prkna, lano a pár zlatejch. A díky. Teď už se budu bát jenom v noci.',
         ],
         report: true,
-        choices: [{ text: 'Díky. Hodně štěstí s lodí.', end: true }],
+        handOver: 'wreck_devils',
+        choices: [{ text: 'Není zač. A opláchni ho.', end: true }],
+      },
+      told: {
+        text: [
+          'Běsi přece. Drobek to viděl na vlastní oči. …Počkej. Proč se na mě tak koukáš?',
+          'Ten uzenej bok jsem si šetřil na neděli!',
+        ],
+        set: 'lookout_told',
+        banter: 'meal_quarrel',
+        choices: [{ text: 'Já nic neřekl.', end: true }],
       },
     },
   },
   lookout: {
-    speaker: 'Pirát Bázlivec',
+    speaker: 'Pirát Drobek',
     starts: [
       { when: { not: 'lookout_met' }, node: 'first' },
-      { when: { quest: 'wreck_devils', stage: 'done' }, node: 'calm' },
+      { when: { has: 'lookout_told' }, node: 'sulk' },
+      { when: { quest: 'lookout_meals', stage: 'done' }, node: 'full' },
       { node: 'again' },
     ],
     nodes: {
       first: {
-        text: ['Nedupej! Oni to cítí. Nohama. Nebo čím vlastně poslouchají.'],
+        text: ['Nemáš u sebe něco k jídlu? Ne? Tak aspoň dobrej den. Já jsem Drobek.'],
         set: 'lookout_met',
         choices: LOOKOUT_TOPICS,
       },
       again: {
-        text: ['To jsi ty. Uf. Už jsem si myslel, že se písek naučil chodit do kopce.'],
+        text: ['Slyšel jsi to? To byl můj žaludek. Už se mnou mluví víc než Tříska.'],
         choices: LOOKOUT_TOPICS,
       },
-      calm: {
-        text: ['Dneska v noci jsem spal. Celou hodinu! Půjdu se na tu pláž podívat. Zítra.'],
+      full: {
+        text: ['Nazdar! Dneska jsem ještě nic nesnědl. Teda nic, o čem bys měl vědět.'],
         choices: LOOKOUT_TOPICS,
       },
-      fear: {
-        text: [
-          'Písku. Tmy. Racků. Ale hlavně písku.',
-          'Šel jsem si umýt nohy a pláž mi ukousla botu. Botu! Měl jsem jenom dvě.',
-        ],
+      sulk: {
+        text: ['S tebou nemluvím, práskači. …Nemáš něco k jídlu? Ne? Tak s tebou teda fakt nemluvím.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      more: {
+        text: ['A jídlo žádný? Jen se ptám.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      nickname: {
+        text: ['Protože po mně žádnej nezbyde.'],
         choices: LOOKOUT_TOPICS,
       },
       advice: {
-        text: ['Neubránit. Utéct! …No dobře. Tříska říká, že krunýř kyj odrazí, ale ostří mezi ty pláty projde. A nenech se obklíčit.'],
+        text: ['Krunýř kyj odrazí, ale ostří mezi pláty projde. Prý jako u kraba. Ach jo, krab… s máslem…'],
         choices: LOOKOUT_TOPICS,
       },
       wreck: {
-        text: ['Já? Uvnitř? Je tam tma a vrže to. Tříska říká, že dřevo vrže vždycky. Ale tohle vrže schválně.'],
+        text: ['Jednou. Hledal jsem kuchyň. Našel jsem jenom bednu sucharů, a ty byly mokrý. Teda byly. Už nejsou.'],
         choices: LOOKOUT_TOPICS,
+      },
+      meals: {
+        text: [
+          'Tys to slyšel? Tři dny jsme pořádně nejedli. Běsi nám sežrali zásoby. Všechny! Uzenej bok, sejra i sušený švestky.',
+          'Kdybys sehnal tři teplý jídla… Maso, rybu, vejce, houby, já nejsem vybíravej. Jenom ať to hřeje.',
+        ],
+        choices: [
+          { text: 'Něco vám upeču.', next: 'meals_yes', give: 'lookout_meals' },
+          { text: 'Zrovna něco teplého mám. Dej si.', next: 'meals_done', give: 'lookout_meals', when: { carries: 'lookout_meals' } },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      meals_yes: {
+        text: ['Zlatej člověk! Já zatím budu… šetřit síly. Vsedě.'],
+        choices: [{ text: 'Hlavně se nepřepni.', end: true }],
+      },
+      meals_wait: {
+        text: ['Tři teplý jídla. Klidně cestou ochutnej, ale já to poznám.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      meals_done: {
+        text: [
+          'Mmm. Mhm. Mmmf! …Jo, vlastně, Tříska. Tomu řeknu, že to bylo dobrý.',
+          'Hele, když už mám plnou pusu, něco ti povím. Běsi nám ty zásoby nesežrali. Oni ani nevylezou do kopce.',
+          'To já. V noci. Ten uzenej bok na mě koukal! Třískovi to neříkej, jo? On si ho šetřil.',
+        ],
+        set: 'lookout_confessed',
+        report: true,
+        handOver: 'lookout_meals',
+        choices: [
+          { text: 'Nikomu ani slovo.', next: 'meals_secret' },
+          { text: 'To si ještě rozmyslím.', end: true },
+        ],
+      },
+      meals_secret: {
+        text: ['Já věděl, že jsi kamarád. Na, tady máš. Schovával jsem to před Třískou. …To mu taky neříkej.'],
+        gives: { rum: 1 },
+        choices: [{ text: 'Díky, Drobku.', end: true }],
       },
     },
   },

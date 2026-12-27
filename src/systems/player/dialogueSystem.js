@@ -3,6 +3,7 @@
 // a přes questStage / questAt (cíl právě běžícího kroku) / questSlain (úkoloví tvorové jsou už mrtví) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
 // `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, `takes` (seznam předmětů) přes onTakeItems, že si je od hráče vzala, `recipes` přes onRecipes, že ho naučila recepty, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
+// `banter` hlásí přes onBanter, že se po rozhovoru mají postavy začít dohadovat.
 // Uzel s `teach` nabídne před svými odpověďmi, co postava učí (teachOffers); výběr hlásí onTeach a rozhovor zůstane v uzlu.
 // Když hráč vybere nabídku, na kterou nemá, postava místo `text` řekne `teachBroke`.
 // Odpověď s `trade` rozhovor ukončí a scéně vrátí `{ trade: klíč rozhovoru }`, aby otevřela obchod.
@@ -35,6 +36,7 @@ export default class DialogueSystem {
     this.wearsItem = null;
     this.onTakeItems = null;
     this.onRecipes = null;
+    this.onBanter = null;
     this.teachOffers = null;
     this.onTeach = null;
   }
@@ -44,6 +46,7 @@ export default class DialogueSystem {
     if (asList(when.has).some((flag) => !this.flags.has(flag))) return false;
     if (asList(when.not).some((flag) => this.flags.has(flag))) return false;
     if (when.owns && !(this.hasItem && this.hasItem(when.owns))) return false;
+    if (when.lacks && this.hasItem && this.hasItem(when.lacks)) return false;
     if (when.wears && !(this.wearsItem && this.wearsItem(when.wears))) return false;
     if (when.quest && (this.questStage ? this.questStage(when.quest) : 'new') !== when.stage) return false;
     if (when.at && (this.questAt ? this.questAt(when.quest) : null) !== when.at) return false;
@@ -60,6 +63,7 @@ export default class DialogueSystem {
     if (part.gives && this.onGiveItems) this.onGiveItems(part.gives);
     if (part.takes && this.onTakeItems) this.onTakeItems(part.takes);
     if (part.recipes && this.onRecipes) this.onRecipes(part.recipes);
+    if (part.banter && this.onBanter) this.onBanter(part.banter);
   }
 
   remember(set) {

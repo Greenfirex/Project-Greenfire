@@ -88,6 +88,7 @@ export default {
     this.chapterWaiting = null;
     this.speechBubble.clear();
     this.npcBubble.clear();
+    this.banter = null;
     this.stopCrafting();
     this.footprintSystem.clear();
     this.hoverHint.hide();

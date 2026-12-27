@@ -11,7 +11,7 @@ function foeType(step) {
 
 const QUEST_FOES = Object.fromEntries(Object.entries(QUESTS).flatMap(([quest, { title, steps }]) => {
   const step = steps.find((item) => item.foe);
-  return step ? [[quest, { quest, title, kind: step.target, need: questStepNeed(step), type: foeType(step) }]] : [];
+  return step ? [[quest, { quest, title, kind: step.target, need: questStepNeed(step), type: foeType(step), keepsake: step.foe.keepsake || null }]] : [];
 }));
 
 export function questFoe(quest) {

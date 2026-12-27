@@ -9,16 +9,16 @@ const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 const DRAW_IN = { side: 0.12, back: 0.08 };
 const PASSES = 3;
 
-function positionOf(node) {
+export function positionOf(node) {
   refreshPath(node);
   return node.getAbsolutePosition().clone();
 }
 
-function between(from, to) {
+export function between(from, to) {
   return positionOf(to).subtract(positionOf(from));
 }
 
-function closeFist(arm, weight) {
+export function closeFist(arm, weight) {
   const [index, middle, , pinky] = arm.fingers;
   const ahead = between(arm.hand, middle[0]).normalize();
   const tube = between(pinky[0], index[0]).normalize();
@@ -37,7 +37,7 @@ function closeFist(arm, weight) {
   }
 }
 
-function fistCenter(arm) {
+export function fistCenter(arm) {
   const joints = arm.fingers.flatMap((chain) => [chain[0], chain[2]]);
   return joints.reduce((sum, joint) => sum.addInPlace(positionOf(joint)), Vector3.Zero()).scaleInPlace(1 / joints.length);
 }

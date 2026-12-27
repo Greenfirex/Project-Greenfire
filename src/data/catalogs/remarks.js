@@ -67,8 +67,8 @@ export const BED_REMARKS = {
     'Tady spí Tříska. Nechám mu ji vychladlou.',
   ],
   lookout: [
-    'Bázlivec by se lekl a já pak taky.',
-    'Bázlivcova postel. Pod ní už se určitě díval třikrát.',
+    'Drobkova postel. Samé drobky, navzdory jménu.',
+    'Pod dekou je schovaná kost od šunky. Nic jsem neviděl.',
   ],
   morgana: [
     'Do postele čarodějnice? Ráno bych se probudil jako žába.',

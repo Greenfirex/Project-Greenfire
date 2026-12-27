@@ -740,6 +740,16 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   z ohňů a staveb při každém výběru, neukládají se. Zabrané místo tvor pustí, jakmile přejde do jiného
   stavu než klid, procházka a spánek. Hlídka (`guard` v mapě) nespí a vrací se na svou buňku;
   `facing` u záznamu v mapě (úhel v radiánech, editor ho zatím nenastavuje) určí, kam se na hlídce dívá.
+- Denní práce v táboře (`camp.work`, průběh v `scenes/sceneCampLife.js`): po úkolu s vrakovými běsy buší Tříska
+  kladivem do vraku a Drobek nosí bedny do tábora. Ukládá se jen počet beden (`campLife`), rozdělaná práce ne.
+  - Ruce vede kód (`utils/workHold.js`, zapíná `hands: true` u rigu), ne animace: `Working_Workbench` rukou skoro nehýbe.
+    Nový model proto vlastní pohyb bušení nepotřebuje.
+  - Násada kladiva nesmí mířit podél předloktí, jinak se zápěstí láme. Zápěstí jde za předloktím a většinu zkrutu
+    přebírá předloktí (`shareTwist`). Po změně `HAMMER_AT` zkontroluj nápřah zblízka.
+  - Mezi táborem a pláží se chodí po bodech `CAMP_ROAD` v `pirateHermit.js`. Samotné hledání cesty se zasekávalo
+    o sudy, přístřešek a lavici. Při přestavbě tábora v editoru je potřeba upravit i body, místa u trupu a hromádku.
+  - Hromádka beden není v mapě, překáží přes `campPileGap`. Její počet je proto součástí `objectsVersion`,
+    jinak by si tvorové pamatovali starou průchodnost.
 - Rozestupy: od hráče se odtlačí jen tvor, hráč projde vždy, aby ho smečka neuvěznila.
 - Ladicí čísla patří do souboru tvora, ne do systému.
 
@@ -1146,7 +1156,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - `note` smí říkat jen to, co hráč při splnění kroku opravdu zažil (objevení stavby se počítá už z několika buněk). Přeskočený
   krok (`skippable`) je v deníku bez zápisu (`skipped` v savu). Zamčené dveře majáku mají proto vlastní krok `try`.
 - Krok může mít dvě cesty: `instead` je věc, která ho splní místo `target` (amulet místo zlata pro Skálu). Věci si
-  bere uzel rozhovoru, ne úkol: `handOver` vezme to, co chtěl krok, `takes` konkrétní věc, i když ji má hráč na sobě.
+  bere uzel rozhovoru, ne úkol (krok s `anyOf` splní libovolná směs věcí ze seznamu): `handOver` vezme to, co chtěl krok, `takes` konkrétní věc, i když ji má hráč na sobě.
 - Placený průchod (`npc.toll` u Skály, `scenes/sceneToll.js`): hráče zastaví neviditelná stěna napříč můstkem, ne postava; ta za ním
   jen uhýbá. Stěna platí jen pro hráče a jen směrem dovnitř, takže uvnitř nikdo neuvízne. Po přestavbě mapy v okolí zkontroluj
   `gate` a `aside` a že se do přístavu nedá dostat jinudy než po můstku.
@@ -1171,6 +1181,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - **Úkoloví tvorové**: tvor v mapě má `quest` (klíč úkolu), krok úkolu má `foe` (jméno a odstín). `questFoes.js` z toho složí
   druh se jménem, takže popisky i log fungují samy; `kind` zůstává, proto bestiář a savy nic nepoznají. Odlišní jsou pořád, značku mají jen při úkolu.
   Nikdy se nevracejí, protože úkol počítá mrtvé přímo ze spawních míst. Díky tomu platí i ti zabití před přijetím (`slain` v rozhovorech).
+  Tvor s `keepsake` má u sebe úkolovou věc (starý vrakový běs kladivo), krok s `keeper` k němu vede. Mrtvoly se neukládají,
+  proto `recoverKeepsakes` věc nechá v uzlíku u jeho spawnu, když tělo zmizí neprohledané; jinak by se úkol zasekl.
   V mapě jich musí být označeno aspoň tolik, kolik úkol chce, jinak nejde splnit; editor na to upozorní.
 
 ## Rozhraní
