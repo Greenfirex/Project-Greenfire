@@ -481,6 +481,20 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - Inteligence zesiluje a prodlužuje hráčova kouzla (`empowerSpell`); seslané kouzlo si sílu nechá. Po načtení
   se spočítá znovu z vlastností, do uložení se kvůli tomu nic nepřidává. Tvorů se to netýká.
 
+### Runový kámen (cestování)
+
+- `scenes/sceneRunes.js`, `player/runeSystem.js`, místa, znak a čísla v `data/catalogs/runes.js`. Nové místo = záznam v `RUNE_PLACES`,
+  kus nábytku se stejným `use.place` ve `furniture.js` a položit ho v editoru; dopředu (kde je znak) musí mít volno, tam hráč dorazí.
+- Nedávat místa blízko tvorů: po příchodu by hráče hned napadli a kámen u nepřítele použít nejde.
+- Výběr cíle (`ui/runeWindow.js`) si půjčuje malbu z okna mapy (`islandPicture` v `sceneMap.js`), proto ukazuje jen prozkoumaná místa. Runové kameny, které
+  hráč ještě neprobudil, v něm nesmí být ani naznačené.
+- Co kámen umí, se hráč dozví až po probuzení prvního znaku (`runeAwake` v `sceneCharacter.js`): do té doby to nesmí prozradit popisek, lišta, úkol ani README.
+- Průchod: kruh a sloup světla `effects/runePassage.js`, průlet přes obrazovku `ui/runeVeil.js`, časování ve `sceneRunes.js`. Postava se protahuje
+  měřítkem kořene, `endRuneTrip` ho proto musí vždy vrátit. Svět se na novém místě dokresluje schovaný za průletem, kratší `flightSeconds` by škubnutí ukázal.
+- Odpočinek kamene běží v čase simulace, proto ubíhá i ve spánku. Přerušené soustředění ho nespotřebuje.
+- Kámen leží s kapitánovou stránkou v truhle v patře srubu. Úkol začne přečtením stránky (`trigger` v `readings.js`); kdo ji četl ve starší
+  hře, dostane ho, když si kámen vezme. Není to věc ukradená ze svatyně, o té je řeč až na majáku.
+
 ## Postava
 
 Model `characters/castaway/castaway.glb` je bez animací. Pohyby jsou v knihovně
@@ -834,7 +848,8 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
   Od druhu je načatý nejvýš jeden kus, takže při sebrání druhého načatého zůstane ten opotřebenější.
 - **Skrýš** (`scenes/sceneStash.js`, `ui/stashWindow.js`, nábytek s `use: { kind: 'stash' }`): je to druhý `InventorySystem` a druhý
   `DurabilitySystem`, opotřebení se předává stejně jako u uzlíku. Obsah je jeden společný pro všechny takové truhly, takže další truhla
-  na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Starší uložené hry ji mají prázdnou, verze uložení se proto nezvedla.
+  na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Věci po kapitánovi (`STASH_FINDS`)
+  se do ní doplní při otevření, dokud je hráč nemá nebo nepřečetl, takže je najde i ve starší uložené hře. Předmět s `reading` jde místo batohu do zápisků.
 - **Spánek** (`scenes/sceneSleep.js`, `ui/sleepWindow.js`, `ui/sleepScreen.js`, společný výpočet oblohy `utils/skyClock.js`, čísla v `PLAYER_BASE.sleep`): běžná simulace stojí (`setHalted`) a `passSleepTime`
   posouvá čas po malých krocích, aby počasí, ohně a obchodníci nepřeskočili změnu. Nový systém, který stárne s herním časem, se musí
   přidat i tam. Tvorové se během spánku nehýbou, jen se léčí a vracejí; proto nemůžou spícího napadnout. Spánku brání jen tvor,
@@ -912,7 +927,7 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
 - **Kruh totemů** (`goblin_totems` v katalogu, plošina −38…−34, 154…158): kameny a oltář staví `buildingRuins.js`, totemy
   společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) je místo
   pro věc, kterou odnesl kapitán E. B.; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.
-- **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kemp −43…−37, −10…−3): duté modely z Meshy
+- **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kempy −43…−37, −10…−3 a pod majákem 24…32, 14…24): duté modely z Meshy
   (`hut.model`, vchod k +Z). **Past:** `instantiateModel` zvětší každý model `MODEL_SCALE` = 2× (jednotka modelu je políčko),
   takže `model.width` 2,4 je ve hře 4,8 m; všechno, co se měří na souboru modelu, se musí násobit `MODEL_SCALE`. `tools/bl_hut.py`
   smaže vodorovnou podlahu modelu (zapuštění nestačí, na svahu vyčnívá) a rozřízne model ve výšce `cut`:

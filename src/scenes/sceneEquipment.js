@@ -2,7 +2,7 @@
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { warmScrollInk } from '../effects/scrollInk.js';
-import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
+import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemTravel, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
 
 export default {
   ownedItemKeys() {
@@ -88,6 +88,7 @@ export default {
     if (itemFood(itemKey)) return this.eatItem(itemKey);
     if (itemSpell(itemKey)) return this.readScroll(itemKey);
     if (itemFill(itemKey)) return this.fillAtWater();
+    if (itemTravel(itemKey)) return this.openRuneTravel();
     const toolKey = toolForItem(itemKey);
     if (!toolKey || !hotbarTool(toolKey)) return false;
     const bar = this.heldItemSystem.bar;

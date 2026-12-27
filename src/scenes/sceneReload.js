@@ -39,8 +39,10 @@ export default {
 
   async applyInPlace(restore) {
     this.sleepWindow.close();
+    this.runeWindow.close();
     if (this.paused) this.setPaused(false);
     this.endSleep();
+    this.endRuneTrip();
     this.closeOpenWindows();
     this.saveSlots.close();
     this.simSystem.setHalted(true);
@@ -69,6 +71,7 @@ export default {
     this.deathScreen.hide();
     this.audioSystem.hushMusic(false);
     this.dropCastGesture();
+    this.dropRuneCast();
     this.endFishing();
     this.clearBolts();
     this.playerSystem.resetActions();

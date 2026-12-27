@@ -34,6 +34,7 @@ export default class StationSystem {
     this.unlitIds = new Set();
     this.onDoorsChanged = null;
     this.hasKey = null;
+    this.runeLit = null;
     this.hovered = null;
     this.dayness = 1;
     this.time = 0;
@@ -69,12 +70,13 @@ export default class StationSystem {
     const id = stationId(entry);
     const old = this.stations.find((station) => station.id === id);
     if (old) this.drop(old);
-    const station = { id, use: def.use, anchor, node, work: null, meshes: [], outline: [], lamp: null, x: 0, y: 0, z: 0, level: levelOfEntry(entry) };
+    const station = { id, use: def.use, anchor, node, work: null, meshes: [], outline: [], rune: null, lamp: null, x: 0, y: 0, z: 0, level: levelOfEntry(entry) };
     for (const mesh of node.getChildMeshes()) {
       mesh.isPickable = true;
       mesh.metadata = { ...(mesh.metadata || {}), station };
       station.meshes.push(mesh);
-      station.outline.push(mesh);
+      if (mesh.name.endsWith('_rune')) station.rune = mesh;
+      else station.outline.push(mesh);
     }
     if (def.use.kind === 'barredDoor') this.setDoorPose(station);
     if (def.use.kind === 'lamp' && entry.lit && !this.unlitIds.has(id)) this.litIds.add(id);
@@ -237,7 +239,7 @@ export default class StationSystem {
     if (station.use.kind === 'barredDoor' && !this.canUnbar(station, position)) {
       return station.use.key ? 'zamčeno · chybí klíč od krysí mříže' : 'zavřeno z druhé strany';
     }
-    if (station.use.kind !== 'lamp') return station.use.hint;
+    if (!station.lamp || !station.use.onHint) return station.use.hint;
     return station.lamp.lit ? station.use.offHint : station.use.onHint;
   }
 
@@ -258,7 +260,7 @@ export default class StationSystem {
 
   setWorkFire(active) {
     for (const station of this.stations) {
-      if (!station.lamp || station.use.kind === 'lamp' || station.lamp.lit === (station === active)) continue;
+      if (!station.lamp || station.use.kind === 'lamp' || station.use.kind === 'rune' || station.lamp.lit === (station === active)) continue;
       station.lamp.lit = station === active;
       station.lamp.source.dirty = true;
     }
@@ -299,6 +301,14 @@ export default class StationSystem {
     }
   }
 
+  lightRune(station) {
+    const lit = Boolean(this.runeLit && this.runeLit(station.use.place));
+    if (station.rune && station.rune.isEnabled(false) !== lit) station.rune.setEnabled(lit);
+    if (station.lamp.lit === lit) return;
+    station.lamp.lit = lit;
+    station.lamp.source.dirty = true;
+  }
+
   planLamp(station) {
     const lamp = station.lamp;
     const room = this.roomOf ? this.roomOf(station) : null;
@@ -316,6 +326,7 @@ export default class StationSystem {
 
   updateLamp(station, dt, shadowsMoved) {
     const lamp = station.lamp;
+    if (station.use.kind === 'rune') this.lightRune(station);
     const light = lamp.style.light;
     if (shadowsMoved) lamp.source.dirty = true;
     if (lamp.lighter === undefined) this.planLamp(station);

@@ -328,6 +328,12 @@ export default {
     this.updateEditorMinimap();
   },
 
+  islandPicture() {
+    this.prepareMap();
+    this.refreshMapWindow();
+    return { sheet: this.mapWindow.sheet, bounds: this.mapWindow.bounds };
+  },
+
   toggleMapWindow() {
     if (this.mapWindow.open) {
       this.mapWindow.close();

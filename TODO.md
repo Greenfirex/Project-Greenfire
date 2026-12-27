@@ -13,6 +13,11 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Vybrat strážce do přízemí.
 
+### Runový kámen
+
+- [ ] Po vyzkoušení přidat další místa: vrak, maják, kruh totemů.
+- [ ] Vlastní zvuky z ElevenLabs, nejdřív poslech a výběr (dnes znějí zvuky kouzel): rozsvícení znaku, soustředění, přenesení.
+
 ### Rybaření
 
 - [ ] Projít ve hře: odevzdat Starou Bábu, prodej ryb Bručounovi, výroba prutu a návnady, oprava prutu.

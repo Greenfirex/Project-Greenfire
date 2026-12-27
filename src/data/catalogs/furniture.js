@@ -2,12 +2,14 @@
 // drobností na něj a pracovních míst (ponk, hliněná pec, kovárna, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
 // `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`;
 // postel nižší než `LOW_BED_TOP` je slamník, na který se lehá ze země; `spoiled` na sobě hráče spát nenechá),
-// `use` dělá z kusu pracovní místo na klik (výroba, skrýš hráče, rozsvícení lucerny a pochodně). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
+// `use` dělá z kusu pracovní místo na klik (výroba, skrýš hráče, rozsvícení lucerny a pochodně, runový kámen s `place` z runes.js). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
 import { ASSET_DIRS } from './assetPaths.js';
 
 export const LOW_BED_TOP = 0.4;
 
 const STRAW_MATTRESS = { kind: 'bed', displayName: 'Slamník na zemi', model: `${ASSET_DIRS.props}pirate/mattress.glb`, box: [0.88, 0.52], height: 0.17, seed: 233, bedding: { at: [1.2, 0], face: Math.PI / 2, top: 0.13 } };
+
+const RUNE_STONE = { kind: 'runeStone', box: [0.42, 0.2], height: 1.75, lamp: { light: 1, flame: 1, at: [0, 0.35] }, use: { kind: 'rune', onHint: 'dotknout se znaku', offHint: 'cestovat runovým kamenem' } };
 
 export const LOG_END_COLORS = { wood: '#9c8468', ring: '#5c4636', crack: '#3a2c22', bark: '#3b3029' };
 
@@ -122,6 +124,14 @@ export const FURNITURE_STYLES = {
       lift: 0.1, colors: [[1, 0.95, 0.7], [1, 0.75, 0.3], [1, 0.4, 0.08]],
     },
   },
+  runeStone: {
+    size: [0.78, 1.75, 0.34], sink: 0.3, taper: 0.24, slant: 0.3, lean: -0.05,
+    stone: [0.8, 0.79, 0.74], stoneSpread: 0.16, stoneTile: 1.6, bevel: 0.07, jitter: 0.012,
+    feet: [[-0.42, 0.14, 0.34], [0.4, -0.12, 0.3], [0.3, 0.26, 0.22], [-0.2, -0.28, 0.27]],
+    sign: { size: 0.72, y: 0.98, width: 0.036, groove: [0.13, 0.13, 0.12], glow: [0.42, 0.98, 0.86] },
+    light: { color: [0.35, 1, 0.85], range: 5.5, day: 0.25, night: 1.2, flicker: 0.06 },
+    halo: { size: 1.2, strength: 0.4, color: [0.4, 1, 0.86] },
+  },
   torch: {
     height: 1.35, sink: 0.3, pole: 0.032, head: [0.052, 0.2], bands: [0.03, 0.15], band: 0.008,
     logTint: [0.72, 0.56, 0.4], logShadeSpread: 0.15, logTile: 1.2, weather: 1,
@@ -207,7 +217,6 @@ export const TRINKET_PIECES = {
   furniture_candles: { kind: 'candles', displayName: 'Hořící svíčky', height: 0.25, seed: 263, light: { color: [1, 0.6, 0.25], range: 4.8, lift: 0.5, day: 0.2, night: 1.35, flicker: [0.72, 1.08, 0.16] } },
   furniture_brew: { kind: 'brew', displayName: 'Svítící lektvar do kotle', height: 0.05, seed: 269, light: { color: [0.3, 1, 0.2], range: 6, lift: 0.35, day: 0.35, night: 1.5 } },
   furniture_map: { kind: 'map', displayName: 'Mapa pokladu s dýkou', height: 0.02, seed: 73 },
-  furniture_page_cabin: { kind: 'page', displayName: 'Stránka deníku (srub)', height: 0.01, seed: 137, use: { kind: 'read', reading: 'log_cabin', hint: 'přečíst stránku deníku' } },
   furniture_page_tavern: { kind: 'page', displayName: 'Stránka deníku (hospoda)', height: 0.01, seed: 149, use: { kind: 'read', reading: 'log_tavern', hint: 'přečíst stránku deníku' } },
   furniture_page_wreck: { kind: 'page', displayName: 'Stránka deníku (vrak)', height: 0.01, seed: 139, use: { kind: 'read', reading: 'log_wreck', hint: 'přečíst stránku deníku' } },
   furniture_bottle: { kind: 'bottle', displayName: 'Zelená láhev', model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, height: 0.31, seed: 79 },
@@ -225,9 +234,11 @@ export const TRINKET_PIECES = {
 };
 
 export const STATION_PIECES = {
-  furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', hint: 'otevřít skrýš' } },
+  furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', reading: 'log_cabin', hint: 'otevřít truhlu' } },
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
   furniture_furnace: { kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
   furniture_forge: { kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },
+  furniture_rune_cabin: { ...RUNE_STONE, displayName: 'Runový kámen (za srubem)', seed: 521, use: { ...RUNE_STONE.use, place: 'cabin' } },
+  furniture_rune_harbor: { ...RUNE_STONE, displayName: 'Runový kámen (u přístavu)', seed: 523, use: { ...RUNE_STONE.use, place: 'harbor' } },
   furniture_torch: { kind: 'torch', displayName: 'Pochodeň v zemi', box: [0.08, 0.08], height: 1.35, seed: 113, use: { kind: 'lamp', onHint: 'zapálit pochodeň', offHint: 'uhasit pochodeň' } },
 };

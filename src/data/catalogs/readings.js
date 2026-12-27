@@ -1,5 +1,5 @@
-// Nálezy ke čtení — stránky kapitánova deníku, nápisy a prohledaná místa. Kus nábytku s use.kind 'read' ukáže text podle use.reading.
-// needs: předmět, bez kterého nález nejde otevřít (locked je hláška); takes ho při prvním otevření odebere; gives přidá předměty.
+// Nálezy ke čtení — stránky kapitánova deníku, nápisy a prohledaná místa. Kus nábytku s use.kind 'read' ukáže text podle use.reading, předmět s `reading` se přečte, když ho hráč vezme z truhly.
+// needs: předmět, bez kterého nález nejde otevřít (locked je hláška); takes ho při prvním otevření odebere; gives přidá předměty; trigger spustí úkoly se stejným `trigger`.
 // Krok úkolu typu read je splněný, jakmile hráč nález jednou přečte; přečtený text zůstane v deníku mezi nálezy.
 export const READINGS = {
   log_cabin: {
@@ -9,9 +9,11 @@ export const READINGS = {
       'Srub stojí, střecha drží a chlapi se konečně vyspali v suchu. Volavka leží na pobřeží s prasklým kýlem. Hobbs říká, že bez nového trámu ji nespraví.',
       'Na severozápadě je prý pirátský přístav. Zítra tam s Hobbsem vyrazím. Buď nás někdo vezme na palubu, nebo seženeme dřevo na kýl.',
       'Spěchat musíme tak jako tak. Od té noci ve svatyni se moře chová divně. Proudy se točí dokola, ryby odplavaly a vítr se mění, jako by nás někdo pozoroval.',
+      'Při kopání základů našli chlapi hladký kámen s vyrytým znakem. Ten samý znak je na staré zřícenině na skále hned za srubem. To nemůže být náhoda. Zkoušel jsem všechno, co mě napadlo, a nic. Nechávám ho tady, třeba bude mít někdo víc rozumu než já.',
       'Jestli tohle čte někdo jiný než já: neber si nic, co ti nepatří.',
       '— E. B.',
     ],
+    trigger: 'rune_stone',
   },
   log_tavern: {
     title: 'Kapitánův deník — stránka z hospody',

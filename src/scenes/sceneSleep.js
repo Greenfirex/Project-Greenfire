@@ -90,7 +90,7 @@ export default {
     if (this.playerStats.poisonState()) return 'S otravou v těle neusneš.';
     if (effects.includes('starving')) return 'Hladem neusneš. Nejdřív něco sněz.';
     if (effects.includes('dehydrated')) return 'Žízní neusneš. Nejdřív se napij.';
-    const busy = this.craftJob || this.meal || this.drink || this.scrollRead || this.castGesture || this.heldBolt;
+    const busy = this.craftJob || this.meal || this.drink || this.scrollRead || this.castGesture || this.heldBolt || this.runeCast;
     if (busy || player.autoWalk || !player.canSit()) return 'Nejdřív dokonči, co děláš.';
     return null;
   },

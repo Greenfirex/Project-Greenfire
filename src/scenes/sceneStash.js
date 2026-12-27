@@ -1,7 +1,8 @@
 // Část herní scény: skrýš hráče ve srubu — otevření truhly a přesouvání věcí mezi ní a batohem, po kusech i celý stoh.
-// Věci si nesou opotřebení s sebou. Úkolové věci uložit nejde, aby se nezasekl příběh. Všechny truhly se skrýší sdílejí jeden obsah.
+// Věci si nesou opotřebení s sebou. Úkolové věci uložit nejde, aby se nezasekl příběh. Napoprvé v ní leží věci po kapitánovi; jeho stránka jde rovnou do zápisků, ne do batohu. Všechny truhly se skrýší sdílejí jeden obsah.
 // Patří ke GameScene (sdílí její this).
-import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { ITEM_TYPES, STASH_FINDS } from '../data/catalogs/items.js';
+import { READINGS } from '../data/catalogs/readings.js';
 
 const LEAVE_MARGIN = 0.6;
 
@@ -12,8 +13,17 @@ export default {
     const { x, z } = this.playerSystem.root.position;
     this.stashSource = { x: station.x, z: station.z, leaveAt: Math.hypot(x - station.x, z - station.z) + LEAVE_MARGIN };
     if (this.playerSystem.weaponDrawn) this.sheathWeapon();
+    this.fillStashFinds();
     this.audioSystem.play('chestOpen');
     this.stashWindow.show(this.stashView());
+  },
+
+  fillStashFinds() {
+    for (const itemKey of STASH_FINDS) {
+      const { reading } = ITEM_TYPES[itemKey];
+      const taken = reading ? this.quests.read.has(reading) : this.hasOrWears(itemKey);
+      if (!taken && this.stash.count(itemKey) < 1) this.stash.add(itemKey, 1);
+    }
   },
 
   closeStash() {
@@ -78,6 +88,12 @@ export default {
     const to = storing ? this.stash : this.inventorySystem;
     const amount = Math.min(from.count(itemKey), Math.floor(wanted));
     if (!(amount > 0)) return;
+    if (!storing && def.reading) {
+      this.stash.remove(itemKey, amount);
+      this.refreshStash();
+      this.readFind(def.reading);
+      return;
+    }
     let refusal = null;
     if (storing && def.kind === 'quest') refusal = `${def.displayName} se ti ještě bude hodit, nech si to u sebe.`;
     else if (!to.hasRoomFor(itemKey)) refusal = `${storing ? 'Skrýš je plná' : 'Batoh je plný'}. ${def.displayName} se už nevejde.`;
@@ -108,11 +124,15 @@ export default {
     this.stashWear.fit((key) => this.stashCounts(key));
     this.durability.mend(itemKey, wear);
     this.receiveItems([{ itemKey, amount }]);
+    if ([...this.quests.read.keys()].some((key) => READINGS[key].trigger === itemKey)) this.questTrigger(itemKey);
   },
 
   describeStashItem(side, itemKey, amount, wear) {
     const view = this.hoverItemView(itemKey, { amount, wear });
-    if (view) view.hint = ITEM_TYPES[itemKey].kind === 'quest' ? 'Úkolová věc, uložit nejde' : `Dvojklik ${side === 'bag' ? 'uloží' : 'vezme'} vše`;
+    if (!view) return view;
+    const { kind, reading } = ITEM_TYPES[itemKey];
+    if (side === 'bag') view.hint = kind === 'quest' ? 'Úkolová věc, uložit nejde' : 'Dvojklik uloží vše';
+    else view.hint = reading ? 'Dvojklik ji přečte a uloží do zápisků' : 'Dvojklik vezme vše';
     return view;
   },
 

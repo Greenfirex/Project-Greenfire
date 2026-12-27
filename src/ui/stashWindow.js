@@ -149,7 +149,8 @@ export default class StashWindow {
 
   cell(side, itemKey, amount, wear) {
     const { kind } = ITEM_TYPES[itemKey];
-    const cell = element('div', `bag-cell is-${kind}${kind === 'quest' ? ' is-kept' : ''}`);
+    const kept = side === 'bag' && kind === 'quest';
+    const cell = element('div', `bag-cell is-${kind}${kept ? ' is-kept' : ''}`);
     cell.appendChild(itemIconElement(itemKey, 'bag-cell__icon'));
     if (amount > 1) cell.appendChild(element('span', 'bag-cell__count', String(amount)));
     const bar = wearBar(itemKey, wear, 'bag');
@@ -163,7 +164,7 @@ export default class StashWindow {
       evt.preventDefault();
       this.move(side, itemKey, true);
     });
-    cell.draggable = kind !== 'quest';
+    cell.draggable = !kept;
     cell.addEventListener('dragstart', (evt) => {
       this.tooltip.hide();
       if (this.onGrab) this.onGrab();

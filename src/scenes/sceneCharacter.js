@@ -78,6 +78,7 @@ export default {
       defenseSources: this.defenseSources(),
       armor: this.playerStats.armor,
       armorSources: this.armorSources(),
+      runeAwake: this.runes.places.size > 0,
       level: this.playerStats.level,
       xp: this.playerStats.xp,
       xpNeeded: this.playerStats.xpNeeded(),

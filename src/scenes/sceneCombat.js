@@ -1023,13 +1023,14 @@ export default {
   },
 
   hurtPlayer(amount, crit = false, fromBehind = false, damageType = null, from = null) {
-    if (!this.loaded || this.paused || this.dying) return 0;
+    if (!this.loaded || this.paused || this.dying || this.runeTrip) return 0;
     const dealt = this.playerStats.hurt(amount, damageType);
     if (!dealt) return 0;
     if (this.playerStats.lastHit && this.playerStats.lastHit.armor > 0) this.wardStruck(from);
     this.playerSystem.stopDrinking();
     this.interruptMedicine('přikládání přerušil zásah');
     this.interruptScroll('čtení přerušil zásah');
+    this.interruptRune('soustředění přerušil zásah');
     if (this.endFishing()) this.log.add('Rybaření přerušil zásah', 'warn');
     if (this.craftJob) this.stopCrafting(true);
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');

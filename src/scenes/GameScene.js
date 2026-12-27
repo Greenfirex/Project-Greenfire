@@ -67,6 +67,7 @@ import HarvestSystem from '../systems/gathering/harvestSystem.js';
 import FootprintSystem from '../systems/creatures/footprintSystem.js';
 import SandBurstSystem from '../systems/creatures/sandBurstSystem.js';
 import InventorySystem from '../systems/player/inventorySystem.js';
+import RuneSystem from '../systems/player/runeSystem.js';
 import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
 import QuestSystem from '../systems/player/questSystem.js';
 import DialogueSystem from '../systems/player/dialogueSystem.js';
@@ -106,6 +107,8 @@ import PauseScreen from '../ui/pauseScreen.js';
 import DeathScreen from '../ui/deathScreen.js';
 import SleepScreen from '../ui/sleepScreen.js';
 import SleepWindow from '../ui/sleepWindow.js';
+import RuneWindow from '../ui/runeWindow.js';
+import RuneVeil from '../ui/runeVeil.js';
 import Dialog from '../ui/dialog.js';
 import LoadingScreen from '../ui/loadingScreen.js';
 import TooltipPanel from '../ui/tooltipPanel.js';
@@ -122,7 +125,7 @@ import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
 import { ROD } from '../data/catalogs/fishing.js';
-import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFill, itemFood, itemSpell, toolForItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFill, itemFood, itemSpell, itemTravel, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
 import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { caveRegion } from '../data/maps/caveNames.js';
@@ -179,6 +182,7 @@ import sceneDurabilityParts from './sceneDurability.js';
 import sceneDropParts from './sceneDrop.js';
 import sceneStashParts from './sceneStash.js';
 import sceneSleepParts from './sceneSleep.js';
+import sceneRunesParts from './sceneRunes.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -427,6 +431,10 @@ export default class GameScene {
     this.journalWindow = new JournalWindow();
     this.skillsButton = new DockButton({ icon: PANEL_ICONS.skills, label: 'Dovednosti', key: 'K', slot: 'skills' });
     this.quests = new QuestSystem();
+    this.runes = new RuneSystem();
+    this.runeCast = null;
+    this.runeTrip = null;
+    this.stationSystem.runeLit = (place) => this.runes.knows(place);
     this.quests.stateOf = (step) => this.questStepState(step);
     this.questSites = null;
     this.questSitesLayout = null;
@@ -527,6 +535,9 @@ export default class GameScene {
     this.sleepScreen = new SleepScreen();
     this.sleepWindow = new SleepWindow();
     this.sleepWindow.onToggle = (open) => this.holdGame(open);
+    this.runeWindow = new RuneWindow();
+    this.runeWindow.onToggle = (open) => this.holdGame(open);
+    this.runeVeil = new RuneVeil();
     this.dialog = new Dialog();
     this.dialog.onConfirmed = () => this.audioSystem.play('confirm');
     this.paused = false;
@@ -762,6 +773,7 @@ export default class GameScene {
       }
       if (!this.isLoading) this.simSystem.update(dt);
       this.updateSleep(dt);
+      this.updateRuneTrip(dt);
       if (!this.simSystem.halted) {
         this.dayNightSystem.update(dt * this.simSystem.speed);
         this.updateWeather(dt * this.simSystem.speed);
@@ -782,7 +794,7 @@ export default class GameScene {
       this.playerSystem.update(dt);
       this.updateIntro(dt);
       this.updateDeath(dt);
-      if (!this.editorSaving && !this.sleep) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
+      if (!this.editorSaving && !this.sleep && !this.runeTrip) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
       this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
@@ -790,6 +802,7 @@ export default class GameScene {
       this.updateMeal(dt);
       this.updateTimedEffects();
       this.updateScrollRead(dt);
+      this.updateRuneCast(dt);
       this.updatePlayerWard(dt);
       this.updateSpellLight(dt);
       this.updateSpellSense(dt);
@@ -1112,7 +1125,7 @@ export default class GameScene {
     this.buildingSystem.setHover(live && ['door', 'bed'].includes(target.id) ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
     this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
-    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep) {
+    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep || this.runeTrip) {
       this.hoverHint.hide();
       return;
     }
@@ -1144,7 +1157,7 @@ export default class GameScene {
   handleLeftDown() {
     if (!this.loaded || this.editor.active) return;
     if (this.skipIntro() || this.intro) return;
-    if (this.playerSystem.lying || this.playerSystem.climb || this.dying || this.sleep) return;
+    if (this.playerSystem.lying || this.playerSystem.climb || this.dying || this.sleep || this.runeTrip) return;
     if (this.campfireSystem.pending) {
       this.cancelCampfireIgnite();
       return;
@@ -1330,6 +1343,7 @@ export default class GameScene {
         }
         if (target.ref.use.kind === 'stash') this.openStash(target.ref);
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
+        if (target.ref.use.kind === 'rune') this.touchRune(target.ref.use.place);
         return true;
       },
     });
@@ -1383,7 +1397,7 @@ export default class GameScene {
   }
 
   async setupPlayer() {
-    this.playerSystem.inputBlocked = () => Boolean(this.intro) || this.dialog.open || this.sleepWindow.open || this.dying || Boolean(this.sleep) || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
+    this.playerSystem.inputBlocked = () => Boolean(this.intro) || this.dialog.open || this.sleepWindow.open || this.runeWindow.open || this.dying || Boolean(this.sleep) || Boolean(this.runeTrip) || this.reloadingSave || (this.chapterCard.open && !this.chapterCard.closing);
     this.playerSystem.moveBlocked = () => this.editor.active || Boolean(this.talk && this.talk.hold);
     this.playerSystem.walkable = (x, z, level) => this.isWalkableAt(x, z, level);
     this.playerSystem.stepLevel = (fromX, fromZ, level, toX, toZ) => this.stepLevel(fromX, fromZ, level, toX, toZ);
@@ -2287,6 +2301,7 @@ export default class GameScene {
     }
     if (this.readingWindow.open) {
       this.readingWindow.close();
+      if (this.stashSource) return true;
       closed = true;
     }
     if (this.storyTestWindow.open) {
@@ -2351,6 +2366,7 @@ export default class GameScene {
     if (itemFood(key)) this.eatItem(key);
     else if (itemSpell(key)) this.readScroll(key);
     else if (itemFill(key)) this.fillAtWater();
+    else if (itemTravel(key)) this.openRuneTravel();
     else if (!hotbarTool(key)) this.readyWeapon(key);
     else if (this.ownsTool(key)) {
       if (this.playerSystem.weaponDrawn) this.sheathWeapon();
@@ -2470,6 +2486,7 @@ export default class GameScene {
     this.registerSavedState(this.bestiary, 'bestiary', 17);
     this.registerSavedState(this.fishing, 'fishing', 17);
     this.registerSavedState(this.exploration, 'exploration', 18);
+    this.registerSavedState(this.runes, 'runes', 18);
     this.saveSystem.register('quests', {
       serialize: () => this.quests.serialize(),
       apply: (data) => {
@@ -2641,7 +2658,7 @@ export default class GameScene {
       return;
     }
     if (this.introKey(evt)) return;
-    if (this.sleep) {
+    if (this.sleep || this.runeTrip) {
       evt.preventDefault();
       return;
     }
@@ -2650,7 +2667,7 @@ export default class GameScene {
       if (!evt.repeat) this.toggleFilm();
       return;
     }
-    if (this.sleepWindow.handleKey(evt)) {
+    if (this.sleepWindow.handleKey(evt) || this.runeWindow.handleKey(evt)) {
       evt.preventDefault();
       return;
     }
@@ -3101,4 +3118,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);

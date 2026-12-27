@@ -29,6 +29,7 @@ export default class Hotbar {
     this.pointed = null;
     this.wear = {};
     this.wearSign = wearSign({}, true);
+    this.rests = new Map();
   }
 
   mount() {
@@ -110,7 +111,7 @@ export default class Hotbar {
       return;
     }
     const tool = barEntry(key);
-    const action = tool.food ? (tool.food.swig ? 'Klik vypije' : 'Klik sní') : tool.fill ? 'Klik u vody naplní' : tool.spell ? 'Klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'Klik nasadí a tasí, další schová' : 'Klik vezme do ruky';
+    const action = tool.food ? (tool.food.swig ? 'Klik vypije' : 'Klik sní') : tool.fill ? 'Klik u vody naplní' : tool.travel ? 'Klik použije' : tool.spell ? 'Klik přečte a vyvolá kouzlo' : tool.kind === 'weapon' ? 'Klik nasadí a tasí, další schová' : 'Klik vezme do ruky';
     view.hint = `${action} · pravý klik odebere z lišty`;
     if (!this.isAvailable(key)) view.warn = 'Zatím ji nemáš u sebe.';
     this.tooltip.show(this.slotEls[index], view, true);
@@ -135,6 +136,29 @@ export default class Hotbar {
     }
     this.wearSign = sign;
     this.render();
+  }
+
+  setCooldown(key, share, text = '') {
+    const left = Math.round(Math.max(0, Math.min(1, share || 0)) * 200) / 200;
+    const old = this.rests.get(key);
+    if (left <= 0) {
+      if (!old) return;
+      this.rests.delete(key);
+      this.render();
+      const slot = this.slotEls[this.bar.indexOf(key)];
+      if (slot) {
+        slot.classList.add('is-ready');
+        slot.addEventListener('animationend', () => slot.classList.remove('is-ready'), { once: true });
+      }
+      return;
+    }
+    if (old && old.left === left && old.text === text) return;
+    const node = old ? old.node : document.createElement('span');
+    node.className = 'hotbar__rest';
+    node.style.setProperty('--left', String(left));
+    node.textContent = text;
+    this.rests.set(key, { left, text, node });
+    if (!old) this.render();
   }
 
   setSelected(key) {
@@ -166,6 +190,8 @@ export default class Hotbar {
       btn.replaceChildren(keyLabel, icon, name);
       const bar = wearBar(tool.item, this.wear);
       if (bar) btn.appendChild(bar);
+      const rest = this.rests.get(key);
+      if (rest) btn.appendChild(rest.node);
     });
     if (this.pointed !== null) this.point(this.pointed);
   }

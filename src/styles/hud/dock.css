@@ -540,6 +540,31 @@
   display: block;
 }
 
+.hotbar__rest {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: conic-gradient(rgba(0, 0, 0, 0.72) calc(var(--left, 0) * 1turn), transparent 0);
+  color: var(--gold-bright);
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
+
+.hotbar__slot.is-ready {
+  animation: hotbar-ready 0.9s ease-out;
+}
+
+@keyframes hotbar-ready {
+  from {
+    box-shadow: 0 0 14px 3px rgba(95, 230, 207, 0.9);
+  }
+}
+
 .hotbar__key {
   position: absolute;
   top: 2px;

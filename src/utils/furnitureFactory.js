@@ -15,6 +15,7 @@ import { plankMaterial } from './plankFactory.js';
 import { shaded, addLog, logShade } from './furnitureParts.js';
 import { buildTimber } from './sawmillPieces.js';
 import { buildLighthousePiece } from './lighthousePieces.js';
+import { buildRuneStone } from './runeStone.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
@@ -54,7 +55,7 @@ function materialsFor(scene) {
   stones.bumpTexture = new Texture(CLIFF_NORMAL, scene);
   stones.bumpTexture.gammaSpace = false;
   stones.specularColor = new Color3(0.025, 0.025, 0.025);
-  const set = { planks: plankMaterial(scene), painted, logs, ends, stones, glow };
+  const set = { planks: plankMaterial(scene), painted, logs, ends, stones, glow, rune: glow };
   materialSets.set(scene, set);
   return set;
 }
@@ -489,6 +490,7 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'netRack') buildNetRack(out, style, place);
   else if (piece.kind === 'oars') buildOars(out, style, place);
   else if (piece.kind === 'timber') buildTimber(out, piece, style, place);
+  else if (piece.kind === 'runeStone') buildRuneStone(out, style);
   else if (piece.kind === 'lighthouse') buildLighthousePiece(out, piece, style);
 }
 
@@ -507,6 +509,7 @@ export function furnitureTemplate(scene, piece) {
     ends: createBuffer(),
     stones: createBuffer(),
     glow: createBuffer(),
+    rune: createBuffer(),
     sheet: null,
     rng: createRng(piece.seed),
     paint: agePaint(FURNITURE_WEAR, piece.seed),
@@ -514,7 +517,7 @@ export function furnitureTemplate(scene, piece) {
   buildPiece(out, piece);
   const materials = materialsFor(scene);
   const root = new TransformNode(`tplFurniture_${piece.kind}_${piece.seed}`, scene);
-  for (const part of ['planks', 'painted', 'logs', 'ends', 'stones', 'glow', 'sheet']) {
+  for (const part of ['planks', 'painted', 'logs', 'ends', 'stones', 'glow', 'rune', 'sheet']) {
     if (!out[part]) continue;
     const mesh = meshFromBuffer(`furniture_${piece.kind}_${piece.seed}_${part}`, out[part], scene);
     if (!mesh) continue;

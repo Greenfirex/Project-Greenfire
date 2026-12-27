@@ -81,6 +81,26 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'quest',
   },
+  captain_page: {
+    displayName: 'Stránka z kapitánova deníku',
+    description: 'Popsaný list s ohořelým okrajem. Dole je podpis E. B.',
+    icon: '📜',
+    image: `${ASSET_DIRS.itemIcons}captain_page.png`,
+    stackSize: 1,
+    weight: 0,
+    kind: 'quest',
+    reading: 'log_cabin',
+  },
+  rune_stone: {
+    displayName: 'Runový kámen',
+    description: 'Hladký kámen s vyrytým znakem, který kapitánovi chlapi vykopali pod srubem.',
+    icon: '🪨',
+    image: `${ASSET_DIRS.itemIcons}rune_stone.png`,
+    stackSize: 1,
+    weight: 0.3,
+    kind: 'quest',
+    travel: true,
+  },
   lighthouse_key: {
     displayName: 'Kapitánův klíč',
     description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',
@@ -1242,6 +1262,7 @@ export const TOOL_TYPES = {
 export const HOTBAR_SLOTS = 10;
 export const INVENTORY_SLOTS = 30;
 export const STASH_SLOTS = 60;
+export const STASH_FINDS = ['captain_page', 'rune_stone'];
 
 export function getTool(toolKey) {
   const tool = TOOL_TYPES[toolKey];
@@ -1272,8 +1293,13 @@ export function itemFill(itemKey) {
   return def && ITEM_TYPES[def.fillsTo] ? def.fillsTo : null;
 }
 
+export function itemTravel(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  return Boolean(def && def.travel);
+}
+
 export function barItem(key) {
-  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key)) || Boolean(itemSpell(key)) || Boolean(itemFill(key));
+  return Boolean(TOOL_TYPES[key]) || Boolean(itemFood(key)) || Boolean(itemSpell(key)) || Boolean(itemFill(key)) || itemTravel(key);
 }
 
 export function barEntry(key) {
@@ -1281,9 +1307,10 @@ export function barEntry(key) {
   const food = itemFood(key);
   const spell = itemSpell(key);
   const fill = itemFill(key);
-  if (!food && !spell && !fill) return null;
+  const travel = itemTravel(key);
+  if (!food && !spell && !fill && !travel) return null;
   const def = ITEM_TYPES[key];
-  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food, spell, fill };
+  return { item: key, displayName: def.displayName, shortName: def.displayName, icon: def.icon, food, spell, fill, travel };
 }
 
 export function toolForItem(itemKey) {
@@ -1350,6 +1377,6 @@ export function bagFilterOf(itemKey) {
   if (def.slot === 'weapon') return 'weapon';
   if (def.slot) return 'wear';
   if (itemFood(itemKey) || itemFill(itemKey)) return 'food';
-  if (toolForItem(itemKey) || itemSpell(itemKey) || def.use === 'tool') return 'tool';
+  if (toolForItem(itemKey) || itemSpell(itemKey) || itemTravel(itemKey) || def.use === 'tool') return 'tool';
   return 'raw';
 }

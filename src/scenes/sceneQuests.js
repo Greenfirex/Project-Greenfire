@@ -86,6 +86,7 @@ export default {
     }
     if (step.type === 'visit') return this.placeVisited(step.target) ? 1 : 0;
     if (step.type === 'read') return this.quests.read.has(step.target) ? 1 : 0;
+    if (step.type === 'attune') return this.runes.knows(step.target) ? 1 : 0;
     return null;
   },
 
@@ -128,6 +129,7 @@ export default {
       if (gifts.length) this.receiveItems(gifts);
       else this.refreshInventory();
     }
+    if (reading.trigger) this.questTrigger(reading.trigger);
     this.readingWindow.show({ title: reading.title, text: reading.text, extra: extra.join(' ') });
     this.audioSystem.play('windowOpen');
     return true;
@@ -144,6 +146,10 @@ export default {
         return Boolean(def && def.use && def.use.reading === step.target);
       });
       return entry ? { cx: entry.cx + (entry.offsetX || 0) / CELL_SIZE, cz: entry.cz + (entry.offsetZ || 0) / CELL_SIZE } : null;
+    }
+    if (step.type === 'attune') {
+      const spot = this.runeSpot(step.target);
+      return spot ? { cx: spot.x / CELL_SIZE, cz: spot.z / CELL_SIZE } : null;
     }
     if (step.type === 'try') {
       const door = this.buildingSystem.doors.find((item) => item.bar && item.bar.quest === step.target);
@@ -375,7 +381,7 @@ export default {
       if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
     }
     if (step.type === 'catch') return { item: 'raw_fish' };
-    if (step.type === 'reach' || step.type === 'try') return { icon: 'visit' };
+    if (step.type === 'reach' || step.type === 'try' || step.type === 'attune') return { icon: 'visit' };
     return { icon: step.type };
   },
 

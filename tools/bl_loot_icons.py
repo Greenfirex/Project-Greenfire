@@ -1,4 +1,4 @@
-# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost): tvary i barvy staví kód.
+# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost), runového kamene a kapitánovy stránky: tvary i barvy staví kód.
 # blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" [klíče předmětů]
 import bpy, sys, math, random
 import numpy as np
@@ -323,7 +323,53 @@ def carved_bone():
                     tube([p, q], lambda t: .0175, lambda t: (.5, .035, .015), ink, n=2, sides=8)
 
 
-ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone]
+def rune_stone():
+    m = material(.85, .45, 5, .3, 7)
+    size = (.95, .36, 1.15)
+    ball((0, 0, 0), size, lambda v: mix((.09, .085, .075), (.42, .39, .33), .45 + .9 * noise.noise(v * 2.2) + .25 * v.z), m, .09, 1.7, sub=6)
+    groove = material(.8, .1, 5, 0); glow = material(.4, .05, 5, 0, glow=.9)
+    lines = [[(12, 2), (12, 22)], [(12, 5), (17.5, 10), (12, 15), (6.5, 10), (12, 5)], [(7, 19), (12, 15), (17, 19)]]
+    for line in lines:
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            pts = []
+            for k in range(14):
+                u = k / 13; x, z = (x0 + (x1 - x0) * u - 12) * .062, (12 - y0 - (y1 - y0) * u) * .062
+                pts.append((x, -.03 - size[1] * math.sqrt(max(.01, 1 - (x / size[0]) ** 2 - (z / size[2]) ** 2)), z))
+            tube(pts, lambda t: .07, lambda t: (.02, .035, .035), groove, n=40, sides=14, flat=.3)
+            tube([(x, y - .02, z) for x, y, z in pts], lambda t: .036, lambda t: (.08, .62, .5), glow, n=40, sides=12, flat=.5)
+
+
+def captain_page():
+    paper = material(.9, .16, 4, .12, 9); ink = material(.8, .1, 5, 0)
+    def at(x, z):
+        curl = .5 * max(0, z - .72) ** 1.4 + .55 * max(0, -.7 - z) ** 1.3 + .3 * max(0, abs(x) - .5) ** 1.5
+        return Vector((x, -curl * 1.3 + .05 * math.sin(x * 3 + z * 2), z))
+    nx, nz = 90, 120; verts, cols, faces = [], [], []
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            u, v = i / nx * 2 - 1, j / nz * 2 - 1
+            rag = .05 * noise.noise((u * 5, v * 5, 1)) + .025 * noise.noise((u * 17, v * 17, 4))
+            verts.append(at(u * (.8 + rag), v * (1.08 + rag)))
+            edge = max(abs(u), abs(v)) + .16 * noise.noise((u * 3, v * 3, 7))
+            cols.append(ramp([(0, (.66, .5, .29)), (.72, (.58, .41, .21)), (.93, (.25, .14, .06)), (1.2, (.06, .035, .02))], edge))
+    for j in range(nz):
+        for i in range(nx):
+            a = j * (nx + 1) + i; faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+    page = build(verts, faces, cols, paper)
+    solid = page.modifiers.new('s', 'SOLIDIFY'); solid.thickness = .025; solid.offset = 1
+    rng = random.Random(5)
+    def stroke(x0, x1, z, wave, thick):
+        pts = [at(x0 + (x1 - x0) * k / 40, z + wave * math.sin(k * 1.9 + rng.random())) + Vector((0, -.03, 0)) for k in range(41)]
+        tube(pts, lambda t: thick, lambda t: (.045, .025, .015), ink, n=160, sides=8, flat=.4)
+    for row in range(8):
+        x, z = -.56, .74 - row * .17
+        end = .56 if row % 4 != 3 else .1
+        while x < end - .08:
+            w = min(end - x, .16 + .2 * rng.random()); stroke(x, x + w, z, .022, .017); x += w + .07
+    stroke(.12, .56, -.78, .05, .02)
+
+
+ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone, rune_stone, captain_page]
 
 
 def light(name, energy, size, place):

@@ -613,7 +613,7 @@ Léčivé lektvary: `bl_potion.py` vyrobí celý model i s obrázkem (tvar a bar
 Velikosti `small`, `medium`, `large` jsou soubory `potion_red_small.glb`, `potion_red.glb`, `potion_red_large.glb`; cesty zadávej celé:
 `blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "C:/.../public/assets/props/potion/potion_red_small.glb", "size": "small"}'`
 Láhev na vodu: stejný skript se `"size": "bottle"` a `"fill": "water"` nebo `"empty"`, soubory `water_bottle.glb` a `water_bottle_empty.glb` v `public/assets/props/water_bottle/`.
-Kořist z tvorů: `bl_loot_icons.py` postaví a vyfotí jen ikony (model do světa nemají), za cestou jde vypsat jen některé klíče:
+Kořist z tvorů, runový kámen a kapitánova stránka: `bl_loot_icons.py` postaví a vyfotí jen ikony (model do světa nemají), za cestou jde vypsat jen některé klíče:
 `blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" toad_gland sand_shell`
 Rybaření: `bl_fishing_rod.py` vyrobí modely prutu a splávku
 (vše vlastní tvary ve skriptu). Držení prutu vyfotí `node tools/capture.cjs player fish --motion idle` (také `cast`, `fight` a další z `ROD_MOTIONS`).

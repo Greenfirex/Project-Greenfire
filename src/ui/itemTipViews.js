@@ -1,9 +1,10 @@
 // Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
 // u zbraní také délku série nebo techniku, u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
-import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFill, itemFood, itemSpell, itemTags, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFill, itemFood, itemSpell, itemTags, itemTravel, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { RUNE_TRAVEL } from '../data/catalogs/runes.js';
 import { damageText, normalizeRange } from '../utils/combatRoll.js';
 import { weaponBlows } from '../utils/weaponBlows.js';
 import { skillStage } from '../data/catalogs/skills.js';
@@ -27,11 +28,19 @@ function glyph(svg) {
   return node;
 }
 
-function usageHint(key, def) {
+function travelSection() {
+  return {
+    heading: 'Použití',
+    lines: [{ note: `Dotkni se s ním znaku na runovém kameni v krajině a kámen si to místo zapamatuje. Když ho pak použiješ, vybereš si jedno z těch míst a po chvíli soustředění tě tam přenese. Pohyb nebo zásah to přeruší. Po každé cestě ${RUNE_TRAVEL.cooldownHours} herních hodin odpočívá.` }],
+  };
+}
+
+function usageHint(key, def, data) {
   if (def && def.slot) return 'Pravý klik nasadí';
   if (itemFood(key)) return itemFood(key).swig ? 'Pravý klik vypije' : 'Pravý klik sní';
   if (itemFill(key)) return 'Pravý klik u vody naplní';
   if (itemSpell(key)) return 'Pravý klik přečte';
+  if (itemTravel(key)) return data?.runeAwake ? 'Pravý klik použije' : 'Pravý klik prohlédne';
   if (toolForItem(key)) return 'Pravý klik dá na lištu';
   return 'Přetažením přesuneš';
 }
@@ -144,13 +153,14 @@ export function itemTipView(key, ctx) {
   if (def.slot === 'weapon' && itemWeapon(key)) view = weaponView(key, ctx);
   else if (def.slot) view = wearView(def, ctx);
   else view = { tag: tags[0] || 'Předmět', sections: itemStatSections(key) };
+  if (itemTravel(key) && ctx.data?.runeAwake) view.sections.push(travelSection());
   if (amount > 1) view.tag = `${view.tag} · ${amount} ks`;
   if (ctx.wear && ctx.wear[key] && ctx.wear[key].text) view.condition = ctx.wear[key].text;
   return {
     icon: itemIconElement(key, 'item-tip__icon', amount),
     name: def.displayName,
     description: def.description,
-    hint: [ctx.worn ? 'Pravý klik sundá' : usageHint(key, def), barKeyForItem(key) ? 'číslo 1–9, 0 dá na lištu' : '']
+    hint: [ctx.worn ? 'Pravý klik sundá' : usageHint(key, def, ctx.data), barKeyForItem(key) ? 'číslo 1–9, 0 dá na lištu' : '']
       .filter(Boolean).join(' · '),
     weight: weightText(key, amount),
     ...view,

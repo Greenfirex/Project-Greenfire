@@ -1,10 +1,10 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny. Úkol hlavní linky má `chapter` (klíč z chapters.js).
-// Krok má type (kill, have, craft, visit, reach, read, try, talk, drink, eat, catch), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js nebo rozhovoru; u catch vždy fish, tedy jakákoli ryba na prut), count, text a note.
+// Krok má type (kill, have, craft, visit, reach, read, try, talk, drink, eat, catch, attune), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js, rozhovoru nebo u attune místa z runes.js; u catch vždy fish, tedy jakákoli ryba na prut), count, text a note.
 // `tip` je rada pod právě běžícím krokem v deníku (třeba volitelný rozhovor); po splnění kroku zmizí. `say` řekne postava v bublině, když hráč krok splní (ne když ho přeskočí). Krok se `skippable`
 // se přeskočí, když hráč rovnou splní některý další (k pirátovi se dostal jinudy, nebo hledané věci už nese). Přeskočený krok deník ukáže bez zápisu, protože ho hráč nezažil. Krok try splní marný pokus o dveře na závoru (`bar.quest` v katalogu staveb). Krok reach je místo bez stavby: target je jen jeho jméno, `at` buňka [cx, cz] na povrchu a `reach`, na kolik buněk k ní stačí dojít.
 // Úkol s after se objeví, až jsou hotové všechny úkoly v seznamu; úkol s giver dá hráči jen postava v rozhovoru (giver = klíč rozhovoru);
 // krok eat se splní snědením jídla (food), drink napitím z řeky nebo snědením věci, která hasí žízeň (water).
-// Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou.
+// Úkol s trigger se objeví až v pravou chvíli: food a water při sebrání takové věci nebo při hladu či žízni pod polovinou, rune_stone při přečtení kapitánovy stránky ve srubu (`trigger` v readings.js), a kdo ji četl dřív, dostane ho s kamenem z truhly.
 // Krok have s `worn` počítá i věc nasazenou na postavě. Krok have s `instead` splní i jiná věc `item` (v batohu nebo na sobě), jakmile platí její `when` (hráč už ví, že ji postava chce); `advice` je rada, která v deníku nahradí `tip`, jakmile platí její `when` (jako v rozhovorech).
 // Krok kill s `helped` si zapamatuje tuhle věc pro rozhovory, když hráč během kroku (nebo dřív, dokud ho dělí jen kroky se `skippable`) sám zasáhne tvora toho druhu (postava pak ví, jestli pomohl).
 export const QUESTS = {
@@ -130,6 +130,31 @@ export const QUESTS = {
       },
     ],
     reward: { xp: 5 },
+  },
+  rune_sign: {
+    kind: 'side',
+    trigger: 'rune_stone',
+    title: 'Znamení v kameni',
+    text: 'Kapitán nechal ve srubu hladký kámen s vyrytým znakem. Stejný znak je prý na zřícenině na skále hned za srubem. On na nic nepřišel. Třeba budu mít víc štěstí.',
+    steps: [
+      {
+        type: 'have',
+        target: 'rune_stone',
+        count: 1,
+        text: 'Seber kámen z truhly',
+        tip: 'Leží v truhle v patře srubu, kde byl i kapitánův vzkaz.',
+        note: 'Kámen je hladký, těžký a znak v něm je vyrytý až moc přesně. Tohle nikdo neudělal nožem.',
+      },
+      {
+        type: 'attune',
+        target: 'cabin',
+        text: 'Najdi za srubem zříceninu se stejným znakem',
+        tip: 'Kámen měj u sebe a dotkni se jím znaku.',
+        say: 'Rozsvítilo se to!',
+        note: 'Znak na zřícenině se rozsvítil a ten na mém kameni taky. Když teď kámen držím, vidím to místo před sebou, i když zavřu oči. Mám pocit, že by mě tam dokázal vrátit odkudkoli. Jestli je takových kamenů na ostrově víc, stojí za to je najít.',
+      },
+    ],
+    reward: { xp: 20 },
   },
   hermit_firewood: {
     kind: 'side',
