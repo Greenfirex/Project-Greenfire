@@ -1133,7 +1133,7 @@ const PICK = {
   weapon: {
     hands: 2, skill: 'twoHanded', damage: 75, attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
     armorBypass: 0.3,
-    primary: { reach: 2.15, arc: 80, cooldown: 1.45, cost: 6, combos: [
+    primary: { reach: 2.15, arc: 80, cooldown: 1.45, combos: [
       [['wildChop', 'wildRight', 'wildLeft']],
       [['apprenticeRight', 'apprenticeLeft'], ['apprenticeChop', 'apprenticeReturn']],
       [['waistSweep', 'heavyDiagonal'], ['turningSweep', 'lowSweep'], ['heavyChop', 'risingBlow']],

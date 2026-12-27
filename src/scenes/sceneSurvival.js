@@ -176,7 +176,7 @@ export default {
     if (drained >= 0.5) this.showPoisonOverPlayer(drained);
   },
 
-  poisonPlayer(poison, message = 'Šipka byla otrávená — zdraví ti bude chvíli ubývat') {
+  poisonPlayer(poison, message = 'Otrávil tě jed ze střely. Zdraví ti bude chvíli ubývat.') {
     if (this.dying || this.playerStats.health <= 0) return;
     const fresh = !this.playerStats.poisonState();
     this.playerStats.poisonOverTime(poison.damage, poison.seconds);

@@ -143,7 +143,7 @@ export const EFFECTS = {
   poisoned: {
     label: 'Otrávený',
     kind: 'debuff',
-    text: 'Jed v těle (goblinská šipka nebo jedovatá houba). Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní. Bylinná pasta nebo kaše jed zastaví.',
+    text: 'Otrávit tě může kvakoun, goblinka i jedovatá houba. Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní. Bylinná pasta nebo kaše jed zastaví.',
     mods: { healthRegen: 0 },
   },
   meal_strength: {

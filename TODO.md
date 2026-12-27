@@ -117,7 +117,19 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 Po ověření ve hře mazat schválené body a ponechat číslování ostatních.
 
-- [ ] 1. Zrušit cenu 6 energie za běžný bojový úder krumpáčem. Ověřit útoky při nulové energii, obnovu během série a skrytí ceny i varování u bezplatných ran. Zachovat spotřebu šípů a cenu těžby.
+**Nejdřív ověřit vyvážení boje**
+
+- [ ] Porovnat skutečné souboje s výpočty pro začátečníka, Učně a Bojovníka. Zkusit dospělou kajmanku se šavlí, kyjem a krumpáčem, starého kance, vrakové běsy a gobliní tábor. Měřit čas boje a ztrátu zdraví i při boji se skupinou. Ověřit tempo postupu ke srubu, do přístavu a k majáku.
+
+**Potom vyzkoušet boj bez výsečí hráče**
+
+- [ ] V Možnostech umožnit skrýt dosah vlastní zbraně zblízka a samostatně vypnout zvýraznění cílů. Na první zkoušku výseč skrýt, kroužky zjemnit. Zachovat možnost výseč zapnout pro porovnání. Výpočet zásahů, varování nepřátel a míření lukem zatím ponechat.
+- [ ] Ze stejné kamery porovnat kyj, šavli a kopí s výsečí i bez ní. Zkusit goblina, dvojici vedle sebe, krysu a kajmanku na hranici dosahu. Zapsat, kdy zbraň viditelně projde cílem bez zásahu nebo zasáhne naprázdno.
+- [ ] Podle výsledku vyzkoušet na kyji zásah podle dráhy konce zbraně během úderu. V pevném herním kroku pokrýt dráhu mezi polohami, přidat malou toleranci pro nízké cíle a započítat každého tvora jen jednou za švih. Ověřit i při pomalém vykreslování. Další zbraně převádět až po porovnání s původním bojem.
+- [ ] Zvlášť porovnat plné, decentní a vypnuté varování nepřátel. Ověřit čas na úskok i beze zvuku. U rozběhu kance, jedovatého plivance a plošných útoků zachovat čitelné nebezpečné místo. Doplnit samostatné volby pro dráhu šípu, čísla poškození a zdraví tvorů.
+
+**Rozpracované úpravy boje**
+
 - [ ] 5b. Proti goblinovi ověřit trojici ran Učně (zprava, zpětný švih, úder shora) a čtyři rány Bojovníka se závěrečným sekem 242. Zkontrolovat úchop, načasování a návrat do postoje s pochodní i bez ní.
 - [ ] 5c. Porovnat čas porážky goblina podle stupně. Ověřit jeden zásah na cíl, dělení poškození mezi cíle a přerušení nápřahu goblina včetně ochrany před opakováním.
 - [ ] 5d. Zkusit, zda se vyplatí připravovat závěr série mácháním do prázdna.
@@ -127,7 +139,7 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 - [ ] 5f. U kyje doladit přenos váhy, krátké přibrzdění při dopadu a těžký zvuk. Ověřit, že sek 242 působí těžce i bez zvuku.
 - [ ] 5g. Sečné (šavle, sekera) — ostří plynule projde širším obloukem do dalšího nápřahu. Vyzkoušet menší ztrátu poškození při zásahu dvou sousedních cílů. Omezit celkovou škodu proti davu. Šavle rychle mění směr, sekera má delší nápřah a důraznější dopad.
-- [ ] 5h. Bodné (kopí, krumpáč) — soustředit zásah na jediný cíl v úzkém směru, který odpovídá dráze hrotu. Kopí využije odstup a rychlé stažení po výpadu, krumpáč krátký oblouk shora a vytažení hrotu. Zkusit částečné proniknutí zbrojí při přesném zakončení.
+- [ ] 5h. Běžné bodnutí obou kopí vést bez výseče po přímce do 2,4 m. Plnou ránu dostane první tělo v dráze hrotu. Ověřit dva tvory za sebou i vedle sebe, toleranci míření a shodu kroužku s cílem. Naučenou otočku při zkoušce ponechat proti skupině. U krumpáče vyzkoušet jediný cíl pod hrotem při úderu shora a průraz zbroje při přesném zakončení.
 - [ ] 5i. Kyj, šavli a kopí porovnat ze stejné kamery proti jednomu goblinovi, dvojici vedle sebe a cíli ve zbroji. Ověřit volbu podle situace, čitelnost beze zvuku a soulad dosahu se zásahem. Zachovat slabiny tvorů (želva, divočák). Nové účinky vázat na konkrétní útok zblízka, aby je nezdědily šípy, kousnutí ani těžba.
 
 **Zbývá ověřit ve hře s kyjem**
@@ -157,7 +169,15 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 - [ ] 14. Poslechnout si stejný souboj s různými zbraněmi, jednotlivé rány i delší sérii. Porovnat švih do prázdna, minutí, škrábnutí, běžný a kritický zásah. Šavle a sekera dnes sdílejí zvuk dopadu, stejně jako kopí a krumpáč. Zapsat, co ponechat, co přeladit a které nahrávky chybějí.
 - [ ] 15. Nejdřív vyzkoušet na kyji souhru švihu, dopadu, hlasu a reakce protivníka. Podle poslechu doplnit varianty pro další zbraně, pěsti, kop a luk. Ověřit, že i bez obrazu jde poznat výsledek útoku a že při zásahu více tvorů zvuky nepřehluší varování před dalším útokem.
 
+### Jídlo a zotavení před závěrečným laděním boje
+
+- [ ] Vyzkoušet přeměnu sytosti nad 100 na zdraví. Při zranění po 8 sekundách bez zásahu spotřebovat 2 body přebytku za sekundu. Při plném zdraví přebytek rychle nespotřebovávat. Do 100 ponechat běžné hojení. Ověřit přerušení ranou, odpočinek, spánek a načtení hry.
+- [ ] Porovnat pevné 4 zdraví za bod s variantou podle jídla (syrová houba 0, kokos 1, pečená jídla 3–4, guláš 5). Zohlednit bonusy jídel, zabránit dvojímu započtení hojení a zachovat význam léčiv v boji.
+
 ### Etapa 4 — doladění boje
+
+- [ ] Podle výsledků doladit výcvik, výbavu a odměny. Vyzkoušet vylepšené zbraně se stávajícími modely. Projít hlavní trasu od pláže po maják a umístit staré tvory hlavně k volitelným odměnám. Sílu tvorů ponechat nezávislou na úrovni hráče.
+- [ ] Po odladění obtížnosti Dobrodruh odvodit Příběh a Trosečníka. Zvážit vlastní posuvníky. Volbu ukazatelů ponechat nezávislou na obtížnosti.
 
 - [ ] Brnění v jednotlivých slotech má zvyšovat obranu o procento ze základu až do stanoveného stropu.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.

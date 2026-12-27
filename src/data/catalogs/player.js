@@ -5,9 +5,9 @@ import { zeroResistances } from './damage.js';
 export const PLAYER_ATTRIBUTES = {
   average: 10,
   list: [
-    { key: 'strength', start: 10, effects: { damage: 5, carry: 3 } },
+    { key: 'strength', start: 10, effects: { damage: 4, carry: 3 } },
     { key: 'agility', start: 10, effects: { attack: 1, defense: 1 } },
-    { key: 'endurance', start: 10, effects: { health: 25, stamina: 5 } },
+    { key: 'endurance', start: 10, effects: { health: 20, stamina: 5 } },
     { key: 'intelligence', start: 10, effects: { magicResist: 2, spellPower: 5, spellTime: 3 } },
   ],
 };
@@ -51,6 +51,7 @@ export const PLAYER_BASE = {
   resistances: zeroResistances(),
   soak: { rainSeconds: 90, waterSeconds: 15, waterDepth: 0.1, drySeconds: 240, roofSeconds: 120, fireSeconds: 35, fireReach: 3.5, dampAt: 0.15, soakedAt: 0.6 },
   regenPauseAfterHitSeconds: 8,
+  maxPoisonDamage: 120,
   sleep: { maxHours: 12, fullHealHours: 8, needsPace: 0.5, dangerReach: 20, clearsAwakeHours: 6 },
   handReach: {
     distance: 2.6,

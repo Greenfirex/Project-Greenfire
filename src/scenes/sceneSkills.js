@@ -90,7 +90,7 @@ export default {
   skillStageLines(key, level) {
     if (SKILLS[key].series) {
       const weapon = (key === 'blade' ? TOOL_TYPES.club : TOOL_TYPES.stone_pick).weapon;
-      const { combos, cost } = weapon.primary;
+      const { combos } = weapon.primary;
       const steps = combos[level];
       const hits = counted(steps.length, 'rána', 'rány', 'ran');
       if (key === 'blade' && level === 0) return [`Šavle a sekera – ${hits} v sérii`, 'Kyj – jednotlivé švihy'];
@@ -100,7 +100,6 @@ export default {
         if (level === 1) lines.push('Nižší postoj a kratší nápřah');
         if (level > 0) lines.push(`${hits} v sérii · ${counted(steps[0].length, 'kombinace', 'kombinace', 'kombinací')}`);
         if (level === 2) lines.push('Švih s otočkou nebo nízké podseknutí', 'Závěrečný úder s výkrokem může srazit goblina k zemi');
-        if (cost) lines.push(steps.length === 1 ? `${cost} energie za ránu` : `${cost} energie za ránu · ${cost * steps.length} za sérii`);
       } else {
         lines.push(`${hits} v sérii se šavlí, sekerou nebo kyjem`);
       }

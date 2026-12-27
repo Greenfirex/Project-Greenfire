@@ -61,7 +61,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `damageType` | typ poškození (`piercing`, `slashing`, …) proti resistitám hráče | žádný |
 | `biteRange` | na jakou dálku dosáhne | povinné |
 | `biteArc` | úhel výseče kousnutí ve stupních; hráč mimo ni uhne | 90 |
-| `regenPerSecond` | kolik životů za sekundu se pořád doplňuje (i v boji) | 0 |
+| `regenPerSecond` | kolik životů za sekundu se doplňuje v klidu. Během boje a hledání cíle se divocí tvorové nehojí. Návrat do revíru, spánek hráče a léčení postav při lovu mají vlastní pravidla | 0 |
 | `biteLunge` | o kolik metrů tvor na konci nápřahu vyrazí vpřed | 0 |
 | `lungeGap` | o kolik metrů dřív se výpad zastaví před hráčem (tvor se zbraní nemá lézt až k němu) | 0 |
 | `biteWindup` | jak dlouho se napřahuje, než rána padne | povinné |
@@ -120,7 +120,7 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
 | `damage`, `damageType` | pevné poškození střely (stupeň ho může změnit hodnotou `shot`) a jeho typ |
 | `reloadAway` | po výstřelu nabíjí (`cooldown`) a mezitím si drží aspoň tuhle vzdálenost (m) a nepřibližuje se, dokud je hráč na dostřel |
-| `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; škrábnutí přidá poloviční dávku, další zásah jed přičte |
+| `poison` | `{ damage, seconds }`: zásah otráví hráče, ubere ještě `damage` zdraví za `seconds` sekund; stupeň může změnit dávku přes `poisonDamage`. Škrábnutí přidá polovinu dávky. Další střela přidává jed jen do limitu `maxPoisonDamage` |
 | `groundMark` | `true`: při míření slabě pulzuje kroužek pod hráčem, po výstřelu jasný kroužek tam, kam střela doletí, a vnější kruh se k němu stahuje do chvíle dopadu |
 
 Střela letí do místa, kde hráč stál při výstřelu, takže se jí dá uhnout. Trefí ho, když proletí jeho

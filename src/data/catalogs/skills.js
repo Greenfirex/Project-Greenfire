@@ -44,8 +44,8 @@ export const SKILLS = {
     lore: 'Podržením levého tlačítka navazuješ údery šavlí, sekerou a kyjem. Kopím bodáš jednotlivě a od stupně Učeň můžeš pravým tlačítkem provést otočku s výpadem.',
     technique: { label: 'Otočka s výpadem', damage: 1.5, cost: 22 },
     stages: [
-      { attack: 2, damage: 10, speed: 10 },
-      { attack: 6, damage: 30, speed: 25, techniqueCost: -10 },
+      { attack: 2, damage: 8, speed: 8 },
+      { attack: 4, damage: 18, speed: 15, techniqueCost: -6 },
     ],
     teachers: [{ npc: 'kaimo', upTo: 2 }],
   },
@@ -55,8 +55,8 @@ export const SKILLS = {
     label: 'Obouruční zbraně',
     lore: 'Krumpáčem prorážíš zbroj. Podržením levého tlačítka navazuješ údery. Po každé sérii se vrátíš do postoje.',
     stages: [
-      { attack: 2, damage: 10, speed: 20 },
-      { attack: 6, damage: 30, speed: 40 },
+      { attack: 2, damage: 8, speed: 12 },
+      { attack: 4, damage: 18, speed: 22 },
     ],
     teachers: [{ npc: 'guard', upTo: 2 }],
   },
@@ -66,7 +66,7 @@ export const SKILLS = {
     lore: 'Šíp nedělá hluk, dokud nenajde cíl. S výcvikem dostřelíš dál a při natahování luku můžeš měnit pozici.',
     stages: [
       { attack: 2, damage: 10, range: 3, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 10 },
-      { attack: 6, damage: 30, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
+      { attack: 4, damage: 22, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
     ],
     teachers: [],
   },
@@ -87,7 +87,7 @@ export const SKILLS = {
     lore: 'Na ostrově přežije ten, kdo vydrží víc ran, než stačí rozdat.',
     stages: [
       { health: 50 },
-      { health: 200 },
+      { health: 140 },
     ],
     teachers: [{ npc: 'hermit', upTo: 1 }],
   },
@@ -106,8 +106,8 @@ export const SKILLS = {
     label: 'Mrštnost',
     lore: 'Nejlepší rána je ta, která tě mine.',
     stages: [
-      { dodgeCost: -4 },
-      { dodgeCost: -10 },
+      { dodgeCost: -3 },
+      { dodgeCost: -6 },
     ],
     teachers: [],
   },

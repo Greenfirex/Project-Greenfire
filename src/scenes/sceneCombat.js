@@ -1074,7 +1074,11 @@ export default {
     const detail = { ...this.playerStats.lastHit, base: damage / scale, scale };
     this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt', this.damageDetailText(detail));
     this.showFloatingOverPlayer(dealt, crit, blocked, graze);
-    if (poison) this.poisonPlayer(poison);
+    if (poison) {
+      const remaining = this.playerStats.poisonState()?.left || 0;
+      const dose = Math.min(poison.damage, PLAYER_BASE.maxPoisonDamage - remaining);
+      if (dose > 0) this.poisonPlayer({ ...poison, damage: dose });
+    }
   },
 
   onCreatureBiteMiss(creature) {

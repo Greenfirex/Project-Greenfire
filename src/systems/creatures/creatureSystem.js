@@ -1213,7 +1213,8 @@ export default class CreatureSystem {
     const player = this.playerAt ? this.playerAt() : null;
     for (const creature of this.creatures) {
       this.think(creature, dt, this.targetOf(creature, player));
-      this.regenerate(creature, dt);
+      const fighting = this.isHostile(creature) || creature.engaged || (creature.mode === 'confused' && creature.searching);
+      if (creature.leashed || !fighting) this.regenerate(creature, dt);
       this.packWatch(creature, player);
     }
     for (const npc of this.npcs) this.thinkNpc(npc, dt);
@@ -2668,9 +2669,10 @@ export default class CreatureSystem {
     const defense = this.defenseAt ? this.defenseAt() : 0;
     const quality = rollQuality(attack, defense);
     const damage = (creature.tier.shot ?? ranged.damage) * qualityMultiplier(quality);
-    const poison = ranged.poison && quality === 'graze'
-      ? { ...ranged.poison, damage: ranged.poison.damage * GRAZE_MULTIPLIER }
-      : ranged.poison;
+    const poison = ranged.poison && {
+      seconds: ranged.poison.seconds,
+      damage: (creature.tier.poisonDamage ?? ranged.poison.damage) * (quality === 'graze' ? GRAZE_MULTIPLIER : 1),
+    };
     this.playSound(creature, 'shotHit', at);
     if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', poison || null);
   }
@@ -3511,7 +3513,7 @@ export default class CreatureSystem {
       creature.facing = saved.facing;
       creature.renderFacing = saved.facing;
     }
-    if (Number.isFinite(saved.health)) creature.health = saved.health;
+    if (Number.isFinite(saved.health)) creature.health = Math.min(saved.health, creature.tier.health);
   }
 }
 
