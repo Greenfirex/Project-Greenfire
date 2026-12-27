@@ -4,7 +4,7 @@ import { ITEM_TYPES, barEntry } from '../data/catalogs/items.js';
 import { itemTipView } from '../ui/itemTipViews.js';
 import { PLAYER_BASE, attributeBonus } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { SKILLS, SKILL_KEYS, SKILL_STAGE_NAMES, skillTechnique } from '../data/catalogs/skills.js';
+import { SKILLS, SKILL_KEYS, SKILL_STAGE_NAMES } from '../data/catalogs/skills.js';
 
 export default {
   toggleCharacterPanel(tab = 'gear') {
@@ -61,18 +61,16 @@ export default {
     const tool = weapon ? weapon.tool : null;
     const source = tool ? tool.weapon : PLAYER_BASE.punch;
     const skill = this.playerAttackSystem.skillFor(tool);
-    const technique = source.finisher || (source.secondary && skillTechnique(skill.key, Math.max(1, skill.level || 0)));
+    const { finisher } = source;
     return {
       maxHealth: this.playerStats.maxHealth,
       maxStamina: this.playerStats.maxStamina,
       carry: this.playerStats.carryWeight,
       ...this.playerAttackSystem.weaponStats(tool),
       baseDamage: source.damage,
+      keen: source.keen?.chance || 0,
       weaponName: tool ? tool.displayName : null,
-      technique: technique ? {
-        label: technique.label, damage: technique.damage,
-        finisher: Boolean(source.finisher), known: skill.level >= 1,
-      } : null,
+      finisher: finisher ? { label: finisher.label, damage: finisher.damage, known: skill.level >= 1 } : null,
       attackSources: this.attackSources(tool, skill),
       defense: this.playerStats.defense,
       defenseSources: this.defenseSources(),
@@ -121,17 +119,6 @@ export default {
   },
 
   skillSummary() {
-    const out = {};
-    for (const key of SKILL_KEYS) {
-      const level = this.skills.levelOf(key);
-      const technique = skillTechnique(key, Math.max(1, level));
-      out[key] = {
-        label: SKILLS[key].label,
-        level,
-        stageName: SKILL_STAGE_NAMES[level],
-        technique: technique ? { label: technique.label, damage: technique.damage, cost: technique.cost } : null,
-      };
-    }
-    return out;
+    return Object.fromEntries(SKILL_KEYS.map((key) => [key, { level: this.skills.levelOf(key) }]));
   },
 };

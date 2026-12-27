@@ -808,7 +808,7 @@ function pose(rig, dt, info) {
   if (landed || (dead && deadBefore < LANDING.dead && rig.deadTime >= LANDING.dead)) rig.sound = 'fall';
   if (info && info.hit && !dead && !knocked) {
     rig.hitAge = 0;
-    rig.heavyHit = mode === 'flinch';
+    rig.heavyHit = mode === 'flinch' || mode === 'stunned';
   }
   rig.hitAge += seconds;
 

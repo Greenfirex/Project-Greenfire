@@ -445,11 +445,6 @@
   width: 50%;
 }
 
-.mouse-hint__icon--right::before {
-  right: 0;
-  width: 50%;
-}
-
 .mouse-hint__icon--middle::before {
   left: 40%;
   width: 20%;

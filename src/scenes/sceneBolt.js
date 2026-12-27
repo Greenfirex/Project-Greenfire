@@ -66,6 +66,7 @@ export default {
 
   updateBolt(dt) {
     this.bolts.update(dt);
+    this.bleeding.update(dt);
     const held = this.heldBolt;
     if (!held) return;
     if (this.boltLost()) {

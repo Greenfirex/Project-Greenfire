@@ -15,7 +15,6 @@ const HUMANOID_ANIM_DIR = `${ASSET_DIRS.animations}humanoid/`;
 export const HUMANOID_ANIMS = {
   move: `${HUMANOID_ANIM_DIR}move.glb`,
   combat: `${HUMANOID_ANIM_DIR}combat.glb`,
-  club: `${HUMANOID_ANIM_DIR}club.glb`,
   everyday: `${HUMANOID_ANIM_DIR}everyday.glb`,
   sit: `${HUMANOID_ANIM_DIR}sit.glb`,
   talk: `${HUMANOID_ANIM_DIR}talk.glb`,
@@ -29,7 +28,7 @@ export const HUMANOID_ANIMS = {
 };
 
 export const PLAYER_MODEL = `${CHARACTER_DIR}castaway.glb`;
-export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.club, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow, HUMANOID_ANIMS.fishing, HUMANOID_ANIMS.sleep];
+export const PLAYER_ANIMS = [HUMANOID_ANIMS.move, HUMANOID_ANIMS.combat, HUMANOID_ANIMS.everyday, HUMANOID_ANIMS.sit, HUMANOID_ANIMS.talk, HUMANOID_ANIMS.craft, HUMANOID_ANIMS.magic, HUMANOID_ANIMS.loot, HUMANOID_ANIMS.climb, HUMANOID_ANIMS.bow, HUMANOID_ANIMS.fishing, HUMANOID_ANIMS.sleep];
 export const PLAYER_ASSET_URLS = [PLAYER_MODEL, ...PLAYER_ANIMS];
 
 export const PLAYER_BASE_HEIGHT = 1.7;
@@ -75,6 +74,7 @@ export const PLAYER_LEFT_FINGER_BONES = PLAYER_FINGER_BONES.map((name) => name.r
 export const PLAYER_LEFT_FIST_BONES = PLAYER_FIST_BONES.map((name) => name.replace('Right', 'Left'));
 export const PLAYER_LEFT_THUMB_BONES = PLAYER_THUMB_BONES.map((name) => name.replace('Right', 'Left'));
 export const PLAYER_LEFT_GRIP_LINE_BONES = { front: PLAYER_GRIP_LINE_BONES.front.replace('Right', 'Left'), back: PLAYER_GRIP_LINE_BONES.back.replace('Right', 'Left') };
+export const PLAYER_NECK_BONES = ['neck', 'mixamorig:Neck'];
 export const PLAYER_HEAD_BONES = ['Head', 'mixamorig:Head'];
 export const PLAYER_HEAD_TOP = ['head_end', 'HeadTop_End', 'mixamorig:HeadTop_End'];
 export const PLAYER_HEAD_FRONT = ['headfront'];
@@ -94,7 +94,6 @@ const PLAYER_ANIM_LIBRARY = {
   swordSlash: 'Right_Hand_Sword_Slash',
   tripleCombo: 'Triple_Combo_Attack',
   thrustSlash: 'Thrust_Slash',
-  axeSpin: 'Axe_Spin_Attack',
   doubleCombo: 'Double_Combo_Attack',
   shotInBack: 'Shot_in_the_Back_and_Fall',
   kick: 'Boxing_Guard_Right_Straight_Kick',
@@ -125,7 +124,6 @@ const PLAYER_ANIM_LIBRARY = {
   mageSpellCast: 'mage_soell_cast',
   mageSummon: 'mage_summon',
   mageThrow: 'mage_throw',
-  spinLunge: 'Skill_03',
   lootKneel: 'Loot_Kneel',
   ladderLoop: 'Ladder_Climb_Loop',
   ladderFinish: 'Ladder_Climb_Finish',
@@ -157,21 +155,21 @@ export const PLAYER_ANIM_NAMES = {
   punch: PLAYER_ANIM_LIBRARY.boxingPunch,
   kick: PLAYER_ANIM_LIBRARY.kick,
   triple3: PLAYER_ANIM_LIBRARY.tripleCombo,
-  smash: PLAYER_ANIM_LIBRARY.attack,
-  chargedSlash: PLAYER_ANIM_LIBRARY.chargedSlash,
+  clubHeavy: PLAYER_ANIM_LIBRARY.attack,
+  clubWide: PLAYER_ANIM_LIBRARY.swordSlash,
+  clubRight: PLAYER_ANIM_LIBRARY.swordSlash,
+  clubLeft: PLAYER_ANIM_LIBRARY.chargedSlash,
+  clubCrush: PLAYER_ANIM_LIBRARY.attack,
+  clubOpen: PLAYER_ANIM_LIBRARY.chargedSlash,
+  clubSlant: PLAYER_ANIM_LIBRARY.doubleCombo,
+  clubRise: PLAYER_ANIM_LIBRARY.doubleCombo,
+  clubFinish: PLAYER_ANIM_LIBRARY.attack,
   slash: PLAYER_ANIM_LIBRARY.swordSlash,
   double1: PLAYER_ANIM_LIBRARY.doubleCombo,
   noviceSwing: PLAYER_ANIM_LIBRARY.combatStance,
-  clubSweep: PLAYER_ANIM_LIBRARY.combatStance,
-  clubForehand: 'Club_Forehand',
-  clubBackhand: 'Club_Backhand',
-  clubSmash: 'Club_Smash',
   overhead: PLAYER_ANIM_LIBRARY.attack,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
-  spin: PLAYER_ANIM_LIBRARY.axeSpin,
-  spinLunge: PLAYER_ANIM_LIBRARY.spinLunge,
   roll: PLAYER_ANIM_LIBRARY.rollDodge,
-  heavyKick: PLAYER_ANIM_LIBRARY.kick,
   holdTool: PLAYER_ANIM_LIBRARY.idle11,
   ignite: PLAYER_ANIM_LIBRARY.fireLight,
   feed: PLAYER_ANIM_LIBRARY.fireFeed,
@@ -238,13 +236,10 @@ export const PLAYER_ANIM_SPEEDS = {
   punch: 1.8,
   kick: 1.4,
   triple3: 0.95,
-  smash: 1.0,
   slash: 0.7,
   double1: 1.25,
   overhead: 1.2,
   thrust: 1,
-  spin: 1.2,
-  heavyKick: 0.9,
   ignite: 1.3,
   feed: 1.2,
   pickup: 2.0,
@@ -278,16 +273,21 @@ export const PLAYER_ANIM_RANGES = {
   punch: { start: 1.1, end: 2.7 },
   mine: { start: 0.62, end: 2.0 },
   kick: { start: 0.36, end: 1.0 },
-  heavyKick: { start: 0.36, end: 1.0 },
   triple3: { start: 1.85, end: 2.7 },
-  smash: { start: 0.2, end: 2.5 },
-  chargedSlash: { start: 0.68, end: 1.6 },
+  clubHeavy: { start: 0.35, end: 2.2 },
+  clubWide: { start: 0, end: 1.2 },
+  clubRight: { start: 0.14, end: 0.84 },
+  clubLeft: { start: 0.86, end: 1.75 },
+  clubCrush: { start: 0.62, end: 2.2 },
+  clubOpen: { start: 0.72, end: 1.75 },
+  clubSlant: { start: 0.02, end: 1.1 },
+  clubRise: { start: 1.1, end: 1.6 },
+  clubFinish: { start: 0.8, end: 2.2 },
   slash: { start: 0.0, end: 0.7 },
   double1: { start: 0.0, end: 1.02 },
   noviceSwing: { start: 0, end: 0.88 },
   overhead: { start: 0.68, end: 1.64 },
   thrust: { start: 0.0, end: 1.0 },
-  spin: { start: 0.1, end: 1.6 },
   roll: { start: 0.4, end: 1.8 },
   pickup: { start: 0, end: 1.2 },
   pickupRise: { start: 3.45, end: 4.6 },
@@ -348,19 +348,41 @@ export const PLAYER_ANIM_SWING_ALONG = {
   double1: { share: 1, from: 0.51, full: 0.625, grab: 0.45, pitch: [110, -35], release: 0.71, limit: 2 },
   overhead: { share: 1, from: 0.33, full: 0.54, grab: 0.15, pitch: [165, -25], limit: 3 },
   thrust: { share: 1, from: 0.7, full: 0.82 },
-  smash: { share: 1, from: 0.43, full: 0.534, grab: 0.15, pitch: [165, -25], limit: 3 },
-  chargedSlash: { share: 1, from: 0.32, full: 0.64, grab: 0.35, pitch: [28, -24], yaw: [105, -70], release: 0.8, limit: 3 },
+  clubHeavy: { share: 1, from: 0.6, full: 0.85, grab: 0.2, pitch: [225, -36], limit: 4 },
+  clubWide: { share: 0.8, from: 0.4, full: 0.49 },
+  clubRight: { share: 0.8, from: 0.26, full: 0.35 },
+  clubLeft: { share: 1, from: 0.02, full: 0.48, grab: 0.4, pitch: [35, -24], yaw: [125, -60], release: 0.63, limit: 3 },
+  clubCrush: { share: 1, from: 0.33, full: 0.58, grab: 0.2, pitch: [225, -36], limit: 4 },
+  clubOpen: { share: 1, from: 0.16, full: 0.62, grab: 0.4, pitch: [35, -24], yaw: [125, -60], release: 0.77, limit: 3 },
+  clubSlant: { limit: 4, path: [
+    { at: 0.06, pitch: 15, yaw: 0, share: 0 }, { at: 0.2, pitch: 75, yaw: 15, share: 1 }, { at: 0.42, pitch: 155, yaw: 25, share: 1 },
+    { at: 0.53, pitch: 165, yaw: 25, share: 1 }, { at: 0.69, pitch: 5, yaw: 12, share: 1 }, { at: 0.78, pitch: -32, yaw: 40, share: 1 },
+    { at: 0.92, pitch: -40, yaw: 60, share: 0 },
+  ] },
+  clubRise: { share: 1, from: 0.04, full: 0.34, grab: 0.25, pitch: [-60, 130], limit: 3 },
+  clubFinish: { share: 1, from: 0.15, full: 0.4, grab: 0.2, pitch: [225, -36], limit: 4 },
 };
 
-export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, smash: { at: 1.15, speed: 2 }, mine: { at: 0.6, speed: 2.6 } };
+export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, mine: { at: 0.6, speed: 2.6 } };
+export const PLAYER_ANIM_BEATS = {
+  clubHeavy: { windup: { to: 0.64, seconds: 0.38 }, strike: { to: 0.84, seconds: 0.11 }, pause: 0.1, recover: 0.42 },
+  clubWide: { windup: { to: 0.38, seconds: 0.42 }, strike: { to: 0.58, seconds: 0.08 }, follow: { to: 0.7, seconds: 0.07 }, pause: 0.1, recover: 0.35 },
+  clubRight: { windup: { to: 0.24, seconds: 0.4 }, strike: { to: 0.44, seconds: 0.09 }, follow: { to: 0.58, seconds: 0.2 }, pause: 0.08, recover: 0.31 },
+  clubLeft: { windup: { to: 0.15, seconds: 0.38 }, strike: { to: 0.33, seconds: 0.09 }, follow: { to: 0.5, seconds: 0.2 }, pause: 0.08, recover: 0.33 },
+  clubCrush: { windup: { to: 0.37, seconds: 0.38 }, strike: { to: 0.57, seconds: 0.11 }, pause: 0.12, recover: 0.45 },
+  clubOpen: { windup: { to: 0.29, seconds: 0.36 }, strike: { to: 0.47, seconds: 0.08 }, follow: { to: 0.64, seconds: 0.18 }, pause: 0.07, recover: 0.38 },
+  clubSlant: { windup: { to: 0.53, seconds: 0.34 }, strike: { to: 0.69, seconds: 0.08 }, follow: { to: 0.86, seconds: 0.18 }, pause: 0.07, recover: 0.4 },
+  clubRise: { windup: { to: 0.06, seconds: 0.32 }, strike: { to: 0.18, seconds: 0.08 }, follow: { to: 0.34, seconds: 0.2 }, pause: 0.07, recover: 0.4 },
+  clubFinish: { windup: { to: 0.19, seconds: 0.33 }, strike: { to: 0.39, seconds: 0.1 }, pause: 0.14, recover: 0.55 },
+};
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'smash', 'chargedSlash', 'roll', 'spin', 'spinLunge', 'throwSpell'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'clubHeavy', 'clubLeft', 'clubCrush', 'clubOpen', 'clubSlant', 'clubRise', 'clubFinish', 'roll', 'throwSpell'];
+export const PLAYER_ANIM_ONE_HANDED = ['clubHeavy', 'clubCrush', 'clubFinish'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 export const PLAYER_ANIM_ENDS_HOME = ['getUp'];
 
 export const PLAYER_TURNS = ['turnLeft', 'turnRight'];
 export const PLAYER_ANIM_STEPS = ['drinkRise'];
-export const PLAYER_ANIM_FACE_BACK = { spinLunge: { turn: -45, from: 0.85 } };
 
 export const PLAYER_ANIM_PLANTED = {
   thrust: { hips: 0.5, legs: 0.5 },
@@ -379,14 +401,19 @@ export const PLAYER_ANIM_FALLBACKS = {
   punch: ['punch', 'kick', 'chop'],
   kick: ['kick', 'punch', 'chop'],
   triple3: ['triple3', 'chop'],
-  smash: ['smash', 'mine', 'chop'],
+  clubHeavy: ['clubHeavy', 'mine', 'chop'],
+  clubWide: ['clubWide', 'chop'],
+  clubRight: ['clubRight', 'chop'],
+  clubLeft: ['clubLeft', 'chop'],
+  clubCrush: ['clubCrush', 'mine', 'chop'],
+  clubOpen: ['clubOpen', 'chop'],
+  clubSlant: ['clubSlant', 'chop'],
+  clubRise: ['clubRise', 'chop'],
+  clubFinish: ['clubFinish', 'mine', 'chop'],
   slash: ['slash', 'chop'],
   double1: ['double1', 'chop'],
   overhead: ['overhead', 'slash', 'chop'],
   thrust: ['thrust', 'slash', 'chop'],
-  spin: ['spin', 'smash', 'chop'],
-  spinLunge: ['spinLunge', 'spin', 'smash'],
-  heavyKick: ['heavyKick', 'kick', 'punch'],
   holdTool: ['holdTool', 'idle'],
   ignite: ['ignite', 'pickup', 'punch', 'idle'],
   feed: ['feed', 'pickup', 'idle'],

@@ -67,7 +67,6 @@ export const PLAYER_BASE = {
     hitSound: 'hitPunch',
     heightLimit: 0.9,
     primary: { reach: 1.4, arc: 50, cooldown: 1.0, anim: 'punch' },
-    secondary: { reach: 1.6, arc: 50, cooldown: 1.5, anim: 'heavyKick' },
   },
   dodge: {
     distance: 3.0,

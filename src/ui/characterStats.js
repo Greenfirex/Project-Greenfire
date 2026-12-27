@@ -299,7 +299,7 @@ export default class CharacterStats {
   }
 
   attackRows(next) {
-    const chances = EXAMPLE_DEFENSES.map((defense) => strikeChances(next.attack, defense));
+    const chances = EXAMPLE_DEFENSES.map((defense) => strikeChances(next.attack, defense, this.data.keen));
     return [
       ...this.sourceRows(this.data.attackSources),
       ...this.pendingRow(next.delta.attack),
@@ -338,13 +338,12 @@ export default class CharacterStats {
     if (other) rows.push({ label: `Efekty ${signed(other, ' %')}`, value: added(other) });
     if (next.delta.damage) rows.push({ label: `Nové body ${signed(next.delta.damage, ' %')}`, value: added(next.delta.damage), tone: 'up' });
     rows.push({ label: 'Rána', value: decimal(next.damage), tone: 'total' });
-    const technique = data.technique;
-    if (technique) {
-      const action = technique.finisher ? 'konec série' : 'pravé tl.';
-      const multiplier = technique.damage.toLocaleString('cs-CZ');
-      rows.push(technique.known
-        ? { label: `${technique.label} · ${action} ×${multiplier}`, value: decimal(scaleDamage(next.damage, technique.damage)) }
-        : { label: `${technique.label} · ${action}`, value: 'neumíš', tone: 'off' });
+    const { finisher } = data;
+    if (finisher) {
+      const multiplier = finisher.damage.toLocaleString('cs-CZ');
+      rows.push(finisher.known
+        ? { label: `${finisher.label} · konec série ×${multiplier}`, value: decimal(scaleDamage(next.damage, finisher.damage)) }
+        : { label: `${finisher.label} · konec série`, value: 'neumíš', tone: 'off' });
     }
     return rows;
   }

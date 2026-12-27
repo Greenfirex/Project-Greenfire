@@ -1,0 +1,94 @@
+// Druhy zbraní: společné vlastnosti všech šavlí, seker, kyjů, kopí… — dovednost, dosah, série, koho rána zasáhne a zvláštní účinek.
+// Číslo v `damage` patří vnitřnímu stupni zbraně (první, druhý…), hráč stupeň nevidí. Konkrétní zbraň v katalogu předmětů má jen druh, stupeň a vzhled.
+
+const BLADE_COMBOS = [
+  ['slash', 'double1'],
+  ['slash', 'double1', 'triple3'],
+  ['slash', 'double1', 'triple3', 'overhead'],
+];
+
+const CLUB_COMBOS = [
+  ['clubHeavy', 'clubWide'],
+  ['clubRight', 'clubLeft', 'clubCrush'],
+  ['clubOpen', 'clubSlant', 'clubRise', 'clubFinish'],
+];
+
+const PICK_SLANT = [1, 0.4];
+const PICK_SWEEP = [1, 0.4, 0.2];
+
+export const WEAPON_TYPES = {
+  saber: {
+    label: 'šavle',
+    skill: 'blade', damage: [50], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+    keen: { chance: 0.1 },
+    primary: { reach: 1.8, arc: 80, cooldown: 0.85, shares: [1, 0.4, 0.2], combos: BLADE_COMBOS },
+  },
+  axe: {
+    label: 'sekera',
+    skill: 'blade', damage: [56, 72], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
+    execute: { below: 1 / 3, bonus: 0.25 },
+    primary: { reach: 1.7, arc: 70, cooldown: 1.0, shares: [1, 0.3], combos: BLADE_COMBOS },
+  },
+  club: {
+    label: 'kyj',
+    skill: 'blade', damage: [46], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+    stun: { chance: 0.15, seconds: 1.2 },
+    primary: {
+      reach: 1.7, arc: 70, cooldown: 1.0, shares: [1, 0.4], combos: CLUB_COMBOS,
+    },
+    finisher: { label: 'Drtivá rána', damage: 1.25, pace: 1.95, interrupt: true, stunChance: 0.5 },
+  },
+  spear: {
+    label: 'kopí',
+    skill: 'blade', damage: [55, 72], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    bleed: { chance: 0.25, share: 0.1, seconds: 5 },
+    primary: { reach: 2.4, lane: 0.3, cooldown: 1.1, anim: 'thrust' },
+  },
+  pick: {
+    label: 'krumpáč',
+    hands: 2, skill: 'twoHanded', damage: [75, 95], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
+    armorBypass: 0.3,
+    primary: { reach: 2.15, arc: 80, cooldown: 1.45, combos: [
+      [['wildChop', 'wildRight', 'wildLeft']],
+      [['apprenticeRight', 'apprenticeLeft'], ['apprenticeChop', 'apprenticeReturn']],
+      [['waistSweep', 'heavyDiagonal'], ['turningSweep', 'lowSweep'], ['heavyChop', 'risingBlow']],
+    ] },
+    swings: {
+      wildChop: { side: 0, lift: 0.56, pitch: 149, drop: -48, impact: 0.62, recover: 0.8, overreach: 0.14 },
+      wildRight: { shares: PICK_SLANT, side: 0.69, lift: 0.46, pitch: 79, drop: -38, impact: 0.56, recover: 0.73, overreach: 0.1 },
+      wildLeft: { shares: PICK_SWEEP, side: -0.84, lift: 0.19, pitch: 31, drop: -23, impact: 0.52, recover: 0.76, overreach: 0.08 },
+      apprenticeRight: { shares: PICK_SWEEP, side: 0.59, lift: 0.13, pitch: 29, drop: -12, impact: 0.46, recover: 0.55, link: -0.8 },
+      apprenticeChop: { side: 0, lift: 0.38, pitch: 104, drop: -31, impact: 0.51, recover: 0.67 },
+      apprenticeLeft: { shares: PICK_SWEEP, side: -0.56, lift: -0.15, pitch: -14, drop: 23, impact: 0.43, recover: 0.52, link: 0.9 },
+      apprenticeReturn: { shares: PICK_SLANT, side: 0.5, lift: 0.29, pitch: 51, drop: -27, impact: 0.47, recover: 0.63 },
+      waistSweep: { shares: PICK_SWEEP, side: 0.77, impact: 0.39, recover: 0.56, carry: [-68, 11, -0.07],
+        back: [135, -5, -0.22], hit: [0, -4, -0.2], end: [-107, 3, -0.15] },
+      turningSweep: { shares: PICK_SWEEP, side: 0.5, impact: 0.7, recover: 0.83, carry: [-46, 60, 0.23], spin: true,
+        back: [62, 12, -0.08], hit: [0, 0, -0.08], end: [-84, 25, 0.09] },
+      heavyChop: { side: 0, impact: 0.54, recover: 0.73, knockdown: true,
+        back: [0, 134, 0.49], hit: [0, -8, -0.09], end: [0, -41, -0.32] },
+      heavyDiagonal: { shares: PICK_SLANT, side: 0.57, impact: 0.42, recover: 0.57, carry: [-111, -21, -0.24],
+        back: [92, 56, 0.29], hit: [0, -9, -0.1], end: [-89, -29, -0.28] },
+      lowSweep: { shares: PICK_SWEEP, side: -0.7, impact: 0.43, recover: 0.59, carry: [75, -27, -0.3], low: true,
+        back: [-116, -24, -0.28], hit: [0, -32, -0.37], end: [99, -22, -0.28] },
+      risingBlow: { shares: PICK_SLANT, side: 0.31, impact: 0.46, recover: 0.68, knockdown: true, rising: true,
+        back: [55, -34, -0.32], hit: [0, -12, -0.18], end: [-38, 61, 0.34] },
+      mine: { side: 0, lift: 0.48, pitch: 133, drop: -40, impact: 0.6, contact: -32 },
+    },
+  },
+  rod: {
+    label: 'prut',
+    hands: 2, skill: 'blade', damage: [9], attack: 1, damageType: 'blunt', hitSound: 'hitClub',
+    primary: { reach: 1.7, arc: 40, cooldown: 1.1, anim: 'thrust' },
+  },
+  bow: {
+    label: 'luk',
+    hands: 2, skill: 'bow', damage: [42], attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
+    primary: { reach: 14, arc: 4, cooldown: 1.7, anim: 'bowShot' },
+  },
+};
+
+export function makeWeapon(type, tier = 1) {
+  const { damage, ...shared } = WEAPON_TYPES[type];
+  return { ...shared, type, tier, damage: damage[tier - 1] };
+}

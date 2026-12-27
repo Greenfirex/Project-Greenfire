@@ -1,4 +1,4 @@
-// Ikony nad tvorem — vykřičník, otazníky a „Zz“ spánku, kreslené v kódu.
+// Ikony nad tvorem — vykřičník, otazníky, „Zz“ spánku a hvězdičky omráčení, kreslené v kódu.
 // Destička je vždy otočená ke kameře, svítí vlastní barvou a je vždy vidět.
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import '@babylonjs/core/Meshes/Builders/planeBuilder';
@@ -75,10 +75,28 @@ function drawSleep(scene) {
   return finish(texture);
 }
 
+function drawStun(scene) {
+  const { texture, context } = emptyTexture(scene, 'creatureMarkStun');
+  const glyphs = [
+    { size: 54, x: 30, y: 74 },
+    { size: 66, x: 66, y: 44 },
+    { size: 48, x: 102, y: 78 },
+  ];
+  for (const glyph of glyphs) {
+    context.font = `bold ${glyph.size}px Arial`;
+    context.lineWidth = 10;
+    context.strokeStyle = OUTLINE;
+    context.strokeText('★', glyph.x, glyph.y);
+    context.fillStyle = FILL;
+    context.fillText('★', glyph.x, glyph.y);
+  }
+  return finish(texture);
+}
+
 function texturesFor(scene) {
   let cached = cache.get(scene);
   if (!cached) {
-    cached = { bang: drawBang(scene), doubt: drawDoubt(scene), sleep: drawSleep(scene) };
+    cached = { bang: drawBang(scene), doubt: drawDoubt(scene), sleep: drawSleep(scene), stun: drawStun(scene) };
     cache.set(scene, cached);
   }
   return cached;

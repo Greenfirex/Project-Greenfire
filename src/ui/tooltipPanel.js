@@ -1,5 +1,5 @@
 // Panel v pravém dolním rohu ukazuje cíl pod myší a dostupné akce myši a klávesnice.
-const BUTTONS = ['left', 'right', 'middle'];
+const BUTTONS = ['left', 'middle'];
 const LINE_SEPARATOR = ' · ';
 
 export default class TooltipPanel {

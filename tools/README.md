@@ -167,7 +167,8 @@ truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nech�
 z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--wear quiver` pověsí toulec na záda, `--arrows 2` nechá v něm dva šípy (jinak plný). `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
-a vršku a odstup úchopu od kosti ruky. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.
+a vršku, odstup úchopu od kosti ruky a natočení hlavy: proti směru útoku, proti hrudi (nad 70° vypadá krk zlomeně),
+sklon a naklonění k rameni. S `--offhand` přibude vzdálenost věci v levé ruce (s plamenem) od hlavy, pravé paže a zbraně. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.
 Snímek se fotí z posledního kroku, žádné vykreslení navíc, takže animace nepředbíhá ostatní výpočty
 a časování odpovídá hře při jakémkoli `--frames` (do 16. 11. 2026 animace s počtem snímků předbíhala).
 

@@ -1,5 +1,5 @@
 // Záložka Dovednosti v knize postavy (K): vlevo dovednosti se stupni a body učení,
-// vpravo vybraná dovednost — technika na pravé tlačítko, co dává který stupeň a kdo ji učí. Učí se jen v rozhovoru s učitelem.
+// vpravo vybraná dovednost — co dává který stupeň a kdo ji učí. Učí se jen v rozhovoru s učitelem.
 import { SKILL_ICONS } from './skillIcons.js';
 
 const STATE_TEXT = { base: 'základ', done: 'naučeno', next: 'k naučení', locked: 'zamčeno' };
@@ -103,18 +103,7 @@ export default class SkillsPages {
       element('div', 'journal-state', skill.stageName),
       element('div', 'journal-desc', skill.lore),
     );
-    const parts = [top];
-    if (skill.technique) parts.push(this.techniqueCard(skill.technique));
-    parts.push(this.stagesSection(skill), this.teachersSection(skill));
-    this.pageEl.replaceChildren(...parts);
-  }
-
-  techniqueCard(technique) {
-    const card = element('div', `skills-technique${technique.known ? ' is-known' : ''}`);
-    const text = element('div', 'skills-technique__text');
-    text.append(element('span', 'skills-technique__name', `Technika: ${technique.label}`), element('span', 'skills-technique__desc', technique.text));
-    card.append(element('span', 'skills-technique__key', technique.keyLabel), text, element('span', 'skills-technique__state', technique.known ? 'umíš' : 'neumíš'));
-    return card;
+    this.pageEl.replaceChildren(top, this.stagesSection(skill), this.teachersSection(skill));
   }
 
   stagesSection(skill) {
@@ -125,14 +114,12 @@ export default class SkillsPages {
       side.append(element('span', 'skills-stage__state', STATE_TEXT[stage.state]));
       if (stage.cost && stage.state !== 'done') side.appendChild(element('span', 'skills-stage__cost', stage.cost));
       const effects = element('div', 'skills-stage__text');
-      if (skill.series || skill.key === 'bow') {
-        for (const line of stage.lines) effects.appendChild(element('div', '', `• ${line}`));
-      } else effects.textContent = stage.lines.join(' · ');
+      for (const line of stage.lines) effects.appendChild(element('div', '', line));
       row.append(element('span', 'skills-stage__name', stage.name), effects, side);
       list.appendChild(row);
     }
     const section = element('div', 'pane-section');
-    section.append(element('div', 'pane-label', skill.series ? 'Údery a celkové bonusy podle stupně' : 'Stupně'), list);
+    section.append(element('div', 'pane-label', 'Stupně'), list);
     return section;
   }
 

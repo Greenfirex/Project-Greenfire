@@ -1,6 +1,7 @@
 // Deklarace typu předmětů (suroviny a produkty).
 // Drží jen deklarace a resolve helpery, žádnou herní logiku.
 import { ASSET_DIRS } from './assetPaths.js';
+import { makeWeapon } from './weapons.js';
 
 export const FINGER_BEND = [0.72, 1.1, 0.8];
 const TURTLE_SHIELD_BLOCK = 0.1;
@@ -1097,12 +1098,6 @@ export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key]
   .sort((a, b) => ITEM_TYPES[b].burnHours - ITEM_TYPES[a].burnHours);
 
 const BASIC_GUARD = { hand: [0.2, -0.36, 0.38], elbow: [0.2, -0.27, -0.02], club: [0.15, 0.75, 0.8], leftHand: [-0.02, -0.32, 0.28], leftElbow: [0.12, -0.28, 0.02] };
-const BLADE_COMBOS = [
-  ['slash', 'double1'],
-  ['slash', 'double1', 'triple3'],
-  ['slash', 'double1', 'triple3', 'overhead'],
-];
-
 const BLADE_GUARDS = [
   { hand: [0.19, -0.62, 0.13], elbow: [0.12, -0.32, -0.04], club: [0.28, -0.52, 0.85], leftHand: [0.12, -0.51, 0.24], leftElbow: [0.14, -0.31, 0] },
   BASIC_GUARD,
@@ -1117,10 +1112,7 @@ const AXE = {
   sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
   guards: BLADE_GUARDS,
   harvest: { kinds: ['tree'], cooldown: 0.8, power: 1 },
-  weapon: {
-    skill: 'blade', damage: 56, attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
-    primary: { reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS },
-  },
+  weapon: makeWeapon('axe'),
 };
 
 const PICK = {
@@ -1130,37 +1122,7 @@ const PICK = {
   sheath: { onBack: true, tilt: 0.73, out: 0.155, lift: 0.51, scale: 0.92 },
   file: `${ASSET_DIRS.props}stone_pick/stone_pick.glb`,
   harvest: { kinds: ['rock'], cooldown: 1.4, power: 1 },
-  weapon: {
-    hands: 2, skill: 'twoHanded', damage: 75, attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
-    armorBypass: 0.3,
-    primary: { reach: 2.15, arc: 80, cooldown: 1.45, combos: [
-      [['wildChop', 'wildRight', 'wildLeft']],
-      [['apprenticeRight', 'apprenticeLeft'], ['apprenticeChop', 'apprenticeReturn']],
-      [['waistSweep', 'heavyDiagonal'], ['turningSweep', 'lowSweep'], ['heavyChop', 'risingBlow']],
-    ] },
-    swings: {
-      wildChop: { side: 0, lift: 0.56, pitch: 149, drop: -48, impact: 0.62, recover: 0.8, overreach: 0.14 },
-      wildRight: { side: 0.69, lift: 0.46, pitch: 79, drop: -38, impact: 0.56, recover: 0.73, overreach: 0.1 },
-      wildLeft: { side: -0.84, lift: 0.19, pitch: 31, drop: -23, impact: 0.52, recover: 0.76, overreach: 0.08 },
-      apprenticeRight: { side: 0.59, lift: 0.13, pitch: 29, drop: -12, impact: 0.46, recover: 0.55, link: -0.8 },
-      apprenticeChop: { side: 0, lift: 0.38, pitch: 104, drop: -31, impact: 0.51, recover: 0.67 },
-      apprenticeLeft: { side: -0.56, lift: -0.15, pitch: -14, drop: 23, impact: 0.43, recover: 0.52, link: 0.9 },
-      apprenticeReturn: { side: 0.5, lift: 0.29, pitch: 51, drop: -27, impact: 0.47, recover: 0.63 },
-      waistSweep: { side: 0.77, impact: 0.39, recover: 0.56, carry: [-68, 11, -0.07],
-        back: [135, -5, -0.22], hit: [0, -4, -0.2], end: [-107, 3, -0.15] },
-      turningSweep: { side: 0.5, impact: 0.7, recover: 0.83, carry: [-46, 60, 0.23], spin: true,
-        back: [62, 12, -0.08], hit: [0, 0, -0.08], end: [-84, 25, 0.09] },
-      heavyChop: { side: 0, impact: 0.54, recover: 0.73, knockdown: true,
-        back: [0, 134, 0.49], hit: [0, -8, -0.09], end: [0, -41, -0.32] },
-      heavyDiagonal: { side: 0.57, impact: 0.42, recover: 0.57, carry: [-111, -21, -0.24],
-        back: [92, 56, 0.29], hit: [0, -9, -0.1], end: [-89, -29, -0.28] },
-      lowSweep: { side: -0.7, impact: 0.43, recover: 0.59, carry: [75, -27, -0.3], low: true,
-        back: [-116, -24, -0.28], hit: [0, -32, -0.37], end: [99, -22, -0.28] },
-      risingBlow: { side: 0.31, impact: 0.46, recover: 0.68, knockdown: true, rising: true,
-        back: [55, -34, -0.32], hit: [0, -12, -0.18], end: [-38, 61, 0.34] },
-      mine: { side: 0, lift: 0.48, pitch: 133, drop: -40, impact: 0.6, contact: -32 },
-    },
-  },
+  weapon: makeWeapon('pick'),
 };
 
 const ROD = {
@@ -1170,10 +1132,7 @@ const ROD = {
   grip: { scale: 0.917, fist: 1, curl: 1.1, tilt: -0.3, wrist: 1 },
   sheath: { onBack: true, oneHand: true, tilt: 2.75, out: 0.135, lift: -0.42 },
   guard: { ...BASIC_GUARD, club: [0.1, 0.9, 0.45] },
-  weapon: {
-    hands: 2, skill: 'blade', damage: 9, attack: 1, damageType: 'blunt', hitSound: 'hitClub',
-    primary: { reach: 1.7, arc: 40, cooldown: 1.1, anim: 'thrust' },
-  },
+  weapon: makeWeapon('rod'),
 };
 
 const SPEAR = {
@@ -1183,11 +1142,7 @@ const SPEAR = {
   grip: { scale: 1.3, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.3, wrist: 1, toThumb: 0.4 },
   sheath: { side: -0.95, lift: 0.5, ahead: -0.3, back: 1.2, out: -0.06 },
   guard: BASIC_GUARD,
-  weapon: {
-    skill: 'blade', damage: 55, attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
-    primary: { reach: 2.4, arc: 30, cooldown: 1.1, anim: 'thrust' },
-    secondary: { reach: 2.2, arc: 180, cooldown: 2.0, anim: 'spinLunge' },
-  },
+  weapon: makeWeapon('spear'),
 };
 
 export const TOOL_TYPES = {
@@ -1196,8 +1151,8 @@ export const TOOL_TYPES = {
     kind: 'tool',
     model: 'torch',
     file: `${ASSET_DIRS.props}torch/torch.glb`,
-    grip: { scale: 0.6, upright: true, lean: 0.3, outward: 0.15, palm: 0.08, raise: -0.5, bend: -0.9, curl: 1.1, slide: -0.07, toThumb: 0.3 },
-    offHand: { hand: [0.12, -0.2, 0.32], elbow: [0.16, -0.27, 0.02] },
+    grip: { scale: 0.6, upright: true, lean: 0.3, outward: 0.15, palm: 0.08, raise: -0.5, bend: -0.9, curl: 1.1, joints: FINGER_BEND, slide: -0.07, toThumb: 0.3 },
+    offHand: { hand: [0.12, -0.2, 0.32], elbow: [0.16, -0.27, 0.02], strike: [0.42, -0.1, -0.12] },
     stow: { side: 0.95, lift: 0.5, ahead: 0.1 },
   },
   club: {
@@ -1208,21 +1163,7 @@ export const TOOL_TYPES = {
     grip: { scale: 1.6, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.07, wrist: 1, toThumb: 0.4 },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06 },
     guards: BLADE_GUARDS,
-    weapon: {
-      skill: 'blade', damage: 46, attack: 1, damageType: 'blunt', hitSound: 'hitClub',
-      primary: {
-        reach: 1.7, arc: 70, cooldown: 1.0, combos: BLADE_COMBOS,
-        swingDuration: 32 / 60,
-        noviceDuration: 0.78,
-        noviceSwings: [
-          { side: 1, slope: 24, windup: 121, sweep: 87, impact: 0.56 },
-          { side: -1, slope: 14, windup: 78, sweep: 88, impact: 0.52 },
-          { side: 0, slope: 90, windup: 112, sweep: 62, impact: 0.59 },
-          { side: 0.7, slope: 55, windup: 115, sweep: 69, impact: 0.57 },
-        ],
-      },
-      finisher: { label: 'Drtivá rána', anim: 'smash', damage: 1.25, pace: 1.95, interrupt: true },
-    },
+    weapon: makeWeapon('club'),
   },
   saber: {
     item: 'rusty_saber',
@@ -1232,10 +1173,7 @@ export const TOOL_TYPES = {
     grip: { scale: 0.72, fist: 1, curl: 1.1, tilt: -0.3, hold: 0.15, wrist: 1, toThumb: 0.4, edge: [-1, 0, 0] },
     sheath: { side: -0.95, lift: 0.5, ahead: 0.1, back: 0.15, out: -0.06, edge: -1 },
     guards: BLADE_GUARDS,
-    weapon: {
-      skill: 'blade', damage: 50, attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
-      primary: { reach: 1.8, arc: 80, cooldown: 0.85, combos: BLADE_COMBOS },
-    },
+    weapon: makeWeapon('saber'),
   },
   spear: { ...SPEAR, item: 'spear' },
   fishing_rod: { ...ROD, item: 'fishing_rod' },
@@ -1244,7 +1182,7 @@ export const TOOL_TYPES = {
     item: 'iron_spear',
     model: 'iron_spear',
     file: `${ASSET_DIRS.props}kaimo/kaimo_spear.glb`,
-    weapon: { ...SPEAR.weapon, damage: 72 },
+    weapon: makeWeapon('spear', 2),
   },
   bow: {
     item: 'bow',
@@ -1256,15 +1194,12 @@ export const TOOL_TYPES = {
       grip: { curl: 1.25, joints: FINGER_BEND, palm: 0.014, thumb: 0.035, slide: 0, twist: 0 },
       carry: { hand: [0.1, -0.42, 0.2], elbowOut: 0.5, hold: 0.9, lean: 0.35, fade: 0.2 },
     },
-    weapon: {
-      hands: 2, skill: 'bow', damage: 42, attack: 1, damageType: 'piercing', hitSound: 'hitArrow',
-      primary: { reach: 14, arc: 4, cooldown: 1.7, anim: 'bowShot' },
-    },
+    weapon: makeWeapon('bow'),
   },
   stone_axe: { ...AXE, item: 'stone_axe' },
   stone_pick: { ...PICK, item: 'stone_pick' },
-  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: { ...AXE.weapon, damage: 72 } },
-  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: { ...PICK.weapon, damage: 95 } },
+  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: makeWeapon('axe', 2) },
+  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: makeWeapon('pick', 2) },
 };
 
 export const HOTBAR_SLOTS = 10;

@@ -506,19 +506,15 @@ jen kostra a stopy, žádné tělo. Skládá ji `tools/prepareAnimations.mjs` ze
 s jinými jmény (Meshy občas pojmenuje kosti „mixamorig:…") přejmenuje **podle pořadí kostí**, hra pak
 páruje jen podle jména. Jméno animace smí být v knihovně jen jednou.
 
-**Bojové animace tvoříme v Blenderu.** Vždy nejprve jeden úder na kostře trosečníka
-s konkrétní zbraní v herním měřítku. Vyznač nápřah, zásah, došvih a návrat.
-V náhledu šikmo, shora a z boku zkontroluj plnou rychlost i zpomalení, přenos váhy,
-dráhu zbraně, obě zápěstí a směr sevření prstů zblízka. Po schválení náhledu
-ulož zdroj s texturami do `tools/animations/` a exportuj jen kostru a pohyb.
-Pro celou sérii Učně spusť z kořene projektu
-`blender -b tools/animations/Kyj.blend --python-exit-code 1 -P tools/animations/exportClub.py`.
-Samostatný `public/assets/animations/humanoid/club.glb` přežije obnovu knihovny Meshy.
-Export dělí sérii na snímky 1–31, 31–61 a 61–91. Krajní pózy se sdílejí včetně posunu boků.
-Zásahy jsou na snímcích 19, 45 a 80. Při změně časování uprav i podíly v `CLUB_STRIKES`.
-Hra zachovává natočení zápěstí a trupu z klipu. Násada má v pěsti stálý sklon 14°.
-Nech hráče ověřit ve hře zásah, úchop, návrat do postoje
-a návaznost série s volnou levou rukou i s pochodní.
+**Rány kyjem jsou výřezy z hotových animací Meshy** (`PLAYER_ANIM_RANGES`) s vlastním tempem. Série drží pohromadě
+tím, že další výřez začíná v póze, kde předchozí skončil. Když jsou pózy daleko od sebe, prolnutí uprostřed přeskočí na druhou
+stranu a ruka cukne. Animace určené pro obě ruce patří do `PLAYER_ANIM_ONE_HANDED`, levá paže pak zůstane v postoji.
+Dráhu kyje vede `PLAYER_ANIM_SWING_ALONG` (u `clubSlant` po bodech v `path`); zápěstí mezi ranami plynule převádí `carryWrist`.
+Po změně změř ve fotoateliéru natočení kyje po jednotlivých snímcích: skok nad 50° na snímek je vidět jako trhnutí.
+Výřez z otočky by nechal postavu koukat od soupeře, proto `keepEyesOnTarget` při sériích jednoruční zbraní drží pohled
+u cíle, krk nepřetočí přes `NECK_TWIST` a hlavu nenakloní přes `HEAD_TILT`. Změř i hlavu, ateliér ji vypisuje.
+Levou ruku s pochodní při ráně drží stranou `holdAside` (`offHand.strike` v `TOOL_TYPES`: od ramene ven, nahoru, dopředu).
+Počítá se od hrudi, ne od směru postavy, jinak by se při otočce pochodeň dostala před tělo a do dráhy zbraně.
 
 **Animace jiných postav z Meshy (pirát…) hráči jdou použít.** Kosti se jmenují stejně a postavy v klidu
 stojí stejně (směry kostí mezi klouby sedí na pár stupňů), liší se jen natočení os uvnitř kostí, takže
@@ -609,7 +605,7 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 | Za hrdlo | `rum` | Stejně jako v pěsti, navíc `food.swig` a `hold.neck` pro začátek hrdla ve stejném poměru jako `grip`. Ověř zvlášť hrdlo u rtů a prsty kolem něj. |
 | Nástroj v pěsti | `TOOL_TYPES` s `grip.fist` | U nového modelu veď osu Y podél násady a počátek dej do středu sevření. Pak je `grip.hold` nulový. Jinak je to souřadnice Y v modelu před změnou měřítka. |
 | Na předloktí | `turtle_shield` | Osa Y modelu vede od lokte k prstům, vnější strana je +Z. `shield.hold.grip` je bod poutka v modelu (v metrech), sedí ve středu pěsti. Směr ven se bere od hrudníku k předloktí, ne podle dlaně (dlaň v klidu míří k tělu nespolehlivě). Prsty se zavírají kolem čáry kloubů (`joints`). `shield.back` je poloha na zádech. |
-| Zvláštní držení | Pochodeň, luk, svitek | Pochodeň používá `grip.upright`, luk má vlastní `bow.grip` a `bow.carry`, svitek používá `playerScroll.js`. Jejich orientaci řeší příslušný kód. |
+| Zvláštní držení | Pochodeň, luk, svitek | Pochodeň používá `grip.upright` a v boji jí `turnFistTo` natočí předloktí a zápěstí, aby rukojeť šla přes dlaň, luk má vlastní `bow.grip` a `bow.carry`, svitek používá `playerScroll.js`. Jejich orientaci řeší příslušný kód. |
 
 **Pořadí oprav.** Nejprve ověř měřítko a osu, pak polohu předmětu v otevřené dlani,
 potom pohyb zápěstí a nakonec prsty. Směr dlaně odvozuj z pevných kloubů.
@@ -758,23 +754,32 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 
 - Zbraň je v políčku Zbraň (`weapon`), lišta je pro nástroje. Zbraň se tasí (útok ji tasí
   sám) a zandává klávesou X; co je v které ruce, rozhoduje jen `refreshHands`.
-- Rána míří ke kurzoru a zasáhne všechny ve výseči (dosah k okraji těla, úhel); poškození
-  se mezi ně dělí. Rána zbraně a technika na pravé tlačítko (`utils/weaponBlows.js`): pohyb techniky
-  (dosah, úhel, animace) je u zbraně v `secondary`, sílu a cenu dává dovednost zbraně (`weapon.skill`).
-  Techniku mají jen zbraně s vlastním `secondary` a pěsti. Bez něj se pravé tlačítko v boji
-  nenabízí ani nespouští útok. Bez naučené dovednosti vrací `blow('secondary')` také null.
-  `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
+- Bojuje se jen levým tlačítkem, pravé v boji jen otáčí kamerou. Zvláštní účinky proto patří do běžných ran.
+- Rána míří ke kurzoru. Koho zasáhne, určuje jen `struckAll`, ze kterého berou i kroužky pod cíli.
+  Pole `shares` u zbraně (u krumpáče u každého švihu) říká, kolik tvorů rána zasáhne a jakou část dostanou.
+  Bez něj zasáhne jednoho. První je tvor pod kurzorem, další podle odchylky od směru míření.
+  Kopí má místo úhlu `lane` (tolerance do stran v metrech) a bere prvního v cestě.
+  Další pohyb krumpáče se losuje předem (`planVariant`), aby kroužky odpovídaly švihu, který opravdu přijde.
+- Vlastnosti a účinky patří druhu zbraně (`WEAPON_TYPES` ve `weapons.js`), ne předmětu: `keen`, `execute`, `stun`, `bleed`.
+  Nová šavle či sekera je `makeWeapon(druh, stupeň)` a vzhled. Stupeň je vnitřní, vybírá jen číslo z `damage`. V popiscích
+  zbraně je jen to, co umí sama. Co přidává výcvik, patří do Dovedností.
+- Omráčení a krvácení se losuje jen u hlavního cíle a nikdy při škrábnutí. Po omráčení je tvor
+  `STUN_PAUSE_SECONDS` odolný, aby ho nešlo držet donekonečna. Krvácení (`bleedSystem.js`) se nesčítá, jen obnoví,
+  obchází zbroj a neukládá se.
+- `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
   jinak by kratší prodleva usekla švih dřív, než doběhne.
-- Pořadí běžných ran určuje `BLADE_COMBOS` v katalogu předmětů podle stupně dovednosti.
-  Neučený s kyjem používá samostatné `noviceSwings`. Při přenosu váhy se boky posunou
-  nad opřenými chodidly. Hodnota `impact` řídí průchod kyje cílem, stopu i vyhodnocení zásahu.
-  Kyj má místo pravého tlačítka `finisher`. Od Učně nahradí poslední pohyb série.
+- Pořadí běžných ran určují `BLADE_COMBOS` a `CLUB_COMBOS` ve `weapons.js` podle stupně dovednosti.
+  Rány kyje mají tempo v `PLAYER_ANIM_BEATS` (nápřah, úder, zaražení při zásahu, dotažení, návrat):
+  `to` je místo v animaci v sekundách od začátku jejího rozsahu, `seconds` skutečná délka. Stejně se u nich
+  počítá `from`/`full` v `PLAYER_ANIM_SWING_ALONG`. Neučený se po ráně vrací do postoje, u Učně konec
+  rány navazuje na nápřah další, proto má celá rána trvat skoro stejně jako prodleva zbraně.
+  Kyj má `finisher`. Od Učně zesílí poslední ránu série.
   Síla a tempo se upravují jen pro tuto ránu, aby nezměnily další sérii.
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.
   Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.
 - Po kontaktu rozhodne rozdíl útoku a obrany o škrábnutí, běžné či kritické ráně (`combatRoll.js`).
-  Základ je pevné číslo. Po násobku zásahu a rozdělení mezi cíle se uplatní odolnost
+  Základ je pevné číslo. Po násobku zásahu a podílu dalšího cíle se uplatní odolnost
   a pak procentuální snížení fyzické rány zbrojí (`damageBreakdown` v `damage.js`).
   Průraz snižuje zbroj před převodem na procenta. Záporná odolnost je slabina.
 - Obnova energie se řídí pronásledováním hráče na stejném patře a krátkou lhůtou od útoku nebo zásahu

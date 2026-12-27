@@ -1,6 +1,6 @@
 // Fotoateliér pro hratelnou postavu: stejná postava i úchop nástroje jako ve hře, jen v prázdné scéně.
 // Spouští ho stage.js, když se místo tvora zadá "player"; ke snímkům změří, kam míří nástroj v ruce.
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import PlayerSystem, { WALK_SPEED, MOVE_SPEED } from '../../src/systems/player/playerSystem.js';
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
 import { TOOL_TYPES, ITEM_TYPES } from '../../src/data/catalogs/items.js';
@@ -12,6 +12,8 @@ import { warmScrollInk } from '../../src/effects/scrollInk.js';
 const STEP = 1 / 60;
 const TOOL_WAIT_MS = 15000;
 const HIP_LENGTH = 0.8;
+const FLAME_HEIGHT = 0.2;
+const GAP_STEPS = 12;
 const TRACKS_START = -1.6;
 const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft', 'read', 'loot', 'fish'];
 const EAT_LENGTH = 1.6;
@@ -52,6 +54,69 @@ function toolReport(player) {
     bottom: bounds ? rounded(bounds.min.y, 2) : null,
     hand: hand ? rounded(Vector3.Distance(hand, base), 3) : null,
     sheath: sheathGap(player, node),
+  };
+}
+
+function degrees(value) {
+  return Math.round(value * 180 / Math.PI);
+}
+
+function headReport(player) {
+  const { head } = player.idleNodes || {};
+  if (!head || !player.headSlot || !player.armNodes || !player.leftArm) return null;
+  player.root.computeWorldMatrix(true);
+  for (const node of player.root.getDescendants(false)) node.computeWorldMatrix?.(true);
+  const { ahead: look, up } = player.mouthFrame();
+  const level = Vector3.Up().subtract(look.scale(look.y)).normalize();
+  const shoulders = player.armNodes.upper.getAbsolutePosition().subtract(player.leftArm.upper.getAbsolutePosition());
+  const chest = Math.atan2(shoulders.z, -shoulders.x);
+  const turned = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+  const yaw = Math.atan2(look.x, look.z);
+  return {
+    aim: degrees(turned(yaw - player.bodyFacing)),
+    twist: degrees(turned(yaw - chest)),
+    tilt: degrees(Math.atan2(Vector3.Dot(look, Vector3.Cross(up, level)), Vector3.Dot(up, level))),
+    pitch: degrees(Math.asin(Math.max(-1, Math.min(1, look.y)))),
+  };
+}
+
+function spanOf(node, extra = 0) {
+  const toNode = Matrix.Invert(node.computeWorldMatrix(true));
+  let low = Infinity;
+  let high = -Infinity;
+  for (const mesh of node.getChildMeshes(false)) {
+    if (!mesh.getTotalVertices()) continue;
+    mesh.computeWorldMatrix(true);
+    for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+      const { y } = Vector3.TransformCoordinates(corner, toNode);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  const at = (y) => Vector3.TransformCoordinates(new Vector3(0, y, 0), node.getWorldMatrix());
+  const bottom = at(low);
+  const top = at(high);
+  return [bottom, top.add(top.subtract(bottom).normalize().scale(extra))];
+}
+
+function gapBetween(a, b) {
+  let least = Infinity;
+  for (let i = 0; i <= GAP_STEPS; i++) {
+    const from = Vector3.Lerp(a[0], a[1], i / GAP_STEPS);
+    for (let j = 0; j <= GAP_STEPS; j++) least = Math.min(least, Vector3.Distance(from, Vector3.Lerp(b[0], b[1], j / GAP_STEPS)));
+  }
+  return rounded(least, 2);
+}
+
+function offHandReport(player) {
+  if (!player.offNode || !player.idleNodes?.head) return null;
+  const off = spanOf(player.offNode, FLAME_HEIGHT);
+  const { mouth } = player.mouthFrame();
+  const { fore, hand } = player.armNodes;
+  return {
+    head: gapBetween(off, [player.idleNodes.head.getAbsolutePosition(), mouth.add(new Vector3(0, 0.1, 0))]),
+    arm: gapBetween(off, [fore.getAbsolutePosition(), hand.getAbsolutePosition()]),
+    tool: player.toolNode ? gapBetween(off, spanOf(player.toolNode)) : null,
   };
 }
 
@@ -179,7 +244,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const level = Number(options.skill || 0);
   attack.skillOf = (key) => ({ level, speed: skillStage(key, level).speed || 0 });
   attack.setWeapon(tool);
-  const primary = attack.blow('primary');
+  const primary = attack.primary;
   const weaponAnim = primary.anim;
   const strikes = scenario === 'strike' && !options.anim ? Number(options.combo || 0) : 0;
   let strikesLeft = strikes;
@@ -348,6 +413,8 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       time: Number(time.toFixed(2)),
       label: tracks ? `${player.currentKey || ''} stopy ${tracks.count}` : player.currentKey || '',
       tool: toolReport(player),
+      head: headReport(player),
+      offHand: offHandReport(player),
       hand: player.handSlot ? rounded(player.handSlot.getAbsolutePosition().y, 2) : null,
       image: canvas.toDataURL('image/png'),
     });

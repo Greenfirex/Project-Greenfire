@@ -31,7 +31,7 @@ const SHIELD_BLOCK_DOT = Math.cos(60 * Math.PI / 180);
 const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
 const CREATURE_EYE_SHARE = 0.6;
-const GRUNT_CHANCE = { primary: 0.08, secondary: 0.6 };
+const GRUNT_CHANCE = 0.08;
 const AIM_SHOW_RANGE = 6;
 const AIM_RING_SCALE = 1.2;
 const AIM_RING_MIN = 0.4;
@@ -255,21 +255,17 @@ export default {
     return null;
   },
 
-  attackToward(creature = null, kind = 'primary') {
+  attackToward(creature = null) {
     if (this.playerSystem.climb) return false;
-    if (kind === 'primary') this.attackHeld = true;
+    this.attackHeld = true;
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();
       return false;
     }
     const attack = this.playerAttackSystem;
     if (this.playerSystem.dodgeTimer > 0 || this.drawStrike || !attack.canSwing()) return false;
-    const blow = attack.blow(kind);
-    if (!blow) {
-      this.tellNoTechnique();
-      return false;
-    }
-    if (!this.playerStats.canSpend(blow.cost)) return false;
+    const { cost } = attack.primary;
+    if (!this.playerStats.canSpend(cost)) return false;
     if (!this.hasAmmo()) {
       this.attackHeld = false;
       this.tellNoAmmo();
@@ -284,21 +280,17 @@ export default {
     }
     if (this.drawWeapon() || this.playerSystem.hipSwap?.back || this.playerSystem.bowSwapLeft()) {
       this.playerSystem.faceTo(aim.x, aim.z);
-      this.drawStrike = { creature, kind, left: this.playerSystem.toolSwapLeft };
+      this.drawStrike = { creature, left: this.playerSystem.toolSwapLeft };
       return true;
     }
-    const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, kind, aim.creature || null);
+    const swung = attack.swingAt(aim.x, aim.z, this.playerSystem, aim.creature || null);
     if (swung) {
       if (!attack.ranged) this.playerStats.markCombat();
       if (this.aimMarks) this.aimMarks.pulse();
-      this.playerStats.spendStamina(blow.cost);
-      this.audioSystem.play('grunt', { chance: GRUNT_CHANCE[kind] });
+      this.playerStats.spendStamina(cost);
+      this.audioSystem.play('grunt', { chance: GRUNT_CHANCE });
     }
     return swung;
-  },
-
-  secondaryAttackToward() {
-    return this.attackToward(null, 'secondary');
   },
 
   tryDodge() {
@@ -423,7 +415,7 @@ export default {
   strikeSummary(creature) {
     if (this.creatureSystem.asleep(creature)) return 'Spící cíl · jistý kritický zásah';
     const defense = creatureStat(creature.type, creature.tier, 'defense');
-    const { graze, crit } = strikeChances(this.playerAttackSystem.aimedAttack(), defense);
+    const { graze, crit } = strikeChances(this.playerAttackSystem.aimedAttack(), defense, this.playerAttackSystem.primary.keen);
     const percent = (value) => String(Math.round(value * 1000) / 10).replace('.', ',');
     return `Škrábnutí ${percent(graze)} % · Kritický zásah ${percent(crit)} %`;
   },
@@ -684,20 +676,28 @@ export default {
   meleeAimView(root) {
     const attack = this.playerAttackSystem;
     const player = this.playerSystem;
-    const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
+    const blow = attack.currentBlow();
     if (!this.foeNear(blow)) return null;
-    let facing = player.facing;
+    let { facing } = player;
+    let aimed = attack.pending?.aim.creature;
     if (!attack.pending && player.strikeTimer <= 0) {
       const aim = this.aimPoint();
+      aimed = aim?.creature;
       if (aim) facing = Math.atan2(aim.x - root.position.x, aim.z - root.position.z);
     }
     const { x, y, z } = root.position;
-    return { x, y, z, facing, reach: blow.reach, arc: blow.arc, groundAt: this.markGround(player.level, y), guide: this.options.meleeArc, targets: this.options.targetRings ? this.aimTargets(facing, blow) : [] };
+    const groundAt = this.markGround(player.level, y);
+    const guide = this.options.meleeArc;
+    const marked = this.aimTargets(facing, blow, aimed);
+    const view = { x, y, z, facing, reach: blow.reach, arc: blow.arc, groundAt, guide, targets: this.options.targetRings ? marked : [] };
+    if (!blow.lane) return view;
+    const tip = { x: x + Math.sin(facing) * blow.reach, z: z + Math.cos(facing) * blow.reach };
+    return { ...view, end: marked.length ? { ...marked[0] } : { ...tip, y: groundAt(tip.x, tip.z), radius: 0, groundAt } };
   },
 
   bowAimView(root) {
     const attack = this.playerAttackSystem;
-    const blow = attack.pending ? attack.pending.blow : attack.blow('primary');
+    const blow = attack.pending ? attack.pending.blow : attack.primary;
     const aim = attack.pending?.aim || this.aimPoint(null, blow.reach);
     if (!aim) return null;
     return this.endAimView(root, this.predictArrow(aim, blow), blow.reach);
@@ -738,9 +738,9 @@ export default {
     return this.attackCandidates().some((creature) => !creature.unseen && Math.hypot(creature.x - x, creature.z - z) <= blow.reach + AIM_SHOW_RANGE);
   },
 
-  aimTargets(facing, blow) {
+  aimTargets(facing, blow, aimed) {
     const attack = this.playerAttackSystem;
-    return attack.struckAll({ root: this.playerSystem.root, facing }, blow)
+    return attack.struckAll({ root: this.playerSystem.root, facing }, blow, aimed)
       .filter((creature) => !creature.unseen)
       .map((creature) => this.creatureRing(creature));
   },
@@ -797,21 +797,22 @@ export default {
     this.drawStrike = null;
     const creature = queued.creature;
     const alive = creature && !creature.dead && this.creatureSystem.creatures.includes(creature);
-    this.attackToward(alive ? creature : null, queued.kind);
+    this.attackToward(alive ? creature : null);
   },
 
-  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false, tick = false } = {}) {
+  damageCreature(creature, amount, crit, graze = false, absorbed = 0, detail = null, { sound = this.playerAttackSystem.hitSound, quiet = false, tick = false, look = null } = {}) {
     if (!creature) return false;
     const from = this.playerSystem.root ? this.playerSystem.root.position : null;
-    const blow = from ? { crit, knockdown: detail?.knockdown, interrupt: detail?.interrupt, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
+    const blow = from ? { crit, knockdown: detail?.knockdown, interrupt: detail?.interrupt, stun: detail?.stun, fromX: from.x, fromZ: from.z, armor: detail ? detail.armor : 0, quiet } : null;
     const health = creature.health;
+    const wasStunned = this.creatureSystem.stunned(creature);
     const killed = this.creatureSystem.damage(creature, amount, this.simSystem.time, blow);
     if (this.options.hitFlash && creature.health < health && !tick && !quiet) this.creatureSystem.flashHit(creature, crit, graze);
     this.questHit(creature.kind);
     if (sound) this.audioSystem.play(sound);
     if (crit) this.audioSystem.play('hitCrit');
     const label = creature.type ? creature.type.label : 'Tvor';
-    this.showFloatingDamage(creature, amount, crit, graze, absorbed, detail ? detail.damageType : null, tick);
+    this.showFloatingDamage(creature, amount, crit, graze, absorbed, look || (detail ? detail.damageType : null), tick);
     if (killed) {
       this.playerStats.finishCombat();
       const xp = creatureStat(creature.type, creature.tier, 'xp');
@@ -822,11 +823,18 @@ export default {
       this.showFloatingXp(creature, xp);
       return true;
     }
+    const stuns = !wasStunned && this.creatureSystem.stunned(creature);
+    if (stuns) this.showFloatingEffect(creature, 'Omráčení', 'stun');
+    if (detail?.bleed) {
+      this.bleeding.start(creature, detail.bleed.damage, detail.bleed.seconds);
+      this.showFloatingEffect(creature, 'Krvácení', 'bleed');
+    }
+    const effects = `${stuns ? ', omráčení' : ''}${detail?.bleed ? ', krvácení' : ''}${detail?.execute > 1 ? ', dorážení' : ''}`;
     const left = Math.max(0, Math.round(creature.health));
     const total = creature.tier && Number.isFinite(creature.tier.health) ? Math.round(creature.tier.health) : null;
     const suffix = total === null ? '' : ` (${left} / ${total})`;
     const critText = crit ? ' kriticky' : graze ? ' (škrábnutí)' : '';
-    this.log.combat(`${label} — ${Math.round(amount)} poškození${critText}${this.absorbedText(absorbed)}${suffix}`, 'action', this.damageDetailText(detail));
+    this.log.combat(`${label} — ${Math.round(amount)} poškození${critText}${this.absorbedText(absorbed)}${effects}${suffix}`, 'action', this.damageDetailText(detail));
     return false;
   },
 
@@ -867,7 +875,8 @@ export default {
       steps.push(`rána ${number(detail.base)}`);
       if (detail.scale > 1) steps.push(`kritický ×${number(detail.scale)} = ${number(detail.base * detail.scale)}`);
       if (detail.scale < 1) steps.push(`škrábnutí ×${number(detail.scale)} = ${number(detail.base * detail.scale)}`);
-      if (detail.share < 1) steps.push(`rozděleno mezi ${Math.round(1 / detail.share)} = ${number(detail.damage)}`);
+      if (detail.share < 1) steps.push(`další zasažený ×${number(detail.share)} = ${number(detail.base * detail.scale * detail.share)}`);
+      if (detail.execute > 1) steps.push(`dorážení ×${detail.execute.toLocaleString('cs-CZ')} = ${number(detail.damage)}`);
     }
     const type = DAMAGE_TYPES[detail.damageType];
     const typeName = type ? type.short.toLocaleLowerCase('cs') : 'bez typu';
@@ -882,9 +891,14 @@ export default {
   showFloatingDamage(creature, amount, crit, graze = false, absorbed = 0, damageType = null, tick = false) {
     if (!creature) return;
     const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
-    const magic = DAMAGE_TYPES[damageType] && DAMAGE_TYPES[damageType].group === 'magic' ? damageType : null;
-    const kind = crit ? 'crit' : graze ? 'graze' : [magic, tick && 'tick'];
+    const colored = damageType === 'bleed' || DAMAGE_TYPES[damageType]?.group === 'magic' ? damageType : null;
+    const kind = crit ? 'crit' : graze ? 'graze' : [colored, tick && 'tick'];
     this.spawnFloatingNumber(amount, creature.renderX, ground + creature.markHeight, creature.renderZ, kind, absorbed);
+  },
+
+  showFloatingEffect(creature, text, kind) {
+    const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
+    this.spawnFloatingText(text, creature.renderX, ground + creature.markHeight + XP_FLOAT_LIFT, creature.renderZ, [kind, 'tick']);
   },
 
   showFloatingXp(creature, xp) {

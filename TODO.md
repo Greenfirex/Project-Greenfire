@@ -130,15 +130,15 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 **Rozpracované úpravy boje**
 
 - [ ] 5b. Proti goblinovi ověřit trojici ran Učně (zprava, zpětný švih, úder shora) a čtyři rány Bojovníka se závěrečným sekem 242. Zkontrolovat úchop, načasování a návrat do postoje s pochodní i bez ní.
-- [ ] 5c. Porovnat čas porážky goblina podle stupně. Ověřit jeden zásah na cíl, dělení poškození mezi cíle a přerušení nápřahu goblina včetně ochrany před opakováním.
+- [ ] 5c. Porovnat čas porážky goblina podle stupně. Ověřit jeden zásah na cíl, podíly pro další cíle a přerušení nápřahu goblina včetně ochrany před opakováním.
 - [ ] 5d. Zkusit, zda se vyplatí připravovat závěr série mácháním do prázdna.
-- [ ] 5e. U dalších zbraní převést zvláštní útoky na zakončení série. Sladit výuku, popisky, ceny, lištu a README.md. Pak odstranit útok pravým tlačítkem a slevy na něj. Zachovat naučené stupně a pravé kliknutí v oknech, na mapě a v editoru.
+- [ ] 5e. Ve hře vyladit účinky druhů zbraní: ostrou čepel šavle (kritická rána sráží gobliny častěji), dorážení sekerou, omráčení kyjem a krvácení kopím. Omráčeným tvorům chybí vlastní pohyb, zatím jen stojí a mají hvězdičky.
 
 **Tři styly boje zblízka — porovnat před laděním praxe**
 
 - [ ] 5f. U kyje doladit přenos váhy, krátké přibrzdění při dopadu a těžký zvuk. Ověřit, že sek 242 působí těžce i bez zvuku.
-- [ ] 5g. Sečné (šavle, sekera) — ostří plynule projde širším obloukem do dalšího nápřahu. Vyzkoušet menší ztrátu poškození při zásahu dvou sousedních cílů. Omezit celkovou škodu proti davu. Šavle rychle mění směr, sekera má delší nápřah a důraznější dopad.
-- [ ] 5h. Běžné bodnutí obou kopí vést bez výseče po přímce do 2,4 m. Plnou ránu dostane první tělo v dráze hrotu. Ověřit dva tvory za sebou i vedle sebe, toleranci míření a shodu kroužku s cílem. Naučenou otočku při zkoušce ponechat proti skupině. U krumpáče vyzkoušet jediný cíl pod hrotem při úderu shora a průraz zbroje při přesném zakončení.
+- [ ] 5g. Sečné (šavle, sekera) — ostří plynule projde širším obloukem do dalšího nápřahu. Ověřit podíly pro druhý a třetí cíl. Šavle rychle mění směr, sekera má delší nápřah a důraznější dopad.
+- [ ] 5h. U přímého bodnutí kopím ověřit dva tvory za sebou i vedle sebe a toleranci míření. U krumpáče úder shora na jediný cíl a průraz zbroje při přesném zakončení.
 - [ ] 5i. Kyj, šavli a kopí porovnat ze stejné kamery proti jednomu goblinovi, dvojici vedle sebe a cíli ve zbroji. Ověřit volbu podle situace, čitelnost beze zvuku a soulad dosahu se zásahem. Zachovat slabiny tvorů (želva, divočák). Nové účinky vázat na konkrétní útok zblízka, aby je nezdědily šípy, kousnutí ani těžba.
 
 **Zbývá ověřit ve hře s kyjem**

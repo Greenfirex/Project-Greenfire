@@ -722,7 +722,7 @@ function strankaRybareni() {
     ${oddil('Úkoly', ['deckhand_rod', 'deckhand_giant'].map(kartaUkolu).join(''))}`);
 }
 
-const { SKILL_GROUPS, SKILL_PROGRESS, skillTechnique } = hra.skills;
+const { SKILL_GROUPS, SKILL_PROGRESS } = hra.skills;
 const skillKeys = Object.keys(SKILLS);
 const cenaStupne = ({ points, gold }) => hra.sceneSkills.skillCostText({ points, gold });
 const ikonaDovednosti = (key) => `<span class="dovednost-ikona">${hra.skillIcons.SKILL_ICONS[key] || ''}</span>`;
@@ -734,10 +734,8 @@ function strankaDovednosti(key) {
   if (!tips) varovani.push(`dovednost ${skill.label} nemá rady v popisy.mjs`);
   const start = SKILL_PROGRESS.start[key] || 0;
   const reach = nejvyssiStupen(key);
-  const technique = skillTechnique(key, 1);
-  const best = skillTechnique(key, SKILL_COSTS.length);
   const weapons = Object.entries(hra.items.TOOL_TYPES).filter(([tool, def]) => def.weapon?.skill === key && tool !== ROD.item).map(([tool, def]) => def.item || tool);
-  const levels = [...(skill.series || key === 'bow' ? [0] : []), ...SKILL_COSTS.map((cost, index) => index + 1)];
+  const levels = [...(hra.sceneSkills.default.skillStageLines(key, 0).length ? [0] : []), ...SKILL_COSTS.map((cost, index) => index + 1)];
   const teachers = skill.teachers.map(({ npc, upTo }) => `<li>${odkazPostava(npc)}, naučí do stupně ${esc(SKILL_STAGE_NAMES[upTo])}.</li>`).join('');
   return stranka(`dovednost-${key}`, skill.label, `
     <aside class="tabulka">
@@ -749,7 +747,6 @@ function strankaDovednosti(key) {
     <p class="uvod">${esc(skill.lore)}</p>
     ${oddil('Dobré vědět', tips && tips.length ? seznam(tips) : '')}
     ${oddil('Stupně', levels.map((level) => `<div class="stupen"><h3>${esc(SKILL_STAGE_NAMES[level])}</h3>${level ? `<small>${level <= start ? 'umíš od začátku' : level > reach ? 'zatím ho nikdo neučí' : esc(cenaStupne(SKILL_COSTS[level - 1]))}</small>` : ''}${seznam(hra.sceneSkills.default.skillStageLines(key, level))}</div>`).join(''))}
-    ${technique ? oddil('Technika na pravé tlačítko', `<p><b>${esc(technique.label)}.</b> ${esc(technique.text || '')} Rána je ${cislo(technique.damage)}× silnější a stojí ${technique.cost} energie${best.cost !== technique.cost ? `, ve stupni ${esc(SKILL_STAGE_NAMES[SKILL_COSTS.length])} jen ${best.cost}` : ''}.</p>`) : ''}
     ${oddil('Kdo učí', teachers ? `<ul>${teachers}</ul>` : '<p>Zatím nikdo.</p>')}
     ${oddil('Zbraně, kterých se týká', weapons.length ? veci(weapons.map((item) => [item])) : '')}`);
 }

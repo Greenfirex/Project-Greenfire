@@ -1,4 +1,4 @@
-// Značky míření na zemi. Nablízko: tenký srpek na konci dosahu, který při úderu zesvětlí. Luk: přerušovaná čára
+// Značky míření na zemi. Nablízko: tenký srpek na konci dosahu, který při úderu zesvětlí (kopí má čáru). Luk: přerušovaná čára
 // k místu, kam šíp doletí (ohnivá koule má stejnou v oranžové). Kroužek leží pod každým tvorem, kterého rána nebo šíp zasáhne.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import GroundStrip, { makeMarkMaterial } from './groundMarks.js';

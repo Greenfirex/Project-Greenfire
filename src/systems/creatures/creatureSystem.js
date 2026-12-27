@@ -132,7 +132,9 @@ const HIT_COLOR = new Color3(1, 0.95, 0.85);
 const CRIT_COLOR = new Color3(1, 0.68, 0.18);
 const COMBAT_COLOR = new Color3(0.92, 0.16, 0.12);
 const RUSH_MODES = ['rushWindup', 'rush', 'rushBrake'];
-const ATTACK_MODES = ['chase', 'windup', 'recover', 'flinch', 'knocked', 'flip', ...RUSH_MODES];
+const ATTACK_MODES = ['chase', 'windup', 'recover', 'flinch', 'stunned', 'knocked', 'flip', ...RUSH_MODES];
+const STUN_IMMUNE_MODES = ['flip', 'emerging', 'burying'];
+const STUN_PAUSE_SECONDS = 4;
 const HOSTILE_MODES = ['alert', ...ATTACK_MODES];
 const FIGHT_MODES = ['windup', 'recover', ...RUSH_MODES];
 const RESPAWN_CLEAR = 1.5;
@@ -651,6 +653,7 @@ export default class CreatureSystem {
       health: tier.health,
       hitPulse: false,
       flinchCooldown: 0,
+      stunCooldown: 0,
       knockCooldown: 0,
       attackKind: null,
       corneredUntil: 0,
@@ -1461,6 +1464,7 @@ export default class CreatureSystem {
     creature.cooldown = Math.max(0, creature.cooldown - dt);
     creature.knockCooldown = Math.max(0, creature.knockCooldown - dt);
     creature.flinchCooldown = Math.max(0, creature.flinchCooldown - dt);
+    creature.stunCooldown = Math.max(0, creature.stunCooldown - dt);
     creature.timer -= dt;
     if (creature.spot && !SPOT_MODES.includes(creature.mode)) this.leaveSpot(creature);
     this.idleCall(creature, dt);
@@ -1547,6 +1551,14 @@ export default class CreatureSystem {
       if (creature.knockLeft > 0) this.knockBack(creature, dt);
       if (creature.timer <= 0) {
         creature.knockCooldown = type.knockdown.cooldown;
+        this.beginCharge(creature);
+      }
+      return;
+    }
+
+    if (creature.mode === 'stunned') {
+      if (creature.timer <= 0) {
+        creature.stunCooldown = STUN_PAUSE_SECONDS;
         this.beginCharge(creature);
       }
       return;
@@ -1816,6 +1828,20 @@ export default class CreatureSystem {
     creature.targetZ = target.z;
     creature.mode = 'roam';
     creature.timer = randomBetween(5, 9);
+  }
+
+  stunned(creature) {
+    return Boolean(creature) && creature.mode === 'stunned';
+  }
+
+  beginStun(creature, seconds) {
+    if (RUSH_MODES.includes(creature.mode)) this.rushDone(creature);
+    this.engage(creature);
+    creature.mode = 'stunned';
+    creature.attackKind = null;
+    creature.lungeLeft = 0;
+    creature.walking = false;
+    creature.timer = seconds;
   }
 
   asleep(creature) {
@@ -3079,7 +3105,8 @@ export default class CreatureSystem {
     const alert = creature.mode === 'alert' || creature.mode === 'rally';
     const rig = creature.type.rig;
     const asleep = creature.mode === 'sleep' && !(rig && rig.dozing && creature.rig && !rig.dozing(creature.rig));
-    const show = doubt || alert || asleep || rising || creature.markTimer > 0;
+    const stunned = this.stunned(creature);
+    const show = doubt || alert || stunned || asleep || rising || creature.markTimer > 0;
     marker.setEnabled(show);
     if (!show) return;
     if (asleep) {
@@ -3105,12 +3132,12 @@ export default class CreatureSystem {
       marker.position.y = creature.markHeight * SLEEP_MARK_SHARE + drift * SLEEP_MARK_RISE;
       return;
     }
-    const icon = doubt ? 'doubt' : 'bang';
+    const icon = stunned ? 'stun' : doubt ? 'doubt' : 'bang';
     if (creature.markerIcon !== icon) {
       creature.markerIcon = icon;
       setMarkerIcon(marker, this.s, icon);
     }
-    marker.material.emissiveColor = doubt || alert ? OUTLINE_GOLD : COMBAT_COLOR;
+    marker.material.emissiveColor = doubt || alert || stunned ? OUTLINE_GOLD : COMBAT_COLOR;
     const pulse = 1 + Math.sin(this.hoverTime * MARK_SPEED) * MARK_PULSE;
     marker.scaling.set(pulse, pulse, pulse);
     marker.position.x = 0;
@@ -3134,6 +3161,8 @@ export default class CreatureSystem {
       if (creature.mode === 'knocked' || creature.leashed) return false;
       const flinch = creature.type.flinch;
       if (knocks) this.beginKnock(creature, blow.fromX, blow.fromZ);
+      else if (this.stunned(creature)) return false;
+      else if (blow?.stun && !creature.stunCooldown && !STUN_IMMUNE_MODES.includes(creature.mode)) this.beginStun(creature, blow.stun.seconds);
       else if (creature.mode === 'flinch') return false;
       else if (blow?.interrupt && flinch && !creature.flinchCooldown && ['chase', 'windup', 'recover', 'alert'].includes(creature.mode)) {
         this.engage(creature);

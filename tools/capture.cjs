@@ -129,12 +129,15 @@ function printCreature(result) {
 function printPlayer(result) {
   console.log(`Postava ${result.creature}: výška ${result.height} m. Postava kouká na +z (k pohledu front).`);
   console.log('Ruka: výška pravé ruky nad zemí. Nástroj: směr osy (x, y, z; y kladné = nahoru), výška spodku a vršku nad zemí, odstup úchopu od dlaně.');
+  console.log('Hlava ve stupních: k cíli = pohled proti směru útoku, ke hrudi = zkroucení krku (nad 70 vypadá zlomeně), sklon kladný = nahoru, naklonění = hlava položená k rameni.');
   result.frames.forEach((frame, index) => {
     const tool = frame.tool;
     const text = tool
       ? `osa [${tool.axis.join(', ')}]  spodek ${tool.bottom} m  vršek ${tool.top} m  od dlaně ${tool.hand} m${tool.sheath ? `  od úchytu na boku ${tool.sheath.total} m (vpřed ${tool.sheath.ahead}, nahoru ${tool.sheath.up})` : ''}`
       : 'bez nástroje';
-    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}`);
+    const head = frame.head ? `  hlava k cíli ${frame.head.aim}  ke hrudi ${frame.head.twist}  sklon ${frame.head.pitch}  naklonění ${frame.head.tilt}` : '';
+    const off = frame.offHand ? `  levá ruka od hlavy ${frame.offHand.head}  od paže ${frame.offHand.arm}  od zbraně ${frame.offHand.tool}` : '';
+    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}${head}${off}`);
   });
 }
 

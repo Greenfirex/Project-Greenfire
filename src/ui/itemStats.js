@@ -6,9 +6,7 @@ import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
 import { scaleDamage } from '../utils/combatRoll.js';
-import { weaponBlows } from '../utils/weaponBlows.js';
-import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { COMBO_END_ATTACK, SKILLS } from '../data/catalogs/skills.js';
+import { weaponBlow, weaponShares } from '../utils/weaponBlows.js';
 
 export function decimal(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
@@ -70,51 +68,44 @@ function spellSection(base, readSeconds) {
   return { heading: `Kouzlo · ${spell.label}`, lines };
 }
 
-function blowLines(blow, scale) {
+function percent(share) {
+  return `${Math.round(share * 100)} %`;
+}
+
+export function weaponTargets(weapon) {
+  const count = weaponShares(weapon).length;
+  return count === 1 ? '1 tvora' : `až ${count} tvory`;
+}
+
+export function weaponTraits(weapon) {
+  const { keen, execute, stun, bleed, armorBypass } = weapon;
   return [
-    { label: 'Poškození', value: String(scaleDamage(blow.damage, scale)) },
-    { label: 'Dosah', value: `${decimal(blow.reach)} m` },
-    { label: 'Úhel', value: `${Math.round(blow.arc)}°` },
-    { label: 'Prodleva', value: `${decimal(blow.cooldown)} s` },
-    ...(blow.cost > 0 ? [{ label: 'Energie', value: String(Math.round(blow.cost)) }] : []),
-  ];
+    keen && { label: 'Ostrá čepel', value: `kritický zásah +${percent(keen.chance)}` },
+    execute && { label: 'Dorážení', value: `rána +${percent(execute.bonus)} pod třetinou života` },
+    stun && { label: 'Omráčení', value: `šance ${percent(stun.chance)}, ${decimal(stun.seconds)} s` },
+    bleed && { label: 'Krvácení', value: `šance ${percent(bleed.chance)}, ${decimal(bleed.seconds)} s` },
+    armorBypass && { label: 'Průraz zbroje', value: percent(armorBypass) },
+  ].filter(Boolean);
 }
 
 export function weaponGripLabel(weapon) {
   return weapon.hands === 2 ? 'Obouruční zbraň' : 'Jednoruční zbraň';
 }
 
-export function weaponSeriesNote(weapon, level = null) {
-  const combos = weapon?.primary?.combos;
-  if (!combos) return '';
-  const steps = combos[level ?? (combos.length - 1)];
-  const count = level === 0 && weapon.primary.noviceSwings ? 1 : steps.length;
-  const hits = count === 1 ? '1 rána' : count < 5 ? `${count} rány` : `${count} ran`;
-  let text = level == null ? `Podle dovednosti až ${hits} v sérii.`
-    : count === 1 ? 'Jednotlivé údery bez série.' : `${hits} v sérii.`;
-  if (level > 0 && count > 1) text += ` Závěr série má útok +${COMBO_END_ATTACK}.`;
-  const last = steps.at(-1);
-  if (Array.isArray(last) && last.every((key) => weapon.swings?.[key]?.knockdown)) {
-    const finish = level == null ? 'Bojovník může poslední ranou' : 'Poslední rána může';
-    return `${text} ${finish} srazit goblina k zemi.`;
-  }
-  if (!weapon.finisher) return text;
-  const bonus = Math.round((weapon.finisher.damage - 1) * 100);
-  const unlock = level >= 1 ? 'Poslední rána' : 'Od stupně Učeň poslední rána';
-  return `${text} ${unlock} v sérii způsobí o ${bonus} % víc poškození a nestojí energii.`;
-}
-
-export function blowSections(weapon, scale = 1) {
-  const { primary } = weaponBlows(weapon);
-  const skill = SKILLS[(weapon || PLAYER_BASE.punch || {}).skill];
-  const lines = blowLines(primary, scale);
-  const series = weaponSeriesNote(weapon);
-  if (series) {
-    lines.push({ note: series });
-  } else if ((weapon || PLAYER_BASE.punch).secondary && skill?.technique) {
-    lines.push({ note: `Od stupně Učeň můžeš pravým tlačítkem použít techniku ${skill.technique.label}.` });
-  }
-  return [{ heading: 'Rána · levé tlačítko', lines }];
+function weaponSection(weapon, scale) {
+  const blow = weaponBlow(weapon);
+  const type = DAMAGE_TYPES[weapon.damageType];
+  return {
+    heading: weaponGripLabel(weapon),
+    lines: [
+      { label: 'Poškození', value: `${scaleDamage(blow.damage, scale)} ${type.short.toLowerCase()}` },
+      { label: 'Útok', value: `+${weapon.attack}` },
+      { label: 'Dosah', value: `${decimal(blow.reach)} m` },
+      { label: 'Zasáhne', value: weaponTargets(weapon) },
+      { label: 'Prodleva', value: `${decimal(blow.cooldown)} s` },
+      ...weaponTraits(weapon).map((trait) => ({ ...trait, tone: 'buff' })),
+    ],
+  };
 }
 
 export function itemStatSections(key, scale = 1) {
@@ -125,16 +116,7 @@ export function itemStatSections(key, scale = 1) {
   const spell = getSpell(itemSpell(key));
   if (spell) sections.push(spellSection(spell, ITEM_TYPES[key].read ? ITEM_TYPES[key].read.seconds : 0));
   const weapon = itemWeapon(key);
-  if (weapon) {
-    const type = weapon.damageType ? DAMAGE_TYPES[weapon.damageType] : null;
-    const lines = [];
-    lines.push({ label: 'Úchop', value: weaponGripLabel(weapon) });
-    if (type) lines.push({ label: 'Typ poškození', value: type.short });
-    if (weapon.armorBypass) lines.push({ label: 'Průraz zbroje', value: `${weapon.armorBypass * 100} %` });
-    lines.push({ label: 'Útok', value: `+${Number(weapon.attack) || 0}` });
-    if (SKILLS[weapon.skill]) lines.push({ label: 'Dovednost', value: SKILLS[weapon.skill].label });
-    sections.push({ heading: ITEM_TAG_LABELS.weapon, lines }, ...blowSections(weapon, scale));
-  }
+  if (weapon) sections.push(weaponSection(weapon, scale));
   const def = ITEM_TYPES[key];
   const bonus = Object.entries((def && def.bonus) || {}).filter(([, value]) => Number.isFinite(value) && value !== 0);
   if (bonus.length) {

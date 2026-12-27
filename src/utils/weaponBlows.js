@@ -1,51 +1,49 @@
-// Rána zbraně (bez zbraně pěsti) a technika na pravé tlačítko — dosah, úhel výseče, prodleva, cena v energii a poškození.
-// Pohyb techniky (dosah, úhel, animace) patří zbrani; sílu, cenu a rychlost útoků dává naučená dovednost. Bez ní technika není.
+// Rána zbraně (bez zbraně pěsti) — dosah, úhel nebo přímka, prodleva, poškození a kolik z něj dostanou další zasažení.
+// Pohyb a účinky patří zbrani; sílu a rychlost útoků přidává naučená dovednost.
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { skillStage } from '../data/catalogs/skills.js';
-import { scaleDamage } from './combatRoll.js';
+
+const ONE_TARGET = [1];
 
 function amount(value, fallback) {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
-function blowOf(data, damage, cost, base) {
-  const source = data || {};
-  return {
-    anim: source.anim || (base ? base.anim : null),
-    damage,
-    reach: amount(source.reach, base ? base.reach : 0),
-    arc: amount(source.arc, base ? base.arc : 0),
-    cooldown: amount(source.cooldown, base ? base.cooldown : 0),
-    cost,
-  };
+export function weaponShares(weapon) {
+  const source = weapon || PLAYER_BASE.punch;
+  const all = [source.primary.shares || ONE_TARGET, ...Object.values(source.swings || {}).map((swing) => swing.shares || ONE_TARGET)];
+  return all.reduce((widest, shares) => (shares.length > widest.length ? shares : widest));
 }
 
-export function weaponBlows(weapon, technique = null, reload = 1, level = 0, speed = 0) {
-  const source = weapon || PLAYER_BASE.punch || {};
-  const attackCost = amount((PLAYER_BASE.stamina || {}).attackCost, 0);
-  const primary = blowOf(source.primary, source.damage, amount(source.primary?.cost, attackCost), null);
-  primary.armorBypass = source.armorBypass || 0;
-  if (level === 0 && source.primary?.noviceSwings) {
-    primary.anim = 'noviceSwing';
-    primary.noviceSwings = source.primary.noviceSwings;
-  } else if (source.primary?.combos) {
-    primary.anim = source.primary.combos[level] ?? source.primary.combos[0];
-    if (Array.isArray(primary.anim[0])) {
-      primary.variants = primary.anim;
-      primary.anim = primary.variants.map((step) => step[0]);
-    }
-    if (source.finisher && level > 0) {
-      primary.anim = [...primary.anim.slice(0, -1), source.finisher.anim];
-      primary.finisher = source.finisher;
-    }
-  }
+export function weaponBlow(weapon, reload = 1, level = 0, speed = 0) {
+  const source = weapon || PLAYER_BASE.punch;
+  const data = source.primary;
   const pace = 1 + amount(speed, 0) / 100;
   const { range = 0, bowCharge } = skillStage(source.skill, level);
-  if (bowCharge) primary.bowCharge = bowCharge;
-  const timed = (blow) => ({ ...blow, reach: blow.reach + range, pace, cooldown: blow.cooldown * amount(reload, 1) / pace });
-  if (!source.secondary || !technique) return { primary: timed(primary), secondary: null };
-  const scale = amount(technique.damage, 1);
-  const strong = scaleDamage(source.damage, scale);
-  const secondary = blowOf(source.secondary, strong, amount(technique.cost, 0), primary);
-  return { primary: timed(primary), secondary: { ...timed(secondary), armorBypass: primary.armorBypass, label: technique.label } };
+  const blow = {
+    anim: data.anim || null,
+    damage: source.damage,
+    reach: amount(data.reach, 0) + range,
+    arc: amount(data.arc, 0),
+    lane: amount(data.lane, 0),
+    shares: data.shares || ONE_TARGET,
+    cooldown: amount(data.cooldown, 0) * amount(reload, 1) / pace,
+    cost: amount(data.cost, amount(PLAYER_BASE.stamina.attackCost, 0)),
+    armorBypass: source.armorBypass || 0,
+    keen: source.keen?.chance || 0,
+    execute: source.execute || null,
+    stun: source.stun || null,
+    bleed: source.bleed || null,
+    pace,
+  };
+  if (data.combos) {
+    blow.anim = data.combos[level] ?? data.combos[0];
+    if (Array.isArray(blow.anim[0])) {
+      blow.variants = blow.anim;
+      blow.anim = blow.variants.map((step) => step[0]);
+    }
+    if (source.finisher && level > 0) blow.finisher = source.finisher;
+  }
+  if (bowCharge) blow.bowCharge = bowCharge;
+  return blow;
 }

@@ -42,7 +42,7 @@ export const PLAYER_STAT_INFO = {
   },
   stamina: {
     label: 'Energie',
-    text: 'Energii stojí sprint, úskok, těžba a techniky zbraní. Při běžných útocích se dál obnovuje.',
+    text: 'Energii stojí sprint, úskok a těžba. Při běžných útocích se dál obnovuje.',
   },
   hunger: {
     label: 'Sytost',

@@ -8,15 +8,15 @@ export function scaleDamage(value, scale) {
   return Math.round(value * scale);
 }
 
-export function strikeChances(attack, defense) {
+export function strikeChances(attack, defense, keen = 0) {
   const difference = attack - defense;
   const graze = Math.min(40, Math.max(5, 20 - 2 * difference)) / 100;
-  const crit = Math.min(20, Math.max(0, 5 + 1.5 * difference)) / 100;
+  const crit = Math.min(20, Math.max(0, 5 + 1.5 * difference)) / 100 + keen;
   return { graze, normal: 1 - graze - crit, crit };
 }
 
-export function rollQuality(attack, defense) {
-  const { graze, crit } = strikeChances(attack, defense);
+export function rollQuality(attack, defense, keen = 0) {
+  const { graze, crit } = strikeChances(attack, defense, keen);
   const roll = Math.random();
   if (roll < graze) return 'graze';
   return roll < graze + crit ? 'crit' : 'normal';

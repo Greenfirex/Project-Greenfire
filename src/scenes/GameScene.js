@@ -116,6 +116,7 @@ import CreaturePanel from '../ui/creaturePanel.js';
 import CraftingWindow from '../ui/craftingWindow.js';
 import JournalWindow from '../ui/journalWindow.js';
 import SkillSystem from '../systems/player/skillSystem.js';
+import BleedSystem from '../systems/player/bleedSystem.js';
 import ReadingWindow from '../ui/readingWindow.js';
 import DialogueWindow from '../ui/dialogueWindow.js';
 import MapWindow from '../ui/mapWindow.js';
@@ -398,6 +399,8 @@ export default class GameScene {
       return this.damageCreature(creature, amount, crit, graze, absorbed, detail);
     };
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
+    this.bleeding = new BleedSystem();
+    this.bleeding.onTick = (creature, damage) => this.spellDamage(creature, damage, 'piercing', { sound: null, quiet: true, tick: true, look: 'bleed' });
     this.setupArchery();
     this.setupBolt();
     this.interaction = new InteractionSystem(scene);
@@ -1094,15 +1097,15 @@ export default class GameScene {
     const attack = this.playerAttackSystem;
     const weapon = this.equippedWeapon();
     const ammo = this.hasAmmo();
-    const blow = (kind) => {
-      const move = stance ? attack.blow(kind) : null;
+    const blow = () => {
+      const move = stance ? attack.primary : null;
       if (!move) return { off: stance };
       return { cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
     };
     const spell = this.heldBolt && getSpell(this.heldBolt.spellKey);
     const main = spell ? { spellImage: spell.image, label: spell.label, drawn: true }
-      : weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow('primary') }
-      : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow('primary') } : null;
+      : weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow() }
+      : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow() } : null;
     const held = this.heldItemSystem.tool();
     const shield = this.equipmentSystem.get('offhand');
     const supply = weapon?.tool.bow ? weapon.tool.bow.ammo : weapon?.tool.item === ROD.item ? ROD.bait : null;
@@ -1116,12 +1119,10 @@ export default class GameScene {
     const ticking = stance && !spell;
     this.actionSlots.setCooldown(ticking ? attack.cooldownShare() : 0, ticking ? attack.cooldownLeft() : 0);
     if (stance) {
-      const technique = attack.hasSecondary ? blow('secondary') : null;
-      const right = technique ? { text: technique.cost > 0 ? `${this.techniqueLabel()} · ${Math.round(technique.cost)} energie` : this.techniqueLabel(), off: technique.off } : null;
-      const charge = attack.blow('primary')?.bowCharge;
+      const charge = attack.primary.bowCharge;
       const bonus = attack.bowChargeBonus();
       const left = charge ? { text: bonus ? `Pusť pro výstřel · +${bonus} %` : 'Podrž pro silnější výstřel', off: !ammo } : null;
-      this.tooltipPanel.setMouse({ left, right, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
+      this.tooltipPanel.setMouse({ left, middle: pin, keys: [['Mezerník', 'úskok'], ['X', 'zandat']] });
       return;
     }
     this.tooltipPanel.setMouse(pin ? { middle: pin } : null);
@@ -3104,12 +3105,7 @@ export default class GameScene {
   }
 
   handleCellRightClick(cell) {
-    if (!this.editor.active) {
-      if (!this.loaded || this.dying || this.paused || this.playerSystem.fishing()) return;
-      if (this.playerSystem.weaponDrawn && this.playerAttackSystem.hasSecondary) this.secondaryAttackToward();
-      return;
-    }
-    if (!cell) return;
+    if (!this.editor.active || !cell) return;
     this.editor.rightClickCell(cell);
     this.handleHover(cell);
   }

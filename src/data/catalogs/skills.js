@@ -1,4 +1,4 @@
-// Dovednosti, které hráče učí postavy ve světě: zacházení se zbraněmi (s technikou na pravé tlačítko) a tělo.
+// Dovednosti, které hráče učí postavy ve světě: zacházení se zbraněmi a tělo.
 // Kromě Neučeného má každá dva stupně k naučení (Učeň, Bojovník); stupeň říká, co dává celkem (ne navíc k předchozímu). Cena stupně je v bodech učení a zlaťácích.
 // Kdo učí, je u dovednosti (klíč rozhovoru postavy a nejvyšší stupeň, který naučí).
 
@@ -24,8 +24,7 @@ export const SKILL_GROUPS = [
 export const SKILL_EFFECT_TEXT = {
   attack: (value) => `útok +${value}`,
   damage: (value) => `rána +${value} %`,
-  speed: (value) => `útoky o ${value} % rychlejší`,
-  techniqueCost: (value) => `technika o ${-value} energie levnější`,
+  speed: (value) => `rychlost +${value} %`,
   health: (value) => `zdraví +${value}`,
   stamina: (value) => `energie +${value}`,
   staminaRegen: (value) => `energie se doplňuje o ${value} % rychleji`,
@@ -39,21 +38,18 @@ const BOW_WALK_PACE = 0.45;
 export const SKILLS = {
   blade: {
     group: 'weapon',
-    series: true,
     label: 'Jednoruční zbraně',
-    lore: 'Podržením levého tlačítka navazuješ údery šavlí, sekerou a kyjem. Kopím bodáš jednotlivě a od stupně Učeň můžeš pravým tlačítkem provést otočku s výpadem.',
-    technique: { label: 'Otočka s výpadem', damage: 1.5, cost: 22 },
+    lore: 'Šavle, sekery, kyje a kopí. Podrž levé tlačítko a seky na sebe naváží.',
     stages: [
-      { attack: 2, damage: 8, speed: 8 },
-      { attack: 4, damage: 18, speed: 15, techniqueCost: -6 },
+      { attack: 2, damage: 8, speed: 10 },
+      { attack: 4, damage: 18, speed: 25 },
     ],
     teachers: [{ npc: 'kaimo', upTo: 2 }],
   },
   twoHanded: {
     group: 'weapon',
-    series: true,
     label: 'Obouruční zbraně',
-    lore: 'Krumpáčem prorážíš zbroj. Podržením levého tlačítka navazuješ údery. Po každé sérii se vrátíš do postoje.',
+    lore: 'Těžké a pomalé rány. Podrž levé tlačítko a údery na sebe naváží.',
     stages: [
       { attack: 2, damage: 8, speed: 12 },
       { attack: 4, damage: 18, speed: 22 },
@@ -63,7 +59,7 @@ export const SKILLS = {
   bow: {
     group: 'weapon',
     label: 'Luk',
-    lore: 'Šíp nedělá hluk, dokud nenajde cíl. S výcvikem dostřelíš dál a při natahování luku můžeš měnit pozici.',
+    lore: 'Šíp nedělá hluk, dokud nenajde cíl.',
     stages: [
       { attack: 2, damage: 10, range: 3, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 10 },
       { attack: 4, damage: 22, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
@@ -73,11 +69,10 @@ export const SKILLS = {
   brawl: {
     group: 'weapon',
     label: 'Rvačka',
-    lore: 'Když není po ruce šavle, poslouží pěst a podrážka.',
-    technique: { label: 'Kop', text: 'Prudký kop, který odstrčí i větší tvory.', damage: 1.5, cost: 16 },
+    lore: 'Když není po ruce šavle, poslouží i pěst.',
     stages: [
       { attack: 1, damage: 10, speed: 10 },
-      { attack: 4, damage: 40, speed: 25, techniqueCost: -6 },
+      { attack: 4, damage: 40, speed: 25 },
     ],
     teachers: [],
   },
@@ -131,13 +126,6 @@ export function skillStage(key, level) {
   const skill = SKILLS[key];
   if (!skill || !(level >= 1)) return {};
   return skill.stages[Math.min(level, skill.stages.length) - 1] || {};
-}
-
-export function skillTechnique(key, level) {
-  const skill = SKILLS[key];
-  if (!skill || !skill.technique || !(level >= 1)) return null;
-  const stage = skillStage(key, level);
-  return { ...skill.technique, cost: Math.max(0, skill.technique.cost + (stage.techniqueCost || 0)) };
 }
 
 export function skillEffectText(effects) {

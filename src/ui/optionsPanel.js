@@ -77,7 +77,7 @@ const ITEMS = [
     { value: 'subtle', label: 'Decentní' },
     { value: 'off', label: 'Vypnuté' },
   ] },
-  { kind: 'toggle', key: 'meleeArc', tab: 'combat', label: 'Dosah zbraně', note: 'Oblouk na zemi ukáže dosah a šířku útoku zblízka.' },
+  { kind: 'toggle', key: 'meleeArc', tab: 'combat', label: 'Dosah zbraně', note: 'Oblouk na zemi ukáže dosah a šířku útoku zblízka, u kopí rovná čára.' },
   { kind: 'toggle', key: 'targetRings', tab: 'combat', label: 'Kroužky pod cíli', note: 'Označí tvory, které bys teď zasáhl.' },
   { kind: 'toggle', key: 'projectilePath', tab: 'combat', label: 'Dráha střely', note: 'Přerušovaná čára ukáže, kam doletí šíp nebo ohnivá koule.' },
   { kind: 'toggle', key: 'creatureBars', tab: 'combat', label: 'Zdraví tvorů', note: 'Ukáže proužky zdraví nad tvory v boji.' },

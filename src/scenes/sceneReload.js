@@ -74,6 +74,7 @@ export default {
     this.dropRuneCast();
     this.endFishing();
     this.clearBolts();
+    this.bleeding.clear();
     this.playerSystem.resetActions();
     this.playerAttackSystem.reset();
     this.arrowSystem.clear();
