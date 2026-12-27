@@ -982,6 +982,7 @@ export const BUILDINGS = {
   boardwalk: { displayName: 'Dřevěné lávky', width: 1, depth: 1, age: HARBOR_AGE, logs: CABIN_LOGS, boardwalk: HARBOR_BOARDWALK },
   lean_to: { displayName: 'Rybářský přístřešek', mapSite: 'fishing_camp', width: 1, depth: 2, age: HARBOR_AGE, leanTo: PLANK_SHELTER },
   sawmill_shelter: { displayName: 'Pila u stěžně', mapIcon: 'cabin.png', width: 1, depth: 2, age: HARBOR_AGE, leanTo: { ...PLANK_SHELTER, dryChance: 0.45 } },
+  salvage_shelter: { displayName: 'Tábor u vraku', mapIcon: 'campfire.png', width: 1, depth: 2, age: HARBOR_AGE, leanTo: { ...PLANK_SHELTER, dryChance: 0.55 } },
   captain_shelter: {
     displayName: 'Tábor na ostrůvku', mapIcon: 'campfire.png', width: 1, depth: 2, age: HARBOR_AGE,
     leanTo: { ...PLANK_SHELTER, dryChance: 0.7 },

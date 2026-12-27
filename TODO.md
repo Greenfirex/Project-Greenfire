@@ -17,6 +17,12 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 - [ ] Rozhodnout, kam povede zavalená chodba z hrobky.
 
+### Tábor u vraku
+
+- [ ] Projít ve hře: tábor (−51, −7), spaní a sezení obou pirátů, úkol s písečnými běsy a odměnu.
+- [ ] Vlastní modely a portréty Třísky a Bázlivce. Dnes mají půjčený vzhled Ukecance a Povaleče s jiným odstínem; co vyměnit, je nahoře v `pirateSalvager.js` a `pirateLookout.js`, portréty jsou `pirate_salvager.webp` a `pirate_lookout.webp`.
+- [ ] Hlasy obou pirátů (zatím mlčí).
+
 ### Runový kámen
 
 - [ ] Po vyzkoušení přidat další místa: vrak, maják, kruh totemů.

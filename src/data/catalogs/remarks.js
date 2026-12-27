@@ -62,6 +62,14 @@ export const BED_REMARKS = {
     'Ten z ní snad nikdy nevstane.',
     'Povalečův slamník. Je do něj vyležený celý Povaleč.',
   ],
+  salvager: [
+    'Třískův slamník. Samá tříska, jak jinak.',
+    'Tady spí Tříska. Nechám mu ji vychladlou.',
+  ],
+  lookout: [
+    'Bázlivec by se lekl a já pak taky.',
+    'Bázlivcova postel. Pod ní už se určitě díval třikrát.',
+  ],
   morgana: [
     'Do postele čarodějnice? Ráno bych se probudil jako žába.',
     'Pod Morganinou postelí něco bublá. Najdu si jinou.',

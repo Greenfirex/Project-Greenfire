@@ -72,6 +72,27 @@ const LOUNGER_TOPICS = [
 ];
 const LOUNGER_BACK = [...LOUNGER_TOPICS, { text: 'Nechám tě hlídat.', next: 'bye', bye: true }];
 
+const SALVAGER_QUESTIONS = [
+  { text: 'Co tu děláte?', next: 'camp' },
+  { text: 'Čí je ten vrak?', next: 'wreck' },
+  { text: 'Proč nejste v přístavu?', next: 'harbor' },
+  ASK_BACK,
+];
+const SALVAGER_TOPICS = [
+  ASK,
+  { text: 'Nepotřebujete s něčím pomoct?', next: 'devils', when: { quest: 'wreck_devils', stage: 'new' } },
+  { text: 'Ještě k těm běsům…', next: 'devils_wait', when: { quest: 'wreck_devils', stage: 'active' } },
+  { text: 'Pláž je čistší.', next: 'devils_done', when: { quest: 'wreck_devils', stage: 'report' } },
+  { text: 'Měj se.', end: true },
+];
+
+const LOOKOUT_TOPICS = [
+  { text: 'Čeho se bojíš?', next: 'fear' },
+  { text: 'Jak se běsům ubránit?', next: 'advice', when: { quest: 'wreck_devils', stage: 'active' } },
+  { text: 'Byl jsi ve vraku?', next: 'wreck' },
+  { text: 'Měj se.', end: true },
+];
+
 const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
 const GUARD_TEACH = { text: 'Naučíš mě bojovat?', next: 'teach', when: { has: 'guard_paid' } };
 const GUARD_TOPICS = [
@@ -866,6 +887,121 @@ export const DIALOGUES = {
         report: true,
         handOver: 'lounger_rum',
         choices: [{ text: 'Na zdraví.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+    },
+  },
+  salvager: {
+    speaker: 'Pirát Tříska',
+    starts: [
+      { when: { not: 'salvager_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Stůj! …Aha, máš jen dvě nohy. To je dobrý. Ti druzí jich mají víc.',
+          'Říkají mi Tříska. Tamhleten, co kouká za každý keř, je Bázlivec.',
+        ],
+        set: 'salvager_met',
+        choices: SALVAGER_TOPICS,
+      },
+      again: {
+        text: ['Á, ty. Sedni si k ohni, dokud je z čeho topit.'],
+        choices: SALVAGER_TOPICS,
+      },
+      more: {
+        text: ['Ještě něco?'],
+        choices: SALVAGER_TOPICS,
+      },
+      ask: {
+        text: ['Ptej se. Stejně tu jenom sedíme.'],
+        questions: true,
+        choices: SALVAGER_QUESTIONS,
+      },
+      camp: {
+        text: [
+          'Koukáme na vrak. Už pátý den.',
+          'Jsem tesař. Vidím tam dole dubový prkna, kování a trámy, a nemůžu na ně. To bolí víc než zub.',
+        ],
+        choices: SALVAGER_QUESTIONS,
+      },
+      wreck: {
+        text: [
+          'To nevím. Ležel tu dřív, než jsme přišli, a nikdo se k němu nehlásí.',
+          'Ale stavěl ho někdo, kdo to uměl. Takovou loď moře samo jen tak nezlomí.',
+        ],
+        choices: SALVAGER_QUESTIONS,
+      },
+      harbor: {
+        text: [
+          'V přístavu chce každý opravit střechu a nikdo nechce zaplatit. Prý až zítra.',
+          'S dobrým dřevem se tam vrátím jako pán. Bez něj jako ten, co dluží za večeři.',
+        ],
+        choices: SALVAGER_QUESTIONS,
+      },
+      devils: {
+        text: [
+          'Vidíš tu pláž? Vypadá prázdná, co? Není. Písek je plný běsů. Šlápneš vedle a už tě drží za kotník.',
+          'Já mám pilu a Bázlivec má strach. Tím je nezaženeme. Kdybys jich pět zabil, dostaneme se k lodi a já se ti odvděčím.',
+        ],
+        choices: [
+          { text: 'Pročistím vám ji.', next: 'devils_yes', give: 'wreck_devils' },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      devils_yes: {
+        text: ['Výborně! Hledej je v písku pod táborem a kolem vraku. My ti budeme fandit. Odsud.'],
+        choices: [{ text: 'To jste hodní.', end: true }],
+      },
+      devils_wait: {
+        text: ['Pět jich stačí. Bázlivec je počítá, ale vždycky u třetího zavře oči.'],
+        choices: SALVAGER_TOPICS,
+      },
+      devils_done: {
+        text: [
+          'Viděli jsme to! Teda já. Bázlivec to slyšel zpod deky.',
+          'Tady máš prkna, lano a pár zlatých. Dobrý dřevo, sám jsem ho hobloval. A do vraku si klidně běž, prkna ti neutečou a mně taky ne.',
+        ],
+        report: true,
+        choices: [{ text: 'Díky. Hodně štěstí s lodí.', end: true }],
+      },
+    },
+  },
+  lookout: {
+    speaker: 'Pirát Bázlivec',
+    starts: [
+      { when: { not: 'lookout_met' }, node: 'first' },
+      { when: { quest: 'wreck_devils', stage: 'done' }, node: 'calm' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: ['Nedupej! Oni to cítí. Nohama. Nebo čím vlastně poslouchají.'],
+        set: 'lookout_met',
+        choices: LOOKOUT_TOPICS,
+      },
+      again: {
+        text: ['To jsi ty. Uf. Už jsem si myslel, že se písek naučil chodit do kopce.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      calm: {
+        text: ['Dneska v noci jsem spal. Celou hodinu! Půjdu se na tu pláž podívat. Zítra.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      fear: {
+        text: [
+          'Písku. Tmy. Racků. Ale hlavně písku.',
+          'Šel jsem si umýt nohy a pláž mi ukousla botu. Botu! Měl jsem jenom dvě.',
+        ],
+        choices: LOOKOUT_TOPICS,
+      },
+      advice: {
+        text: ['Neubránit. Utéct! …No dobře. Tříska říká, že krunýř kyj odrazí, ale ostří mezi ty pláty projde. A nenech se obklíčit.'],
+        choices: LOOKOUT_TOPICS,
+      },
+      wreck: {
+        text: ['Já? Uvnitř? Je tam tma a vrže to. Tříska říká, že dřevo vrže vždycky. Ale tohle vrže schválně.'],
+        choices: LOOKOUT_TOPICS,
       },
     },
   },

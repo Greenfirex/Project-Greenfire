@@ -317,6 +317,22 @@ export const QUESTS = {
     ],
     reward: { xp: 40 },
   },
+  wreck_devils: {
+    kind: 'side',
+    giver: 'salvager',
+    title: 'Pláž plná kusadel',
+    text: 'Tříska s Bázlivcem si rozbili tábor nad vrakem a chtějí ho rozebrat na prkna. Jenže písek kolem lodi je plný písečných běsů a oba se bojí sejít na pláž. Slíbil jsem, že ji trochu pročistím.',
+    steps: [
+      { type: 'kill', target: 'sand_devil', count: 5, text: 'Zabij písečné běsy', tip: 'Drží se zahrabaní v písku na pláži pod táborem a kolem vraku. Vylezou, až když jsi skoro u nich. Ostří na ně platí líp než kyj.' },
+      {
+        type: 'talk',
+        target: 'salvager',
+        text: 'Vrať se do tábora u vraku',
+        note: 'Tříska mi dal prkna a lano ze svých zásob. Bázlivec prý na pláž půjde taky. Zítra. Nebo pozítří.',
+      },
+    ],
+    reward: { xp: 70, items: { gold: 35, plank: 4, rope: 2 } },
+  },
   morgana_brew: {
     kind: 'side',
     giver: 'morgana',
