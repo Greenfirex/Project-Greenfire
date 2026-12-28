@@ -109,7 +109,7 @@ export default class StationSystem {
   makeFire(station, prefix, layersOf) {
     if (!this.fireTexture) this.fireTexture = fireParticleTexture(this.s, 'stationFireTexture');
     const emitter = new TransformNode(`${prefix}_${station.id}`, this.s);
-    emitter.metadata = { particleLevel: station.level };
+    emitter.metadata = { particleLevel: station.level, staysInPlace: true };
     const layers = layersOf(`${prefix}_${station.id}`, emitter, this.fireTexture);
     return { emitter, layers, rates: layers.map((layer) => layer.emitRate), dim: 1, burning: false };
   }

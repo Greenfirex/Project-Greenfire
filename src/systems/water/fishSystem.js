@@ -32,6 +32,7 @@ const SCHOOL_REACH_SPREAD = 0.6;
 const SCHOOL_TIMER_MIN = 3;
 const SCHOOL_TIMER_MAX = 14;
 const VIEW_MARGIN = 3;
+const FAR_STEP = 0.25;
 const BANK_DEPTH = 0.35;
 const LURE_REACH = 9;
 const LURE_NEAR = 1.2;
@@ -95,6 +96,7 @@ export default class FishSystem {
         alarm: 0,
         taken: 0,
         restUntil: 0,
+        waited: hash01(centerX, centerZ) * FAR_STEP,
         mode: school.mode === 'orbit' ? 'orbit' : 'wander',
       });
       for (let index = 0; index < count; index += 1) {
@@ -231,17 +233,22 @@ export default class FishSystem {
     const player = this.playerAt ? this.playerAt() : null;
     this.refreshViewPlanes();
     for (const group of this.schools) {
-      for (const school of group.schools) this.moveSchool(school, step, player);
-      const fish = group.fish;
       let shown = 0;
-      for (let index = 0; index < fish.length; index += 1) {
-        const item = fish[index];
-        const ground = this.groundAt ? this.groundAt(item.x, item.z) : null;
-        this.steerFish(item, group.schools[item.schoolIndex], group, step, time, player, ground);
-        const { level } = group.schools[item.schoolIndex];
-        if (!this.inView(item, level)) continue;
-        this.placeFish(group, item, level, shown, time, ground);
-        shown += 1;
+      for (let at = 0; at < group.schools.length; at += 1) {
+        const school = group.schools[at];
+        school.waited += step;
+        const near = this.inView(school.centerX, school.centerZ, school.level, school.radius + ROAM_MAX + VIEW_MARGIN);
+        if (!near && school.waited < FAR_STEP) continue;
+        const passed = Math.min(school.waited, FAR_STEP);
+        school.waited = 0;
+        this.moveSchool(school, passed, player);
+        for (const item of group.schoolFish[at]) {
+          const ground = this.groundAt ? this.groundAt(item.x, item.z) : null;
+          this.steerFish(item, school, group, passed, time, player, ground);
+          if (!near || !this.inView(item.x, item.z, school.level, VIEW_MARGIN)) continue;
+          this.placeFish(group, item, school.level, shown, time, ground);
+          shown += 1;
+        }
       }
       group.mesh.thinInstanceCount = shown;
       if (group.mesh.isEnabled() !== shown > 0) group.mesh.setEnabled(shown > 0);
@@ -255,9 +262,9 @@ export default class FishSystem {
     else Frustum.GetPlanesToRef(transform, this.viewPlanes);
   }
 
-  inView(item, level) {
-    this.viewPoint.set(item.x, level, item.z);
-    return this.viewPlanes.every((plane) => plane.dotCoordinate(this.viewPoint) >= -VIEW_MARGIN);
+  inView(x, z, level, margin) {
+    this.viewPoint.set(x, level, z);
+    return this.viewPlanes.every((plane) => plane.dotCoordinate(this.viewPoint) >= -margin);
   }
 
   moveSchool(school, dt, player) {

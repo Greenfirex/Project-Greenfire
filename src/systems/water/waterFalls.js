@@ -174,7 +174,7 @@ export default {
     mist.gravity = new Vector3(0, -0.6, 0);
     mist.blendMode = ParticleSystem.BLENDMODE_STANDARD;
     mist.updateSpeed = 0.01;
-    mist.metadata = { particleLevel: 0 };
+    mist.metadata = { particleLevel: 0, staysInPlace: true };
 
     const spray = new ParticleSystem(`waterfallSpray${index}`, SPRAY_CAPACITY, this.s);
     spray.particleTexture = this.mistTexture;
@@ -195,7 +195,7 @@ export default {
     spray.gravity = new Vector3(0, -9.8, 0);
     spray.blendMode = ParticleSystem.BLENDMODE_STANDARD;
     spray.updateSpeed = 0.01;
-    spray.metadata = { particleLevel: 0 };
+    spray.metadata = { particleLevel: 0, staysInPlace: true };
 
     if (!this.hidden) {
       mist.start();

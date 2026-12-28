@@ -17,6 +17,7 @@ import { carryLoad, hammerBeat, swingHammer } from '../../../utils/workHold.js';
 import { ROD_MOTIONS, rodAim } from '../fishing.js';
 import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js';
 
+const REVEAL_SECONDS = 10;
 const BONES = { hips: 'Hips', head: 'Head', forearm: 'RightForeArm', feet: ['LeftToeBase', 'RightToeBase'], limbs: [
     { upper: 'LeftArm', tips: ['LeftHandMiddle3'], margin: 0.04 },
     { upper: 'RightArm', tips: ['RightHandMiddle3'], margin: 0.04 },
@@ -932,6 +933,10 @@ function flinchLayer(rig) {
   return { clip, time, weight: smoothStep(Math.min(time, clip.duration - time) / FLINCH_FADE) };
 }
 
+function handsBusy(rig, info, fish, armed) {
+  return Boolean(fish || armed || info.strike || info.hammer || info.carry || rig.rod || rig.hammer || rig.load);
+}
+
 function pose(rig, dt, info) {
   if (!rig) return { bob: 0 };
   const mode = info && info.mode ? info.mode : 'idle';
@@ -972,6 +977,20 @@ function pose(rig, dt, info) {
   updateTalk(rig, seconds, talking);
   updateFidget(rig, seconds, standing && !talking && !rig.chore && !armed && !moving && !turning && !fish && !(info && (info.lean || info.hammer || info.carry)));
 
+  const applyBones = (elapsed) => poseBones(rig, elapsed, info, { standing, fish });
+  const deferred = Boolean(info?.unseen) && !handsBusy(rig, info, fish, armed);
+  if (!deferred) applyBones(seconds);
+  const trail = rig.weapon ? { trailNode: rig.weapon.inHand ? rig.weapon.hand : null, swinging: Boolean(info && info.strike && info.strike.time < strikeWindow(info.strike)) } : {};
+  return {
+    bob: 0,
+    ...trail,
+    ...(leave ? { leave } : {}),
+    ...(rig.sound ? { sound: rig.sound } : {}),
+    ...(deferred ? { applyBones: () => applyBones(REVEAL_SECONDS) } : {}),
+  };
+}
+
+function poseBones(rig, seconds, info, { standing, fish }) {
   const { clips } = rig;
   blendPose(rig.rest, rig.pose, [
     { clip: clips.stand, time: loopTime(clips.stand, rig.time), weight: 1 },
@@ -1000,8 +1019,6 @@ function pose(rig, dt, info) {
   workHammer(rig, seconds, standing && info ? info.hammer : null, info ? info.facing : 0);
   workLoad(rig, seconds, standing && info ? info.carry : null, info ? info.facing : 0);
   aimSpear(rig, seconds, info);
-  const trail = rig.weapon ? { trailNode: rig.weapon.inHand ? rig.weapon.hand : null, swinging: Boolean(info && info.strike && info.strike.time < strikeWindow(info.strike)) } : {};
-  return { bob: 0, ...trail, ...(leave ? { leave } : {}), ...(rig.sound ? { sound: rig.sound } : {}) };
 }
 
 export function createNpcRig(spec) {

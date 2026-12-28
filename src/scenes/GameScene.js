@@ -165,6 +165,7 @@ import sceneReloadParts from './sceneReload.js';
 import sceneEditorViewParts from './sceneEditorView.js';
 import sceneEditorWarmupParts from './sceneEditorWarmup.js';
 import sceneMapParts from './sceneMap.js';
+import sceneParticlesParts from './sceneParticles.js';
 import sceneFilmParts from './sceneFilm.js';
 import sceneStoryTestParts from './sceneStoryTest.js';
 import sceneCanopyParts from './sceneCanopy.js';
@@ -246,6 +247,7 @@ export default class GameScene {
     this.rebuildRunning = false;
     this.editorWarming = false;
     this.editorWarmed = false;
+    this.particleRunTime = new WeakMap();
     this.rebuildPending = false;
     this.rebuildParts = null;
 
@@ -736,13 +738,10 @@ export default class GameScene {
         this.plantSparkles.clear(true);
         this.pickupSparkles.clear(true);
       }
-      for (const particles of this.s.particleSystems) {
-        const level = (particles.metadata || particles.emitter?.metadata)?.particleLevel;
-        if (level !== undefined) particles.layerMask = level === particleLevel ? this.camera.layerMask : 0;
-      }
       this.updateEditorSaving();
       this.shadowClock += dt;
       if (floorChanged || this.shadowClock >= SHADOW_REACH_STEP) {
+        this.restDistantParticles(this.shadowClock, particleLevel);
         this.shadowClock = 0;
         this.refreshShadowReach();
         this.cliffVineSystem.updateView(this.viewCircle());
@@ -754,6 +753,7 @@ export default class GameScene {
         this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
       }
+      this.showParticlesOnLevel(particleLevel);
       this.refreshCreatureHealthBars();
       this.refreshPlayerOverheadBars();
       this.refreshSpeechBubble();
@@ -3149,4 +3149,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryTestParts);

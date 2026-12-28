@@ -57,6 +57,7 @@ const LANDING = { knock: 0.93, dead: 1.12 };
 const ACTION_FADE = 0.8;
 const LOOP_SEAM = 0.8;
 const ATTACK_SETTLE = 0.6;
+const REVEAL_SECONDS = 10;
 const TRAIL_WINDOW = [-0.2, 0.12];
 const HIT_DURING_ATTACK = 0.5;
 const GRASP = { palm: 0.55, shaft: 0.02, reach: 0.025, passes: 2 };
@@ -857,8 +858,37 @@ function pose(rig, dt, info) {
   const idleOk = !dead && !knocked && !moving && !turning && mode === 'idle' && !(info && info.engaged);
   holdSeat(rig, Boolean(info && info.sit), idleOk);
   updateAction(rig, seconds, idleOk, Boolean(info && info.leaving));
+  const actions = actionLayers(rig);
 
-  const { clips } = rig;
+  const calm = !(info && info.engaged) && ['idle', 'roam', 'confused'].includes(mode);
+  const stowed = spec.prop.stow && (mode === 'alert' ? rig.alertTime < spec.prop.drawAt : calm);
+  const resting = (asleep && sleptDown(rig)) || rig.sitWeight > 0.5;
+  const want = resting ? 'ground' : stowed || (asleep && spec.prop.stow) ? 'back' : 'hand';
+  rig.dropped = staff && (dead || knocked);
+  updateCarry(rig, seconds, rig.dropped ? 'ground' : dead || knocked ? rig.carried : want);
+  if (rig.carried !== 'ground') rig.lastCarry = rig.carried;
+  rig.groundShare = rig.carried === 'ground' ? Math.min(1, rig.groundShare + seconds / GROUND_BLEND) : Math.max(0, rig.groundShare - seconds / GROUND_BLEND);
+  if (rig.flame) rig.flame.set(staffCharge(rig), !dead);
+  const bite = rig.snack ? biteShare(rig, seconds) : 0;
+  const applyBones = (elapsed) => poseBones(rig, elapsed, { actions, asleep, ready, searching, wrapped, bite });
+  const result = {
+    bob: 0,
+    trailNode: rig.carried === 'hand' ? rig.prop : null,
+    swinging: melee && rig.attackTime > TRAIL_WINDOW[0] && rig.attackTime < TRAIL_WINDOW[1],
+    sound: rig.sound,
+    turn: 0,
+  };
+  rig.sound = null;
+  const spinning = spec.lookSpin && (searching || rig.lookYaw !== null);
+  if (info?.unseen && !melee && !casting && !shooting && !spinning) result.applyBones = () => applyBones(REVEAL_SECONDS);
+  else result.turn = applyBones(seconds);
+  return result;
+}
+
+function poseBones(rig, seconds, { actions, asleep, ready, searching, wrapped, bite }) {
+  const { spec, clips } = rig;
+  const blowgun = spec.prop.name === 'blowgun';
+  const staff = spec.prop.name === 'staff';
   const loop = (clip, time) => (clip ? time % clip.duration : 0);
   const hit = spec.hit;
   const hitWeight = rig.hitAge < hit.seconds
@@ -866,7 +896,7 @@ function pose(rig, dt, info) {
     : 0;
   blendPose(rig.rest, rig.pose, [
     { clip: clips.stand, time: loop(clips.stand, rig.time), weight: 1, inPlace: true },
-    ...actionLayers(rig),
+    ...actions,
     { clip: clips.walk, time: loop(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco },
     { clip: clips.run, time: loop(clips.run, rig.phase * (clips.run ? clips.run.duration : 0)), weight: rig.loco * rig.run },
     { clip: clips.shout, time: spec.shout.from + rig.alertTime, weight: rig.alertWeight, inPlace: true },
@@ -883,14 +913,6 @@ function pose(rig, dt, info) {
   applyPose(rig);
   const turn = spinTurn(rig, searching, wrapped);
 
-  const calm = !(info && info.engaged) && ['idle', 'roam', 'confused'].includes(mode);
-  const stowed = spec.prop.stow && (mode === 'alert' ? rig.alertTime < spec.prop.drawAt : calm);
-  const resting = (asleep && sleptDown(rig)) || rig.sitWeight > 0.5;
-  const want = resting ? 'ground' : stowed || (asleep && spec.prop.stow) ? 'back' : 'hand';
-  rig.dropped = staff && (dead || knocked);
-  updateCarry(rig, seconds, rig.dropped ? 'ground' : dead || knocked ? rig.carried : want);
-  if (rig.carried !== 'ground') rig.lastCarry = rig.carried;
-  rig.groundShare = rig.carried === 'ground' ? Math.min(1, rig.groundShare + seconds / GROUND_BLEND) : Math.max(0, rig.groundShare - seconds / GROUND_BLEND);
   const holding = rig.lastCarry;
   const frame = frameNow(rig);
   if (blowgun) {
@@ -908,13 +930,9 @@ function pose(rig, dt, info) {
     holdSpear(rig, frame, seconds);
   }
   blendToGround(rig);
-  if (rig.flame) rig.flame.set(staffCharge(rig), !dead);
-  eatSnack(rig, frame, seconds);
+  eatSnack(rig, frame, bite);
   guideToGround(rig, frame);
-  const striking = melee && rig.attackTime > TRAIL_WINDOW[0] && rig.attackTime < TRAIL_WINDOW[1];
-  const sound = rig.sound;
-  rig.sound = null;
-  return { bob: 0, trailNode: rig.carried === 'hand' ? rig.prop : null, swinging: striking, sound, turn };
+  return turn;
 }
 
 function snackCenterOffset(snack) {
@@ -946,11 +964,10 @@ function biteShare(rig, seconds) {
   return lift * (1 - drop);
 }
 
-function eatSnack(rig, frame, seconds) {
+function eatSnack(rig, frame, share) {
   const { snack } = rig;
   if (!snack) return;
   const weight = rig.mounts.ground ? rig.sitWeight * smoothStep((rig.groundShare - SET_DOWN.release) / (1 - SET_DOWN.release)) : rig.sitWeight;
-  const share = biteShare(rig, seconds);
   snack.setEnabled(weight >= SNACK.show);
   if (weight < SNACK.show || !rig.named.face || !rig.named.spine) return;
   const at = (anchor, parts) => anchor.getAbsolutePosition().add(bodyVector(frame, parts).scale(rig.height));

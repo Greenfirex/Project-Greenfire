@@ -45,6 +45,7 @@ const REFLECTION_SCALES = { high: 0.6, medium: 0.45, low: 0.35 };
 const REFLECTION_REFRESH_FRAMES = { high: 2, medium: 3, low: 4 };
 const REFLECTION_TILE = 16;
 const REFLECTION_TILE_RISE = 2;
+const REFLECTION_RIPPLE = 0.1;
 const DRY_KEEP = 1.5;
 const ARRIVAL_DROP = -0.04;
 const ARRIVAL_SPREAD = 3;
@@ -157,6 +158,15 @@ function rippleShape() {
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   return { positions, normals, indices };
+}
+
+function screenArea(view, x, y, z, halfX, halfY, halfZ) {
+  return {
+    x: x * view[0] + y * view[4] + z * view[8] + view[12],
+    y: x * view[1] + y * view[5] + z * view[9] + view[13],
+    halfX: halfX * Math.abs(view[0]) + halfY * Math.abs(view[4]) + halfZ * Math.abs(view[8]),
+    halfY: halfX * Math.abs(view[1]) + halfY * Math.abs(view[5]) + halfZ * Math.abs(view[9]),
+  };
 }
 
 export default class WaterSystem {
@@ -831,15 +841,37 @@ export default class WaterSystem {
 
   selectReflectionMeshes(meshes, count) {
     const planes = this.s.frustumPlanes;
+    const view = this.s.getTransformMatrix().m;
+    const waters = this.waterOnScreen(view);
     let used = 0;
     for (let i = 0; i < count; i++) {
       const mesh = meshes[i];
       if (!mesh || !this.reflects(mesh)) continue;
-      if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && planes && !mesh.isInFrustum(planes)) continue;
+      if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && planes
+        && (!mesh.isInFrustum(planes) || !this.landsOnWater(mesh, view, waters))) continue;
       this.reflectionMeshes[used++] = mesh;
     }
     this.reflectionMeshes.length = used;
     return this.reflectionMeshes;
+  }
+
+  waterOnScreen(view) {
+    const waters = [];
+    for (const { center, extendSize } of this.wetTiles) {
+      const area = screenArea(view, center.x, center.y, center.z, extendSize.x, extendSize.y, extendSize.z);
+      area.halfX += REFLECTION_RIPPLE;
+      area.halfY += REFLECTION_RIPPLE;
+      if (Math.abs(area.x) <= 1 + area.halfX && Math.abs(area.y) <= 1 + area.halfY) waters.push(area);
+    }
+    return waters;
+  }
+
+  landsOnWater(mesh, view, waters) {
+    const { minimumWorld: min, maximumWorld: max } = mesh.getBoundingInfo().boundingBox;
+    if (max.y < this.surfaceY) return false;
+    const low = Math.max(min.y, this.surfaceY);
+    const area = screenArea(view, (min.x + max.x) / 2, (low + max.y) / 2, (min.z + max.z) / 2, (max.x - min.x) / 2, (max.y - low) / 2, (max.z - min.z) / 2);
+    return waters.some((water) => Math.abs(area.x - water.x) <= area.halfX + water.halfX && Math.abs(area.y - water.y) <= area.halfY + water.halfY);
   }
 
   reflects(mesh) {

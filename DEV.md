@@ -38,6 +38,11 @@ src/
 - Během načítání **i přestavby světa** se kreslí jen 2× za sekundu (`shouldDrawFrame`,
   `SPARSE_DRAW_MS`). Dřív se při Aplikovat kreslil celý svět mezi každou dávkou dekorací
   a na velké mapě to rostlo „na druhou".
+- Skrytým tvorům se nepočítají kosti (`applyBones`, README tvorů), časy a zvuky běží dál. Goblini a postavy je počítají i skrytí,
+  když na nich něco závisí: útok, otáčení při hledání, prut, kladivo, bedna nebo zbraň v ruce.
+- Hejna ryb mimo záběr se počítají jen 4× za sekundu delším krokem (`FAR_STEP` ve `fishSystem.js`), drahá je hlavně výška dna pod každou rybou.
+- Částice s `staysInPlace` v `metadata` (ohniště, lampy, vodopády) se mimo záběr a na jiném podlaží pozastaví (`scenes/sceneParticles.js`).
+  Rezerva 16 m je kvůli kouři, který stoupá 10 m nad oheň. Zmrazit jde až po 18 s běhu, dřív by kouř po příchodu teprve rostl.
 - Tvorové se od sebe odstrkují každý s každým (`keepApart`): nejdřív levná vzdálenost, výška země až u blízkých.
   Obráceně to po startu bralo 30 ms ze snímku, protože tvor, který se ještě nepohnul, nemá výšku uloženou.
 - Od volby v menu do konce stavby je zapnuté `blockMaterialDirtyMechanism` (`beginGame`, `prepareGame`): každá změna
@@ -461,7 +466,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   pevninou dál než `DRY_KEEP` od vody hladina nemá trojúhelníky.
   Odraz přes `getCustomRenderList` vybírá jen z prvních `count` aktivních objektů.
   Po nastavení zrcadleného pohledu v `beginReflection` ořezává statické objekty
-  podle jeho záběru. Viditelnost ve scéně se nemění. Vlastní seznam potřebuje
+  podle jeho záběru a vyřadí ty, jejichž odraz nepadne na viditelnou vodu (`landsOnWater`). Počítá se jen část
+  nad hladinou a s rezervou na zvlnění (`REFLECTION_RIPPLE`). Viditelnost ve scéně se nemění. Vlastní seznam potřebuje
   `forceLayerMaskCheck`, aby Babylon dál respektoval masku vrstev kamery.
 - **Výběr terénu kamerou.** Po přestavbě terénu `indexTerrain` seskupí části s pevnou polohou
   podle `CHUNK_WORLD`. Oblast musí obsáhnout celé ohraničující koule svých částí, včetně
