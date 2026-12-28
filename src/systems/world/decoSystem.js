@@ -246,10 +246,14 @@ export default class DecoSystem {
     return old;
   }
 
-  keepPiece(entry, section, old) {
-    if (!old || entry.deck) return false;
+  keepPiece(entry, section, old, rebuildDecks) {
+    if (!old || (entry.deck && rebuildDecks)) return false;
     const def = getDecoration(entry.key);
     if (!def) return false;
+    if (!hasModelDef(def)) {
+      this.applyEntry(entry, section);
+      return true;
+    }
     const list = old.get(pieceSignature(entry, section));
     if (!list || !list.length) return false;
     const anchor = list[list.length - 1];

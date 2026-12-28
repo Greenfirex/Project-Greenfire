@@ -1,8 +1,9 @@
 // Část herní scény: při prvním otevření editoru připraví pro grafickou kartu vzhled celého ostrova,
 // aby se jízda mapou nezasekávala na místech, která ještě nebyla vidět. Hra samotná na to nečeká.
-import { releaseFrame } from '../utils/assetLoader.js';
-
-const SLICE_MS = 60;
+const SKIP_WINDOW_MS = 2000;
+const SLICE_MS = 8;
+const MAX_PENDING_LOOKS = 12;
+const RETRY_MS = 16;
 
 function appearanceKey(mesh) {
   const repeated = mesh.instances?.length > 0 || mesh.hasThinInstances;
@@ -13,24 +14,29 @@ export default {
   async warmEditorIsland() {
     if (this.editorWarmed || this.editorWarming) return;
     this.editorWarming = true;
-    let skipped = false;
-    const skip = () => { skipped = true; };
+    const skip = () => {
+      this.editorWarmed = true;
+      this.editorWarming = false;
+      this.hideRebuildBusy();
+    };
     try {
+      if (!this.rebuildRunning) this.editor.hud.setBusy('Připravuji ostrov… 0 %', skip);
+      await new Promise(resolve => setTimeout(resolve, SKIP_WINDOW_MS));
+      if (!this.editor.active || !this.editorWarming) return;
       const looks = this.islandLooks();
       const total = looks.length * 2;
       let direct = looks;
       let mirrored = looks;
-      while (this.editor.active && !skipped && (direct.length || mirrored.length)) {
+      while (this.editor.active && this.editorWarming && (direct.length || mirrored.length)) {
         if (!this.rebuildRunning) {
           const share = Math.floor((1 - (direct.length + mirrored.length) / total) * 100);
           this.editor.hud.setBusy(`Připravuji ostrov… ${share} %`, skip);
         }
-        direct = this.pendingLooks(direct, (mesh) => this.lookReady(mesh));
-        await releaseFrame();
-        mirrored = this.waterSystem.pendingReflections(mirrored, (list) => this.pendingLooks(list, (mesh) => mesh.isReady(true)));
-        await releaseFrame();
+        if (direct.length) direct = this.pendingLooks(direct, mesh => this.lookReady(mesh));
+        else mirrored = this.waterSystem.pendingReflections(mirrored, list => this.pendingLooks(list, mesh => mesh.isReady(true)));
+        if (direct.length || mirrored.length) await new Promise(resolve => setTimeout(resolve, RETRY_MS));
       }
-      this.editorWarmed = skipped || (!direct.length && !mirrored.length);
+      if (!direct.length && !mirrored.length) this.editorWarmed = true;
     } catch (error) {
       this.editorWarmed = true;
       console.error('[editor] Příprava ostrova selhala:', error);
@@ -64,11 +70,11 @@ export default {
     const until = performance.now() + SLICE_MS;
     const waiting = [];
     let at = 0;
-    while (at < list.length && performance.now() < until) {
+    while (at < list.length && waiting.length < MAX_PENDING_LOOKS && performance.now() < until) {
       const mesh = list[at];
       at += 1;
       if (!mesh.isDisposed() && mesh.material && !ready(mesh)) waiting.push(mesh);
     }
-    return [...list.slice(at), ...waiting];
+    return waiting.concat(list.slice(at));
   },
 };

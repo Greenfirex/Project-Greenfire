@@ -1145,11 +1145,15 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   zůstane jediný objekt: prázdný seznam by přestavěl programy všech materiálů a obraz by se zasekl.
   Animace stojí přes `animationTimeScale = 0`, ne `animationsEnabled`: nově postavený tvor by zůstal v základní póze.
 - První otevření editoru po načtení stránky připraví programy grafické karty pro celý ostrov (`scenes/sceneEditorWarmup.js`),
-  jinak se skládaly až za jízdy a obraz se zasekával. Trvá to asi 50 s a brzdí to ovladač, ne kód: vynechat kreslení
-  ani méně časté dotazy nepomohlo, jeden pohled na celý ostrov hru zahltil. Odraz ve vodě má vlastní programy, proto se připravuje zvlášť.
+  aby se obraz při jízdě nezasekával. První dvě sekundy lze přípravu přeskočit ještě před zadáním práce.
+  Potom se čeká jen na malou skupinu rozpracovaných vzhledů, nejdřív v přímém pohledu a potom v odrazu.
+  Přeskočit zastaví další zadávání a ihned vrátí běžné vykreslování. Ovladač už přijaté úlohy dokončí.
 - Tvorové mimo záběr editoru jsou skrytí (`refreshCreatureSight`), jinak se animoval celý ostrov.
-- Aplikovat přestaví celou dotčenou část světa (terén, nebo dekorace), ne jen kus kolem změny;
-  plán zrychlení a čísla pro větší ostrov jsou v TODO.
+- Při úpravě dekorací se stavby a jejich vybavení dají zachovat, pokud sedí údaje staveb, hladina moře
+  a stejný seznam polí terénu. Při každém sestavení terénu vzniká nový seznam, což také zneplatní uložené
+  trsy trávy. U malované trávy záleží i na okolních stromech, překážkách, cestách a okrajích porostu.
+- Historie si pro každé změněné políčko pamatuje jen dotčené vrstvy. Prázdný seznam vrací původně prázdnou
+  buňku, chybějící vrstva zůstává beze změny. Zpět projde každou dotčenou vrstvu jednou za celý tah.
 - Minimapa (`editorMinimap.js`) kreslí stejným malířem jako herní mapa (`mapPainter.js`), jen bez mlhy.
   Kreslí ale jen v potřebném rozlišení (5 vzorků na bod mapky, `SAMPLES_PER_PX`), ne v plném měřítku
   10 bodů na buňku: celý obrázek ostrova stál po každém Aplikovat skoro sekundu. Při 4 vzorcích už čáry útesů a řek tmavnou.

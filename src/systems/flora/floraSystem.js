@@ -230,6 +230,8 @@ export default class FloraSystem {
     this.hidden = false;
     this.chunks = [];
     this.stale = new Map();
+    this.patches = new Map();
+    this.wildPatches = new Map();
     this.lastView = null;
     this.viewProvider = null;
     this.observer = null;
@@ -253,6 +255,11 @@ export default class FloraSystem {
       && shade.every((value, index) => value === this.shade[index]);
     if (reuse) this.takeStale();
     else this.dispose();
+    if (!look?.ground || this.ground !== look.ground) {
+      this.patches.clear();
+      this.wildPatches.clear();
+    }
+    this.ground = look?.ground;
     this.deco = deco;
     this.density = density;
     this.viewProvider = viewProvider;
@@ -296,6 +303,9 @@ export default class FloraSystem {
   }
 
   disposeGrass() {
+    this.patches.clear();
+    this.wildPatches.clear();
+    this.ground = null;
     if (this.grass && !this.grass.isDisposed()) this.grass.dispose(false, false);
     this.grass = null;
     for (const chunk of this.chunks) {
@@ -340,7 +350,6 @@ export default class FloraSystem {
     if (!this.assets.size) return;
     const cells = this.patchCells();
     this.paintedCells = new Set(cells.map((cell) => `${cell.cx},${cell.cz}`));
-    if (!cells.length) return;
     const slots = this.makeClumps(cells);
     if (!slots.length) return;
     this.openGrass();
@@ -476,39 +485,67 @@ export default class FloraSystem {
     return this.resolveSpecies(this.pickWeighted(floorMix.weights, cell.cx, cell.cz));
   }
 
+  patchSignature(cell) {
+    let signature = `${cell.mix}|${cell.layer}|${cell.floor}|`;
+    const reach = Math.max(1, Math.ceil(GRASS_EDGE.spillDepth / CELL_SIZE));
+    for (let x = cell.cx - reach; x <= cell.cx + reach; x++) {
+      for (let z = cell.cz - reach; z <= cell.cz + reach; z++) {
+        const flags = Number(this.painted(x, z)) + 2 * Number(this.deco.isTreeCell(x, z))
+          + 4 * Number(this.deco.isBlocked(x, z)) + 8 * Number(Boolean(this.deco.surfaceKeyAt(x, z)));
+        signature += flags.toString(16);
+      }
+    }
+    return signature;
+  }
+
   makeClumps(cells) {
     const slots = [];
+    const patches = new Map();
     const cover = this.assets.get('cover');
     for (const cell of cells) {
       if (slots.length >= SLOT_CAP) break;
       if (!isFree(this.deco, cell.cx, cell.cz)) continue;
       cell.floor = this.floorAt(cell.cx, cell.cz);
-      if (cover && cell.layer !== 'plants' && grassFloor(cell.floor).cover !== false) this.addCoverSlots(slots, cell);
-      if (cell.layer === 'cover') continue;
-      this.addAccent(slots, cell);
-      const species = this.speciesAt(cell);
-      if (!species) continue;
-      const type = GRASS_TYPES[species];
-      const count = type.perCell[this.density] || type.perCell.high || 1;
-      const variants = this.assets.get(species).variants.length;
-      const side = Math.max(1, Math.ceil(Math.sqrt(count)));
-      const step = CELL_SIZE / side;
-      for (let index = 0; index < count; index += 1) {
-        if (slots.length >= SLOT_CAP) break;
-        const slot = this.makeSlot(cell, index, side, step, species, variants);
-        if (slot) slots.push(slot);
+      const key = `${cell.cx},${cell.cz}`;
+      const signature = this.patchSignature(cell);
+      const old = this.patches.get(key);
+      if (old?.signature === signature && slots.length + old.slots.length < SLOT_CAP) {
+        slots.push(...old.slots);
+        patches.set(key, old);
+        continue;
       }
-      this.addSpill(slots, cell, Math.round(count * GRASS_EDGE.spill), (x, z, index) => this.slotAt(
-        x,
-        z,
-        species,
-        Math.min(variants - 1, Math.floor(cellNoise(cell.cx, cell.cz * 13 + index, 97) * variants)),
-        0.45 + cellNoise(cell.cx + index, cell.cz, 101) * 0.3,
-        cellNoise(cell.cx, cell.cz + index, 103) * Math.PI * 2,
-        cellNoise(cell.cx + index, cell.cz + index, 107),
-      ));
+      const start = slots.length;
+      if (cover && cell.layer !== 'plants' && grassFloor(cell.floor).cover !== false) this.addCoverSlots(slots, cell);
+      if (cell.layer !== 'cover') this.addPlants(slots, cell);
+      if (slots.length < SLOT_CAP) patches.set(key, { signature, slots: slots.slice(start) });
     }
+    this.patches = patches;
     return slots;
+  }
+
+  addPlants(slots, cell) {
+    this.addAccent(slots, cell);
+    const species = this.speciesAt(cell);
+    if (!species) return;
+    const type = GRASS_TYPES[species];
+    const count = type.perCell[this.density] || type.perCell.high || 1;
+    const variants = this.assets.get(species).variants.length;
+    const side = Math.max(1, Math.ceil(Math.sqrt(count)));
+    const step = CELL_SIZE / side;
+    for (let index = 0; index < count; index += 1) {
+      if (slots.length >= SLOT_CAP) break;
+      const slot = this.makeSlot(cell, index, side, step, species, variants);
+      if (slot) slots.push(slot);
+    }
+    this.addSpill(slots, cell, Math.round(count * GRASS_EDGE.spill), (x, z, index) => this.slotAt(
+      x,
+      z,
+      species,
+      Math.min(variants - 1, Math.floor(cellNoise(cell.cx, cell.cz * 13 + index, 97) * variants)),
+      0.45 + cellNoise(cell.cx + index, cell.cz, 101) * 0.3,
+      cellNoise(cell.cx, cell.cz + index, 103) * Math.PI * 2,
+      cellNoise(cell.cx + index, cell.cz + index, 107),
+    ));
   }
 
   painted(cx, cz) {
@@ -715,7 +752,7 @@ export default class FloraSystem {
     if (index < 0) return false;
     const previous = old.parts[index];
     if (!previous.mesh || previous.mesh.isDisposed() || !previous.matrices) return false;
-    const matrices = this.partMatrices(part);
+    const matrices = sameValues(part.slots, previous.slots) ? previous.matrices : this.partMatrices(part);
     if (!sameValues(matrices, previous.matrices)) {
       part.fresh = matrices;
       return false;
@@ -880,14 +917,26 @@ export default class FloraSystem {
   addWildGrass(cells) {
     if (!this.deco || !this.assets.has('cover') || !cells) return;
     const slots = [];
+    const patches = new Map();
     for (const [cx, cz] of cells) {
       if (this.painted(cx, cz) || !this.wildFloor(cx * CELL_SIZE, cz * CELL_SIZE) || !isFree(this.deco, cx, cz)) continue;
       if (this.underWater(cx, cz, this.groundUnder(cx * CELL_SIZE, cz * CELL_SIZE, cx, cz))) continue;
+      const key = `${cx},${cz}`;
+      const tree = this.deco.isTreeCell(cx, cz);
+      const old = this.wildPatches.get(key);
+      if (old?.tree === tree) {
+        slots.push(...old.slots);
+        patches.set(key, old);
+        continue;
+      }
+      const start = slots.length;
       const border = this.nearForeignFloor(cx, cz);
       this.addWildCover(slots, cx, cz, border);
       this.addWildTufts(slots, cx, cz, border);
       this.addWildFlower(slots, cx, cz, border);
+      patches.set(key, { tree, slots: slots.slice(start) });
     }
+    this.wildPatches = patches;
     if (!slots.length) return;
     this.openGrass();
     this.buildChunks(slots, 'wild');

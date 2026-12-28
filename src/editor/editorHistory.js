@@ -27,21 +27,21 @@ export default {
   },
 
   historyPatch(before) {
-    const was = this.cellEntries(before);
-    const now = this.cellEntries(this.layout);
-    const cells = [];
-    const keys = new Set([...was.keys(), ...now.keys()]);
-    for (const key of keys) {
-      const first = was.get(key);
-      const second = now.get(key);
-      if (first && second && JSON.stringify(first) === JSON.stringify(second)) continue;
-      if (!first && !second) continue;
-      const { cx, cz } = parseCell(key);
-      const entries = {};
-      for (const layer of ENTRY_LAYERS) entries[layer] = first ? first[layer] : [];
-      cells.push({ cx, cz, entries });
+    const changes = new Map();
+    for (const layer of ENTRY_LAYERS) {
+      const previous = before[layer] || [];
+      const current = this.layout[layer] || [];
+      if (previous.length === current.length && JSON.stringify(previous) === JSON.stringify(current)) continue;
+      const was = this.cellEntries(previous);
+      const now = this.cellEntries(current);
+      for (const key of new Set([...was.keys(), ...now.keys()])) {
+        const first = was.get(key) || [];
+        if (JSON.stringify(first) === JSON.stringify(now.get(key) || [])) continue;
+        if (!changes.has(key)) changes.set(key, { ...parseCell(key), entries: {} });
+        changes.get(key).entries[layer] = first;
+      }
     }
-    const patch = { cells };
+    const patch = { cells: [...changes.values()] };
     const wasSpawn = before.spawn && Number.isFinite(before.spawn.cx) ? { cx: before.spawn.cx, cz: before.spawn.cz } : null;
     const nowSpawn = this.spawnCell();
     if (!wasSpawn || !nowSpawn || wasSpawn.cx !== nowSpawn.cx || wasSpawn.cz !== nowSpawn.cz) patch.spawn = wasSpawn;
@@ -66,34 +66,30 @@ export default {
     return patch;
   },
 
-  cellEntries(layout) {
+  cellEntries(entries) {
     const map = new Map();
-    for (const layer of ENTRY_LAYERS) {
-      for (const entry of (layout && layout[layer]) || []) {
-        if (!entry || !Number.isFinite(entry.cx) || !Number.isFinite(entry.cz)) continue;
-        const key = cellKey(entry.cx, entry.cz);
-        let cell = map.get(key);
-        if (!cell) {
-          cell = {};
-          for (const name of ENTRY_LAYERS) cell[name] = [];
-          map.set(key, cell);
-        }
-        cell[layer].push(entry);
-      }
+    for (const entry of entries) {
+      if (!entry || !Number.isFinite(entry.cx) || !Number.isFinite(entry.cz)) continue;
+      const key = cellKey(entry.cx, entry.cz);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(entry);
     }
     return map;
   },
 
   applyHistoryPatch(patch) {
     if (!patch) return;
-    for (const cell of patch.cells || []) {
-      for (const layer of ENTRY_LAYERS) {
-        const kept = (this.layout[layer] || []).filter((entry) => (
-          !entry || entry.cx !== cell.cx || entry.cz !== cell.cz
-        ));
-        for (const entry of cell.entries[layer] || []) kept.push({ ...entry });
-        this.layout[layer] = kept;
+    for (const layer of ENTRY_LAYERS) {
+      const replaced = new Set();
+      const restored = [];
+      for (const cell of patch.cells || []) {
+        if (!(layer in cell.entries)) continue;
+        replaced.add(cellKey(cell.cx, cell.cz));
+        for (const entry of cell.entries[layer]) restored.push({ ...entry });
       }
+      if (!replaced.size) continue;
+      const kept = (this.layout[layer] || []).filter(entry => !entry || !replaced.has(cellKey(entry.cx, entry.cz)));
+      this.layout[layer] = kept.concat(restored);
     }
     if ('bridges' in patch) this.layout.bridges = patch.bridges.map((entry) => ({ ...entry }));
     if ('buildings' in patch) this.layout.buildings = JSON.parse(JSON.stringify(patch.buildings));

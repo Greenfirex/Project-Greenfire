@@ -537,6 +537,7 @@ export default {
 
   buildBuildings(change = null) {
     const layout = this.mapFile || {};
+    if (!change && this.buildingGround === this.terrainSystem.groundCells && this.buildingSystem.untouchedBy(layout, [])) return false;
     if (!change || !this.buildingSystem.untouchedBy(layout, change.near)) {
       this.buildingSystem.build(layout);
       this.placeLife.build(this.buildingSystem.life);
@@ -549,6 +550,8 @@ export default {
     this.cliffVineSystem.hideGroups(this.buildingSystem.hiddenGroups());
     this.fireLights.refreshCasters();
     this.refreshVines();
+    this.buildingGround = this.terrainSystem.groundCells;
+    return true;
   },
 
   reseatDecorations(change = null) {
@@ -573,10 +576,10 @@ export default {
     const old = this.decoSystem.beginSync(layout, getMap(this.mapKey).colors);
     if (!old) this.decoHighlight.clear();
     this.decoSystem.buildPath();
-    this.buildBuildings(change);
+    const rebuildDecks = this.buildBuildings(change);
     for (const stage of stages) {
       const section = this.sectionFor(stage.kind);
-      const entries = stagePieces(layout, stage).filter((entry) => !this.decoSystem.keepPiece(entry, section, old));
+      const entries = stagePieces(layout, stage).filter((entry) => !this.decoSystem.keepPiece(entry, section, old, rebuildDecks));
       if (!entries.length) continue;
       models = await this.loadStageModels(entries, models);
       await this.placeStage(stage, entries);
@@ -595,6 +598,7 @@ export default {
     const map = getMap(this.mapKey);
     return {
       shade: this.terrainSystem.grassShade(map),
+      ground: this.terrainSystem.groundCells,
     };
   },
 
