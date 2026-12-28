@@ -847,6 +847,23 @@ Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sc
 - Body učení jsou oddělené od bodů vlastností. Učí se jen v rozhovoru: uzel s `teach: true` nabídne,
   co postava učí podle `teachers` u dovednosti (`upTo` = nejvyšší stupeň, který naučí). Platí se zlaťáky (`MONEY_ITEM`).
 - Ukládá se před staty postavy (pořadí 7), jinak by načtení oříznulo zdraví na maximum bez Houževnatosti.
+- Názvy a ceny stupňů ber přes `skillStageName` a `skillCosts`: Páčení zámků má vlastní (Mistr, 100 zlaťáků za Učně).
+
+### Páčení zámků
+
+Zámky a věty postavy `catalogs/locks.js`, pravidla `player/lockpickSystem.js`, napojení `scenes/sceneLockpick.js`, okno `ui/lockpickPanel.js`.
+
+- Zámek má kus v mapě (`lock`, nastavuje editor v okénku obsahu), jen u druhu s `lockable`. Odemčení se zvlášť neukládá:
+  povolený zámek truhlu rovnou otevře a otevřená truhla (`opened`) už zamčená není. Truhla otevřená ve starším savu proto zůstane otevřená.
+- Zamykej jen truhly bez klíčů a příběhových věcí, jinak hráč bez dovednosti uvázne. Dveře a mříže s klíčem páčit nejdou schválně.
+- Hra při páčení běží. Končí pohybem, zásahem, Esc i tím, že postava přestane klečet (`pickupTimer`).
+- Ohnutí paklíče přežije odchod od zámku a ukládá se, jinak by šlo před poslední chybou odejít a začít s rovným.
+- Paklíče mají mizet: ohýbá je každý nepovedený pokus, i hned puštěný. Kdyby bylo rychlé puštění zadarmo, našlo by se správné místo
+  bez rizika. Obtížnost laď hlavně přes `range` a `tolerance`; počítej zhruba jeden paklíč na zámek.
+- Obrázky zámků připravuje `tools/prepareLockpick.cjs`. Zavřený i otevřený zámek musí mít střed klíčové dírky na stejném místě,
+  jinak otočný mosazný střed a paklíč v okně nesedí. Nový druh zámku = záznam v `LOCKS` a obrázky `klíč.webp` a `klíč_open.webp`.
+- Oblouk zámku prochází okem jen díky pořadí obrázků: `ring.webp` je levá půlka oka z `chest.webp` nakreslená před zámkem.
+  Když se posune truhla nebo zámek v okně, posuň i ji.
 
 ## Obchod
 

@@ -1474,6 +1474,7 @@ export const DECORATION_TYPES = {
     fixedScale: true,
     kind: 'container',
     lid: 'chest_lid',
+    lockable: true,
     backToEdge: 0.6,
     lootVerb: 'otevřít',
     lootSounds: { open: 'chestOpen', take: 'rummage', close: 'chestClose' },

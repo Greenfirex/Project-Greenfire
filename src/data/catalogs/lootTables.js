@@ -14,6 +14,7 @@ export const LOOT_TABLES = {
       torch: [1, 2],
       arrow: [4, 8],
       rope: 1,
+      lockpick: [1, 2],
       rum: 1,
       water_bottle_empty: 1,
       herb_paste: [1, 2],

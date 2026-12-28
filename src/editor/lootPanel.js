@@ -19,6 +19,7 @@ export default class LootPanel {
     this.onChange = null;
     this.onReset = null;
     this.onGrade = null;
+    this.onLock = null;
     this.onUndo = null;
     this.onClose = null;
   }
@@ -34,6 +35,7 @@ export default class LootPanel {
       </div>
       <div class="area-panel__count loot-panel__where"></div>
       <select class="loot-panel__grade" title="Kvalita určuje, kolik věcí se vylosuje a jak vzácné budou"></select>
+      <select class="loot-panel__lock" title="Zamčenou truhlu otevře jen hráč, který umí páčit zámky a má paklíč"></select>
       <div class="loot-panel__list"></div>
       <select class="loot-panel__add"></select>
       <div class="area-panel__actions">
@@ -53,6 +55,10 @@ export default class LootPanel {
     this.grade = root.querySelector('.loot-panel__grade');
     this.grade.addEventListener('change', () => {
       if (this.onGrade) this.onGrade(this.grade.value);
+    });
+    this.lock = root.querySelector('.loot-panel__lock');
+    this.lock.addEventListener('change', () => {
+      if (this.onLock) this.onLock(this.lock.value);
     });
     root.querySelector('.area-panel__close').addEventListener('click', () => {
       if (this.onClose) this.onClose();
@@ -85,7 +91,7 @@ export default class LootPanel {
     if (this.onChange) this.onChange(next);
   }
 
-  show({ title, where, items, custom, grades, grade }) {
+  show({ title, where, items, custom, grades, grade, locks, lock }) {
     this.mount();
     this.items = { ...items };
     this.random = Boolean(grades);
@@ -93,6 +99,7 @@ export default class LootPanel {
     this.where.textContent = `${where} · ${custom ? 'vlastní obsah' : this.random ? 'náhodný obsah' : 'výchozí obsah'}`;
     this.reset.disabled = !custom;
     this.buildGrades(grades, grade);
+    this.buildLocks(locks, lock);
     this.buildList();
     this.buildAdd();
     this.root.classList.add('is-open');
@@ -144,6 +151,13 @@ export default class LootPanel {
       this.grade.appendChild(option);
     }
     if (grades) this.grade.value = current;
+  }
+
+  buildLocks(locks, current) {
+    this.lock.hidden = !locks;
+    if (!locks) return;
+    this.lock.replaceChildren(...[{ key: '', label: 'Bez zámku' }, ...locks].map(({ key, label }) => new Option(label, key)));
+    this.lock.value = current;
   }
 
   button(itemKey, step, text, title) {

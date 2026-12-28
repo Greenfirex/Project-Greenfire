@@ -1,7 +1,7 @@
 // Část herní scény: dovednosti — učení u postav za body učení a zlaťáky, co dovednosti dávají postavě a zbrani a záložka Dovednosti (K) v knize postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { COMBO_END_ATTACK, SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_COSTS, SKILL_STAGE_NAMES, SKILL_MAX_LEVEL, skillStage, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
-import { MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
+import { COMBO_END_ATTACK, SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_MAX_LEVEL, SKILL_STAGE_NAMES, skillCosts, skillStage, skillStageName, skillEffectText, skillTeacherLimit } from '../data/catalogs/skills.js';
+import { ITEM_TYPES, MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
 import { WEAPON_TYPES } from '../data/catalogs/weapons.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
@@ -16,6 +16,10 @@ export function skillCostText(cost) {
   const parts = [counted(cost.points, 'bod', 'body', 'bodů')];
   if (cost.gold > 0) parts.push(counted(cost.gold, 'zlaťák', 'zlaťáky', 'zlaťáků'));
   return parts.join(' + ');
+}
+
+function giftLines(key, level) {
+  return Object.entries(SKILLS[key].gifts?.[level - 1] || {}).map(([itemKey, amount]) => `K tomu dostaneš: ${ITEM_TYPES[itemKey].displayName} ×${amount}`);
 }
 
 function seriesLines(key, level) {
@@ -84,10 +88,10 @@ export default {
       const level = this.skills.levelOf(key);
       const cost = this.skills.nextCost(key);
       if (!cost || level >= skillTeacherLimit(key, npc)) continue;
-      const lines = this.skillStageLines(key, level + 1);
+      const lines = [...this.skillStageLines(key, level + 1), ...giftLines(key, level + 1)];
       offers.push({
         teach: key,
-        text: `${SKILLS[key].label}: ${SKILL_STAGE_NAMES[level + 1]} (${skillCostText(cost)})`,
+        text: `${SKILLS[key].label}: ${skillStageName(key, level + 1)} (${skillCostText(cost)})`,
         note: lines.join('\n'),
         off: !this.canAffordSkill(cost),
       });
@@ -115,10 +119,13 @@ export default {
     if (cost.gold > 0 && !this.inventorySystem.remove(MONEY_ITEM, cost.gold)) return false;
     this.skills.learn(key);
     const level = this.skills.levelOf(key);
-    this.log.add(`Naučil ses: ${skill.label} – ${SKILL_STAGE_NAMES[level]}`, 'gain');
-    this.toasts.push({ caption: skill.label, title: SKILL_STAGE_NAMES[level], detail: 'Dovednosti (K)' });
+    const stageName = skillStageName(key, level);
+    this.log.add(`Naučil ses: ${skill.label} – ${stageName}`, 'gain');
+    this.toasts.push({ caption: skill.label, title: stageName, detail: 'Dovednosti (K)' });
     this.audioSystem.play('levelUp');
-    if (cost.gold > 0) this.refreshInventory();
+    const gifts = Object.entries(skill.gifts?.[level - 1] || {}).map(([itemKey, amount]) => ({ itemKey, amount }));
+    if (gifts.length) this.receiveItems(gifts);
+    else if (cost.gold > 0) this.refreshInventory();
     this.refreshSkills();
     return true;
   },
@@ -139,14 +146,14 @@ export default {
     const skill = SKILLS[key];
     const level = this.skills.levelOf(key);
     const next = this.skills.nextCost(key);
-    const stages = SKILL_COSTS.map((cost, index) => ({
-      name: SKILL_STAGE_NAMES[index + 1],
+    const stages = skillCosts(key).map((cost, index) => ({
+      name: skillStageName(key, index + 1),
       lines: this.skillStageLines(key, index + 1),
       state: index < level ? 'done' : index === level ? 'next' : 'locked',
       cost: skillCostText({ points: cost.points, gold: 0 }),
     }));
     const base = this.skillStageLines(key, 0);
-    if (base.length) stages.unshift({ name: SKILL_STAGE_NAMES[0], lines: base, state: 'base' });
+    if (base.length) stages.unshift({ name: skillStageName(key, 0), lines: base, state: 'base' });
     return {
       key,
       label: skill.label,
@@ -154,11 +161,11 @@ export default {
       lore: skill.lore,
       level,
       max: SKILL_MAX_LEVEL,
-      stageName: SKILL_STAGE_NAMES[level],
+      stageName: skillStageName(key, level),
       stages,
       teachers: skill.teachers.filter((teacher) => this.dialogues.talkedWith(teacher.npc)).map((teacher) => ({
         name: (getDialogue(teacher.npc) || {}).speaker || teacher.npc,
-        upTo: SKILL_STAGE_NAMES[teacher.upTo],
+        upTo: skillStageName(key, teacher.upTo),
         enough: teacher.upTo > level,
       })),
       next: next ? { text: skillCostText({ points: next.points, gold: 0 }), affordable: this.skills.points >= next.points } : null,

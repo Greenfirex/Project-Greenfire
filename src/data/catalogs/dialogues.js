@@ -85,6 +85,9 @@ const SALVAGER_TOPICS = [
   { text: 'Ještě k tomu kladivu…', next: 'devils_wait', when: { quest: 'wreck_devils', stage: 'active' } },
   { text: 'Nesu ti něco. Radši se neptej, kde to bylo.', next: 'devils_done', when: { quest: 'wreck_devils', stage: 'report' } },
   { text: 'Víš, kdo vám doopravdy snědl zásoby?', next: 'told', when: { has: 'lookout_confessed', not: 'lookout_told' } },
+  { text: 'Je něco, čeho se nebojíš?', next: 'locks', when: { quest: 'wreck_devils', stage: 'done', not: 'salvager_locks' } },
+  { text: 'Naučíš mě páčit zámky?', next: 'teach', when: { has: 'salvager_locks' } },
+  { text: 'Máš ještě paklíče?', trade: true, when: { has: 'salvager_locks' } },
   { text: 'Měj se.', end: true },
 ];
 
@@ -999,6 +1002,24 @@ export const DIALOGUES = {
         report: true,
         handOver: 'wreck_devils',
         choices: [{ text: 'Není zač. A opláchni ho.', end: true }],
+      },
+      locks: {
+        text: [
+          'Zámků! Ty nekoušou a nikdy nevylezly z písku.',
+          'Kapitáni ztrácej klíče a pak volaj tesaře. Já se bojím moře, ne zámků. Otevřel jsem jich tolik, že je poznám po hlase.',
+          'Za to kladivo tě to naučím. Teda… za kladivo a pár zlatejch. A paklíče ti taky prodám.',
+        ],
+        set: 'salvager_locks',
+        choices: [{ text: 'Ukaž mi to.', next: 'teach' }, { text: 'Možná jindy.', next: 'more' }],
+      },
+      teach: {
+        text: [
+          'Zámek nepřepereš. Zkoušej paklíčem místo po místě. Čím dál se pootočí, tím seš blíž.',
+          'Když se zadrhne, hned pusť. Kdo tlačí na sílu, ten kupuje novej paklíč.',
+        ],
+        teachBroke: ['Na tohle ještě nemáš. Buď v hlavě, nebo v kapse. Zámek počká, ten nikam neuteče.'],
+        teach: true,
+        choices: [{ text: 'Možná jindy.', next: 'more' }],
       },
       told: {
         text: [

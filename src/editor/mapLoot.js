@@ -1,6 +1,7 @@
 // Část řízení editoru: obsah kontejnerů — štítky nad truhlami, koši a kostlivci a okénko s obsahem vybraného kusu.
 // Patří k MapEditor (sdílí jeho this); do mapy zapisuje editorLoot.js.
 import { getDecoration } from '../data/catalogs/decorations.js';
+import { LOCKS, getLock } from '../data/catalogs/locks.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 import { lootRefOf } from './editorLoot.js';
 import { floorName } from './floorPanel.js';
@@ -27,7 +28,7 @@ export default {
         y: this.s.decoEntryHeight(entry) + LOOT_MARK_LIFT,
         z: entry.cz * CELL_SIZE + (entry.offsetZ || 0),
         dir: custom ? 'loot-custom' : 'loot',
-        text: custom ? `${lootName(entry)} ✎` : `${lootName(entry)}${gradeText}`,
+        text: `${lootName(entry)}${custom ? ' ✎' : gradeText}${getLock(entry.lock) ? ` · ${getLock(entry.lock).label}` : ''}`,
       };
     }));
     if (this.lootRef) this.showLootPanel();
@@ -61,7 +62,8 @@ export default {
     const { items, custom, table, grade } = this.mode.lootContents(entry);
     const floor = this.lootRef.level ? ` · ${floorName(this.lootRef.level, ((this.mode.layout || {}).floorNames || {})[this.lootRef.level])}` : '';
     const grades = table ? Object.entries(table.grades).map(([key, value]) => ({ key, label: value.label })) : null;
-    this.lootPanel.show({ title: lootName(entry), where: `${entry.cx}, ${entry.cz}${floor}`, items, custom, grades, grade });
+    const locks = getDecoration(entry.key).lockable ? Object.entries(LOCKS).map(([key, { label }]) => ({ key, label })) : null;
+    this.lootPanel.show({ title: lootName(entry), where: `${entry.cx}, ${entry.cz}${floor}`, items, custom, grades, grade, locks, lock: entry.lock || '' });
   },
 
   changeLoot(items) {
@@ -78,6 +80,14 @@ export default {
     this.refreshUndoButton();
     const { table } = this.mode.lootContents(entry);
     this.hud.setReadout(`${lootName(entry)}: kvalita ${table.grades[grade].label.toLowerCase()}`);
+    this.syncLootMarks();
+  },
+
+  changeLootLock(lock) {
+    const entry = this.mode.findLootEntry(this.lootRef);
+    if (!entry || !this.mode.setLootLock(entry, lock)) return;
+    this.refreshUndoButton();
+    this.hud.setReadout(`${lootName(entry)}: ${entry.lock ? getLock(entry.lock).label.toLowerCase() : 'bez zámku'}`);
     this.syncLootMarks();
   },
 

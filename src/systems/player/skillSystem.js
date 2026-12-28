@@ -1,6 +1,6 @@
 // Dovednosti hráče — na jakém stupni je každá dovednost a kolik má volných bodů učení.
 // Sčítá, co dávají dovednosti těla, a říká, jak zachází se zbraní dané dovednosti; o učitelích ani penězích nic neví.
-import { SKILLS, SKILL_KEYS, SKILL_COSTS, SKILL_MAX_LEVEL, skillStage } from '../../data/catalogs/skills.js';
+import { SKILLS, SKILL_KEYS, SKILL_MAX_LEVEL, skillCosts, skillStage } from '../../data/catalogs/skills.js';
 
 export default class SkillSystem {
 
@@ -18,7 +18,7 @@ export default class SkillSystem {
 
   nextCost(key) {
     const level = this.levelOf(key);
-    return SKILLS[key] && level < SKILL_MAX_LEVEL ? SKILL_COSTS[level] : null;
+    return SKILLS[key] && level < SKILL_MAX_LEVEL ? skillCosts(key)[level] : null;
   }
 
   learn(key) {

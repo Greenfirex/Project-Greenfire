@@ -14,6 +14,7 @@ export const ASSET_DIRS = {
   fish: 'assets/fish/',
   audio: 'assets/audio/',
   itemIcons: 'assets/ui/items/',
+  lockpick: 'assets/ui/lockpick/',
   equipIcons: 'assets/ui/equip/',
   bestiary: 'assets/ui/bestiary/',
   portraits: 'assets/ui/portraits/',

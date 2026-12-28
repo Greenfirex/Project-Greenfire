@@ -1,5 +1,6 @@
-// Dovednosti, které hráče učí postavy ve světě: zacházení se zbraněmi a tělo.
+// Dovednosti, které hráče učí postavy ve světě: zacházení se zbraněmi, tělo a řemeslo.
 // Kromě Neučeného má každá dva stupně k naučení (Učeň, Bojovník); stupeň říká, co dává celkem (ne navíc k předchozímu). Cena stupně je v bodech učení a zlaťácích.
+// Dovednost smí mít vlastní názvy stupňů (`stageNames`), ceny (`costs`) a věci, které s nimi učitel dá do ruky (`gifts`).
 // Kdo učí, je u dovednosti (klíč rozhovoru postavy a nejvyšší stupeň, který naučí).
 
 export const COMBO_END_ATTACK = 3;
@@ -18,6 +19,7 @@ export const SKILL_COSTS = [
 export const SKILL_GROUPS = [
   { key: 'weapon', label: 'Zbraně' },
   { key: 'body', label: 'Tělo' },
+  { key: 'craft', label: 'Řemeslo' },
 ];
 
 export const SKILL_EFFECT_TEXT = {
@@ -30,6 +32,9 @@ export const SKILL_EFFECT_TEXT = {
   sprintCost: (value) => `běh stojí o ${value} % méně energie`,
   dodgeCost: (value) => `úskok o ${-value} energie levnější`,
   carry: (value) => `nosnost +${value} kg`,
+  lockLevel: (value) => (value > 1 ? 'odemkneš i těžké zámky' : 'odemkneš obyčejné zámky'),
+  pickMistakes: (value) => `paklíč vydrží ${value} ohnutí`,
+  pickEase: (value) => `správné místo najdeš o ${value} % snáz`,
 };
 
 const BOW_WALK_PACE = 0.45;
@@ -105,11 +110,32 @@ export const SKILLS = {
     ],
     teachers: [],
   },
+  lockpicking: {
+    group: 'craft',
+    label: 'Páčení zámků',
+    lore: 'Kapitáni ztrácejí klíče. Ty na ně nečekáš.',
+    stageNames: ['Neučený', 'Učeň', 'Mistr'],
+    costs: [{ points: 1, gold: 100 }, SKILL_COSTS[1]],
+    gifts: [{ lockpick: 3 }],
+    stages: [
+      { lockLevel: 1, pickMistakes: 2 },
+      { lockLevel: 2, pickMistakes: 3, pickEase: 35 },
+    ],
+    teachers: [{ npc: 'salvager', upTo: 2 }],
+  },
 };
 
 export const SKILL_KEYS = Object.keys(SKILLS);
 
 export const SKILL_MAX_LEVEL = SKILL_COSTS.length;
+
+export function skillStageName(key, level) {
+  return (SKILLS[key].stageNames || SKILL_STAGE_NAMES)[level];
+}
+
+export function skillCosts(key) {
+  return SKILLS[key].costs || SKILL_COSTS;
+}
 
 export function skillStage(key, level) {
   const skill = SKILLS[key];

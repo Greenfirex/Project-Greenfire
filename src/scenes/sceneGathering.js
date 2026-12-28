@@ -29,7 +29,7 @@ export default {
     this.updateLootPickup(dt);
     this.updateLootWindow();
     this.updateStashWindow();
-    this.playerSystem.kneeling = Boolean(this.lootSource) && this.lootWindow.open;
+    this.playerSystem.kneeling = Boolean(this.picking) || (Boolean(this.lootSource) && this.lootWindow.open);
     this.pickupSparkles.update([...this.decoHighlight.pickupCues(), ...this.creatureSystem.corpseCues(), ...this.bundleSystem.pickupCues()]);
   },
 
@@ -91,7 +91,7 @@ export default {
     if (this.lootSystem.isEmpty(box)) return false;
     return this.approachByHand(box, this.lootDistance(box), () => {
       if (!this.lootSystem.boxes.includes(box) || this.lootSystem.isEmpty(box)) return false;
-      return this.openBox(box);
+      return this.lootSystem.isLocked(box) ? this.tryLock(box) : this.openBox(box);
     });
   },
 
@@ -109,11 +109,13 @@ export default {
   openBox(box) {
     if (!this.lootSystem.open(box)) return false;
     const middle = box.center || box;
-    this.beginLootPickup(middle.x, middle.z, () => {
-      this.lootSystem.swing(box);
-      this.showLoot({ kind: 'box', ref: box, x: box.x, z: box.z, title: box.def.displayName });
-    }, this.boxSound(box, 'open'));
+    this.beginLootPickup(middle.x, middle.z, () => this.revealBox(box), this.boxSound(box, 'open'));
     return true;
+  },
+
+  revealBox(box) {
+    this.lootSystem.swing(box);
+    this.showLoot({ kind: 'box', ref: box, x: box.x, z: box.z, title: box.def.displayName });
   },
 
   lootContents(source) {

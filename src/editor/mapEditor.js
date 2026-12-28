@@ -215,6 +215,7 @@ export default class MapEditor {
     this.lootPanel.onChange = (items) => this.changeLoot(items);
     this.lootPanel.onReset = () => this.changeLoot(null);
     this.lootPanel.onGrade = (grade) => this.changeLootGrade(grade);
+    this.lootPanel.onLock = (lock) => this.changeLootLock(lock);
     this.lootPanel.onUndo = () => this.undo();
     this.lootPanel.onClose = () => this.closeLootPanel();
     this.walkPanel.onTool = (tool) => this.setWalkTool(tool);

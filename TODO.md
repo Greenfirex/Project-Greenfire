@@ -4,6 +4,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Před vydáním
 
+- [ ] Po vyzkoušení páčení smazat dvě zkušební zamčené truhly u startu (2, −12) a (2, −10) a zkušební klávesu F4 (`previewLockpick`, `relock`).
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
 - [ ] Rozhodnout, jestli má část kořisti z tvorů padat na zem.
@@ -209,6 +210,11 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 
 **Chybějící zvuky**
 
+- [ ] Páčení zámků (dnes potichu, čeká na kredity ElevenLabs):
+  - Zámek se zadrhne: `rusty padlock mechanism jamming, short strained metallic creak, close, dry`
+  - Škrábání paklíče: `thin metal lockpick scraping inside an old brass lock, quiet, close, dry, one second`
+  - Zlomení paklíče: `thin iron lockpick snapping, single sharp metallic snap, tiny piece falling, close, dry`
+  - Otevření zámku: `old rusty padlock popping open, solid metallic clunk, shackle springing up, close, dry`
 - [ ] Morgana: bublání kotle (smyčka, asi 80 kreditů): `thick potion slowly bubbling in an iron cauldron, close, quiet, seamless loop`
 - [ ] Morgana: cinkání lahviček a kostí ve větru (asi 50 kreditů): `small glass bottles and bones gently clinking in a light breeze, sparse, dry`
 - [ ] Morgana: hlas – pozdrav, smích, rozloučení, chrápání (bez promptů).

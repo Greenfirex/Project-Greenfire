@@ -1216,6 +1216,7 @@
 }
 
 .loot-panel__add,
+.loot-panel__lock,
 .loot-panel__grade {
   width: 100%;
   margin-bottom: 6px;
@@ -1227,6 +1228,7 @@
   padding: 4px;
 }
 
+.loot-panel__lock[hidden],
 .loot-panel__grade[hidden] {
   display: none;
 }

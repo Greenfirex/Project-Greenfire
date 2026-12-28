@@ -23,3 +23,4 @@ herb_paste.png, herb_mash.png, plank.png, stone_pick.png, roast_mushroom.png, ru
 gold_one.png, gold_small.png, gold_medium.png, gold_large.png, leather.png, raw_fish.png, cooked_fish.png,
 scroll_magic_armor.png (prázdný svitek z Meshy, znak kouzla nakreslený nástrojem tools/scrollIcons.mjs)
 bow.png, arrow.png (z modelů luku a šípu v public/assets/props, tools/bl_icon.py)
+lockpick.png je vygenerovaná v Gemini a vyříznutá skriptem tools/prepareLockpick.cjs.

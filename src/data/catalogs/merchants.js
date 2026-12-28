@@ -33,6 +33,20 @@ export const MERCHANTS = {
       broke: ['Víc zlata dneska nemám. Zkus to ráno.', 'Vybral jsi mě do mrtě. Zítra.'],
     },
   },
+  salvager: {
+    stock: { lockpick: 4 },
+    gold: 60,
+    buyShare: 1 / 3,
+    wants: ['plank', 'wood', 'rope', 'iron_bar'],
+    wantShare: 1 / 2,
+    lines: {
+      buy: ['Ohnul jsem ho sám. Skoro se mi u toho neklepaly ruce.', 'Netlač na něj. Nemá rád nátlak. Já taky ne.', 'Kdyby se někdo ptal, je to háček na ryby.'],
+      sell: ['No… dobře. Polož to daleko od písku.', 'To se bude hodit. Snad.', 'Víc nedám. Večeři ještě dlužím.'],
+      want: ['Dobrej materiál! A nemusel jsem pro něj k vraku!', 'Z tohohle něco bude.'],
+      poor: ['Na dluh nedávám. Sám vím, jak to pak dopadá.', 'Bez zlaťáků to nepůjde.'],
+      broke: ['Už nemám ani vindru. Zkus to ráno.', 'Kapsa je prázdná. Zítra.'],
+    },
+  },
 };
 
 export function getMerchant(key) {

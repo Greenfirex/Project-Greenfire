@@ -5,6 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
+import { getLock } from '../../data/catalogs/locks.js';
 import { freshLoot } from '../../utils/lootContents.js';
 
 const OPEN_SECONDS = 0.7;
@@ -145,6 +146,19 @@ export default class LootSystem {
 
   isEmpty(box) {
     return Boolean(box) && this.opened.has(box.key) && !this.remaining.has(box.key);
+  }
+
+  isLocked(box) {
+    return Boolean(box && getLock(box.entry.lock)) && !this.opened.has(box.key);
+  }
+
+  relock() {
+    for (const box of this.boxes) {
+      if (!getLock(box.entry.lock)) continue;
+      this.opened.delete(box.key);
+      this.remaining.delete(box.key);
+      this.settle(box);
+    }
   }
 
   open(box) {

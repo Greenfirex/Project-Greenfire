@@ -1,0 +1,225 @@
+/* Páčení zámku — visací zámek zblízka vedle postavy. Okolí jen lehce ztmavne, aby hráč viděl na truhlu i na to, kdo se k němu blíží. */
+.lockpick {
+  --stage: min(50vh, 32vw);
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: none;
+  background: radial-gradient(circle at 74% 44%, rgba(5, 4, 2, 0.6), rgba(5, 4, 2, 0.12) 60%);
+  user-select: none;
+}
+
+.lockpick.is-open {
+  display: block;
+}
+
+.lockpick__view {
+  position: absolute;
+  left: 74%;
+  top: 45%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  color: var(--text-main);
+  font-size: 14px;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+}
+
+.lockpick__title {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 10px 0 26px;
+  background: linear-gradient(rgba(5, 4, 2, 0.85), transparent);
+  text-align: center;
+  color: var(--title-gold);
+  font-family: var(--font-title);
+  font-size: 24px;
+  text-shadow: 0 2px 6px #000;
+}
+
+.lockpick__stage {
+  position: relative;
+  width: var(--stage);
+  height: var(--stage);
+  margin-top: calc(var(--stage) * 0.36);
+  animation: lockpick-in 0.25s ease-out;
+}
+
+.lockpick__frame {
+  position: absolute;
+  left: -10%;
+  top: -36%;
+  width: 120%;
+  height: 138%;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgba(var(--gold-rgb), 0.6), 0 14px 40px rgba(0, 0, 0, 0.75);
+}
+
+.lockpick__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 calc(var(--stage) * 0.16) rgba(5, 4, 2, 0.85);
+}
+
+.lockpick__chest {
+  position: absolute;
+  left: calc(var(--stage) * -0.15);
+  top: calc(var(--stage) * -0.52);
+  width: calc(var(--stage) * 1.5);
+  max-width: none;
+}
+
+.lockpick__ring {
+  position: absolute;
+  left: 39.29%;
+  top: 0.12%;
+  width: 10.71%;
+  filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, 0.6));
+}
+
+.lockpick.is-unlocked .lockpick__ring {
+  opacity: 0;
+  transition: opacity 0.2s ease 0.3s;
+}
+
+.lockpick__lock {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 14%;
+}
+
+.lockpick__body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(5px 12px 10px rgba(0, 0, 0, 0.7));
+}
+
+.lockpick__body--open,
+.lockpick.is-unlocked .lockpick__body {
+  visibility: hidden;
+}
+
+.lockpick.is-unlocked .lockpick__body--open {
+  visibility: visible;
+}
+
+.lockpick__disc {
+  position: absolute;
+  left: 38.48%;
+  top: 53.32%;
+  width: 23.04%;
+}
+
+.lockpick__arm {
+  position: absolute;
+  left: 50%;
+  top: 64.84%;
+  width: 0;
+  height: 0;
+  filter: drop-shadow(6px -4px 5px rgba(0, 0, 0, 0.75));
+}
+
+.lockpick__pick {
+  position: absolute;
+  left: 0;
+  top: calc(var(--stage) * -0.026);
+  width: calc(var(--stage) * 0.44);
+  max-width: none;
+  transform-origin: 0 50%;
+  mask-image: linear-gradient(90deg, transparent, #000 4%);
+}
+
+.lockpick.is-broken .lockpick__pick {
+  animation: lockpick-snap 0.8s ease-in forwards;
+}
+
+.lockpick.is-unlocked .lockpick__pick {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.lockpick.is-unlocked .lockpick__lock {
+  animation: lockpick-fall 1s ease-in forwards;
+}
+
+.lockpick__sparks {
+  position: absolute;
+  left: 50%;
+  top: 64.84%;
+  pointer-events: none;
+}
+
+.lockpick__sparks i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffe3a0;
+  box-shadow: 0 0 6px 1px rgba(255, 170, 60, 0.9);
+}
+
+.lockpick__hint b {
+  color: var(--title-gold);
+  font-weight: 600;
+}
+
+.lockpick__picks {
+  margin-top: calc(var(--stage) * 0.1);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lockpick__marks {
+  display: flex;
+  gap: 5px;
+}
+
+.lockpick__marks i {
+  width: 30px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c8d0d0 var(--left), rgba(0, 0, 0, 0.6) var(--left));
+  box-shadow: 0 0 0 1px rgba(var(--gold-rgb), 0.45);
+}
+
+@keyframes lockpick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes lockpick-snap {
+  to {
+    opacity: 0;
+    transform: translate(60%, 0) rotate(25deg);
+  }
+}
+
+@keyframes lockpick-fall {
+  8% {
+    transform: translateY(1.5%);
+  }
+  40% {
+    transform: rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(70%) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lockpick__stage {
+    animation: none;
+  }
+}

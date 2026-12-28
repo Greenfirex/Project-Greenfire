@@ -1050,6 +1050,7 @@ export default {
     this.interruptScroll('čtení přerušil zásah');
     this.interruptRune('soustředění přerušil zásah');
     if (this.endFishing()) this.log.add('Rybaření přerušil zásah', 'warn');
+    if (this.endLockpick()) this.log.add('Páčení přerušil zásah', 'warn');
     if (this.craftJob) this.stopCrafting(true);
     this.audioSystem.play(crit ? 'hurtCrit' : 'hurt');
     if (this.playerStats.health > 0) this.audioSystem.play('playerHurt');

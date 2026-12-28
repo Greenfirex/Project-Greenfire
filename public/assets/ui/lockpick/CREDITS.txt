@@ -1,0 +1,1 @@
+Obrázky v této složce jsou vygenerované v Gemini (Google AI) autorem projektu a připravené skriptem tools/prepareLockpick.cjs.

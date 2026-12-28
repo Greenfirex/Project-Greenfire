@@ -10,6 +10,7 @@ import { MESH_WORLD } from '../systems/terrain/terrainSettings.js';
 import WaterSystem from '../systems/water/waterSystem.js';
 import FishSystem from '../systems/water/fishSystem.js';
 import FishingSystem from '../systems/player/fishingSystem.js';
+import LockpickSystem from '../systems/player/lockpickSystem.js';
 import CrabSystem from '../systems/creatures/crabSystem.js';
 import CreatureSystem from '../systems/creatures/creatureSystem.js';
 import SkySystem from '../systems/atmosphere/skySystem.js';
@@ -93,6 +94,7 @@ import VitalsBar from '../ui/vitalsBar.js';
 import EffectsBar from '../ui/effectsBar.js';
 import XpBar from '../ui/xpBar.js';
 import FishingPanel from '../ui/fishingPanel.js';
+import LockpickPanel from '../ui/lockpickPanel.js';
 import ActionSlots from '../ui/actionSlots.js';
 import HoldSkip from '../ui/holdSkip.js';
 import HoverHint from '../ui/hoverHint.js';
@@ -175,6 +177,7 @@ import sceneLadderParts from './sceneLadder.js';
 import sceneSpellsParts from './sceneSpells.js';
 import sceneBoltParts from './sceneBolt.js';
 import sceneFishingParts from './sceneFishing.js';
+import sceneLockpickParts from './sceneLockpick.js';
 import sceneAnglerParts from './sceneAngler.js';
 import sceneCampLifeParts from './sceneCampLife.js';
 import sceneArcheryParts from './sceneArchery.js';
@@ -521,6 +524,10 @@ export default class GameScene {
     this.fishingCast = null;
     this.fishingSpot = null;
     this.fishingPanel = new FishingPanel();
+    this.lockpicking = new LockpickSystem();
+    this.lockpickPanel = new LockpickPanel();
+    this.picking = null;
+    this.setupLockpick();
     this.spellOrigin = null;
     this.heldBolt = null;
     this.boltThrow = null;
@@ -811,6 +818,7 @@ export default class GameScene {
       this.footprintSystem.update(dt);
       this.sandBursts.update(dt);
       this.updateGathering(dt);
+      this.updateLockpick(dt);
       this.updateMeal(dt);
       this.updateTimedEffects();
       this.updateScrollRead(dt);
@@ -1135,7 +1143,7 @@ export default class GameScene {
     this.buildingSystem.setHover(live && ['door', 'bed'].includes(target.id) ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
     this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
-    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep || this.runeTrip) {
+    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep || this.runeTrip || this.picking) {
       this.hoverHint.hide();
       return;
     }
@@ -1381,7 +1389,7 @@ export default class GameScene {
         if (this.lootSource && this.lootSource.ref === box) return null;
         return {
           ref: box,
-          detail: leftAction(`${box.def.lootVerb} ${box.def.displayName}`),
+          detail: leftAction(this.lootSystem.isLocked(box) ? `${box.def.displayName} (zamčeno)` : `${box.def.lootVerb} ${box.def.displayName}`),
           inReach: this.inHandReach(box),
         };
       },
@@ -2334,6 +2342,7 @@ export default class GameScene {
       this.closeLoot();
       closed = true;
     }
+    if (this.endLockpick()) closed = true;
     if (this.closeStash()) closed = true;
     if (this.dismissCreaturePanel()) closed = true;
     return closed;
@@ -2499,6 +2508,7 @@ export default class GameScene {
     this.registerSavedState(this.creatureSystem, 'creatures', 16);
     this.registerSavedState(this.bestiary, 'bestiary', 17);
     this.registerSavedState(this.fishing, 'fishing', 17);
+    this.registerSavedState(this.lockpicking, 'lockpicking', 17);
     this.registerSavedState(this.exploration, 'exploration', 18);
     this.registerSavedState(this.runes, 'runes', 18);
     this.saveSystem.register('quests', {
@@ -2724,6 +2734,7 @@ export default class GameScene {
       if (evt.key === 'Escape' && !evt.repeat) this.togglePause();
       return;
     }
+    if (this.picking && evt.key !== 'Escape' && evt.code !== 'Space') return;
     if (this.dialogueWindow.handleKey(evt)) {
       evt.preventDefault();
       return;
@@ -2849,6 +2860,11 @@ export default class GameScene {
     if (import.meta.env.DEV && evt.key === 'F3') {
       evt.preventDefault();
       if (!evt.repeat) this.toggleStoryTest();
+      return;
+    }
+    if (import.meta.env.DEV && evt.key === 'F4' && !typing) {
+      evt.preventDefault();
+      if (!evt.repeat) this.previewLockpick();
       return;
     }
     if (import.meta.env.DEV && evt.key === 'F8' && !typing) {
@@ -3128,4 +3144,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
