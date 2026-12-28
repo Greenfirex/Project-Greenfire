@@ -56,6 +56,8 @@ import {
   PLAYER_ANIM_ENDS_HOME,
   PLAYER_BED_MOTIONS,
   PLAYER_ANIM_PLANTED,
+  PLAYER_ANIM_RETURNS,
+  PLAYER_ANIM_TRAVEL,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
 } from '../../data/catalogs/modelCatalog.js';
@@ -2067,8 +2069,6 @@ export default class PlayerSystem {
       if (chained) this.easeWrist();
       const impact = beats.windup.seconds + beats.strike.seconds;
       const after = (beats.follow?.seconds ?? 0) + beats.recover;
-      const { primary, finisher } = tool?.weapon ?? {};
-      if (finisher && comboLevel > 0 && this.strikeAnim === primary.combos[comboLevel].at(-1)) this.strikePace /= finisher.pace;
       this.anims[this.strikeAnim].speedRatio = 1;
       this.beatsClip = this.animLength(this.strikeAnim, beats.strike.to + after);
       this.strikeTotal = this.strikeTimer = (impact + after) / this.strikePace;
@@ -2354,7 +2354,8 @@ export default class PlayerSystem {
       const source = pick(key);
       if (!source) continue;
       source.stop();
-      const ownKeys = Boolean(PLAYER_ANIM_PLANTED[key]) || PLAYER_ANIM_STEPS.includes(key) || PLAYER_ANIM_ONE_HANDED.includes(key);
+      const ownKeys = Boolean(PLAYER_ANIM_PLANTED[key]) || PLAYER_ANIM_STEPS.includes(key) || PLAYER_ANIM_ONE_HANDED.includes(key)
+        || Boolean(PLAYER_ANIM_RETURNS[key]) || Boolean(PLAYER_ANIM_TRAVEL[key]);
       const group = source.clone(`player_${key}`, ownNode, ownKeys, ownKeys);
       if (!group) continue;
       group.weight = 1;
@@ -2408,7 +2409,31 @@ export default class PlayerSystem {
       group.from = from + range.start * fps;
       group.to = from + range.end * fps;
       if (PLAYER_ANIM_PLANTED[key]) this.plantLegs(group, PLAYER_ANIM_PLANTED[key]);
+      if (PLAYER_ANIM_TRAVEL[key]) this.shortenTravel(group, PLAYER_ANIM_TRAVEL[key]);
+      if (PLAYER_ANIM_RETURNS[key]) this.addWayBack(group, PLAYER_ANIM_RETURNS[key] * fps);
     }
+  }
+
+  shortenTravel(group, share) {
+    const item = group.targetedAnimations.find(({ target, animation }) => animation.targetProperty === 'position' && isHips(target.name));
+    if (!item) return;
+    const start = item.animation.evaluate(group.from).clone();
+    for (const key of item.animation.getKeys()) {
+      key.value = new Vector3(this.hipsRest.x + (key.value.x - start.x) * share, key.value.y, this.hipsRest.z + (key.value.z - start.z) * share);
+    }
+  }
+
+  addWayBack(group, length) {
+    const { to } = group;
+    for (const { animation } of group.targetedAnimations) {
+      const keys = animation.getKeys();
+      const back = keys.filter((key) => key.frame > to - length && key.frame < to).reverse()
+        .map((key) => ({ frame: 2 * to - key.frame, value: key.value.clone() }));
+      const turn = { frame: to, value: animation.evaluate(to).clone() };
+      const end = { frame: to + length, value: animation.evaluate(to - length).clone() };
+      animation.setKeys([...keys.filter((key) => key.frame < to), turn, ...back, end]);
+    }
+    group.to = to + length;
   }
 
   plantLegs(group, plant) {

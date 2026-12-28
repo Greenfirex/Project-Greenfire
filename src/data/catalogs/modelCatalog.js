@@ -169,6 +169,11 @@ export const PLAYER_ANIM_NAMES = {
   noviceSwing: PLAYER_ANIM_LIBRARY.combatStance,
   overhead: PLAYER_ANIM_LIBRARY.attack,
   thrust: PLAYER_ANIM_LIBRARY.thrustSlash,
+  spearLow: PLAYER_ANIM_LIBRARY.thrustSlash,
+  spearHigh: PLAYER_ANIM_LIBRARY.boxingPunch,
+  spearDrive: PLAYER_ANIM_LIBRARY.thrustSlash,
+  spearJab: PLAYER_ANIM_LIBRARY.boxingPunch,
+  spearLunge: PLAYER_ANIM_LIBRARY.thrustSlash,
   roll: PLAYER_ANIM_LIBRARY.rollDodge,
   holdTool: PLAYER_ANIM_LIBRARY.idle11,
   ignite: PLAYER_ANIM_LIBRARY.fireLight,
@@ -288,6 +293,11 @@ export const PLAYER_ANIM_RANGES = {
   noviceSwing: { start: 0, end: 0.88 },
   overhead: { start: 0.68, end: 1.64 },
   thrust: { start: 0.0, end: 1.0 },
+  spearLow: { start: 0.35, end: 1.05 },
+  spearHigh: { start: 1.35, end: 2.15 },
+  spearDrive: { start: 0.35, end: 0.93 },
+  spearJab: { start: 1.35, end: 1.97 },
+  spearLunge: { start: 0.35, end: 1 },
   roll: { start: 0.4, end: 1.8 },
   pickup: { start: 0, end: 1.2 },
   pickupRise: { start: 3.45, end: 4.6 },
@@ -348,6 +358,11 @@ export const PLAYER_ANIM_SWING_ALONG = {
   double1: { share: 1, from: 0.51, full: 0.625, grab: 0.45, pitch: [110, -35], release: 0.71, limit: 2 },
   overhead: { share: 1, from: 0.33, full: 0.54, grab: 0.15, pitch: [165, -25], limit: 3 },
   thrust: { share: 1, from: 0.7, full: 0.82 },
+  spearLow: { limit: 4, path: [{ at: 0, pitch: 20, yaw: 0, share: 0 }, { at: 0.12, pitch: 6, yaw: 0, share: 1 }, { at: 0.48, pitch: -2, yaw: 0, share: 1 }, { at: 0.7, pitch: 4, yaw: 0, share: 1 }] },
+  spearHigh: { limit: 4, path: [{ at: 0, pitch: 20, yaw: 0, share: 0 }, { at: 0.12, pitch: 4, yaw: 0, share: 1 }, { at: 0.53, pitch: -12, yaw: 0, share: 1 }, { at: 0.8, pitch: 2, yaw: 0, share: 1 }] },
+  spearDrive: { limit: 4, path: [{ at: 0, pitch: 5, yaw: 0, share: 0 }, { at: 0.12, pitch: 3, yaw: 0, share: 1 }, { at: 0.48, pitch: -2, yaw: 0, share: 1 }, { at: 0.86, pitch: 5, yaw: 0, share: 1 }] },
+  spearJab: { limit: 4, path: [{ at: 0, pitch: 4, yaw: 0, share: 1 }, { at: 0.53, pitch: -12, yaw: 0, share: 1 }, { at: 0.99, pitch: 3, yaw: 0, share: 1 }] },
+  spearLunge: { limit: 4, path: [{ at: 0, pitch: 5, yaw: 0, share: 0 }, { at: 0.12, pitch: 4, yaw: 0, share: 1 }, { at: 0.48, pitch: -5, yaw: 0, share: 1 }, { at: 1.2, pitch: 10, yaw: 0, share: 1 }] },
   clubHeavy: { share: 1, from: 0.6, full: 0.85, grab: 0.2, pitch: [225, -36], limit: 4 },
   clubWide: { share: 0.8, from: 0.4, full: 0.49 },
   clubRight: { share: 0.8, from: 0.26, full: 0.35 },
@@ -373,10 +388,15 @@ export const PLAYER_ANIM_BEATS = {
   clubOpen: { windup: { to: 0.29, seconds: 0.36 }, strike: { to: 0.47, seconds: 0.08 }, follow: { to: 0.64, seconds: 0.18 }, pause: 0.07, recover: 0.38 },
   clubSlant: { windup: { to: 0.53, seconds: 0.34 }, strike: { to: 0.69, seconds: 0.08 }, follow: { to: 0.86, seconds: 0.18 }, pause: 0.07, recover: 0.4 },
   clubRise: { windup: { to: 0.06, seconds: 0.32 }, strike: { to: 0.18, seconds: 0.08 }, follow: { to: 0.34, seconds: 0.2 }, pause: 0.07, recover: 0.4 },
+  spearLow: { windup: { to: 0.27, seconds: 0.38 }, strike: { to: 0.48, seconds: 0.12 }, pause: 0.08, recover: 0.28 },
+  spearHigh: { windup: { to: 0.2, seconds: 0.38 }, strike: { to: 0.53, seconds: 0.11 }, pause: 0.08, recover: 0.3 },
+  spearDrive: { windup: { to: 0.27, seconds: 0.35 }, strike: { to: 0.48, seconds: 0.1 }, follow: { to: 0.58, seconds: 0.1 }, pause: 0.07, recover: 0.55 },
+  spearJab: { windup: { to: 0.2, seconds: 0.35 }, strike: { to: 0.53, seconds: 0.1 }, follow: { to: 0.62, seconds: 0.1 }, pause: 0.07, recover: 0.55 },
+  spearLunge: { windup: { to: 0.27, seconds: 0.38 }, strike: { to: 0.5, seconds: 0.11 }, follow: { to: 0.65, seconds: 0.14 }, pause: 0.12, recover: 0.47 },
   clubFinish: { windup: { to: 0.19, seconds: 0.33 }, strike: { to: 0.39, seconds: 0.1 }, pause: 0.14, recover: 0.55 },
 };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'clubHeavy', 'clubLeft', 'clubCrush', 'clubOpen', 'clubSlant', 'clubRise', 'clubFinish', 'roll', 'throwSpell'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'clubHeavy', 'clubLeft', 'clubCrush', 'clubOpen', 'clubSlant', 'clubRise', 'clubFinish', 'spearHigh', 'spearJab', 'roll', 'throwSpell'];
 export const PLAYER_ANIM_ONE_HANDED = ['clubHeavy', 'clubCrush', 'clubFinish'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 export const PLAYER_ANIM_ENDS_HOME = ['getUp'];
@@ -386,7 +406,11 @@ export const PLAYER_ANIM_STEPS = ['drinkRise'];
 
 export const PLAYER_ANIM_PLANTED = {
   thrust: { hips: 0.5, legs: 0.5 },
+  spearLow: { hips: 0.35, legs: 0 },
+  spearDrive: { hips: 0.35, legs: 0 },
 };
+export const PLAYER_ANIM_RETURNS = { spearDrive: 0.28, spearJab: 0.37, spearLunge: 0.55 };
+export const PLAYER_ANIM_TRAVEL = { spearLunge: 0.6 };
 
 export const PLAYER_ROLL_HEADING = 0.79;
 
@@ -414,6 +438,11 @@ export const PLAYER_ANIM_FALLBACKS = {
   double1: ['double1', 'chop'],
   overhead: ['overhead', 'slash', 'chop'],
   thrust: ['thrust', 'slash', 'chop'],
+  spearLow: ['spearLow', 'thrust', 'chop'],
+  spearHigh: ['spearHigh', 'thrust', 'chop'],
+  spearDrive: ['spearDrive', 'thrust', 'chop'],
+  spearJab: ['spearJab', 'thrust', 'chop'],
+  spearLunge: ['spearLunge', 'thrust', 'chop'],
   holdTool: ['holdTool', 'idle'],
   ignite: ['ignite', 'pickup', 'punch', 'idle'],
   feed: ['feed', 'pickup', 'idle'],

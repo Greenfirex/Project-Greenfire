@@ -158,7 +158,7 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 - [ ] U zbraní na blízko odlišit stupně už při tasení a v postoji. Neučený zkouší jednotlivé pohyby bez pevné série, Učeň zvládá základní kombinaci s obměnami, Bojovník střídá návazné kombinace se silným závěrem.
 
 - [ ] 9. Po kyji šavle s plynulými seky, potom sekera a krumpáč s důrazným dopadem. Při výměně zachovat praxi a rozlišit boj od práce.
-- [ ] 10. U kopí zkusit jako zakončení série přesný dlouhý výpad, u pěstí kop.
+- [ ] 10. U pěstí zkusit jako zakončení série kop.
 - [ ] 11. Mrštnost promítnout do úskoku a návratu do postoje, Houževnatost do zavrávorání a Dlouhý dech do zadýchání po boji. Zachovat délku ochrany při úskoku a čitelnost zásahu.
 - [ ] 12. Reakce hráče a nepřátel podle směru a síly zásahu. Během vlastního útoku zkusit jen pohyb trupu bez zrušení rány. U nepřátel sladit nápřah s varováním na zemi a ukázat odkrytí po minutí. Ověřit na goblinovi, pak po druzích.
 - [ ] 13. Samostatně vyzkoušet krátké přibrzdění pohybu při silné ráně a jemné zachvění kamery při kritické. Ověřit, že se nerozchází obraz s bojem. Nakonec odlišit tasení, schování, ostražitost po boji, mistrovské protočení šavle a ukázku pohybu při výuce.

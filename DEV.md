@@ -506,9 +506,12 @@ jen kostra a stopy, žádné tělo. Skládá ji `tools/prepareAnimations.mjs` ze
 s jinými jmény (Meshy občas pojmenuje kosti „mixamorig:…") přejmenuje **podle pořadí kostí**, hra pak
 páruje jen podle jména. Jméno animace smí být v knihovně jen jednou.
 
-**Rány kyjem jsou výřezy z hotových animací Meshy** (`PLAYER_ANIM_RANGES`) s vlastním tempem. Série drží pohromadě
+**Rány kyjem a kopím jsou výřezy z hotových animací Meshy** (`PLAYER_ANIM_RANGES`) s vlastním tempem. Série drží pohromadě
 tím, že další výřez začíná v póze, kde předchozí skončil. Když jsou pózy daleko od sebe, prolnutí uprostřed přeskočí na druhou
-stranu a ruka cukne. Animace určené pro obě ruce patří do `PLAYER_ANIM_ONE_HANDED`, levá paže pak zůstane v postoji.
+stranu a ruka cukne. Bodnutí Neučeného kopím (`spearLow`, `spearHigh`) jsou stejné výřezy, horní vychází z úderu pěstí.
+V sérii kopí stáhne zpět `PLAYER_ANIM_RETURNS`: konec výřezu se přehraje pozpátku, jinak by se ruka vracela kolem krku.
+Výpad Průbodu (`spearLunge`) je jen v animaci (`PLAYER_ANIM_TRAVEL` = podíl posunu pánve), hráč se ve světě neposune. Hrot drží na cíli `path`,
+bez něj při nápřahu klesne k zemi. Animace určené pro obě ruce patří do `PLAYER_ANIM_ONE_HANDED`, levá paže pak zůstane v postoji.
 Dráhu kyje vede `PLAYER_ANIM_SWING_ALONG` (u `clubSlant` po bodech v `path`); zápěstí mezi ranami plynule převádí `carryWrist`.
 Po změně změř ve fotoateliéru natočení kyje po jednotlivých snímcích: skok nad 50° na snímek je vidět jako trhnutí.
 Výřez z otočky by nechal postavu koukat od soupeře, proto `keepEyesOnTarget` při sériích jednoruční zbraní drží pohled
@@ -768,13 +771,13 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   obchází zbroj a neukládá se.
 - `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
   jinak by kratší prodleva usekla švih dřív, než doběhne.
-- Pořadí běžných ran určují `BLADE_COMBOS` a `CLUB_COMBOS` ve `weapons.js` podle stupně dovednosti.
+- Pořadí běžných ran určují `BLADE_COMBOS`, `CLUB_COMBOS` a `SPEAR_COMBOS` ve `weapons.js` podle stupně dovednosti.
   Rány kyje mají tempo v `PLAYER_ANIM_BEATS` (nápřah, úder, zaražení při zásahu, dotažení, návrat):
   `to` je místo v animaci v sekundách od začátku jejího rozsahu, `seconds` skutečná délka. Stejně se u nich
   počítá `from`/`full` v `PLAYER_ANIM_SWING_ALONG`. Neučený se po ráně vrací do postoje, u Učně konec
   rány navazuje na nápřah další, proto má celá rána trvat skoro stejně jako prodleva zbraně.
-  Kyj má `finisher`. Od Učně zesílí poslední ránu série.
-  Síla a tempo se upravují jen pro tuto ránu, aby nezměnily další sérii.
+  Kyj a kopí mají `finisher`. Od Učně upraví poslední ránu série (síla, dosah, šance na účinek), další sérii
+  nezmění. Počítá ho `finishing`, ze kterého berou dosah i kroužky pod tvory.
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.
   Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.

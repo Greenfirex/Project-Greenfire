@@ -91,7 +91,18 @@ export default class PlayerAttackSystem {
   }
 
   currentBlow() {
-    return this.pending ? this.pending.blow : this.withSwing(this.primary, this.upcomingAnim(this.primary));
+    return this.pending ? this.pending.blow : this.withSwing(this.finishing(this.primary), this.upcomingAnim(this.primary));
+  }
+
+  finishing(blow) {
+    const bonus = this.comboBonus(blow);
+    if (!bonus) return blow;
+    const { finisher } = blow;
+    const last = { ...blow, attack: blow.attack + bonus };
+    if (!finisher) return last;
+    const likely = (effect, chance) => effect && { ...effect, chance: chance ?? effect.chance };
+    return { ...last, damage: scaleDamage(blow.damage, finisher.damage), reach: blow.reach + (finisher.reach || 0), interrupt: finisher.interrupt,
+      stun: likely(blow.stun, finisher.stunChance), bleed: likely(blow.bleed, finisher.bleedChance) };
   }
 
   withSwing(blow, anim) {
@@ -164,13 +175,7 @@ export default class PlayerAttackSystem {
 
   swingAt(x, z, player, creature = null) {
     if (!this.canSwing() || !player) return false;
-    let blow = this.primary;
-    const bonus = this.comboBonus(blow);
-    if (bonus) blow = { ...blow, attack: blow.attack + bonus };
-    if (bonus && blow.finisher) {
-      blow = { ...blow, damage: scaleDamage(blow.damage, blow.finisher.damage), pace: blow.pace * blow.finisher.pace, interrupt: blow.finisher.interrupt,
-        stun: blow.stun && { ...blow.stun, chance: blow.finisher.stunChance ?? blow.stun.chance } };
-    }
+    let blow = this.finishing(this.primary);
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
     const level = Array.isArray(blow.anim) ? this.skill.level : null;

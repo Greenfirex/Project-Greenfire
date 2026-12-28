@@ -13,6 +13,12 @@ const CLUB_COMBOS = [
   ['clubOpen', 'clubSlant', 'clubRise', 'clubFinish'],
 ];
 
+const SPEAR_COMBOS = [
+  ['spearLow', 'spearHigh'],
+  ['spearDrive', 'spearJab', 'spearLunge'],
+  ['spearJab', 'spearDrive', 'spearJab', 'spearLunge'],
+];
+
 const PICK_SLANT = [1, 0.4];
 const PICK_SWEEP = [1, 0.4, 0.2];
 
@@ -36,13 +42,14 @@ export const WEAPON_TYPES = {
     primary: {
       reach: 1.7, arc: 70, cooldown: 1.0, shares: [1, 0.4], combos: CLUB_COMBOS,
     },
-    finisher: { label: 'Drtivá rána', damage: 1.25, pace: 1.95, interrupt: true, stunChance: 0.5 },
+    finisher: { label: 'Drtivá rána', damage: 1.25, interrupt: true, stunChance: 0.5 },
   },
   spear: {
     label: 'kopí',
     skill: 'blade', damage: [55, 72], attack: 1, damageType: 'piercing', hitSound: 'hitSpear',
     bleed: { chance: 0.25, share: 0.1, seconds: 5 },
-    primary: { reach: 2.4, lane: 0.3, cooldown: 1.1, anim: 'thrust' },
+    primary: { reach: 2.4, lane: 0.3, cooldown: 1.1, combos: SPEAR_COMBOS },
+    finisher: { label: 'Průbod', damage: 1.25, reach: 0.5, bleedChance: 0.5 },
   },
   pick: {
     label: 'krumpáč',
