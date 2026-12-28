@@ -164,6 +164,7 @@ import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
 import sceneEditorViewParts from './sceneEditorView.js';
 import sceneEditorWarmupParts from './sceneEditorWarmup.js';
+import sceneIslandWarmupParts from './sceneIslandWarmup.js';
 import sceneMapParts from './sceneMap.js';
 import sceneParticlesParts from './sceneParticles.js';
 import sceneFilmParts from './sceneFilm.js';
@@ -247,6 +248,7 @@ export default class GameScene {
     this.rebuildRunning = false;
     this.editorWarming = false;
     this.editorWarmed = false;
+    this.islandWarming = false;
     this.particleRunTime = new WeakMap();
     this.rebuildPending = false;
     this.rebuildParts = null;
@@ -943,6 +945,7 @@ export default class GameScene {
     this.audioSystem.setMasterVolume(this.options.sfxVolume / 100);
     this.audioSystem.setAmbientVolume(this.options.ambientVolume / 100);
     this.audioSystem.setMusicVolume(this.options.musicVolume / 100);
+    this.warmIslandWhilePlaying();
   }
 
   viewLevel() {
@@ -3153,4 +3156,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryTestParts);

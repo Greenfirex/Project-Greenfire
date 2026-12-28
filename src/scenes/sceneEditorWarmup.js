@@ -66,11 +66,11 @@ export default {
     }
   },
 
-  pendingLooks(list, ready) {
-    const until = performance.now() + SLICE_MS;
+  pendingLooks(list, ready, maxPending = MAX_PENDING_LOOKS, sliceMs = SLICE_MS) {
+    const until = performance.now() + sliceMs;
     const waiting = [];
     let at = 0;
-    while (at < list.length && waiting.length < MAX_PENDING_LOOKS && performance.now() < until) {
+    while (at < list.length && waiting.length < maxPending && performance.now() < until) {
       const mesh = list[at];
       at += 1;
       if (!mesh.isDisposed() && mesh.material && !ready(mesh)) waiting.push(mesh);

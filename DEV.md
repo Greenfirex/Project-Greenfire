@@ -1148,6 +1148,9 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   aby se obraz při jízdě nezasekával. První dvě sekundy lze přípravu přeskočit ještě před zadáním práce.
   Potom se čeká jen na malou skupinu rozpracovaných vzhledů, nejdřív v přímém pohledu a potom v odrazu.
   Přeskočit zastaví další zadávání a ihned vrátí běžné vykreslování. Ovladač už přijaté úlohy dokončí.
+- Totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a po malých dávkách.
+  Bez toho první příchod na nové místo nebo do boje zasekl hru i na víc než vteřinu. Na načítací obrazovku to nepatří,
+  celý ostrov trvá přes minutu.
 - Tvorové mimo záběr editoru jsou skrytí (`refreshCreatureSight`), jinak se animoval celý ostrov.
 - Při úpravě dekorací se stavby a jejich vybavení dají zachovat, pokud sedí údaje staveb, hladina moře
   a stejný seznam polí terénu. Při každém sestavení terénu vzniká nový seznam, což také zneplatní uložené
