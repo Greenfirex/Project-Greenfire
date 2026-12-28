@@ -61,12 +61,13 @@ export const PLAYER_BASE = {
     standGap: 0.45,
   },
   punch: {
-    skill: 'brawl',
-    damage: 18,
+    damage: 20,
+    attack: 1,
     damageType: 'blunt',
     hitSound: 'hitPunch',
     heightLimit: 0.9,
-    primary: { reach: 1.4, arc: 50, cooldown: 1.0, anim: 'punch' },
+    primary: { reach: 1.4, arc: 50, cooldown: 0.9, anim: ['punchLeft', 'punch', 'kick'] },
+    finisher: { label: 'Kop', damage: 1.5, reach: 0.25, interrupt: true, knockdown: true },
   },
   dodge: {
     distance: 3.0,

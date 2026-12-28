@@ -349,7 +349,6 @@ export const dovednosti = {
   blade: ['Nejbližší učitel boje. Kaimo tě začne učit po společném lovu.', 'Šavle častěji zasáhne kriticky, sekera doráží zraněné, kyj omračuje a kopí způsobí krvácení.', 'Platí pro šavli, sekery, kopí i kyje.'],
   twoHanded: ['Skála tě začne učit, až tě pustí do přístavu.', 'Vyplatí se, když nosíš krumpáč i jako zbraň. Rána projde zbrojí líp než ostří.'],
   bow: ['Luk má dovednost připravenou, ale nikdo na ostrově ji zatím neučí.'],
-  brawl: ['První stupeň umíš od začátku hry.', 'Pěst zasáhne vždy jen jednoho. Proti skupině si raději vezmi zbraň.'],
   tough: ['Starý pirát učí jen první stupeň.', 'První stupeň stojí jediný bod, takže se vyplatí hned na začátku.'],
   breath: [],
   agile: [],

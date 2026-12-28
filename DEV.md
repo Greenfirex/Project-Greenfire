@@ -516,6 +516,9 @@ Dráhu kyje vede `PLAYER_ANIM_SWING_ALONG` (u `clubSlant` po bodech v `path`); z
 Po změně změř ve fotoateliéru natočení kyje po jednotlivých snímcích: skok nad 50° na snímek je vidět jako trhnutí.
 Výřez z otočky by nechal postavu koukat od soupeře, proto `keepEyesOnTarget` při sériích jednoruční zbraní drží pohled
 u cíle, krk nepřetočí přes `NECK_TWIST` a hlavu nenakloní přes `HEAD_TILT`. Změř i hlavu, ateliér ji vypisuje.
+Úder levou pěstí (`punchLeft`) vznikl z pravého: `MIRRORED` v `prepareAnimations.mjs` zrcadlí jen horní půlku těla, nohy zůstanou v postoji.
+S plnou levou rukou ho `PLAYER_ANIM_LEFT_HAND` nahradí pravým. Stejný výřez dvakrát po sobě se musí nejdřív zastavit, Babylon běžící
+animaci znovu nespustí. Holé ruce svírá `clenchFists`; ohyb nad 1,1 protáhne prsty hřbetem ruky.
 Levou ruku s pochodní při ráně drží stranou `holdAside` (`offHand.strike` v `TOOL_TYPES`: od ramene ven, nahoru, dopředu).
 Počítá se od hrudi, ne od směru postavy, jinak by se při otočce pochodeň dostala před tělo a do dráhy zbraně.
 
@@ -776,7 +779,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   `to` je místo v animaci v sekundách od začátku jejího rozsahu, `seconds` skutečná délka. Stejně se u nich
   počítá `from`/`full` v `PLAYER_ANIM_SWING_ALONG`. Neučený se po ráně vrací do postoje, u Učně konec
   rány navazuje na nápřah další, proto má celá rána trvat skoro stejně jako prodleva zbraně.
-  Kyj a kopí mají `finisher`. Od Učně upraví poslední ránu série (síla, dosah, šance na účinek), další sérii
+  Pěsti (`PLAYER_BASE.punch`) nemají dovednost, sérii mají rovnou navázanou (`linksBlows`).
+  Kyj, kopí a pěsti mají `finisher`. U zbraní od Učně upraví poslední ránu série (síla, dosah, šance na účinek), další sérii
   nezmění. Počítá ho `finishing`, ze kterého berou dosah i kroužky pod tvory.
   Sérii posune jen přijatá rána. `COMBO_GRACE` běží po skončení prodlevy zbraně. Při obnově
   výbavy porovnávat `tool.weapon`, protože `getTool` při každém volání vrací nový obal.

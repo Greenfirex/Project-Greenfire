@@ -6,12 +6,13 @@
 // z hotového souboru tématu ve hře (už mají kostru trosečníka) a kostru z modelu ve hře.
 // Pohyb jde při převzetí přejmenovat (`['Collect_Object', 'Loot_Kneel']`), když se jméno tluče s jiným v knihovně.
 // `COMPOSED` složí nový pohyb z horní půlky jednoho a dolní půlky (boky a nohy, držené v jedné chvíli) jiného: vaření vkleče.
+// `MIRRORED` otočí horní půlku pohybu zrcadlově a nohy vezme z původního podle dvojic [čas nového, čas původního]: úder levou.
 import fs from 'node:fs';
 import path from 'node:path';
 import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune } from '@gltf-transform/functions';
-import { MESHY_FROM_KAYKIT, MESHY_FROM_MIXAMO, adoptJointNames, jointNames, retargetClip, sampleAt } from './retarget.mjs';
+import { MESHY_FROM_KAYKIT, MESHY_FROM_MIXAMO, adoptJointNames, jointNames, mirrorUpperBody, retargetClip, sampleAt } from './retarget.mjs';
 
 const SOURCE_DIR = '_sources/castaway';
 const MODEL_SOURCE = `${SOURCE_DIR}/castaway.glb`;
@@ -72,6 +73,12 @@ const LIBRARY = {
 const COMPOSED = {
   craft: [
     { name: 'Cooking_kneel', upper: 'Cooking_on_campfire', lower: ['everyday', 'Scoop_Water', 2.4], dropUpper: true },
+  ],
+};
+
+const MIRRORED = {
+  combat: [
+    { name: 'Boxing_Guard_Left_Straight_Punch', source: 'Boxing_Guard_Prep_Straight_Punch', from: 1.5, to: 2.5, legs: [[0, 1.3], [0.4, 1.5], [1, 1.5]] },
   ],
 };
 
@@ -260,6 +267,7 @@ for (const [theme, parts] of Object.entries(LIBRARY)) {
     if (LIBRARY[lowerTheme] && !seen.has(lowerClip)) throw new Error(`${recipe.name}: ${lowerClip} není v knihovně`);
     composeClip(doc, recipe, await io.read(`${LIBRARY_DIR}/${lowerTheme}.glb`));
   }
+  for (const recipe of MIRRORED[theme] || []) mirrorUpperBody(doc, recipe, LOWER_BODY);
   await doc.transform(dedup({ propertyTypes: [PropertyType.ACCESSOR] }), prune({ keepLeaves: true }));
   await io.write(built, doc);
   const names = doc.getRoot().listAnimations().map((animation) => animation.getName()).join(', ');

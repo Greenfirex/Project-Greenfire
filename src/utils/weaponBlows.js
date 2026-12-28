@@ -9,6 +9,10 @@ function amount(value, fallback) {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
+export function linksBlows(source, level) {
+  return level > 0 || !source.skill;
+}
+
 export function weaponShares(weapon) {
   const source = weapon || PLAYER_BASE.punch;
   const all = [source.primary.shares || ONE_TARGET, ...Object.values(source.swings || {}).map((swing) => swing.shares || ONE_TARGET)];
@@ -42,8 +46,9 @@ export function weaponBlow(weapon, reload = 1, level = 0, speed = 0) {
       blow.variants = blow.anim;
       blow.anim = blow.variants.map((step) => step[0]);
     }
-    if (source.finisher && level > 0) blow.finisher = source.finisher;
   }
+  blow.linked = Array.isArray(blow.anim) && blow.anim.length > 1 && linksBlows(source, level);
+  if (blow.linked && source.finisher) blow.finisher = source.finisher;
   if (bowCharge) blow.bowCharge = bowCharge;
   return blow;
 }

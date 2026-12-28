@@ -6,7 +6,6 @@ export const COMBO_END_ATTACK = 3;
 
 export const SKILL_PROGRESS = {
   pointsPerLevel: 2,
-  start: { brawl: 1 },
 };
 
 export const SKILL_STAGE_NAMES = ['Neučený', 'Učeň', 'Bojovník'];
@@ -63,16 +62,6 @@ export const SKILLS = {
     stages: [
       { attack: 2, damage: 10, range: 3, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 10 },
       { attack: 4, damage: 22, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
-    ],
-    teachers: [],
-  },
-  brawl: {
-    group: 'weapon',
-    label: 'Rvačka',
-    lore: 'Když není po ruce šavle, poslouží i pěst.',
-    stages: [
-      { attack: 1, damage: 10, speed: 10 },
-      { attack: 4, damage: 40, speed: 25 },
     ],
     teachers: [],
   },

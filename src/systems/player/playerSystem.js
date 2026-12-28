@@ -11,7 +11,7 @@ import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { smoothstep } from '../../utils/noise.js';
 import { angleGap } from '../../utils/angles.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
-import { TOOL_TYPES } from '../../data/catalogs/items.js';
+import { FINGER_BEND, TOOL_TYPES } from '../../data/catalogs/items.js';
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import {
   toolModelUrl,
@@ -58,6 +58,7 @@ import {
   PLAYER_ANIM_PLANTED,
   PLAYER_ANIM_RETURNS,
   PLAYER_ANIM_TRAVEL,
+  PLAYER_ANIM_LEFT_HAND,
   PLAYER_ROLL_HEADING,
   PLAYER_DEATH_OVERLAY_SHARE,
 } from '../../data/catalogs/modelCatalog.js';
@@ -87,8 +88,6 @@ const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
   chop: 0.74,
   mine: 1,
-  punch: 1,
-  kick: 1,
   slash: 1,
   double1: 1,
   overhead: 1,
@@ -100,8 +99,6 @@ const STRIKE_PLAY_SHARE = {
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
   mine: 0.745,
-  punch: 0.4,
-  kick: 0.3,
   slash: 0.8,
   double1: 0.58,
   overhead: 0.49,
@@ -121,6 +118,7 @@ const WRIST_BLEND = 0.15;
 const WRIST_CARRY = 0.14;
 const FOREARM_ROLL = 0.6;
 const STRIKE_FADE = 0.12;
+const BARE_FIST_CURL = 1.1;
 const EYES_ASIDE = 0.45;
 const EYES_DOWN = 0.6;
 const NECK_TWIST = 1.1;
@@ -389,6 +387,7 @@ export default class PlayerSystem {
     this.idleRelax = 0;
     this.guardBlend = 0;
     this.strikeBlend = 0;
+    this.fistBlend = 0;
     this.supportBlend = 0;
     this.guardWrist = null;
     this.strikeTotal = 0;
@@ -941,6 +940,7 @@ export default class PlayerSystem {
     this.keepEyesOnTarget();
     this.standWithBow(dt);
     this.holdGuard(dt);
+    this.clenchFists(dt);
     this.placeBackTool();
     this.reachHip(dt);
     this.reachPocket(dt);
@@ -1019,6 +1019,21 @@ export default class PlayerSystem {
       : this.swingProfile ? Math.abs(delta) <= NOVICE_SWING_HALF
       : progress >= (STRIKE_TRAIL_FROM[this.strikeAnim] ?? 0));
     this.swingTrail.update(dt, held, swinging);
+  }
+
+  clenchFists(dt) {
+    const bare = !this.heldToolKey && (this.strikeTimer > 0 || this.currentKey === 'combatStance');
+    this.fistBlend = Math.max(0, Math.min(1, this.fistBlend + (bare ? dt : -dt) / STRIKE_FADE));
+    if (!this.fistBlend) return;
+    for (const arm of [this.armNodes, this.offHandKey ? null : this.leftArm]) {
+      if (!arm) continue;
+      const loose = arm.fingers.map((node) => node.rotationQuaternion?.clone());
+      refreshChain(arm.hand);
+      this.closeFist(BARE_FIST_CURL, arm, FINGER_BEND);
+      arm.fingers.forEach((node, index) => {
+        if (loose[index]) Quaternion.SlerpToRef(loose[index], node.rotationQuaternion, this.fistBlend, node.rotationQuaternion);
+      });
+    }
   }
 
   holdInFist(dt) {
@@ -2045,7 +2060,7 @@ export default class PlayerSystem {
       this.nextBlend = ANIM_BLEND / (1 + 0.35 * comboLevel);
     }
     this.comboLevel = comboLevel;
-    this.strikeAnim = animKey || this.strikeAnimationForTool();
+    this.strikeAnim = (this.offHandKey && PLAYER_ANIM_LEFT_HAND[animKey]) || animKey || this.strikeAnimationForTool();
     this.strikeConnected = false;
     const tool = TOOL_TYPES[this.heldToolKey];
     this.swingProfile = tool?.weapon?.swings?.[this.strikeAnim] ?? null;
@@ -2074,6 +2089,7 @@ export default class PlayerSystem {
       this.strikeTotal = this.strikeTimer = (impact + after) / this.strikePace;
       this.strikeImpactShare = impact / (impact + after);
       this.applyBeats(beats);
+      if (this.currentKey === this.strikeMotion) this.anims[this.strikeMotion].stop();
       this.play(this.strikeMotion, true, false);
       return this.strikeTimer;
     }

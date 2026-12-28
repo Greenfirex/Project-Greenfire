@@ -5,6 +5,7 @@ import { itemTipView } from '../ui/itemTipViews.js';
 import { PLAYER_BASE, attributeBonus } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
 import { SKILLS, SKILL_KEYS, SKILL_STAGE_NAMES } from '../data/catalogs/skills.js';
+import { linksBlows } from '../utils/weaponBlows.js';
 
 export default {
   toggleCharacterPanel(tab = 'gear') {
@@ -70,7 +71,7 @@ export default {
       baseDamage: source.damage,
       keen: source.keen?.chance || 0,
       weaponName: tool ? tool.displayName : null,
-      finisher: finisher ? { label: finisher.label, damage: finisher.damage, known: skill.level >= 1 } : null,
+      finisher: finisher ? { label: finisher.label, damage: finisher.damage, known: linksBlows(source, skill.level) } : null,
       attackSources: this.attackSources(tool, skill),
       defense: this.playerStats.defense,
       defenseSources: this.defenseSources(),
@@ -98,7 +99,7 @@ export default {
       { label: PLAYER_STAT_INFO.agility.label, value: bonus.attack || 0 },
       { label: 'Efekty', value: effects },
     ];
-    if (tool) sources.push({ label: tool.displayName, value: Number(tool.weapon.attack) || 0 });
+    sources.push(tool ? { label: tool.displayName, value: Number(tool.weapon.attack) || 0 } : { label: 'Pěsti', value: PLAYER_BASE.punch.attack });
     if (SKILLS[skill.key]) sources.push({ label: `${SKILLS[skill.key].label} · ${SKILL_STAGE_NAMES[skill.level || 0]}`, value: skill.attack });
     return sources;
   },

@@ -85,6 +85,7 @@ const PLAYER_ANIM_LIBRARY = {
   attack: 'Attack',
   chargedSlash: 'Charged_Slash',
   boxingPunch: 'Boxing_Guard_Prep_Straight_Punch',
+  boxingPunchLeft: 'Boxing_Guard_Left_Straight_Punch',
   collectObject: 'Collect_Object',
   combatStance: 'Combat_Stance',
   facePunch: 'Face_Punch_Reaction',
@@ -153,6 +154,7 @@ export const PLAYER_ANIM_NAMES = {
   chop: PLAYER_ANIM_LIBRARY.swordSlash,
   mine: PLAYER_ANIM_LIBRARY.hammerSwing,
   punch: PLAYER_ANIM_LIBRARY.boxingPunch,
+  punchLeft: PLAYER_ANIM_LIBRARY.boxingPunchLeft,
   kick: PLAYER_ANIM_LIBRARY.kick,
   triple3: PLAYER_ANIM_LIBRARY.tripleCombo,
   clubHeavy: PLAYER_ANIM_LIBRARY.attack,
@@ -238,8 +240,6 @@ export const PLAYER_ANIM_SPEEDS = {
   crouchWalk: 1,
   chop: 1.35,
   mine: 1.2,
-  punch: 1.8,
-  kick: 1.4,
   triple3: 0.95,
   slash: 0.7,
   double1: 1.25,
@@ -275,9 +275,10 @@ export const PLAYER_ANIM_SPEEDS = {
 };
 
 export const PLAYER_ANIM_RANGES = {
-  punch: { start: 1.1, end: 2.7 },
+  punch: { start: 1.45, end: 2.35 },
+  punchLeft: { start: 0.25, end: 0.75 },
   mine: { start: 0.62, end: 2.0 },
-  kick: { start: 0.36, end: 1.0 },
+  kick: { start: 0.3, end: 1.2 },
   triple3: { start: 1.85, end: 2.7 },
   clubHeavy: { start: 0.35, end: 2.2 },
   clubWide: { start: 0, end: 1.2 },
@@ -380,6 +381,9 @@ export const PLAYER_ANIM_SWING_ALONG = {
 
 export const PLAYER_ANIM_SNAP = { slash: { at: 0.4, speed: 1.8 }, mine: { at: 0.6, speed: 2.6 } };
 export const PLAYER_ANIM_BEATS = {
+  punchLeft: { windup: { to: 0.02, seconds: 0.28 }, strike: { to: 0.15, seconds: 0.1 }, follow: { to: 0.22, seconds: 0.08 }, pause: 0.06, recover: 0.46 },
+  punch: { windup: { to: 0.18, seconds: 0.28 }, strike: { to: 0.43, seconds: 0.1 }, follow: { to: 0.52, seconds: 0.08 }, pause: 0.06, recover: 0.46 },
+  kick: { windup: { to: 0.17, seconds: 0.3 }, strike: { to: 0.4, seconds: 0.14 }, follow: { to: 0.48, seconds: 0.1 }, pause: 0.08, recover: 0.46 },
   clubHeavy: { windup: { to: 0.64, seconds: 0.38 }, strike: { to: 0.84, seconds: 0.11 }, pause: 0.1, recover: 0.42 },
   clubWide: { windup: { to: 0.38, seconds: 0.42 }, strike: { to: 0.58, seconds: 0.08 }, follow: { to: 0.7, seconds: 0.07 }, pause: 0.1, recover: 0.35 },
   clubRight: { windup: { to: 0.24, seconds: 0.4 }, strike: { to: 0.44, seconds: 0.09 }, follow: { to: 0.58, seconds: 0.2 }, pause: 0.08, recover: 0.31 },
@@ -396,7 +400,7 @@ export const PLAYER_ANIM_BEATS = {
   clubFinish: { windup: { to: 0.19, seconds: 0.33 }, strike: { to: 0.39, seconds: 0.1 }, pause: 0.14, recover: 0.55 },
 };
 
-export const PLAYER_ANIM_ROOTLESS = ['punch', 'double1', 'overhead', 'triple3', 'clubHeavy', 'clubLeft', 'clubCrush', 'clubOpen', 'clubSlant', 'clubRise', 'clubFinish', 'spearHigh', 'spearJab', 'roll', 'throwSpell'];
+export const PLAYER_ANIM_ROOTLESS = ['punch', 'punchLeft', 'double1', 'overhead', 'triple3', 'clubHeavy', 'clubLeft', 'clubCrush', 'clubOpen', 'clubSlant', 'clubRise', 'clubFinish', 'spearHigh', 'spearJab', 'roll', 'throwSpell'];
 export const PLAYER_ANIM_ONE_HANDED = ['clubHeavy', 'clubCrush', 'clubFinish'];
 export const PLAYER_ANIM_SEATED = ['sitIdle', 'sitUp'];
 export const PLAYER_ANIM_ENDS_HOME = ['getUp'];
@@ -411,6 +415,7 @@ export const PLAYER_ANIM_PLANTED = {
 };
 export const PLAYER_ANIM_RETURNS = { spearDrive: 0.28, spearJab: 0.37, spearLunge: 0.55 };
 export const PLAYER_ANIM_TRAVEL = { spearLunge: 0.6 };
+export const PLAYER_ANIM_LEFT_HAND = { punchLeft: 'punch' };
 
 export const PLAYER_ROLL_HEADING = 0.79;
 
@@ -423,6 +428,7 @@ export const PLAYER_ANIM_FALLBACKS = {
   chop: ['chop', 'mine', 'punch', 'kick'],
   mine: ['mine', 'chop', 'punch', 'kick'],
   punch: ['punch', 'kick', 'chop'],
+  punchLeft: ['punchLeft', 'punch', 'kick'],
   kick: ['kick', 'punch', 'chop'],
   triple3: ['triple3', 'chop'],
   clubHeavy: ['clubHeavy', 'mine', 'chop'],

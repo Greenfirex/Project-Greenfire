@@ -101,7 +101,7 @@ export default class PlayerAttackSystem {
     const last = { ...blow, attack: blow.attack + bonus };
     if (!finisher) return last;
     const likely = (effect, chance) => effect && { ...effect, chance: chance ?? effect.chance };
-    return { ...last, damage: scaleDamage(blow.damage, finisher.damage), reach: blow.reach + (finisher.reach || 0), interrupt: finisher.interrupt,
+    return { ...last, damage: scaleDamage(blow.damage, finisher.damage), reach: blow.reach + (finisher.reach || 0), interrupt: finisher.interrupt, knockdown: finisher.knockdown,
       stun: likely(blow.stun, finisher.stunChance), bleed: likely(blow.bleed, finisher.bleedChance) };
   }
 
@@ -111,12 +111,11 @@ export default class PlayerAttackSystem {
   }
 
   weaponStats(tool) {
-    const weapon = tool && tool.weapon ? tool.weapon : null;
-    const punch = PLAYER_BASE.punch || {};
+    const source = (tool && tool.weapon) || PLAYER_BASE.punch || {};
     const skill = this.skillFor(tool);
     return {
-      attack: this.baseAttack + this.number(weapon ? weapon.attack : 0) + skill.attack,
-      damage: scaleDamage(weapon ? weapon.damage : punch.damage, this.skillScale(skill)),
+      attack: this.baseAttack + this.number(source.attack) + skill.attack,
+      damage: scaleDamage(source.damage, this.skillScale(skill)),
       skillDamage: skill.damage,
     };
   }
@@ -161,8 +160,7 @@ export default class PlayerAttackSystem {
   }
 
   comboBonus(blow) {
-    return this.skill.level > 0 && Array.isArray(blow.anim) && blow.anim.length > 1
-      && this.comboIndex === blow.anim.length - 1 ? COMBO_END_ATTACK : 0;
+    return blow.linked && this.comboIndex === blow.anim.length - 1 ? COMBO_END_ATTACK : 0;
   }
 
   aimedAttack() {
@@ -178,7 +176,7 @@ export default class PlayerAttackSystem {
     let blow = this.finishing(this.primary);
     if (this.ranged && player.aimBowAt) player.aimBowAt(x, z);
     else if (player.faceTo) player.faceTo(x, z);
-    const level = Array.isArray(blow.anim) ? this.skill.level : null;
+    const level = Array.isArray(blow.anim) ? Math.max(blow.linked ? 1 : 0, this.skill.level) : null;
     const anim = this.nextStrike(blow);
     blow = this.withSwing(blow, anim);
     player.strike(anim, blow.pace, level);

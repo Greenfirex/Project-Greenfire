@@ -128,6 +128,61 @@ function legLength(skeleton) {
   return Math.hypot(...skeleton.byName.get('LeftLeg').getTranslation()) + Math.hypot(...skeleton.byName.get('LeftFoot').getTranslation());
 }
 
+function writeTracks(target, name, times, hips, hipsPath, rotations) {
+  const buffer = target.getRoot().listBuffers()[0];
+  const input = target.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
+  const animation = target.createAnimation(name);
+  const add = (node, pathName, type, values) => {
+    const output = target.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
+    const sampler = target.createAnimationSampler().setInterpolation('LINEAR').setInput(input).setOutput(output);
+    animation.addSampler(sampler);
+    animation.addChannel(target.createAnimationChannel().setTargetNode(node).setTargetPath(pathName).setSampler(sampler));
+  };
+  for (const [joint, values] of rotations) add(joint, 'rotation', 'VEC4', values);
+  add(hips, 'translation', 'VEC3', hipsPath);
+}
+
+function otherSide(name) {
+  if (name.startsWith('Left')) return `Right${name.slice(4)}`;
+  return name.startsWith('Right') ? `Left${name.slice(5)}` : name;
+}
+
+export function mirrorUpperBody(target, { name, source, from, to, legs }, lowerBody) {
+  const clip = target.getRoot().listAnimations().find((animation) => animation.getName() === source);
+  if (!clip) throw new Error(`${name}: chybí ${source}`);
+  const skeleton = skeletonOf(target, target.getRoot().listNodes().map((node) => node.getName()));
+  const hips = skeleton.byName.get('Hips');
+  const tracks = new Map(clip.listChannels().map((channel) => [`${channel.getTargetNode().getName()}|${channel.getTargetPath()}`, channel.getSampler()]));
+  const joints = [...skeleton.byName.values()].filter((node) => tracks.has(`${node.getName()}|rotation`));
+  const rotations = new Map(joints.map((joint) => [joint, []]));
+  const count = Math.round((to - from) * RETARGET_FPS) + 1;
+  const times = Array.from({ length: count }, (_, index) => index / RETARGET_FPS);
+  const hipsPath = [];
+  const legsAt = (time) => {
+    const next = legs.findIndex(([at]) => at >= time);
+    if (next <= 0) return legs[next < 0 ? legs.length - 1 : 0][1];
+    const [[a, first], [b, second]] = [legs[next - 1], legs[next]];
+    return first + (second - first) * (time - a) / (b - a);
+  };
+  for (const time of times) {
+    const worldAt = (node, at) => {
+      if (!node) return [0, 0, 0, 1];
+      const track = tracks.get(`${node.getName()}|rotation`);
+      return quatMul(worldAt(skeleton.parent.get(node), at), track ? sampleAt(track, at) : node.getRotation());
+    };
+    const pose = (node) => {
+      if (!node || !joints.includes(node)) return node ? skeleton.restWorld(node) : [0, 0, 0, 1];
+      if (lowerBody.includes(node.getName())) return worldAt(node, legsAt(time));
+      const twin = skeleton.byName.get(otherSide(node.getName()));
+      const [x, y, z, w] = quatMul(worldAt(twin, from + time), quatInv(skeleton.restWorld(twin)));
+      return quatMul([x, -y, -z, w], skeleton.restWorld(node));
+    };
+    for (const joint of joints) rotations.get(joint).push(...quatMul(quatInv(pose(skeleton.parent.get(joint))), pose(joint)));
+    hipsPath.push(...sampleAt(tracks.get('Hips|translation'), legsAt(time)));
+  }
+  writeTracks(target, name, times, hips, hipsPath, rotations);
+}
+
 export function retargetClip(target, source, clip, file, name = clip, targetJoints = jointNames(target), align = false) {
   const from = source.getRoot().listAnimations().find((animation) => animation.getName() === clip);
   if (!from) throw new Error(`${file}: chybí animace ${clip}`);
@@ -181,15 +236,5 @@ export function retargetClip(target, source, clip, file, name = clip, targetJoin
     const own = dstHips.getTranslation();
     hipsPath.push(...own.map((value, index) => value + (at[index] - rest[index]) * scale));
   }
-  const buffer = target.getRoot().listBuffers()[0];
-  const input = target.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
-  const animation = target.createAnimation(name);
-  const add = (node, pathName, type, values) => {
-    const output = target.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
-    const sampler = target.createAnimationSampler().setInterpolation('LINEAR').setInput(input).setOutput(output);
-    animation.addSampler(sampler);
-    animation.addChannel(target.createAnimationChannel().setTargetNode(node).setTargetPath(pathName).setSampler(sampler));
-  };
-  for (const joint of joints) add(joint, 'rotation', 'VEC4', rotations.get(joint));
-  add(dstHips, 'translation', 'VEC3', hipsPath);
+  writeTracks(target, name, times, dstHips, hipsPath, rotations);
 }
