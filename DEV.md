@@ -1138,6 +1138,10 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Oddálený editor kreslí úsporně (`scenes/sceneEditorView.js`). Stíny slunce se přitom nevypínají, v mapě stínů
   zůstane jediný objekt: prázdný seznam by přestavěl programy všech materiálů a obraz by se zasekl.
   Animace stojí přes `animationTimeScale = 0`, ne `animationsEnabled`: nově postavený tvor by zůstal v základní póze.
+- První otevření editoru po načtení stránky připraví programy grafické karty pro celý ostrov (`scenes/sceneEditorWarmup.js`),
+  jinak se skládaly až za jízdy a obraz se zasekával. Trvá to asi 50 s a brzdí to ovladač, ne kód: vynechat kreslení
+  ani méně časté dotazy nepomohlo, jeden pohled na celý ostrov hru zahltil. Odraz ve vodě má vlastní programy, proto se připravuje zvlášť.
+- Tvorové mimo záběr editoru jsou skrytí (`refreshCreatureSight`), jinak se animoval celý ostrov.
 - Aplikovat přestaví celou dotčenou část světa (terén, nebo dekorace), ne jen kus kolem změny;
   plán zrychlení a čísla pro větší ostrov jsou v TODO.
 - Minimapa (`editorMinimap.js`) kreslí stejným malířem jako herní mapa (`mapPainter.js`), jen bez mlhy.

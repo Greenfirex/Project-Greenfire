@@ -834,13 +834,30 @@ export default class WaterSystem {
     let used = 0;
     for (let i = 0; i < count; i++) {
       const mesh = meshes[i];
-      if (!mesh || this.reflectionExclusions.has(mesh)) continue;
-      if (mesh.metadata?.noReflection || mesh.getClassName() === 'LinesMesh') continue;
+      if (!mesh || !this.reflects(mesh)) continue;
       if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && planes && !mesh.isInFrustum(planes)) continue;
       this.reflectionMeshes[used++] = mesh;
     }
     this.reflectionMeshes.length = used;
     return this.reflectionMeshes;
+  }
+
+  reflects(mesh) {
+    return !this.reflectionExclusions.has(mesh) && !mesh.metadata?.noReflection && mesh.getClassName() !== 'LinesMesh';
+  }
+
+  pendingReflections(meshes, waitingOf) {
+    if (!this.reflection || !this.reflectionsOn) return [];
+    const engine = this.s.getEngine();
+    const pass = engine.currentRenderPassId;
+    this.beginReflection();
+    engine.currentRenderPassId = this.reflection.renderPassId;
+    try {
+      return waitingOf(meshes.filter((mesh) => this.reflects(mesh)));
+    } finally {
+      engine.currentRenderPassId = pass;
+      this.endReflection();
+    }
   }
 
   updateReflectionUse() {

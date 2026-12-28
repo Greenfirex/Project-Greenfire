@@ -529,7 +529,7 @@ export default {
   },
 
   hideRebuildBusy() {
-    if (this.rebuildRunning) return;
+    if (this.rebuildRunning || this.editorWarming) return;
     this.editor.hud.setBusy(null);
   },
 

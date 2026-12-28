@@ -79,6 +79,9 @@ export default class EditorHud {
     this.waterLevel = null;
     this.waterShown = true;
     this.busyEl = null;
+    this.busyText = null;
+    this.busySkip = null;
+    this.onBusySkip = null;
     this.cursorEl = null;
   }
 
@@ -104,8 +107,14 @@ export default class EditorHud {
     this.root = root;
     const busy = document.createElement('div');
     busy.className = 'editor-busy';
+    busy.innerHTML = '<span class="editor-busy__text"></span><button type="button" class="editor-busy__skip" hidden>Přeskočit</button>';
     document.body.appendChild(busy);
     this.busyEl = busy;
+    this.busyText = busy.querySelector('.editor-busy__text');
+    this.busySkip = busy.querySelector('.editor-busy__skip');
+    this.busySkip.addEventListener('click', () => {
+      if (this.onBusySkip) this.onBusySkip();
+    });
     const cursor = document.createElement('div');
     cursor.className = 'editor-cursor';
     document.body.appendChild(cursor);
@@ -387,15 +396,17 @@ export default class EditorHud {
     if (view) this.setReadout(`Minimapa: ${view.label} — ${view.note}`);
   }
 
-  setBusy(text) {
+  setBusy(text, onSkip = null) {
     if (!this.busyEl) return;
+    this.onBusySkip = onSkip;
+    this.busySkip.hidden = !onSkip;
     const label = typeof text === 'string' ? text : '';
     if (!label) {
       this.busyEl.classList.remove('is-on');
-      this.busyEl.textContent = '';
+      this.busyText.textContent = '';
       return;
     }
-    if (this.busyEl.textContent !== label) this.busyEl.textContent = label;
+    if (this.busyText.textContent !== label) this.busyText.textContent = label;
     this.busyEl.classList.add('is-on');
   }
 

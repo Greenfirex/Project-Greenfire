@@ -4,6 +4,7 @@ import { screenPointOf } from '../utils/screenPoint.js';
 import { nestSpots } from '../utils/nestGuard.js';
 import { releaseFrame } from '../utils/assetLoader.js';
 import { Ray } from '@babylonjs/core/Culling/ray';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../systems/player/playerSystem.js';
 import { SIGHT_GROUND_LIFT, SIGHT_RISE_START, SIGHT_RISE_FULL, SIGHT_HIGHER_START, SIGHT_HIGHER_FULL, SIGHT_EDGE } from '../utils/revealGlsl.js';
@@ -30,6 +31,7 @@ const BACK_HIT_DOT = -0.2;
 const SHIELD_BLOCK_DOT = Math.cos(60 * Math.PI / 180);
 const SIGHT_CLEARANCE = 0.3;
 const CREATURE_GONE_FOG = 0.95;
+const EDITOR_CREATURE_MARGIN = 8;
 const CREATURE_EYE_SHARE = 0.6;
 const GRUNT_CHANCE = 0.08;
 const AIM_SHOW_RANGE = 6;
@@ -950,8 +952,14 @@ export default {
     const sight = this.sightSystem.view();
     const watching = Boolean(root) && !this.editor.active && sight.active;
     const eye = watching ? new Vector3(root.position.x, root.position.y + PLAYER_EYE_HEIGHT, root.position.z) : null;
+    const planes = this.editor.active ? Frustum.GetPlanes(this.camera.getTransformationMatrix()) : null;
     const meshes = new Set(system.bodies().flatMap((body) => body.meshes || []));
     for (const creature of [...system.creatures, ...system.npcs]) {
+      if (planes) {
+        const spot = creature.holder.position;
+        system.setSeen(creature, planes.every((plane) => plane.dotCoordinate(spot) >= -EDITOR_CREATURE_MARGIN));
+        continue;
+      }
       if (!watching || system.inFight(creature)) {
         system.setSeen(creature, true);
         continue;

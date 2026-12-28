@@ -5,6 +5,10 @@ Editor se otevírá klávesou **F2** nebo tlačítkem v liště. Hra při otevř
 vypadá živá. Hráč přitom stojí na místě a nereaguje na klávesy (ty patří kameře).
 Kdo chce při úpravách klid, zmáčkne v editoru **P** nebo tlačítko **Pauza**.
 
+Při prvním otevření po načtení stránky editor připraví celý ostrov, aby se pak jízda mapou nezasekávala.
+Trvá to zhruba minutu, obraz při tom jede trhaně a nahoře běží procenta. Zavřením editoru se příprava přeruší
+a při dalším otevření pokračuje. Tlačítko **Přeskočit** ji vypne až do dalšího načtení stránky.
+
 Editor mění jen **mapu**. Uložená hra, zdraví, inventář ani stav tvorů se ho
 netýkají; ty patří do ukládání hry, ne do souboru mapy.
 

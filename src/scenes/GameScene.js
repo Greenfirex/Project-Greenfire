@@ -163,6 +163,7 @@ import sceneSurvivalParts from './sceneSurvival.js';
 import sceneSaveParts from './sceneSave.js';
 import sceneReloadParts from './sceneReload.js';
 import sceneEditorViewParts from './sceneEditorView.js';
+import sceneEditorWarmupParts from './sceneEditorWarmup.js';
 import sceneMapParts from './sceneMap.js';
 import sceneFilmParts from './sceneFilm.js';
 import sceneStoryTestParts from './sceneStoryTest.js';
@@ -243,6 +244,8 @@ export default class GameScene {
     this.gameCursor = new GameCursor();
     this.mapKey = DEFAULT_MAP;
     this.rebuildRunning = false;
+    this.editorWarming = false;
+    this.editorWarmed = false;
     this.rebuildPending = false;
     this.rebuildParts = null;
 
@@ -873,7 +876,7 @@ export default class GameScene {
   }
 
   shouldDrawFrame() {
-    const building = (this.isLoading && !this.loader.allDone) || this.rebuildRunning;
+    const building = (this.isLoading && !this.loader.allDone) || this.rebuildRunning || this.editorWarming;
     if (!building) return true;
     const now = performance.now();
     if (now - this.sparseDrawnAt < SPARSE_DRAW_MS) return false;
@@ -2646,7 +2649,9 @@ export default class GameScene {
   }
 
   toggleEditorMode() {
-    return this.editor.toggle();
+    const done = this.editor.toggle();
+    if (this.editor.active) this.warmEditorIsland();
+    return done;
   }
 
   syncZoomLimit() {
@@ -3144,4 +3149,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneFilmParts, sceneStoryTestParts);
