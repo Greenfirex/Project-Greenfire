@@ -25,10 +25,17 @@ const FLAT_SINK = 0.015;
 const AREA_WORLD = CELL_SIZE * 8;
 const AREA_VIEW_MARGIN = 26;
 const AREA_VIEW_HYSTERESIS = 4;
+const AREA_VIEW_STEP = 0.5;
 const UNDER_DECK_SLACK = 0.05;
 const TREE_DETAIL_TRIANGLES = 12000;
 const TREE_DISTANT_TRIANGLES = 5000;
 const treeVariants = new WeakMap();
+
+function inReach(area, view, reach) {
+  const dx = Math.max(area.minX - view.x, 0, view.x - area.minX - AREA_WORLD);
+  const dz = Math.max(area.minZ - view.z, 0, view.z - area.minZ - AREA_WORLD);
+  return dx * dx + dz * dz <= reach * reach;
+}
 
 function lighterTree(source, triangles) {
   let variants = treeVariants.get(source);
@@ -129,7 +136,6 @@ export default class DecoSystem {
     this.blockedVersion = 0;
     this.surfaceKeys = new Map();
     this.onDecoReady = null;
-    this.detailedTrees = new Map();
     this.treeReductionReady = false;
     if (MeshoptSimplifier.supported) MeshoptSimplifier.ready.then(() => {
       this.treeReductionReady = true;
@@ -140,11 +146,13 @@ export default class DecoSystem {
     this.nodes = [];
     this.anchors = [];
     this.caveAnchors = new Set();
-    this.flowerAnchors = [];
     this.wallAnchors = new Set();
     this.pathNodes = [];
     this.pendingPieces = [];
     this.areas = new Map();
+    this.activeAreas = new Set();
+    this.areaByAnchor = new WeakMap();
+    this.areaView = null;
     this.hidden = false;
     this.brokenCount = 0;
     this.pathSystem = new PathSystem(scene);
@@ -344,6 +352,8 @@ export default class DecoSystem {
   }
 
   refreshBlocked(layout) {
+    this.cellBounds = null;
+    this.boundsLayout = null;
     this.blockedVersion += 1;
     this.blocked.clear();
     this.caveBlocked.clear();
@@ -435,9 +445,9 @@ export default class DecoSystem {
     const length = direction.length();
     if (!length || direction.y >= 0) return null;
     let best = null;
-    for (const anchor of this.anchors) {
+    for (const anchor of this.activeAnchors('surfaces')) {
       const meta = anchor && anchor.metadata;
-      if (!meta || !meta.def || !meta.def.surface || !meta.def.box || anchor.isDisposed() || !anchor.isEnabled()) continue;
+      if (anchor.isDisposed() || !anchor.isEnabled()) continue;
       if (skip && skip.has(meta.entry)) continue;
       if (levelOfEntry(meta.entry) !== 0) continue;
       const scale = decoPlacement(meta.def, meta.entry).scale / (meta.def.scale || 1);
@@ -551,20 +561,19 @@ export default class DecoSystem {
 
   boundsOfCells() {
     if (!this.layout) return null;
-    const entries = [].concat(
-      this.layout.floor || [],
-      this.layout.path || [],
-      this.layout.clearing || [],
-      this.layout.decorations || [],
-    );
-    if (!entries.length) return null;
+    if (this.cellBounds && this.boundsLayout === this.layout) return this.cellBounds;
     const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
-    for (const entry of entries) {
-      box.minX = Math.min(box.minX, entry.cx);
-      box.maxX = Math.max(box.maxX, entry.cx);
-      box.minZ = Math.min(box.minZ, entry.cz);
-      box.maxZ = Math.max(box.maxZ, entry.cz);
+    for (const entries of [this.layout.floor, this.layout.path, this.layout.clearing, this.layout.decorations]) {
+      for (const entry of entries || []) {
+        box.minX = Math.min(box.minX, entry.cx);
+        box.maxX = Math.max(box.maxX, entry.cx);
+        box.minZ = Math.min(box.minZ, entry.cz);
+        box.maxZ = Math.max(box.maxZ, entry.cz);
+      }
     }
+    if (!Number.isFinite(box.minX)) return null;
+    this.boundsLayout = this.layout;
+    this.cellBounds = box;
     return box;
   }
 
@@ -576,7 +585,9 @@ export default class DecoSystem {
     const yaw = place.yaw;
     if (def.bush) this.addContactShadow(def, spotX, spotY, spotZ);
     const anchor = new TransformNode(`deco_${entry.key}_${entry.cx}_${entry.cz}`, this.s);
-    anchor.parent = this.areaFor(spotX, spotZ);
+    const area = this.areaFor(spotX, spotZ);
+    anchor.parent = area.node;
+    this.areaByAnchor.set(anchor, area);
     anchor.position = new Vector3(spotX, spotY, spotZ);
     const signature = pieceSignature(entry, section);
     const seat = this.seatOf(entry, def);
@@ -587,7 +598,9 @@ export default class DecoSystem {
     }
     else if (!def.flower) anchor.rotation.y = yaw;
     if (entry.deck && this.deckAt) this.leanOnDeck(anchor, entry, spotX, spotZ, yaw);
-    if (def.flower) this.flowerAnchors.push(anchor);
+    if (def.flower) area.flowers.add(anchor);
+    if (def.light) area.lights.add(anchor);
+    if (def.surface && def.box) area.surfaces.add(anchor);
     if (def.onWall) this.wallAnchors.add(anchor);
     bucket.push(anchor);
     this.anchors.push(anchor);
@@ -664,12 +677,15 @@ export default class DecoSystem {
     this.contactShadow.clear();
     for (const anchor of this.anchors.slice()) this.disposeAnchor(anchor);
     this.anchors.length = 0;
-    this.flowerAnchors.length = 0;
     this.nodes.length = 0;
     this.pathNodes.length = 0;
     this.pendingPieces.length = 0;
     for (const area of this.areas.values()) area.node.dispose();
     this.areas.clear();
+    this.activeAreas.clear();
+    this.areaView = null;
+    this.cellBounds = null;
+    this.boundsLayout = null;
   }
 
   areaFor(x, z) {
@@ -678,15 +694,26 @@ export default class DecoSystem {
     const key = `${areaX}|${areaZ}`;
     if (!this.areas.has(key)) {
       const node = new TransformNode(`decoArea_${key}`, this.s);
-      node.setEnabled(!this.hidden);
-      this.areas.set(key, {
+      const area = {
+        key,
         node,
         minX: areaX * AREA_WORLD,
         minZ: areaZ * AREA_WORLD,
-        enabled: true,
-      });
+        flowers: new Set(),
+        lights: new Set(),
+        surfaces: new Set(),
+        trees: new Map(),
+      };
+      this.areas.set(key, area);
+      if (!this.areaView || inReach(area, this.areaView, this.areaView.radius + AREA_VIEW_MARGIN)) this.activeAreas.add(area);
+      node.setEnabled(!this.hidden && this.activeAreas.has(area));
     }
-    return this.areas.get(key).node;
+    return this.areas.get(key);
+  }
+
+  *activeAnchors(kind) {
+    if (this.hidden) return;
+    for (const area of this.activeAreas) yield* area[kind];
   }
 
   showDeckDecorations(shownAt) {
@@ -699,7 +726,7 @@ export default class DecoSystem {
 
   setHidden(hidden) {
     this.hidden = hidden === true;
-    for (const area of this.areas.values()) area.node.setEnabled(area.enabled && !this.hidden);
+    for (const area of this.activeAreas) area.node.setEnabled(!this.hidden);
     for (const mesh of this.pathSystem.meshes) {
       if (mesh && !mesh.isDisposed()) mesh.setEnabled(!this.hidden);
     }
@@ -709,11 +736,18 @@ export default class DecoSystem {
 
   updateTreeDetail(editor) {
     if (!this.treeReductionReady) return;
-    if (editor && this.fullTreeDetail) return;
-    this.fullTreeDetail = editor;
+    if (this.hidden) return;
     const camera = this.s.activeCamera;
     const height = camera.orthoTop - camera.orthoBottom;
-    for (const [mesh, source] of this.detailedTrees) {
+    for (const area of this.activeAreas) {
+      if (editor && area.fullTreeDetail) continue;
+      area.fullTreeDetail = editor;
+      this.updateAreaTrees(area, editor, height);
+    }
+  }
+
+  updateAreaTrees(area, editor, height) {
+    for (const [mesh, source] of area.trees) {
       if (!editor && !mesh.isEnabled()) continue;
       if (editor && mesh.geometry === source) continue;
       const sphere = mesh.getBoundingInfo().boundingSphere;
@@ -730,16 +764,28 @@ export default class DecoSystem {
 
   updateView(view) {
     if (!view) return;
+    const previous = this.areaView;
+    if (previous && Math.abs(view.x - previous.x) + Math.abs(view.z - previous.z)
+      + Math.abs(view.radius - previous.radius) < AREA_VIEW_STEP) return;
+    this.areaView = view;
     const inner = view.radius + AREA_VIEW_MARGIN;
     const outer = inner + AREA_VIEW_HYSTERESIS;
-    for (const area of this.areas.values()) {
-      const dx = Math.max(area.minX - view.x, 0, view.x - (area.minX + AREA_WORLD));
-      const dz = Math.max(area.minZ - view.z, 0, view.z - (area.minZ + AREA_WORLD));
-      const distance = Math.hypot(dx, dz);
-      const enabled = area.enabled ? distance <= outer : distance <= inner;
-      if (enabled === area.enabled) continue;
-      area.enabled = enabled;
-      area.node.setEnabled(enabled && !this.hidden);
+    for (const area of this.activeAreas) {
+      if (inReach(area, view, outer)) continue;
+      area.node.setEnabled(false);
+      this.activeAreas.delete(area);
+    }
+    const minX = Math.floor((view.x - inner) / AREA_WORLD);
+    const maxX = Math.floor((view.x + inner) / AREA_WORLD);
+    const minZ = Math.floor((view.z - inner) / AREA_WORLD);
+    const maxZ = Math.floor((view.z + inner) / AREA_WORLD);
+    for (let z = minZ; z <= maxZ; z++) {
+      for (let x = minX; x <= maxX; x++) {
+        const area = this.areas.get(`${x}|${z}`);
+        if (!area || this.activeAreas.has(area) || !inReach(area, view, inner)) continue;
+        this.activeAreas.add(area);
+        area.node.setEnabled(!this.hidden);
+      }
     }
   }
 
@@ -752,9 +798,17 @@ export default class DecoSystem {
     const own = this.anchors.indexOf(node);
     if (own >= 0) this.anchors.splice(own, 1);
     this.wallAnchors.delete(node);
-    const flower = this.flowerAnchors.indexOf(node);
-    if (flower >= 0) this.flowerAnchors.splice(flower, 1);
+    const area = this.areaByAnchor.get(node);
+    area.flowers.delete(node);
+    area.lights.delete(node);
+    area.surfaces.delete(node);
+    this.areaByAnchor.delete(node);
     node.dispose(false, false);
+    if (!area.node.getChildren().length) {
+      this.areas.delete(area.key);
+      this.activeAreas.delete(area);
+      area.node.dispose();
+    }
   }
 
   async attachModel(anchor, def, entry, section) {
@@ -783,24 +837,23 @@ export default class DecoSystem {
     freezeStaticDecoration(node, def);
     if (this.onDecoReady) this.onDecoReady(anchor, node, def, entry);
     if (def.tree) {
+      const trees = this.areaByAnchor.get(anchor).trees;
       for (const mesh of node.getChildMeshes()) {
         if (mesh.subMeshes?.length !== 1 || mesh.skeleton || mesh.morphTargetManager || mesh.getTotalIndices() <= TREE_DETAIL_TRIANGLES * 3) continue;
-        this.detailedTrees.set(mesh, mesh.geometry);
+        trees.set(mesh, mesh.geometry);
         if (this.treeReductionReady) {
           lighterTree(mesh.geometry, TREE_DETAIL_TRIANGLES);
           lighterTree(mesh.geometry, TREE_DISTANT_TRIANGLES);
         }
-        mesh.onDisposeObservable.addOnce(() => this.detailedTrees.delete(mesh));
+        mesh.onDisposeObservable.addOnce(() => trees.delete(mesh));
       }
     }
   }
 
   updateWind(time, scale = 1) {
     if (this.contactShadow) this.contactShadow.flush();
-    if (!this.flowerAnchors.length) return;
     const seconds = Number.isFinite(time) ? time : 0;
-    for (let index = 0; index < this.flowerAnchors.length; index += 1) {
-      const anchor = this.flowerAnchors[index];
+    for (const anchor of this.activeAnchors('flowers')) {
       if (!anchor || anchor.isDisposed()) continue;
       const phase = anchor.position.x * 0.55 + anchor.position.z * 0.42;
       const gust = Math.sin(seconds * 0.8 + phase * 0.35);

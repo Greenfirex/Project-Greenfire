@@ -125,7 +125,7 @@ export default {
     model.setEnabled(true);
     this.decoSystem.showOre(anchor, true);
     if (item.def.castsShadow && !this.underWaterLevel(anchor.position)) {
-      for (const child of model.getChildMeshes()) this.addShadowCaster(child);
+      for (const child of model.getChildMeshes()) this.addShadowCaster(child, anchor.parent);
     }
     this.decoSystem.applyEntry(item.entry);
     this.decoHighlight.add(item.entry, model, item.def);

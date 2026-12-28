@@ -46,6 +46,8 @@ export default class LightingSystem {
     this.skyLight = null;
     this.shadowGenerator = null;
     this.casters = new Set();
+    this.areaCasters = new WeakMap();
+    this.casterGroup = new WeakMap();
     this.fullShadowSize = 0;
     this.simpleShadows = false;
     this.softShadows = false;
@@ -161,13 +163,35 @@ export default class LightingSystem {
     return this.s.fogColor;
   }
 
-  addCaster(mesh, shadows) {
-    if (!mesh || mesh.metadata?.skipShadow || this.casters.has(mesh)) return;
+  addCaster(mesh, shadows, areaNode = null) {
+    if (!mesh || mesh.metadata?.skipShadow || this.casters.has(mesh) || this.casterGroup.has(mesh)) return;
+    if (areaNode) {
+      let group = this.areaCasters.get(areaNode);
+      if (!group) {
+        group = new Set();
+        this.areaCasters.set(areaNode, group);
+        areaNode.onEnabledStateChangedObservable.add(enabled => {
+          for (const part of group) {
+            if (enabled) this.casters.add(part);
+            else this.casters.delete(part);
+          }
+        });
+      }
+      group.add(mesh);
+      this.casterGroup.set(mesh, group);
+      mesh.onDisposeObservable.addOnce(() => {
+        group.delete(mesh);
+        this.casters.delete(mesh);
+      });
+      if (!areaNode.isEnabled()) return;
+    }
     this.casters.add(mesh);
     if (shadows && this.shadowGenerator) this.shadowGenerator.addShadowCaster(mesh);
   }
 
   removeCaster(mesh) {
+    this.casterGroup.get(mesh)?.delete(mesh);
+    this.casterGroup.delete(mesh);
     if (!this.casters.delete(mesh)) return;
     if (!this.shadowGenerator) return;
     const renderList = this.shadowGenerator.getShadowMap().renderList;

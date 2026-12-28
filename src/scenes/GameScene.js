@@ -739,21 +739,19 @@ export default class GameScene {
         this.pickupSparkles.clear(true);
       }
       this.updateEditorSaving();
+      const view = this.viewCircle();
+      if (!this.isLoading) this.decoSystem.updateView(view);
       this.shadowClock += dt;
       if (floorChanged || this.shadowClock >= SHADOW_REACH_STEP) {
         this.restDistantParticles(this.shadowClock, particleLevel);
         this.shadowClock = 0;
         this.refreshShadowReach();
-        const view = this.viewCircle();
         this.cliffVineSystem.updateView(view);
         this.cliffDressSystem.updateView(view);
         this.caveDressSystem.updateView(view);
         this.boulderDressSystem.updateView(view);
-        if (!this.isLoading) {
-          this.decoSystem.updateView(view);
-          this.decoSystem.updateTreeDetail(this.editor.active);
-        }
-        this.plantLights.update(this.decoSystem.anchors, this.waterDayness(), particleLevel);
+        if (!this.isLoading) this.decoSystem.updateTreeDetail(this.editor.active);
+        this.plantLights.update(this.decoSystem.activeAnchors('lights'), this.waterDayness(), particleLevel);
         this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
       }
@@ -1790,8 +1788,8 @@ export default class GameScene {
     this.pauseScreen.setSpeed(this.simSystem.speed);
   }
 
-  addShadowCaster(mesh) {
-    this.lighting.addCaster(mesh, this.shadowsOn());
+  addShadowCaster(mesh, areaNode = null) {
+    this.lighting.addCaster(mesh, this.shadowsOn(), areaNode);
   }
 
   shadowsOn() {

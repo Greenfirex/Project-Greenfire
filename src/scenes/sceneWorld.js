@@ -186,7 +186,7 @@ export default {
     const underWater = this.underWaterLevel(anchor.position);
     for (const child of node.getChildMeshes()) {
       child.isPickable = false;
-      if (def.castsShadow && !underWater) this.addShadowCaster(child);
+      if (def.castsShadow && !underWater) this.addShadowCaster(child, anchor.parent);
     }
     this.decoHighlight.add(entry, node, def);
     this.gatherSystem.ensureEntry(anchor);

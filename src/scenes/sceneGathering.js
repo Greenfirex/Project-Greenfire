@@ -340,7 +340,7 @@ export default {
     for (const node of parts) {
       for (const child of node.getChildMeshes()) {
         child.isPickable = false;
-        if (def.castsShadow) this.addShadowCaster(child);
+        if (def.castsShadow) this.addShadowCaster(child, anchor.parent);
       }
     }
     this.decoHighlight.remove(cx, cz, anchor);
