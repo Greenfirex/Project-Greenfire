@@ -18,7 +18,7 @@ import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS
 
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
-const CHUNK_CELLS = 8;
+const CHUNK_CELLS = 5;
 const BOUNDS_SIDE = 1.5;
 const BOUNDS_UP = 2.5;
 const CHUNK_WORLD = CELL_SIZE * CHUNK_CELLS;
@@ -230,7 +230,7 @@ export default class FloraSystem {
     this.hidden = false;
     this.chunks = [];
     this.stale = new Map();
-    this.grassMeshes = [];
+    this.lastView = null;
     this.viewProvider = null;
     this.observer = null;
     this.groundTex = null;
@@ -265,7 +265,7 @@ export default class FloraSystem {
     this.stale = new Map();
     for (const chunk of this.chunks) this.stale.set(chunk.key, chunk);
     this.chunks = [];
-    this.grassMeshes = [];
+    this.lastView = null;
   }
 
   dropStale() {
@@ -305,7 +305,7 @@ export default class FloraSystem {
       }
     }
     this.chunks.length = 0;
-    this.grassMeshes.length = 0;
+    this.lastView = null;
     for (const asset of this.assets.values()) {
       for (const variant of asset.variants) {
         if (variant.material) variant.material.dispose(false, false);
@@ -335,18 +335,16 @@ export default class FloraSystem {
   }
 
   buildGrass() {
-    if (!this.deco || this.density === 'off') return [];
-    if (this.grassMeshes.length) return this.grassMeshes.slice();
+    if (!this.deco || this.density === 'off' || this.chunks.length) return;
     if (!this.assets.size) this.buildAssets();
-    if (!this.assets.size) return [];
+    if (!this.assets.size) return;
     const cells = this.patchCells();
     this.paintedCells = new Set(cells.map((cell) => `${cell.cx},${cell.cz}`));
-    if (!cells.length) return [];
+    if (!cells.length) return;
     const slots = this.makeClumps(cells);
-    if (!slots.length) return [];
+    if (!slots.length) return;
     this.openGrass();
     this.buildChunks(slots, 'cell');
-    return this.grassMeshes.slice();
   }
 
   openGrass() {
@@ -665,6 +663,7 @@ export default class FloraSystem {
   }
 
   buildChunks(slots, prefix) {
+    this.lastView = null;
     const chunks = new Map();
     for (const slot of slots) {
       const gx = Math.floor(slot.x / CHUNK_WORLD);
@@ -699,7 +698,7 @@ export default class FloraSystem {
         chunk.enabled = old.enabled;
       }
       for (const part of chunk.parts) {
-        if (!this.reusePart(old, part)) this.createPartMesh(chunk, part);
+        if (!this.reusePart(old, part) && chunk.enabled) this.createPartMesh(chunk, part);
       }
       if (old) {
         for (const part of old.parts) {
@@ -724,7 +723,6 @@ export default class FloraSystem {
     old.parts.splice(index, 1);
     part.mesh = previous.mesh;
     part.matrices = previous.matrices;
-    this.grassMeshes.push(part.mesh);
     return true;
   }
 
@@ -740,29 +738,32 @@ export default class FloraSystem {
     data.indices = variant.shape.indices;
     data.applyToMesh(mesh);
     mesh.material = variant.material;
+    mesh.metadata = { noReflection: true };
     mesh.isPickable = false;
     mesh.receiveShadows = false;
     mesh.setEnabled(chunk.enabled);
     mesh.parent = this.grass;
     part.mesh = mesh;
     this.writePart(part);
-    this.grassMeshes.push(mesh);
   }
 
   partMatrices(part) {
     const total = part.slots.length;
     const matrices = new Float32Array(total * 16);
+    const shades = new Map();
     for (let i = 0; i < total; i += 1) {
       const slot = part.slots[i];
       this.clumpMatrix(slot).copyToArray(matrices, i * 16);
-      matrices[i * 16 + 3] = this.floorShadeAt(slot.x, slot.z);
+      const cx = worldToCell(slot.x);
+      const cz = worldToCell(slot.z);
+      const key = `${cx},${cz}`;
+      if (!shades.has(key)) shades.set(key, this.floorShadeAt(cx, cz));
+      matrices[i * 16 + 3] = shades.get(key);
     }
     return matrices;
   }
 
-  floorShadeAt(x, z) {
-    const cx = worldToCell(x);
-    const cz = worldToCell(z);
+  floorShadeAt(cx, cz) {
     let sum = 0;
     for (let dx = -1; dx <= 1; dx += 1) {
       for (let dz = -1; dz <= 1; dz += 1) sum += grassFloor(this.floorAt(cx + dx, cz + dz)).shade || 0;
@@ -797,22 +798,28 @@ export default class FloraSystem {
   }
 
   updateView(view) {
-    if (!view || !this.chunks.length) return;
+    if (!view || !this.chunks.length || this.hidden) return;
+    const last = this.lastView;
+    if (last && Math.abs(last.x - view.x) + Math.abs(last.z - view.z) + Math.abs(last.radius - view.radius) < 0.5) return;
+    this.lastView = view;
     const inner = view.radius + VIEW_MARGIN;
     const outer = inner + VIEW_HYSTERESIS;
     for (const chunk of this.chunks) {
       const dx = Math.max(chunk.minX - view.x, 0, view.x - (chunk.minX + CHUNK_WORLD));
       const dz = Math.max(chunk.minZ - view.z, 0, view.z - (chunk.minZ + CHUNK_WORLD));
-      const distance = Math.hypot(dx, dz);
+      const distanceSquared = dx * dx + dz * dz;
       if (chunk.enabled) {
-        if (distance <= outer) continue;
+        if (distanceSquared <= outer * outer) continue;
         chunk.enabled = false;
         for (const part of chunk.parts) if (part.mesh) part.mesh.setEnabled(false);
         continue;
       }
-      if (distance > inner) continue;
+      if (distanceSquared > inner * inner) continue;
       chunk.enabled = true;
-      for (const part of chunk.parts) if (part.mesh) part.mesh.setEnabled(true);
+      for (const part of chunk.parts) {
+        if (part.mesh) part.mesh.setEnabled(true);
+        else this.createPartMesh(chunk, part);
+      }
     }
   }
 
@@ -828,7 +835,10 @@ export default class FloraSystem {
           slot.y = this.groundUnder(slot.x, slot.z, cx, cz) + GRASS_LIFT;
           moved = true;
         }
-        if (moved) this.writePart(part);
+        if (moved) {
+          part.fresh = null;
+          this.writePart(part);
+        }
       }
     }
   }

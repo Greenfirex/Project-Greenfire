@@ -18,6 +18,7 @@ import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { missesBody } from '../../utils/bodyClearance.js';
 import PathSystem from './pathSystem.js';
 import ContactShadow from '../../utils/contactShadow.js';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 
 const PATH_SURFACE = 0.02;
 const FLAT_SINK = 0.015;
@@ -25,6 +26,38 @@ const AREA_WORLD = CELL_SIZE * 8;
 const AREA_VIEW_MARGIN = 26;
 const AREA_VIEW_HYSTERESIS = 4;
 const UNDER_DECK_SLACK = 0.05;
+const TREE_DETAIL_TRIANGLES = 12000;
+const TREE_DISTANT_TRIANGLES = 5000;
+const treeVariants = new WeakMap();
+
+function lighterTree(source, triangles) {
+  let variants = treeVariants.get(source);
+  if (!variants) {
+    variants = new Map();
+    treeVariants.set(source, variants);
+  }
+  const cached = variants.get(triangles);
+  if (cached && !cached.isDisposed()) return cached;
+  let geometry = source;
+  try {
+    const positions = Float32Array.from(source.getVerticesData('position'));
+    const uv = source.getVerticesData('uv');
+    const original = Uint32Array.from(source.getIndices());
+    const error = triangles === TREE_DISTANT_TRIANGLES ? 0.012 : 0.004;
+    const [indices] = uv
+      ? MeshoptSimplifier.simplifyWithAttributes(original, positions, 3, Float32Array.from(uv), 2, [0.1, 0.1], null, triangles * 3, error, ['Permissive'])
+      : MeshoptSimplifier.simplify(original, positions, 3, triangles * 3, error);
+    if (indices.length && indices.length < original.length) {
+      geometry = source.copy(`${source.id}_${triangles}`);
+      geometry.setIndices(indices);
+    }
+  } catch (error) {
+    console.warn('[deco] Strom zůstává v plném detailu.', source.id, error);
+    geometry = source;
+  }
+  variants.set(triangles, geometry);
+  return geometry;
+}
 
 function entryMatchKey(entry) {
   return `${levelOfEntry(entry)}|${entry.key}|${entry.cx}|${entry.cz}|${entry.offsetX || 0}|${entry.offsetZ || 0}|${entry.scale || 1}|${entry.rotation || 0}`;
@@ -96,6 +129,11 @@ export default class DecoSystem {
     this.blockedVersion = 0;
     this.surfaceKeys = new Map();
     this.onDecoReady = null;
+    this.detailedTrees = new Map();
+    this.treeReductionReady = false;
+    if (MeshoptSimplifier.supported) MeshoptSimplifier.ready.then(() => {
+      this.treeReductionReady = true;
+    }).catch(error => console.warn('[deco] Zjednodušení stromů není dostupné.', error));
     this.colors = null;
     this.groundHeightAt = null;
     this.deckAt = null;
@@ -669,6 +707,27 @@ export default class DecoSystem {
     if (shadows) shadows.setEnabled(!this.hidden && this.contactShadow.items.length > 0);
   }
 
+  updateTreeDetail(editor) {
+    if (!this.treeReductionReady) return;
+    if (editor && this.fullTreeDetail) return;
+    this.fullTreeDetail = editor;
+    const camera = this.s.activeCamera;
+    const height = camera.orthoTop - camera.orthoBottom;
+    for (const [mesh, source] of this.detailedTrees) {
+      if (!editor && !mesh.isEnabled()) continue;
+      if (editor && mesh.geometry === source) continue;
+      const sphere = mesh.getBoundingInfo().boundingSphere;
+      const reach = sphere.radiusWorld + 2;
+      const outside = this.s.frustumPlanes?.some(plane => plane.dotCoordinate(sphere.centerWorld) < -reach);
+      let geometry = source;
+      if (!editor && (outside || height >= 32)) geometry = lighterTree(source, TREE_DISTANT_TRIANGLES);
+      else if (!editor && height >= 15) geometry = lighterTree(source, TREE_DETAIL_TRIANGLES);
+      if (mesh.geometry === geometry) continue;
+      mesh.releaseSubMeshes();
+      geometry.applyToMesh(mesh);
+    }
+  }
+
   updateView(view) {
     if (!view) return;
     const inner = view.radius + AREA_VIEW_MARGIN;
@@ -723,6 +782,17 @@ export default class DecoSystem {
     anchor.metadata.model = node;
     freezeStaticDecoration(node, def);
     if (this.onDecoReady) this.onDecoReady(anchor, node, def, entry);
+    if (def.tree) {
+      for (const mesh of node.getChildMeshes()) {
+        if (mesh.subMeshes?.length !== 1 || mesh.skeleton || mesh.morphTargetManager || mesh.getTotalIndices() <= TREE_DETAIL_TRIANGLES * 3) continue;
+        this.detailedTrees.set(mesh, mesh.geometry);
+        if (this.treeReductionReady) {
+          lighterTree(mesh.geometry, TREE_DETAIL_TRIANGLES);
+          lighterTree(mesh.geometry, TREE_DISTANT_TRIANGLES);
+        }
+        mesh.onDisposeObservable.addOnce(() => this.detailedTrees.delete(mesh));
+      }
+    }
   }
 
   updateWind(time, scale = 1) {

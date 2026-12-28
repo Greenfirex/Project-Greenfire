@@ -14,7 +14,8 @@
   "dependencies": {
     "@babylonjs/core": "^8.0.0",
     "@babylonjs/loaders": "^8.0.0",
-    "@babylonjs/materials": "^8.56.2"
+    "@babylonjs/materials": "^8.56.2",
+    "meshoptimizer": "1.2.0"
   },
   "devDependencies": {
     "@babylonjs/inspector": "^8.56.2",

@@ -1,6 +1,8 @@
 // Vodní hladina — vlastní program pro orthografickou kameru.
 // Drží se jen na buňkách mapy, kraj uzavírá vodní stěna a dno prosvítá podle hloubky.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { SubMesh } from '@babylonjs/core/Meshes/subMesh';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Vector2, Vector3, Matrix, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
@@ -45,6 +47,7 @@ const REFLECTION_SCALES = { high: 0.6, medium: 0.45, low: 0.35 };
 const REFLECTION_REFRESH_FRAMES = { high: 2, medium: 3, low: 4 };
 const REFLECTION_TILE = 16;
 const REFLECTION_TILE_RISE = 2;
+const REFLECTION_IDLE_SECONDS = 0.4;
 const REFLECTION_RIPPLE = 0.1;
 const DRY_KEEP = 1.5;
 const ARRIVAL_DROP = -0.04;
@@ -194,6 +197,9 @@ export default class WaterSystem {
     this.reflectionScale = 0;
     this.wetTiles = [];
     this.frustumPlanes = null;
+    this.lastReflectionCamera = Matrix.Zero();
+    this.stillSeconds = 0;
+    this.reducedReflections = false;
     this.surfaceY = 0;
     this.plane = new Plane(0, 1, 0, 0);
     this.mirror = new Matrix();
@@ -779,7 +785,8 @@ export default class WaterSystem {
 
   applyReflectionRate() {
     if (!this.reflection) return;
-    const rate = this.reflectionsOn ? REFLECTION_REFRESH_FRAMES[this.quality] || REFLECTION_REFRESH_FRAMES.medium : 0;
+    const base = REFLECTION_REFRESH_FRAMES[this.quality] || REFLECTION_REFRESH_FRAMES.medium;
+    const rate = this.reflectionsOn ? base + Number(this.stillSeconds >= REFLECTION_IDLE_SECONDS) + Number(this.reducedReflections) : 0;
     if (this.reflection.refreshRate !== rate) this.reflection.refreshRate = rate;
   }
 
@@ -892,10 +899,19 @@ export default class WaterSystem {
     }
   }
 
-  updateReflectionUse() {
+  updateReflectionUse(dt) {
     const rtt = this.reflection;
     if (!rtt) return;
     const needed = this.reflectionsOn && this.wetWaterInView();
+    if (needed) {
+      const transform = this.s.getTransformMatrix();
+      if (this.lastReflectionCamera.equals(transform)) this.stillSeconds += dt;
+      else {
+        this.lastReflectionCamera.copyFrom(transform);
+        this.stillSeconds = 0;
+      }
+      this.applyReflectionRate();
+    } else this.stillSeconds = 0;
     const targets = this.s.customRenderTargets;
     const index = targets.indexOf(rtt);
     if (needed && index < 0) {
@@ -1207,8 +1223,7 @@ export default class WaterSystem {
       : { x: 0, z: -1 };
     const included = new Uint8Array(rows * cols);
     const isIncluded = (i, j) => i >= 0 && j >= 0 && i < cols && j < rows && included[j * cols + i] === 1;
-    const indices = [];
-    let wet = false;
+    let quadCount = 0;
     const tilesWide = Math.ceil((x1 - x0) / REFLECTION_TILE);
     const wetKeys = new Set();
     const wetQuads = new Uint8Array(rows * cols);
@@ -1233,20 +1248,40 @@ export default class WaterSystem {
       for (let i = 0; i < cols; i += 1) {
         if (!inside(i, j) || !nearWet(i, j)) continue;
         included[j * cols + i] = 1;
-        const a = j * (cols + 1) + i;
-        const b = a + 1;
-        const c = a + cols + 2;
-        const d = a + cols + 1;
-        indices.push(a, c, b, a, d, c);
+        quadCount++;
         if (wetQuads[j * cols + i]) {
-          wet = true;
           wetKeys.add(Math.floor((j * dz) / REFLECTION_TILE) * tilesWide + Math.floor((i * dx) / REFLECTION_TILE));
         }
       }
     }
-    if (!wet) return null;
+    if (!wetKeys.size) return null;
     this.setWetTiles(wetKeys, tilesWide, x0, z0, x1, z1, surfaceY);
 
+    const indices = vertexCount > 65535 ? new Uint32Array(quadCount * 6) : new Uint16Array(quadCount * 6);
+    const tiles = [];
+    const width = Math.max(1, Math.round(REFLECTION_TILE / dx));
+    const height = Math.max(1, Math.round(REFLECTION_TILE / dz));
+    let cursor = 0;
+    for (let row = 0; row < rows; row += height) {
+      for (let col = 0; col < cols; col += width) {
+        const start = cursor;
+        const endX = Math.min(cols, col + width);
+        const endZ = Math.min(rows, row + height);
+        for (let j = row; j < endZ; j++) {
+          for (let i = col; i < endX; i++) {
+            if (!included[j * cols + i]) continue;
+            const a = j * (cols + 1) + i;
+            indices[cursor++] = a;
+            indices[cursor++] = a + cols + 2;
+            indices[cursor++] = a + 1;
+            indices[cursor++] = a;
+            indices[cursor++] = a + cols + 1;
+            indices[cursor++] = a + cols + 2;
+          }
+        }
+        if (cursor > start) tiles.push({ start, count: cursor - start, col, row, endX, endZ });
+      }
+    }
     const mesh = new Mesh('waterSurface', this.s);
     const data = new VertexData();
     data.positions = positions;
@@ -1257,6 +1292,18 @@ export default class WaterSystem {
     mesh.setVerticesData('waveDir', waveDirs, false, 2);
     mesh.setVerticesData('waveCliff', waveCliffs, false, 1);
     mesh.setVerticesData('waveFlow', new Float32Array(waveCliffs.length * 3), false, 3);
+    if (tiles.length > 1) {
+      mesh.releaseSubMeshes();
+      for (const tile of tiles) {
+        const first = tile.row * (cols + 1) + tile.col;
+        const last = tile.endZ * (cols + 1) + tile.endX;
+        const part = new SubMesh(0, first, last - first + 1, tile.start, tile.count, mesh, mesh, false);
+        part.setBoundingInfo(new BoundingInfo(
+          new Vector3(x0 + tile.col * dx, surfaceY - REFLECTION_TILE_RISE, z0 + tile.row * dz),
+          new Vector3(x0 + tile.endX * dx, surfaceY + REFLECTION_TILE_RISE, z0 + tile.endZ * dz),
+        ));
+      }
+    }
     mesh.isPickable = false;
     mesh.alphaIndex = 2;
     const material = this.materialFor();
@@ -1356,7 +1403,7 @@ export default class WaterSystem {
     if (!materials.length) return;
     if (this.sideMaterial) tickWater(this.sideMaterial, this.time);
     if (this.material) this.syncReflection();
-    this.updateReflectionUse();
+    this.updateReflectionUse(dt);
     const sun = this.sunLight;
     let sunDir = null;
     if (sun) {

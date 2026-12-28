@@ -85,6 +85,7 @@ export default class CrabSystem {
     this.turn = Quaternion.Identity();
     this.rotation = Quaternion.Identity();
     this.matrix = Matrix.Identity();
+    scene.onBeforeActiveMeshesEvaluationObservable.add(() => this.drawVisible());
   }
 
   create(layout, level, groundAt, isSandAt, playerAt) {
@@ -198,10 +199,8 @@ export default class CrabSystem {
     mesh.thinInstanceSetBuffer('crabPose', this.poses, POSE_STRIDE, false);
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.isPickable = false;
-    for (let index = 0; index < this.crabs.length; index += 1) this.place(this.crabs[index], index);
-    this.flush();
-    mesh.setEnabled(true);
     this.makeOutline(mesh);
+    this.drawVisible();
     if (this.onReady) this.onReady();
   }
 
@@ -266,21 +265,30 @@ export default class CrabSystem {
 
   setHovered(crab) {
     if (crab === this.hovered) return crab;
-    const previous = this.hovered;
     this.hovered = crab;
-    if (this.outline && !this.outline.isDisposed()) this.outline.setEnabled(Boolean(crab));
-    for (const item of [previous, crab]) {
-      const index = item ? this.crabs.indexOf(item) : -1;
-      if (index >= 0) this.place(item, index);
-    }
-    if (this.mesh) this.flush();
     return crab;
   }
 
-  flush() {
-    this.mesh.thinInstanceBufferUpdated('matrix');
-    this.mesh.thinInstanceBufferUpdated('crabPose');
-    if (!this.hovered || !this.outline || this.outline.isDisposed()) return;
+  drawVisible() {
+    if (!this.mesh || this.mesh.isDisposed()) return;
+    const planes = this.s.frustumPlanes;
+    let count = 0;
+    let outlined = false;
+    for (const crab of this.crabs) {
+      if (crab.sink >= 1) continue;
+      this.probe.set(crab.x, crab.ground, crab.z);
+      if (planes && planes.some(plane => plane.dotCoordinate(this.probe) < -crab.scale)) continue;
+      this.place(crab, count++);
+      if (crab === this.hovered) outlined = true;
+    }
+    this.mesh.thinInstanceCount = count;
+    this.mesh.setEnabled(count > 0);
+    if (count) {
+      this.mesh.thinInstanceBufferUpdated('matrix');
+      this.mesh.thinInstanceBufferUpdated('crabPose');
+    }
+    this.outline.setEnabled(outlined);
+    if (!outlined) return;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * OUTLINE_PULSE_SPEED);
     this.outline.outlineWidth = OUTLINE_WIDTH + OUTLINE_PULSE * pulse;
     this.outline.thinInstanceBufferUpdated('matrix');
@@ -292,16 +300,11 @@ export default class CrabSystem {
     const step = Math.min(dt, MAX_STEP);
     this.time += step;
     const player = this.playerAt ? this.playerAt() : null;
-    let changed = false;
-    for (let index = 0; index < this.crabs.length; index += 1) {
-      const crab = this.crabs[index];
+    for (const crab of this.crabs) {
       const gap = player ? Math.hypot(player.x - crab.x, player.z - crab.z) : Infinity;
       if (player && gap > ACTIVE_RANGE) continue;
       this.think(crab, step, player, gap);
-      this.place(crab, index);
-      changed = true;
     }
-    if (changed) this.flush();
   }
 
   think(crab, dt, player, gap) {
@@ -483,7 +486,6 @@ export default class CrabSystem {
   }
 
   place(crab, index) {
-    const hidden = crab.sink >= 1;
     const depth = crab.sink * (MODEL_HEIGHT * crab.scale + 0.02);
     const bob = crab.walk * 0.006 * (0.5 + 0.5 * Math.sin(crab.phase * 2));
     this.position.set(crab.x, crab.ground - depth + bob, crab.z);
@@ -493,7 +495,7 @@ export default class CrabSystem {
     this.normal.set(crab.normalX, 1, crab.normalZ).normalize();
     Quaternion.FromUnitVectorsToRef(UP, this.normal, this.tilt);
     this.tilt.multiplyToRef(this.turn, this.rotation);
-    const scale = hidden ? 0 : crab.scale;
+    const scale = crab.scale;
     this.scaling.set(scale, scale, scale);
     Matrix.ComposeToRef(this.scaling, this.rotation, this.position, this.matrix);
     const pose = index * POSE_STRIDE;

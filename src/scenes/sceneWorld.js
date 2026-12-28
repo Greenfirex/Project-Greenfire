@@ -42,9 +42,8 @@ const REBUILD_LABELS = [
 ];
 
 export default {
-  buildWorld() {
-    const stages = describeWorld(this.mapFile || {});
-    if (stages.length) return this.buildWorldStages();
+  buildWorld(stages) {
+    if (stages.length) return this.buildWorldStages(stages);
     return this.buildWorldAtOnce();
   },
 
@@ -299,14 +298,8 @@ export default {
     return Number.isFinite(sea) ? sea : null;
   },
 
-  async buildWorldStages() {
+  async buildWorldStages(stages) {
     const layout = this.mapFile || {};
-    const stages = describeWorld(layout);
-    if (!stages.length) {
-      this.decoSystem.finishStages();
-      this.loader.endWorld();
-      return;
-    }
     let models = null;
     for (const stage of stages) {
       const entries = stagePieces(layout, stage);

@@ -45,12 +45,15 @@ export default class LightingSystem {
     this.sunLight = null;
     this.skyLight = null;
     this.shadowGenerator = null;
-    this.casters = [];
+    this.casters = new Set();
     this.fullShadowSize = 0;
     this.simpleShadows = false;
     this.softShadows = false;
     this.newMaterials = newMaterialsOf(scene);
-    scene.onBeforeActiveMeshesEvaluationObservable.add(() => this.fitNewMaterials());
+    scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
+      this.fitNewMaterials();
+      this.followShadowCamera();
+    });
     scene.onNewLightAddedObservable.add(() => this.fitMaterials(this.s.materials));
   }
 
@@ -82,28 +85,46 @@ export default class LightingSystem {
     dir.shadowMinZ = SHADOW_MIN_Z;
     dir.shadowMaxZ = SHADOW_MAX_Z;
 
-    if (CascadedShadowGenerator.IsSupported) {
-      const csm = new CascadedShadowGenerator(light.shadowMapSize, dir, true, camera);
+    this.sunLight = dir;
+    this.skyLight = hemi;
+    this.camera = camera;
+    this.createShadows();
+    return { sun: dir, sky: hemi };
+  }
+
+  createShadows() {
+    const dir = this.sunLight;
+    this.shadowGenerator?.dispose();
+    if (!this.simpleShadows && CascadedShadowGenerator.IsSupported) {
+      const csm = new CascadedShadowGenerator(this.fullShadowSize, dir, true, this.camera);
       csm.numCascades = 2;
       csm.stabilizeCascades = true;
       csm.lambda = 0.8;
       csm.cascadeBlendPercentage = 0.1;
       csm.shadowMaxZ = SHADOW_MAX_Z;
-      csm.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
       csm.customAllowRendering = (part) => this.inShadowCascade(csm, part.getRenderingMesh());
       this.shadowGenerator = csm;
     } else {
-      this.shadowGenerator = new ShadowGenerator(light.shadowMapSize, dir);
+      const size = this.simpleShadows ? Math.min(SIMPLE_SHADOW_SIZE, this.fullShadowSize) : this.fullShadowSize;
+      this.shadowGenerator = new ShadowGenerator(size, dir);
       this.shadowGenerator.usePercentageCloserFiltering = true;
-      this.shadowGenerator.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     }
     this.shadowGenerator.bias = 0.00005;
     this.shadowGenerator.normalBias = 0.002;
     this.shadowGenerator.getShadowMap().clearColor = new Color4(1, 1, 1, 1);
     this.keepRockWhole(this.shadowGenerator);
-    this.sunLight = dir;
-    this.skyLight = hemi;
-    return { sun: dir, sky: hemi };
+    this.applyShadowFilter();
+  }
+
+  followShadowCamera() {
+    if (!this.shadowGenerator || !this.sunLight.shadowEnabled || this.shadowGenerator instanceof CascadedShadowGenerator) return;
+    const camera = this.camera;
+    const span = Math.hypot(camera.orthoRight, camera.orthoTop / Math.cos(camera.beta));
+    const size = Math.max(SHADOW_FRUSTUM, 2 * span + SHADOW_REACH_MARGIN);
+    const light = this.sunLight;
+    if (light.shadowFrustumSize !== size) light.shadowFrustumSize = size;
+    light.direction.scaleToRef(-SHADOW_MAX_Z / 2, light.position);
+    light.position.addInPlace(camera.target);
   }
 
   inShadowCascade(generator, mesh) {
@@ -141,15 +162,13 @@ export default class LightingSystem {
   }
 
   addCaster(mesh, shadows) {
-    if (!mesh || mesh.metadata?.skipShadow || this.casters.includes(mesh)) return;
-    this.casters.push(mesh);
+    if (!mesh || mesh.metadata?.skipShadow || this.casters.has(mesh)) return;
+    this.casters.add(mesh);
     if (shadows && this.shadowGenerator) this.shadowGenerator.addShadowCaster(mesh);
   }
 
   removeCaster(mesh) {
-    const index = this.casters.indexOf(mesh);
-    if (index < 0) return;
-    this.casters.splice(index, 1);
+    if (!this.casters.delete(mesh)) return;
     if (!this.shadowGenerator) return;
     const renderList = this.shadowGenerator.getShadowMap().renderList;
     const listIndex = renderList ? renderList.indexOf(mesh) : -1;
@@ -158,7 +177,7 @@ export default class LightingSystem {
   }
 
   syncSurfaces(surfaces, shadows) {
-    this.casters = this.casters.filter((mesh) => mesh && !mesh.isDisposed());
+    for (const mesh of this.casters) if (mesh.isDisposed()) this.casters.delete(mesh);
     for (const surface of surfaces || []) {
       if (!surface) continue;
       surface.receiveShadows = true;
@@ -192,10 +211,7 @@ export default class LightingSystem {
     const simple = level === 'simple';
     if (simple === this.simpleShadows) return;
     this.simpleShadows = simple;
-    if (this.shadowGenerator instanceof CascadedShadowGenerator) this.shadowGenerator.numCascades = simple ? 1 : 2;
-    this.shadowGenerator.mapSize = simple ? Math.min(SIMPLE_SHADOW_SIZE, this.fullShadowSize) : this.fullShadowSize;
-    this.shadowGenerator.getShadowMap().clearColor = new Color4(1, 1, 1, 1);
-    this.applyShadowFilter();
+    this.createShadows();
   }
 
   refreshReach(view, shadows, force = false, sparse = false) {

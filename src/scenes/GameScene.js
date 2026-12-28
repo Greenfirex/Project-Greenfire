@@ -744,11 +744,15 @@ export default class GameScene {
         this.restDistantParticles(this.shadowClock, particleLevel);
         this.shadowClock = 0;
         this.refreshShadowReach();
-        this.cliffVineSystem.updateView(this.viewCircle());
-        this.cliffDressSystem.updateView(this.viewCircle());
-        this.caveDressSystem.updateView(this.viewCircle());
-        this.boulderDressSystem.updateView(this.viewCircle());
-        if (!this.isLoading) this.decoSystem.updateView(this.viewCircle());
+        const view = this.viewCircle();
+        this.cliffVineSystem.updateView(view);
+        this.cliffDressSystem.updateView(view);
+        this.caveDressSystem.updateView(view);
+        this.boulderDressSystem.updateView(view);
+        if (!this.isLoading) {
+          this.decoSystem.updateView(view);
+          this.decoSystem.updateTreeDetail(this.editor.active);
+        }
         this.plantLights.update(this.decoSystem.anchors, this.waterDayness(), particleLevel);
         this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
@@ -872,7 +876,7 @@ export default class GameScene {
     });
     this.hotbar.setSelected(this.activeBarKey());
     this.refreshInventory();
-    await this.prepareGame();
+    await this.prepareGame(stages);
   }
 
   shouldDrawFrame() {
@@ -884,8 +888,8 @@ export default class GameScene {
     return true;
   }
 
-  async prepareGame() {
-    await this.buildWorld();
+  async prepareGame(stages) {
+    await this.buildWorld(stages);
     this.refreshShadowCasters();
     this.saveSystem.dropLegacy();
     this.setupSave();
@@ -1507,7 +1511,7 @@ export default class GameScene {
   }
 
   refreshReflectionExclusions() {
-    const excluded = [...this.floraSystem.grassMeshes];
+    const excluded = [];
     const shadows = this.decoSystem.contactShadow ? this.decoSystem.contactShadow.mesh : null;
     if (shadows) excluded.push(shadows);
     for (const school of this.fishSystem.schools) {
@@ -1802,11 +1806,13 @@ export default class GameScene {
     this.defaultMaxFPS = this.options.fpsCap > 0 ? this.options.fpsCap : undefined;
     const qualityScale = QUALITY_SCALES[this.options.quality] ?? 1;
     this.renderScale = qualityScale;
+    this.waterSystem.reducedReflections = this.autoScale < 1;
     this.engine.setHardwareScalingLevel(1 / (qualityScale * this.autoScale));
     this.cameraSystem.applyOrtho();
     this.engine.maxFPS = this.paused ? 60 : this.defaultMaxFPS;
     this.refreshClock();
     this.lighting.setShadowDetail(this.options.shadows);
+    this.refreshShadowDepth();
     this.sightSystem.setDetail(this.options.sight);
     this.refreshShadowReach(true);
     const highlights = this.options.highlights && !this.film;
@@ -1859,7 +1865,7 @@ export default class GameScene {
   }
 
   autoTune(dt) {
-    if (!this.options.autoTune || (this.options.fpsCap > 0 && this.options.fpsCap <= AUTOTUNE_LOW_FPS)) {
+    if (this.editor.active || this.isLoading || !this.options.autoTune || (this.options.fpsCap > 0 && this.options.fpsCap <= AUTOTUNE_LOW_FPS)) {
       this.autoWindowStart = 0;
       this.autoWindowFrames = 0;
       return;
