@@ -13,6 +13,7 @@ const STEP = 1 / 60;
 const TOOL_WAIT_MS = 15000;
 const HIP_LENGTH = 0.8;
 const FLAME_HEIGHT = 0.2;
+const BLADE_AT = 0.5;
 const GAP_STEPS = 12;
 const TRACKS_START = -1.6;
 const SCENES = ['idle', 'walk', 'run', 'tracks', 'strike', 'dodge', 'pickup', 'draw', 'sheath', 'grab', 'putaway', 'eat', 'use', 'drink', 'sit', 'evade', 'talk', 'craft', 'read', 'loot', 'fish'];
@@ -47,7 +48,10 @@ function toolReport(player) {
   const axis = Vector3.TransformNormal(Vector3.Up(), node.getWorldMatrix()).normalize();
   const base = node.getAbsolutePosition();
   const hand = player.handSlot ? player.handSlot.getAbsolutePosition() : null;
+  const blade = TOOL_TYPES[player.toolNodeKey]?.grip?.edge;
   return {
+    edge: blade ? Vector3.TransformNormal(Vector3.FromArray(blade), node.getWorldMatrix()).normalize().asArray() : null,
+    tip: base.add(axis.scale(BLADE_AT)).asArray(),
     axis: [rounded(axis.x, 2), rounded(axis.y, 2), rounded(axis.z, 2)],
     base: rounded(base.y, 2),
     top: bounds ? rounded(bounds.max.y, 2) : null,

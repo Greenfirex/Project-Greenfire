@@ -20,6 +20,7 @@ const OUT_DIR = path.join(__dirname, '_temp');
 const PORTRAIT_DIR = path.join(__dirname, '..', 'public', 'assets', 'ui', 'bestiary');
 const PORTRAIT_SIZE = 384;
 const PORTRAIT_PAD = 0.06;
+const EDGE_SPEED = 4;
 
 function readOptions(argv) {
   const options = { kind: argv[0] || 'koa_tiki', scene: argv[1] || 'idle', view: 'side' };
@@ -126,18 +127,32 @@ function printCreature(result) {
   for (const line of result.trace || []) console.log(line);
 }
 
+function edgeOff(tool, before, seconds) {
+  if (!tool?.edge || !before?.tip || !seconds) return '';
+  const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
+  const across = (vector) => vector.map((value, index) => value - tool.axis[index] * dot(vector, tool.axis));
+  const path = across(tool.tip.map((value, index) => (value - before.tip[index]) / seconds));
+  const edge = across(tool.edge);
+  const speed = Math.sqrt(dot(path, path));
+  if (speed < EDGE_SPEED) return '';
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot(path, edge) / speed / Math.sqrt(dot(edge, edge)))));
+  return `  ostří mimo směr ${Math.round(angle * 180 / Math.PI)}`;
+}
+
 function printPlayer(result) {
   console.log(`Postava ${result.creature}: výška ${result.height} m. Postava kouká na +z (k pohledu front).`);
   console.log('Ruka: výška pravé ruky nad zemí. Nástroj: směr osy (x, y, z; y kladné = nahoru), výška spodku a vršku nad zemí, odstup úchopu od dlaně.');
   console.log('Hlava ve stupních: k cíli = pohled proti směru útoku, ke hrudi = zkroucení krku (nad 70 vypadá zlomeně), sklon kladný = nahoru, naklonění = hlava položená k rameni.');
+  console.log('Ostří mimo směr: úhel ostří od pohybu zbraně při rychlém švihu (0 seká ostřím, 90 plochou stranou, 180 hřbetem).');
   result.frames.forEach((frame, index) => {
     const tool = frame.tool;
+    const before = result.frames[index - 1];
     const text = tool
       ? `osa [${tool.axis.join(', ')}]  spodek ${tool.bottom} m  vršek ${tool.top} m  od dlaně ${tool.hand} m${tool.sheath ? `  od úchytu na boku ${tool.sheath.total} m (vpřed ${tool.sheath.ahead}, nahoru ${tool.sheath.up})` : ''}`
       : 'bez nástroje';
     const head = frame.head ? `  hlava k cíli ${frame.head.aim}  ke hrudi ${frame.head.twist}  sklon ${frame.head.pitch}  naklonění ${frame.head.tilt}` : '';
     const off = frame.offHand ? `  levá ruka od hlavy ${frame.offHand.head}  od paže ${frame.offHand.arm}  od zbraně ${frame.offHand.tool}` : '';
-    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}${head}${off}`);
+    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}${head}${off}${edgeOff(tool, before?.tool, before && frame.time - before.time)}`);
   });
 }
 

@@ -1,20 +1,26 @@
 // Druhy zbraní: společné vlastnosti všech šavlí, seker, kyjů, kopí… — dovednost, dosah, série, koho rána zasáhne a zvláštní účinek.
 // Číslo v `damage` patří vnitřnímu stupni zbraně (první, druhý…), hráč stupeň nevidí. Konkrétní zbraň v katalogu předmětů má jen druh, stupeň a vzhled.
 
-const BLADE_COMBOS = [
-  ['slash', 'double1'],
-  ['slash', 'double1', 'triple3'],
-  ['slash', 'double1', 'triple3', 'overhead'],
+const SABER_COMBOS = [
+  ['saberWide', 'saberBack', 'saberDown'],
+  ['saberSlant', 'saberRise', 'saberLunge'],
+  ['saberRight', 'saberLeft', 'saberSweep', 'saberWhirl'],
+];
+
+const AXE_COMBOS = [
+  ['axeChop', 'axeSide', 'axeWide'],
+  ['axeHew', 'axeBack', 'axeSplit'],
+  ['axeCleave', 'axeRise', 'axeHew', 'axeSplit'],
 ];
 
 const CLUB_COMBOS = [
-  ['clubHeavy', 'clubWide'],
+  ['clubHeavy', 'clubWide', 'clubBack'],
   ['clubRight', 'clubLeft', 'clubCrush'],
   ['clubOpen', 'clubSlant', 'clubRise', 'clubFinish'],
 ];
 
 const SPEAR_COMBOS = [
-  ['spearLow', 'spearHigh'],
+  ['spearLow', 'spearHigh', 'spearStep'],
   ['spearDrive', 'spearJab', 'spearLunge'],
   ['spearJab', 'spearDrive', 'spearJab', 'spearLunge'],
 ];
@@ -27,13 +33,15 @@ export const WEAPON_TYPES = {
     label: 'šavle',
     skill: 'blade', damage: [50], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
     keen: { chance: 0.1 },
-    primary: { reach: 1.8, arc: 80, cooldown: 0.85, shares: [1, 0.4, 0.2], combos: BLADE_COMBOS },
+    primary: { reach: 1.8, arc: 80, cooldown: 0.85, shares: [1, 0.4, 0.2], combos: SABER_COMBOS },
+    finisher: { label: 'Rozsek', critChance: 0.25 },
   },
   axe: {
     label: 'sekera',
     skill: 'blade', damage: [56, 72], attack: 1, damageType: 'slashing', hitSound: 'hitBlade',
     execute: { below: 1 / 3, bonus: 0.25 },
-    primary: { reach: 1.7, arc: 70, cooldown: 1.0, shares: [1, 0.3], combos: BLADE_COMBOS },
+    primary: { reach: 1.7, arc: 70, cooldown: 1.0, shares: [1, 0.3], combos: AXE_COMBOS },
+    finisher: { label: 'Rozštípnutí', damage: 1.25, executeBelow: 0.5 },
   },
   club: {
     label: 'kyj',

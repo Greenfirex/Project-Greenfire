@@ -152,7 +152,7 @@ node tools/capture.cjs player idle --tool torch --view side2 --focus hand --zoom
 ```
 
 Scény: `idle`, `walk`, `run`, `strike` (úder první animací primární rány zbraně, jinak `--anim` s klíčem
-animace, např. `double1`, `triple3` nebo `smash`), `dodge` (kotoul dopředu),
+animace, např. `axeChop` nebo `saberDown`), `dodge` (kotoul dopředu),
 `pickup`, `read` (čtení svitku magické zbroje se svitkem v levé ruce), `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
@@ -168,7 +168,7 @@ z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
 a vršku, odstup úchopu od kosti ruky a natočení hlavy: proti směru útoku, proti hrudi (nad 70° vypadá krk zlomeně),
-sklon a naklonění k rameni. S `--offhand` přibude vzdálenost věci v levé ruce (s plamenem) od hlavy, pravé paže a zbraně. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.
+sklon a naklonění k rameni. U čepelí při švihu přibude `ostří mimo směr` (0 = ostří jde napřed, 90 naplocho, 180 hřbetem). S `--offhand` přibude vzdálenost věci v levé ruce (s plamenem) od hlavy, pravé paže a zbraně. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.
 Snímek se fotí z posledního kroku, žádné vykreslení navíc, takže animace nepředbíhá ostatní výpočty
 a časování odpovídá hře při jakémkoli `--frames` (do 16. 11. 2026 animace s počtem snímků předbíhala).
 

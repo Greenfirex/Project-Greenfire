@@ -415,7 +415,7 @@ export default {
   strikeSummary(creature) {
     if (this.creatureSystem.asleep(creature)) return 'Spící cíl · jistý kritický zásah';
     const defense = creatureStat(creature.type, creature.tier, 'defense');
-    const { graze, crit } = strikeChances(this.playerAttackSystem.aimedAttack(), defense, this.playerAttackSystem.primary.keen);
+    const { graze, crit } = strikeChances(this.playerAttackSystem.aimedAttack(), defense, this.playerAttackSystem.currentBlow().keen);
     const percent = (value) => String(Math.round(value * 1000) / 10).replace('.', ',');
     return `Škrábnutí ${percent(graze)} % · Kritický zásah ${percent(crit)} %`;
   },

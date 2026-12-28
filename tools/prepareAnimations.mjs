@@ -29,7 +29,7 @@ const LIBRARY = {
     ['castaway.glb', ['Attack', 'Boxing_Guard_Prep_Straight_Punch', 'Boxing_Guard_Right_Straight_Kick', 'Combat_Stance', 'Face_Punch_Reaction', 'Heavy_Hammer_Swing', 'Right_Hand_Sword_Slash', 'Shot_in_the_Back_and_Fall', 'dying_backwards']],
     ['castaway_combat.glb', ['Axe_Spin_Attack', 'Hit_Reaction_1', 'Roll_Dodge_2', 'Stand_Dodge', 'Thrust_Slash', 'Triple_Combo_Attack']],
     ['castaway_double.glb', ['Double_Combo_Attack']],
-    ['_sources/Meshy_AI_CASTAWAY_All_Animations.glb', ['Charged_Slash']],
+    ['_sources/Meshy_AI_CASTAWAY_All_Animations.glb', ['Charged_Slash', 'Left_Slash']],
     ['_sources/Meshy_AI_CASTAWAY_20261102_animate (2).glb', ['Skill_03']],
   ],
   everyday: [

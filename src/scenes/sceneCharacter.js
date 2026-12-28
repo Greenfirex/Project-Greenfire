@@ -71,7 +71,7 @@ export default {
       baseDamage: source.damage,
       keen: source.keen?.chance || 0,
       weaponName: tool ? tool.displayName : null,
-      finisher: finisher ? { label: finisher.label, damage: finisher.damage, known: linksBlows(source, skill.level) } : null,
+      finisher: finisher ? { label: finisher.label, damage: finisher.damage, critChance: finisher.critChance, known: linksBlows(source, skill.level) } : null,
       attackSources: this.attackSources(tool, skill),
       defense: this.playerStats.defense,
       defenseSources: this.defenseSources(),

@@ -101,7 +101,8 @@ export default class PlayerAttackSystem {
     const last = { ...blow, attack: blow.attack + bonus };
     if (!finisher) return last;
     const likely = (effect, chance) => effect && { ...effect, chance: chance ?? effect.chance };
-    return { ...last, damage: scaleDamage(blow.damage, finisher.damage), reach: blow.reach + (finisher.reach || 0), interrupt: finisher.interrupt, knockdown: finisher.knockdown,
+    return { ...last, damage: scaleDamage(blow.damage, finisher.damage ?? 1), keen: blow.keen + (finisher.critChance || 0), reach: blow.reach + (finisher.reach || 0), interrupt: finisher.interrupt, knockdown: finisher.knockdown,
+      execute: blow.execute && { ...blow.execute, below: finisher.executeBelow ?? blow.execute.below },
       stun: likely(blow.stun, finisher.stunChance), bleed: likely(blow.bleed, finisher.bleedChance) };
   }
 

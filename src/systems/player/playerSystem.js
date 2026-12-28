@@ -88,10 +88,6 @@ const ANIM_BLEND = 0.1;
 const STRIKE_PLAY_SHARE = {
   chop: 0.74,
   mine: 1,
-  slash: 1,
-  double1: 1,
-  overhead: 1,
-  triple3: 1,
   thrust: 1,
   bowShot: 1,
   throwSpell: 1,
@@ -99,15 +95,10 @@ const STRIKE_PLAY_SHARE = {
 const STRIKE_IMPACT_SHARE = {
   chop: 0.35,
   mine: 0.745,
-  slash: 0.8,
-  double1: 0.58,
-  overhead: 0.49,
-  triple3: 0.47,
   thrust: 0.86,
   bowShot: 0.9,
   throwSpell: 0.33,
 };
-const STRIKE_TRAIL_FROM = { double1: 0.32, overhead: 0.33, triple3: 0.32 };
 const NOVICE_SWING_HALF = 0.075;
 const WARRIOR_GUARD = new Vector3(108, -22, -0.29);
 const WARRIOR_DRIVE = 0.17;
@@ -1017,7 +1008,7 @@ export default class PlayerSystem {
     const swinging = this.strikeTimer > 0 && (beats ? this.beatNow(beats).swinging : this.swingProfile?.back
       ? (this.swingProfile.spin ? progress >= 0.21 : delta >= -WARRIOR_DRIVE) && delta <= WARRIOR_FOLLOW
       : this.swingProfile ? Math.abs(delta) <= NOVICE_SWING_HALF
-      : progress >= (STRIKE_TRAIL_FROM[this.strikeAnim] ?? 0));
+      : true);
     this.swingTrail.update(dt, held, swinging);
   }
 
@@ -1402,11 +1393,16 @@ export default class PlayerSystem {
   holdSwingWrist(dt) {
     const step = dt / SWING_HOLD_FADE;
     this.swingHold = Math.max(0, Math.min(1, this.swingHold + (this.strikeTimer > 0 ? step : -step)));
+    const own = PLAYER_ANIM_SWING_ALONG[this.strikeAnim]?.ownWrist;
+    if (own === true) return;
+    const beats = PLAYER_ANIM_BEATS[this.strikeAnim];
+    const at = own && beats ? (this.strikeTimer > 0 ? this.beatNow(beats).at : this.beatsClip) : 0;
+    const held = this.swingHold * (own ? 1 - smoothstep(own[0], own[1], at) : 1);
     const { hand, handRest } = this.armNodes;
     const target = this.guardWrist || handRest;
-    if (!this.swingHold || !target) return;
+    if (!held || !target) return;
     if (!hand.rotationQuaternion) hand.rotationQuaternion = Quaternion.FromEulerVector(hand.rotation);
-    Quaternion.SlerpToRef(hand.rotationQuaternion, target, this.swingHold, hand.rotationQuaternion);
+    Quaternion.SlerpToRef(hand.rotationQuaternion, target, held, hand.rotationQuaternion);
   }
 
   restoreBones() {

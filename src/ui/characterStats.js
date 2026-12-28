@@ -340,10 +340,11 @@ export default class CharacterStats {
     rows.push({ label: 'Rána', value: decimal(next.damage), tone: 'total' });
     const { finisher } = data;
     if (finisher) {
-      const multiplier = finisher.damage.toLocaleString('cs-CZ');
-      rows.push(finisher.known
-        ? { label: `${finisher.label} · konec série ×${multiplier}`, value: decimal(scaleDamage(next.damage, finisher.damage)) }
-        : { label: `${finisher.label} · konec série`, value: 'neumíš', tone: 'off' });
+      const { label, damage, critChance, known } = finisher;
+      const end = damage
+        ? { label: `${label} · konec série ×${damage.toLocaleString('cs-CZ')}`, value: decimal(scaleDamage(next.damage, damage)) }
+        : { label: `${label} · konec série`, value: `kritický zásah +${Math.round(critChance * 100)} %` };
+      rows.push(known ? end : { label: `${label} · konec série`, value: 'neumíš', tone: 'off' });
     }
     return rows;
   }
