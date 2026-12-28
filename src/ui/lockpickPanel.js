@@ -6,7 +6,7 @@ const ART = ASSET_DIRS.lockpick;
 const SHAKE = { px: 3, deg: 1.6 };
 const BEND_DEG = 7;
 const SPARKS = { slip: 14, break: 22, open: 30 };
-const SPARK_REACH = [40, 170];
+const SPARK_REACH = [25, 95];
 
 export default class LockpickPanel {
 

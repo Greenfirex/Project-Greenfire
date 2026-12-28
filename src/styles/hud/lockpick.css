@@ -1,11 +1,11 @@
 /* Páčení zámku — visací zámek zblízka vedle postavy. Okolí jen lehce ztmavne, aby hráč viděl na truhlu i na to, kdo se k němu blíží. */
 .lockpick {
-  --stage: min(50vh, 32vw);
+  --stage: calc(min(30vh, 22vw) / var(--ui-scale, 1));
   position: absolute;
   inset: 0;
   z-index: 24;
   display: none;
-  background: radial-gradient(circle at 74% 44%, rgba(5, 4, 2, 0.6), rgba(5, 4, 2, 0.12) 60%);
+  background: radial-gradient(circle at 74% 44%, rgba(5, 4, 2, 0.6), rgba(5, 4, 2, 0.12) 35%);
   user-select: none;
 }
 
@@ -163,6 +163,11 @@
   border-radius: 50%;
   background: #ffe3a0;
   box-shadow: 0 0 6px 1px rgba(255, 170, 60, 0.9);
+}
+
+.lockpick__hint {
+  max-width: 360px;
+  text-align: center;
 }
 
 .lockpick__hint b {
