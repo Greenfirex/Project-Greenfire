@@ -94,6 +94,7 @@ import EffectsBar from '../ui/effectsBar.js';
 import XpBar from '../ui/xpBar.js';
 import FishingPanel from '../ui/fishingPanel.js';
 import ActionSlots from '../ui/actionSlots.js';
+import HoldSkip from '../ui/holdSkip.js';
 import HoverHint from '../ui/hoverHint.js';
 import TitleTips from '../ui/titleTips.js';
 import CreatureHealthBar from '../ui/creatureHealthBar.js';
@@ -313,7 +314,7 @@ export default class GameScene {
     this.meal = null;
     this.decoHighlight = new DecoHighlightSystem(scene);
     this.decoHighlight.levelOf = () => this.gatherSystem.levelOf();
-    this.decoHighlight.playerAt = () => (this.editor.active || this.film || !this.playerSystem.root ? null : this.playerSystem.root.position);
+    this.decoHighlight.playerAt = () => (this.editor.active || this.film || this.intro || !this.playerSystem.root ? null : this.playerSystem.root.position);
     this.decoHighlight.covered = (entry) => this.coveredByFloor(entry);
     this.decoHighlight.pointable = (record) => this.pointerNearDeco(record.node, record.entry);
     this.decoHighlight.outlined = (record) => this.editor.active || !record.def.gather || this.gatherSystem.toolFits(record.def);
@@ -552,6 +553,7 @@ export default class GameScene {
     this.quietPause = false;
     this.dying = false;
     this.intro = null;
+    this.holdSkip = new HoldSkip();
     this.film = null;
     this.deathTimer = 0;
     this.deathShown = false;
@@ -1008,7 +1010,7 @@ export default class GameScene {
   followPointer() {
     const now = performance.now();
     const moved = this.inputSystem.takeMoved();
-    if (!this.inputSystem.pointerInside()) {
+    if (this.intro || !this.inputSystem.pointerInside()) {
       this.pointerAction = null;
       this.decoHighlight.setHover(null);
       this.creatureSystem.clearHover();
@@ -1165,7 +1167,7 @@ export default class GameScene {
 
   handleLeftDown() {
     if (!this.loaded || this.editor.active) return;
-    if (this.skipIntro() || this.intro) return;
+    if (this.intro) return;
     if (this.playerSystem.lying || this.playerSystem.climb || this.dying || this.sleep || this.runeTrip) return;
     if (this.campfireSystem.pending) {
       this.cancelCampfireIgnite();
@@ -2429,7 +2431,7 @@ export default class GameScene {
     this.inputSystem.onHoverCell = (cell) => this.handleHover(cell);
     this.inputSystem.onCellRightClick = (cell) => this.handleCellRightClick(cell);
     this.inputSystem.onMiddleClick = () => {
-      if (this.loaded && !this.editor.active && !this.dying) this.pinCreatureAtPointer();
+      if (this.loaded && !this.intro && !this.editor.active && !this.dying) this.pinCreatureAtPointer();
     };
     this.inputSystem.onPaintStart = (cell) => this.handlePaintStart(cell);
     this.inputSystem.onPaintMove = (cell) => this.handlePaintMove(cell);
@@ -2665,12 +2667,12 @@ export default class GameScene {
   handleKey(evt) {
     if (!this.loaded) return;
     const typing = evt.target && (evt.target.tagName === 'INPUT' || evt.target.tagName === 'TEXTAREA' || evt.target.isContentEditable);
+    if (this.introKey(evt)) return;
     if (this.chapterCard.open && !this.chapterCard.closing) {
       evt.preventDefault();
       if (!evt.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(evt.key)) this.chapterCard.close();
       return;
     }
-    if (this.introKey(evt)) return;
     if (this.sleep || this.runeTrip) {
       evt.preventDefault();
       return;

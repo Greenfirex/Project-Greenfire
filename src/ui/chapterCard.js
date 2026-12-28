@@ -1,5 +1,5 @@
 // Karta kapitoly — obraz ve zlatém rámu přes ztmavenou hru, pod ním „Prolog · Ztroskotání“. Ukáže se na začátku kapitoly.
-// Po chvíli zmizí sama, kliknutím nebo klávesou dřív. Do hry nezasahuje; onClose zavolá, jakmile začne mizet.
+// Po chvíli zmizí sama, kliknutím nebo klávesou dřív (v úvodu hry kliknutí nestačí). Do hry nezasahuje; onClose zavolá, jakmile začne mizet.
 const SHOW_MS = 6500;
 const FADE_MS = 1400;
 const LOAD_WAIT_MS = 2500;
@@ -15,6 +15,7 @@ export default class ChapterCard {
     this.closing = false;
     this.timer = 0;
     this.onClose = null;
+    this.clickable = true;
   }
 
   mount() {
@@ -31,14 +32,18 @@ export default class ChapterCard {
     this.labelEl = root.querySelector('.chapter-card__label');
     this.titleEl = root.querySelector('.chapter-card__title');
     root.addEventListener('mousedown', (evt) => evt.preventDefault());
-    root.addEventListener('click', () => this.close());
+    root.addEventListener('click', () => {
+      if (this.clickable) this.close();
+    });
     document.getElementById('hud-layer').appendChild(root);
     this.root = root;
     return root;
   }
 
-  show({ label, title, image }, onClose) {
+  show({ label, title, image }, onClose, clickable = true) {
     this.mount();
+    this.clickable = clickable;
+    this.root.classList.toggle('is-clickable', clickable);
     clearTimeout(this.timer);
     this.open = true;
     this.closing = false;
@@ -61,6 +66,10 @@ export default class ChapterCard {
     picture.onerror = start;
     picture.src = image;
     this.timer = setTimeout(start, LOAD_WAIT_MS);
+  }
+
+  covering() {
+    return this.open && Number(getComputedStyle(this.root).opacity) > 0.95;
   }
 
   close() {

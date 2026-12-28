@@ -412,7 +412,7 @@ export default {
     this.playerSystem.releaseKeys();
     this.audioSystem.hushMusic(true);
     this.audioSystem.play('chapterStart');
-    this.chapterCard.show(CHAPTERS[key], () => this.closeChapter());
+    this.chapterCard.show(CHAPTERS[key], () => this.closeChapter(), !this.intro);
   },
 
   closeChapter() {

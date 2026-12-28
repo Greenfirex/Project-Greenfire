@@ -5,13 +5,16 @@
   z-index: 60;
   display: none;
   background: radial-gradient(ellipse at center, rgba(4, 6, 5, 0.78), rgba(4, 6, 5, 0.92));
-  cursor: pointer;
   opacity: 0;
   transition: opacity 1.2s ease;
 }
 
 .chapter-card.is-shown {
   display: block;
+}
+
+.chapter-card.is-clickable {
+  cursor: pointer;
 }
 
 .chapter-card.is-on {

@@ -1,0 +1,67 @@
+/* Úvod nové hry — dokud hráč nesmí ovládat postavu, je rozhraní schované; vidět jsou jen věty postavy, karta kapitoly a kroužek přeskočení. */
+body.is-intro #hud-layer > :not(.hud-bubble, .chapter-card, .loading-screen, .confirm-screen, .main-menu) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.is-intro-over #hud-layer > :not(.hud-bubble, .chapter-card, .loading-screen, .confirm-screen, .main-menu) {
+  animation: hud-arrive 1.2s ease-out;
+}
+
+@keyframes hud-arrive {
+  from { opacity: 0; }
+}
+
+.hold-skip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 998;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.hold-skip__ring {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(8, 12, 9, 0.15) 45%, rgba(8, 12, 9, 0.55) 62%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.hold-skip__ring .progress-ring__fill {
+  stroke-width: 5;
+}
+
+.hold-skip.is-filling .hold-skip__ring {
+  opacity: 1;
+}
+
+.hold-skip__hint {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-text);
+  font-size: 13px;
+  color: var(--text-bright);
+  background: rgba(13, 20, 16, 0.85);
+  border: 1px solid rgba(var(--gold-rgb), 0.5);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.hold-skip.is-hinting .hold-skip__hint {
+  opacity: 1;
+}

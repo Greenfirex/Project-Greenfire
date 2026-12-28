@@ -1191,7 +1191,10 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   ukáže se místo běžného oznámení. Když úkol začne uprostřed rozhovoru, karta počká na jeho konec. Po dobu karty stojí logika, hudba je ztlumená a oznámení čekají. Karta si nic
   neukládá: pozná se podle toho, že žádný jiný úkol té kapitoly ještě nezačal. Proto se v rozehrané hře neukáže
   znovu, ale ani dodatečně, když kapitola obrázek dostane později. Na začátku nové hry postava leží
-  (`START_LYING`) a zvedne se sama, jakmile karta začne mizet.
+  (`START_LYING`) a projde úvodem (`sceneIntro.js`), karta prologu je až na jeho konci.
+- Dokud běží úvod (`this.intro`), hráč postavu neovládá a rozhraní je schované (třída `is-intro`, `styles/hud/intro.css`); nový prvek
+  v `#hud-layer` se schová sám. Přeskakuje se podržením levého tlačítka (`ui/holdSkip.js`): první podržení vede na kartu, další ji zavře.
+  Postava a kamera skočí na konec až pod zakrytou obrazovkou (`settleIntro`), aby skok nebyl vidět.
 - **Zkoušení příběhu (F3, jen při vývoji):** `scenes/sceneStoryTest.js`, okno `ui/storyTestWindow.js`. Začne čistou hru u vybraného
   kroku hlavní linky. Kroky, zápisky, věci i zkušenosti se berou z úkolů, rozhovorů a nálezů, takže nový krok se objeví sám;
   ručně se přidává jen místo začátku do `catalogs/storyTest.js` (bez něj začne hráč rovnou u cíle). Vybírej suché místo dál od

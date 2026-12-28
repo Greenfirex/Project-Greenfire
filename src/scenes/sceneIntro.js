@@ -1,17 +1,21 @@
 // Část herní scény: úvod nové hry — postava leží, probouzí se, vsedě se drží za hlavu a rozhlíží, vstane, otočí se k ohni a ukáže na něj,
-// nakonec karta prologu. Kamera začne zblízka a od rozhlížení odjíždí. Klávesa nebo kliknutí úvod zkrátí rovnou na kartu.
+// nakonec karta prologu. Rozhraní je do konce schované. Podržení levého tlačítka zkrátí úvod na kartu a kartu zavře.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { INTRO } from '../data/catalogs/intro.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
 import { angleGap } from '../utils/angles.js';
 
-const NO_SKIP_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+const BROWSER_KEYS = ['F11', 'F12'];
+const INTRO_CLASS = 'is-intro';
+const INTRO_OVER_CLASS = 'is-intro-over';
+const HUD_ARRIVE_MS = 1300;
 const LYING = ['rest', 'rise', 'sit'];
 const TURN_DONE = 0.08;
 
 export default {
   prepareIntro() {
-    this.intro = { phase: 'rest', time: 0, clock: 0, pullAt: null, chapter: null, zoom: this.cameraSystem.zoom, said: new Set() };
+    this.intro = { phase: 'rest', time: 0, clock: 0, pullAt: null, chapter: null, skipped: false, zoom: this.cameraSystem.zoom, said: new Set() };
+    document.body.classList.add(INTRO_CLASS);
     this.setIntroZoom(INTRO.zoom);
   },
 
@@ -23,6 +27,9 @@ export default {
       this.endIntro();
       return;
     }
+    this.holdSkip.start(() => this.skipIntro());
+    this.holdSkip.update(dt);
+    if (this.intro !== intro) return;
     intro.time += dt;
     intro.clock += dt;
     this.pullIntroCamera();
@@ -105,6 +112,10 @@ export default {
       player.introGoal = null;
       if (!player.introPose.point && !this.speechBubble.speaking()) this.introCard();
     },
+
+    card(intro) {
+      if (intro.skipped && this.chapterCard.covering()) this.settleIntro();
+    },
   },
 
   introPhase(phase) {
@@ -144,8 +155,7 @@ export default {
   introCard() {
     const intro = this.intro;
     this.introPhase('card');
-    this.setIntroZoom(intro.zoom);
-    intro.pullAt = null;
+    if (!intro.skipped) this.settleIntro();
     if (intro.chapter) this.showChapter(intro.chapter);
     else this.endIntro();
   },
@@ -156,32 +166,45 @@ export default {
 
   skipIntro() {
     const intro = this.intro;
-    if (!intro || intro.phase === 'card') return false;
-    const player = this.playerSystem;
-    if (player.lying) {
-      player.wake();
-      player.holdWake(false);
-      player.jumpWake(Infinity);
+    if (intro.phase === 'card') {
+      this.chapterCard.close();
+      return;
     }
-    player.introGoal = null;
+    intro.skipped = true;
+    this.playerSystem.introGoal = null;
     this.speechBubble.clear();
     this.logUnsaidIntro();
     this.introCard();
-    return true;
+  },
+
+  settleIntro() {
+    const { intro, playerSystem: player } = this;
+    intro.skipped = false;
+    intro.pullAt = null;
+    this.setIntroZoom(intro.zoom);
+    if (!player.lying) return;
+    player.wake();
+    player.holdWake(false);
+    player.jumpWake(Infinity);
   },
 
   introKey(evt) {
-    if (!this.intro || evt.repeat || NO_SKIP_KEYS.includes(evt.key)) return false;
+    if (!this.intro || this.dialog.open) return false;
+    if (BROWSER_KEYS.includes(evt.key)) return true;
     evt.preventDefault();
-    this.skipIntro();
+    if (!evt.repeat) this.holdSkip.hint();
     return true;
   },
 
   endIntro() {
-    const intro = this.intro;
+    if (this.intro.skipped) this.settleIntro();
+    const { zoom } = this.intro;
     this.intro = null;
     this.playerSystem.introGoal = null;
-    this.setIntroZoom(intro.zoom);
+    this.setIntroZoom(zoom);
+    this.holdSkip.stop();
+    document.body.classList.replace(INTRO_CLASS, INTRO_OVER_CLASS);
+    setTimeout(() => document.body.classList.remove(INTRO_OVER_CLASS), HUD_ARRIVE_MS);
   },
 
   setIntroZoom(zoom) {
