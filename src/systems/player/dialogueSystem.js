@@ -1,6 +1,6 @@
 // Rozhovory s postavami — co si postavy pamatují, který uzel rozhovoru právě běží a kam vede vybraná odpověď.
 // O okně ani úkolech nic neví: scéna mu řekne, který rozhovor začíná, dostane hotový pohled k zobrazení
-// a přes questStage / questAt (cíl právě běžícího kroku) / questSlain (úkoloví tvorové jsou už mrtví) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala;
+// a přes questStage / questAt (cíl právě běžícího kroku) / questSlain (úkoloví tvorové jsou už mrtví) / questCarried (hráč nese vše, co úkol chce) / hasItem (hráč má věc v batohu nebo na sobě) / wearsItem (má ji na sobě) / onGive / onReport se ptá na stav úkolu a hlásí, že postava úkol dala nebo převzala (`report` jako klíč úkolu převezme jen ten jeden);
 // `handOver` (klíč úkolu) hlásí přes onHandOver, že hráč postavě předal věci, které úkol chtěl nasbírat;
 // `gives` (předmět → počet) hlásí přes onGiveItems, že postava dala hráči věci, `takes` (seznam předmětů) přes onTakeItems, že si je od hráče vzala, `recipes` přes onRecipes, že ho naučila recepty, a `xp` (počet) přes onGiveXp zkušenosti navíc (třeba za pomoc při úkolu).
 // `banter` hlásí přes onBanter, že se po rozhovoru mají postavy začít dohadovat.
@@ -57,7 +57,7 @@ export default class DialogueSystem {
 
   act(key, part) {
     if (part.give && this.onGive) this.onGive(part.give);
-    if (part.report && this.onReport) this.onReport(key);
+    if (part.report && this.onReport) this.onReport(key, part.report);
     if (part.xp && this.onGiveXp) this.onGiveXp(part.xp);
     if (part.handOver && this.onHandOver) this.onHandOver(part.handOver);
     if (part.gives && this.onGiveItems) this.onGiveItems(part.gives);

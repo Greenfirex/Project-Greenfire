@@ -42,10 +42,6 @@ export const REMARKS = {
 };
 
 export const BED_REMARKS = {
-  hermit: [
-    'To je dědkova postel. Já mám nahoře síť.',
-    'Smrdí rumem a starým pirátem. Radši ne.',
-  ],
   cook: [
     'Jestli mě tu Bručoun najde, skončím v kotlíku.',
     'Bručoun nemá rád ani lidi. Natož lidi ve své posteli.',

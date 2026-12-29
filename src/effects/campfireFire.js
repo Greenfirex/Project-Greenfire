@@ -1,6 +1,6 @@
 // Oheň v táboráku — široký nízký plamen, který se po zapálení postupně rozhořívá a při dohořívání slábne.
 // Drží částice a míru rozhoření a hlásí zdroj světla (skutečné světlo přidělí systém světel ohně);
-// kde táborák stojí, mu řekne scéna. V dešti se plamen přikrčí a stoupá z něj pára; uhašení deštěm vypustí oblak páry.
+// kde táborák stojí, mu řekne scéna. Strašidelný oheň (`setHaunted`) plynule přejde do zelené i se světlem. V dešti se plamen přikrčí a stoupá z něj pára; uhašení deštěm vypustí oblak páry.
 // Z hořícího ohně venku stoupá vysoký sloup kouře, aby byl vidět zdálky; v jeskyni ne, prošel by stropem.
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -87,6 +87,14 @@ const SMOKE_ALPHA = 0.2;
 const SMOKE_START_Y = 0.7;
 const SMOKE_WIND = new Vector3(0.05, 0.02, 0.03);
 
+const HAUNT_SECONDS = 1.4;
+const HAUNT_LIGHT = new Color3(0.25, 1, 0.45);
+const HAUNT_LAYERS = [
+  [[0.75, 1, 0.8], [0.25, 0.95, 0.45], [0.03, 0.45, 0.2]],
+  [[0.35, 1, 0.5], [0.08, 0.75, 0.3], [0.02, 0.2, 0.1]],
+  [[0.7, 1, 0.75], [0.25, 0.95, 0.4], [0.05, 0.35, 0.15]],
+];
+
 const IGNITE = {
   boxHeight: 0.03,
   capacity: 30,
@@ -132,8 +140,10 @@ export default class CampfireFire {
     this.smoke.start();
     this.wet = 0;
     this.puffLeft = 0;
-    this.source = { x: 0, y: 0, z: 0, intensity: 0, color: LIGHT_COLOR, range: LIGHT_RANGE, shadow: 'prefer', level: 0, refresh: SHADOW_REFRESH_SECONDS, dirty: true, own: null };
+    this.source = { x: 0, y: 0, z: 0, intensity: 0, color: LIGHT_COLOR.clone(), range: LIGHT_RANGE, shadow: 'prefer', level: 0, refresh: SHADOW_REFRESH_SECONDS, dirty: true, own: null };
     this.heat = 0;
+    this.haunt = 0;
+    this.haunted = false;
     this.strength = 1;
     this.flicker = createFlicker(FLICKER_RANGE[0], FLICKER_RANGE[1], FLICKER_INTERVAL);
     this.dayness = 1;
@@ -187,6 +197,25 @@ export default class CampfireFire {
     this.wet = Math.max(0, Math.min(1, value));
   }
 
+  setHaunted(on) {
+    this.haunted = on;
+  }
+
+  updateHaunt(dt) {
+    const goal = this.haunted ? 1 : 0;
+    if (this.haunt === goal) return;
+    const step = dt / HAUNT_SECONDS;
+    this.haunt = goal > this.haunt ? Math.min(goal, this.haunt + step) : Math.max(goal, this.haunt - step);
+    [CORE, TONGUE, SPARKS].forEach(({ colors }, index) => {
+      const system = this.layers[index];
+      [system.color1, system.color2, system.colorDead].forEach((color, part) => {
+        const mix = colors[part].map((value, channel) => value + (HAUNT_LAYERS[index][part][channel] - value) * this.haunt);
+        color.set(mix[0], mix[1], mix[2], color.a);
+      });
+    });
+    Color3.LerpToRef(LIGHT_COLOR, HAUNT_LIGHT, this.haunt, this.source.color);
+  }
+
   puff() {
     this.puffLeft = 1;
   }
@@ -213,6 +242,7 @@ export default class CampfireFire {
 
   update(dt) {
     this.updateSteam(dt);
+    this.updateHaunt(dt);
     this.smoke.emitRate = this.source.level < 0 ? 0 : SMOKE.rate * this.heat * this.strength;
     if (this.heat <= 0) return;
     this.heat = Math.min(1, this.heat + dt / LIT_SECONDS);

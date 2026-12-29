@@ -3,7 +3,7 @@
 // (`lean`: předklon ve stupních, jak daleko od sebe má ruce a zápěstí nad deskou). Nejde napadnout; rozhovor je `morgana`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.72;
 const MODEL_HEIGHT = 1.9;
@@ -17,7 +17,7 @@ const MORGANA_CLIPS = {
 };
 
 export const MORGANA = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Morgana',
   npc: { dialogue: 'morgana' },
   model: `${ASSET_DIRS.creatures}morgana/morgana.glb`,

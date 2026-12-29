@@ -84,6 +84,9 @@ const CREATURES = {
     textureSize: 1024,
     credit: 'Starý pirát',
     dropAnimations: ['Running'],
+    attach: [
+      { model: 'public/assets/props/scarf/scarf.glb', name: 'scarf', bone: 'Spine', at: [0, 0.5, 0], dir: [0, 1, 0], length: 1 },
+    ],
   },
   pirate_cook: {
     source: '_sources/Meshy_AI_Grimjaw_the_Dockside_Brawler_20261213_animate.glb',

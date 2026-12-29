@@ -70,6 +70,7 @@ export default class DialogueWindow {
     this.portraitEl.style.backgroundImage = view.portrait ? `url('${view.portrait}')` : '';
     this.lines = (view.text || []).map((line) => {
       const row = document.createElement('p');
+      row.classList.toggle('is-aside', line.startsWith('('));
       const said = document.createElement('span');
       const rest = document.createElement('span');
       rest.className = 'is-unsaid';

@@ -149,7 +149,7 @@ export default class LootSystem {
   }
 
   isLocked(box) {
-    return Boolean(box && getLock(box.entry.lock)) && !this.opened.has(box.key);
+    return Boolean(box && (box.def.keyLock || getLock(box.entry.lock))) && !this.opened.has(box.key);
   }
 
   relock() {

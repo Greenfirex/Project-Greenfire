@@ -43,6 +43,12 @@ export default {
   },
 
   tryLock(box) {
+    if (box.def.keyLock) {
+      this.playerSystem.faceTo(box.x, box.z);
+      this.audioSystem.play('denied');
+      this.log.add(box.def.keyLock.note, 'warn');
+      return true;
+    }
     const lock = getLock(box.entry.lock);
     const { x, z } = box.center || box;
     const refusal = this.lockRefusal(lock);

@@ -6,16 +6,17 @@ export const STORY_STARTS = {
     inland_valley: [-20, -8],
     hermit: [-14, 3],
   },
-  captain_log: {
-    log_cabin: [-12, 10],
-    pirate_harbor: [-66, 80],
-    log_tavern: [-88, 76],
-    shipwreck: [-49, -10],
-    log_wreck: [-50, -14],
-    lighthouse: [31, 27],
+  way_home: {
+    cabin_key: [-13, 7],
+    tobacco: [-12, 10],
+    innkeeper: [-90, 77],
+    ship_log: [-50, -14],
     lighthouse_door: [29, 29],
     lighthouse_cave: [36, 43],
-    log_lighthouse: [33, 43],
+    lighthouse_page: [33, 43],
+    crew_drawing: [33, 43],
+    hermit: [-13, 7],
+    sea_stone: [-13, 7],
   },
 };
 

@@ -1,7 +1,7 @@
 // Část staveb: dveře v otvorech stěn — křídlo ze svislých prken se dvěma příčkami na pantu, otáčí se dovnitř;
 // stejně se chová i posuvný kus nábytku (knihovna na páku). Zavřené jsou pro postavu i tvory zeď;
 // které dveře jsou otevřené, drží BuildingSystem (ukládá se). Dveře si pamatují svou stavbu (zámek stavby hlídá scéna).
-// Dveře se závorou (bar) jdou poprvé otevřít jen zevnitř. Poklop v podlaze (hatch) se překlápí na bok, otevírá ho jen postava lezoucí po žebříku a otevřená díra nepustí nikoho přes sebe.
+// Dveře se závorou (bar) jdou poprvé otevřít jen zevnitř. Poklop v podlaze (hatch) se překlápí na bok, otevírá ho jen postava lezoucí po žebříku a otevřená díra nepustí nikoho přes sebe; s `until` ho scéna drží zavřený (a dveře na závoře), dokud hráč nepřečte ten nález, potom zůstane otevřený.
 // Dveře s `once` (víko sarkofágu) se otevřou jednou provždy a s `tip` se na konci posunu opřou šikmo o zem.
 // Patří k BuildingSystem (sdílí jeho this).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -169,6 +169,18 @@ export default {
     if (!this.barred(door)) return false;
     this.unbarred.add(door.id);
     return true;
+  },
+
+  holdHatch(hatch, held) {
+    if (hatch.goal > 0 === held) this.toggleDoor(hatch);
+    if (!held) return;
+    for (const door of this.doors) {
+      if (!door.bar || door.building !== hatch.building) continue;
+      this.unbarred.delete(door.id);
+      door.bar.open = 0;
+      if (door.goal > 0) this.toggleDoor(door);
+      this.poseDoor(door);
+    }
   },
 
   doorHint(door, inside) {

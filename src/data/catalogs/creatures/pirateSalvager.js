@@ -3,7 +3,7 @@
 // Dočasný vzhled: půjčený model Ukecance s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { CAMP_ROAD, PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { CAMP_ROAD, PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.82;
 const MODEL_HEIGHT = 1.9;
@@ -25,7 +25,7 @@ const HULL_WORK = {
 };
 
 export const PIRATE_SALVAGER = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Pirát Tříska',
   npc: { dialogue: 'salvager' },
   model: `${ASSET_DIRS.creatures}pirate_deckhand/pirate_deckhand.glb`,
@@ -34,6 +34,6 @@ export const PIRATE_SALVAGER = {
   walkSpeed: 1.9,
   roamRadius: 3,
   sounds: { hammer: 'chop' },
-  camp: { ...PIRATE_HERMIT.camp, reach: 8, seat: 0.55, chair: 0, keepFire: PIRATE_FIRE_KEEPING, work: HULL_WORK },
-  tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, tint: [0.74, 0.66, 0.58] } },
+  camp: { ...PIRATE_BASE.camp, reach: 8, seat: 0.55, chair: 0, keepFire: PIRATE_FIRE_KEEPING, work: HULL_WORK },
+  tiers: { adult: { ...PIRATE_BASE.tiers.adult, tint: [0.74, 0.66, 0.58] } },
 };

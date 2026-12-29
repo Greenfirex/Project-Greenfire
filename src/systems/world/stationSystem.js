@@ -1,6 +1,7 @@
 // Pracovní místa z dekorací — ponk (otevře výrobu), truhla se skrýší hráče, pec a kovárnu (hoří, jen když se v nich pracuje), lucerny a pochodně v zemi (klik je rozsvítí). Drží, kde stojí,
 // zvýrazní kus pod myší a světlům řídí záři, plamen, blikání a teplé světlo (přidělí ho systém světel ohně).
 // V přístavu je rozsvěcí a zhasíná lampář podle denní doby; co svítí jinde, se ukládá. Lucerna ve stavbě svítí jen do místnosti.
+// Kus s `use.only` je vidět a jde použít, jen když platí jeho podmínka (stejný zápis jako `when` v rozhovorech, ptá se scény).
 // Otevřený plamen venku bez střechy (pochodeň v zemi) v bouřce ztlumí; střechu zjistí scéna.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -35,6 +36,7 @@ export default class StationSystem {
     this.onDoorsChanged = null;
     this.hasKey = null;
     this.runeLit = null;
+    this.allowed = null;
     this.hovered = null;
     this.dayness = 1;
     this.time = 0;
@@ -82,7 +84,18 @@ export default class StationSystem {
     if (def.use.kind === 'lamp' && entry.lit && !this.unlitIds.has(id)) this.litIds.add(id);
     if (def.use.kind === 'lamp' || def.lamp) this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
     this.place(station);
+    this.refreshShown(station);
     this.stations.push(station);
+  }
+
+  shown(station) {
+    return !station.use.only || !this.allowed || this.allowed(station.use.only);
+  }
+
+  refreshShown(station) {
+    if (!station.use.only) return;
+    const shown = this.shown(station);
+    if (station.node.isEnabled(false) !== shown) station.node.setEnabled(shown);
   }
 
   addLamp(station, node, kind, height) {
@@ -197,7 +210,7 @@ export default class StationSystem {
   }
 
   at(pointerX, pointerY, point, level) {
-    const list = this.stations.filter(station => station.level === level && !this.openDoors.has(station.id) && !station.anchor.metadata.entry.keepLit);
+    const list = this.stations.filter(station => station.level === level && this.shown(station) && !this.openDoors.has(station.id) && !station.anchor.metadata.entry.keepLit);
     if (!list.length) return null;
     const hit = this.s.pick(pointerX, pointerY, (mesh) => Boolean(mesh.metadata && mesh.metadata.station) && mesh.isEnabled());
     if (hit && hit.hit && hit.pickedMesh && list.includes(hit.pickedMesh.metadata.station)) return hit.pickedMesh.metadata.station;
@@ -289,6 +302,7 @@ export default class StationSystem {
     const pulse = 0.5 + 0.5 * Math.sin(this.time * OUTLINE_PULSE_SPEED);
     for (const station of this.stations) {
       if (station.anchor.isDisposed()) continue;
+      this.refreshShown(station);
       this.place(station);
       const lit = station === this.hovered;
       for (const mesh of station.outline) {

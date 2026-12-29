@@ -501,7 +501,7 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   měřítkem kořene, `endRuneTrip` ho proto musí vždy vrátit. Svět se na novém místě dokresluje schovaný za průletem, kratší `flightSeconds` by škubnutí ukázal.
 - Odpočinek kamene běží v čase simulace, proto ubíhá i ve spánku. Přerušené soustředění ho nespotřebuje.
 - Kámen leží s kapitánovou stránkou v truhle v patře srubu. Úkol začne přečtením stránky (`trigger` v `readings.js`); kdo ji četl ve starší
-  hře, dostane ho, když si kámen vezme. Není to věc ukradená ze svatyně, o té je řeč až na majáku.
+  hře, dostane ho, když si kámen vezme. Není to věc ukradená ze svatyně, tou je `sea_stone` pod ohněm starého piráta.
 
 ## Postava
 
@@ -758,7 +758,7 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
     Nový model proto vlastní pohyb bušení nepotřebuje.
   - Násada kladiva nesmí mířit podél předloktí, jinak se zápěstí láme. Zápěstí jde za předloktím a většinu zkrutu
     přebírá předloktí (`shareTwist`). Po změně `HAMMER_AT` zkontroluj nápřah zblízka.
-  - Mezi táborem a pláží se chodí po bodech `CAMP_ROAD` v `pirateHermit.js`. Samotné hledání cesty se zasekávalo
+  - Mezi táborem a pláží se chodí po bodech `CAMP_ROAD` v `pirateBase.js`. Samotné hledání cesty se zasekávalo
     o sudy, přístřešek a lavici. Při přestavbě tábora v editoru je potřeba upravit i body, místa u trupu a hromádku.
   - Hromádka beden není v mapě, překáží přes `campPileGap`. Její počet je proto součástí `objectsVersion`,
     jinak by si tvorové pamatovali starou průchodnost.
@@ -859,6 +859,7 @@ Katalog `catalogs/skills.js`, stav `player/skillSystem.js`, napojení `scenes/sc
 
 Zámky a věty postavy `catalogs/locks.js`, pravidla `player/lockpickSystem.js`, napojení `scenes/sceneLockpick.js`, okno `ui/lockpickPanel.js`.
 
+- `keyLock` u druhu truhly (kapitánova truhlička) je pevný zámek na klíč: páčit nejde a klíč se otevřením spotřebuje.
 - Zámek má kus v mapě (`lock`, nastavuje editor v okénku obsahu), jen u druhu s `lockable`. Odemčení se zvlášť neukládá:
   povolený zámek truhlu rovnou otevře a otevřená truhla (`opened`) už zamčená není. Truhla otevřená ve starším savu proto zůstane otevřená.
 - Zamykej jen truhly bez klíčů a příběhových věcí, jinak hráč bez dovednosti uvázne. Dveře a mříže s klíčem páčit nejdou schválně.
@@ -904,8 +905,8 @@ Katalog `catalogs/merchants.js`, zásoby `world/tradeSystem.js`, napojení `scen
   Od druhu je načatý nejvýš jeden kus, takže při sebrání druhého načatého zůstane ten opotřebenější.
 - **Skrýš** (`scenes/sceneStash.js`, `ui/stashWindow.js`, nábytek s `use: { kind: 'stash' }`): je to druhý `InventorySystem` a druhý
   `DurabilitySystem`, opotřebení se předává stejně jako u uzlíku. Obsah je jeden společný pro všechny takové truhly, takže další truhla
-  na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Věci po kapitánovi (`STASH_FINDS`)
-  se do ní doplní při otevření, dokud je hráč nemá nebo nepřečetl, takže je najde i ve starší uložené hře. Předmět s `reading` jde místo batohu do zápisků.
+  na mapě ukáže tytéž věci. Úkoly, výroba ani nosnost skrýš nevidí. Tabák a věci po kapitánovi (`STASH_FINDS`)
+  se do ní doplní při otevření, dokud je hráč nemá nebo nepřečetl. Věc, kterou hráč odevzdal, drží stranou `spentFlag` předmětu. Předmět s `reading` jde místo batohu do zápisků.
 - **Spánek** (`scenes/sceneSleep.js`, `ui/sleepWindow.js`, `ui/sleepScreen.js`, společný výpočet oblohy `utils/skyClock.js`, čísla v `PLAYER_BASE.sleep`): běžná simulace stojí (`setHalted`) a `passSleepTime`
   posouvá čas po malých krocích, aby počasí, ohně a obchodníci nepřeskočili změnu. Nový systém, který stárne s herním časem, se musí
   přidat i tam. Tvorové se během spánku nehýbou, jen se léčí a vracejí; proto nemůžou spícího napadnout. Spánku brání jen tvor,
@@ -1063,7 +1064,7 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   navíc „suchý“ (modrá složka mapy hloubek 0), jinak by vlny prosvítaly podlahou podpalubí.
   Suchá je i kajuta pod zadní nástavbou: je pod hladinou a nábytek by propadlinou nebyl vidět.
 - **Prkenný přístřešek** (`world/buildingLeanTo.js`, model z Meshy, společný popis `PLANK_SHELTER` v katalogu): `lean_to` je rybářský
-  kemp pirátů (−38, 49), `captain_shelter` kapitánův poslední tábor na ostrůvku (1, 146), zatím bez úkolu. Podlaha leží na nejvyšším
+  kemp pirátů (−38, 49), `captain_shelter` tábor na ostrůvku (1, 146), kde zůstal námořník z Volavky (vzkaz `islet_note`, bez úkolu). Podlaha leží na nejvyšším
   místě pod stavbou, otevřená strana proto patří do svahu. Odstín prken (`tint`) je společný pro všechny kusy, protože sdílejí
   materiál modelu; lišit se smí jen listí na střeše. Kostra a truhla se samy posouvají dozadu (`backToEdge`), u stěny s tím počítej.
 - **Pila u stěžně** (`sawmill_shelter`, −103, 123, na mýtině araukáriového lesa nad přístavem): dřevařské kusy jsou nábytek druhu
@@ -1200,9 +1201,9 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   věc v batohu započítá, i když ji hráč měl dřív, než krok začal. „Dojdi na místo“ (`reach`) je
   naopak událost při změně buňky (`reachQuestSpots`): počítá se, jen když tam hráč dojde během kroku.
   Buňka je v katalogu úkolů, takže po přestavbě mapy v tom místě zkontroluj `at`.
-- Pořadí příběhu hlídá i zámek stavby (`lock` v katalogu staveb: klíč a hláška). Srub otevře až klíč, který dá
-  starý pirát na konci úvodu. Postavy zamčenými dveřmi procházejí a dveře se za nimi samy zavřou, jinak by
-  hráč vešel, když jimi pirát večer projde do postele. Zevnitř jdou dveře otevřít vždy (za knihovnou vede chodba do jeskyně).
+- Pořadí příběhu hlídá i zámek stavby (`lock` v katalogu staveb: klíč a hláška). Srub otevře až klíč z kamene u ohně,
+  o kterém starý pirát řekne na konci úvodu. Postavy zamčenými dveřmi procházejí a dveře se za nimi samy zavřou, jinak by
+  hráč vešel, kdyby jimi někdo z pirátů prošel. Zevnitř jdou dveře otevřít vždy (za knihovnou vede chodba do jeskyně).
 - Stav se dorovnává (`settleQuests`) po každé změně batohu a objevení místa, **ne během načítání**
   (`loaded`, `reloadingSave`): batoh se nanáší dřív než úkoly a odměny by se vyplatily podruhé.
 - Budoucí kroky deník neukazuje (příběh se neprozrazuje); `note` u kroku je zápis, který se po
@@ -1218,8 +1219,18 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Klíče úkolů a čísla kroků jsou v savu: přejmenovaný úkol začne znovu, vložený krok posune rozpracované.
 - Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
-  (v savu jen klíče), krok `read` se ptá na ně. `needs`/`takes`/`gives` platí jen při prvním přečtení.
+  (v savu jen klíče), krok `read` se ptá na ně. `gives` platí jen při prvním přečtení.
+  Věc s `reading` v katalogu předmětů jde z kořisti rovnou do zápisků, v batohu se nikdy neobjeví.
   V deníku mají vlastní záložku Zápisky; novinky („nové“) se u nich počítají zvlášť od úkolů (klíče `read:…`).
+- Místa příběhu (`scenes/sceneStory.js`): nábytek s `use.kind` `search` (jednou prohledat, s podmínkou `when` a větou `early`) nebo `look`
+  (jen věta). `use.only` kus schová, dokud podmínka neplatí; proto lodní deník ani kámen v popelu nejde najít předčasně.
+  Podmínky mají stejný zápis jako `when` v rozhovorech. Dva kusy na úplně stejném místě by měly stejnou značku, posuň je aspoň o 5 cm.
+- Poklop majáku má v katalogu staveb `until` (klíč nálezu): drží, dokud hráč nepřečte lodní deník. Maják jinak zůstane
+  nedostupný i přes jeskyni, jinak by hráč uviděl kostru s šátkem dřív, než potká její příběh.
+- Jméno Elias Blackwood hráč zjistí až u kresby (`captain_known`). Do té doby se nesmí nikde objevit: jméno ber přes `speakerOf`,
+  texty úkolů přes `questWords` (`renamed` v katalogu úkolů přepíše i starší zápisky).
+- Starý pirát je duch, ale hra to před závěrem nesmí prozradit, jen naznačit: nespí, nepije, na nic nesáhne a k ohni si sám nepřiloží
+  (`undying` u jeho ohniště v mapě). Když přidáš novou činnost v kempu, jemu ji nedávej. Zelený oheň (`setHaunted`) se odvodí z příznaků rozhovorů, neukládá se.
 - Úkolové předměty mají `kind: 'quest'`: nejdou sníst, nasadit ani zahodit (bez nich by se zasekl příběh).
 - Karta kapitoly (`catalogs/chapters.js`, `ui/chapterCard.js`): když začne první úkol kapitoly, která má obrázek,
   ukáže se místo běžného oznámení. Když úkol začne uprostřed rozhovoru, karta počká na jeho konec. Po dobu karty stojí logika, hudba je ztlumená a oznámení čekají. Karta si nic

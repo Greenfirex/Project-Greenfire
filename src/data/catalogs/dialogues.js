@@ -1,8 +1,9 @@
 // Rozhovory s postavami: kdo mluví, čím rozhovor začne (první začátek, jehož podmínka platí) a uzly s větami postavy a odpověďmi hráče.
 // Odpověď vede do uzlu `next`, nebo rozhovor ukončí (`end`). `when` (`has` / `not` zapamatovaná věc) skryje začátek či odpověď,
-// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `slain` (true / false) hlídá, jestli je už dost úkolových tvorů toho úkolu mrtvých, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě, `lacks` (předmět), když ho nemá; `give` dá úkol, `report` v uzlu splní krok „vrať se“ a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
+// `when: { quest, stage }` hlídá stav úkolu (new, active, report = čeká na návrat, done), `at` navíc cíl právě běžícího kroku, `slain` (true / false) hlídá, jestli je už dost úkolových tvorů toho úkolu mrtvých, `carries` (klíč úkolu) platí, když hráč nese všechno, co úkol chce nasbírat, `owns` / `wears` (předmět), když ho má v batohu nebo na sobě / jen na sobě, `lacks` (předmět), když ho nemá; `give` dá úkol, `report` v uzlu splní krok „vrať se“ (klíč úkolu splní jen ten jeden, `true` všechny, které vedou k postavě) a `handOver` (klíč úkolu) při tom hráči vezme věci, které úkol chtěl nasbírat.
 // `gives` (předmět → počet) dá hráči věci z ruky postavy, třeba příběhový klíč, který se nemá ukázat předem jako odměna úkolu; `takes` (seznam předmětů) hráči věci vezme, i z těla, `recipes` ho naučí recepty; `xp` dá zkušenosti navíc k odměně úkolu (třeba za pomoc).
 // `banter` (klíč z BANTERS) spustí po konci rozhovoru výměnu vět v bublinách mezi postavami, které hráč poslouchá.
+// Odstavec v závorce není řeč, ale co se děje (gesto, ticho); okno ho odliší a do záznamu řeči nejde.
 // `set` si po vstupu do uzlu nebo po odpovědi něco zapamatuje. `voice` v uzlu přehraje zvuk postavy (klíč z jejích `sounds`, třeba smích). Klíče uzlů a zapamatovaných věcí jsou v savu.
 // `teach: true` v uzlu nabídne dovednosti, které postava učí (kdo co učí, je v katalogu dovedností u `teachers`); `teachBroke` řekne místo `text`, když hráč vybere tu, na kterou nemá.
 // `stranger: { name, until }` ukáže místo jména postavy `name`, dokud si hráč nezapamatuje `until` (postava se ještě nepředstavila).
@@ -12,15 +13,20 @@ const ASK = { text: 'Můžu se tě na něco zeptat?', next: 'ask' };
 const ASK_BACK = { text: 'Zpátky', next: 'more', back: true };
 
 const HERMIT_QUESTIONS = [
-  { text: 'Kdo vlastně jsi?', next: 'who' },
+  { text: 'Kdo vlastně jsi?', next: 'who', when: { not: 'captain_known' } },
+  { text: 'Takže ty jsi byl kapitán Volavky.', next: 'who_captain', when: { has: 'captain_known' } },
   { text: 'Co je tohle za ostrov?', next: 'island' },
-  { text: 'Ten srub je tvůj?', next: 'cabin' },
-  { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: 'hermit_island' } },
+  { text: 'Ten srub je tvůj?', next: 'cabin', when: { not: 'captain_known' } },
+  { text: 'Dá se odsud nějak dostat?', next: 'leave', when: { has: ['hermit_island', 'volavka_known'], not: 'volavka_told' } },
   ASK_BACK,
 ];
 const HERMIT_TOPICS = [
   ASK,
-  { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
+  { text: 'Co mám vzít tomu hostinskému?', next: 'errand', when: { quest: 'way_home', stage: 'active', at: 'cabin_key' } },
+  { text: 'Co mám vzít tomu hostinskému?', next: 'errand', when: { quest: 'way_home', stage: 'active', at: 'tobacco' } },
+  { text: 'Volavka je sedm let vrak. Poslal jsi mě za lodí, která neexistuje!', next: 'wreck', when: { has: 'volavka_told', not: ['wreck_blamed', 'captain_known'] } },
+  { text: 'Ty jsi na Volavce sloužil?', next: 'served', when: { has: 'wreck_blamed', not: 'captain_known' } },
+  { text: 'Našel jsem kapitánův deník. Šel na maják.', next: 'log', when: { has: 'ship_log_read', not: 'captain_known' } },
   { text: 'Můžeš mě něco naučit?', next: 'teach' },
   { text: 'Ten oheň ti nějak skomírá.', next: 'wood', when: { quest: 'hermit_firewood', stage: 'new' } },
   { text: 'Ještě k tomu dřevu…', next: 'wood_wait', when: { quest: 'hermit_firewood', stage: 'active' } },
@@ -29,14 +35,32 @@ const HERMIT_TOPICS = [
 ];
 
 const HERMIT_BACK = [...HERMIT_TOPICS, { text: 'Měj se.', end: true }];
-const HERMIT_GREETING = [
-  'Ha! Živá duše. Viděl jsi můj kouř, co? Tak to tě moře nechtělo, kamaráde.',
-  'Neboj, nekoušu. Tady na ostrově koušou jiní.',
+const HERMIT_HOME = [
+  { text: 'Víš, kde to jsme? Musím se odsud dostat. Je tu nějaký přístav?', next: 'where', when: { not: 'innkeeper_met' } },
+  { text: 'Víš, kde to jsme? Musím se odsud dostat.', next: 'where_known', when: { has: 'innkeeper_met' } },
+  { text: 'Musím jít.', end: true },
 ];
-const HERMIT_KEY = [
-  'Hledáš, kde složit hlavu? Srub tady vedle patřil kapitánovi. Na, tady máš klíč.',
-  'Dole spím já, ale celý patro je tvoje. Visí tam síť na spaní a já po těch schodech stejně nelezu.',
-  'A klidně se tam porozhlédni. Já na kapitánovy věci nesahám.',
+const HERMIT_SCARF = ['(Sáhne si na červený šátek na krku.)', '…Na mě taky doma čekali. Ten šátek je od ženy.'];
+const HERMIT_VOWS = [
+  { text: 'Vrátím ho. I za tebe.', next: 'vow_both' },
+  { text: 'Dělám to kvůli nim. Ne kvůli tobě.', next: 'vow_family' },
+  { text: 'Tví lidé jsou mrtví kvůli tobě.', next: 'vow_blame' },
+];
+const HERMIT_DIG = [{ text: 'Vyhrabu ho.', end: true }];
+
+const INNKEEPER_QUESTIONS = [
+  { text: 'Chci se dostat na pevninu.', next: 'mainland' },
+  { text: 'Co je to tu za hospodu?', next: 'tavern' },
+  { text: 'Proč u můstku stojí Skála?', next: 'toll' },
+  ASK_BACK,
+];
+const INNKEEPER_TOPICS = [
+  ASK,
+  { text: 'Hledám Volavku. Prý shání posádku.', next: 'refuse', when: { has: 'volavka_known', not: 'innkeeper_tobacco', lacks: 'tobacco' } },
+  { text: 'Něco ti nesu. Tabák z pevniny.', next: 'tobacco', when: { not: 'innkeeper_tobacco', owns: 'tobacco' } },
+  { text: 'Hledám Volavku. Prý shání posádku.', next: 'volavka', when: { has: 'innkeeper_tobacco', not: 'volavka_told' } },
+  { text: 'Posádka viděla na majáku zelené světlo.', next: 'light', when: { has: 'ship_log_read' } },
+  { text: 'Měj se.', end: true },
 ];
 
 const COOK_TOPICS = [
@@ -63,7 +87,6 @@ const LOUNGER_QUESTIONS = [
 ];
 const LOUNGER_TOPICS = [
   ASK,
-  { text: 'Co víš o tom kapitánovi?', next: 'captain', when: { quest: 'captain_log', stage: 'active', at: 'pirate_harbor' } },
   { text: 'Nevíš, jak přes Skálu?', next: 'guard_tip', when: { has: ['lounger_trust', 'guard_met'], not: ['guard_secret', 'guard_paid'] } },
   { text: 'Skála ze mě vytáhl dvě stě.', next: 'guard_tip_late', when: { has: ['lounger_trust', 'guard_paid'], not: 'guard_secret' } },
   { text: 'Nemáš nějak sucho v krku?', next: 'rum', when: { quest: 'lounger_rum', stage: 'new' } },
@@ -130,7 +153,8 @@ const KAIMO_QUESTIONS = [
 ];
 const KAIMO_TOPICS = [
   ASK,
-  { text: 'Kudy dál do vnitrozemí?', next: 'way', when: { quest: 'castaway', stage: 'active' } },
+  { text: 'Znáš toho starého piráta u ohně?', next: 'old_man', when: { has: 'ship_log_read', not: 'captain_known' } },
+  { text: 'Kam mám jít?', next: 'way', when: { quest: 'castaway', stage: 'active' } },
   { text: 'Ještě platí ten lov?', next: 'hunt_again', when: { has: 'kaimo_hunt_asked', quest: 'kaimo_hunt', stage: 'new' } },
   { text: 'Ještě k tomu lovu…', next: 'hunt_wait', when: { quest: 'kaimo_hunt', stage: 'active' } },
   { text: 'Naučíš mě bojovat?', next: 'teach', when: { quest: 'kaimo_hunt', stage: 'done' } },
@@ -355,18 +379,25 @@ export const DIALOGUES = {
       },
       way: {
         text: [
-          'Na sever, kde kouř. Tam starý pirát sedět u ohně. Dobrý člověk, dá ti střechu a jídlo. A řekne ti víc. On mluví rád. Moc rád.',
+          'Na sever, kde kouř. Kaimo nahoru nechodit, to pirátské místo. Ale kde kouř, tam oheň. Kde oheň, tam člověk.',
           'Na západ nechoď. Zelení malí lidé, goblini. Ty bez zbraň, oni tě sníst.',
         ],
         set: 'kaimo_way',
         voice: 'laugh',
         choices: KAIMO_BACK,
       },
+      old_man: {
+        text: ['Jaký starý?'],
+        choices: [{ text: 'Tam nahoře, u srubu. Jak je ten kouř.', next: 'old_man_smoke' }],
+      },
+      old_man_smoke: {
+        text: ['Kouř Kaimo vidět, každý den. Starého nikdy.'],
+        choices: KAIMO_BACK,
+      },
       pirates: {
         text: [
           'Piráti… pfff. Přijít s lodí, brát, co se jim líbí. Smrdět rumem, řvát, plivat do posvátné vody.',
-          'Jen ten starý u ohně jiný. Dát mi sůl a nic nechtít. On už unavený z pirátství, já myslím.',
-          'Ostatním pirátům se vyhni. V přístavu, u moře. Usmívat se, a ruka u nože.',
+          'Ty se jim vyhni. V přístavu, u moře. Usmívat se, a ruka u nože.',
         ],
         choices: KAIMO_QUESTIONS,
       },
@@ -438,76 +469,133 @@ export const DIALOGUES = {
   },
 
   hermit: {
-    speaker: 'Starý pirát',
+    speaker: 'Kapitán Blackwood',
+    stranger: { name: 'Starý pirát', until: 'captain_known' },
     starts: [
-      { when: { not: 'hermit_met', quest: 'castaway', stage: 'report' }, node: 'first_key' },
-      { when: { not: 'hermit_met', quest: 'castaway', stage: 'active' }, node: 'first_key' },
       { when: { not: 'hermit_met' }, node: 'first' },
-      { when: { quest: 'castaway', stage: 'report' }, node: 'key' },
-      { when: { quest: 'castaway', stage: 'active' }, node: 'key' },
+      { when: { not: 'volavka_known' }, node: 'waiting' },
+      { when: { quest: 'way_home', stage: 'report', at: 'hermit', has: 'stone_dug' }, node: 'green' },
+      { when: { quest: 'way_home', stage: 'report', at: 'hermit' }, node: 'drawing' },
+      { when: { quest: 'way_home', stage: 'active', at: 'sea_stone' }, node: 'dig' },
       { when: { quest: 'hermit_firewood', stage: 'report' }, node: 'wood_done' },
       { when: { quest: 'hermit_rats', stage: 'report' }, node: 'rats_done' },
+      { when: { quest: 'way_home', stage: 'done', wears: 'captain_ring', not: 'ring_seen' }, node: 'ring' },
+      { when: { quest: 'way_home', stage: 'done' }, node: 'after' },
       { node: 'again' },
     ],
     nodes: {
-      first_key: {
-        text: [...HERMIT_GREETING, ...HERMIT_KEY],
-        set: 'hermit_met',
-        report: true,
-        gives: { cabin_key: 1 },
-        choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
-      },
       first: {
-        text: HERMIT_GREETING,
+        text: [
+          'Ha! Živá duše. Viděl jsi můj kouř, co? Tak to tě moře nechtělo, kamaráde.',
+          'Neboj, nekoušu. Tady na ostrově koušou jiní.',
+        ],
         set: 'hermit_met',
-        choices: [...HERMIT_TOPICS, { text: 'Musím jít.', end: true }],
+        choices: HERMIT_HOME,
       },
-      key: {
-        text: HERMIT_KEY,
-        report: true,
-        gives: { cabin_key: 1 },
+      waiting: {
+        text: ['Tak přece ses vrátil. Sedni si k ohni a povídej, co tě trápí.'],
+        choices: HERMIT_HOME,
+      },
+      where: {
+        text: [
+          'Na ostrově, odkud se jen tak neodplouvá.',
+          'Přístav tu je, na severozápadě. Kam tak spěcháš?',
+        ],
+        choices: [{ text: 'Musím domů. Čeká tam na mě rodina.', next: 'home' }],
+      },
+      where_known: {
+        text: ['Na ostrově, odkud se jen tak neodplouvá. Kam tak spěcháš?'],
+        choices: [{ text: 'Musím domů. Čeká tam na mě rodina.', next: 'home_known' }],
+      },
+      home: {
+        text: [
+          ...HERMIT_SCARF,
+          'Ale máš štěstí. V přístavu kotví Volavka. Shánějí posledního chlapa do posádky a pak plujou na pevninu.',
+        ],
+        choices: [{ text: 'Kdy?', next: 'volavka' }],
+      },
+      volavka: {
+        text: [
+          'Brzo. Bejt tebou, moc bych se u ohně nerozseděl.',
+          'Ptej se hostinskýho. Ale zadarmo ti neřekne ani dobrej den.',
+          'Nahoře ve srubu je v truhle tabák. Pravej, z pevniny. Vem mu ho. Klíč leží támhle na kameni.',
+        ],
+        set: 'volavka_known',
+        report: 'castaway',
+        choices: [{ text: 'A ty ho nechceš?', next: 'smell' }, { text: 'Jdu na to.', end: true }],
+      },
+      home_known: {
+        text: HERMIT_SCARF,
+        choices: [{ text: 'V přístavu už jsem byl. Prý odsud nikdo nepluje.', next: 'stranger' }],
+      },
+      stranger: {
+        text: ['To říkají každýmu cizímu. A ptal ses na Volavku?'],
+        choices: [{ text: 'Na jakou Volavku?', next: 'volavka_secret' }],
+      },
+      volavka_secret: {
+        text: [
+          'No vidíš. O tý se nahlas nemluví.',
+          'Vem hostinskýmu tabák ze srubu a řekni mu to jméno. Uvidíš, jak se zatváří. Klíč leží támhle na kameni.',
+        ],
+        set: 'volavka_known',
+        report: 'castaway',
+        choices: [{ text: 'A ty ho nechceš?', next: 'smell' }, { text: 'Jdu na to.', end: true }],
+      },
+      smell: {
+        text: ['Já už ho necejtím, kamaráde.'],
         choices: HERMIT_BACK,
       },
-      wood: {
-        text: [
-          'Skomírá, co? Došlo mi dřevo a dlouho už to nevydrží.',
-          'Přines mi trochu suchýho, najdeš ho v houští a na pláži. A jestli si chceš něco vyrobit, kapitán měl ve srubu ponk.',
-        ],
-        choices: [
-          { text: 'Přinesu ti ho.', next: 'more', give: 'hermit_firewood' },
-          { text: 'Teď na to nemám čas.', next: 'more' },
-        ],
+      errand: {
+        text: ['Tabák. V truhle nahoře ve srubu. Klíč leží támhle na kameni, já se pro něj natahovat nebudu.'],
+        choices: HERMIT_BACK,
       },
       again: {
-        text: ['Zase ty? Sedni si, oheň hřeje pro oba.'],
+        text: ['Zase ty? Sedni si k ohni. Ať aspoň někoho zahřeje.'],
+        choices: HERMIT_BACK,
+      },
+      ring: {
+        text: ['(Zadívá se ti na ruku.)', 'Ten prsten je taky od ženy.', 'Nech si ho. Mně už z prstu spadl.'],
+        set: 'ring_seen',
+        choices: HERMIT_BACK,
+      },
+      after: {
+        text: ['Pobořená svatyně, kamaráde. Já počkám. V tom už mám praxi.'],
         choices: HERMIT_BACK,
       },
       more: {
-        text: ['Ještě něco? Rum ti nedám, na to zapomeň.'],
+        text: ['Ještě něco? Já nikam nespěchám.'],
         choices: HERMIT_BACK,
       },
       ask: {
-        text: ['Ptej se. Času mám víc než rumu.'],
+        text: ['Ptej se. Času mám víc než dost.'],
         questions: true,
         choices: HERMIT_QUESTIONS,
       },
       who: {
         text: [
-          'Kdo jsem? Ten, kdo tu zbyl. Jméno jsem dávno propil a nikdo se po něm neshání.',
-          'Plul jsem pod černou vlajkou, dokud nás moře nevyplivlo tady. Od tý doby hlídám oheň.',
+          'Kdo jsem? Ten, kdo tu zbyl. Jméno už po mně dlouho nikdo nechtěl.',
+          'Plul jsem pod černou vlajkou, dokud nás moře nevyplivlo tady. Od tý doby sedím u ohně.',
         ],
         choices: [{ text: 'A ostatní z posádky?', next: 'crew' }, { text: 'Rozumím.', next: 'ask' }],
       },
       crew: {
         text: [
           'Ostatní…',
-          'Některý vzalo moře, některý džungle. A pár jich odešlo hledat cestu domů. Žádnej se nevrátil.',
+          '(Dlouho se dívá do plamenů.)',
+          'Ty už nepřijdou.',
         ],
         choices: [{ text: 'To je mi líto.', next: 'ask' }],
       },
+      who_captain: {
+        text: [
+          'Byl jsem. Kapitán bez lodi a bez chlapů. Teď jen sedím u ohně, na kterej si sám nepřiložím.',
+          'Říkej mi dál, jak chceš. Ty jsi první, kdo se vůbec zeptal.',
+        ],
+        choices: HERMIT_QUESTIONS,
+      },
       island: {
         text: [
-          'Prokletej kus skály, to je. Moře tě sem pustí, ale ven už ne.',
+          'Prokletej kus skály, to je. Moře tě sem pustí, ale ven už se mu nechce.',
           'V džungli žijou goblini, v písku něco číhá a v noci… v noci radši seď u ohně.',
         ],
         set: 'hermit_island',
@@ -515,35 +603,143 @@ export const DIALOGUES = {
       },
       cabin: {
         text: [
-          'Srub patřil kapitánovi. Já spím dole, patro je tvoje. Na jeho věci nesahám.',
-          'Ty bys taky neměl… ale stejně sáhneš, že jo? Všichni sáhnou.',
+          'Patřil kapitánovi. Tomu už vadit nebudeš. V patře visí síť, klidně se tam vyspi.',
+          'Já dovnitř nechodím. Mně stačí oheň.',
         ],
         choices: HERMIT_QUESTIONS,
       },
       leave: {
-        text: [
-          'Dostat se pryč? Hehe. Kapitán to zkoušel. Opravoval loď, pálil ohně na útesu…',
-          'Najdi jeho zápisky, jestli chceš vědět, jak to dopadlo. Já ti to říkat nebudu.',
-        ],
+        text: ['Volavka. Hostinskej. Tabák. Víc ti k tomu neřeknu, nebo se toho lekneš.'],
         choices: HERMIT_QUESTIONS,
+      },
+      wreck: {
+        text: ['Sedm let? …To to letí. Tady je každej den stejnej, kamaráde. Jeden přestane počítat.'],
+        set: 'wreck_blamed',
+        choices: [{ text: 'Říkal jsi, že shánějí posádku.', next: 'wreck_crew' }],
+      },
+      wreck_crew: {
+        text: ['Sháněli. Pamatuju si to jak dneska. A byl ses na ni aspoň podívat?'],
+        choices: HERMIT_BACK,
+      },
+      served: {
+        text: ['…Přilož, prosím tě. Nějak to skomírá.'],
+        choices: HERMIT_BACK,
+      },
+      log: {
+        text: ['Na maják… Tam bych nechodil. Je tam zima. A smutno.'],
+        choices: HERMIT_BACK,
+      },
+      drawing: {
+        text: [
+          '(Beze slova mu ukážeš kresbu.)',
+          '…To kreslil Hobbs. Nos mi vždycky udělal moc velkej.',
+        ],
+        choices: [{ text: 'Takže kapitán. Jak se vlastně jmenuješ?', next: 'name' }],
+      },
+      name: {
+        text: ['Elias Blackwood. Sedm let to jméno nikdo neřek.'],
+        set: 'captain_known',
+        choices: [{ text: 'V majáku sedí kostra.', next: 'bones' }],
+      },
+      bones: {
+        text: ['Já vím. Nerad tam chodím.'],
+        choices: [{ text: 'Co se ti tam stalo?', next: 'fate' }],
+      },
+      fate: {
+        text: ['Otevřel jsem mu. Byl to přece Hobbs.', '(Ticho. Jen oheň praská.)'],
+        choices: [{ text: 'Poslal jsi mě za lodí, která neexistuje.', next: 'lie' }],
+      },
+      lie: {
+        text: ['A šel bys, kdybych řek: jsem mrtvej, pomoz mi?'],
+        choices: [{ text: 'S čím pomoct?', next: 'stone' }],
+      },
+      stone: {
+        text: [
+          '(Natáhne ruku k ohništi. Projde kamením i plamenem.)',
+          'S tímhle. Vzal jsem ze svatyně kámen. Hobbs mě prosil, ať ho nechám ležet. Od tý doby moře nikoho nepustí.',
+          'Leží tady pod ohněm a já ho sedm let nezvednu.',
+        ],
+        choices: HERMIT_VOWS,
+      },
+      vow_both: {
+        text: ['…Tohle mi nikdo neřek ani zaživa.'],
+        set: 'vow_both',
+        report: 'way_home',
+        choices: HERMIT_DIG,
+      },
+      vow_family: {
+        text: ['To je lepší důvod, než jsem kdy měl já.'],
+        set: 'vow_family',
+        report: 'way_home',
+        choices: HERMIT_DIG,
+      },
+      vow_blame: {
+        text: ['Já vím. Každý ráno si říkám jejich jména.'],
+        set: 'vow_blame',
+        report: 'way_home',
+        choices: HERMIT_DIG,
+      },
+      dig: {
+        text: ['Tady. Pod popelem, na kraji ohniště. Já ti ukážu kam, ale víc nesvedu.'],
+        choices: HERMIT_DIG,
+      },
+      green: {
+        text: ['(Zelené plameny se mu odrážejí v očích.)', 'Tak už o tobě ví.'],
+        set: 'green_seen',
+        choices: [{ text: 'Kdo o mně ví?', next: 'calm' }],
+      },
+      calm: {
+        text: [
+          '(Oheň se zachvěje a znovu zežloutne.)',
+          'Vzali jsme ho v Pobořený svatyni. Začni tam.',
+          'A kamaráde… až moře pustí tebe, třeba pustí i mě.',
+        ],
+        set: 'fire_calm',
+        report: 'way_home',
+        choices: [{ text: 'Najdu ji.', end: true }],
       },
       teach: {
         text: [
-          'Naučit? Hehe. Šavli už dneska sotva zvednu, na to si najdi někoho mladšího.',
-          'Ale rány jsem schytal víc, než kolik jsi ty viděl. Jak nepadnout po první, to ti ukázat můžu.',
+          'Naučit? Hehe. Šavli už dneska nezvednu, na to si najdi někoho mladšího.',
+          'Ale rány jsem schytal víc, než kolik jsi ty viděl. Jak nepadnout po první, to ti poradit můžu.',
         ],
         teachBroke: [
-          'Hehe, ne tak zhurta. Teď by tě první pořádná rána poslala k zemi a já bych tě musel křísit rumem. A ten ti nedám.',
-          'Běž, něco zažij, nech si trochu natlouct. Až budeš zkušenější, přijď a ukážu ti to.',
+          'Hehe, ne tak zhurta. Teď by tě první pořádná rána poslala k zemi a já bych tě nezvedl.',
+          'Běž, něco zažij, nech si trochu natlouct. Až budeš zkušenější, přijď.',
         ],
         teach: true,
         choices: [{ text: 'Možná jindy.', next: 'more' }],
       },
+      wood: {
+        text: [
+          'Skomírá, co? Dřevo došlo a já si pro další nedojdu.',
+          'Najdeš suchý v houští a na pláži. A jestli si chceš něco vyrobit, ve srubu stojí kapitánův ponk.',
+        ],
+        choices: [
+          { text: 'Přinesu ti ho.', next: 'more', give: 'hermit_firewood' },
+          { text: 'Teď na to nemám čas.', next: 'more' },
+        ],
+      },
+      wood_wait: {
+        text: ['Suchý dřevo najdeš v houští a na pláži. Pět kusů stačí. Oheň zatím nějak vydrží, vždycky nějak vydrží.'],
+        choices: HERMIT_BACK,
+      },
+      wood_done: {
+        text: [
+          'Pořádný suchý dřevo! Přilož tam ty, buď tak hodnej. Já se radši budu dívat.',
+          '(Naskládáš dřevo do ohně. Plameny vyskočí.)',
+          'Slyšíš, jak praská? To jsem dlouho neslyšel. Tamhle pod lavicí leží pár zlatých. Vem si je, mně jsou k ničemu.',
+        ],
+        set: 'hermit_warm',
+        report: 'hermit_firewood',
+        handOver: 'hermit_firewood',
+        choices: [{ text: 'Rádo se stalo.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
       rats: {
         text: [
-          'Hehe… nespal. A víš, kdo za to může?',
-          'Kolem srubu se rozlezly hryzokrysy. Rozkousaly mi sušený maso a v noci mi lezou až k ohni.',
-          'Moje kolena už na honičky nejsou. Ale ty jsi mladej. Pět jich zaklepni a zbytek snad pochopí.',
+          'Já? Já nespím.',
+          'Ale víš, co mi vadí? Hryzokrysy. V noci se slezou kolem ohně a jenom na mě koukaj. Nehryžou. Koukaj.',
+          'Já za nima nemůžu. Ale ty jsi mladej. Pět jich zaklepni a zbytek snad pochopí.',
         ],
         choices: [
           { text: 'Pět krys? To půjde.', next: 'rats_yes', give: 'hermit_rats', when: { quest: 'hermit_rats', stage: 'new', slain: false } },
@@ -553,47 +749,119 @@ export const DIALOGUES = {
       },
       rats_yes: {
         text: [
-          'Tak to jo! Hryžou, ale chytrý nejsou. Hlavně se nenech obklíčit, chodí ve smečkách.',
-          'Až budeš hotovej, přijď. Něco dobrýho pro tebe najdu.',
+          'Tak to jo! Na tebe hryzat budou. Hlavně se nenech obklíčit, chodí ve smečkách.',
+          'Až budeš hotovej, přijď. O něčem dobrým vím.',
         ],
         choices: [{ text: 'Jdu na to.', end: true }],
       },
-      captain: {
-        text: [
-          'E. B.? Ten vždycky věděl, co dělá. Aspoň to tak vypadalo.',
-          'Když Volavce praskl kýl, vzal tesaře Hobbse a šli do přístavu. Kolem rybářskýho kempu a pak dál na severozápad.',
-          'Piráti, co tam sedí, už dávno nevěřej, že se odsud dostanou. Porozhlédni se tam, kapitán po sobě určitě nechal stopu. A drž si ruku na měšci.',
-        ],
-        choices: [{ text: 'Díky, podívám se tam.', next: 'more' }],
-      },
-      wood_wait: {
-        text: [
-          'Bez ohně tu v noci dlouho nevydržím. Suchý dřevo najdeš v houští a na pláži.',
-          'A jestli si chceš něco vyrobit, zkus kapitánův ponk ve srubu.',
-        ],
-        choices: HERMIT_BACK,
-      },
-      wood_done: {
-        text: [
-          'No konečně! Pořádný suchý dřevo.',
-          'Dík, kamaráde. Teď už si oheň pohlídám sám.',
-        ],
-        set: 'hermit_warm',
-        report: true,
-        handOver: 'hermit_firewood',
-        choices: [{ text: 'Rádo se stalo.', next: 'more' }, { text: 'Měj se.', end: true }],
-      },
       rats_wait: {
-        text: ['Pořád je slyším, jak šmejdí kolem srubu. Pět, říkal jsem. Pět!'],
+        text: ['Pořád šmejdí kolem srubu. Pět, říkal jsem. Pět!'],
         choices: HERMIT_BACK,
       },
       rats_done: {
         text: [
-          'Je ticho. Slyšíš to? Žádný škrábání pod podlahou.',
-          'Dobrá práce, kamaráde. Tady, vem si kus pečeně. Upekl jsem ji dřív, než ji ty bestie stihly sežrat.',
+          'Je ticho. Slyšíš to? Žádný oči ve tmě.',
+          'Dobrá práce, kamaráde. Tamhle v tom povaleným sudu jsou schovaný zlatý. Vem si je, já je neutratím.',
         ],
-        report: true,
+        report: 'hermit_rats',
         choices: [{ text: 'Díky.', next: 'more' }, { text: 'Měj se.', end: true }],
+      },
+    },
+  },
+  innkeeper: {
+    speaker: 'Hostinský',
+    starts: [
+      { when: { not: 'innkeeper_met' }, node: 'first' },
+      { when: { has: 'innkeeper_tobacco', not: 'volavka_told' }, node: 'waiting' },
+      { when: { has: 'volavka_told' }, node: 'friend' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Zavírej, táhne sem. Skála tě pustil, tak asi nejsi žebrák.',
+          'Vítej v Rezavý kotvě. Jestli hledáš loď, tak žádná odsud nepluje. A jestli hledáš rum, stojíš u něj.',
+        ],
+        set: 'innkeeper_met',
+        choices: INNKEEPER_TOPICS,
+      },
+      again: {
+        text: ['Co zas? Dobrej den je za příplatek.'],
+        choices: INNKEEPER_TOPICS,
+      },
+      waiting: {
+        text: ['(Drží plechovku oběma rukama a čichá k ní.)', 'Ještě tu jsi. Tak co jsi to vlastně chtěl?'],
+        choices: INNKEEPER_TOPICS,
+      },
+      friend: {
+        text: ['(Bafne z fajfky a zavře oči.)', 'Sedni si. Tobě nic nepočítám. Dneska.'],
+        choices: INNKEEPER_TOPICS,
+      },
+      more: {
+        text: ['Ještě něco? Sklenice se samy neumejou.'],
+        choices: INNKEEPER_TOPICS,
+      },
+      ask: {
+        text: ['Ptát se můžeš. Odpověď slíbenou nemáš.'],
+        questions: true,
+        choices: INNKEEPER_QUESTIONS,
+      },
+      mainland: {
+        text: [
+          'To chce každej, kdo tu sedí. Vyplujou ráno a do hodiny jsou zpátky, ať kormidlujou, jak chtěj. Moře je prostě otočí.',
+          'Pár jich to zkusilo tolikrát, že jim shnila loď. Tak teď pijou. Aspoň mám komu nalejvat.',
+        ],
+        choices: INNKEEPER_QUESTIONS,
+      },
+      tavern: {
+        text: ['Jediná na ostrově, takže nejlepší. Půlku jsem postavil z lodí, co už nikam nedoplujou. Dřeva je tu dost, jen zákazníci stárnou.'],
+        choices: INNKEEPER_QUESTIONS,
+      },
+      toll: {
+        text: ['Protože bez něj by sem chodil každej a nikdo by neplatil. Dvě stě, a mám klid. On taky.'],
+        choices: INNKEEPER_QUESTIONS,
+      },
+      refuse: {
+        text: [
+          'Vím, že se na ni nemám ptát. A ty taky ne.',
+          '(Odplivne si.)',
+          'Fuj. Sedm let kouřím seno.',
+        ],
+        choices: INNKEEPER_TOPICS,
+      },
+      tobacco: {
+        text: ['To je… to je pravej. Kdes to vzal?'],
+        choices: [{ text: 'Ve srubu na útesu.', next: 'letters' }],
+      },
+      letters: {
+        text: [
+          '(Otočí plechovku a uvidí písmena.)',
+          'E. B. Kapitánův. Že to tam ještě někdo nevybral…',
+        ],
+        set: 'innkeeper_tobacco',
+        takes: ['tobacco'],
+        choices: [{ text: 'Hledám Volavku. Prý shání posádku.', next: 'volavka' }],
+      },
+      volavka: {
+        text: [
+          'Sedni si. Volavka leží sedm let rozbitá na pláži.',
+          'Ale řeknu ti, že to byla zvláštní loď. Každou jinou moře vrátilo do hodiny. Její lucernu jsme viděli na obzoru hluboko do noci.',
+        ],
+        choices: [{ text: 'Čím to?', next: 'volavka_why' }],
+      },
+      volavka_why: {
+        text: ['Kdybych to věděl, nenalejvám tu rum. Loď jak každá jiná, chlapi taky. Něco ale mít museli.'],
+        choices: [{ text: 'A nikdo se tam nešel podívat?', next: 'volavka_crew' }],
+      },
+      volavka_crew: {
+        text: ['Pár jich šlo. Na tý pláži lezou z písku běsi, tak se rychle vrátili. A pak už se o tom přestalo mluvit.'],
+        set: 'volavka_told',
+        report: 'way_home',
+        choices: [{ text: 'Něco mít museli. Jestli to tam ještě je, chci to vidět.', end: true }],
+      },
+      light: {
+        text: ['Na majáku nikdo není.', '(Rozhlédne se po lokále.)', 'A ty jsi nic neviděl.'],
+        choices: INNKEEPER_TOPICS,
       },
     },
   },
@@ -852,13 +1120,6 @@ export const DIALOGUES = {
           'Ostatní říkají, že je to slunce a rum. Možná. Ale rum nemá plachty.',
         ],
         choices: LOUNGER_QUESTIONS,
-      },
-      captain: {
-        text: [
-          'Kapitán s tesařem? Šli tudy po pláži, oba zablácení až po uši. Ptali se, kde seženou loď.',
-          'Poslal jsem je do Rezavé kotvy. Kde jinde. Jestli tam po sobě něco nechali, najdeš to tam.',
-        ],
-        choices: [{ text: 'Díky.', next: 'more' }],
       },
       rum: {
         text: [

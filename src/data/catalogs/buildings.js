@@ -350,7 +350,7 @@ const LIGHTHOUSE_TOWER = {
   },
   stairs: { from: 60, to: 210, count: 20, inner: 2.6 },
   opening: [124, 211],
-  hatch: { at: [0, 0], size: 1.1, level: -1, seconds: 1.1 },
+  hatch: { at: [0, 0], size: 1.1, level: -1, seconds: 1.1, until: 'ship_log', held: 'Ani se nehne. Jako by na tom někdo stál.' },
   rubble: {
     lower: [[20, 3.2, 7, 1.2], [235, 3.3, 5, 0.9]],
     upper: [[0, 3.3, 9, 1.3], [40, 3, 10, 1.5], [75, 1.9, 9, 1.6], [300, 3.4, 6, 1]],
@@ -375,7 +375,7 @@ export const BUILDINGS = {
   pirate_cabin: {
     displayName: 'Opuštěný pirátský srub',
     mapIcon: 'cabin.png',
-    lock: { key: 'cabin_key', note: 'Zamčeno. Klíč bude mít nejspíš ten, kdo hlídá oheň venku.' },
+    lock: { key: 'cabin_key', note: 'Zamčeno. Možná o klíči bude něco vědět ten, kdo sedí venku u ohně.' },
     width: 4,
     depth: 3,
     shift: [0, 0.25],

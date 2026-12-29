@@ -2,14 +2,24 @@
 // Kde je v textu potřeba hodnota ze hry, je místo ní ${…} z parametru `h` (hodnoty připravuje build.mjs).
 export const postavy = (h) => ({
   pirate_hermit: {
-    role: 'Strážce ohně u kapitánova srubu',
+    role: 'Muž u ohně nad útesem',
     kde: 'U ohniště vedle opuštěného pirátského srubu, na útesu nad pláží, kde hra začíná.',
     o: [
-      'První člověk, který tě na ostrově uvítá. Kouř z jeho ohně je vidět už z pláže. Plul pod černou vlajkou, dokud ho moře nevyplivlo tady, a jméno prý dávno propil. Z posádky zbyl sám.',
-      'Dá ti klíč od srubu a nechá ti celé patro. Sám spí dole. Kapitánových věcí se nedotkl a čeká, že ty ano.',
+      'První člověk, který tě na ostrově uvítá. Kouř z jeho ohně je vidět už z pláže. Plul pod černou vlajkou, dokud ho moře nevyplivlo tady. Jméno po něm už dlouho nikdo nechtěl.',
+      'Řekne ti o lodi Volavka a pošle tě s tabákem za hostinským. Od ohně se nehne a do srubu nechodí.',
     ],
-    tipy: ['Bývá mrzutý na oko, ale ví nejvíc o kapitánovi i o cestě do přístavu.', 'O krysách se rozpovídá, až mu přineseš dřevo na oheň.'],
-    tajemstvi: ['Kapitánův osud zná, ale neřekne ti ho. Pošle tě za zápisky.'],
+    tipy: ['Klíč od srubu leží na plochém kameni u jeho ohně.', 'Během kapitoly se za ním vracej. Na to, co najdeš, má vždycky odpověď.', 'O krysách se rozpovídá, až mu přineseš dřevo na oheň.'],
+    tajemstvi: ['Je to Elias Blackwood, kapitán Volavky, a je sedm let mrtvý. Jeho kostra sedí v majáku.', 'Kámen, který vzal ze svatyně, leží pod jeho ohněm. Sám ho nezvedne.'],
+  },
+  pirate_innkeeper: {
+    role: 'Pán hospody Rezavá kotva',
+    kde: 'Za pultem hospody v pirátském přístavu, ve dne i v noci.',
+    o: [
+      'Zadarmo neřekne ani dobrý den. Ví o každé lodi, která se kdy pokusila odplout, a o každém dluhu ve své hospodě.',
+      'Sedm let kouří seno, protože tabák na ostrově neroste.',
+    ],
+    tipy: ['Bez dárku ti o Volavce nic neřekne. Přines mu tabák ze srubu.', 'Do přístavu tě nejdřív musí pustit Skála.'],
+    tajemstvi: ['Volavka nikam nepluje. Sedm let leží rozbitá na pláži, ale jako jediná loď se dostala dál než za obzor.'],
   },
   pirate_cook: {
     role: 'Kuchař a obchodník v rybářském kempu',
@@ -104,12 +114,17 @@ export const postavy = (h) => ({
 
 export const ukoly = (h) => ({
   castaway: { jak: 'Začne sám hned po ztroskotání.', rady: ['První dva kroky jsou jen ukazatele. Když dojdeš ke kouři jinudy, přeskočí se.', 'V rozvalinách u cesty potkáš Kaima. Zeptej se ho na cestu, poradí ti a varuje před gobliny na západě.'] },
-  captain_log: { jak: 'Naváže na úkol Vyplavený.', rady: ['Do přístavu tě přes můstek nepustí Skála, dokud se s ním nevyrovnáš (viz Cesta do přístavu).', 'Kapitánovy stránky ti po přečtení zůstanou v deníku.', 'Pod stránkou ve vraku leží klíč, který budeš potřebovat v majáku.'], cteni: ['log_cabin', 'log_tavern', 'log_wreck', 'log_lighthouse'] },
+  way_home: {
+    jak: 'Naváže na úkol Vyplavený.',
+    rady: ['Klíč od srubu leží na plochém kameni u ohně, tabák v truhle v patře srubu.', 'Do přístavu tě přes můstek nepustí Skála, dokud se s ním nevyrovnáš (viz Cesta do přístavu).', 'Ve vraku prohledej hromadu prken v podpalubí. Dřív než po rozhovoru s hostinským v ní nic nenajdeš.', 'Dveře majáku zvenku neotevřeš. Hledej jeskyni pod útesem.'],
+    prozrazeni: ['Poklop v majáku povolí, až když si přečteš lodní deník Volavky.', 'Kostra v majáku je starý pirát od ohně. Ukaž mu kresbu z truhličky a vyhrab kámen zpod jeho ohniště.'],
+    cteni: ['ship_log', 'lighthouse_page', 'crew_drawing'],
+  },
   find_water: { jak: 'Objeví se, když dostaneš žízeň nebo sebereš něco šťavnatého.', rady: ['Napij se z řeky. Mořská voda se pít nedá.'] },
   first_meal: { jak: 'Objeví se, když dostaneš hlad nebo sebereš něco k jídlu.', rady: ['Počítá se jakékoli jídlo, i to nasbírané cestou.'] },
-  rune_sign: { jak: 'Přečti si kapitánovu stránku ve srubu.', rady: ['Zřícenina s runou stojí na skále hned za srubem.', 'Po splnění se můžeš kamenem přenášet zpátky k rozsvíceným znamením.'] },
+  rune_sign: { jak: 'Přečti si kapitánovu stránku ve srubu.', rady: ['Zřícenina s runou stojí na skále hned za srubem.', 'Po splnění se můžeš kamenem přenášet zpátky k rozsvíceným znamením.'], cteni: ['cabin_page'] },
   hermit_firewood: { jak: 'Řekni starému pirátovi, že mu skomírá oheň.', rady: ['Suché dřevo leží v houští a na pláži, sekeru na něj nepotřebuješ.', 'Otevře ti cestu k úkolu Krysy u srubu.'] },
-  hermit_rats: { jak: 'Nejdřív mu přines dřevo na oheň, pak se zeptej, jestli spal.', rady: ['Úkolové krysy poznáš podle zlaté značky, jména a zrzavějšího odstínu.', 'Počítají se i ty, které jsi zabil dřív, než jsi úkol dostal.'] },
+  hermit_rats: { jak: 'Nejdřív přines dřevo na oheň, pak se zeptej, jestli spal.', rady: ['Úkolové krysy poznáš podle zlaté značky, jména a zrzavějšího odstínu.', 'Počítají se i ty, které jsi zabil dřív, než jsi úkol dostal.'] },
   cook_stew: { jak: 'Zeptej se Bručouna, co to vaří.', rady: ['Vejce jsou v hnízdech Koa\'tiki. Ptáci je brání a pronásledují zloděje daleko.', 'Maso padá z prasat, ptáků i krys.', 'Odměnou je recept na guláš.'] },
   kaimo_hunt: {
     jak: 'Potkej Kaima v rozvalinách u cesty a rozluč se s ním. Na lov tě pozve sám.',
@@ -122,7 +137,7 @@ export const ukoly = (h) => ({
   lounger_rum: { jak: 'Zeptej se Povaleče, jestli nemá sucho v krku.', rady: ['Rum prodává Bručoun v rybářském kempu, ale denně ho má jen pár lahví.', 'Jednu láhev můžeš dostat i od Drobka v táboře u vraku.', 'Máš-li rum už u sebe, předáš ho hned.'], prozrazeni: ['Povaleč ti za to poradí, jak přejít přes Skálu bez placení.'] },
   harbor_toll: {
     jak: 'Oslov Skálu u můstku před přístavem.',
-    rady: ['Zlato získáš z úkolů, z truhel a prodejem.', 'V přístavu za můstkem leží další stránka kapitánova deníku.'],
+    rady: ['Zlato získáš z úkolů, z truhel a prodejem.', 'Za můstkem je hospoda Rezavá kotva, kam vede hlavní příběh.'],
     prozrazeni: ['Druhá cesta: potkej Skálu, splň Povalečovi Žízeň na hlídce a zeptej se ho, jak přes Skálu. Naučí tě amulet z mušlí a Skála ho vezme místo zlata.'],
   },
   wreck_devils: {
@@ -149,10 +164,10 @@ export const tvorove = {
 
 export const mista = {
   pirate_cabin: {
-    uvod: 'Kapitánův srub na útesu. Patro je tvoje, dole spí starý pirát.',
-    o: ['Postavila ho posádka Volavky, když se jí loď rozbila o pobřeží. Střecha drží, uvnitř je postel a venku dílna, takže je to první místo, kterému se dá říkat domov.', 'V patře stojí kapitánova truhla s první stránkou jeho deníku. Klíč ti dá starý pirát.'],
+    uvod: 'Kapitánův srub na útesu. Je celý tvůj, starý pirát dovnitř nechodí.',
+    o: ['Postavila ho posádka Volavky, když se jí loď rozbila o pobřeží. Střecha drží, uvnitř je postel a venku dílna, takže je to první místo, kterému se dá říkat domov.', 'V patře stojí kapitánova truhla s tabákem, stránkou jeho deníku a runovým kamenem. Klíč leží na plochém kameni u ohně.'],
     tipy: ['Na jednom místě tu máš oheň, pracovní stůl, pec i kovárnu.', 'Zřícenina s runou je hned za srubem.'],
-    ukoly: ['castaway', 'captain_log', 'hermit_firewood', 'hermit_rats'],
+    ukoly: ['castaway', 'way_home', 'hermit_firewood', 'hermit_rats'],
     jeskyne: ['Pašerácká skrýš'],
     tajemstvi: ['Knihovna v přízemí se dá odsunout. Vede za ní chodba do Pašerácké skrýše.'],
   },
@@ -171,9 +186,9 @@ export const mista = {
   },
   shipwreck: {
     uvod: 'Volavka, loď kapitána E. B., rozlomená na jihozápadní pláži.',
-    o: ['Kapitán s ní vyplul podruhé a vítr ji hodil zpátky, kousek od místa, odkud vyrazila. Dovnitř se vchází dírou v boku.', 'V podpalubí najdeš další stránku deníku, na dělové palubě truhlu.'],
+    o: ['Doplula dál než kterákoli jiná loď z ostrova a pak ji moře stejně vrátilo. Dovnitř se vchází dírou v boku.', 'V podpalubí leží hromada vyplavených prken, na dělové palubě truhla.'],
     tipy: ['V písku kolem lodi číhají vrakoví běsi. Vylezou, až když jsi skoro u nich.'],
-    ukoly: ['captain_log', 'wreck_devils'],
+    ukoly: ['way_home', 'wreck_devils'],
   },
   salvage_shelter: {
     uvod: 'Tábor Třísky a Drobka nad pláží s vrakem.',
@@ -197,11 +212,11 @@ export const mista = {
   },
   lighthouse: {
     uvod: 'Půlka majáku na útesu. Dveře drží zevnitř závora.',
-    o: ['Kapitán v něm svítil čtyřicet nocí. Zbytek věže se zřítil z útesu a leží dole na pláži.', 'Zamčená kapitánova truhla chce klíč, který leží ve vraku.'],
+    o: ['Zbytek věže se zřítil z útesu už před lety a leží dole v moři. Přesto prý odsud v noci bývalo vidět zelené světlo.', 'Nahoře stojí malá okovaná truhlička. Klíček od ní leží ve vraku.'],
     tipy: ['Dveřmi se zvenku nedostaneš. Porozhlédni se pod útesem.'],
-    ukoly: ['captain_log'],
+    ukoly: ['way_home'],
     jeskyne: ['Ozvěnová jeskyně'],
-    tajemstvi: ['Jeskyní pod útesem vyjdeš k žebříku a poklopu v podlaze majáku. Zevnitř pak závoru odsuneš a dveře už zůstanou v provozu.'],
+    tajemstvi: ['Kostra s červeným šátkem je kapitán Elias Blackwood.', 'V truhličce je kresba posádky, kapitánův prsten a 40 zlatých. S prstenem na ruce si promluv s pirátem u ohně.', 'Jeskyní pod útesem vyjdeš k žebříku a poklopu v podlaze majáku. Zevnitř pak závoru odsuneš a dveře už zůstanou v provozu.'],
   },
   fishing_camp: {
     uvod: 'Bručoun, Ukecanec a jezero, ve kterém žije Stará Bába.',
@@ -217,9 +232,9 @@ export const mista = {
   },
   pirate_harbor: {
     uvod: 'Lodě, které neodplouvají, hospoda a hřbitov. Přes můstek pouští Skála.',
-    o: ['Každý se odsud pokoušel odplout a každého moře vrátilo. Lodě hnijí u mola a piráti si zvykli.', 'Uvnitř najdeš hospodu Rezavá kotva, sklad, dva domky a nad nimi hřbitov. Na stole v hospodě leží stránka kapitánova deníku.'],
+    o: ['Každý se odsud pokoušel odplout a každého moře vrátilo. Lodě hnijí u mola a piráti si zvykli.', 'Uvnitř najdeš hospodu Rezavá kotva, sklad, dva domky a nad nimi hřbitov. Za pultem hospody stojí hostinský, který ví o Volavce.'],
     tipy: ['Než zaplatíš clo, zastav se u Povaleče v zátoce na jihovýchod odsud.', 'U cesty k přístavu stojí runový kámen. Dotkni se ho a příště sem nemusíš pěšky.'],
-    ukoly: ['captain_log', 'harbor_toll', 'lounger_rum'],
+    ukoly: ['way_home', 'harbor_toll', 'lounger_rum'],
   },
   voodoo_shack: {
     uvod: 'Morganin dům z lodní zádi, zasazený do skály vedle vodopádu.',
@@ -267,7 +282,7 @@ export const mista = {
   },
   totem_circle: {
     uvod: 'Kamenný kruh s oltářem a třemi totemy, který si hlídají goblini.',
-    o: ['Kapitán slýchal z majáku, jak u svých totemů v noci zpívají.'],
+    o: ['Goblini u nich v noci zpívají.'],
     tipy: ['Hlídku vede šaman. Začni u něj, dokud jeho Magická zbroj nesvítí.'],
     ukoly: [],
     tajemstvi: ['Uprostřed oltáře je prázdné lůžko. Něco tam chybí.'],
@@ -277,7 +292,7 @@ export const mista = {
     o: ['Lehátko, knihy, kompas, dalekohled a loďka s vesly. Někdo tu žil sám a nečekal návštěvu.'],
     tipy: ['Je tu střežená truhla, ale žádná stráž.'],
     ukoly: [],
-    tajemstvi: ['Kostra patří nejspíš kapitánovi E. B. Žádný úkol sem zatím nevede.'],
+    tajemstvi: ['Kostra patří námořníkovi z Volavky, kterého vzala vlna. Leží u ní jeho vzkaz.'],
   },
 };
 

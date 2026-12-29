@@ -3,6 +3,7 @@
 // Palivo se počítá v herních hodinách a ubývá všem hořícím ohňům; poslední hodinu oheň slábne, pak zhasne.
 // Ohni bez střechy déšť ubírá palivo rychleji a občas zasyčí, liják ho uhasí; střechu nad ohněm zjistí scéna.
 // Oheň zapálí a přiloží i postava, která se o něj stará (`kindle`, `addFuel`); kdy, rozhoduje scéna.
+// Oheň s `undying` v mapě (oheň starého piráta) nikdy nezhasne: bez dřeva jen skomírá a déšť ho neuhasí; umí i zezelenat (`setHaunted`).
 // Oheň se `startLit` v mapě hoří od začátku nové hry s plným palivem; uložená hra ho pak řídí jako každý jiný.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { cellKey } from '../../utils/gridMath.js';
@@ -17,6 +18,7 @@ const REACH_HEIGHT = PLAYER_BASE.handReach.heightLimit;
 const MOVE_CANCEL = 0.16;
 const DYING_HOURS = 1;
 const DYING_STRENGTH = 0.35;
+const UNDYING_FUEL = 0.4;
 const HISS_EVERY = [1.2, 3.5];
 
 function sameEntry(item, entry) {
@@ -172,6 +174,16 @@ export default class CampfireSystem {
     return true;
   }
 
+  fill(item) {
+    item.fuel = item.fuelMax;
+    this.keptFuel.set(fireKey(item), item.fuel);
+    this.refreshStrength(item);
+  }
+
+  setHaunted(on) {
+    for (const item of this.fires) if (item.entry.undying) item.fire.setHaunted(on);
+  }
+
   douse(item) {
     item.lit = false;
     item.fuel = 0;
@@ -227,11 +239,11 @@ export default class CampfireSystem {
       item.wet = this.wetnessOf(item);
       item.roofed = this.rain >= WEATHER_WET.rainFrom && item.wet === 0;
       item.rate = 1 + (WEATHER_FIRE.burnRate - 1) * Math.min(1, item.wet / WEATHER_FIRE.fullRain);
-      if (item.wet >= WEATHER_FIRE.douseFrom) {
+      if (item.wet >= WEATHER_FIRE.douseFrom && !item.entry.undying) {
         this.putOut(item, 'rain');
         continue;
       }
-      item.fuel = Math.max(0, item.fuel - hours * item.rate);
+      item.fuel = Math.max(item.entry.undying ? UNDYING_FUEL : 0, item.fuel - hours * item.rate);
       this.keptFuel.set(fireKey(item), item.fuel);
       this.refreshStrength(item);
       if (item.fuel <= 0) this.putOut(item, 'fuel');
@@ -328,12 +340,12 @@ export default class CampfireSystem {
     const fuel = data && data.fuel && typeof data.fuel === 'object' ? data.fuel : {};
     for (const item of this.fires) {
       const key = fireKey(item);
-      if (!list.includes(key)) {
+      if (!list.includes(key) && !item.entry.undying) {
         if (item.lit) this.douse(item);
         continue;
       }
       const saved = Number(fuel[key]);
-      item.fuel = Number.isFinite(saved) && saved > 0 ? Math.min(item.fuelMax, saved) : item.fuelMax;
+      item.fuel = Number.isFinite(saved) && saved > 0 ? Math.min(item.fuelMax, saved) : item.entry.undying ? UNDYING_FUEL : item.fuelMax;
       this.light(item);
       item.fire.heat = 1;
     }

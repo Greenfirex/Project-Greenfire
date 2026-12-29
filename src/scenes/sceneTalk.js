@@ -2,7 +2,7 @@
 // a dveře, které si postava cestou do stavby nebo ven sama otevře. Postava při oslovení a rozloučení promluví (`greet`, `bye`),
 // uzel rozhovoru s `voice` přehraje svůj zvuk postavy. Obchod (sceneTrade.js) běží jako pokračování rozhovoru a končí s ním.
 // Postava s `camp.keepFire` dojde k ohni poblíž a zapálí ho či přiloží; scéna jí říká, které ohně to potřebují (`fireChores`),
-// a v pravou chvíli animace oheň zapálí (`tendFire`); s `afterQuest` až po splnění toho úkolu. Zamčenou stavbu (`lock` v katalogu staveb)
+// a v pravou chvíli animace oheň zapálí (`tendFire`). Zamčenou stavbu (`lock` v katalogu staveb)
 // otevře jen hráč s klíčem a její dveře se za procházející postavou samy zavřou, jinak by jimi hráč vešel. Patří ke GameScene (sdílí její this).
 import { getBuilding } from '../data/catalogs/buildings.js';
 import { QUESTS } from '../data/catalogs/quests.js';
@@ -146,7 +146,7 @@ export default {
   showTalk(view) {
     this.dialogueWindow.show({ ...view, portrait: `${ASSET_DIRS.portraits}${this.talk.npc.kind}.webp` });
     this.talk.view = view;
-    const text = (Array.isArray(view.text) ? view.text : [view.text]).filter(Boolean).join(' ');
+    const text = (Array.isArray(view.text) ? view.text : [view.text]).filter((line) => line && !line.startsWith('(')).join(' ');
     if (!text || text === this.talk.said) return;
     this.talk.said = text;
     this.log.add(`${view.speaker}: „${text}“`, 'speech', null, 'talk');
@@ -204,7 +204,7 @@ export default {
 
   hailPlayer() {
     const root = this.playerSystem.root;
-    if (!root || this.editor.active || this.dying || this.playerSystem.lying || this.playerSystem.inCombat()) return;
+    if (!root || this.hailHush > 0 || this.editor.active || this.dying || this.playerSystem.lying || this.playerSystem.inCombat()) return;
     for (const npc of this.creatureSystem.npcs) {
       if ((npc.level || 0) !== (this.playerSystem.level || 0) || npc.engaged || this.npcBusy(npc)) continue;
       const distance = Math.hypot(npc.x - root.position.x, npc.z - root.position.z);
@@ -245,7 +245,6 @@ export default {
   fireChores(keeper) {
     const fires = this.campfireSystem;
     const fuelKey = keeper.fuel;
-    if (keeper.afterQuest && this.questStage(keeper.afterQuest) !== 'done') return [];
     return fires.fires.filter((item) => item.level === 0).map((item) => ({
       key: `${item.cx}|${item.cz}`,
       x: item.x,

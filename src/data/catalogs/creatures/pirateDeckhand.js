@@ -3,7 +3,7 @@
 // `fishing`: místo na konci mola ve světě (`at`), kam chodí hlavně ráno a navečer (`hours` jsou díly dne), a jak tam rybaří; prut a vlasec řídí `sceneAngler.js`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.82;
 const MODEL_HEIGHT = 1.9;
@@ -38,7 +38,7 @@ const FISHING_ROUTINE = {
 };
 
 export const PIRATE_DECKHAND = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Pirát Ukecanec',
   npc: { dialogue: 'deckhand' },
   model: `${ASSET_DIRS.creatures}pirate_deckhand/pirate_deckhand.glb`,
@@ -48,5 +48,5 @@ export const PIRATE_DECKHAND = {
   roamRadius: 5,
   sounds: { greet: 'pirateDeckhandGreet', bye: 'pirateDeckhandBye', laugh: 'pirateDeckhandLaugh', idle: 'pirateDeckhandWhistle', snore: 'pirateDeckhandSnore' },
   idleCallSeconds: [60, 140],
-  camp: { ...PIRATE_HERMIT.camp, reach: 8, seat: 0.55, chair: 0, keepFire: PIRATE_FIRE_KEEPING, fishing: FISHING_ROUTINE },
+  camp: { ...PIRATE_BASE.camp, reach: 8, seat: 0.55, chair: 0, keepFire: PIRATE_FIRE_KEEPING, fishing: FISHING_ROUTINE },
 };

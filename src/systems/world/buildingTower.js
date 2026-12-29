@@ -319,7 +319,7 @@ function shaft(plan, tower) {
 }
 
 function trapdoor(system, plan, tower, floor) {
-  const { at: [x, z], size, level, seconds } = tower.hatch;
+  const { at: [x, z], size, level, seconds, until, held } = tower.hatch;
   const count = 5;
   const width = size / count;
   const lid = createBuffer();
@@ -344,7 +344,7 @@ function trapdoor(system, plan, tower, floor) {
   const door = {
     id: `${plan.name}:hatch`, kind: 'hatch', building: plan.key, node, style: { swing: LID_SWING, seconds }, pieces: [{ buffer: lid, material: 'planks' }],
     part: 'lower', mesh: null, open: 0, goal: 0, x: middle.x, y: middle.y, z: middle.z,
-    size, level, facing: plan.root.rotation.y, push: new Vector3(LID_PUSH, 0.025 - LID_HINGE, LID_PUSH_SIDE),
+    until, held, size, level, facing: plan.root.rotation.y, push: new Vector3(LID_PUSH, 0.025 - LID_HINGE, LID_PUSH_SIDE),
   };
   plan.doorList.push(door);
   plan.blocks.push({ alongX: true, at: z, from: x - size / 2, to: x + size / 2, half: size / 2, bottom: -1, top: BODY_ROOM, door });

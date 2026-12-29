@@ -121,7 +121,7 @@ objeví jiný.
 unavuje, nad 125 % už nejde běžet a nad 150 % se nepohneš z místa, dokud něco nezahodíš.
 Nosnost zvyšuje síla.
 
-**Skrýš.** V patře srubu stojí truhla. Nejdřív v ní najdeš věci po kapitánovi (stránka z deníku se po vyzvednutí uloží do zápisků) a pak ti slouží jako skrýš na to, co nechceš nosit. Má 60 políček a váha v ní nevadí.
+**Skrýš.** V patře srubu stojí truhla. Nejdřív v ní najdeš tabák a věci po kapitánovi (stránka z deníku se po vyzvednutí uloží do zápisků) a pak ti slouží jako skrýš na to, co nechceš nosit. Má 60 políček a váha v ní nevadí.
 Dvojklikem přesuneš celý stoh, přetažením si vybereš počet. Úkolové věci do ní nejdou a výroba bere suroviny jen z batohu.
 
 **Runový kámen.** V truhle v patře srubu najdeš s kapitánovou stránkou i kámen s vyrytým znakem. K čemu je, na to kapitán nepřišel. Až to zjistíš ty, přečteš si u kamene v batohu, jak se používá.

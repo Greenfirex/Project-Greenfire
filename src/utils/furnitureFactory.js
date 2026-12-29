@@ -457,6 +457,39 @@ function buildBrew(out, style, place) {
   }
 }
 
+function buildPlankHeap(out, style, place) {
+  const paint = shaded(out, style);
+  const { rng } = out;
+  for (let k = 0; k < style.count; k += 1) {
+    const length = style.length[0] + (style.length[1] - style.length[0]) * rng();
+    const layer = Math.floor(k / 3);
+    const spread = style.spread * (1 - layer * 0.18);
+    const at = [(rng() - 0.5) * 2 * spread, 0.03 + layer * 0.075 + rng() * 0.02, (rng() - 0.5) * 2 * spread];
+    pushPlacedBox(out.planks, place, at, [length, style.thick, style.width * (0.8 + rng() * 0.5)], paint, { yaw: rng() * Math.PI, tiltZ: (rng() - 0.5) * 0.16 }, style.tile);
+  }
+}
+
+function buildKey(out, style, place) {
+  const iron = flatPaint(style.iron);
+  const y = style.thick;
+  pushCylinder(out.painted, place, [0, y, 0], [style.length, y, 0], style.thick, iron, { sides: 8 });
+  for (const [x, size] of [[style.length - 0.012, 0.034], [style.length - 0.036, 0.026]]) {
+    pushPlacedBox(out.painted, place, [x, y, size / 2], [0.012, style.thick * 1.6, size], iron);
+  }
+  const loop = (cx, cz, radius, thick, paint) => {
+    const point = (k) => [cx + Math.cos((k / 10) * Math.PI * 2) * radius, y, cz + Math.sin((k / 10) * Math.PI * 2) * radius];
+    for (let k = 0; k < 10; k += 1) pushCylinder(out.painted, place, point(k), point(k + 1), thick, paint, { sides: 6 });
+  };
+  loop(-style.ring, 0, style.ring, style.thick * 0.85, iron);
+  loop(-style.ring * 3, 0.012, style.ring * 1.5, 0.003, flatPaint(style.twine));
+}
+
+function buildSeaStone(out, style, place) {
+  const ash = flatPaint(style.ash);
+  pushCylinder(out.painted, place, [0, -0.02, 0], [0, 0.045, 0], style.mound, ash, { sides: 12, taper: 0.55 });
+  pushCylinder(out.glow, place, [0, 0.02, 0], [0, 0.02 + style.radius * 1.5, 0], style.radius, flatPaint(style.glow), { sides: 10, taper: 0.55, segments: 3 });
+}
+
 function buildPiece(out, piece) {
   const style = FURNITURE_STYLES[piece.kind];
   const place = { x: 0, y: piece.lift || 0, z: 0, yaw: 0, tilt: piece.tilt || 0 };
@@ -464,6 +497,9 @@ function buildPiece(out, piece) {
     out.sheet = mapSheet(style, place);
     pushMapDagger(out.painted, style, place);
   } else if (piece.kind === 'page') out.sheet = mapSheet(style, place);
+  else if (piece.kind === 'plankHeap') buildPlankHeap(out, style, place);
+  else if (piece.kind === 'key') buildKey(out, style, place);
+  else if (piece.kind === 'seaStone') buildSeaStone(out, style, place);
   else if (piece.kind === 'mug') pushMug(out.painted, style, place);
   else if (piece.kind === 'torch') buildTorch(out, style, place);
   else if (piece.kind === 'smugglerDoor') buildSmugglerDoor(out, place);

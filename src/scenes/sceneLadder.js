@@ -75,6 +75,7 @@ export default {
       this.log.add('K žebříku se nedá dojít.', 'info');
       return;
     }
+    if (!down && this.hatchHeld(ladder.hatch)) return;
     const { door, push } = ladder.hatch;
     const gate = {
       share: () => door.open,

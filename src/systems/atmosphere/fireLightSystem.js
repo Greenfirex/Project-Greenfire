@@ -217,6 +217,7 @@ export default class FireLightSystem {
     }
     slot.light.position.set(source.x, source.y, source.z);
     slot.light.intensity = source.intensity * slot.weight;
+    slot.light.diffuse.copyFrom(source.color);
     if (!slot.shadowed) return;
     slot.timer -= dt;
     if (source.dirty || (source.refresh > 0 && slot.timer <= 0)) {

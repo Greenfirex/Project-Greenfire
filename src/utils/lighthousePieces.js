@@ -71,7 +71,11 @@ function buildBeam(out, piece, style) {
   pushBoard(out, [-length * 0.2, 0.04, 0.5], [1.5, 0.045, 0.19], shaded(out, style), style.tile, 0.8);
 }
 
-const FORMS = { pathStep: buildPathStep, stones: buildStones, wallChunk: buildWallChunk, beam: buildBeam };
+function buildFlatStone(out, piece, style) {
+  pushStone(out, style, [0, 0.11, 0], [0.62, 0.34, 0.5], [0.4, 0.02, 0.03], style.moss);
+}
+
+const FORMS = { flatStone: buildFlatStone, pathStep: buildPathStep, stones: buildStones, wallChunk: buildWallChunk, beam: buildBeam };
 
 export function buildLighthousePiece(out, piece, style) {
   FORMS[piece.form](out, piece, style);

@@ -42,10 +42,11 @@ export default class QuestSystem {
     return step.foe ? Math.max(live, count) : live;
   }
 
-  record(type, target, amount = 1) {
+  record(type, target, amount = 1, only = null) {
     const changes = [];
     if (!Number.isFinite(amount) || amount <= 0) return changes;
     for (const [key, quest] of this.quests) {
+      if (only && key !== only) continue;
       let step = this.currentStep(key);
       if (step && (step.type !== type || questStepTarget(key, step) !== target)) step = this.skipAhead(key, type, target, changes);
       if (!step) continue;

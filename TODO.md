@@ -22,7 +22,15 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Old carpenter claw hammer, dark forged iron head with worn edges, straight wooden handle polished by use, full length, standing vertically, head at the top, stylized realistic, 3D game asset, isolated single object on a plain white background, no scenery, no environment`
 - [ ] **Animace nošení bedny** pro Drobka, jen kdyby chůze s pažemi upravenými kódem vypadala špatně.
   - Prompt: `Walking slowly forward in place while carrying a heavy wooden crate in front of the belly with both arms, elbows bent, back leaning slightly backward, short heavy steps, seamless loop`
-- [ ] Popsané ve svých oddílech níž: pec, dvě ložiska železa, železná sekera a krumpáč, kovárna (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), hostinský a obyvatelé přístavu (Výroba a vaření), zbytek ruin (Džungle).
+- [ ] **Hostinský** (dnes Bručoun s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `pirateInnkeeper.js`; potom nový portrét `pirate_innkeeper.webp`.
+  - Prompt: `Stern pirate innkeeper, stocky middle-aged man, bald head, thick grey moustache, tired suspicious eyes, rolled up linen shirt, stained dark leather apron, wide belt with a ring of keys, dark trousers, worn boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] Popsané ve svých oddílech níž: pec, dvě ložiska železa, železná sekera a krumpáč, kovárna (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), zbytek ruin (Džungle).
+
+### Kapitola 1
+
+- [ ] Projít ve hře celou kapitolu od začátku nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm.
+- [ ] Zkusit i opačné pořadí: nejdřív do přístavu a až potom ke starému pirátovi.
+- [ ] Vymyslet druhou kapitolu: kam kámen doopravdy patří. Pobořená svatyně je jen první zastávka.
 
 ### Maják
 
@@ -258,5 +266,5 @@ Zbytek ruin z kvádrů nahradit modely z Meshy (zdi už hotové jsou), až budou
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
   - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
   - Výbava (až na ni dojde): nůž, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
-  - [ ] Přístav bude živý: až budou modely pirátů, přidat hostinského a další obyvatele. Hostinský si pamatuje kapitána E. B. (prodal mu trám na kýl) a krok kapitoly 1 v hospodě („Hledej kapitánovu stopu“) může vést přes rozhovor s ním místo stránky na stole.
+  - [ ] Přístav bude živý: až budou modely pirátů, přidat další obyvatele. Hostinský už za pultem stojí.
 

@@ -4,7 +4,6 @@ import { COMBO_END_ATTACK, SKILLS, SKILL_KEYS, SKILL_GROUPS, SKILL_MAX_LEVEL, SK
 import { ITEM_TYPES, MONEY_ITEM, TOOL_TYPES } from '../data/catalogs/items.js';
 import { WEAPON_TYPES } from '../data/catalogs/weapons.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { getDialogue } from '../data/catalogs/dialogues.js';
 import { weaponBlow } from '../utils/weaponBlows.js';
 
 function counted(value, one, few, many) {
@@ -164,7 +163,7 @@ export default {
       stageName: skillStageName(key, level),
       stages,
       teachers: skill.teachers.filter((teacher) => this.dialogues.talkedWith(teacher.npc)).map((teacher) => ({
-        name: (getDialogue(teacher.npc) || {}).speaker || teacher.npc,
+        name: this.dialogues.speakerOf(teacher.npc) || teacher.npc,
         upTo: skillStageName(key, teacher.upTo),
         enough: teacher.upTo > level,
       })),

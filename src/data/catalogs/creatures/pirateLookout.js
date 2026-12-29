@@ -3,7 +3,7 @@
 // Dočasný vzhled: půjčený model Povaleče s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { CAMP_ROAD, PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { CAMP_ROAD, PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.84;
 const MODEL_HEIGHT = 1.9;
@@ -25,7 +25,7 @@ const CRATE_HAUL = {
 };
 
 export const PIRATE_LOOKOUT = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Pirát Drobek',
   npc: { dialogue: 'lookout' },
   model: `${ASSET_DIRS.creatures}pirate_lounger/pirate_lounger.glb`,
@@ -33,6 +33,6 @@ export const PIRATE_LOOKOUT = {
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 1.8,
   roamRadius: 2,
-  camp: { ...PIRATE_HERMIT.camp, reach: 8, seat: 0.7, chair: 0, keepFire: PIRATE_FIRE_KEEPING, work: CRATE_HAUL },
-  tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, tint: [0.7, 0.8, 0.78] } },
+  camp: { ...PIRATE_BASE.camp, reach: 8, seat: 0.7, chair: 0, keepFire: PIRATE_FIRE_KEEPING, work: CRATE_HAUL },
+  tiers: { adult: { ...PIRATE_BASE.tiers.adult, tint: [0.7, 0.8, 0.78] } },
 };

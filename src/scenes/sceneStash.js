@@ -1,5 +1,5 @@
 // Část herní scény: skrýš hráče ve srubu — otevření truhly a přesouvání věcí mezi ní a batohem, po kusech i celý stoh.
-// Věci si nesou opotřebení s sebou. Úkolové věci uložit nejde, aby se nezasekl příběh. Napoprvé v ní leží věci po kapitánovi; jeho stránka jde rovnou do zápisků, ne do batohu. Všechny truhly se skrýší sdílejí jeden obsah.
+// Věci si nesou opotřebení s sebou. Úkolové věci uložit nejde, aby se nezasekl příběh. Napoprvé v ní leží věci po kapitánovi; jeho stránka jde rovnou do zápisků, ne do batohu, a věc se `spentFlag` se nevrátí, když ji hráč už někomu dal. Všechny truhly se skrýší sdílejí jeden obsah.
 // Patří ke GameScene (sdílí její this).
 import { ITEM_TYPES, STASH_FINDS } from '../data/catalogs/items.js';
 import { READINGS } from '../data/catalogs/readings.js';
@@ -20,8 +20,8 @@ export default {
 
   fillStashFinds() {
     for (const itemKey of STASH_FINDS) {
-      const { reading } = ITEM_TYPES[itemKey];
-      const taken = reading ? this.quests.read.has(reading) : this.hasOrWears(itemKey);
+      const { reading, spentFlag } = ITEM_TYPES[itemKey];
+      const taken = reading ? this.quests.read.has(reading) : this.hasOrWears(itemKey) || this.dialogues.flags.has(spentFlag);
       if (!taken && this.stash.count(itemKey) < 1) this.stash.add(itemKey, 1);
     }
   },

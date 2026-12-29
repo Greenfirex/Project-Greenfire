@@ -4,14 +4,14 @@
 // Pohyby kromě chůze má převzaté od ostatních pirátů a šavli u boku připevněnou při přípravě modelu (`tools/prepareCreatures.mjs`). Nejde napadnout; rozhovor je `guard`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED } from './pirateHermit.js';
+import { PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED } from './pirateBase.js';
 
 const HEIGHT = 1.9;
 const MODEL_HEIGHT = 1.9;
 const MODEL_DEPTH = 0.452;
 
 export const PIRATE_GUARD = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Pirát Skála',
   npc: {
     dialogue: 'guard',

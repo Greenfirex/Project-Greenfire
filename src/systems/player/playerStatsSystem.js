@@ -52,9 +52,10 @@ export default class PlayerStatsSystem {
     const stamina = PLAYER_BASE.stamina || {};
     const oldHealth = this.maxHealth;
     const oldStamina = this.maxStamina;
+    const { stamina: leftStamina } = this;
     const skill = this.skillBonus;
     this.maxHealth = Math.max(1, this.amount(PLAYER_BASE.maxHealth, 100, 1) + (bonus.health || 0) + (skill.health || 0));
-    this.maxStamina = Math.max(1, this.amount(stamina.max, 100, 1) + (bonus.stamina || 0) + (skill.stamina || 0));
+    this.baseStamina = this.amount(stamina.max, 100, 1) + (bonus.stamina || 0) + (skill.stamina || 0);
     this.skillRegen = Math.max(0, 1 + (skill.staminaRegen || 0) / 100);
     this.skillSprint = Math.max(0, 1 - (skill.sprintCost || 0) / 100);
     this.baseDefense = Math.max(0, this.amount(PLAYER_BASE.defense, 0, 0) + (bonus.defense || 0));
@@ -65,10 +66,9 @@ export default class PlayerStatsSystem {
     this.refreshResistances();
     this.attributeCombat = { attack: bonus.attack || 0, damage: bonus.damage || 0 };
     this.refreshCombatBonus();
-    this.sprintResume = this.maxStamina * Math.min(1, this.amount(stamina.sprintResumeShare, 0.2, 0));
     this.setGear(this.gear);
     if (this.health > 0) this.health = Math.max(1, Math.min(this.maxHealth, this.health + this.maxHealth - oldHealth));
-    this.stamina = Math.max(0, Math.min(this.maxStamina, this.stamina + this.maxStamina - oldStamina));
+    this.stamina = Math.max(0, Math.min(this.maxStamina, leftStamina + this.maxStamina - oldStamina));
   }
 
   setSkillBonus(bonus) {
@@ -156,6 +156,10 @@ export default class PlayerStatsSystem {
     const stats = this.gearStats(this.gear);
     this.defense = stats.defense;
     this.armor = stats.armor;
+    this.maxStamina = Math.max(1, this.baseStamina + (Number(this.gear.stamina) || 0));
+    this.sprintResume = this.maxStamina * Math.min(1, this.amount((PLAYER_BASE.stamina || {}).sprintResumeShare, 0.2, 0));
+    this.stamina = Math.min(this.stamina, this.maxStamina);
+    this.notifyStamina();
   }
 
   castSpell(key) {

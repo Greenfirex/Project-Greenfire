@@ -18,6 +18,10 @@ const FOE_MARK_RANGE = 60;
 const FOE_AREA_EDGE = 2;
 
 export default {
+  questWords(part) {
+    return part.renamed && this.dialogues.passes(part.renamed.when) ? { ...part, ...part.renamed } : part;
+  },
+
   questEvent(type, target, amount = 1) {
     if (!target) return;
     this.handleQuestChanges(this.quests.record(type, target, amount));
@@ -82,7 +86,7 @@ export default {
       const cx = cells.reduce((sum, cell) => sum + cell[0], 0) / cells.length;
       const cz = cells.reduce((sum, cell) => sum + cell[1], 0) / cells.length;
       const reach = Math.max(...cells.map(([x, z]) => Math.hypot(x - cx, z - cz))) + FOE_AREA_EDGE;
-      areas.push({ cx, cz, reach, label: `${QUESTS[key].title}: ${this.quests.currentStep(key).text}` });
+      areas.push({ cx, cz, reach, label: `${this.questWords(QUESTS[key]).title}: ${this.questWords(this.quests.currentStep(key)).text}` });
     }
     return areas;
   },
@@ -133,7 +137,7 @@ export default {
     for (const [key, state] of this.quests.quests) {
       const step = this.quests.currentStep(key);
       if (!step) continue;
-      const { title, steps } = QUESTS[key];
+      const { title, steps } = this.questWords(QUESTS[key]);
       const need = questStepNeed(step);
       const counted = need > 1;
       const returning = (step.type === 'talk' || step.keeper) && steps.slice(0, state.step).some((item) => questStepNeed(item) > 1);
@@ -142,7 +146,7 @@ export default {
         key,
         at: state.at,
         title,
-        label: counted ? this.trackerLabel(step) : step.text,
+        label: counted ? this.trackerLabel(step) : this.questWords(step).text,
         count: counted ? `${Math.min(need, this.quests.progress(key))}/${need}` : '',
       });
     }
@@ -184,6 +188,7 @@ export default {
   handOver(key) {
     const quest = QUESTS[key];
     if (!quest) return;
+    if (quest.feedsFire) this.feedNearFire();
     const given = [];
     for (const step of quest.steps) {
       if (step.type !== 'have') continue;
@@ -256,30 +261,22 @@ export default {
     const reading = READINGS[key];
     if (!reading) return false;
     const first = !this.quests.read.has(key);
-    const needs = reading.needs && ITEM_TYPES[reading.needs] ? reading.needs : null;
-    if (first && needs && this.inventorySystem.count(needs) < 1) {
-      this.log.add(reading.locked || `Potřebuješ: ${ITEM_TYPES[needs].displayName}`, 'warn');
-      return true;
-    }
-    const extra = [];
+    let extra = '';
     if (first) {
       this.quests.markRead(key);
       this.refreshJournalWindow();
-      if (needs && reading.takes) {
-        this.inventorySystem.remove(needs, 1);
-        extra.push(`Použito: ${ITEM_TYPES[needs].displayName}.`);
-      }
       const gifts = Object.entries(reading.gives || {})
         .filter(([itemKey, amount]) => ITEM_TYPES[itemKey] && Number.isFinite(amount) && amount > 0)
         .map(([itemKey, amount]) => ({ itemKey, amount: Math.floor(amount) }));
-      if (gifts.length) extra.push(`Našel jsi: ${gifts.map(({ itemKey, amount }) => (amount > 1 ? `${amount}× ` : '') + ITEM_TYPES[itemKey].displayName).join(', ')}.`);
+      if (gifts.length) extra = `Našel jsi: ${gifts.map(({ itemKey, amount }) => (amount > 1 ? `${amount}× ` : '') + ITEM_TYPES[itemKey].displayName).join(', ')}.`;
       this.log.add(`Nový zápisek v deníku: ${reading.title}`, 'gain');
       this.toasts.push({ caption: 'Nový zápisek', title: reading.title, tone: 'minor' });
       if (gifts.length) this.receiveItems(gifts);
       else this.refreshInventory();
     }
     if (reading.trigger) this.questTrigger(reading.trigger);
-    this.readingWindow.show({ title: reading.title, text: reading.text, extra: extra.join(' ') });
+    this.readingWindow.show({ title: reading.title, text: reading.text, extra, image: reading.image });
+    if (first) this.syncHeldHatches();
     this.audioSystem.play('windowOpen');
     return true;
   },
@@ -290,8 +287,9 @@ export default {
       const site = this.questSite(step.target);
       return site ? { cx: (site.minCx + site.maxCx) / 2, cz: (site.minCz + site.maxCz) / 2 } : null;
     }
-    if (step.type === 'read') {
+    if (step.type === 'read' || step.place) {
       const entry = ((this.mapLayout && this.mapLayout.decorations) || []).find((item) => {
+        if (step.place) return Boolean(item) && item.key === step.place;
         const def = item ? getDecoration(item.key) : null;
         return Boolean(def && def.use && def.use.reading === step.target);
       });
@@ -324,7 +322,7 @@ export default {
       if (!place) continue;
       const main = QUESTS[key].kind === 'main';
       if (best && ((best.main && !main) || (best.main === main && best.at > state.at))) continue;
-      best = { ...place, main, at: state.at, label: `${QUESTS[key].title}: ${step.text}` };
+      best = { ...place, main, at: state.at, label: `${this.questWords(QUESTS[key]).title}: ${this.questWords(step).text}` };
     }
     this.questGoalCache = best;
     return best;
@@ -351,21 +349,22 @@ export default {
     const finished = new Set(changes.filter((change) => change.kind === 'step').map((change) => change.key));
     const quiet = new Set(changes.filter((change) => change.kind === 'start' || change.kind === 'done').map((change) => change.key));
     for (const change of changes) {
-      const quest = QUESTS[change.key];
+      const quest = this.questWords(QUESTS[change.key]);
       if (change.kind === 'start') {
         this.log.add(`Nový úkol: ${quest.title}`, 'gain');
         const chapter = this.chapterOpening(change.key);
         if (chapter) this.queueChapter(chapter);
         else this.toasts.push({ caption: this.questCaption(quest), title: quest.title, sound: 'questStart', tone: quest.kind === 'main' ? 'main' : '' });
       } else if (change.kind === 'progress' && !finished.has(change.key)) {
-        this.log.add(`${quest.title}: ${quest.steps[change.step].text} ${change.count}/${change.need}`, 'action');
+        this.log.add(`${quest.title}: ${this.questWords(quest.steps[change.step]).text} ${change.count}/${change.need}`, 'action');
       } else if (change.kind === 'step') {
-        const step = quest.steps[change.step];
+        const step = this.questWords(quest.steps[change.step]);
         if (change.step < quest.steps.length - 1) this.log.add(`${quest.title}: splněno — ${step.text}`, 'gain');
+        this.dialogues.remember(step.set);
         if (step.say && !change.skipped) this.playerSay(step.say);
         if (step.note && !change.skipped && !quiet.has(change.key)) this.toasts.push({ caption: 'Nový zápis v deníku', title: quest.title, tone: 'minor' });
       } else if (change.kind === 'back') {
-        this.log.add(`${quest.title}: zase ti něco chybí — ${quest.steps[change.step].text}`, 'warn');
+        this.log.add(`${quest.title}: zase ti něco chybí — ${this.questWords(quest.steps[change.step]).text}`, 'warn');
       } else if (change.kind === 'done') {
         const reward = this.questRewardText(quest);
         this.log.add(`Úkol splněn: ${quest.title}${reward ? ` (${reward})` : ''}`, 'gain');
@@ -465,10 +464,11 @@ export default {
   questEntries() {
     const entries = [];
     for (const [key, state] of this.quests.quests) {
-      const quest = QUESTS[key];
+      const quest = this.questWords(QUESTS[key]);
       const done = state.status === 'done';
       let progress = null;
-      const steps = quest.steps.slice(0, done ? quest.steps.length : state.step + 1).map((step, index) => {
+      const steps = quest.steps.slice(0, done ? quest.steps.length : state.step + 1).map((part, index) => {
+        const step = this.questWords(part);
         const current = !done && index === state.step;
         const need = questStepNeed(step);
         const have = current ? Math.min(need, this.quests.progress(key)) : need;
@@ -516,6 +516,7 @@ export default {
         key: `read:${key}`,
         title: reading.title,
         text: reading.text,
+        image: reading.image,
         fresh: this.quests.unseen.has(`read:${key}`),
         at,
       });

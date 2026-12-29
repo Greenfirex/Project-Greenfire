@@ -3,7 +3,7 @@
 // Pít vsedě (s lahví v pravé ruce) začne až po úkolu s rumem (`drinkAfter`); do té doby u ohně jen podřimuje.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { PIRATE_HERMIT, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.84;
 const MODEL_HEIGHT = 1.9;
@@ -21,7 +21,7 @@ const RUM_IN_HAND = {
 };
 
 export const PIRATE_LOUNGER = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Pirát Povaleč',
   npc: { dialogue: 'lounger', drinkAfter: 'lounger_rum' },
   model: `${ASSET_DIRS.creatures}pirate_lounger/pirate_lounger.glb`,
@@ -30,5 +30,5 @@ export const PIRATE_LOUNGER = {
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 1.7,
   roamRadius: 2,
-  camp: { ...PIRATE_HERMIT.camp, reach: 8, seat: 0.75, chair: 0, seatSeconds: [120, 260], keepFire: PIRATE_FIRE_KEEPING },
+  camp: { ...PIRATE_BASE.camp, reach: 8, seat: 0.75, chair: 0, seatSeconds: [120, 260], keepFire: PIRATE_FIRE_KEEPING },
 };

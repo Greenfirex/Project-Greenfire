@@ -3,7 +3,7 @@
 // Na lov (`fight`) běží s kopím v ruce, bodá a máchá s otočkou; ptáci ho koušou, ale nezemře, jen si klekne. Hráče vede, dokud je tak blízko jako při oslovení (`HAIL_REACH`). Napadnout ho nejde, rozhovor je `kaimo`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
-import { PIRATE_HERMIT, PIRATE_FIRE_KEEPING } from './pirateHermit.js';
+import { PIRATE_BASE, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.8;
 const MODEL_HEIGHT = 1.9;
@@ -42,7 +42,7 @@ const GROUND_BED = {
 };
 
 export const NATIVE_HUNTER = {
-  ...PIRATE_HERMIT,
+  ...PIRATE_BASE,
   label: 'Kaimo',
   npc: { dialogue: 'kaimo', hail: [
     { reach: HAIL_REACH, when: { not: 'kaimo_met' } },
@@ -57,11 +57,11 @@ export const NATIVE_HUNTER = {
   idleCallSeconds: [70, 160],
   fight: { reach: 2.2, range: 12, pace: 4.5, damage: 105, cooldown: 2.3, attacks: ATTACKS, settle: 0.6, wait: 6, hitSound: 'hitSpear',
     rally: 0.5, downText: 'Kaimo padl na koleno! Kryj ho, než se zvedne.' },
-  tiers: { adult: { ...PIRATE_HERMIT.tiers.adult, health: 900, defense: 18 } },
+  tiers: { adult: { ...PIRATE_BASE.tiers.adult, health: 900, defense: 18 } },
   regenPerSecond: 4,
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 3.5,
   roamRadius: 4,
   groundBed: true,
-  camp: { ...PIRATE_HERMIT.camp, reach: 6, seat: 0.6, chair: 0, sitReach: 0, keepFire: PIRATE_FIRE_KEEPING },
+  camp: { ...PIRATE_BASE.camp, reach: 6, seat: 0.6, chair: 0, sitReach: 0, keepFire: PIRATE_FIRE_KEEPING },
 };

@@ -1,4 +1,4 @@
-# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost), runového kamene a kapitánovy stránky: tvary i barvy staví kód.
+# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost), runového kamene, kapitánovy stránky a prstenu: tvary i barvy staví kód.
 # blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" [klíče předmětů]
 import bpy, sys, math, random
 import numpy as np
@@ -369,7 +369,21 @@ def captain_page():
     stroke(.12, .56, -.78, .05, .02)
 
 
-ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone, rune_stone, captain_page]
+def captain_ring():
+    gold = material(.26, .12, 5, .04, 9, metal=1); gem = material(.12, .15, 3, 0, coat=1, glow=.12)
+    n = 24
+    band = [(.82 * math.cos(k / n * math.tau), 0, .82 * math.sin(k / n * math.tau)) for k in range(n + 1)]
+    tilt = [(x, z * .45, z * .9) for x, _, z in band]
+    tube(tilt, lambda t: .15, lambda t: (.86, .52, .13), gold, n=200, sides=28, closed=True)
+    top = Vector((0, .40, .80))
+    ball(top, (.36, .30, .2), lambda p: (.80, .46, .11), gold)
+    ball(top + Vector((0, -.08, .13)), (.27, .23, .17), lambda p: (.03, .42, .2), gem)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        ball(top + Vector((.27 * math.cos(a), -.08 + .22 * math.sin(a), .16)), (.06, .06, .08), lambda p: (.9, .56, .16), gold, sub=3)
+
+
+ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone, rune_stone, captain_page, captain_ring]
 
 
 def light(name, energy, size, place):

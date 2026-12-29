@@ -1,7 +1,8 @@
-// Část herní scény: sběr, kácení a těžba — načasování úderu, výnos a obnova sebraných věcí.
+// Část herní scény: sběr, kácení a těžba — načasování úderu, výnos a obnova sebraných věcí, vybírání truhel (s `keyLock` jen s klíčem; věc s `reading` jde rovnou do zápisků).
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
+import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { decoRadius } from '../data/catalogs/decorations.js';
 import { AUTO_WALK_DONE } from '../systems/player/playerSystem.js';
 
@@ -91,8 +92,21 @@ export default {
     if (this.lootSystem.isEmpty(box)) return false;
     return this.approachByHand(box, this.lootDistance(box), () => {
       if (!this.lootSystem.boxes.includes(box) || this.lootSystem.isEmpty(box)) return false;
-      return this.lootSystem.isLocked(box) ? this.tryLock(box) : this.openBox(box);
+      return this.lootSystem.isLocked(box) && !this.unlockWithKey(box) ? this.tryLock(box) : this.openBox(box);
     });
+  },
+
+  boxKeyReady({ def }) {
+    return Boolean(def.keyLock) && this.inventorySystem.count(def.keyLock.key) > 0;
+  },
+
+  unlockWithKey(box) {
+    if (!this.boxKeyReady(box)) return false;
+    const { key } = box.def.keyLock;
+    this.inventorySystem.remove(key, 1);
+    this.log.add(`Použito: ${ITEM_TYPES[key].displayName}`, 'info');
+    this.refreshInventory();
+    return true;
   },
 
   approachLoot(x, z, distance, onArrive) {
@@ -153,7 +167,7 @@ export default {
     const taken = this.takeFromSource(source, itemKey);
     if (taken) {
       this.audioSystem.play(this.lootSound(source));
-      this.receiveItems([taken]);
+      this.keepLoot([taken]);
     }
     this.refreshLootWindow();
   },
@@ -168,9 +182,16 @@ export default {
     }
     if (taken.length) {
       this.audioSystem.play(this.lootSound(source));
-      this.receiveItems(taken);
+      this.keepLoot(taken);
     }
     this.refreshLootWindow();
+  },
+
+  keepLoot(taken) {
+    const pages = taken.filter(({ itemKey }) => ITEM_TYPES[itemKey].reading);
+    const items = taken.filter((item) => !pages.includes(item));
+    if (items.length) this.receiveItems(items);
+    for (const { itemKey } of pages) this.readFind(ITEM_TYPES[itemKey].reading);
   },
 
   refreshLootWindow() {

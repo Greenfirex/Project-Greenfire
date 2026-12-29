@@ -145,6 +145,11 @@
   color: #f1e6c9;
 }
 
+.talk-window__text .is-aside {
+  font-style: italic;
+  opacity: 0.68;
+}
+
 .talk-window__text .is-unsaid {
   visibility: hidden;
 }

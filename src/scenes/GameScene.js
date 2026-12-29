@@ -194,6 +194,7 @@ import sceneDropParts from './sceneDrop.js';
 import sceneStashParts from './sceneStash.js';
 import sceneSleepParts from './sceneSleep.js';
 import sceneRunesParts from './sceneRunes.js';
+import sceneStoryParts from './sceneStory.js';
 
 const SPARSE_DRAW_MS = 500;
 
@@ -473,7 +474,7 @@ export default class GameScene {
       return step ? step.target : null;
     };
     this.dialogues.onGive = (key) => this.handleQuestChanges(this.quests.give(key));
-    this.dialogues.onReport = (key) => this.questEvent('talk', key);
+    this.dialogues.onReport = (key, report) => this.handleQuestChanges(this.quests.record('talk', key, 1, report === true ? null : report));
     this.dialogues.onGiveXp = (amount) => {
       this.log.add(`Zkušenosti navíc: +${amount}`, 'gain');
       this.gainXp(amount);
@@ -484,6 +485,7 @@ export default class GameScene {
       .map(([itemKey, amount]) => ({ itemKey, amount })));
     this.dialogues.teachOffers = (npc) => this.teachOffers(npc);
     this.dialogues.onTeach = (npc, skill) => this.teachSkill(npc, skill);
+    this.wireStory();
     this.dialogueWindow = new DialogueWindow();
     this.talk = null;
     this.trade = new TradeSystem();
@@ -924,6 +926,7 @@ export default class GameScene {
     this.s.paused = false;
     this.audioSystem.setMusicSet('game');
     this.toasts.release();
+    this.syncHeldHatches();
     this.settleQuests();
     if (this.saveHintAfterLoad) {
       const notice = this.saveHintAfterLoad;
@@ -1370,6 +1373,8 @@ export default class GameScene {
         }
         if (target.ref.use.kind === 'stash') this.openStash(target.ref);
         if (target.ref.use.kind === 'read') this.readFind(target.ref.use.reading);
+        if (target.ref.use.kind === 'search') this.searchSpot(target.ref);
+        if (target.ref.use.kind === 'look') this.playerSay(target.ref.use.say);
         if (target.ref.use.kind === 'rune') this.touchRune(target.ref.use.place);
         return true;
       },
@@ -1397,7 +1402,7 @@ export default class GameScene {
         if (this.lootSource && this.lootSource.ref === box) return null;
         return {
           ref: box,
-          detail: leftAction(this.lootSystem.isLocked(box) ? `${box.def.displayName} (zamčeno)` : `${box.def.lootVerb} ${box.def.displayName}`),
+          detail: leftAction(this.lootSystem.isLocked(box) && !this.boxKeyReady(box) ? `${box.def.displayName} (zamčeno)` : `${box.def.lootVerb} ${box.def.displayName}`),
           inReach: this.inHandReach(box),
         };
       },
@@ -1896,6 +1901,7 @@ export default class GameScene {
       this.tickTalk();
       this.tickToll();
       this.tickRemarks(tick);
+      this.tickStory(tick);
       this.tickNewDay();
       if (this.playerSystem.bowWalkDrain) this.playerStats.spendStamina(this.playerSystem.bowWalkDrain * tick);
       this.playerStats.tick(tick, this.playerSystem.sprinting);
@@ -3156,4 +3162,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts);

@@ -15,6 +15,7 @@ const STYLE_LABELS = { dirt: 'Hlína', stone: 'Kámen', wood: 'Dřevo', iron: '�
 const FURNITURE_KEYS = Object.keys(FURNITURE_PIECES);
 const TRINKET_KEYS = Object.keys(TRINKET_PIECES);
 const CRAFTING_KEYS = ['campfire', 'campfire_goblin', ...Object.keys(STATION_PIECES)];
+const CHEST_KEYS = ['loot_chest', 'loot_captain_box'];
 const surfaceStyle = (entry) => entry.key.replace(/^floor_/, '');
 
 const SIZE_OPTION = { key: 'radius', label: 'Velikost', kind: 'range', min: 0, max: 3, step: 1, display: 'square' };
@@ -628,7 +629,11 @@ export const BRUSHES = {
     label: 'Truhla',
     note: 'Postaví truhlu zády ke kraji buňky; jde jednou otevřít a vybrat. Natočením určíš, ke kterému kraji.',
     shape: 'blob',
-    pool: ['loot_chest'],
+    pool: CHEST_KEYS,
+    style: CHEST_KEYS[0],
+    styles: CHEST_KEYS,
+    styleLabels: Object.fromEntries(CHEST_KEYS.map((key) => [key, getDecoration(key).displayName])),
+    poolByStyle: Object.fromEntries(CHEST_KEYS.map((key) => [key, [key]])),
     rotate: true,
     deco: true,
     onDecks: true,

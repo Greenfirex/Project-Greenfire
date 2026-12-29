@@ -88,6 +88,9 @@ export const FURNITURE_STYLES = {
     size: [0.21, 0, 0.29], curl: 0.006,
     colors: { paper: '#d6c497', burn: 'rgba(80,50,20,0.6)', stain: 'rgba(90,60,25,0.16)', ink: '#2f2216' },
   },
+  plankHeap: { tint: [0.72, 0.66, 0.56], shadeSpread: 0.35, tile: 1.2, count: 11, length: [0.7, 1.35], width: 0.15, thick: 0.035, spread: 0.42 },
+  key: { iron: [0.3, 0.28, 0.26], twine: [0.5, 0.4, 0.26], length: 0.15, ring: 0.028, thick: 0.007 },
+  seaStone: { ash: [0.2, 0.19, 0.18], glow: [0.3, 1, 0.55], radius: 0.075, mound: 0.17 },
   bottle: { radius: 0.035, heights: [0.17, 0.215, 0.29], cork: [0.45, 0.33, 0.2], colors: [[0.1, 0.28, 0.14]], shards: [[0.12, 0.05, 0.03], [0.18, -0.04, 0.022], [0.08, -0.07, 0.018]] },
   mug: { radius: 0.042, height: 0.1, pewter: [0.48, 0.48, 0.5] },
   workbench: {
@@ -186,6 +189,7 @@ export const FURNITURE_PIECES = {
   furniture_path_step: { kind: 'lighthouse', form: 'pathStep', slabs: [0.42, 0.58], displayName: 'Vyšlapaný stupeň', height: 0.05, seed: 443 },
   furniture_path_step_b: { kind: 'lighthouse', form: 'pathStep', slabs: [0.3, 0.36, 0.34], displayName: 'Popraskaný stupeň', height: 0.05, seed: 449 },
   furniture_path_step_c: { kind: 'lighthouse', form: 'pathStep', slabs: [0.66, 0.26], displayName: 'Ulomený stupeň', height: 0.05, seed: 457 },
+  furniture_flat_stone: { kind: 'lighthouse', form: 'flatStone', displayName: 'Plochý kámen', box: [0.3, 0.24], height: 0.28, surface: 0.28, seed: 641 },
   furniture_tower_stones: { kind: 'lighthouse', form: 'stones', stones: [[0, 0, 1.15, 0.2], [0.72, 0.3, 0.8, 0.25], [-0.55, 0.5, 0.65, 0.3], [0.3, -0.62, 0.55, 0.3]], displayName: 'Kameny z věže', box: [0.6, 0.45], height: 0.42, seed: 479 },
   furniture_tower_stones_b: { kind: 'lighthouse', form: 'stones', stones: [[0, 0, 0.9, 0.3], [-0.62, -0.2, 0.6, 0.35]], displayName: 'Zapadlé kameny z věže', height: 0.3, seed: 487 },
   furniture_tower_chunk: { kind: 'lighthouse', form: 'wallChunk', displayName: 'Kus zdi z věže', box: [1.35, 0.65], height: 0.8, seed: 491 },
@@ -210,9 +214,16 @@ export const FURNITURE_PIECES = {
   furniture_anchor: { kind: 'anchor', displayName: 'Kotva', model: `${ASSET_DIRS.props}pirate/anchor.glb`, box: [0.4, 0.18], height: 1.3, seed: 59 },
   furniture_rope: { kind: 'rope', displayName: 'Stočené lano', model: `${ASSET_DIRS.props}rope/rope.glb`, scale: 1.45, box: [0.25, 0.25], height: 0.12, seed: 61 },
   furniture_boat: { kind: 'boat', displayName: 'Převrácená loďka', box: [1.5, 0.6], height: 0.95, seed: 67 },
-  furniture_chest_captain: {
-    kind: 'chest', displayName: 'Kapitánova truhla', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 149,
-    use: { kind: 'read', reading: 'log_lighthouse', hint: 'otevřít kapitánovu truhlu' },
+  furniture_captain_skeleton: {
+    kind: 'skeleton', displayName: 'Kostra v majáku', model: `${ASSET_DIRS.props}skeleton/skeleton_captain.glb`, height: 0.9, seed: 601,
+    use: { kind: 'look', say: 'Ten šátek… ten znám.', hint: 'prohlédnout kostru' },
+  },
+  furniture_wreck_heap: {
+    kind: 'plankHeap', displayName: 'Vyplavená prkna', height: 0.45, seed: 607,
+    use: {
+      kind: 'search', hint: 'prohledat vyplavená prkna', only: { not: 'wreck_cleared' }, when: { quest: 'way_home', stage: 'active', at: 'ship_log' },
+      early: 'Samé haraburdí.', say: 'Něco mít museli. Podívám se pořádně.', set: 'wreck_cleared', sound: 'timberCreak',
+    },
   },
   furniture_bench_planks: { kind: 'bench', displayName: 'Lavice z prken', model: `${ASSET_DIRS.props}pirate/bench_planks.glb`, box: [0.63, 0.28], height: 0.45, seed: 75, seating: [-0.35, 0.35].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
   furniture_bench: { kind: 'bench', displayName: 'Lavička z kulatiny', model: `${ASSET_DIRS.props}pirate/bench.glb`, box: [0.67, 0.22], height: 0.45, seed: 71, seating: [-0.4, 0.4].flatMap((x) => [{ at: [x, 0], face: 0 }, { at: [x, 0], face: Math.PI }]) },
@@ -228,8 +239,17 @@ export const TRINKET_PIECES = {
   furniture_candles: { kind: 'candles', displayName: 'Hořící svíčky', height: 0.25, seed: 263, light: { color: [1, 0.6, 0.25], range: 4.8, lift: 0.5, day: 0.2, night: 1.35, flicker: [0.72, 1.08, 0.16] } },
   furniture_brew: { kind: 'brew', displayName: 'Svítící lektvar do kotle', height: 0.05, seed: 269, light: { color: [0.3, 1, 0.2], range: 6, lift: 0.35, day: 0.35, night: 1.5 } },
   furniture_map: { kind: 'map', displayName: 'Mapa pokladu s dýkou', height: 0.02, seed: 73 },
-  furniture_page_tavern: { kind: 'page', displayName: 'Stránka deníku (hospoda)', height: 0.01, seed: 149, use: { kind: 'read', reading: 'log_tavern', hint: 'přečíst stránku deníku' } },
-  furniture_page_wreck: { kind: 'page', displayName: 'Stránka deníku (vrak)', height: 0.01, seed: 139, use: { kind: 'read', reading: 'log_wreck', hint: 'přečíst stránku deníku' } },
+  furniture_page_wreck: { kind: 'page', displayName: 'Lodní deník (vrak)', height: 0.01, seed: 139, use: { kind: 'read', reading: 'ship_log', hint: 'přečíst lodní deník', only: { has: 'wreck_cleared' } } },
+  furniture_page_lighthouse: { kind: 'page', displayName: 'Stránka u kostry (maják)', height: 0.01, seed: 149, use: { kind: 'read', reading: 'lighthouse_page', hint: 'přečíst stránku' } },
+  furniture_page_islet: { kind: 'page', displayName: 'Vzkaz (ostrůvek)', height: 0.01, seed: 613, use: { kind: 'read', reading: 'islet_note', hint: 'přečíst vzkaz' } },
+  furniture_key_cabin: {
+    kind: 'key', displayName: 'Klíč od srubu', height: 0.02, seed: 619,
+    use: { kind: 'search', hint: 'vzít klíč', only: { not: 'cabin_key_taken', lacks: 'cabin_key' }, when: { has: 'volavka_known' }, early: 'Cizí klíč. Nejdřív se zeptám toho u ohně.', gives: { cabin_key: 1 }, set: 'cabin_key_taken' },
+  },
+  furniture_fire_stone: {
+    kind: 'seaStone', displayName: 'Kámen v popelu', height: 0.16, seed: 631,
+    use: { kind: 'search', hint: 'vyhrabat kámen z popela', only: { quest: 'way_home', stage: 'active', at: 'sea_stone' }, gives: { sea_stone: 1 }, set: 'stone_dug', hush: 4, sound: 'fireHiss' },
+  },
   furniture_bottle: { kind: 'bottle', displayName: 'Zelená láhev', model: `${ASSET_DIRS.props}pirate/bottle_green.glb`, height: 0.31, seed: 79 },
   furniture_bottle_brown: { kind: 'bottle', displayName: 'Hnědá láhev', model: `${ASSET_DIRS.props}pirate/bottle_brown.glb`, height: 0.28, seed: 83 },
   furniture_bottle_broken: { kind: 'bottle', displayName: 'Rozbitá láhev', model: `${ASSET_DIRS.props}pirate/bottle_broken.glb`, height: 0.2, seed: 89 },
@@ -245,7 +265,7 @@ export const TRINKET_PIECES = {
 };
 
 export const STATION_PIECES = {
-  furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', reading: 'log_cabin', hint: 'otevřít truhlu' } },
+  furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', hint: 'otevřít truhlu' } },
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
   furniture_furnace: { kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
   furniture_forge: { kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },

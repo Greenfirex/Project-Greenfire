@@ -301,7 +301,7 @@ export default class JournalWindow {
     }
     const top = element('div', 'journal-top');
     top.appendChild(element('div', 'journal-name', entry.title));
-    this.pageEl.replaceChildren(top, readingSheet(entry.text));
+    this.pageEl.replaceChildren(top, readingSheet(entry.text, entry.image));
     return entry.key;
   }
 

@@ -68,7 +68,7 @@ export const ITEM_TYPES = {
   },
   cabin_key: {
     displayName: 'Klíč od srubu',
-    description: 'Velký železný klíč na kousku provázku. Starý pirát ho nosil na krku.',
+    description: 'Velký železný klíč na kousku provázku. Ležel na kameni u ohně.',
     icon: '🗝',
     stackSize: 1,
     weight: 0.1,
@@ -90,7 +90,7 @@ export const ITEM_TYPES = {
     stackSize: 1,
     weight: 0,
     kind: 'quest',
-    reading: 'log_cabin',
+    reading: 'cabin_page',
   },
   rune_stone: {
     displayName: 'Runový kámen',
@@ -102,13 +102,43 @@ export const ITEM_TYPES = {
     kind: 'quest',
     travel: true,
   },
-  lighthouse_key: {
-    displayName: 'Kapitánův klíč',
-    description: 'Těžký mosazný klíč, zelený od soli. Na kroužku je vyrytý maják.',
+  tobacco: {
+    displayName: 'Plechovka tabáku',
+    description: 'Pravý tabák z pevniny. Do víčka jsou vyrytá písmena E. B.',
+    icon: '🥫',
+    image: `${ASSET_DIRS.itemIcons}tobacco.png`,
+    stackSize: 1,
+    weight: 0.2,
+    kind: 'quest',
+    spentFlag: 'innkeeper_tobacco',
+  },
+  sea_stone: {
+    displayName: 'Kámen ze svatyně',
+    description: 'Velký jako pěst, je na něm znak slunce a vody. Pořád hřeje a slabě zeleně svítí.',
+    icon: '🟢',
+    image: `${ASSET_DIRS.itemIcons}sea_stone.png`,
+    stackSize: 1,
+    weight: 0.6,
+    kind: 'quest',
+  },
+  captain_box_key: {
+    displayName: 'Klíček od truhličky',
+    description: 'Malý mosazný klíček, zelený od soli. Je na něm vyryto E. B.',
     icon: '🗝',
     stackSize: 1,
     weight: 0.1,
     kind: 'quest',
+    spentFlag: 'captain_box_open',
+  },
+  crew_drawing: {
+    displayName: 'Kresba posádky',
+    description: 'Složený papír, na rozích ohmataný od častého otevírání.',
+    icon: '🖼',
+    image: `${ASSET_DIRS.itemIcons}crew_drawing.png`,
+    stackSize: 1,
+    weight: 0,
+    kind: 'quest',
+    reading: 'crew_drawing',
   },
   carpenter_hammer: {
     displayName: 'Třískovo kladivo',
@@ -918,6 +948,18 @@ export const ITEM_TYPES = {
     bonus: { defense: 1, armor: 1 },
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_boots.glb` },
   },
+  captain_ring: {
+    displayName: 'Kapitánův prsten',
+    description: 'Zlatý kroužek se zeleným kamenem. Uvnitř je vyryto E. B.',
+    icon: '💍',
+    image: `${ASSET_DIRS.itemIcons}captain_ring.png`,
+    rarity: 'rare',
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'wear',
+    slot: 'ring',
+    bonus: { stamina: 15 },
+  },
   shell_amulet: {
     displayName: 'Amulet z mušlí',
     description: 'Prý chrání před mořem. Moře se k tomu zatím nevyjádřilo.',
@@ -1048,6 +1090,7 @@ export const ITEM_PRICES = {
   pirate_coat: 35,
   pirate_pants: 25,
   pirate_boots: 25,
+  captain_ring: 60,
   shell_amulet: 20,
   quiver: 15,
   turtle_shield: 25,
@@ -1216,7 +1259,7 @@ export const TOOL_TYPES = {
 export const HOTBAR_SLOTS = 10;
 export const INVENTORY_SLOTS = 30;
 export const STASH_SLOTS = 60;
-export const STASH_FINDS = ['captain_page', 'rune_stone'];
+export const STASH_FINDS = ['tobacco', 'captain_page', 'rune_stone'];
 
 export function getTool(toolKey) {
   const tool = TOOL_TYPES[toolKey];

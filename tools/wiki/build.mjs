@@ -549,6 +549,11 @@ function zdroje(key) {
     if (Object.values(nodes).some((node) => node.gives && node.gives[key])) add('Od postavy', `Dá ti ho ${odkazPostava(dialogue)}.`);
   }
   for (const page of Object.values(hra.readings.READINGS)) if (page.gives && page.gives[key]) add('Nález', esc(page.title));
+  for (const { key: piece } of mapa.decorations) {
+    const def = getDecoration(piece);
+    const use = def?.use || def?.furniture?.use;
+    if (use?.gives?.[key]) add('Nález', `${esc(def.displayName)} na mapě.`);
+  }
   if (hra.items.STASH_FINDS.includes(key)) add('Nález', 'V truhle v patře kapitánova srubu.');
   for (const [dialogue, merchant] of Object.entries(MERCHANTS)) if (merchant.stock[key]) add('Koupě', `${odkazPostava(dialogue)}, ${penize(ITEM_PRICES[key] || 0)} za kus, denně ${merchant.stock[key]}`);
   const chests = Object.keys(TRUHLY.grades).filter((grade) => SANCE[grade][key] && key !== hra.items.MONEY_ITEM);

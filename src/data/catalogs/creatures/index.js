@@ -16,6 +16,7 @@ import { PIRATE_LOUNGER } from './pirateLounger.js';
 import { PIRATE_GUARD } from './pirateGuard.js';
 import { PIRATE_SALVAGER } from './pirateSalvager.js';
 import { PIRATE_LOOKOUT } from './pirateLookout.js';
+import { PIRATE_INNKEEPER } from './pirateInnkeeper.js';
 import { NATIVE_HUNTER } from './nativeHunter.js';
 import { MORGANA } from './morgana.js';
 import { zeroResistances } from '../damage.js';
@@ -37,6 +38,7 @@ export const CREATURE_TYPES = {
   pirate_guard: PIRATE_GUARD,
   pirate_salvager: PIRATE_SALVAGER,
   pirate_lookout: PIRATE_LOOKOUT,
+  pirate_innkeeper: PIRATE_INNKEEPER,
   native_hunter: NATIVE_HUNTER,
   morgana: MORGANA,
 };

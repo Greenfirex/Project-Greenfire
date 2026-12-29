@@ -5,6 +5,7 @@ import { QUESTS, QUEST_KEYS, questStepNeed, questStepTarget } from '../data/cata
 import { READINGS } from '../data/catalogs/readings.js';
 import { getDialogue } from '../data/catalogs/dialogues.js';
 import { STORY_STARTS, STORY_TEST_SPEED } from '../data/catalogs/storyTest.js';
+import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { cellToWorld } from '../utils/gridMath.js';
 import { MAP_FOUND_XP } from './sceneSettings.js';
 
@@ -143,7 +144,7 @@ export default {
         const site = this.questSite(step.target);
         if (site) found.push(site.id);
       }
-      if (step.type === 'talk') flags.push(...[this.storyTalkNode(key, step)?.set || []].flat());
+      flags.push(...this.storyFlags(key, step));
     }
     return {
       player: this.storyStart(quest, QUESTS[quest].steps[index]),
@@ -161,8 +162,14 @@ export default {
     return { x: cellToWorld(cx), z: cellToWorld(cz), facing, level: 0 };
   },
 
+  storyFlags(quest, step) {
+    const node = step.type === 'talk' ? this.storyTalkNode(quest, step) : null;
+    return [step.set || [], node?.set || []].flat();
+  },
+
   storyTalkNode(quest, step) {
     const talk = getDialogue(step.target);
+    if (step.node) return talk.nodes[step.node];
     const start = talk?.starts.find(({ when }) => when && when.quest === quest && when.stage === 'report');
     return start ? talk.nodes[start.node] : null;
   },
@@ -171,12 +178,19 @@ export default {
     for (const { key, step } of steps) {
       if (step.type === 'visit') this.gainXp(MAP_FOUND_XP);
       if (step.type === 'talk') this.receiveItems(itemList(this.storyTalkNode(key, step)?.gives));
+      if (step.type === 'have') this.receiveItems([{ itemKey: step.target, amount: questStepNeed(step) }]);
       if (step.type !== 'read') continue;
-      const { needs, takes, gives } = READINGS[step.target];
-      if (needs && takes) this.inventorySystem.remove(needs, 1);
-      this.receiveItems(itemList(gives));
+      this.receiveItems(itemList(READINGS[step.target].gives));
     }
+    this.takeSpentItems();
     for (const key of quests) this.grantQuestReward(QUESTS[key]);
+  },
+
+  takeSpentItems() {
+    for (const [itemKey, { spentFlag }] of Object.entries(ITEM_TYPES)) {
+      if (this.dialogues.flags.has(spentFlag)) this.inventorySystem.remove(itemKey, this.inventorySystem.count(itemKey));
+    }
+    this.refreshInventory();
   },
 
   finishStoryStep() {
@@ -189,15 +203,18 @@ export default {
       if (site && this.exploration.discover(site.id)) this.announceFound(site.label);
       this.settleQuests();
     } else if (step.type === 'read') {
-      const { needs } = READINGS[step.target];
-      if (needs && this.inventorySystem.count(needs) < 1) this.receiveItems([{ itemKey: needs, amount: 1 }]);
       this.readFind(step.target);
+      this.settleQuests();
+      this.takeSpentItems();
+    } else if (step.type === 'have') {
+      this.receiveItems([{ itemKey: step.target, amount: questStepNeed(step) }]);
       this.settleQuests();
     } else {
       const node = step.type === 'talk' ? this.storyTalkNode(quest, step) : null;
       if (node) {
         this.dialogues.remember(node.set);
         this.dialogues.act(step.target, node);
+        this.takeSpentItems();
       } else this.questEvent(step.type, questStepTarget(quest, step), questStepNeed(step));
     }
     this.refreshStoryTest();

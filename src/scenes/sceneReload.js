@@ -49,6 +49,7 @@ export default {
     this.resetSceneState();
     this.resetWorldState();
     restore();
+    this.syncHeldHatches();
     this.syncFelling();
     this.syncHarvest();
     this.syncLootHighlights();
