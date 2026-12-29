@@ -1,11 +1,10 @@
-// Pírka, která se pomalu snášejí po vyplašeném papouškovi. V noci jsou tmavší, aby nesvítila.
+// Pírka v barvách papouška, která se pomalu snášejí po jeho vyplašení. V noci jsou tmavší, aby nesvítila.
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
-import { Color4 } from '@babylonjs/core/Maths/math.color';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-const COLORS = [[0.86, 0.13, 0.1], [0.14, 0.38, 0.8], [0.95, 0.72, 0.15]];
-const COUNTS = [4, 3, 1];
+const COUNTS = [4, 1, 3];
 const CAPACITY = 50;
 const TEXTURE_SIZE = 64;
 const NIGHT_LIGHT = 0.25;
@@ -14,7 +13,7 @@ export default class FeatherBurst {
 
   constructor(scene) {
     this.texture = this.draw(scene);
-    this.layers = COLORS.map((color, index) => this.makeLayer(scene, `parrotFeathers_${index}`, color));
+    this.layers = COUNTS.map((count, index) => this.makeLayer(scene, `parrotFeathers_${index}`));
   }
 
   draw(scene) {
@@ -41,7 +40,7 @@ export default class FeatherBurst {
     return texture;
   }
 
-  makeLayer(scene, name, color) {
+  makeLayer(scene, name) {
     const system = new ParticleSystem(name, CAPACITY, scene);
     system.particleTexture = this.texture;
     system.emitter = new Vector3();
@@ -65,13 +64,13 @@ export default class FeatherBurst {
     system.manualEmitCount = 0;
     system.metadata = { particleLevel: 0 };
     system.start();
-    return { system, color };
+    return system;
   }
 
-  burst(x, y, z, dayness) {
+  burst(x, y, z, dayness, paints) {
     const light = NIGHT_LIGHT + (1 - NIGHT_LIGHT) * dayness;
-    this.layers.forEach(({ system, color }, index) => {
-      const [r, g, b] = color.map((value) => value * light);
+    this.layers.forEach((system, index) => {
+      const { r, g, b } = Color3.FromHexString(paints[index]).scale(light);
       system.emitter.set(x, y, z);
       system.color1 = new Color4(r, g, b, 1);
       system.color2 = new Color4(r * 0.8, g * 0.8, b * 0.8, 1);

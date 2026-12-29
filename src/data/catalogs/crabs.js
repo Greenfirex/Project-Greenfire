@@ -13,4 +13,14 @@ export const CRAB = {
   beachReach: 4,
   brushCount: 2,
   maxCount: 260,
+  colors: {
+    zones: [
+      { part: 'krunýř', from: -5, to: 48, value: 0.82 },
+    ],
+    looks: [
+      { name: 'oranžový', share: 5, paints: ['#d1682f'] },
+      { name: 'tmavě oranžový', share: 3, paints: ['#c6562b'] },
+      { name: 'načervenalý', share: 2, paints: ['#bb4529'] },
+    ],
+  },
 };

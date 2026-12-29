@@ -6,6 +6,7 @@ import CrabSystem from '../systems/creatures/crabSystem.js';
 import LizardSystem from '../systems/creatures/lizardSystem.js';
 import ParrotSystem from '../systems/creatures/parrotSystem.js';
 import FeatherBurst from '../effects/featherBurst.js';
+import { lookOf } from '../utils/animalLooks.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { LIZARD } from '../data/catalogs/lizards.js';
 import { PARROT } from '../data/catalogs/parrots.js';
@@ -26,7 +27,7 @@ export default {
     this.parrotSystem.onCall = (x, z, alarm) => this.hearParrot(x, z, (distance, lateral) => this.audioSystem.playParrot(distance, lateral, alarm));
     this.parrotSystem.onWings = (x, z, strength) => this.hearParrot(x, z, (distance, lateral) => this.audioSystem.playParrotWings(distance, lateral, strength));
     this.featherBurst = new FeatherBurst(scene);
-    this.parrotSystem.onScatter = (x, y, z) => this.featherBurst.burst(x, y, z, this.waterDayness());
+    this.parrotSystem.onScatter = ({ x, ground, z, seed }) => this.featherBurst.burst(x, ground, z, this.waterDayness(), lookOf(PARROT.colors, seed).paints);
     this.smallAnimals = [
       { system: this.crabSystem, def: CRAB },
       { system: this.lizardSystem, def: LIZARD },

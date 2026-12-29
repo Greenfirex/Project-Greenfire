@@ -19,4 +19,17 @@ export const LIZARD = {
   maxCount: 500,
   dayFrom: 0.35,
   rainLimit: 0.15,
+  colors: {
+    zones: [
+      { part: 'tělo', from: 10, to: 105, value: 0.52 },
+      { part: 'ocas', from: 150, to: 215, value: 0.65 },
+    ],
+    looks: [
+      { name: 'bronzová', share: 4, paints: ['#80702f', '#1fa7a0'] },
+      { name: 'zelená', share: 3, paints: ['#527d38', '#7f9f42'] },
+      { name: 'písková', share: 2.5, paints: ['#a88a5e', '#c98a45'] },
+      { name: 'tmavá', share: 2, paints: ['#4a4440', '#2f6fd0'] },
+      { name: 'rezavá', share: 2, paints: ['#8c4a2c', '#b8643a'] },
+    ],
+  },
 };

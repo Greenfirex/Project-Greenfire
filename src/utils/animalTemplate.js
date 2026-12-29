@@ -9,11 +9,12 @@ import { PARROT } from '../data/catalogs/parrots.js';
 import CrabLegsPlugin from '../systems/materials/crabLegsPlugin.js';
 import LizardBodyPlugin from '../systems/materials/lizardBodyPlugin.js';
 import ParrotPosePlugin from '../systems/materials/parrotPosePlugin.js';
+import AnimalColorsPlugin from '../systems/materials/animalColorsPlugin.js';
 
 const ANIMALS = {
-  crabs: { name: 'crab', model: CRAB.model, Plugin: CrabLegsPlugin },
-  lizards: { name: 'lizard', model: LIZARD.model, Plugin: LizardBodyPlugin },
-  parrots: { name: 'parrot', model: PARROT.model, Plugin: ParrotPosePlugin, restHalf: true },
+  crabs: { name: 'crab', model: CRAB.model, colors: CRAB.colors, Plugin: CrabLegsPlugin },
+  lizards: { name: 'lizard', model: LIZARD.model, colors: LIZARD.colors, Plugin: LizardBodyPlugin },
+  parrots: { name: 'parrot', model: PARROT.model, colors: PARROT.colors, Plugin: ParrotPosePlugin, restHalf: true },
 };
 
 const templates = new WeakMap();
@@ -45,7 +46,7 @@ export async function animalSample(scene, key) {
   return sample;
 }
 
-function buildAnimal(root, { name, model, Plugin }) {
+function buildAnimal(root, { name, model, colors, Plugin }) {
   if (!root) return null;
   const sources = root.getChildMeshes().filter((mesh) => mesh.getTotalVertices && mesh.getTotalVertices() > 0);
   if (!sources.length) {
@@ -68,7 +69,10 @@ function buildAnimal(root, { name, model, Plugin }) {
   if (material) {
     material.backFaceCulling = false;
     mesh.material = material;
-    if (material.getClassName && material.getClassName() === 'PBRMaterial') new Plugin(material);
+    if (material.getClassName && material.getClassName() === 'PBRMaterial') {
+      new Plugin(material);
+      new AnimalColorsPlugin(material, Plugin.pose.attribute, colors);
+    }
   }
   return mesh;
 }

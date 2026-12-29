@@ -340,7 +340,7 @@ export default class ParrotSystem extends SmallAnimals {
       if (parrot.flight.wings && this.onWings) this.onWings(parrot.x, parrot.z, parrot.flight.wings);
       if (parrot.flight.scared) {
         this.call(parrot, true);
-        if (this.onScatter) this.onScatter(parrot.x, parrot.ground, parrot.z);
+        if (this.onScatter) this.onScatter(parrot);
       }
     }
     if (parrot.state === 'flying') this.fly(parrot, dt);

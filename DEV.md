@@ -464,6 +464,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Ještěrka má domov u keře, kapradiny nebo kamene (`covers` v `lizards.js`). Místo se hledá, až když je poblízku kamera,
   protože při stavbě mapy ještě nestojí stavby ani dekorace. Pokácený keř jako úkryt neplatí (`coverStands`).
   Papoušek má v jednom modelu sedící i letící tvar, shader kreslí jen jeden (pozná je podle poloviny textury).
+  Barevné podoby jsou v katalogu zvířete (`colors`): `zones` říká, který odstín textury patří ke které části, `looks` jejich barvy
+  a četnost. Podobu určuje `seed` zvířete, stejně v shaderu (`AnimalColorsPlugin`) i v `lookOf` (barva peří). Po výměně modelu změř odstíny znovu.
   Obrys pod myší kreslí Babylon vlastním programem bez pluginů, pózu zvířete mu proto předává `posedOutline.js`.
   Hejno sedí na zemi, kamenech nebo v koruně. Koruny se kolem hráče do 11 m rozplývají (`CANOPY` v `revealGlsl.js`),
   proto ze stromu vzlétá už na `SCARE_TREE`; kdyby se okruh rozplývání zvětšil, musí se zvětšit i to.
