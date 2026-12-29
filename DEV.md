@@ -457,9 +457,17 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).
-- **Ryby** a **krabi** jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
-  (`FishWigglePlugin`, `CrabLegsPlugin`). Oblasti modelu kraba jsou vyměřené pro tento model;
-  nový model je potřeba vyměřit znovu. Krabi se neukládají.
+- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
+  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `ParrotPosePlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
+  nový model je potřeba vyměřit znovu. Kreslení, sklon a obrys mají společné ve `SmallAnimals`, chování má každý druh
+  vlastní a se scénou je spojuje `sceneSmallAnimals.js`. Do uložené hry se neukládají.
+  Ještěrka má domov u keře, kapradiny nebo kamene (`covers` v `lizards.js`). Místo se hledá, až když je poblízku kamera,
+  protože při stavbě mapy ještě nestojí stavby ani dekorace. Pokácený keř jako úkryt neplatí (`coverStands`).
+  Papoušek má v jednom modelu sedící i letící tvar, shader kreslí jen jeden (pozná je podle poloviny textury).
+  Obrys pod myší kreslí Babylon vlastním programem bez pluginů, pózu zvířete mu proto předává `posedOutline.js`.
+  Hejno sedí na zemi, kamenech nebo v koruně. Koruny se kolem hráče do 11 m rozplývají (`CANOPY` v `revealGlsl.js`),
+  proto ze stromu vzlétá už na `SCARE_TREE`; kdyby se okruh rozplývání zvětšil, musí se zvětšit i to.
+  Místa v koruně hledají paprsky na skutečný tvar stromu (`perchPoints`), je to drahé, a proto se výsledek pamatuje.
   Ryby se kreslí jen v záběru (do bufferu jdou jen viditelné, `thinInstanceCount`).
 - **Výkon vody:** mořská hladina je jedna síť přes celou mapu, proto se odraz nesmí řídit jejím
   rozměrem. Kreslí se, jen když je v záběru čtverec se skutečnou vodou (`wetTiles`), a pod
@@ -484,8 +492,17 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 
 - Kouzla jsou v `data/catalogs/spells.js`; po přečtení svitku (`scenes/sceneSpells.js`) přijde gesto a kouzlo
   naskočí v jeho vrcholu, i když se gesto přeruší (svitek už je spotřebovaný).
-- Ohnivý šíp (`scenes/sceneBolt.js`, `player/boltSystem.js`): koule v ruce a hoření tvorů se schválně
-  neukládají, trvají jen chvíli. Magické poškození nesnižuje zbroj, jen odolnost.
+- Útočná kouzla (`scenes/sceneBolt.js`, `player/boltSystem.js`): nečtou se, svitek zapne míření (`heldBolt`). Svitek
+  i energie (`energy`) se odečtou až ve vrcholu hodu, takže zrušení ani přerušení nic nestojí. Brzdou je energie, ne pauza:
+  hráč volí mezi kouzlem a úskokem. Míření, hoření i zpomalení tvorů se schválně neukládají. Magické poškození nesnižuje zbroj, jen odolnost.
+- Každý živel má svou roli: oheň nejvíc zraní jednoho, led zpomalí, blesk zasáhne skupinu. Nové útočné kouzlo = záznam
+  s `bolt` v katalogu a vzhled ve `effects/spellLooks.js` (sdílí ho i šamanův šíp).
+- Blesk (`strike`) neletí, udeří hned; kreslí ho `effects/lightningArc.js`, ledové hroty `effects/iceShards.js`. Snímky blesku,
+  povrch ledu a skvrny na zemi vyrábí `tools/spellTextures.mjs`. **Past:** zářící model ve vzduchu dohled postavy
+  zešedí, proto musí být jeho materiál v `OVERLAY_MATERIALS` (`revealSystem.js`).
+- Znak nad hlavou, kruh pod nohama (`effects/spellCircle.js`) a svitky vycházejí z `ink` kouzla. Po změně `ink` nebo přidání
+  kouzla spusť `tools/spellSigns.mjs` a `tools/scrollIcons.mjs`, jinak znaku chybí obrázek.
+- Zpomalení je `creature.pace`: násobí tvorovi čas v myšlení i v animaci, aby úder pořád seděl s pohybem. Nastavuje a vrací ho jen `boltSystem`.
 - Inteligence zesiluje a prodlužuje hráčova kouzla (`empowerSpell`); seslané kouzlo si sílu nechá. Po načtení
   se spočítá znovu z vlastností, do uložení se kvůli tomu nic nepřidává. Tvorů se to netýká.
 

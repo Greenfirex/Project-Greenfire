@@ -374,11 +374,11 @@ export const SAND_DEVIL = {
   noWarning: true,
   damageType: 'piercing',
   armor: 0,
-  resistances: { blunt: 25, slashing: -25 },
+  resistances: { blunt: 25, slashing: -25, fire: 25, lightning: 50, ice: -50 },
   bestiary: {
     summary: 'Osminohý lovec zahrabaný v písku. Vidět je, až když útočí.',
     habitat: 'Písečné pláže a duny.',
-    notes: 'Vyleze bez varování. Pružný krunýř pohltí tupé rány, ostří ale projde mezi jeho články.',
+    notes: 'Vyleze bez varování. Pružný krunýř pohltí tupé rány, ostří ale projde mezi jeho články. Žár ani blesk mu moc nevadí, mráz ho ale zlomí.',
   },
   regenPerSecond: 2.7,
   biteRange: 1.1,

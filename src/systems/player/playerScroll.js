@@ -4,7 +4,7 @@
 // Patří k PlayerSystem (sdílí jeho this); kdy se čte, řídí scéna.
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { instantiateModel } from '../../utils/assetLoader.js';
-import { inkScroll, turnScrollInk } from '../../effects/scrollInk.js';
+import { inkScroll, turnScrollInk, lightScrollInk } from '../../effects/scrollInk.js';
 
 const ROLL = { y: 0.02, radius: 0.02, half: 0.09 };
 const SCROLL_GRIP_AT = 0.75;
@@ -40,6 +40,10 @@ export default {
     this.scrollNode.dispose(false, false);
     this.scrollNode = null;
     this.scrollInk = [];
+  },
+
+  lightScroll(progress) {
+    lightScrollInk(this.scrollInk, progress);
   },
 
   placeScroll() {

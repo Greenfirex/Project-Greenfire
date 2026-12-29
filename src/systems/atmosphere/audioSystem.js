@@ -229,6 +229,7 @@ const CLIPS = {
   surfRocks: ['ambient/life/surf_rocks_1.ogg', 'ambient/life/surf_rocks_2.ogg'],
   jungleBird: ['ambient/life/jungle_bird_1.ogg', 'ambient/life/jungle_bird_2.ogg'],
   parrot: ['ambient/life/parrot_1.ogg', 'ambient/life/parrot_2.ogg', 'ambient/life/parrot_3.ogg'],
+  parrotWings: ['ambient/life/parrot_wings_1.ogg', 'ambient/life/parrot_wings_2.ogg'],
   branchCrack: ['ambient/life/branch_crack_1.ogg', 'ambient/life/branch_crack_2.ogg'],
   jungleNightBird: ['ambient/life/jungle_nightbird_1.ogg', 'ambient/life/jungle_nightbird_2.ogg'],
   undergrowth: ['ambient/life/undergrowth_1.ogg', 'ambient/life/undergrowth_2.ogg'],
@@ -463,7 +464,8 @@ const VOICES = {
   treeFrog: { volume: 0.15, voices: 2, pitch: 0.08 },
   surfRocks: { volume: 0.13, voices: 2, pitch: 0.05 },
   jungleBird: { volume: 0.15, voices: 2, pitch: 0.08 },
-  parrot: { volume: 0.1, voices: 3, pitch: 0.06 },
+  parrot: { volume: 0.1, voices: 3, pitch: 0.1, hearing: 34 },
+  parrotWings: { volume: 0.29, voices: 2, pitch: 0.1, hearing: 26 },
   branchCrack: { volume: 0.21, voices: 2, pitch: 0.08 },
   jungleNightBird: { volume: 0.12, voices: 2, pitch: 0.05 },
   undergrowth: { volume: 0.58, voices: 2, pitch: 0.08 },
@@ -566,6 +568,8 @@ const LIFE_CALLS = [
   { key: 'tavernLaugh', place: 'tavern', every: [40, 100] },
 ];
 const LIFE_PAN = 0.7;
+const PARROT_CLOSE_GAIN = 1.6;
+const PARROT_ALARM_GAIN = 4;
 
 const MUSIC_SETS = {
   menu: { tracks: ['music/menu_theme_1', 'music/menu_theme_2'], shuffle: false },
@@ -614,6 +618,7 @@ export default class AudioSystem {
     this.dayT = 1;
     this.indoor = 0;
     this.nearbyDrips = false;
+    this.nearbyParrots = false;
     this.caveDepth = 0;
     this.entranceDirection = 0;
     this.sealed = false;
@@ -1242,6 +1247,18 @@ export default class AudioSystem {
     this.play('caveDrip', { distance, pan, gain: this.ambientVolume });
   }
 
+  playParrotWings(distance, lateral, strength) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('parrotWings', { distance, pan, gain: this.ambientVolume * strength, surfaceLife: true });
+  }
+
+  playParrot(distance, lateral, alarm = false) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('parrot', { distance, pan, gain: this.ambientVolume * (alarm ? PARROT_ALARM_GAIN : PARROT_CLOSE_GAIN), surfaceLife: true });
+  }
+
   updateLife(dt) {
     if (!this.ctx || this.ambientVolume <= 0) return;
     const outside = this.indoor < 0.5 && this.caveDepth === 0;
@@ -1251,6 +1268,7 @@ export default class AudioSystem {
       if (this.lifeTimers[index] > 0) return;
       this.lifeTimers[index] = randomIn(call.every);
       if (call.key === 'caveDrip' && this.nearbyDrips) return;
+      if (call.key === 'parrot' && this.nearbyParrots) return;
       const inside = call.when === 'shelter' || Boolean(call.place);
       if (call.place ? call.place !== this.place : inside ? this.sheltered < 0.5 : ![].concat(call.when).includes(when)) return;
       const water = call.freshWater ? this.waterMix(['river', 'lake']) : call.sea ? this.waterMix(['sea']) : 1;

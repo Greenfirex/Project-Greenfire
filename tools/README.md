@@ -12,6 +12,15 @@ texty jsou v `wiki/popisy.mjs`. Soubor `index.html` neupravuj, sestavení ho př
 Obraz ostrova (`ostrov.webp`, `ostrov.json`) se sám neobnoví, po přestavbě terénu ho
 vyrob ve hře přes `paintMap` ze `src/ui/mapPainter.js`.
 
+## Obrázky útočných kouzel
+
+`node tools/spellTextures.mjs` znovu vyrobí obrázky blesku, ledu, jinovatky a ožehnutí
+v `public/assets/effects/`. Tvar a hustota se mění čísly přímo ve skriptu.
+
+`node tools/spellSigns.mjs` vyrobí znak každého kouzla (`spell_sign_<kouzlo>.png`), kouzelný kruh (`spell_circle.png`)
+a ikonky ledu a blesku v ruce; potřebuje hotové obrázky ze `spellTextures.mjs`. Kresbu znaku a run sdílí
+se svitky v `tools/spellArt.mjs`.
+
 ## Kontrola hry přes Chrome DevTools MCP
 
 Otevři kořen Greenfire ve VS Code. Po `npm install` a spuštění `npm run dev`
@@ -634,7 +643,7 @@ do zadané složky, rovnou 256 × 256:
 `blender --background --factory-startup --python tools/bl_coins.py -- '{"src": ..., "out": "public/assets/ui/items"}'`
 Od kolika kusů se která ukazuje, je v katalogu předmětů (`stackImages`).
 Svitky kouzel: `node tools/scrollIcons.mjs` vyfotí prázdný svitek (model z `read.hold` předmětu) a do listu
-nakreslí znak a barvu inkoustu kouzla (`ink` ve `spells.js`); udělá ikonu každému předmětu s `kind: 'scroll'`.
+nakreslí prstenec run a znak v barvě inkoustu kouzla (`ink` ve `spells.js`); udělá ikonu každému předmětu s `kind: 'scroll'`.
 Nový svitek tak potřebuje jen záznam v katalogu a `image` s názvem předmětu. Blender bere z proměnné `BLENDER`.
 
 Obrázek prken (`public/assets/nature/textures/planks_meshy.jpg`, podlahy, paluby, most, nábytek, dřevěné cesty)
@@ -651,6 +660,10 @@ do `tools/_temp/logs/log.png` a `pole.png`, pak `node tools/logTexture.mjs`. Dok
 po délce (vlákna běží dál), přidá obrázek nerovností (`_normal`) spočítaný z jasu. V `LOGS` je pro každý zdroj
 `span` (čistá část bez konců), `grow` (kolikrát zvětšit kresbu) a `tile` (kolik metrů kulatiny je jeden obrázek,
 má sedět s `tile` ve stavbě); `GLARE` ztlumí světlé pahýly větviček.
+
+Ještěrka a papoušek (sedící a letící) nemají předlohu, `bl_wildlife.py` je celé postaví, zapeče barvy a vyfotí.
+Tvar i barvy jsou ve skriptu. Hotové soubory zkopíruj do `public/assets/nature/lizard/` a `public/assets/nature/parrot/`:
+`blender --background --factory-startup --python tools/bl_wildlife.py -- tools/_temp/wildlife lizard parrot`
 
 Kvakoun (`poison_toad`) má z Meshy srostlou tlamu. `bl_toad_jaw.py` ji rozřízne podél rýhy mezi pysky (čára řezu
 je změřená na tomto modelu, `FRONT_*` a `CORNER_*` nahoře), kolem tlamy zjemní trojúhelníky, okraj pysků vyhladí,

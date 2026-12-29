@@ -207,6 +207,15 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 - [ ] Poklop a žebřík v majáku (dnes dveře a kroky na dřevě).
 - [ ] Tajné a posuvné dveře, odsunutí závory (dnes obyčejné dveře).
 - [ ] Runový kámen (dnes kouzla Světlo, Magická zbroj a Šestý smysl): rozsvícení znaku, otevření výběru místa, soustředění, přenesení.
+- [ ] Ledový šíp (dnes Světlo, hod ohně a rána do Magické zbroje):
+  - Vyvolání: `ice crystal rapidly growing in a hand, crisp crackling frost, soft magical shimmer, close, dry`
+  - Hod: `sharp ice shard thrown fast through the air, cold airy whoosh, short, dry`
+  - Zásah: `ice shard shattering on impact, bright brittle crack, small falling fragments, close, dry`
+  - Roztátí: `small ice crystal melting away, faint fizz and few water drips, quiet, close`
+- [ ] Řetězový blesk (dnes Magická zbroj a oheň):
+  - Vyvolání: `electric energy ball charging up in a hand, crackling sparks, rising hum, short, close`
+  - Zásah s přeskokem: `lightning strike hitting a target and arcing to others, loud electric crack, short sizzling tail, dry`
+  - Zhasnutí: `electric sparks dying out, weak sputter, quiet, close`
 - [ ] Rybaření (dnes luk, minutí a voda):
   - Nahození: `thin wooden fishing rod whipped through the air, light line whoosh, short, dry, close`
   - Dopad splávku: `tiny cork float dropping into calm lake water, single small plop, close, dry`

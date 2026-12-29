@@ -20,7 +20,7 @@ export const MERCHANTS = {
     },
   },
   morgana: {
-    stock: { scroll_fire_arrow: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2 },
+    stock: { scroll_fire_arrow: 2, scroll_ice_arrow: 2, scroll_chain_lightning: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2 },
     gold: 150,
     buyShare: 1 / 3,
     wants: ['herb', 'mushroom_glow', 'mushroom_red', 'turtle_shell', 'koa_egg', 'toad_gland', 'toad_horn', 'carved_bone'],

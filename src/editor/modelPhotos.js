@@ -15,7 +15,7 @@ import { getDecoration } from '../data/catalogs/decorations.js';
 import { grassModelUrls } from '../data/catalogs/grass.js';
 import { decorationTemplate } from '../utils/decoTemplate.js';
 import { fishTemplate } from '../utils/fishTemplate.js';
-import { crabTemplate } from '../utils/crabTemplate.js';
+import { animalSample } from '../utils/animalTemplate.js';
 import { HANGING_MOSS_CUTOUT } from '../utils/treeFactory.js';
 import { releaseFrame, resolveModel } from '../utils/assetLoader.js';
 import { waterPlantSample } from '../systems/water/swampPlants.js';
@@ -148,7 +148,7 @@ export default class ModelPhotos {
 
   async model(kind, key) {
     if (kind === 'fish') return { template: await fishTemplate(this.s, key) };
-    if (kind === 'crab') return { template: await crabTemplate(this.s) };
+    if (kind === 'animal') return { template: await animalSample(this.s, key), own: true };
     if (kind === 'water') return { template: waterPlantSample(this.s, key), own: true };
     if (kind === 'grass') return { template: await resolveModel(this.s, grassModelUrls().find((item) => item.species === key).url) };
     return { template: await decorationTemplate(this.s, getDecoration(key)) };

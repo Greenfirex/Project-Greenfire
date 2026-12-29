@@ -79,7 +79,7 @@ const ITEMS = [
   ] },
   { kind: 'toggle', key: 'meleeArc', tab: 'combat', label: 'Dosah zbraně', note: 'Oblouk na zemi ukáže dosah a šířku útoku zblízka, u kopí rovná čára.' },
   { kind: 'toggle', key: 'targetRings', tab: 'combat', label: 'Kroužky pod cíli', note: 'Označí tvory, které bys teď zasáhl.' },
-  { kind: 'toggle', key: 'projectilePath', tab: 'combat', label: 'Dráha střely', note: 'Přerušovaná čára ukáže, kam doletí šíp nebo ohnivá koule.' },
+  { kind: 'toggle', key: 'projectilePath', tab: 'combat', label: 'Dráha střely', note: 'Přerušovaná čára ukáže, kam doletí šíp nebo hozené kouzlo.' },
   { kind: 'toggle', key: 'creatureBars', tab: 'combat', label: 'Zdraví tvorů', note: 'Ukáže proužky zdraví nad tvory v boji.' },
   { kind: 'toggle', key: 'hitFlash', tab: 'combat', label: 'Záblesk na tvorovi', note: 'Zasažený tvor krátce zesvětlá. Při škrábnutí jen slabě, při kritické ráně zlatě.' },
   { kind: 'toggle', key: 'cameraShake', tab: 'combat', label: 'Třes kamery', note: 'Kamera se otřese, když tě tvor zasáhne kriticky.' },

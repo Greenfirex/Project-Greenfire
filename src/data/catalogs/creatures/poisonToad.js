@@ -494,11 +494,11 @@ export const POISON_TOAD = {
   chargeRange: 3,
   alertSeconds: [1.5, 2.2],
   damageType: 'piercing',
-  resistances: { blunt: 20, slashing: -15 },
+  resistances: { blunt: 20, slashing: -15, fire: 25, lightning: -50 },
   bestiary: {
     summary: 'Rohatá ropucha velká jako pes, s tyrkysovou kůží a jedovými žlázami za očima.',
     habitat: 'Vlhká džungle, okraje bažin a potoků.',
-    notes: 'Drží si odstup a plive kapky jedu. Než plivne, zvedne hlavu a u tlamy mu naroste zelená kapka, takže se dá uhnout. Kdo se k ní dostane blízko, toho kousne. Gumová kůže snese tupé rány, sek jí ublíží víc.',
+    notes: 'Drží si odstup a plive kapky jedu. Než plivne, zvedne hlavu a u tlamy mu naroste zelená kapka, takže se dá uhnout. Kdo se k ní dostane blízko, toho kousne. Gumová kůže snese tupé rány, sek jí ublíží víc. Mokrá kůže tlumí oheň, blesk jí ale projede celou.',
   },
   regenPerSecond: 1,
   biteRange: 0.9,

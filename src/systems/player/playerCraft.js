@@ -1,6 +1,6 @@
 // Práce rukama při výrobě a vaření (a čtení svitku): postava dojde k ponku nebo ohni na dosah rukou, natočí se, dostane se do pozice (u ohně si klekne), pracuje dokola
 // a po konci se vrátí do postoje; pochodeň v levé ruce mezitím schová. Pohne-li se hráč, práce končí hned.
-// Stejně běží i jednorázové gesto seslání kouzla po přečtení svitku. Ohnivou kouli drží zvednutá pravá ruka i za chůze.
+// Stejně běží i jednorázové gesto seslání kouzla po přečtení svitku. Kouli útočného kouzla drží při míření zvednutá pravá ruka i za chůze, ale až po schování zbraně.
 // Patří k PlayerSystem (sdílí jeho this); kdy se pracuje, řídí scéna.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_ANIM_RANGES, PLAYER_ANIM_SPEEDS, PLAYER_CAST_PEAKS } from '../../data/catalogs/modelCatalog.js';
@@ -41,7 +41,8 @@ export default {
 
   holdSpellArm(dt) {
     const arm = this.armNodes;
-    const raised = this.spellFire && !this.dead && !this.climb && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0;
+    const raised = this.spellFire && !this.dead && !this.climb && !this.craftPose && this.strikeTimer <= 0 && this.pickupTimer <= 0
+      && !this.hipSwap && !this.bowSwapLeft();
     this.spellArm = Math.max(0, Math.min(1, (this.spellArm || 0) + (raised ? dt : -dt) / FIRE_ARM.fade));
     if (!arm?.fore || !arm.hand || !arm.upper || !this.leftArm?.upper) return;
     if (this.spellArm > 0 && this.strikeTimer <= 0) {

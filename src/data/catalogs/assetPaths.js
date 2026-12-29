@@ -4,6 +4,8 @@ export const ASSET_DIRS = {
   shells: 'assets/nature/shells/',
   starfish: 'assets/nature/starfish/',
   crab: 'assets/nature/crab/',
+  lizard: 'assets/nature/lizard/',
+  parrot: 'assets/nature/parrot/',
   koaNest: 'assets/nature/koa_nest/',
   rocks: 'assets/nature/rocks/',
   textures: 'assets/nature/textures/',
@@ -38,3 +40,13 @@ export const CLIFF_TEXTURE = `${ASSET_DIRS.textures}Rock050_1K-JPG_Color.jpg`;
 export const CLIFF_NORMAL = `${ASSET_DIRS.textures}Rock050_1K-JPG_NormalGL.jpg`;
 export const WARD_RING_TEXTURE = `${ASSET_DIRS.effects}ward_ring.jpg`;
 export const WARD_RUNES_TEXTURE = `${ASSET_DIRS.effects}ward_runes.jpg`;
+export const LIGHTNING_BOLT_TEXTURE = `${ASSET_DIRS.effects}lightning_bolt.png`;
+export const LIGHTNING_SPARK_TEXTURE = `${ASSET_DIRS.effects}lightning_spark.png`;
+export const SCORCH_TEXTURE = `${ASSET_DIRS.effects}scorch.png`;
+export const ICE_TEXTURE = `${ASSET_DIRS.effects}ice_surface.jpg`;
+export const FROST_TEXTURE = `${ASSET_DIRS.effects}frost.png`;
+export const SPELL_CIRCLE_TEXTURE = `${ASSET_DIRS.effects}spell_circle.png`;
+
+export function spellSignTexture(key) {
+  return `${ASSET_DIRS.effects}spell_sign_${key}.png`;
+}

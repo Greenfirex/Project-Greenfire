@@ -1,5 +1,8 @@
 // Katalog brushů — deklarace „co se má na zóně vyplnit“.
 // Povrchový štětec se skládá ze seznamu podkladů, takže nový povrch stačí přidat v katalogu dekorací.
+import { CRAB } from './crabs.js';
+import { LIZARD } from './lizards.js';
+import { PARROT } from './parrots.js';
 import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
 import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
@@ -51,13 +54,13 @@ export const PAINT_TERRAIN = 'terrain';
 export const PAINT_DECORATIONS = 'decorations';
 export const PAINT_CREATURES = 'creatures';
 export const PAINT_FISH = 'fish';
-export const PAINT_CRABS = 'crabs';
+export const PAINT_SMALL_ANIMALS = 'smallAnimals';
 export const PAINT_WATER_PLANTS = 'waterPlants';
 export const PAINT_ALL = [PAINT_TERRAIN, PAINT_DECORATIONS];
 const PAINT_DECO_ONLY = [PAINT_DECORATIONS];
 const PAINT_CREATURE_ONLY = [PAINT_CREATURES];
 const PAINT_FISH_ONLY = [PAINT_FISH];
-const PAINT_CRABS_ONLY = [PAINT_CRABS];
+const PAINT_SMALL_ANIMALS_ONLY = [PAINT_SMALL_ANIMALS];
 const PAINT_WATER_PLANTS_ONLY = [PAINT_WATER_PLANTS];
 const PAINT_NOTHING = [];
 
@@ -127,9 +130,9 @@ const ERASE_PARTS = {
   plants: [PAINT_DECORATIONS, PAINT_WATER_PLANTS],
   objects: PAINT_DECO_ONLY,
   path: PAINT_DECO_ONLY,
-  creatures: [PAINT_CREATURES, PAINT_FISH, PAINT_CRABS],
+  creatures: [PAINT_CREATURES, PAINT_FISH, PAINT_SMALL_ANIMALS],
   terrain: PAINT_ALL,
-  all: [PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_CRABS, PAINT_WATER_PLANTS],
+  all: [PAINT_DECORATIONS, PAINT_CREATURES, PAINT_FISH, PAINT_SMALL_ANIMALS, PAINT_WATER_PLANTS],
 };
 
 export const BRUSHES = {
@@ -591,7 +594,22 @@ export const BRUSHES = {
     label: 'Krabi',
     note: 'Vypustí pár krabů navíc. Krabi se sami objevují i na písku u moře; ve vodě se neuloží.',
     shape: 'blob',
-    crabs: true,
+    animals: 'crabs',
+    count: CRAB.brushCount,
+  },
+  lizards: {
+    label: 'Ještěrky',
+    note: 'Vypustí ještěrku navíc. Sama se objevuje u keřů, kapradin a kamenů; před hráčem se do nich schová, tak ji dávej do jejich blízkosti. Ve vodě se neuloží.',
+    shape: 'blob',
+    animals: 'lizards',
+    count: LIZARD.brushCount,
+  },
+  parrots: {
+    label: 'Papoušci',
+    note: 'Usídlí hejno papoušků navíc. Stačí jeden klik, buňky blízko sebe se počítají za jedno hejno. Přeletuje mezi stromy, kameny a trávou v okolí; ve vodě se neuloží.',
+    shape: 'blob',
+    animals: 'parrots',
+    count: PARROT.brushCount,
   },
   cliff: {
     label: 'Útes',
@@ -750,7 +768,7 @@ export function brushAboveGroundOnly(brushKey) {
   const brush = BRUSHES[brushKey];
   if (!brush || brush.erase) return false;
   return Boolean(brush.height || brush.heights || brush.surface || brush.cliff || brush.join || brush.bridge
-    || brush.fish || brush.crabs || brush.waterPlant || brush.spawn || brush.lake || brush.river || brush.flora || brush.waterOnly || brush.shape === 'line');
+    || brush.fish || brush.animals || brush.waterPlant || brush.spawn || brush.lake || brush.river || brush.flora || brush.waterOnly || brush.shape === 'line');
 }
 
 export function brushPaintParts(brushKey, style) {
@@ -760,7 +778,7 @@ export function brushPaintParts(brushKey, style) {
   if (brush.erase) return ERASE_PARTS[style];
   if (brush.creature || brush.creatureSettings) return PAINT_CREATURE_ONLY;
   if (brush.fish) return PAINT_FISH_ONLY;
-  if (brush.crabs) return PAINT_CRABS_ONLY;
+  if (brush.animals) return PAINT_SMALL_ANIMALS_ONLY;
   if (brush.waterPlant) return PAINT_WATER_PLANTS_ONLY;
   if (brush.height || brush.heights || brush.cliff || brush.join || brush.bridge || brush.surface || brush.surfaceOnly) return PAINT_ALL;
   return PAINT_DECO_ONLY;

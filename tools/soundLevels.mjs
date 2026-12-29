@@ -23,7 +23,7 @@ export const GROUPS = {
   okna: ['windowOpen', 'windowClose', 'itemGrab', 'itemDrop', 'tabSwitch', 'confirm', 'tradeCoins', 'equipCloth', 'craft', 'notice', 'denied', 'levelUp',
     'recipeLearn', 'areaDiscover', 'chapterStart'],
   prostredi: ['birdDay', 'cicadaDay', 'cricketNight', 'frogNight', 'caveDrip', 'cavePebble', 'toucan', 'insectFlyby',
-    'palmRustle', 'owlNight', 'nightBird', 'treeFrog', 'surfRocks', 'jungleBird', 'parrot', 'branchCrack',
+    'palmRustle', 'owlNight', 'nightBird', 'treeFrog', 'surfRocks', 'jungleBird', 'parrot', 'parrotWings', 'branchCrack',
     'jungleNightBird', 'undergrowth', 'timberCreak', 'tavernTankard', 'tavernDice', 'tavernCoins', 'tavernLaugh'],
   tvorVolani: ['turtleAlert', 'turtleCharge', 'turtleHit', 'turtlePain', 'turtleDeath', 'devilHit', 'devilDeath',
     'devilGrowl', 'koaAlert', 'koaGrowl', 'koaHit', 'koaDeath', 'ratAlert', 'ratCharge', 'ratHit', 'ratDeath',

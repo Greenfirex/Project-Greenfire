@@ -449,11 +449,11 @@ export const WILD_BOAR = {
   chargeRange: 2.5,
   alertSeconds: [3.5, 4.5],
   damageType: 'piercing',
-  resistances: { slashing: 15, piercing: -15 },
+  resistances: { slashing: 15, piercing: -15, ice: 25, fire: -25 },
   bestiary: {
     summary: 'Zavalitý kanec s hřbetem porostlým tuhými štětinami a kly, které rozpárají i silnou kůži.',
     habitat: 'Lesy a zarostlé okraje bažin, kde rozrývá zem a hledá kořínky.',
-    notes: 'Než zaútočí, hrabe nohou a chrochtá; kdo hned ustoupí, toho většinou nechá být. Silná kůže odolá sekům, hrot projde snáz.',
+    notes: 'Než zaútočí, hrabe nohou a chrochtá; kdo hned ustoupí, toho většinou nechá být. Silná kůže odolá sekům, hrot projde snáz. Tuk ho chrání před mrazem, štětiny ale chytnou hned.',
   },
   regenPerSecond: 2,
   biteRange: 1.2,

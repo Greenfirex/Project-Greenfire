@@ -12,5 +12,5 @@ export const CRAB = {
   beachShare: 0.06,
   beachReach: 4,
   brushCount: 2,
-  maxCount: 160,
+  maxCount: 260,
 };

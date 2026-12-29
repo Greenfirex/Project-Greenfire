@@ -1,5 +1,5 @@
 // Kresba kouzla na svitku — na rovnou část pergamenu se z obou stran položí tenká vrstva se zaříkadlem:
-// řádky klikyháků inkoustem a uprostřed znak kouzla, který svítí jeho barvou. Každé kouzlo se nakreslí jednou a sdílí se.
+// zdobený rámeček, řádky klikyháků inkoustem a uprostřed v prstenci znak kouzla, který svítí jeho barvou a ke konci čtení sílí (lightScrollInk). Každé kouzlo se nakreslí jednou a sdílí se.
 // Rozměry pergamenu (SHEET) sedí na model props/scroll/scroll.glb v jeho vlastních metrech. Postava drží svitek za roli
 // svisle a pergamen se rozvíjí do strany, proto se kresba natáčí o čtvrt kola podle toho, kam role míří (turnScrollInk).
 // warmScrollInk připraví kresbu dopředu (i program pro grafickou kartu), aby se při prvním čtení neukázala až se zpožděním.
@@ -11,11 +11,14 @@ import { getSpell } from '../data/catalogs/spells.js';
 
 const SHEET = { width: 0.128, height: 0.092, y: 0.1, front: 0.0075, back: -0.0175 };
 const SIZE = { width: 276, height: 384 };
+const SHARPNESS = 2;
 const INK = 'rgba(58, 34, 18, 0.82)';
-const LINES = [0.1, 0.18, 0.26, 0.74, 0.82, 0.9];
-const LINE_MARGIN = 0.08;
-const GLYPH = { width: [9, 18], height: 9, gap: 5, stroke: 2.2 };
-const SIGN = { size: 0.4, stroke: 2.6, glow: 14, level: 2.2 };
+const LINES = [0.095, 0.155, 0.215, 0.785, 0.845, 0.905];
+const LINE_MARGIN = 0.1;
+const FRAME = { inset: [7, 13], stroke: [3, 1.2], corner: 20 };
+const RING = { radius: [98, 78], stroke: [3.4, 2], ticks: 24, aura: 118, auraAlpha: '88' };
+const GLYPH = { width: [9, 18], height: 9, gap: 5, stroke: 2 };
+const SIGN = { size: 0.31, stroke: 2.4, edge: 1.5, edgeColor: '#2a1710', glow: 14, level: [1.1, 3.4] };
 
 const shared = new WeakMap();
 
@@ -61,23 +64,76 @@ function scribble(ctx, random, y) {
   }
 }
 
-function drawSign(ctx, ink, stroke) {
+function drawFrame(ctx) {
+  ctx.strokeStyle = INK;
+  FRAME.inset.forEach((inset, index) => {
+    ctx.lineWidth = FRAME.stroke[index];
+    ctx.strokeRect(inset, inset, SIZE.width - inset * 2, SIZE.height - inset * 2);
+  });
+  ctx.fillStyle = INK;
+  for (const [x, y, dx, dy] of [[0, 0, 1, 1], [SIZE.width, 0, -1, 1], [0, SIZE.height, 1, -1], [SIZE.width, SIZE.height, -1, -1]]) {
+    const [left, top] = [x + dx * FRAME.inset[0], y + dy * FRAME.inset[0]];
+    ctx.beginPath();
+    ctx.moveTo(left, top);
+    ctx.lineTo(left + dx * FRAME.corner, top);
+    ctx.lineTo(left, top + dy * FRAME.corner);
+    ctx.fill();
+  }
+}
+
+function drawAura(ctx, color) {
+  const [x, y] = [SIZE.width / 2, SIZE.height / 2];
+  const aura = ctx.createRadialGradient(x, y, 0, x, y, RING.aura);
+  aura.addColorStop(0, `${color}${RING.auraAlpha}`);
+  aura.addColorStop(1, `${color}00`);
+  ctx.fillStyle = aura;
+  ctx.fillRect(0, 0, SIZE.width, SIZE.height);
+}
+
+function drawRing(ctx, stroke) {
+  ctx.save();
+  ctx.translate(SIZE.width / 2, SIZE.height / 2);
+  ctx.strokeStyle = stroke;
+  RING.radius.forEach((radius, index) => {
+    ctx.lineWidth = RING.stroke[index];
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  for (let tick = 0; tick < RING.ticks; tick += 1) {
+    const short = tick % 3 ? 6 : 0;
+    ctx.beginPath();
+    ctx.moveTo(0, -RING.radius[0] + short);
+    ctx.lineTo(0, -RING.radius[1] - short);
+    ctx.stroke();
+    ctx.rotate((Math.PI * 2) / RING.ticks);
+  }
+  ctx.restore();
+}
+
+function drawSign(ctx, ink, stroke, width = SIGN.stroke) {
   const scale = (SIZE.height * SIGN.size) / 24;
   ctx.save();
   ctx.translate(SIZE.width / 2 - 12 * scale, SIZE.height / 2 - 12 * scale);
   ctx.scale(scale, scale);
   ctx.strokeStyle = stroke;
-  ctx.lineWidth = SIGN.stroke;
+  ctx.lineWidth = width;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.stroke(new window.Path2D(ink.sign));
+  const path = new window.Path2D(ink.sign);
+  ctx.stroke(path);
+  if (ink.filled) {
+    ctx.fillStyle = stroke;
+    ctx.fill(path);
+  }
   ctx.restore();
 }
 
 function texture(scene, name, draw) {
-  const made = new DynamicTexture(name, SIZE, scene, true);
+  const made = new DynamicTexture(name, { width: SIZE.width * SHARPNESS, height: SIZE.height * SHARPNESS }, scene, true);
   made.hasAlpha = true;
   const ctx = made.getContext();
+  ctx.scale(SHARPNESS, SHARPNESS);
   ctx.clearRect(0, 0, SIZE.width, SIZE.height);
   draw(ctx);
   made.update();
@@ -95,17 +151,22 @@ function materialFor(scene, spellKey) {
     const random = seeded(spellKey);
     material = new StandardMaterial(`scrollInk_${spellKey}`, scene);
     material.diffuseTexture = texture(scene, `scrollInkLines_${spellKey}`, (ctx) => {
+      drawAura(ctx, ink.color);
+      drawFrame(ctx);
       for (const line of LINES) scribble(ctx, random, SIZE.height * line);
+      drawRing(ctx, ink.color);
+      drawSign(ctx, ink, SIGN.edgeColor, SIGN.stroke + SIGN.edge);
       drawSign(ctx, ink, ink.color);
     });
     material.useAlphaFromDiffuseTexture = true;
     material.emissiveTexture = texture(scene, `scrollInkGlow_${spellKey}`, (ctx) => {
       ctx.shadowColor = ink.color;
-      ctx.shadowBlur = SIGN.glow;
+      ctx.shadowBlur = SIGN.glow * SHARPNESS;
+      drawRing(ctx, ink.color);
       drawSign(ctx, ink, ink.color);
       drawSign(ctx, ink, ink.color);
     });
-    material.emissiveTexture.level = SIGN.level;
+    material.emissiveTexture.level = SIGN.level[0];
     material.specularColor = Color3.Black();
     material.backFaceCulling = false;
     material.zOffset = -2;
@@ -122,6 +183,11 @@ export async function warmScrollInk(scene, spellKey) {
   plane.isPickable = false;
   await material.forceCompilationAsync(plane).catch(() => null);
   plane.dispose(false, false);
+}
+
+export function lightScrollInk(planes, progress) {
+  const share = Math.max(0, Math.min(1, progress));
+  for (const plane of planes) plane.material.emissiveTexture.level = SIGN.level[0] + (SIGN.level[1] - SIGN.level[0]) * share;
 }
 
 export function turnScrollInk(planes, rollUp) {

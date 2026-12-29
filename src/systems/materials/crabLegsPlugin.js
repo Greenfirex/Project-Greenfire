@@ -30,6 +30,8 @@ const LEGS_CODE = `
 
 export default class CrabLegsPlugin extends MaterialPluginBase {
 
+  static pose = { attribute: 'crabPose', time: 'crabTime', definitions: DEFINITIONS, code: LEGS_CODE };
+
   constructor(material) {
     super(material, 'CrabLegs', 210, {}, true, true);
   }

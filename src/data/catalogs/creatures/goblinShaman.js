@@ -97,6 +97,7 @@ export const GOBLIN_SHAMAN = {
   chargeRange: 2,
   alertSeconds: [2.7, 3.2],
   damageType: 'blunt',
+  resistances: { ...GOBLIN_BASE.resistances, fire: 50 },
   biteRange: 1.2,
   biteArc: SWIPE.arc,
   biteLunge: SWIPE.lunge,
@@ -120,11 +121,11 @@ export const GOBLIN_SHAMAN = {
     damageType: 'fire',
   },
   ward: WARD,
-  loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 }, scroll_magic_armor: { chance: 0.25 }, scroll_fire_arrow: { chance: 0.35 }, gold: { count: [3, 8] }, goblin_trinket: { chance: 0.5 }, carved_bone: { chance: 0.3 }, healing_potion_small: { chance: 0.1 } },
+  loot: { herb: { count: [1, 3] }, herb_paste: { chance: 0.4 }, coconut_bowl: { chance: 0.3 }, scroll_magic_armor: { chance: 0.25 }, scroll_fire_arrow: { chance: 0.35 }, scroll_ice_arrow: { chance: 0.15 }, scroll_chain_lightning: { chance: 0.15 }, gold: { count: [3, 8] }, goblin_trinket: { chance: 0.5 }, carved_bone: { chance: 0.3 }, healing_potion_small: { chance: 0.1 } },
   bestiary: {
     summary: 'Starý goblin s holí ozdobenou lebkou a peřím. Není hbitý, ale umí vyvolat oheň.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',
-    notes: 'Z dálky sesílá rychlé ohnivé šípy; letí tam, kde hráč stál při výstřelu, takže se jim dá uhnout. Zblízka máchne holí, ale občas vystřelí i zblízka. Je pomalý a po sražení se dlouho zvedá ze země, to je chvíle na útok. Obaluje se Magickou zbrojí z kroužících světélek, která tlumí rány. Když zhasne, chvíli trvá, než ji obnoví, a kritická rána ho při vyvolávání zastaví.',
+    notes: 'Z dálky sesílá rychlé ohnivé šípy; letí tam, kde hráč stál při výstřelu, takže se jim dá uhnout. Zblízka máchne holí, ale občas vystřelí i zblízka. Je pomalý a po sražení se dlouho zvedá ze země, to je chvíle na útok. Obaluje se Magickou zbrojí z kroužících světélek, která tlumí rány. Když zhasne, chvíli trvá, než ji obnoví, a kritická rána ho při vyvolávání zastaví. Na oheň je zvyklý, chlad ale nesnáší.',
   },
   tiers: {
     adult: {

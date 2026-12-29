@@ -100,7 +100,7 @@ export const GOBLIN_WARRIOR = {
   bestiary: {
     summary: 'Shrbený goblin s kopím, odvážnější a vytrvalejší než ostatní z tlupy.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',
-    notes: 'Bodá, švihá kopím a umí přiskočit s ranou do země; útočí z dálky, na jakou dosáhne, a před ranou se zřetelně napřáhne. Pronásleduje daleko od tábora, takže se dá odlákat od ostatních a porazit o samotě. Silná rána ho srazí k zemi.',
+    notes: 'Bodá, švihá kopím a umí přiskočit s ranou do země; útočí z dálky, na jakou dosáhne, a před ranou se zřetelně napřáhne. Pronásleduje daleko od tábora, takže se dá odlákat od ostatních a porazit o samotě. Silná rána ho srazí k zemi. Chlad goblini nesnášejí.',
   },
   tiers: {
     adult: {

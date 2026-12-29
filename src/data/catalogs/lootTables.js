@@ -27,6 +27,8 @@ export const LOOT_TABLES = {
       scroll_magic_armor: 1,
       scroll_sixth_sense: 1,
       scroll_fire_arrow: 1,
+      scroll_ice_arrow: 1,
+      scroll_chain_lightning: 1,
     },
     defaultGrade: 'plain',
     grades: {

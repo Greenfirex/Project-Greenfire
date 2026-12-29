@@ -1,0 +1,565 @@
+# Postaví v Blenderu ještěrku a papouška (sedícího a letícího), zapeče barvy do textury a vyfotí je.
+# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard parrot]
+# Papoušek je jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
+import bpy
+import bmesh
+import math
+import os
+import sys
+import numpy as np
+from mathutils import Vector, noise
+
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+OUT = os.path.abspath(ARGS[0])
+WANTED = ARGS[1:] or ['lizard', 'parrot']
+TEXTURE = 512
+os.makedirs(OUT, exist_ok=True)
+
+
+def linear(rgb):
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+
+
+def hexc(text):
+    return tuple(int(text[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def step(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def step_down(a, b, x):
+    return 1 - step(b, a, x)
+
+
+def shade(c, k):
+    return tuple(max(0.0, min(1.0, x * k)) for x in c)
+
+
+def catmull(rows, count):
+    pts = np.array(rows, dtype=float)
+    gaps = np.maximum(np.linalg.norm(np.diff(pts[:, :3], axis=0), axis=1), 1e-5)
+    at = np.concatenate([[0], np.cumsum(gaps)])
+    out = []
+    for s in np.linspace(0, at[-1], count):
+        i = int(min(len(gaps) - 1, max(0, np.searchsorted(at, s, side='right') - 1)))
+        t = (s - at[i]) / gaps[i]
+        p1, p2 = pts[i], pts[i + 1]
+        m1 = (pts[i + 1] - pts[i - 1]) / (at[i + 1] - at[i - 1]) if i > 0 else (p2 - p1) / gaps[i]
+        m2 = (pts[i + 2] - pts[i]) / (at[i + 2] - at[i]) if i + 2 < len(pts) else (p2 - p1) / gaps[i]
+        h = gaps[i]
+        out.append((2 * t**3 - 3 * t**2 + 1) * p1 + (t**3 - 2 * t**2 + t) * h * m1
+                   + (-2 * t**3 + 3 * t**2) * p2 + (t**3 - t**2) * h * m2)
+    return out
+
+
+class Model:
+    def __init__(self, name):
+        self.name = name
+        self.verts = []
+        self.faces = []
+        self.parts = []
+        self.info = []
+
+    def add(self, verts, faces, part, info):
+        base = len(self.verts)
+        self.verts += [tuple(v) for v in verts]
+        self.info += info
+        self.faces += [tuple(base + i for i in f) for f in faces]
+        self.parts += [part] * len(faces)
+
+    def tube(self, rows, rings, sides, part, up=(0, 0, 1), fixed_side=None):
+        path = catmull(rows, rings)
+        verts, faces, info = [], [], []
+        for i, row in enumerate(path):
+            here = Vector(row[:3])
+            ahead = Vector(path[min(i + 1, rings - 1)][:3]) - Vector(path[max(i - 1, 0)][:3])
+            ahead.normalize()
+            side = ahead.cross(Vector(up))
+            side = Vector(fixed_side) if fixed_side else side.normalized() if side.length > 1e-4 else Vector((1, 0, 0))
+            top = side.cross(ahead).normalized()
+            for k in range(sides):
+                a = 2 * math.pi * k / sides
+                c, s = math.cos(a), math.sin(a)
+                verts.append(here + side * c * max(row[3], 1e-4) + top * s * max(row[4] if s > 0 else row[5], 1e-4))
+                info.append((i / (rings - 1), s, c))
+        for i in range(rings - 1):
+            for k in range(sides):
+                n = (k + 1) % sides
+                a, b, c, d = i * sides + k, i * sides + n, (i + 1) * sides + n, (i + 1) * sides + k
+                faces.append((a, b, c, d))
+        faces.append(tuple(range(sides)))
+        faces.append(tuple((rings - 1) * sides + k for k in reversed(range(sides))))
+        self.add(verts, faces, part, info)
+
+    def ball(self, center, radii, part, segs=10, rings=6):
+        verts, faces, info = [], [], []
+        for r in range(rings + 1):
+            p = math.pi * r / rings
+            for s in range(segs):
+                a = 2 * math.pi * s / segs
+                n = (math.sin(p) * math.cos(a), math.sin(p) * math.sin(a), math.cos(p))
+                verts.append([center[i] + n[i] * radii[i] for i in range(3)])
+                info.append((r / rings, n[2], n[0]))
+        for r in range(rings):
+            for s in range(segs):
+                n = (s + 1) % segs
+                faces.append((r * segs + s, (r + 1) * segs + s, (r + 1) * segs + n, r * segs + n))
+        self.add(verts, faces, part, info)
+
+    def feather(self, root, tip, width, normal, part, droop=0.0, steps=5, camber=0.18):
+        root, tip, normal = Vector(root), Vector(tip), Vector(normal).normalized()
+        along = tip - root
+        side = along.normalized().cross(normal).normalized()
+        verts, faces, info = [], [], []
+        for i in range(steps + 1):
+            t = i / steps
+            w = width * (0.55 + 0.45 * min(1, t * 2.5)) * math.sqrt(max(0.0, 1 - max(0, (t - 0.55) / 0.45) ** 3.2))
+            w = max(w, width * 0.12)
+            mid = root + along * t - normal * droop * t * t
+            for k in (-1, 0, 1):
+                verts.append(mid + side * k * w + normal * (camber * w if k == 0 else 0))
+                info.append((t, 0, k))
+        for i in range(steps):
+            for k in range(2):
+                a = i * 3 + k
+                faces.append((a, a + 3, a + 4, a + 1))
+        self.add(verts, faces, part, info)
+
+
+def lizard():
+    m = Model('lizard')
+    m.tube([
+        (0, -0.300, 0.070, 0.008, 0.005, 0.005),
+        (0, -0.290, 0.071, 0.020, 0.012, 0.012),
+        (0, -0.262, 0.074, 0.030, 0.021, 0.017),
+        (0, -0.228, 0.077, 0.041, 0.031, 0.021),
+        (0, -0.195, 0.076, 0.046, 0.030, 0.023),
+        (0, -0.160, 0.070, 0.036, 0.026, 0.024),
+        (0, -0.115, 0.064, 0.043, 0.029, 0.029),
+        (0, -0.050, 0.059, 0.055, 0.033, 0.033),
+        (0, 0.020, 0.056, 0.058, 0.034, 0.034),
+        (0, 0.090, 0.054, 0.051, 0.032, 0.031),
+        (0, 0.150, 0.050, 0.040, 0.029, 0.027),
+        (0, 0.210, 0.043, 0.030, 0.024, 0.023),
+        (0, 0.320, 0.031, 0.021, 0.018, 0.018),
+        (0, 0.460, 0.020, 0.013, 0.012, 0.012),
+        (0, 0.600, 0.012, 0.007, 0.007, 0.007),
+        (0, 0.700, 0.008, 0.002, 0.002, 0.002),
+    ], 34, 12, 'body')
+    for s in (-1, 1):
+        m.ball((s * 0.034, -0.232, 0.092), (0.011, 0.015, 0.013), 'eye', 8, 5)
+        m.tube([(s * 0.018, -0.256, 0.092, 0.006, 0.003, 0.006), (s * 0.029, -0.234, 0.100, 0.008, 0.004, 0.007),
+                (s * 0.028, -0.205, 0.093, 0.006, 0.003, 0.007)], 5, 6, 'brow')
+        m.tube([(s * 0.026, -0.108, 0.058, 0.023, 0.020, 0.020), (s * 0.070, -0.094, 0.066, 0.018, 0.017, 0.017),
+                (s * 0.102, -0.082, 0.058, 0.014, 0.014, 0.014), (s * 0.116, -0.104, 0.034, 0.010, 0.010, 0.010),
+                (s * 0.124, -0.128, 0.010, 0.010, 0.007, 0.007)], 12, 7, 'leg')
+        m.tube([(s * 0.020, 0.135, 0.050, 0.026, 0.024, 0.022), (s * 0.066, 0.108, 0.064, 0.024, 0.021, 0.021),
+                (s * 0.106, 0.090, 0.060, 0.018, 0.018, 0.018), (s * 0.116, 0.124, 0.038, 0.012, 0.012, 0.012),
+                (s * 0.124, 0.160, 0.012, 0.010, 0.008, 0.008)], 13, 7, 'leg')
+        for angle, length in ((-50, .030), (-22, .042), (5, .046), (32, .040), (62, .028)):
+            a = math.radians(angle)
+            x, y = s * 0.124, -0.126
+            dx, dy = s * math.sin(a), -math.cos(a)
+            m.tube([(x, y, 0.009, .0052, .005, .005), (x + dx * length * .55, y + dy * length * .55, 0.010, .0040, .004, .004),
+                    (x + dx * length, y + dy * length, 0.003, .0012, .0012, .0012)], 4, 5, 'toe')
+        for angle, length in ((-15, .034), (12, .052), (34, .062), (58, .052), (95, .032)):
+            a = math.radians(angle)
+            x, y = s * 0.124, 0.158
+            dx, dy = s * math.sin(a), -math.cos(a)
+            m.tube([(x, y, 0.010, .0056, .005, .005), (x + dx * length * .55, y + dy * length * .55, 0.011, .0042, .004, .004),
+                    (x + dx * length, y + dy * length, 0.003, .0012, .0012, .0012)], 4, 5, 'toe')
+    return m
+
+
+BRONZE, DARK, CREAM = hexc('8a6a35'), hexc('2c2415'), hexc('e9d79a')
+BELLY, TEAL, TEALDARK, MOSS = hexc('d8c99a'), hexc('1fa7a0'), hexc('0d5a66'), hexc('6f7d2f')
+
+
+def paint_lizard(part, p, info):
+    x, y, z = p
+    if part == 'eye':
+        d = info[1]
+        return hexc('fff7df') if d > 0.62 and y < -0.234 else hexc('140d08')
+    cells = noise.voronoi(Vector((x * 95, y * 95, z * 95)))[0]
+    scale = 0.80 + 0.32 * step(0.02, 0.30, cells[1] - cells[0])
+    soft = noise.noise(Vector((x * 22, y * 22, z * 22)))
+    if part == 'brow':
+        return shade(mix(BRONZE, MOSS, 0.3), 0.9 * scale)
+    if part in ('leg', 'toe'):
+        spots = step(0.15, 0.4, noise.noise(Vector((x * 55, y * 55, z * 55 + 9))))
+        c = mix(mix(BRONZE, MOSS, 0.45 + soft * 0.5), DARK, spots * 0.7)
+        return shade(mix(c, DARK, 0.35 if part == 'toe' else 0), scale)
+    up, side = info[1], abs(info[2])
+    back = mix(BRONZE, MOSS, 0.35 + soft * 0.7)
+    blotch = step(0.35, 0.8, math.sin(y * 85 + soft * 2.0)) * step(-0.17, -0.13, y) * step(0.86, 0.6, 1 - side + 0.35)
+    c = mix(back, DARK, blotch * 0.75)
+    flank = step(0.80, 0.90, side) if up > 0 else 1
+    c = mix(c, shade(DARK, 1.25), flank * 0.85)
+    stripe = step(0.66, 0.74, side) * (1 - step(0.82, 0.88, side)) if up > 0 else 0
+    c = mix(c, CREAM, stripe * 0.95)
+    middle = (1 - step(0.05, 0.13, side)) if up > 0 else 0
+    c = mix(c, CREAM, middle * 0.55 * step(-0.2, -0.15, y))
+    if up < 0:
+        c = mix(c, BELLY, step(0.15, 0.55, -up))
+    tail = step(0.14, 0.32, y)
+    ring = 0.5 + 0.5 * math.sin(y * 120)
+    tail_color = mix(TEAL, TEALDARK, step(0.6, 0.95, ring) * 0.7)
+    c = mix(c, tail_color, tail * (0.95 if stripe < 0.5 else 0.7))
+    if y < -0.19:
+        c = mix(c, mix(BRONZE, hexc('b4632a'), 0.55), 0.55 * step(-0.19, -0.24, y) if up > 0 else 0)
+        mouth = step(0.10, 0.02, abs(up + 0.12)) if y < -0.212 else 0
+        c = mix(c, DARK, mouth * 0.8)
+    return shade(c, scale)
+
+
+RED, DEEPRED, YELLOW = hexc('d3261d'), hexc('8f1213'), hexc('f3b91f')
+BLUE, DEEPBLUE, GREEN = hexc('1d62c4'), hexc('123a86'), hexc('3c9a45')
+FACE, BEAK, BLACK, FOOT = hexc('f1e6d8'), hexc('e9dcc0'), hexc('1b1715'), hexc('5b5148')
+
+
+def head(m, cx, cy, cz, pitch):
+    c, s = math.cos(pitch), math.sin(pitch)
+
+    def at(y, z):
+        return (cx, cy + y * c - z * s, cz + y * s + z * c)
+    m.ball((cx, cy, cz), (0.066, 0.080, 0.070), 'head', 14, 10)
+
+    def row(y, z, w, u, d):
+        return (*at(y, z), w, u, d)
+    m.tube([row(-0.045, 0.012, .034, .032, .030), row(-0.080, 0.014, .030, .028, .026), row(-0.112, 0.000, .022, .020, .018),
+            row(-0.130, -0.026, .013, .012, .011), row(-0.130, -0.050, .003, .003, .003)], 10, 8, 'beak', fixed_side=(-1, 0, 0))
+    m.tube([row(-0.050, -0.026, .024, .014, .016), row(-0.080, -0.032, .020, .010, .014), row(-0.102, -0.036, .009, .005, .007)], 5, 7, 'jaw', fixed_side=(-1, 0, 0))
+    for side in (-1, 1):
+        ex, ey, ez = side * 0.0595, *at(-0.030, 0.018)[1:]
+        m.ball((cx + ex, ey, ez), (0.006, 0.0125, 0.0125), 'eye', 10, 6)
+        m.ball((cx + ex + side * 0.0035, ey, ez), (0.0045, 0.0072, 0.0072), 'pupil', 8, 5)
+
+
+def tail(m, root, direction, up, spread, lengths):
+    direction, up = Vector(direction).normalized(), Vector(up).normalized()
+    side = direction.cross(up).normalized()
+    count = len(lengths)
+    for i, length in enumerate(lengths):
+        k = i - (count - 1) / 2
+        lift = -abs(k) * 0.005
+        start = Vector(root) + side * k * 0.012 + up * lift
+        d = (direction + side * k * spread).normalized()
+        m.feather(start, start + d * length, 0.021, up, 'tail', 0.02, 6)
+
+
+def parrot_sit():
+    m = Model('parrot_sit')
+    m.tube([(0, -0.165, 0.475, .050, .050, .050), (0, -0.160, 0.430, .062, .060, .058), (0, -0.145, 0.365, .078, .072, .074),
+            (0, -0.095, 0.290, .088, .080, .082), (0, -0.020, 0.225, .076, .070, .070), (0, 0.055, 0.180, .050, .046, .044),
+            (0, 0.120, 0.150, .024, .020, .018)], 16, 14, 'body', (0, 1, 0.6))
+    head(m, 0, -0.178, 0.500, math.radians(6))
+    axis = Vector((0, 0.86, -0.36)).normalized()
+    up = Vector((0, 0.36, 0.86)).normalized()
+    tail(m, (0, 0.075, 0.185), axis, up, 0.035, [.30, .42, .50, .54, .50, .42, .30])
+    for s in (-1, 1):
+        out = Vector((s * 0.80, 0.25, 0.55)).normalized()
+        m.tube([(s * .058, -0.150, 0.400, .012, .018, .018), (s * .082, -0.125, 0.355, .018, .050, .050),
+                (s * .090, -0.070, 0.300, .018, .062, .058), (s * .080, 0.000, 0.250, .015, .052, .048),
+                (s * .058, 0.075, 0.205, .010, .030, .030), (s * .040, 0.135, 0.175, .004, .010, .010)], 12, 10, 'wing')
+        for i in range(6):
+            t = i / 5
+            root = Vector((s * (.092 - .010 * t), -0.055 + 0.035 * t, 0.300 - 0.045 * t + 0.02 * (1 - t)))
+            tip = Vector((s * (.030 + .020 * t), 0.300 - 0.170 * t, 0.142 - 0.012 * t))
+            m.feather(root + out * (.004 - .001 * i), tip + out * (.012 - .002 * i), .026, out, 'flight', 0, 5)
+        for i in range(5):
+            t = i / 4
+            root = Vector((s * .092, -0.105 + 0.045 * t, 0.365 - 0.085 * t))
+            tip = root + Vector((s * -.012, 0.135, -0.070))
+            m.feather(root + out * .016, tip + out * .024, .025, out, 'covert', 0, 4)
+        m.tube([(s * .040, -0.060, 0.225, .030, .032, .032), (s * .043, -0.055, 0.150, .024, .026, .026),
+                (s * .045, -0.050, 0.085, .012, .013, .013)], 6, 8, 'thigh', (0, 1, 0))
+        m.tube([(s * .045, -0.050, 0.100, .009, .009, .009), (s * .046, -0.055, 0.018, .010, .010, .010)], 3, 6, 'foot', (0, 1, 0))
+        for dx, dy in ((-.35, -1), (.35, -1), (-.45, .9), (.45, .9)):
+            length = .055
+            x, y = s * .046, -0.055
+            m.tube([(x, y, .014, .009, .009, .009), (x + dx * length * .6, y + dy * length * .6, .013, .007, .008, .008),
+                    (x + dx * length, y + dy * length, .003, .002, .002, .002)], 4, 5, 'foot')
+    return m
+
+
+def parrot_fly():
+    m = Model('parrot_fly')
+    m.tube([(0, -0.250, 0.018, .046, .046, .044), (0, -0.205, 0.010, .058, .054, .056), (0, -0.135, 0.000, .074, .062, .072),
+            (0, -0.050, -0.004, .076, .060, .074), (0, 0.040, 0.000, .058, .046, .054), (0, 0.120, 0.006, .034, .028, .030),
+            (0, 0.170, 0.008, .014, .012, .012)], 16, 14, 'body')
+    head(m, 0, -0.285, 0.026, math.radians(14))
+    tail(m, (0, 0.100, 0.014), (0, 1, -0.03), (0, 0.03, 1), 0.085, [.32, .42, .50, .54, .50, .42, .32])
+    for s in (-1, 1):
+        m.tube([(s * .035, -0.150, 0.030, .040, .022, .022), (s * .130, -0.168, 0.036, .036, .017, .015),
+                (s * .250, -0.195, 0.036, .027, .012, .010), (s * .360, -0.170, 0.032, .017, .008, .007),
+                (s * .440, -0.125, 0.028, .006, .004, .004)], 10, 8, 'wing')
+        for i in range(8):
+            t = i / 7
+            root = Vector((s * (.262 + .150 * t), -0.180 + .045 * t, 0.030 - .0016 * i))
+            a = math.radians(12 + 62 * t)
+            length = .270 + .055 * math.sin(math.pi * (0.25 + 0.6 * t))
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), 0)) * length, .027, (0, 0, 1), 'flight', .012, 5)
+        for i in range(7):
+            t = i / 6
+            root = Vector((s * (.060 + .195 * t), -0.150 - .030 * t, 0.026 + .0012 * i))
+            a = math.radians(-2 + 14 * t)
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), 0)) * (.225 + .035 * t), .030, (0, 0, 1), 'flight', .010, 4)
+        for i in range(11):
+            t = i / 10
+            root = Vector((s * (.055 + .315 * t), -0.160 - .030 * math.sin(math.pi * t), 0.040 + .001 * (i % 2)))
+            a = math.radians(-2 + 48 * t * t)
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), -.05)) * (.135 - .025 * t), .027, (0, 0, 1), 'covert', .004, 4)
+        m.tube([(s * .030, 0.030, -0.030, .016, .016, .016), (s * .028, 0.100, -0.022, .011, .011, .011),
+                (s * .026, 0.150, -0.016, .006, .006, .006)], 4, 6, 'foot')
+    return m
+
+
+def paint_parrot(part, p, info, fly):
+    x, y, z = p
+    t, up, k = info
+    grain = 0.90 + 0.16 * noise.noise(Vector((x * 45, y * 45, z * 45)))
+    cells = noise.voronoi(Vector((x * 38, y * 38, z * 38)))[0]
+    plume = grain * (0.95 + 0.07 * step(0.0, 0.5, cells[1] - cells[0]))
+    if part == 'eye':
+        return hexc('f4e27a')
+    if part == 'pupil':
+        return BLACK
+    if part == 'beak':
+        return shade(mix(BEAK, BLACK, step(0.66, 0.95, t)), grain)
+    if part == 'jaw':
+        return shade(BLACK, 1.2)
+    if part == 'foot':
+        return shade(FOOT, grain)
+    if part == 'head':
+        cy, cz = (-0.285, 0.026) if fly else (-0.178, 0.500)
+        dy, dz = y - cy, z - cz
+        patch = step_down(0.046, 0.038, math.hypot((dy + 0.036) * 1.0, (dz + 0.004) * 1.15)) * step(0.022, 0.036, abs(x))
+        lines = 0.86 if math.sin(dz * 520) > 0.55 and dz < 0.006 else 1.0
+        return mix(shade(RED, plume), shade(FACE, lines), patch)
+    if part == 'body':
+        rump = step(0.03, 0.10, y)
+        return shade(mix(RED, BLUE, rump if (z > 0.0 if fly else True) else rump * 0.4), plume)
+    if part == 'thigh':
+        return shade(RED, plume * 0.92)
+    if part == 'wing':
+        return shade(mix(RED, DEEPRED, 0.15), plume)
+    barb = 0.94 + 0.07 * math.sin((t * 60 + abs(k) * 7))
+    edge = 1 - 0.28 * step(0.55, 1.0, abs(k))
+    shaft = 0.72 if abs(k) < 0.07 else 1.0
+    if part == 'covert':
+        c = mix(YELLOW, GREEN, step(0.60, 0.92, t))
+        c = mix(RED, c, step(0.10, 0.34, t))
+    elif part == 'flight':
+        c = mix(BLUE, DEEPBLUE, step(0.45, 1.0, t))
+    else:
+        c = mix(RED, DEEPRED, step(0.2, 1.0, t) * 0.5)
+        c = mix(c, BLUE, step(0.80, 0.97, t))
+    return shade(c, barb * edge * shaft * grain)
+
+
+def build(model, paint):
+    mesh = bpy.data.meshes.new(model.name)
+    mesh.from_pydata(model.verts, [], model.faces)
+    names = sorted(set(model.parts))
+    part_attr = mesh.attributes.new('part', 'INT', 'FACE')
+    part_attr.data.foreach_set('value', [names.index(p) for p in model.parts])
+    info_attr = mesh.attributes.new('info', 'FLOAT_VECTOR', 'POINT')
+    info_attr.data.foreach_set('vector', [c for row in model.info for c in row])
+    obj = bpy.data.objects.new(model.name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+
+    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail')}
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    layer = bm.faces.layers.int['part']
+    solid = [f for f in bm.faces if f[layer] not in sheets]
+    bmesh.ops.recalc_face_normals(bm, faces=solid)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    for f in bm.faces:
+        f.smooth = True
+        if f[layer] in sheets and f.normal.z < 0 and model.name == 'parrot_fly':
+            f.normal_flip()
+    bm.to_mesh(mesh)
+    bm.free()
+
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    dense = obj.copy()
+    dense.data = mesh.copy()
+    bpy.context.collection.objects.link(dense)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = dense
+    dense.select_set(True)
+    mod = dense.modifiers.new('dense', 'SUBSURF')
+    mod.subdivision_type = 'SIMPLE'
+    mod.levels = 4
+    bpy.ops.object.modifier_apply(modifier='dense')
+    data = dense.data
+    colors = data.color_attributes.new('paint', 'FLOAT_COLOR', 'CORNER')
+    parts = data.attributes['part'].data
+    infos = data.attributes['info'].data
+    values = np.ones(len(data.loops) * 4, dtype=np.float32)
+    cache = {}
+    for poly in data.polygons:
+        part = parts[poly.index].value
+        for li in poly.loop_indices:
+            vi = data.loops[li].vertex_index
+            key = (vi, part)
+            if key not in cache:
+                cache[key] = linear(paint(names[part], data.vertices[vi].co, infos[vi].vector))
+            values[li * 4:li * 4 + 3] = cache[key]
+    colors.data.foreach_set('color', values)
+
+    image = bpy.data.images.new(model.name + '_color', TEXTURE, TEXTURE)
+    mat = bpy.data.materials.new('bake')
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    output = nodes.new('ShaderNodeOutputMaterial')
+    emit = nodes.new('ShaderNodeEmission')
+    attr = nodes.new('ShaderNodeVertexColor')
+    attr.layer_name = 'paint'
+    target = nodes.new('ShaderNodeTexImage')
+    target.image = image
+    nodes.active = target
+    links.new(attr.outputs[0], emit.inputs[0])
+    links.new(emit.outputs[0], output.inputs[0])
+    data.materials.clear()
+    data.materials.append(mat)
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 4
+    scene.render.bake.margin = 6
+    bpy.ops.object.bake(type='EMIT')
+    bpy.data.objects.remove(dense)
+
+    final = bpy.data.materials.new(model.name + 'Mat')
+    final.use_nodes = True
+    final.use_backface_culling = False
+    bsdf = next(n for n in final.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs['Roughness'].default_value = 0.62
+    bsdf.inputs['Metallic'].default_value = 0
+    tex = final.node_tree.nodes.new('ShaderNodeTexImage')
+    tex.image = image
+    final.node_tree.links.new(tex.outputs[0], bsdf.inputs['Base Color'])
+    mesh.materials.clear()
+    mesh.materials.append(final)
+    obj['image'] = image.name
+    mesh.attributes.remove(mesh.attributes['part'])
+    mesh.attributes.remove(mesh.attributes['info'])
+    image.filepath_raw = os.path.join(OUT, model.name + '.png')
+    image.file_format = 'PNG'
+    image.save()
+    return obj
+
+
+def export(obj):
+    mesh = obj.data
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, obj.name + '.glb'), use_selection=True, export_format='GLB',
+                              export_image_format='WEBP', export_image_quality=88, export_yup=True)
+    tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
+    print('MODEL', obj.name, 'trojúhelníků', tris, 'rozměr', [round(v, 3) for v in obj.dimensions])
+
+
+def join_side_by_side(left, right, name):
+    sheet = bpy.data.images.new(name + '_color', TEXTURE * 2, TEXTURE)
+    halves = [np.array(bpy.data.images[o['image']].pixels[:]).reshape(TEXTURE, TEXTURE, 4) for o in (left, right)]
+    sheet.pixels = np.concatenate(halves, axis=1).ravel().tolist()
+    sheet.filepath_raw = os.path.join(OUT, name + '.png')
+    sheet.file_format = 'PNG'
+    sheet.save()
+    for shift, obj in ((0, left), (0.5, right)):
+        for loop in obj.data.uv_layers.active.data:
+            loop.uv = (loop.uv[0] * 0.5 + shift, loop.uv[1])
+    material = left.data.materials[0]
+    next(n for n in material.node_tree.nodes if n.type == 'TEX_IMAGE').image = sheet
+    right.data.materials[0] = material
+    bpy.ops.object.select_all(action='DESELECT')
+    right.select_set(True)
+    left.select_set(True)
+    bpy.context.view_layer.objects.active = left
+    bpy.ops.object.join()
+    left.name = name
+    return left
+
+
+def photograph(obj, views):
+    scene = bpy.context.scene
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x, scene.render.resolution_y = 900, 640
+    scene.view_settings.view_transform = 'Standard'
+    world = bpy.data.worlds.new('w')
+    world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.72, 0.85, 1)
+    world.node_tree.nodes['Background'].inputs[1].default_value = 0.6
+    scene.world = world
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
+    sun.data.energy = 2.6
+    sun.data.angle = 0.05
+    sun.rotation_euler = (math.radians(38), math.radians(18), math.radians(-30))
+    bpy.context.collection.objects.link(sun)
+    low = min((obj.matrix_world @ Vector(c)).z for c in obj.bound_box)
+    bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, low - (0.25 if 'fly' in obj.name else 0)))
+    ground = bpy.context.object
+    sand = bpy.data.materials.new('sand')
+    sand.use_nodes = True
+    next(n for n in sand.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.42, 0.33, 0.20, 1)
+    ground.data.materials.append(sand)
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
+    bpy.context.collection.objects.link(cam)
+    scene.camera = cam
+    cam.data.lens = 60
+    center = sum((obj.matrix_world @ Vector(c) for c in obj.bound_box), Vector()) / 8
+    for name, direction, distance in views:
+        d = Vector(direction).normalized()
+        cam.location = center + d * distance
+        cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(OUT, f'{obj.name}_{name}.png')
+        bpy.ops.render.render(write_still=True)
+    for extra in (sun, ground, cam):
+        bpy.data.objects.remove(extra)
+
+
+BUILDERS = {
+    'lizard': (lizard, paint_lizard),
+    'parrot_sit': (parrot_sit, lambda a, b, c: paint_parrot(a, b, c, False)),
+    'parrot_fly': (parrot_fly, lambda a, b, c: paint_parrot(a, b, c, True)),
+}
+VIEWS = [
+    ('front', (-1.0, -1.1, 0.65), 2.0),
+    ('top', (-0.35, -0.35, 1.0), 2.8),
+]
+
+
+def make(name):
+    shape, paint = BUILDERS[name]
+    obj = build(shape(), paint)
+    photograph(obj, VIEWS)
+    return obj
+
+
+for wanted in WANTED:
+    for old in list(bpy.data.objects):
+        bpy.data.objects.remove(old)
+    if wanted == 'parrot':
+        sitting = make('parrot_sit')
+        sitting.hide_render = True
+        export(join_side_by_side(sitting, make('parrot_fly'), 'parrot'))
+    else:
+        export(make(wanted))

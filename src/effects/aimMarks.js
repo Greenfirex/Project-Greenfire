@@ -1,5 +1,5 @@
 // Značky míření na zemi. Nablízko: tenký srpek na konci dosahu, který při úderu zesvětlí (kopí má čáru). Luk: přerušovaná čára
-// k místu, kam šíp doletí (ohnivá koule má stejnou v oranžové). Kroužek leží pod každým tvorem, kterého rána nebo šíp zasáhne.
+// k místu, kam šíp doletí (hozené kouzlo má stejnou v barvě živlu). Kroužek leží pod každým tvorem, kterého rána nebo šíp zasáhne.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import GroundStrip, { makeMarkMaterial } from './groundMarks.js';
 
@@ -32,6 +32,10 @@ export default class AimMarks {
     this.dashes = [];
     this.rings = [];
     this.flash = 0;
+  }
+
+  setColor(color) {
+    for (const material of [this.edgeMaterial, this.ringMaterial, this.lineMaterial]) material.emissiveColor.copyFrom(color);
   }
 
   ring(index) {

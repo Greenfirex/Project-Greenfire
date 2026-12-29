@@ -1,4 +1,4 @@
-// Část editoru: použití štětce — co který štětec do vybraných buněk zapíše (pláž, útes, ryby, krabi, tvorové, rostliny).
+// Část editoru: použití štětce — co který štětec do vybraných buněk zapíše (pláž, útes, ryby, drobná zvířata, tvorové, rostliny).
 // Patří k EditorMode (sdílí jeho this); jen ho dělí, aby hlavní soubor zůstal přehledný.
 import { BRUSHES, brushPaintParts, PAINT_TERRAIN, KEEP_SETTING } from '../data/catalogs/brushes.js';
 import { getDecoration, DEFAULT_FLOOR, PALM_FROND_KEYS } from '../data/catalogs/decorations.js';
@@ -8,7 +8,6 @@ import { fillZone } from '../utils/zoneFill.js';
 import { createRng, seedFor } from '../utils/rng.js';
 import { getFishType, FISH_SWIM_DEPTH } from '../data/catalogs/fish.js';
 import { WATER_PLANT_AUTO } from '../data/catalogs/waterPlants.js';
-import { CRAB } from '../data/catalogs/crabs.js';
 import { getCreatureType, CREATURE_FLAGS } from '../data/catalogs/creatures/index.js';
 import { questFoeOf } from '../data/catalogs/questFoes.js';
 import { hash01, valueNoise } from '../utils/noise.js';
@@ -199,7 +198,7 @@ export default {
     if (brush.creature) return () => this.applyCreatureBrush(brushKey, brush, zone, mode);
     if (brush.creatureSettings) return () => this.applyCreatureSettings(brushKey, zone, mode);
     if (brush.fish) return () => this.applyFishBrush(brushKey, brush, zone, mode);
-    if (brush.crabs) return () => this.applyCrabBrush(zone, mode);
+    if (brush.animals) return () => this.applySmallAnimalsBrush(brush, zone, mode);
     if (brush.waterPlant) return () => this.applyWaterPlants(this.styleFor(brushKey), zone, mode);
     if (brush.spawn) return () => this.applySpawnCell(zone);
     if (brush.erase) return () => this.applyEraser(zone);
@@ -363,20 +362,20 @@ export default {
     return cell && cell.floor ? cell.floor.key : null;
   },
 
-  applyCrabBrush(zone, mode) {
-    if (!this.layout.crabs) this.layout.crabs = [];
+  applySmallAnimalsBrush({ animals, count }, zone, mode) {
+    if (!this.layout[animals]) this.layout[animals] = [];
     const level = Number.isFinite(this.layout.waterLevel) ? this.layout.waterLevel : null;
     let changed = 0;
     for (const { cx, cz } of zone) {
-      const before = this.layout.crabs.length;
-      this.layout.crabs = this.layout.crabs.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz);
+      const before = this.layout[animals].length;
+      this.layout[animals] = this.layout[animals].filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz);
       if (mode === 'remove') {
-        if (this.layout.crabs.length !== before) changed += 1;
+        if (this.layout[animals].length !== before) changed += 1;
         continue;
       }
       if (!floorCellAt(this.layout, cx, cz)) continue;
       if (level !== null && this.cellHeightValue(cx, cz) <= level) continue;
-      this.layout.crabs.push({ cx, cz, count: CRAB.brushCount });
+      this.layout[animals].push({ cx, cz, count });
       changed += 1;
     }
     return changed;

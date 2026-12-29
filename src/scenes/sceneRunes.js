@@ -40,7 +40,7 @@ export default {
       return;
     }
     this.audioSystem.play('magicLightUp');
-    this.castFades.push(createSpellFlash(this.playerSystem.root, RUNE_INK));
+    this.castFades.push(createSpellFlash(this.playerSystem.root, 'rune', RUNE_INK));
     this.log.add(`Runový kámen teď zná místo: ${RUNE_PLACES[place].label}`, 'gain');
     this.toasts.push({ caption: 'Znak se rozsvítil', title: RUNE_PLACES[place].label, tone: 'minor' });
     this.settleQuests();

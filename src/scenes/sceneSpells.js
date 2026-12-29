@@ -1,8 +1,8 @@
-// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří i u dvojníka v okně postavy), svitek se spotřebuje, zvedne ruku a kouzlo naskočí.
+// Část herní scény: kouzla hráče — postava chvíli čte svitek na místě (kolem rukou jiskří i u dvojníka v okně postavy, pod nohama se točí kruh s runami), svitek se spotřebuje, zvedne ruku a kouzlo naskočí.
 // Pohyb nebo zásah čtení přeruší a svitek zůstane v batohu; přečtené kouzlo už naskočí, i když se gesto nedokončí.
 // Dokud zbroj z kouzla platí, kolem postavy krouží světélka, ztlumená rána problikne skořápkou a po vyprchání zazní zhasnutí.
 // Kouzelné světlo vede vedle postavy svítící kouli, šestý smysl zvýrazní věci k sebrání a tvory v okolí.
-// Ohnivý šíp místo doby platnosti dá postavě do ruky kouli, o kterou se stará sceneBolt.js.
+// Svitky útočných kouzel (oheň, led, blesk) se nečtou, hned se s nimi míří; stará se o ně sceneBolt.js.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { ITEM_TYPES, itemSpell } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, spellSummary, empowerSpell } from '../data/catalogs/spells.js';
@@ -12,11 +12,21 @@ import { createSpellCasting } from '../effects/spellCasting.js';
 import { createLightOrb } from '../effects/lightOrb.js';
 import { createSenseMarks } from '../effects/senseMarks.js';
 import { createSpellFlash } from '../effects/spellFlash.js';
+import { createSpellCircle } from '../effects/spellCircle.js';
 import { PORTRAIT_LAYER } from '../systems/player/portraitSystem.js';
 
 const SENSE_ENDING_SECONDS = 5;
 const SENSE_ENDING_BLINK = 9;
 const HIDE_AT_ONCE_SECONDS = 10;
+
+function together(...effects) {
+  return {
+    update: (seconds, progress) => effects.forEach((effect) => effect.update(seconds, progress)),
+    stop: () => effects.forEach((effect) => effect.stop()),
+    done: () => effects.every((effect) => effect.done()),
+    dispose: () => effects.forEach((effect) => effect.dispose()),
+  };
+}
 
 export default {
   readScroll(itemKey) {
@@ -25,24 +35,27 @@ export default {
     const spell = getSpell(spellKey);
     if (!spell || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.scrollRead || this.castGesture || this.meal || this.drink || this.craftJob || this.drawStrike || this.playerAttackSystem.pending) return false;
-    if (this.heldBolt && spell.bolt) {
-      this.log.add('Ohnivou kouli už držíš.', 'info');
-      return false;
-    }
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();
       return false;
     }
+    if (spell.bolt) return this.aimBolt(itemKey, spellKey);
     if (this.playerSystem.weaponDrawn) this.sheathWeapon();
     if (!this.playerSystem.startCraftPose('scroll')) return false;
     const read = ITEM_TYPES[itemKey].read || {};
     const seconds = Math.max(0.1, Number(read.seconds) || 0);
     this.playerSystem.holdScroll(read.hold, spellKey);
-    const casting = this.spellCasting(spell);
+    const casting = together(this.spellCasting(spell), this.spellCircle(spell.ink));
     this.audioSystem.play('scrollRead');
     this.scrollRead = { itemKey, spellKey, left: seconds, total: seconds, casting };
     this.log.add(`Čteš: ${ITEM_TYPES[itemKey].displayName} (pohyb nebo zásah to přeruší)`, 'action');
     return true;
+  },
+
+  spellCircle(ink) {
+    const { root, level } = this.playerSystem;
+    const { x, y, z } = root.position;
+    return createSpellCircle(this.s, { x, y, z }, (px, pz) => this.creatureGroundAt(px, pz, level || 0, y), ink.color);
   },
 
   spellCasting(spell) {
@@ -66,7 +79,9 @@ export default {
       return;
     }
     read.left -= dt;
-    read.casting.update(dt, 1 - read.left / read.total);
+    const progress = 1 - read.left / read.total;
+    read.casting.update(dt, progress);
+    this.playerSystem.lightScroll(progress);
     if (read.left > 0) return;
     this.scrollRead = null;
     this.playerSystem.dropScroll();
@@ -101,11 +116,15 @@ export default {
     const spell = empowerSpell(getSpell(spellKey), this.playerStats.spellBonus);
     const hand = this.playerSystem.handSlot;
     this.spellOrigin = hand ? hand.getAbsolutePosition().clone() : null;
-    if (spell.bolt) this.holdBolt(spellKey);
-    else this.playerStats.castSpell(spellKey);
+    this.playerStats.castSpell(spellKey);
     this.spellSound(spellKey, 'up');
-    if (spell.ink && this.playerSystem.root) this.castFades.push(createSpellFlash(this.playerSystem.root, spell.ink));
-    this.log.add(`${spell.label}: ${spellSummary(spell)} na ${spell.holdSeconds || playerSpellSeconds(spell)} s`, 'gain');
+    this.flashSpellSign(spellKey);
+    this.log.add(`${spell.label}: ${spellSummary(spell)} na ${playerSpellSeconds(spell)} s`, 'gain');
+  },
+
+  flashSpellSign(spellKey) {
+    const { root } = this.playerSystem;
+    if (root) this.castFades.push(createSpellFlash(root, spellKey, getSpell(spellKey).ink));
   },
 
   dropCastGesture() {

@@ -701,11 +701,11 @@ export const KOA_TIKI = {
   chargeRange: 2,
   damageType: 'slashing',
   armor: 0,
-  resistances: { blunt: 25, piercing: -25 },
+  resistances: { blunt: 25, piercing: -25, ice: 25, fire: -25 },
   bestiary: {
     summary: 'Velký nelétavý pták s ostrým zobákem. Zuřivě brání svá hnízda.',
     habitat: 'Travnaté mýtiny poblíž hnízd s vejci.',
-    notes: 'Husté peří tlumí údery klackem, kopí ale projde snadno. Kdo mu vezme vejce, toho pronásleduje i daleko.',
+    notes: 'Husté peří tlumí údery klackem, kopí ale projde snadno. Kdo mu vezme vejce, toho pronásleduje i daleko. Peří hřeje i v mrazu, ale dobře hoří.',
   },
   regenPerSecond: 3.3,
   biteRange: 1.3,

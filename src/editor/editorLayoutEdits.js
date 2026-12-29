@@ -3,7 +3,7 @@
 import { getDecoration, DEFAULT_FLOOR, decoFamily } from '../data/catalogs/decorations.js';
 import { WATER_PLANT_CLEARED, WATER_PLANT_AUTO } from '../data/catalogs/waterPlants.js';
 import { cellKey } from '../utils/gridMath.js';
-import { PLANE_LAYERS, layerAt, layerEntriesAt, floorCellAt, dropLayerCell, worldCells, levelOfEntry } from '../data/maps/areaShape.js';
+import { PLANE_LAYERS, SMALL_ANIMAL_LAYERS, layerAt, layerEntriesAt, floorCellAt, dropLayerCell, worldCells, levelOfEntry } from '../data/maps/areaShape.js';
 import { bridgeCells } from '../utils/bridgeShape.js';
 import { onSurface } from './editorSettings.js';
 
@@ -205,7 +205,7 @@ export default {
     if (kind === 'creatures' || kind === 'all') {
       if (this.dropCreatureCell(cx, cz)) dropped = true;
       if (this.dropFishCell(cx, cz)) dropped = true;
-      if (this.dropCrabCell(cx, cz)) dropped = true;
+      if (this.dropSmallAnimalsCell(cx, cz)) dropped = true;
     }
     if (surface && kind === 'terrain') {
       if (this.flattenCell(cx, cz)) dropped = true;
@@ -251,13 +251,17 @@ export default {
     return true;
   },
 
-  dropCrabCell(cx, cz) {
+  dropSmallAnimalsCell(cx, cz) {
     if (this.paintLevel !== 0) return false;
-    const entries = this.layout.crabs || [];
-    const kept = entries.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz);
-    if (kept.length === entries.length) return false;
-    this.layout.crabs = kept;
-    return true;
+    let dropped = false;
+    for (const layer of SMALL_ANIMAL_LAYERS) {
+      const entries = this.layout[layer] || [];
+      const kept = entries.filter((entry) => !entry || entry.cx !== cx || entry.cz !== cz);
+      if (kept.length === entries.length) continue;
+      this.layout[layer] = kept;
+      dropped = true;
+    }
+    return dropped;
   },
 
   setWaterPlant(cx, cz, kind) {

@@ -5,6 +5,8 @@ import { TOOL_TYPES } from './items.js';
 import { CREATURE_TYPES } from './creatures/index.js';
 import { FISH_MODEL_URLS } from './fish.js';
 import { CRAB } from './crabs.js';
+import { LIZARD } from './lizards.js';
+import { PARROT } from './parrots.js';
 import { ROCK_MODELS, rockModelUrl } from './rocks.js';
 import { grassStartupUrls } from './grass.js';
 
@@ -557,6 +559,8 @@ export function collectStartupUrls(heldTool = null) {
   for (const url of CREATURE_MODEL_URLS) urls.add(url);
   for (const url of FISH_MODEL_URLS) urls.add(url);
   urls.add(CRAB.model);
+  urls.add(LIZARD.model);
+  urls.add(PARROT.model);
   for (const key of ROCK_MODELS) urls.add(rockModelUrl(key));
   urls.add(PLAYER_MODEL);
   for (const url of PLAYER_ANIMS) urls.add(url);

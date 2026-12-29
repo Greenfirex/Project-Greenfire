@@ -30,18 +30,21 @@ export const DAMAGE_TYPES = {
   fire: {
     label: 'Oheň',
     short: 'Oheň',
+    by: 'ohněm',
     group: 'magic',
     description: `Snižuje ohnivé poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   ice: {
     label: 'Led',
     short: 'Led',
+    by: 'ledem',
     group: 'magic',
     description: `Snižuje ledové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },
   lightning: {
     label: 'Blesk',
     short: 'Blesk',
+    by: 'bleskem',
     group: 'magic',
     description: `Snižuje bleskové poškození. Strop je ${MAX_RESISTANCE} %.`,
   },

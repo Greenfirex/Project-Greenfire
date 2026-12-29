@@ -81,10 +81,12 @@ Třetí rána Bojovníka může srazit goblina k zemi. Krumpáč při zásahu ob
 **Oheň.** Táborák se zapálí kliknutím u připraveného místa, svítí do okolí a v noci
 zahřívá. Pochodeň v ruce svítí, kam jdeš.
 
-**Svitky.** Svitek se čte chvíli v klidu a po dočtení se spotřebuje. Magická zbroj tlumí
+**Svitky.** Svitky Magické zbroje, Světla a Šestého smyslu se čtou chvíli v klidu a po dočtení se spotřebují. Magická zbroj tlumí
 rány, Světlo vyvolá zářivou kouli místo pochodně a Šestý smysl na chvíli ukáže věci
-k sebrání a tvory v okolí, i ty schované. Ohnivý šíp dá do ruky ohnivou kouli: kurzorem
-zamíříš, levým kliknutím ji hodíš a zasažený tvor chvíli hoří. Do 30 sekund sama vyhasne.
+k sebrání a tvory v okolí, i ty schované. S útočnými svitky se nečte, hned se míří:
+levým kliknutím kouzlo sešleš, pravým tlačítkem nebo Esc míření zrušíš a svitek ti zůstane. Každé seslání stojí
+60 energie. Ohnivý šíp tvora na chvíli zapálí, Ledový šíp ho zpomalí. Řetězový blesk udeří okamžitě a přeskočí až na dva další tvory poblíž. Každý tvor
+snáší oheň, led a blesk jinak: mokrým ublíží nejvíc blesk, písečnému běsovi led.
 
 **Energie.** Po úskoku nebo sprintu se v klidu začne vracet za 1,2 sekundy rychlostí 14 bodů za sekundu.
 V boji počkáš 2 sekundy a získáš jen 5 bodů za sekundu. To platí po dobu pronásledování a 5 sekund

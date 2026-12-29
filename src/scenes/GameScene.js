@@ -11,7 +11,6 @@ import WaterSystem from '../systems/water/waterSystem.js';
 import FishSystem from '../systems/water/fishSystem.js';
 import FishingSystem from '../systems/player/fishingSystem.js';
 import LockpickSystem from '../systems/player/lockpickSystem.js';
-import CrabSystem from '../systems/creatures/crabSystem.js';
 import CreatureSystem from '../systems/creatures/creatureSystem.js';
 import SkySystem from '../systems/atmosphere/skySystem.js';
 import DecoSystem from '../systems/world/decoSystem.js';
@@ -143,7 +142,6 @@ import { getDecoration } from '../data/catalogs/decorations.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
 import { clockText } from '../utils/clockText.js';
 import { nearestWallSpot } from '../utils/wallSpot.js';
-import { CRAB } from '../data/catalogs/crabs.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 import { NO_FLOOR_PICK_HEIGHT } from './sceneSettings.js';
 import { mergeSavedOptions, OPTIONS_STORAGE_KEY, QUALITY_SCALES } from '../data/catalogs/optionsSchema.js';
@@ -169,6 +167,7 @@ import sceneMapParts from './sceneMap.js';
 import sceneParticlesParts from './sceneParticles.js';
 import sceneFilmParts from './sceneFilm.js';
 import sceneStoryTestParts from './sceneStoryTest.js';
+import sceneSmallAnimalsParts from './sceneSmallAnimals.js';
 import sceneCanopyParts from './sceneCanopy.js';
 import sceneQuestsParts from './sceneQuests.js';
 import sceneRemarksParts from './sceneRemarks.js';
@@ -276,9 +275,7 @@ export default class GameScene {
     this.waveSpray = new WaveSpraySystem(scene);
     this.fishSystem = new FishSystem(scene);
     this.fishSystem.onSchoolsChanged = () => this.refreshReflectionExclusions();
-    this.crabSystem = new CrabSystem(scene);
-    this.crabSystem.onReady = () => this.refreshReflectionExclusions();
-    this.crabSystem.onBurst = (x, y, z, scale, seconds) => this.sandBursts.burst(x, y, z, scale, seconds);
+    this.setupSmallAnimals(scene);
     this.creatureSystem = new CreatureSystem(scene);
     this.creatureSystem.sinceTick = () => this.simSystem.sinceTick;
     this.skySystem = new SkySystem(scene);
@@ -539,6 +536,8 @@ export default class GameScene {
     this.setupLockpick();
     this.spellOrigin = null;
     this.heldBolt = null;
+    this.boltThrow = null;
+    this.rearmAfterBolt = false;
     this.boltThrow = null;
     this.senseTargets = [];
     this.castFades = [];
@@ -852,7 +851,7 @@ export default class GameScene {
       this.updateWaveSpray();
       if (!this.editorSaving) {
         this.fishSystem.update(dt);
-        this.crabSystem.update(dt);
+        this.updateSmallAnimals(dt);
       }
       this.updateWaterCaustics();
       this.updateFireSound();
@@ -974,7 +973,7 @@ export default class GameScene {
       torch = Math.min(torch, Math.hypot(root.position.x - ear.x, root.position.z - ear.z));
     }
     this.audioSystem.setFire('torch', Number.isFinite(torch), torch);
-    this.audioSystem.setFire('spellBall', Boolean(this.heldBolt), 0);
+    this.audioSystem.setFire('spellBall', Boolean(this.heldBolt && getSpell(this.heldBolt.spellKey).sounds.hold === 'spellBall'), 0);
   }
 
   updateWaterSound(dt) {
@@ -1033,7 +1032,7 @@ export default class GameScene {
       this.pointerAction = null;
       this.decoHighlight.setHover(null);
       this.creatureSystem.clearHover();
-      this.crabSystem.clearHover();
+      this.clearSmallAnimalHover();
       this.creatureTooltipOn = false;
       this.tooltipPanel.hide();
       this.setHoverHint(null);
@@ -1053,7 +1052,7 @@ export default class GameScene {
       if (creature) {
         this.pointerAction = { kind: 'creature' };
         this.decoHighlight.setHover(null);
-        this.crabSystem.clearHover();
+        this.clearSmallAnimalHover();
         this.showCreatureTooltip(creature);
         this.setHoverHint({ inReach: true, detail: this.hitChanceText(creature) });
         this.gameCursor.setState(this.editor.active ? 'default' : 'attack');
@@ -1063,17 +1062,18 @@ export default class GameScene {
       if (corpse) {
         this.pointerAction = { kind: 'corpse', left: 'Prohledat tělo' };
         this.decoHighlight.setHover(null);
-        this.crabSystem.clearHover();
+        this.clearSmallAnimalHover();
         this.showCorpseTooltip(corpse);
         this.setHoverHint(null);
         this.gameCursor.setState('default');
         return;
       }
-      if (this.crabSystem.hoverAt(this.s.pointerX, this.s.pointerY)) {
+      const animal = this.smallAnimalAt(this.s.pointerX, this.s.pointerY);
+      if (animal) {
         this.pointerAction = null;
         this.decoHighlight.setHover(null);
         this.creatureTooltipOn = true;
-        this.tooltipPanel.show(CRAB.displayName, CRAB.description);
+        this.tooltipPanel.show(animal.displayName, animal.description);
         this.setHoverHint(null);
         this.gameCursor.setState('default');
         return;
@@ -1124,7 +1124,7 @@ export default class GameScene {
       return { cost: move.cost, off: !ammo || !this.playerStats.canSpend(move.cost) };
     };
     const spell = this.heldBolt && getSpell(this.heldBolt.spellKey);
-    const main = spell ? { spellImage: spell.image, label: spell.label, drawn: true }
+    const main = spell ? { spellImage: spell.image, label: spell.label, drawn: true, cost: this.heldBolt.energy, off: !this.playerStats.canSpend(this.heldBolt.energy) }
       : weapon ? { item: weapon.tool.item, label: weapon.tool.displayName, drawn: stance, ...blow() }
       : stance ? { fist: true, label: 'Pěst', drawn: true, ...blow() } : null;
     const held = this.heldItemSystem.tool();
@@ -1139,6 +1139,10 @@ export default class GameScene {
     this.actionSlots.set({ main, off });
     const ticking = stance && !spell;
     this.actionSlots.setCooldown(ticking ? attack.cooldownShare() : 0, ticking ? attack.cooldownLeft() : 0);
+    if (spell) {
+      this.tooltipPanel.setMouse({ left: { text: 'Seslat kouzlo', off: main.off }, middle: pin, keys: [['Esc', 'nebo pravé tlačítko zruší']] });
+      return;
+    }
     if (stance) {
       const charge = attack.primary.bowCharge;
       const bonus = attack.bowChargeBonus();
@@ -1523,7 +1527,7 @@ export default class GameScene {
     for (const school of this.fishSystem.schools) {
       if (school.mesh) excluded.push(school.mesh);
     }
-    for (const mesh of [this.crabSystem.mesh, this.crabSystem.outline]) {
+    for (const mesh of this.smallAnimalMeshes()) {
       if (mesh && !mesh.isDisposed()) excluded.push(mesh);
     }
     for (const mesh of this.creatureSystem.meshes) {
@@ -1577,7 +1581,7 @@ export default class GameScene {
     this.waveSpray.build(this.waterSystem);
     this.refreshWaterVisibility();
     this.refreshFish();
-    this.refreshCrabs();
+    this.refreshSmallAnimals();
     this.refreshReflectionExclusions();
     this.rescuePlayerFromWater();
   }
@@ -1596,17 +1600,6 @@ export default class GameScene {
       this.waterSystem,
       (x, z) => this.terrainSystem.heightAt(x, z),
       () => (this.playerSystem.root && !this.fishing.phase && !this.rodInHand() ? this.playerSystem.root.position : null),
-    );
-  }
-
-  refreshCrabs() {
-    const level = this.mapLayout && Number.isFinite(this.mapLayout.waterLevel) ? this.mapLayout.waterLevel : null;
-    this.crabSystem.create(
-      this.mapLayout,
-      level,
-      (x, z) => this.terrainSystem.heightAt(x, z),
-      (cx, cz) => this.terrainSystem.floorKeyAt(cx, cz) === CRAB.sandFloor,
-      () => (this.playerSystem.root ? this.playerSystem.root.position : null),
     );
   }
 
@@ -1823,7 +1816,7 @@ export default class GameScene {
     this.refreshShadowReach(true);
     const highlights = this.options.highlights && !this.film;
     this.decoHighlight.setVisible(highlights);
-    this.crabSystem.setOutlineVisible(highlights);
+    this.setSmallAnimalOutlines(highlights);
     this.creatureSystem.outlinesShown = !this.film;
     this.pickupSparkles.setEnabled(this.options.pickupSparkles && !this.film);
     this.applyUiOptions();
@@ -2765,7 +2758,7 @@ export default class GameScene {
     }
     if (evt.key === 'Escape') {
       evt.preventDefault();
-      if (!this.closeOpenWindows() && !this.endFishing() && !evt.repeat) this.togglePause();
+      if (!this.closeOpenWindows() && !this.endFishing() && !this.cancelBolt() && !evt.repeat) this.togglePause();
       return;
     }
     if ((evt.key === 'o' || evt.key === 'O') && !typing) {
@@ -3141,7 +3134,11 @@ export default class GameScene {
   }
 
   handleCellRightClick(cell) {
-    if (!this.editor.active || !cell) return;
+    if (!this.editor.active) {
+      if (this.loaded && !this.paused && !this.boltThrow) this.cancelBolt();
+      return;
+    }
+    if (!cell) return;
     this.editor.rightClickCell(cell);
     this.handleHover(cell);
   }
@@ -3162,4 +3159,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

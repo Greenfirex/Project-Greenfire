@@ -55,12 +55,14 @@ function spellSection(base, readSeconds) {
   if (spell.armor > 0) lines.push({ label: 'Zbroj', value: `+${decimal(spell.armor)}`, tone: 'buff' });
   if (spell.senseRange > 0) lines.push({ label: 'Dosah', value: `${decimal(spell.senseRange)} m`, tone: 'buff' });
   if (spell.bolt) {
-    const { damage, burn, range } = spell.bolt;
-    lines.push({ label: 'Poškození ohněm', value: String(damage), tone: 'buff' });
-    lines.push({ label: 'Hoření', value: `${burn.damage} za sekundu, ${burn.seconds} s`, tone: 'buff' });
+    const { damage, damageType, burn, chill, chain, range } = spell.bolt;
+    lines.push({ label: `Poškození ${DAMAGE_TYPES[damageType].by}`, value: String(damage), tone: 'buff' });
+    if (burn) lines.push({ label: 'Hoření', value: `${burn.damage} za sekundu, ${burn.seconds} s`, tone: 'buff' });
+    if (chill) lines.push({ label: 'Zpomalení', value: `o ${percent(1 - chill.pace)}, ${chill.seconds} s`, tone: 'buff' });
+    if (chain) lines.push({ label: 'Přeskočí', value: `až na ${chain.targets} tvory do ${chain.range} m (${percent(chain.share)} poškození)`, tone: 'buff' });
     lines.push({ label: 'Dolet', value: `${range} m` });
-    lines.push({ label: 'V ruce vydrží', value: `${spell.holdSeconds} s` });
-    lines.push({ note: `${spell.text} Levé kliknutí ji hodí. Čtení přeruší pohyb nebo zásah a svitek pak zůstane v batohu; dočtený se spotřebuje, i když kouli nehodíš.` });
+    lines.push({ label: 'Energie', value: String(spell.energy) });
+    lines.push({ note: `${spell.text} Po použití svitku hned míříš a levým kliknutím kouzlo sešleš. Pravé tlačítko nebo Esc míření zruší a svitek ti zůstane.` });
     return { heading: `Kouzlo · ${spell.label}`, lines };
   }
   lines.push({ label: 'Trvá', value: `${decimal(playerSpellSeconds(spell))} s` });

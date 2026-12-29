@@ -114,7 +114,7 @@ export const GOBLIN_HUNTRESS = {
   bestiary: {
     summary: 'Drobná goblinka s foukačkou z bambusu. Je chytřejší než zvíře a ví, že zblízka by prohrála.',
     habitat: 'Goblinské kempy v džungli a jejich okolí.',
-    notes: 'Drží si odstup a střílí otrávené šipky, kterým se dá uhnout. Mezi výstřely nabíjí a couvá do bezpečné vzdálenosti. Když ji zaženeš do kouta, máchne foukačkou jako holí. Silná rána ji srazí k zemi.',
+    notes: 'Drží si odstup a střílí otrávené šipky, kterým se dá uhnout. Mezi výstřely nabíjí a couvá do bezpečné vzdálenosti. Když ji zaženeš do kouta, máchne foukačkou jako holí. Silná rána ji srazí k zemi. Chlad goblini nesnášejí.',
   },
   tiers: {
     adult: {

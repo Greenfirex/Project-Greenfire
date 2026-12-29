@@ -22,7 +22,7 @@ function pictureOf({ brushKey, style, species }) {
   if (brush.texture) return { url: brush.texture[chosen] };
   if (brush.deco) return { kind: 'deco', key: species || (brush.poolByStyle ? brush.poolByStyle[chosen] : brush.pool)[0] };
   if (brush.fish) return { kind: 'fish', key: chosen };
-  if (brush.crabs) return { kind: 'crab', key: 'crab' };
+  if (brush.animals) return { kind: 'animal', key: brush.animals };
   if (brush.waterPlant) return WATER_PLANTS[chosen] ? { kind: 'water', key: style ? chosen : WATER_PLANT_KEYS[1] } : null;
   if (brush.flora) return { kind: 'grass', key: GRASS_ORDER[0] };
   return null;

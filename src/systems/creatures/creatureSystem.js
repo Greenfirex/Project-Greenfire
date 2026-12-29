@@ -638,6 +638,7 @@ export default class CreatureSystem {
       buriedDepth: Number.isFinite(type.buriedDepth) ? type.buriedDepth : 0.85,
       timer: randomBetween(type.idleSeconds[0], type.idleSeconds[1]),
       cooldown: 0,
+      pace: 1,
       walking: false,
       blockedTime: 0,
       footTracks: null,
@@ -1220,7 +1221,7 @@ export default class CreatureSystem {
     if (Number.isFinite(now)) this.now = now;
     const player = this.playerAt ? this.playerAt() : null;
     for (const creature of this.creatures) {
-      this.think(creature, dt, this.targetOf(creature, player));
+      this.think(creature, dt * creature.pace, this.targetOf(creature, player));
       const fighting = this.isHostile(creature) || creature.engaged || (creature.mode === 'confused' && creature.searching);
       if (creature.leashed || !fighting) this.regenerate(creature, dt);
       this.packWatch(creature, player);
@@ -2838,7 +2839,7 @@ export default class CreatureSystem {
       creature.poseZ = creature.renderZ;
       creature.angling = Boolean(creature.type.camp && creature.type.camp.fishing) && this.standingAt(creature, 'fishing');
       const pose = creature.type.rig
-        ? creature.type.rig.pose(creature.rig, seconds, {
+        ? creature.type.rig.pose(creature.rig, seconds * creature.pace, {
           mode: this.shownMode(creature),
           unseen: creature.unseen,
           moving: creature.walking,
@@ -2879,9 +2880,9 @@ export default class CreatureSystem {
         creature.trail.update(seconds, pose.trailNode, Boolean(pose.swinging));
       }
       if (creature.mode === 'emerging' && creature.emergeSeconds > 0) {
-        creature.emergeProgress = Math.min(1, creature.emergeProgress + seconds / creature.emergeSeconds);
+        creature.emergeProgress = Math.min(1, creature.emergeProgress + seconds * creature.pace / creature.emergeSeconds);
       } else if (creature.mode === 'burying' && creature.emergeSeconds > 0) {
-        creature.emergeProgress = Math.max(0, creature.emergeProgress - seconds / creature.emergeSeconds);
+        creature.emergeProgress = Math.max(0, creature.emergeProgress - seconds * creature.pace / creature.emergeSeconds);
       }
       const bob = pose && Number.isFinite(pose.bob) ? pose.bob : 0;
       this.placeHolder(creature, bob, seconds);

@@ -143,8 +143,7 @@ export default {
     };
     if (load.stage) timed[load.stage] = true;
     const spells = this.playerStats.spellStates();
-    const held = this.heldBolt;
-    const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key), ...(held ? [held.spellKey] : [])];
+    const keys = [...Object.keys(timed).filter((key) => timed[key]), ...spells.map((spell) => spell.key)];
     if (keys.join('|') !== this.timedEffects.join('|')) {
       this.timedEffects = keys;
       this.applyEffects();
@@ -162,7 +161,6 @@ export default {
     const wet = this.survival.wetKey();
     if (wet) this.effectsBar.setProgress(wet, this.survival.wetness, `${effectSummary(wet)} · promočení ${Math.round(this.survival.wetness * 100)} %`);
     this.updateSoakLook();
-    if (held) this.effectsBar.setProgress(held.spellKey, held.left / held.total, `Koule v ruce · ještě ${durationText(held.left)}`);
     for (const spell of spells) {
       this.effectsBar.setProgress(spell.key, spell.left / spell.total, `${spellSummary(spell.spell)} · ještě ${durationText(spell.left)}`);
     }

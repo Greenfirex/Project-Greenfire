@@ -273,11 +273,11 @@ export const SNAPPING_TURTLE = {
   aggroRange: 6,
   chargeRange: 2,
   damageType: 'piercing',
-  resistances: { slashing: 25, blunt: -25 },
+  resistances: { slashing: 25, blunt: -25, fire: 25, lightning: -50 },
   bestiary: {
     summary: 'Želva s ostnatým krunýřem a čelistmi, které sklapnou jako past.',
     habitat: 'Mělčiny a břehy jezer a řek.',
-    notes: 'Čepel po krunýři sklouzne a krunýř navíc tlumí každou ránu. Klacek nebo jiná tupá zbraň ho ale dokáže prasknout.',
+    notes: 'Čepel po krunýři sklouzne a krunýř navíc tlumí každou ránu. Klacek nebo jiná tupá zbraň ho ale dokáže prasknout. Je pořád mokrá: oheň na ni platí málo, blesk náramně.',
   },
   regenPerSecond: 2,
   biteRange: 1.15,

@@ -45,7 +45,7 @@ export default {
     const target = { id: 'npc', ref: npc, detail: this.npcHint(npc), inReach: this.npcInReach(npc) };
     this.pointerAction = target.inReach ? { kind: 'target', left: target.detail } : null;
     this.decoHighlight.setHover(null);
-    this.crabSystem.clearHover();
+    this.clearSmallAnimalHover();
     this.creatureTooltipOn = true;
     this.tooltipPanel.show(this.npcName(npc), this.npcBusy(npc) || 'Kliknutím promluvíš');
     this.setHoverHint(target);

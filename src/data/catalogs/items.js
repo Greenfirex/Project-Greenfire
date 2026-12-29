@@ -11,6 +11,7 @@ const POTION_HOLD = { scale: 0.42, thickness: 0.025, twist: -1.78, tilt: [-1.42,
 const BOTTLE_HOLD = { ...POTION_HOLD, grip: 0.768, neck: 0.666 };
 const POTION = { icon: '🧪', stackSize: 5, kind: 'product' };
 const POTION_FOOD = { instant: true, sound: 'drinkGulp', openSound: 'corkPop', swig: true };
+const SPELL_SCROLL_HOLD = { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.85 };
 
 export const EQUIP_SLOTS = [
   { key: 'head', label: 'Hlava', icon: '⛑', image: `${ASSET_DIRS.equipIcons}head.png` },
@@ -674,7 +675,7 @@ export const ITEM_TYPES = {
     kind: 'scroll',
     rarity: 'rare',
     spell: 'magic_armor',
-    read: { seconds: 2.5, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
+    read: { seconds: 2.5, hold: SPELL_SCROLL_HOLD },
   },
   scroll_magic_light: {
     displayName: 'Svitek světla',
@@ -686,7 +687,7 @@ export const ITEM_TYPES = {
     kind: 'scroll',
     rarity: 'rare',
     spell: 'magic_light',
-    read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
+    read: { seconds: 2, hold: SPELL_SCROLL_HOLD },
   },
   scroll_sixth_sense: {
     displayName: 'Svitek šestého smyslu',
@@ -698,7 +699,7 @@ export const ITEM_TYPES = {
     kind: 'scroll',
     rarity: 'rare',
     spell: 'sixth_sense',
-    read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
+    read: { seconds: 2, hold: SPELL_SCROLL_HOLD },
   },
   scroll_fire_arrow: {
     displayName: 'Svitek ohnivého šípu',
@@ -710,7 +711,28 @@ export const ITEM_TYPES = {
     kind: 'scroll',
     rarity: 'rare',
     spell: 'fire_arrow',
-    read: { seconds: 2, hold: { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.6 } },
+  },
+  scroll_ice_arrow: {
+    displayName: 'Svitek ledového šípu',
+    description: 'Studí do prstů i na poledním slunci. Na okrajích se drží jinovatka.',
+    icon: '📜',
+    image: `${ASSET_DIRS.itemIcons}scroll_ice_arrow.png`,
+    stackSize: 10,
+    weight: 0.05,
+    kind: 'scroll',
+    rarity: 'rare',
+    spell: 'ice_arrow',
+  },
+  scroll_chain_lightning: {
+    displayName: 'Svitek řetězového blesku',
+    description: 'Když ho rozbalíš, vstanou ti vlasy. Číst ho za bouřky by chtěl jen blázen.',
+    icon: '📜',
+    image: `${ASSET_DIRS.itemIcons}scroll_chain_lightning.png`,
+    stackSize: 10,
+    weight: 0.05,
+    kind: 'scroll',
+    rarity: 'rare',
+    spell: 'chain_lightning',
   },
   turtle_shell: {
     displayName: 'Krunýř',
@@ -1073,6 +1095,8 @@ export const ITEM_PRICES = {
   scroll_magic_light: 30,
   scroll_sixth_sense: 45,
   scroll_fire_arrow: 50,
+  scroll_ice_arrow: 50,
+  scroll_chain_lightning: 60,
   turtle_shell: 15,
   leather: 6,
   rat_claw: 6,

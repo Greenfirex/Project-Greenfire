@@ -2,6 +2,7 @@
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { warmScrollInk } from '../effects/scrollInk.js';
+import { warmSpellFlash } from '../effects/spellFlash.js';
 import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemTravel, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
 
 export default {
@@ -43,6 +44,7 @@ export default {
       meals: [food && food.hold, def.read && def.read.hold, filled && def.hold, filled && filled.hold].filter(Boolean),
       models: def.model ? [def.model] : [],
     });
+    if (def.spell) warmSpellFlash(this.s, def.spell);
     if (def.spell && def.read) await warmScrollInk(this.s, def.spell);
     this.revealSystem.attachPending();
     this.lighting.fitNewMaterials();
