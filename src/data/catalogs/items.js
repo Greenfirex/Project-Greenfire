@@ -113,7 +113,7 @@ export const ITEM_TYPES = {
     spentFlag: 'innkeeper_tobacco',
   },
   sea_stone: {
-    displayName: 'Kámen ze svatyně',
+    displayName: 'Kámen slunce a vody',
     description: 'Velký jako pěst, je na něm znak slunce a vody. Pořád hřeje a slabě zeleně svítí.',
     icon: '🟢',
     image: `${ASSET_DIRS.itemIcons}sea_stone.png`,

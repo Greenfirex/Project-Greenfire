@@ -131,7 +131,7 @@ export const QUESTS = {
         node: 'vow_both',
         set: 'captain_known',
         text: 'Ukaž kresbu starému pirátovi',
-        note: 'Starý pirát se jmenuje Elias Blackwood a byl kapitánem Volavky. Je sedm let mrtvý. Vzal ze svatyně kámen a od té doby moře nikoho nepustí. Kámen leží pod jeho ohněm a on ho nezvedne.',
+        note: 'Starý pirát se jmenuje Elias Blackwood a byl kapitánem Volavky. Je sedm let mrtvý. Vzal kámen, který mu nepatřil, a od té doby moře nikoho nepustí. Kámen leží pod jeho ohněm a on ho nezvedne.',
       },
       {
         type: 'have',
@@ -147,7 +147,7 @@ export const QUESTS = {
         target: 'hermit',
         node: 'calm',
         text: 'Promluv si s kapitánem Blackwoodem',
-        note: 'Když jsem kámen zvedl, celý oheň zezelenal. Ostrov už o mně ví. Kámen patří do Pobořené svatyně. Až moře pustí mě, třeba pustí i jeho.',
+        note: 'Když jsem kámen zvedl, celý oheň zezelenal. Ostrov už o mně ví. Kapitán ten kámen vzal v noci lidem z bažin, přímo z jejich chrámu. Osadu mají v bažině na severu. Na jihu v rozvalinách u cesty sedává jeden jejich lovec, začnu u něj. Až moře pustí mě, třeba pustí i kapitána.',
       },
     ],
     reward: { xp: 120 },

@@ -30,7 +30,11 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
 
 - [ ] Projít ve hře celou kapitolu od začátku nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm.
 - [ ] Zkusit i opačné pořadí: nejdřív do přístavu a až potom ke starému pirátovi.
-- [ ] Vymyslet druhou kapitolu: kam kámen doopravdy patří. Pobořená svatyně je jen první zastávka.
+- [ ] Druhá kapitola (odloženo, podrobný návrh je na konci `tools/_temp/kapitola1.html`): vrátit kámen lidem z bažin.
+  - Strážci drží osadu i nádvoří chrámu zavřené do konce první kapitoly. S kamenem hráče pustí, i když přijde sám.
+  - Kaima kámen zaujme: možná je to to, co se kdysi z chrámu ztratilo, ale byl moc mladý. Doprovodí hráče do osady. Cestou přepadení gobliny a zelená voda, Kaimo nemůže umřít.
+  - Úkoly pro osadu (návrh): goblini ve strážní věži, prázdná loďka rybáře, noční hlídka u brány s hlasem za vraty.
+  - Konec: kámen v chrámu, voda klesne, odkryje schody a zespodu něco zaklepe. Potřebuje modely strážců, starší a obyvatel.
 
 ### Maják
 

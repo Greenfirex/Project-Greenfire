@@ -9,7 +9,7 @@ export const READINGS = {
     text: [
       'Den dvacátý třetí na tomhle prokletém kusu skály.',
       'Srub stojí, střecha drží a chlapi se konečně vyspali v suchu. Hobbs přibil poslední prkno a prohlásil, že tohle nás přežije všechny.',
-      'Nelíbí se mi moře. Od té noci ve svatyni se chová divně. Proudy se točí dokola, ryby odplavaly a vítr se mění, jako by nás někdo pozoroval.',
+      'Nelíbí se mi moře. Od té noci v chrámu se chová divně. Proudy se točí dokola, ryby odplavaly a vítr se mění, jako by nás někdo pozoroval.',
       'Při kopání základů našli chlapi hladký kámen s vyrytým znakem. Ten samý znak je na staré zřícenině na skále hned za srubem. To nemůže být náhoda. Zkoušel jsem všechno, co mě napadlo, a nic. Nechávám ho tady, třeba bude mít někdo víc rozumu než já.',
       'Jestli tohle čte někdo jiný než já: neber si nic, co ti nepatří.',
       '— E. B.',

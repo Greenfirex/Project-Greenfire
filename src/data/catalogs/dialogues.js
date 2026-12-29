@@ -559,7 +559,7 @@ export const DIALOGUES = {
         choices: HERMIT_BACK,
       },
       after: {
-        text: ['Pobořená svatyně, kamaráde. Já počkám. V tom už mám praxi.'],
+        text: ['Ten lovec v rozvalinách na jihu, kamaráde. Začni u něj. Já počkám. V tom už mám praxi.'],
         choices: HERMIT_BACK,
       },
       more: {
@@ -656,7 +656,7 @@ export const DIALOGUES = {
       stone: {
         text: [
           '(Natáhne ruku k ohništi. Projde kamením i plamenem.)',
-          'S tímhle. Vzal jsem ze svatyně kámen. Hobbs mě prosil, ať ho nechám ležet. Od tý doby moře nikoho nepustí.',
+          'S tímhle. Vzal jsem kámen, kterej mi nepatřil. Hobbs mě prosil, ať ho nechám ležet. Od tý doby moře nikoho nepustí.',
           'Leží tady pod ohněm a já ho sedm let nezvednu.',
         ],
         choices: HERMIT_VOWS,
@@ -691,12 +691,22 @@ export const DIALOGUES = {
       calm: {
         text: [
           '(Oheň se zachvěje a znovu zežloutne.)',
-          'Vzali jsme ho v Pobořený svatyni. Začni tam.',
-          'A kamaráde… až moře pustí tebe, třeba pustí i mě.',
+          'Ten kámen jsem vzal lidem z bažin. Z jejich chrámu, v noci, když spali.',
         ],
         set: 'fire_calm',
         report: 'way_home',
-        choices: [{ text: 'Najdu ji.', end: true }],
+        choices: [{ text: 'Takže ho mám donést jim.', next: 'give_back' }],
+      },
+      give_back: {
+        text: [
+          'Mně by ho z ruky nevzali. Ani kdybych nějakou měl.',
+          'Osadu mají v bažině na severu, ale cizí tam rádi nevidí. Dole na jihu v rozvalinách sedává jeden jejich lovec. Vídám jeho oheň. Začni u něj.',
+          'A kamaráde… až moře pustí tebe, třeba pustí i mě.',
+        ],
+        choices: [
+          { text: 'Toho znám. Kaimo.', end: true, when: { has: 'kaimo_name' } },
+          { text: 'Najdu ho.', end: true, when: { not: 'kaimo_name' } },
+        ],
       },
       teach: {
         text: [

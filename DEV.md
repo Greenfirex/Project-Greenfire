@@ -501,7 +501,7 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   měřítkem kořene, `endRuneTrip` ho proto musí vždy vrátit. Svět se na novém místě dokresluje schovaný za průletem, kratší `flightSeconds` by škubnutí ukázal.
 - Odpočinek kamene běží v čase simulace, proto ubíhá i ve spánku. Přerušené soustředění ho nespotřebuje.
 - Kámen leží s kapitánovou stránkou v truhle v patře srubu. Úkol začne přečtením stránky (`trigger` v `readings.js`); kdo ji četl ve starší
-  hře, dostane ho, když si kámen vezme. Není to věc ukradená ze svatyně, tou je `sea_stone` pod ohněm starého piráta.
+  hře, dostane ho, když si kámen vezme. Není to věc ukradená z chrámu v bažině, tou je `sea_stone` pod ohněm starého piráta.
 
 ## Postava
 
@@ -991,8 +991,8 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   Hrobka (−17…−10, 76…85) nesmí sousedit s Měsíční slují (−23…−19, 83…88). Chodba na západ (−19…−18, 80…81) je zavalená
   a čeká na pokračování. Sloupy, rakve a pohřební stůl staví `utils/cryptPieces.js`; sloupy jsou nižší než řez stropu (3 m), jinak by byly vidět duté.
 - **Kruh totemů** (`goblin_totems` v katalogu, plošina −38…−34, 154…158): kameny a oltář staví `buildingRuins.js`, totemy
-  společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) je místo
-  pro věc, kterou odnesl kapitán E. B.; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.
+  společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) zatím
+  čeká na pozdější příběh, kapitánův kámen sem nepatří; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.
 - **Goblinská chýše** (`world/buildingHut.js`, `hut` v katalogu, kempy −43…−37, −10…−3 a pod majákem 24…32, 14…24): duté modely z Meshy
   (`hut.model`, vchod k +Z). **Past:** `instantiateModel` zvětší každý model `MODEL_SCALE` = 2× (jednotka modelu je políčko),
   takže `model.width` 2,4 je ve hře 4,8 m; všechno, co se měří na souboru modelu, se musí násobit `MODEL_SCALE`. `tools/bl_hut.py`
@@ -1229,6 +1229,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   nedostupný i přes jeskyni, jinak by hráč uviděl kostru s šátkem dřív, než potká její příběh.
 - Jméno Elias Blackwood hráč zjistí až u kresby (`captain_known`). Do té doby se nesmí nikde objevit: jméno ber přes `speakerOf`,
   texty úkolů přes `questWords` (`renamed` v katalogu úkolů přepíše i starší zápisky).
+- Druhá kapitola: do osady v bažině se hráč před koncem první kapitoly nesmí dostat, ani od moře přes nádvoří chrámu. S kamenem ho strážci
+  pustí i bez Kaima, úkol proto nesmí stát jen na rozhovoru s ním.
 - Starý pirát je duch, ale hra to před závěrem nesmí prozradit, jen naznačit: nespí, nepije, na nic nesáhne a k ohni si sám nepřiloží
   (`undying` u jeho ohniště v mapě). Když přidáš novou činnost v kempu, jemu ji nedávej. Zelený oheň (`setHaunted`) se odvodí z příznaků rozhovorů, neukládá se.
 - Úkolové předměty mají `kind: 'quest'`: nejdou sníst, nasadit ani zahodit (bez nich by se zasekl příběh).

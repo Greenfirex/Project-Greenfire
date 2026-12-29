@@ -9,7 +9,7 @@ export const postavy = (h) => ({
       'Řekne ti o lodi Volavka a pošle tě s tabákem za hostinským. Od ohně se nehne a do srubu nechodí.',
     ],
     tipy: ['Klíč od srubu leží na plochém kameni u jeho ohně.', 'Během kapitoly se za ním vracej. Na to, co najdeš, má vždycky odpověď.', 'O krysách se rozpovídá, až mu přineseš dřevo na oheň.'],
-    tajemstvi: ['Je to Elias Blackwood, kapitán Volavky, a je sedm let mrtvý. Jeho kostra sedí v majáku.', 'Kámen, který vzal ze svatyně, leží pod jeho ohněm. Sám ho nezvedne.'],
+    tajemstvi: ['Je to Elias Blackwood, kapitán Volavky, a je sedm let mrtvý. Jeho kostra sedí v majáku.', 'Kámen, který vzal lidem z bažin z chrámu, leží pod jeho ohněm. Sám ho nezvedne.'],
   },
   pirate_innkeeper: {
     role: 'Pán hospody Rezavá kotva',
