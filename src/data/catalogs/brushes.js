@@ -3,6 +3,7 @@
 import { CRAB } from './crabs.js';
 import { LIZARD } from './lizards.js';
 import { PARROT } from './parrots.js';
+import { BUTTERFLY } from './butterflies.js';
 import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
 import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
@@ -42,7 +43,7 @@ const DARK_ROCKS = [
   'rock_dark_wide', 'rock_dark_wide_b', 'rock_dark_tall', 'rock_dark_tall_b',
   'rock_dark_slab', 'rock_dark_block', 'rock_dark_ledge', 'rock_dark_stack',
 ];
-const FLOWERLESS_FLOORS = Object.keys(GRASS_FLOORS).filter((key) => GRASS_FLOORS[key].codeFlowers === false);
+const FLOWERLESS_FLOORS = Object.keys(GRASS_FLOORS).filter((key) => GRASS_FLOORS[key].meadowFlowers === false);
 const GRASS_MIX_VALUES =Object.entries(GRASS_MIXES).map(([value, mix]) => ({ value, label: mix.label }));
 const GRASS_LAYER_VALUES = [
   { value: 'both', label: 'Obojí' },
@@ -610,6 +611,13 @@ export const BRUSHES = {
     shape: 'blob',
     animals: 'parrots',
     count: PARROT.brushCount,
+  },
+  butterflies: {
+    label: 'Motýli',
+    note: 'Vypustí pár motýlů navíc. Sami se objevují u květin a ibišků; sedají na ně, tak je dávej do jejich blízkosti. Ve vodě se neuloží.',
+    shape: 'blob',
+    animals: 'butterflies',
+    count: BUTTERFLY.brushCount,
   },
   cliff: {
     label: 'Útes',

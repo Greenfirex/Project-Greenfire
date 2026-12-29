@@ -1,6 +1,7 @@
 // Deklarace typů dekorací krajiny (stromy, kameny, tráva, tábořiště).
 // Drží jen deklarace (model, měřítko, blokace) a resolve helpery, žádné rozvržení mapy.
 import { ASSET_DIRS } from './assetPaths.js';
+import { flowerModelUrl } from './flowers.js';
 import { MOSS_CLUMPS } from './moss.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
@@ -761,6 +762,7 @@ export const DECORATION_TYPES = {
   flower_white: {
     displayName: 'Bílý květ',
     flower: 'flower_white',
+    model: flowerModelUrl('flower_white'),
     scale: 1,
     radius: 0.15,
     blocks: false,
@@ -772,6 +774,7 @@ export const DECORATION_TYPES = {
   flower_yellow: {
     displayName: 'Žlutý květ',
     flower: 'flower_yellow',
+    model: flowerModelUrl('flower_yellow'),
     scale: 1,
     radius: 0.15,
     blocks: false,
@@ -783,6 +786,7 @@ export const DECORATION_TYPES = {
   flower_pink: {
     displayName: 'Růžový ibišek',
     flower: 'flower_pink',
+    model: flowerModelUrl('flower_pink'),
     scale: 1,
     radius: 0.17,
     blocks: false,
@@ -794,6 +798,7 @@ export const DECORATION_TYPES = {
   flower_coral: {
     displayName: 'Korálový květ',
     flower: 'flower_coral',
+    model: flowerModelUrl('flower_coral'),
     scale: 1,
     radius: 0.16,
     blocks: false,

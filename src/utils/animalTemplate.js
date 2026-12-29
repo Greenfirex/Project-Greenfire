@@ -6,15 +6,18 @@ import { loadModel } from './assetLoader.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { LIZARD } from '../data/catalogs/lizards.js';
 import { PARROT } from '../data/catalogs/parrots.js';
+import { BUTTERFLY } from '../data/catalogs/butterflies.js';
 import CrabLegsPlugin from '../systems/materials/crabLegsPlugin.js';
 import LizardBodyPlugin from '../systems/materials/lizardBodyPlugin.js';
 import ParrotPosePlugin from '../systems/materials/parrotPosePlugin.js';
+import ButterflyWingsPlugin from '../systems/materials/butterflyWingsPlugin.js';
 import AnimalColorsPlugin from '../systems/materials/animalColorsPlugin.js';
 
 const ANIMALS = {
   crabs: { name: 'crab', model: CRAB.model, colors: CRAB.colors, Plugin: CrabLegsPlugin },
   lizards: { name: 'lizard', model: LIZARD.model, colors: LIZARD.colors, Plugin: LizardBodyPlugin },
   parrots: { name: 'parrot', model: PARROT.model, colors: PARROT.colors, Plugin: ParrotPosePlugin, restHalf: true },
+  butterflies: { name: 'butterfly', model: BUTTERFLY.model, colors: BUTTERFLY.colors, Plugin: ButterflyWingsPlugin },
 };
 
 const templates = new WeakMap();

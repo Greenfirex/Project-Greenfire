@@ -30,7 +30,7 @@ for (const cell of map.grass || []) {
   if (!cell || !Number.isFinite(cell.cx) || !Number.isFinite(cell.cz)) continue;
   const { cx, cz } = cell;
   const floor = GRASS_FLOORS[floorByCell.get(cellKey(cx, cz))];
-  if (floor && floor.codeFlowers === false) continue;
+  if (floor && floor.meadowFlowers === false) continue;
   const patch = valueNoise(cx / PATCH_SCALE, cz / PATCH_SCALE);
   if (roll(cx, cz, 37) > CHANCE * (0.25 + 1.3 * patch)) continue;
   const lift = liftByCell.get(cellKey(cx, cz)) || 0;

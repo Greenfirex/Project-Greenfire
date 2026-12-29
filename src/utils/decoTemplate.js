@@ -8,7 +8,6 @@ import { mulberry32 } from './meshBuilder.js';
 import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
 import { coralTemplate } from './coralFactory.js';
-import { flowerTemplate } from './flowerFactory.js';
 import { bushTemplate } from './bushFactory.js';
 import { mossTemplate } from './mossFactory.js';
 import { reedTemplate } from './reedFactory.js';
@@ -131,7 +130,6 @@ function proceduralTemplate(scene, def) {
   if (def.tree) return treeTemplate(scene, def.tree);
   if (def.rock) return rockTemplate(scene, def.rock);
   if (def.coral) return coralTemplate(scene, def.coral);
-  if (def.flower) return flowerTemplate(scene, def.flower);
   if (def.bush) return bushTemplate(scene, def.bush);
   if (def.moss) return mossTemplate(scene, def.moss);
   if (def.reed) return reedTemplate(scene, def.reed);

@@ -17,7 +17,7 @@ export function caveOpensInto(plane, caveFloor) {
   return walkable && Math.abs(caveFloor - plane.lift) <= CAVE_OPEN_STEP;
 }
 export const PLANE_LAYERS = ['floor', 'clearing', 'grass', 'path'];
-export const SMALL_ANIMAL_LAYERS = ['crabs', 'lizards', 'parrots'];
+export const SMALL_ANIMAL_LAYERS = ['crabs', 'lizards', 'parrots', 'butterflies'];
 export const ENTRY_LAYERS = [...PLANE_LAYERS, 'decorations', 'fish', ...SMALL_ANIMAL_LAYERS, 'creatures', 'waterPlants'];
 export function levelOfEntry(entry) {
   return entry && Number.isFinite(entry.level) ? entry.level : 0;

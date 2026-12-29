@@ -1,4 +1,4 @@
-// Společný základ drobných zvířat (krabi, ještěrky, papoušci) — kreslí je jako kopie jednoho modelu,
+// Společný základ drobných zvířat (krabi, ještěrky, papoušci, motýli) — kreslí je jako kopie jednoho modelu,
 // naklání je podle terénu a zvíře pod myší kreslí zvlášť, aby kolem něj šel udělat obrys.
 // Kam zvíře jde a čeho se bojí, si řeší každý druh sám.
 import '@babylonjs/core/Meshes/thinInstanceMesh';

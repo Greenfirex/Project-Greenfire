@@ -661,9 +661,13 @@ po délce (vlákna běží dál), přidá obrázek nerovností (`_normal`) spoč
 `span` (čistá část bez konců), `grow` (kolikrát zvětšit kresbu) a `tile` (kolik metrů kulatiny je jeden obrázek,
 má sedět s `tile` ve stavbě); `GLARE` ztlumí světlé pahýly větviček.
 
-Ještěrka a papoušek (sedící a letící) nemají předlohu, `bl_wildlife.py` je celé postaví, zapeče barvy a vyfotí.
-Tvar i barvy jsou ve skriptu. Hotové soubory zkopíruj do `public/assets/nature/lizard/` a `public/assets/nature/parrot/`:
-`blender --background --factory-startup --python tools/bl_wildlife.py -- tools/_temp/wildlife lizard parrot`
+Ještěrka, motýl a papoušek (sedící a letící) nemají předlohu, `bl_wildlife.py` je celé postaví, zapeče barvy a vyfotí.
+Tvar i barvy jsou ve skriptu. Hotové soubory zkopíruj do `public/assets/nature/lizard/`, `public/assets/nature/butterfly/` a `public/assets/nature/parrot/`:
+`blender --background --factory-startup --python tools/bl_wildlife.py -- tools/_temp/wildlife lizard butterfly parrot`
+
+Luční květiny (kopretina, žlutý trs, ibišek, korálové zvonky) staví celé `bl_flowers.py`. Barvy jsou v bodech modelu, obrázek nemají.
+Hotové `flower_*.glb` zkopíruj do `public/assets/nature/plants/`:
+`blender --background --factory-startup --python tools/bl_flowers.py -- tools/_temp/flowers`
 
 Kvakoun (`poison_toad`) má z Meshy srostlou tlamu. `bl_toad_jaw.py` ji rozřízne podél rýhy mezi pysky (čára řezu
 je změřená na tomto modelu, `FRONT_*` a `CORNER_*` nahoře), kolem tlamy zjemní trojúhelníky, okraj pysků vyhladí,

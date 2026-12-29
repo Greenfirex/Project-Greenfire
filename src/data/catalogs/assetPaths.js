@@ -6,6 +6,7 @@ export const ASSET_DIRS = {
   crab: 'assets/nature/crab/',
   lizard: 'assets/nature/lizard/',
   parrot: 'assets/nature/parrot/',
+  butterfly: 'assets/nature/butterfly/',
   koaNest: 'assets/nature/koa_nest/',
   rocks: 'assets/nature/rocks/',
   textures: 'assets/nature/textures/',

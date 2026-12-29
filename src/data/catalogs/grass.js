@@ -163,7 +163,7 @@ export const GRASS_FLOORS = {
     shade: 0.25,
     cover: false,
     accents: { chance: 0.12, weights: { bromeliad: 3, heliconia: 1 } },
-    codeFlowers: false,
+    meadowFlowers: false,
   },
 };
 

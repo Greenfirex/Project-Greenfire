@@ -1,5 +1,5 @@
-# Postaví v Blenderu ještěrku a papouška (sedícího a letícího), zapeče barvy do textury a vyfotí je.
-# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard parrot]
+# Postaví v Blenderu ještěrku, motýla a papouška (sedícího a letícího), zapeče barvy do textury a vyfotí je.
+# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard butterfly parrot]
 # Papoušek je jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
 import bpy
 import bmesh
@@ -11,7 +11,7 @@ from mathutils import Vector, noise
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.abspath(ARGS[0])
-WANTED = ARGS[1:] or ['lizard', 'parrot']
+WANTED = ARGS[1:] or ['lizard', 'butterfly', 'parrot']
 TEXTURE = 512
 os.makedirs(OUT, exist_ok=True)
 
@@ -364,6 +364,61 @@ def paint_parrot(part, p, info, fly):
     return shade(c, barb * edge * shaft * grain)
 
 
+def wing(m, root, outline, part, side, lift):
+    edge = catmull([(x, y, lift) for x, y in outline], 11)
+    verts, faces, info = [], [], []
+    for i, point in enumerate(edge):
+        for ring in range(5):
+            v = ring / 4
+            x, y = root[0] + (point[0] - root[0]) * v, root[1] + (point[1] - root[1]) * v
+            verts.append((side * x, y, lift + 0.012 * math.sin(math.pi * v)))
+            info.append((v, i / (len(edge) - 1), 0))
+    for i in range(len(edge) - 1):
+        for ring in range(4):
+            a = i * 5 + ring
+            faces.append((a, a + 1, a + 6, a + 5) if ring else (a, a + 1, a + 6))
+    m.add(verts, faces, part, info)
+
+
+def butterfly():
+    m = Model('butterfly')
+    m.tube([(0, -0.165, 0.006, .012, .012, .012), (0, -0.140, 0.008, .024, .022, .022), (0, -0.105, 0.006, .018, .018, .018),
+            (0, -0.050, 0.006, .028, .028, .026), (0, 0.020, 0.002, .020, .020, .020), (0, 0.110, -0.004, .017, .016, .016),
+            (0, 0.190, -0.010, .004, .004, .004)], 12, 7, 'body')
+    for s in (-1, 1):
+        m.tube([(s * .010, -0.155, 0.018, .005, .005, .005), (s * .045, -0.225, 0.050, .004, .004, .004),
+                (s * .080, -0.275, 0.060, .008, .008, .008)], 4, 4, 'feeler')
+        wing(m, (.012, -0.055), [(.03, -.105), (.16, -.225), (.33, -.325), (.45, -.350), (.50, -.300), (.465, -.190),
+                                 (.415, -.080), (.33, .005), (.17, .025), (.03, .000)], 'fore', s, .006)
+        wing(m, (.012, -0.010), [(.03, -.045), (.20, -.050), (.34, .000), (.395, .095), (.365, .215), (.285, .305),
+                                 (.200, .330), (.120, .270), (.060, .160), (.015, .070)], 'hind', s, -.004)
+    return m
+
+
+ORANGE, AMBER, INK, SPOT, SPARK = hexc('d96f1c'), hexc('e98a26'), hexc('17110e'), hexc('2f6fc4'), hexc('f6f1e4')
+
+
+def paint_butterfly(part, p, info):
+    if part in ('body', 'feeler'):
+        return mix(INK, hexc('4a3a2e'), 0.35 if part == 'body' and info[1] > 0.3 else 0)
+    v, u, _ = info
+    c = mix(AMBER, ORANGE, step(0.15, 0.75, v))
+    c = mix(c, shade(ORANGE, 0.55), step_down(0.28, 0.05, v))
+    ribs = 7 if part == 'fore' else 6
+    middle = abs((u * ribs) % 1 - 0.5)
+    c = mix(c, INK, step(0.41, 0.48, middle) * step(0.38, 0.55, v))
+    front = step_down(0.13, 0.04, u) if part == 'fore' else 0
+    tip = step(0.62, 0.74, v) * step(0.18, 0.28, u) * step_down(0.56, 0.44, u) if part == 'fore' else 0
+    rim = step(0.80, 0.86, v)
+    c = mix(c, INK, max(front, tip, rim))
+    if part == 'fore':
+        c = mix(c, SPARK, step_down(0.055, 0.025, math.hypot(v - 0.80, (middle) * 0.30)) * step(0.15, 0.22, u) * step_down(0.62, 0.55, u))
+    else:
+        c = mix(c, SPOT, step_down(0.085, 0.045, math.hypot(v - 0.74, middle * 0.32)) * step(0.35, 0.42, u) * step_down(0.88, 0.80, u))
+    c = mix(c, SPARK, step_down(0.035, 0.018, math.hypot(v - 0.925, middle * 0.22)))
+    return c
+
+
 def build(model, paint):
     mesh = bpy.data.meshes.new(model.name)
     mesh.from_pydata(model.verts, [], model.faces)
@@ -377,7 +432,7 @@ def build(model, paint):
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
 
-    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail')}
+    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail', 'fore', 'hind')}
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.faces.layers.int['part']
@@ -386,7 +441,7 @@ def build(model, paint):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     for f in bm.faces:
         f.smooth = True
-        if f[layer] in sheets and f.normal.z < 0 and model.name == 'parrot_fly':
+        if f[layer] in sheets and f.normal.z < 0 and model.name in ('parrot_fly', 'butterfly'):
             f.normal_flip()
     bm.to_mesh(mesh)
     bm.free()
@@ -538,6 +593,7 @@ def photograph(obj, views):
 
 BUILDERS = {
     'lizard': (lizard, paint_lizard),
+    'butterfly': (butterfly, paint_butterfly),
     'parrot_sit': (parrot_sit, lambda a, b, c: paint_parrot(a, b, c, False)),
     'parrot_fly': (parrot_fly, lambda a, b, c: paint_parrot(a, b, c, True)),
 }

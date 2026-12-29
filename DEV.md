@@ -457,13 +457,15 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).
-- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
-  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `ParrotPosePlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
+- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci, motýli) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
+  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `ParrotPosePlugin`, `ButterflyWingsPlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
   nový model je potřeba vyměřit znovu. Kreslení, sklon a obrys mají společné ve `SmallAnimals`, chování má každý druh
   vlastní a se scénou je spojuje `sceneSmallAnimals.js`. Do uložené hry se neukládají.
   Ještěrka má domov u keře, kapradiny nebo kamene (`covers` v `lizards.js`). Místo se hledá, až když je poblízku kamera,
   protože při stavbě mapy ještě nestojí stavby ani dekorace. Pokácený keř jako úkryt neplatí (`coverStands`).
   Papoušek má v jednom modelu sedící i letící tvar, shader kreslí jen jeden (pozná je podle poloviny textury).
+  Motýl sedá na květiny a ibišky (`blooms` v `butterflies.js`). Myš si ho nevšímá (`ignoresPointer`), jinak by překážel
+  při sbírání a sekání rostlin, nad kterými poletuje.
   Barevné podoby jsou v katalogu zvířete (`colors`): `zones` říká, který odstín textury patří ke které části, `looks` jejich barvy
   a četnost. Podobu určuje `seed` zvířete, stejně v shaderu (`AnimalColorsPlugin`) i v `lookOf` (barva peří). Po výměně modelu změř odstíny znovu.
   Obrys pod myší kreslí Babylon vlastním programem bez pluginů, pózu zvířete mu proto předává `posedOutline.js`.
@@ -1193,8 +1195,8 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   Tráva stíny nepřijímá (vlastní program), takže v džungli bez šera svítila. Půda s `shade` ji ztmaví
   trvale (průměr 3×3 buněk kvůli přechodu); hodnota jede v nevyužitém `world0.w` matice trsu a program
   bere silnější z ní a šera pod korunami, aby se nesčítaly.
-  Kódem stavěné květy (`flowers.js`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
-  s `codeFlowers: false` (džungle).
+  Luční květiny (`flowers.js`, modely z `tools/bl_flowers.py`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
+  s `meadowFlowers: false` (džungle).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.
 - **Divoká tráva** (`addWildGrass`, čísla v `GRASS_WILD`): na políčkách trávy, která nikdo nenamaloval, rostou samy
   řídké ostrůvky stébel, trsů a kvítí, jinak byly louky holé. V mapě uložené nejsou a štětcem se nesmažou; na namalovaných

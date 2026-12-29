@@ -7,7 +7,7 @@
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { ASSET_DIRS } from '../../data/catalogs/assetPaths.js';
-import { flowerTemplate } from '../../utils/flowerFactory.js';
+import { FLOWER_KEYS, flowerModelUrl } from '../../data/catalogs/flowers.js';
 import { loadModel } from '../../utils/assetLoader.js';
 import { shareGeometry } from '../../utils/sharedGeometry.js';
 import { sameValues } from '../../utils/sameValues.js';
@@ -53,7 +53,6 @@ const MIN_DROP = 0.6;
 const DROP_SHARE = 0.9;
 const TOP_OVERLAP = 0.05;
 const EDGE_OUT = CLIFF_STONE_MAX_OUT * 0.6;
-const FLOWER_KEYS = ['flower_white', 'flower_yellow', 'flower_pink', 'flower_coral'];
 const FLOWER_CHANCE = 0.2;
 const FLOWER_MIN = 1;
 const FLOWER_MAX = 3;
@@ -67,15 +66,17 @@ export default class CliffVineSystem {
   constructor(scene) {
     this.s = scene;
     this.vines = [];
-    this.flowers = FLOWER_KEYS.map((key) => this.flowerFor(key));
+    this.flowers = [];
     this.places = {};
     this.edgeIndex = new Map();
     this.chunks = [];
     this.hidden = new Set();
     this.allHidden = false;
-    Promise.all(VINE_MODELS.map((model) => loadModel(this.s, model.url))).then((templates) => {
+    const load = (urls) => Promise.all(urls.map((url) => loadModel(this.s, url)));
+    Promise.all([load(VINE_MODELS.map((model) => model.url)), load(FLOWER_KEYS.map(flowerModelUrl))]).then(([templates, flowers]) => {
+      this.flowers = flowers.map((template, index) => this.flowerFor(template, FLOWER_KEYS[index])).filter(Boolean);
       this.vines = templates.map((template, index) => this.vineFor(template, index, VINE_MODELS[index])).filter(Boolean);
-      if (this.vines.length) this.create(this.places);
+      if (this.vines.length || this.flowers.length) this.create(this.places);
     });
   }
 
@@ -108,14 +109,16 @@ export default class CliffVineSystem {
     };
   }
 
-  flowerFor(key) {
-    const template = flowerTemplate(this.s, key);
-    const source = template.getChildMeshes()[0];
+  flowerFor(template, key) {
+    const source = template && template.getChildMeshes ? template.getChildMeshes()[0] : null;
+    if (!source) return null;
     const mesh = source.clone(`shelfFlower_${key}`, null, false);
     mesh.parent = null;
+    mesh.makeGeometryUnique();
+    mesh.bakeCurrentTransformIntoVertices();
     mesh.isPickable = false;
     mesh.receiveShadows = false;
-    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.metadata = { ...(mesh.metadata || {}), noReflection: true };
     mesh.setEnabled(false);
     return { key, mesh, matrices: [] };
   }
@@ -134,7 +137,6 @@ export default class CliffVineSystem {
     for (const door of doors) this.placeDoor(door);
     for (const anchor of walls) this.placeGrouped(anchor);
     this.buildChunks();
-    for (const flower of this.flowers) this.flush(flower.mesh, flower.matrices);
   }
 
   indexEdges(edges) {
@@ -185,38 +187,39 @@ export default class CliffVineSystem {
   buildChunks() {
     const old = new Map(this.chunks.map((chunk) => [chunk.key, chunk]));
     const byArea = new Map();
-    this.vines.forEach((vine, vineIndex) => {
-      for (const matrix of vine.matrices) {
+    const plants = [...this.vines, ...this.flowers];
+    plants.forEach((plant) => {
+      for (const matrix of plant.matrices) {
         const origin = matrix.getTranslation();
         const areaX = Math.floor(origin.x / CHUNK_WORLD);
         const areaZ = Math.floor(origin.z / CHUNK_WORLD);
         const group = matrix.group || '';
-        const key = `${vineIndex}|${areaX}|${areaZ}|${group}`;
+        const key = `${plant.mesh.name}|${areaX}|${areaZ}|${group}`;
         if (!byArea.has(key)) {
-          byArea.set(key, { key, vineIndex, group, minX: areaX * CHUNK_WORLD, minZ: areaZ * CHUNK_WORLD, matrices: [], enabled: true, hidden: Boolean(group) && this.hidden.has(group) });
+          byArea.set(key, { key, plant, group, minX: areaX * CHUNK_WORLD, minZ: areaZ * CHUNK_WORLD, matrices: [], enabled: true, hidden: Boolean(group) && this.hidden.has(group) });
         }
         byArea.get(key).matrices.push(matrix);
       }
     });
     this.chunks = [...byArea.values()];
     for (const chunk of this.chunks) {
-      const vine = this.vines[chunk.vineIndex];
+      const { mesh: template } = chunk.plant;
       chunk.spots = this.matrixValues(chunk.matrices);
       chunk.matrices = null;
       const known = old.get(chunk.key);
-      if (known && known.template === vine.mesh && sameValues(known.spots, chunk.spots)) {
+      if (known && known.template === template && sameValues(known.spots, chunk.spots)) {
         old.delete(chunk.key);
         chunk.mesh = known.mesh;
         chunk.spots = known.spots;
-        chunk.template = vine.mesh;
+        chunk.template = template;
         continue;
       }
-      chunk.template = vine.mesh;
-      chunk.mesh = vine.mesh.clone(`cliffVine_${chunk.vineIndex}_${chunk.minX}_${chunk.minZ}`, null, false);
-      shareGeometry(vine.mesh, chunk.mesh, this.s);
+      chunk.template = template;
+      chunk.mesh = template.clone(`${template.name}_${chunk.minX}_${chunk.minZ}`, null, false);
+      shareGeometry(template, chunk.mesh, this.s);
       chunk.mesh.isPickable = false;
       chunk.mesh.receiveShadows = false;
-      chunk.mesh.metadata = { ...(vine.mesh.metadata || {}) };
+      chunk.mesh.metadata = { ...(template.metadata || {}) };
       chunk.mesh.thinInstanceSetBuffer('matrix', chunk.spots, 16, false);
       chunk.mesh.freezeWorldMatrix();
     }
@@ -392,6 +395,7 @@ export default class CliffVineSystem {
   }
 
   placeFlowers(anchor) {
+    if (!this.flowers.length) return;
     const depth = anchor.depth || 0;
     if (depth < 0.1) return;
     if (hashValues(anchor.x, anchor.z, 7.3) > FLOWER_CHANCE) return;
@@ -419,16 +423,6 @@ export default class CliffVineSystem {
     const values = new Float32Array(matrices.length * 16);
     matrices.forEach((matrix, index) => matrix.copyToArray(values, index * 16));
     return values;
-  }
-
-  flush(mesh, matrices) {
-    if (!matrices.length) {
-      mesh.thinInstanceCount = 0;
-      mesh.setEnabled(false);
-      return;
-    }
-    mesh.thinInstanceSetBuffer('matrix', this.matrixValues(matrices), 16, false);
-    mesh.setEnabled(true);
   }
 
   dispose() {
