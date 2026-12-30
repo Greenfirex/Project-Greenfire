@@ -30,6 +30,8 @@ export default class SwingTrail {
     this.lastReach = null;
     this.positions = new Float32Array(COLUMNS * 2 * 3);
     this.colors = new Float32Array(COLUMNS * 2 * 4);
+    this.compiling = true;
+    this.dropped = false;
     this.mesh = this.makeMesh();
   }
 
@@ -54,7 +56,10 @@ export default class SwingTrail {
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.material = material;
-    material.forceCompilation(mesh);
+    material.forceCompilation(mesh, () => {
+      this.compiling = false;
+      if (this.dropped) this.dispose();
+    });
     mesh.setEnabled(false);
     return mesh;
   }
@@ -147,6 +152,9 @@ export default class SwingTrail {
   }
 
   dispose() {
+    this.dropped = true;
+    this.mesh.setEnabled(false);
+    if (this.compiling) return;
     if (this.mesh.material) this.mesh.material.dispose();
     this.mesh.dispose();
   }

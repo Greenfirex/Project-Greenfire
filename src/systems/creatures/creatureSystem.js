@@ -1908,6 +1908,7 @@ export default class CreatureSystem {
 
   thinkNpc(npc, dt) {
     this.regenerate(npc, dt);
+    this.menaceStep(npc, dt);
     if (!npc.talkWith) {
       const errand = this.followErrand(npc);
       if (errand && errand.face) {

@@ -1,6 +1,7 @@
 // Lov postavy (Kaimo): po přijetí úkolu tasí zbraň ze zad a nese ji až do konce výpravy. Když má úkol kořist, doběhne k nejbližšímu tvoru
 // u stanoviště a bodá nebo se otočí s máchnutím (zásah dostane scéna přes `onNpcStrike`). Když kořist není déle než `wait` s, ohlásí to scéně (`onPreyGone`).
 // Kořist ji se zbraní v ruce bere jako hráče a vrhne se na ni bez varování (`targetOf`); místo smrti si klekne a vstane. Patří k CreatureSystem; čísla jsou v poli `fight`.
+// Stráž průchodu umí zbraní jen pohrozit (`menace`): tasí ji, chvíli drží a zase schová.
 import { angleGap } from '../../utils/angles.js';
 
 const AIM_GAP = 0.35;
@@ -145,6 +146,19 @@ export default {
     npc.draw = { back, time: 0, length: this.moveLength(npc, 'draw') };
     npc.armed = !back;
     if (!back) this.playSound(npc, 'draw');
+  },
+
+  menace(npc, seconds) {
+    npc.menaceLeft = seconds;
+  },
+
+  menaceStep(npc, dt) {
+    if (npc.menaceLeft === undefined) return;
+    npc.menaceLeft = Math.max(0, npc.menaceLeft - dt);
+    const wanted = npc.menaceLeft > 0;
+    if (npc.draw) this.drawStep(npc, dt);
+    else if (Boolean(npc.armed) !== wanted) this.beginDraw(npc, !wanted);
+    else if (!wanted) npc.menaceLeft = undefined;
   },
 
   drawStep(npc, dt) {

@@ -135,6 +135,11 @@ export const BANTERS = {
   ],
 };
 
+const SENTRY_TOPICS = [
+  { text: 'Proč tam nesmím?', next: 'why' },
+  { text: 'Znám Kaima.', next: 'kaimo', when: { has: 'kaimo_name' } },
+  { text: 'Dobře, už jdu.', end: true },
+];
 const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
 const HUNTER_QUESTIONS = [
   { text: 'Žiješ tu sám?', next: 'alone' },
@@ -1462,6 +1467,52 @@ export const DIALOGUES = {
         ],
         teach: true,
         choices: [{ text: 'Možná jindy.', next: 'more' }],
+      },
+    },
+  },
+  sentry: {
+    speaker: 'Lovec z osady',
+    starts: [
+      { when: { quest: 'way_home', stage: 'done', not: 'sentry_open' }, node: 'stone' },
+      { when: { has: 'sentry_open' }, node: 'open' },
+      { when: { not: 'sentry_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Stát. Ani krok.',
+          'Za námi naše osada. Cizí tam nechodit. Ani ve dne, ani v noci.',
+        ],
+        set: 'sentry_met',
+        choices: SENTRY_TOPICS,
+      },
+      again: {
+        text: ['Ty zase. My pořád tady. Cesta pořád naše.'],
+        choices: SENTRY_TOPICS,
+      },
+      why: {
+        text: ['Cizí přijít, cizí vzít, cizí odejít. Starší říct dost. Tak my stát a nikoho nepustit.'],
+        choices: SENTRY_TOPICS,
+      },
+      kaimo: {
+        text: [
+          'Kaimo? Ten, co hledat pravdu v kamenech? Pořád živý. Hm. Dobře.',
+          'Kaimo smět dál. Ty ne Kaimo.',
+        ],
+        choices: SENTRY_TOPICS,
+      },
+      stone: {
+        text: [
+          'Stát. …Ne. Počkat. Voda ztichnout, když ty přijít.',
+          'Ty něco nést. Něco našeho. My to cítit.',
+        ],
+        set: ['sentry_met', 'sentry_open'],
+        choices: [{ text: 'Nesu to zpátky.', next: 'open' }],
+      },
+      open: {
+        text: ['Cesta pro tebe volná. Jít pomalu. Ruce vidět.'],
+        choices: [{ text: 'Díky.', end: true }],
       },
     },
   },

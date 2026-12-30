@@ -26,6 +26,8 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Stern pirate innkeeper, stocky middle-aged man, bald head, thick grey moustache, tired suspicious eyes, rolled up linen shirt, stained dark leather apron, wide belt with a ring of keys, dark trousers, worn boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] **Lovec Ostříž** (dnes Povaleč s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `oldHunter.js`; potom nový portrét `old_hunter.webp`.
   - Prompt: `Old solitary hunter, lean weathered man in his sixties, sharp hawk-like eyes, long grey hair tied back, short grey beard, worn deerskin vest over linen shirt, leather bracer on left forearm, bone knife sheath on belt, patched trousers, soft leather boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Lovec z osady**, stráž u západní lávky (dnes Kaimo s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `nativeSentry.js`; potom nový portrét `native_sentry.webp`.
+  - Prompt: `Stern tribal swamp warrior, muscular adult man, shaved sides with short black topknot, dark green and white face paint, reed and leather shoulder guard, bone necklace, woven reed loincloth with leather belt, wrapped forearms, bare feet, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 ### Kapitola 1
@@ -97,7 +99,6 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 Holý tvar je v mapě: pohoří (−139, 87), propast (−145, 50), Písečná propast (−142, 117) a bažina až k dunám (−115, 160). Hory padají rovnou do moře, pod nimi se dá projít jen mělčinou. Na plošinu Zlomeného kruhu (−134, 7) se chodí jen po hřebeni.
 
 - [ ] Projít ve hře nový terén a doladit výšky v editoru.
-- [ ] K lávce přes řeku (−95, 159), jediné cestě do osady ze západu, postavit dva lovce jako stráž. Zatím je volná.
 - [ ] Lovcova rokle (−54, 103) a louka (−60, 61): úkoly První zásah, Po stopách kance, Ztracený toulec (toulec schovat v Jezerní sluji) a Král dun.
 - [ ] Potom porost, železo, zdi a socha v sedle, zřícený most, pohřbená loď, jeskyně ve svahu a tvorové.
 
@@ -113,10 +114,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 - [ ] Večer zkontrolovat pochodně a světlušky, ve dne vodu, lekníny, okřehek a padlé kmeny. Porovnat výkon. V editoru vyzkoušet volbu Z kulatin u nových lávek i schodů.
 - [ ] Po kontrole přidat modely obyvatel a jejich denní činnosti. Dva strážci na nádvoří mají zastavit hráče před schody do chrámu. Později krokodýly, žáby, vzdálené bubny, sběr rákosu, jílu a bylin, obchod a úkoly.
 - [ ] Až budou připravené modely z Meshy, vyzkoušet nízkou bažinnou trávu, zelený rákos, orobinec a suchý rákos s latami.
-
-### Učitelé dovedností
-
-- [ ] Nová postava, která naučí luk (od Kaima přesunuto, zatím ho neučí nikdo). Zapsat ji k luku do `teachers` v `catalogs/skills.js`.
 
 ### Výbava postavy
 

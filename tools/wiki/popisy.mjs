@@ -109,6 +109,12 @@ export const postavy = (h) => ({
     tipy: ['Na lov tě pozve ve chvíli, kdy se s ním loučíš.', 'Po společném lovu tě naučí zacházet s jednoručními zbraněmi. Je to nejbližší učitel boje.'],
     tajemstvi: ['Na kamenech v rozvalinách je slunce a voda, stejné znaky jako na velkém chrámu v bažině. Předkové tam kdysi odešli a nikdo neví proč.'],
   },
+  native_sentry: {
+    role: 'Stráž u lávek do osady na kůlech',
+    kde: 'Dvě lávky přes vodu kolem osady v severní bažině: západní a jihovýchodní.',
+    o: ['U každé lávky stojí ve dne i v noci dva lovci a cizí do osady nepouštějí. Kdo to zkusí, dívá se na hroty oštěpů.'],
+    tipy: ['Násilím ani po zlém neprojdeš. Nejdřív dokonči Cestu domů.'],
+  },
   morgana: {
     role: 'Čarodějnice z domu ve skále',
     kde: 'Dům čarodějnice ve skále, na západní straně ostrova.',

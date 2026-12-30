@@ -1249,9 +1249,11 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   krok (`skippable`) je v deníku bez zápisu (`skipped` v savu). Zamčené dveře majáku mají proto vlastní krok `try`.
 - Krok může mít dvě cesty: `instead` je věc, která ho splní místo `target` (amulet místo zlata pro Skálu). Věci si
   bere uzel rozhovoru, ne úkol (krok s `anyOf` splní libovolná směs věcí ze seznamu): `handOver` vezme to, co chtěl krok, `takes` konkrétní věc, i když ji má hráč na sobě.
-- Placený průchod (`npc.toll` u Skály, `scenes/sceneToll.js`): hráče zastaví neviditelná stěna napříč můstkem, ne postava; ta za ním
+- Hlídaný průchod (`npc.toll` u Skály a u lovců na západní a jihovýchodní lávce do osady, `scenes/sceneToll.js`): hráče zastaví neviditelná stěna napříč můstkem, ne postava; ta za ním
   jen uhýbá. Stěna platí jen pro hráče a jen směrem dovnitř, takže uvnitř nikdo neuvízne. Po přestavbě mapy v okolí zkontroluj
-  `gate` a `aside` a že se do přístavu nedá dostat jinudy než po můstku.
+  `gate` a `aside` a že se do přístavu nedá dostat jinudy než po můstku. Totéž platí pro lávku (−95, 159): stěna sedí na jejím západním konci a po stranách ji drží zábradlí.
+  Druhá lávka (−76, 155) je jediný další vchod: osadu i chrám obtéká potok (řeky 27, 31 a 25 v mapě), který musí zůstat hlubší než 0,6 m (`WADE_DEPTH`), jinak ho hráč přebrodí.
+  Na západ ostrova se po souši chodí jen přes osadu, takže se otevře až s ní, po konci první kapitoly.
 - Klíče úkolů a čísla kroků jsou v savu: přejmenovaný úkol začne znovu, vložený krok posune rozpracované.
 - Nálezy ke čtení: texty v `catalogs/readings.js`, ve světě je nese kus nábytku s `use: { kind: 'read',
   reading }` (stanice, `furniture.js`), okno `ui/readingWindow.js`. Přečtené drží `questSystem.read`
