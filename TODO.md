@@ -94,7 +94,8 @@ Holý tvar je v mapě: pohoří (−139, 87), propast (−145, 50), Písečná p
 - [ ] Projít ve hře nový terén a doladit výšky v editoru.
 - [ ] Projít ve hře: tři úkoly lovce Ostříže (terče, Párač, toulec v Jezerní sluji) a porost v horách, na dunách (kosti, suché akácie) a v bažině.
 - [ ] Úkol Král dun od Ostříže, až ve druhé kapitole (západ je do té doby zavřený).
-- [ ] Postavit stavby na vyznačených půdorysech (štěrk nebo hlína a ploché kameny): kamenný kruh (−134, 4), zeď přes sedlo (−141 až −131, 54) s průchodem na stezce, socha (−138, 57), zřícený most přes propast (−145, 54 a 46), pohřbená loď (−148, 143). Kameny potom smazat.
+- [ ] Doladit Zlomený kruh (−134, 4…30): rozmístění, nepřátelé na nádvoří, truhla a runový kámen na podstavec, účel kruhu.
+- [ ] Postavit pohřbenou loď na vyznačeném půdorysu (−148, 143). Ploché kameny potom smazat.
 - [ ] Potom železo, jeskyně ve svahu a tvorové.
 
 ### Severní bažina a osada domorodců

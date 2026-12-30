@@ -17,6 +17,7 @@ const SHORT = ['straight_short', 'worn_short'];
 const SHORT_BELOW = 0.72;
 const SHORTEST_RUN = 0.4;
 const SHORTEST_SILL = 0.1;
+const LEVEL_SPLIT = 2.5;
 
 const lowestTop = (key) => Math.min(...SHAPES[key].top);
 
@@ -32,6 +33,19 @@ function wallRuns(wall, length) {
   }
   if (at < length) runs.push({ from: at, to: length, low: null });
   return runs;
+}
+
+function wallGroups(plan, ruins, panels) {
+  if (!ruins.split) return [{ name: `${plan.name}_walls`, home: Vector3.Zero(), panels }];
+  const groups = new Map();
+  for (const panel of panels) {
+    const { x, z } = panel.at;
+    const ground = plan.groundAt(x, z);
+    const id = [x / ruins.split, z / ruins.split, ground / LEVEL_SPLIT].map(Math.round).join('_');
+    if (!groups.has(id)) groups.set(id, { name: `${plan.name}_walls_${id}`, home: new Vector3(x, ground, z), panels: [] });
+    groups.get(id).panels.push(panel);
+  }
+  return [...groups.values()];
 }
 
 export default {
@@ -167,44 +181,50 @@ export default {
       if (!template || plan.root.isDisposed()) return;
       const pieces = new Map(template.getChildMeshes().map((mesh) => [mesh.name, mesh]));
       const geometry = new Map();
-      const parts = wallPanels.map((panel) => {
+      const dataOf = (panel) => {
         if (!geometry.has(panel.key)) geometry.set(panel.key, VertexData.ExtractFromMesh(pieces.get(panel.key)));
         return { panel, data: geometry.get(panel.key) };
-      });
-      const total = parts.reduce((sum, { data }) => sum + data.positions.length / 3, 0);
-      const merged = new VertexData();
-      merged.positions = new Float32Array(total * 3);
-      merged.normals = new Float32Array(total * 3);
-      merged.uvs = new Float32Array(total * 2);
-      merged.colors = new Float32Array(total * 4);
-      merged.indices = [];
-      const point = new Vector3();
-      let start = 0;
-      for (const { panel, data } of parts) {
-        const { size, turn, at, shade } = panel;
-        const count = data.positions.length / 3;
-        for (let i = 0; i < count; i += 1) {
-          point.set(data.positions[i * 3] * size.x, data.positions[i * 3 + 1] * size.y, data.positions[i * 3 + 2] * size.z);
-          Vector3.TransformNormalToRef(point, turn, point);
-          point.addInPlace(at).toArray(merged.positions, (start + i) * 3);
-          point.set(data.normals[i * 3] / size.x, data.normals[i * 3 + 1] / size.y, data.normals[i * 3 + 2] / size.z);
-          Vector3.TransformNormalToRef(point, turn, point);
-          point.normalize().toArray(merged.normals, (start + i) * 3);
-          merged.colors.set([shade, shade, shade, 1], (start + i) * 4);
-        }
-        merged.uvs.set(data.uvs, start * 2);
-        for (const index of data.indices) merged.indices.push(start + index);
-        start += count;
+      };
+      for (const { name, home, panels } of wallGroups(plan, ruins, wallPanels)) {
+        this.ruinGroupMesh(plan, name, home, panels.map(dataOf), pieces.get(panels[0].key));
       }
-      const mesh = new Mesh(`${plan.name}_walls`, this.s);
-      merged.applyToMesh(mesh);
-      const source = pieces.get(wallPanels[0].key);
-      mesh.material = source.material;
-      mesh.sideOrientation = source.sideOrientation;
-      mesh.parent = plan.root;
-      mesh.isPickable = false;
-      mesh.freezeWorldMatrix();
-      this.addPartMesh(plan, mesh, 'lower');
     });
+  },
+
+  ruinGroupMesh(plan, name, home, parts, source) {
+    const total = parts.reduce((sum, { data }) => sum + data.positions.length / 3, 0);
+    const merged = new VertexData();
+    merged.positions = new Float32Array(total * 3);
+    merged.normals = new Float32Array(total * 3);
+    merged.uvs = new Float32Array(total * 2);
+    merged.colors = new Float32Array(total * 4);
+    merged.indices = [];
+    const point = new Vector3();
+    let start = 0;
+    for (const { panel, data } of parts) {
+      const { size, turn, at, shade } = panel;
+      const count = data.positions.length / 3;
+      for (let i = 0; i < count; i += 1) {
+        point.set(data.positions[i * 3] * size.x, data.positions[i * 3 + 1] * size.y, data.positions[i * 3 + 2] * size.z);
+        Vector3.TransformNormalToRef(point, turn, point);
+        point.addInPlace(at).subtractInPlace(home).toArray(merged.positions, (start + i) * 3);
+        point.set(data.normals[i * 3] / size.x, data.normals[i * 3 + 1] / size.y, data.normals[i * 3 + 2] / size.z);
+        Vector3.TransformNormalToRef(point, turn, point);
+        point.normalize().toArray(merged.normals, (start + i) * 3);
+        merged.colors.set([shade, shade, shade, 1], (start + i) * 4);
+      }
+      merged.uvs.set(data.uvs, start * 2);
+      for (const index of data.indices) merged.indices.push(start + index);
+      start += count;
+    }
+    const mesh = new Mesh(name, this.s);
+    merged.applyToMesh(mesh);
+    mesh.material = source.material;
+    mesh.sideOrientation = source.sideOrientation;
+    mesh.parent = plan.root;
+    mesh.position.copyFrom(home);
+    mesh.isPickable = false;
+    mesh.freezeWorldMatrix();
+    this.addPartMesh(plan, mesh, 'lower');
   },
 };

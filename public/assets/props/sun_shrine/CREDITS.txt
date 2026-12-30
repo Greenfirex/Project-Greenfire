@@ -1,0 +1,1 @@
+Zlomený kruh (prstenec, oltář, hlava, mísa, podstavec, sloupy, stéla, džbán, byliny, svíčky) — vlastní, podle návrhů v Blenderu, převedené skriptem tools/bl_sun_shrine.py, bez cizích textur.

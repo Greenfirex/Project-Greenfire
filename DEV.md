@@ -741,6 +741,9 @@ stejného souboru sdílejí i barvu kůry. Kosti staví `tools/bl_bones.py`. Suc
 Rozcestník staví `tools/bl_signpost.py` z dílů `post` a `board_a`–`board_c`. Každá směrovka má střed v ose kůlu a míří
 k +X. Natočí je `world/signpostSystem.js` podle `catalogs/signposts.js`; kus na mapě má jen polohu a pole `signpost`.
 Směr (`toward`) je ruční, protože má ukazovat po cestě, ne vzdušnou čarou přes útes: po přesunu rozcestníku ho zkontroluj.
+Kusy Zlomeného kruhu (`props/sun_shrine/`) dělá `tools/bl_sun_shrine.py` z návrhů v `_sources/ruin_study` a `_sources/relic_study`,
+prstenec a jeho spadlý kus staví sám; svítí jen části
+s materiálem `glow`, sílu ve dne a v noci má `glow` u kusu v `furniture.js`.
 Na šipky nepatří nic, co má prozradit až příběh (chrám, osada, jeskyně).
 
 Liány u kapoku (`lianas` v receptu) jsou součást šablony stromu, takže všechny kapoky mají stejné; visí
@@ -1030,6 +1033,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.
+- **Zlomený kruh** (`broken_circle`, −147…−121, 3…30): nádvoří v 10 m a horní terasa v 15 m jsou srovnané v mapě, zdi, sloupy, dlažbu a obě schodiště
+  staví `buildingRuins.js`, prstenec, oltář a mísy jsou dekorace. Nahoru vedou jen dvě schodiště: buňky řad 10–17 musí zůstat v 10 m, jinak jde útes obejít.
+  Svahy kolem jsou terasy s džunglí (schody po víc než 2 m, vyšší než hranice útesu). Rampy vedou jen na dvě spodní patra, výš nesmí, jinak by se dalo obejít schodiště.
+  Břeh pod nimi je bez pláže schválně: kraj je 1,25 m nad nulou a moře hned vedle −3,75 m, takže vznikne skalní hrana. Mělčina by vrátila písek.
+  `split` dělí velkou stavbu na díly po metrech, každý s počátkem na svém místě; dohled soudí model podle počátku, vcelku by celá stavba zešedla.
 - **Krypta u Pobořené svatyně** (`gravel_crypt`, `world/buildingCrypt.js`, −20…−10, 79…87): nádvoří staví `buildingRuins.js`, hrobku se sarkofágem
   vlastní soubor. Schody nejsou nic zvláštního: v mapě je pod sarkofágem jáma (−15, 85…86, výška 6,5 m) a na jejím konci obyčejný vchod
   do jeskyně (−15, 87, patro −2). Hráč jámou sejde po stupních stavby a patro se přepne samo. Jáma musí zůstat celá pod kryptou
