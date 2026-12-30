@@ -52,6 +52,9 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
 - **N** posune denní dobu.
 - **B** přepíná pohled do staveb (Celé, Přízemí, Patro), stejně jako **Stavby** v horní liště.
 - **K** schová nebo ukáže koruny všech stromů (tlačítko **Koruny** v horní liště); zůstanou spodky kmenů.
+- **G** zapíná a vypíná zvýraznění (tlačítko **Zvýraznit** v horní liště): dokud je vybraný štětec předmětů,
+  rostlin, ryb nebo drobných zvířat, svítí růžově vše, co už z něj v mapě v tomhle patře je, i za stromy a kopci.
+  U štětců s více druhy se označí jen druhy, které štětec právě pokládá.
 - **Klik na dekoraci bez vybraného štětce** vybere štětec, kterým se ta dekorace pokládá,
   i s jejím druhem (u palem i tvarem). Když je na buňce víc věcí, bere tu nejbližší k myši.
 - **Štětce dekorací pokládají volně pod myší** (zaškrtnutím **Do buněk** se vrátí vyplňování buněk tažením,
@@ -411,6 +414,7 @@ schované, bere jen terén, protože výšky předmětů se do té doby nepřepo
 - `brushFinder.js` — políčko Hledat a naposledy použité, `brushIndex.js` — co jde najít a v jakém pořadí,
 - `brushPanel.js`, `areaPanel.js`, `heightPanel.js`, `floorPanel.js`, `walkPanel.js` — nastavení vkládaná pod tlačítka, `lootPanel.js` — samostatné okénko obsahu,
 - `heightHologram.js`, `heightLabels.js`, `heightRamp.js` — náhled změny výšek a barvy výšek,
+- `brushMarks.js` — zvýraznění věcí z vybraného štětce,
 - `creatureOverlay.js` — značky spawních míst a náhledy tvorů,
 - `src/data/catalogs/brushes.js` — definice štětců,
 - `src/data/catalogs/mapFile.js` — formát souboru mapy,

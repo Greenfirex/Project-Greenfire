@@ -745,13 +745,13 @@
 .editor-view {
   position: absolute;
   top: 12px;
-  left: min(50vw, calc(100vw - var(--editor-side-right) - 400px));
+  left: min(50vw, calc(100vw - var(--editor-side-right) - 420px));
   display: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 14px;
   width: max-content;
-  max-width: 800px;
+  max-width: 840px;
   transform: translateX(-50%);
   padding: 5px 10px;
   border: 1px solid var(--border-glow);

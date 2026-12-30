@@ -475,6 +475,7 @@ export default {
     const start = performance.now();
     await this.rebuildWorldParts(parts);
     this.editor.minimap.markStale();
+    this.editor.refreshBrushMarks(true);
     console.info(`[terén] Aplikovat celkem: ${((performance.now() - start) / 1000).toFixed(2)} s`);
   },
 

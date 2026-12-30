@@ -27,6 +27,23 @@ export default {
     return list.reduce((best, entry) => (away(entry) < away(best) ? entry : best));
   },
 
+  placedByBrush() {
+    const brush = this.mode === 'zone' && this.layout ? BRUSHES[this.brushKey] : null;
+    if (!brush) return null;
+    const level = this.paintLevel;
+    const list = (name, pass) => () => (this.layout[name] || []).filter((entry) => entry && levelOfEntry(entry) === level && pass(entry));
+    if (brush.deco) {
+      const pool = this.brushPool();
+      return { key: `${this.brushKey}|${level}|${pool.join()}`, find: list('decorations', (entry) => pool.includes(entry.key)) };
+    }
+    if (brush.fish) {
+      const kind = this.styleFor(this.brushKey);
+      return { key: `${this.brushKey}|${level}|${kind}`, find: list('fish', (entry) => entry.kind === kind) };
+    }
+    if (brush.animals) return { key: `${this.brushKey}|${level}`, find: list(brush.animals, () => true) };
+    return null;
+  },
+
   spawnCell() {
     const spawn = this.layout && this.layout.spawn;
     if (!spawn || !Number.isFinite(spawn.cx) || !Number.isFinite(spawn.cz)) return null;

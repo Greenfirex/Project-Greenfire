@@ -3,10 +3,13 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { HEIGHT_STEP, formatMeters } from '../data/maps/layoutStore.js';
 import { CELL_SIZE } from '../utils/gridMath.js';
+import { getDecoration } from '../data/catalogs/decorations.js';
+import { decoPlacement } from '../utils/decoPlacement.js';
 import { MARK_COLORS, parseCell } from './editorSettings.js';
 
 const HEIGHT_LABEL_LIFT = 0.45;
 const HEIGHT_LABEL_LIMIT = 240;
+const BRUSH_MARK_RADIUS = [0.5, 1.4];
 const MARKS_FOLLOW_SECONDS = 0.25;
 
 export const ZONE = Object.fromEntries(Object.entries(MARK_COLORS).map(([name, rgb]) => [name, Color3.FromArray(rgb)]));
@@ -16,6 +19,7 @@ export default {
     this.refreshRiverArrows();
     this.refreshWalkOverlay();
     this.refreshRegionOverlay();
+    this.refreshBrushMarks();
     if (!this.mode.active || !this.s.mapLayout) {
       this.s.gridSystem.clearZones();
       this.s.gridSystem.clearDraftCells();
@@ -85,6 +89,35 @@ export default {
   refreshRegionOverlay() {
     if (!this.mode.active || this.mode.mode !== 'zone' || !this.mode.isRegionBrush || !this.mode.layout) this.regionOverlay.clear();
     else this.regionOverlay.show(this.mode.layout.regions, (cx, cz) => Math.max(this.s.cellSurfaceAt(cx, cz), this.mode.layout.waterLevel ?? -Infinity));
+  },
+
+  refreshBrushMarks(rebuilt = false) {
+    const placed = this.mode.active && this.brushMarksShown ? this.mode.placedByBrush() : null;
+    if (!placed) {
+      this.brushMarks.clear();
+      return;
+    }
+    if (!rebuilt && this.brushMarks.shown === placed.key) return;
+    this.brushMarks.show(placed.find().map((entry) => this.brushMarkOf(entry)), placed.key);
+  },
+
+  brushMarkOf(entry) {
+    const [small, large] = BRUSH_MARK_RADIUS;
+    const x = entry.cx * CELL_SIZE;
+    const z = entry.cz * CELL_SIZE;
+    const def = entry.key ? getDecoration(entry.key) : null;
+    if (!def) {
+      const water = this.s.waterLevelAtCell(entry.cx, entry.cz);
+      const ground = this.s.cellSurfaceAt(entry.cx, entry.cz);
+      return { x, y: Number.isFinite(water) ? Math.max(ground, water) : ground, z, radius: large };
+    }
+    const place = decoPlacement(def, entry);
+    return {
+      x: x + place.offsetX,
+      y: this.s.decoEntryHeight(entry),
+      z: z + place.offsetZ,
+      radius: Math.min(large, Math.max(small, (def.radius || 0) * 1.3)),
+    };
   },
 
   spawnZone() {

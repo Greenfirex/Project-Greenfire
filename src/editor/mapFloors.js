@@ -136,6 +136,7 @@ export default {
     this.s.gridSystem.setOverlaysOnTop(underground);
     this.showFloorGuides(underground && this.guidesShown);
     this.syncLootMarks();
+    this.refreshBrushMarks();
     this.refreshCreatureMarks();
     this.showFloorEdges(this.mode.getAreaSelection());
     if (this.mode.active) this.hud.setFloors(this.mode.floorList(), this.mode.floorLevel, this.guidesShown);

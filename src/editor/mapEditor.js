@@ -10,6 +10,7 @@ import CreatureOverlay from './creatureOverlay.js';
 import HeightLabels from './heightLabels.js';
 import HeightHologram from './heightHologram.js';
 import RegionOverlay from './regionOverlay.js';
+import BrushMarks from './brushMarks.js';
 import ModelPhotos from './modelPhotos.js';
 import { usePhotographer } from './brushPictures.js';
 import WalkHologram from './walkHologram.js';
@@ -52,6 +53,7 @@ export default class MapEditor {
     this.lootRef = null;
     this.heightHologram = new HeightHologram(this.s.s);
     this.regionOverlay = new RegionOverlay(this.s.s);
+    this.brushMarks = new BrushMarks(this.s.s);
     this.walkHologram = new WalkHologram(this.s.s);
     this.walkPanel = new WalkPanel();
     this.minimap = new EditorMinimap();
@@ -76,6 +78,7 @@ export default class MapEditor {
     this.buildingView = null;
     this.crownsHidden = false;
     this.minimapShown = true;
+    this.brushMarksShown = true;
   }
 
   setCrownsHidden(hidden) {
@@ -93,6 +96,12 @@ export default class MapEditor {
     this.hud.setMinimapShown(this.minimapShown);
     if (this.mode.active && this.minimapShown) this.minimap.show();
     else this.minimap.hide();
+  }
+
+  setBrushMarksShown(shown) {
+    this.brushMarksShown = Boolean(shown);
+    this.hud.setBrushMarksShown(this.brushMarksShown);
+    this.refreshBrushMarks();
   }
 
   stepBuildingView() {
@@ -162,6 +171,7 @@ export default class MapEditor {
     this.mode.onBrushChange = (key) => {
       this.s.endInspect();
       this.syncLootMarks();
+      this.refreshBrushMarks();
       this.hud.setBrush(key);
       this.hud.setErasing(this.mode.erasing);
       if (key) {
@@ -241,6 +251,7 @@ export default class MapEditor {
     this.hud.onBuildingView = (storey) => this.setBuildingView(storey);
     this.hud.onCrowns = (hidden) => this.setCrownsHidden(hidden);
     this.hud.onMinimap = (shown) => this.setMinimapShown(shown);
+    this.hud.onBrushMarks = (shown) => this.setBrushMarksShown(shown);
 
     this.areaPanel.onTool = (tool) => {
       this.mode.setAreaTool(tool);

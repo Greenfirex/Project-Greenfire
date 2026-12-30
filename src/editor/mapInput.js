@@ -132,6 +132,11 @@ export default {
       evt.preventDefault();
       return;
     }
+    if (evt.key === 'g' || evt.key === 'G') {
+      if (!evt.repeat) this.setBrushMarksShown(!this.brushMarksShown);
+      evt.preventDefault();
+      return;
+    }
     if (evt.key === 'z' || evt.key === 'Z') {
       this.undo();
       evt.preventDefault();

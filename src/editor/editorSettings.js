@@ -22,6 +22,7 @@ export const MARK_COLORS = {
   spawnGlow: [0.85, 0.75, 0.25],
   riverStroke: [0.75, 1, 0.95],
   river: [0.35, 0.7, 1],
+  brushMark: [1, 0.3, 0.8],
   guideDeep: [0.4, 0.55, 0.68],
   guideFar: [0.2, 0.27, 0.34],
   guideCave: [0.6, 0.45, 0.85],
@@ -41,6 +42,11 @@ export const CROWN_VIEWS = [
 export const MINIMAP_VIEWS = [
   { shown: true, label: 'Vidět', note: 'Minimapa ostrova vlevo nahoře, klik do ní přenese pohled' },
   { shown: false, label: 'Schovaná', note: 'Minimapa zavřená' },
+];
+
+export const BRUSH_MARK_VIEWS = [
+  { shown: true, label: 'Vidět', note: 'Růžově svítí vše, co už v mapě je z vybraného štětce' },
+  { shown: false, label: 'Schované', note: 'Věci z vybraného štětce se neoznačují' },
 ];
 
 export const FREE_ERASE_REACH = 1;

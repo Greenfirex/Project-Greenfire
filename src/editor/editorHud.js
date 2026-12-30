@@ -8,7 +8,7 @@ import { floorGuideToggle, floorName } from './floorPanel.js';
 import { HUD_TABS, COMMON_BRUSHES, hudTab, tabForMode, looseBrushes } from './hudTabs.js';
 import { addPicture } from './brushPictures.js';
 import BrushFinder from './brushFinder.js';
-import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS } from './editorSettings.js';
+import { BUILDING_VIEWS, CROWN_VIEWS, MINIMAP_VIEWS, BRUSH_MARK_VIEWS } from './editorSettings.js';
 
 const MODE_HINTS = {
   zone: 'Vyber štětec a táhni po mapě. Klik na vybraný štětec ho odloží.',
@@ -31,6 +31,7 @@ const HELP_KEYS = [
   ['B', 'pohled do staveb'],
   ['K', 'koruny stromů'],
   ['M', 'minimapa'],
+  ['G', 'zvýraznit věci vybraného štětce'],
   ['N', 'posunout čas'],
   ['Shift+N', 'počasí'],
   ['P', 'pauza'],
@@ -72,6 +73,7 @@ export default class EditorHud {
     this.onBuildingView = null;
     this.onCrowns = null;
     this.onMinimap = null;
+    this.onBrushMarks = null;
     this.onSaveMap = null;
     this.onPause = null;
     this.onWaterToggle = null;
@@ -202,9 +204,11 @@ export default class EditorHud {
     this.viewList('buildings').append(...this.buildingChips);
     this.crownChip = chip('Koruny', 'Ukázat nebo schovat koruny stromů (K)', () => this.onCrowns && this.onCrowns(this.crownChip.classList.contains('is-active')));
     this.minimapChip = chip('Minimapa', 'Ukázat nebo schovat minimapu (M)', () => this.onMinimap && this.onMinimap(!this.minimapChip.classList.contains('is-active')));
+    this.brushMarksChip = chip('Zvýraznit', 'Označit v mapě vše, co už tam je z vybraného štětce (G)', () => this.onBrushMarks && this.onBrushMarks(!this.brushMarksChip.classList.contains('is-active')));
     this.crownChip.classList.add('is-active');
     this.minimapChip.classList.add('is-active');
-    this.viewList('toggles').append(this.crownChip, this.minimapChip);
+    this.brushMarksChip.classList.add('is-active');
+    this.viewList('toggles').append(this.crownChip, this.minimapChip, this.brushMarksChip);
     const help = chip('?', 'Nápověda kláves', () => {
       const box = view.getBoundingClientRect();
       view.classList.toggle('opens-up', box.top > window.innerHeight / 2);
@@ -395,6 +399,13 @@ export default class EditorHud {
     this.minimapChip.classList.toggle('is-active', shown);
     const view = MINIMAP_VIEWS.find((item) => item.shown === shown);
     if (view) this.setReadout(`Minimapa: ${view.label} — ${view.note}`);
+  }
+
+  setBrushMarksShown(shown) {
+    if (!this.root) return;
+    this.brushMarksChip.classList.toggle('is-active', shown);
+    const view = BRUSH_MARK_VIEWS.find((item) => item.shown === shown);
+    if (view) this.setReadout(`Zvýraznění: ${view.label} — ${view.note}`);
   }
 
   setBusy(text, onSkip = null) {
