@@ -14,6 +14,7 @@ import { logEndTexture } from './logEndTexture.js';
 import { plankMaterial } from './plankFactory.js';
 import { shaded, addLog, logShade } from './furnitureParts.js';
 import { buildTimber } from './sawmillPieces.js';
+import { buildHuntingPiece } from './huntingPieces.js';
 import { buildLighthousePiece } from './lighthousePieces.js';
 import { buildCryptPiece } from './cryptPieces.js';
 import { buildRuneStone } from './runeStone.js';
@@ -430,6 +431,7 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'netRack') buildNetRack(out, style, place);
   else if (piece.kind === 'oars') buildOars(out, style, place);
   else if (piece.kind === 'timber') buildTimber(out, piece, style, place);
+  else if (piece.kind === 'hunting') buildHuntingPiece(out, piece, style, place);
   else if (piece.kind === 'runeStone') buildRuneStone(out, style);
   else if (piece.kind === 'lighthouse') buildLighthousePiece(out, piece, style);
   else if (piece.kind === 'crypt') buildCryptPiece(out, piece, style);

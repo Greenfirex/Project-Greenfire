@@ -62,6 +62,16 @@ export const FURNITURE_STYLES = {
     pile: { length: 3, radius: 0.23, rows: 3 },
     stump: { radius: 0.36, height: 0.38 },
   },
+  hunting: {
+    tint: [0.62, 0.5, 0.36], shadeSpread: 0.2, tile: 1.2,
+    straw: [0.72, 0.58, 0.32], shaft: [0.55, 0.42, 0.26], feather: [0.78, 0.74, 0.64], leather: [0.34, 0.2, 0.11], yew: [0.42, 0.24, 0.12], string: [0.8, 0.76, 0.66],
+    target: {
+      radius: 0.52, thick: 0.16, center: 1.05,
+      rings: [[0.86, [0.82, 0.77, 0.64]], [0.62, [0.55, 0.12, 0.08]], [0.38, [0.82, 0.77, 0.64]], [0.16, [0.55, 0.12, 0.08]]],
+      arrows: [[0.05, 0.07, 0.03], [-0.17, -0.1, -0.05], [0.2, -0.22, 0.04]],
+    },
+    rack: { width: 1.5, height: 1.3, bow: { height: 1.45, bend: 0.2 }, arrows: 8 },
+  },
   lighthouse: {
     tint: [0.6, 0.53, 0.44], shadeSpread: 0.25, tile: 1.2, soot: [0.2, 0.18, 0.17],
     stone: [1.75, 1.66, 1.48], stoneSpread: 0.3, stoneTile: 1.6, bevel: 0.035, jitter: 0.014, lime: [2.5, 2.42, 2.2], limeAmount: 0.75,
@@ -186,6 +196,8 @@ export const FURNITURE_PIECES = {
   furniture_crypt_bier: { kind: 'crypt', form: 'bier', displayName: 'Pohřební stůl', box: [2, 2], height: 1.15, seed: 569 },
   furniture_stump: { kind: 'timber', form: 'stump', displayName: 'Čerstvý pařez', box: [0.36, 0.36], height: 0.38, seed: 431 },
   furniture_stump_axe: { kind: 'timber', form: 'stump', axe: true, displayName: 'Špalek se sekerou', box: [0.36, 0.36], height: 0.8, seed: 433 },
+  furniture_archery_target: { kind: 'hunting', form: 'target', displayName: 'Slaměný terč', box: [0.5, 0.3], height: 1.65, seed: 659 },
+  furniture_bow_rack: { kind: 'hunting', form: 'rack', displayName: 'Stojan s luky a šípy', box: [0.85, 0.3], height: 1.5, seed: 661 },
   furniture_oars: { kind: 'oars', displayName: 'Vesla', height: 0.08, seed: 193 },
   furniture_skull_post: { kind: 'skullPost', displayName: 'Kůl s lebkou', box: [0.06, 0.06], height: 1.75, seed: 271 },
   furniture_skull_post_horned: { kind: 'skullPost', displayName: 'Kůl s rohatou lebkou', box: [0.06, 0.06], height: 2.15, horns: 0.32, seed: 277 },

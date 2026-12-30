@@ -101,6 +101,9 @@ po vypití ti prázdná láhev zůstane. Prodává ji Bručoun a bývá v truhl�
 rychleji hojíš, hladový nebo žíznivý jsi slabší a rychleji se unavíš, a když
 sytost nebo voda dojde úplně, začne ubývat zdraví. Najetí myší na ikonku ukáže popis.
 
+**Luk.** Střílet tě naučí lovec Ostříž, který bydlí ve srubu v rokli severovýchodně od přístavu.
+Prodá ti i šípy a vykoupí kůže a trofeje.
+
 **Rybaření.** Naučí tě ho Pirát Ukecanec v rybářském kempu, ráno a navečer ho najdeš na mole.
 Prut nasaď jako zbraň a vytáhni ho (X), nebo ho měj na liště. Pak si stoupni k vodě a hledej na hladině kruhy: tam je hejno a jen tam jde nahodit, nejdál na 9 metrů.
 Brání se s ním špatně a na rybaření potřebuješ obě ruce, takže štít i pochodeň jdou stranou.

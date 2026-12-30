@@ -24,6 +24,8 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Walking slowly forward in place while carrying a heavy wooden crate in front of the belly with both arms, elbows bent, back leaning slightly backward, short heavy steps, seamless loop`
 - [ ] **Hostinský** (dnes Bručoun s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `pirateInnkeeper.js`; potom nový portrét `pirate_innkeeper.webp`.
   - Prompt: `Stern pirate innkeeper, stocky middle-aged man, bald head, thick grey moustache, tired suspicious eyes, rolled up linen shirt, stained dark leather apron, wide belt with a ring of keys, dark trousers, worn boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Lovec Ostříž** (dnes Povaleč s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `oldHunter.js`; potom nový portrét `old_hunter.webp`.
+  - Prompt: `Old solitary hunter, lean weathered man in his sixties, sharp hawk-like eyes, long grey hair tied back, short grey beard, worn deerskin vest over linen shirt, leather bracer on left forearm, bone knife sheath on belt, patched trousers, soft leather boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 ### Kapitola 1
@@ -89,6 +91,15 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 - [ ] Později k promoknutí: v bouřce občas blesk udeří do mokré postavy venku (vzácně, ne smrtelně).
 - [ ] Další vliv počasí na hraní: dešťová voda do nádoby (až půjde z batohu vyndávat věci), zvířata se schovají.
 - [ ] Hudbu vybírat i podle počasí (viz Hudba ve hře níže).
+
+### Západ ostrova
+
+Holý tvar je v mapě: pohoří (−139, 87), propast (−145, 50), Písečná propast (−142, 117) a bažina až k dunám (−115, 160). Hory padají rovnou do moře, pod nimi se dá projít jen mělčinou. Na plošinu Zlomeného kruhu (−134, 7) se chodí jen po hřebeni.
+
+- [ ] Projít ve hře nový terén a doladit výšky v editoru.
+- [ ] K lávce přes řeku (−95, 159), jediné cestě do osady ze západu, postavit dva lovce jako stráž. Zatím je volná.
+- [ ] Lovcova rokle (−54, 103) a louka (−60, 61): úkoly První zásah, Po stopách kance, Ztracený toulec (toulec schovat v Jezerní sluji) a Král dun.
+- [ ] Potom porost, železo, zdi a socha v sedle, zřícený most, pohřbená loď, jeskyně ve svahu a tvorové.
 
 ### Severní bažina a osada domorodců
 

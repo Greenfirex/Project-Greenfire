@@ -438,7 +438,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Řeka** (`rivers`, pořadí buněk = směr proudu, `utils/riverPlan.js`): hladina po proudu
   nestoupá, drží se 0,25 m pod nejnižším břehem (buňky pod útesem se nepočítají) a nikdy
   neklesne pod moře ani pod vodu, do které ústí. `ground` je výška země před korytem, aby šlo
-  koryto zasypat. Buňky řek jsou pro jezero zeď; změní-li se pak hladina jezera, vznikne schod.
+  koryto zasypat. Šířka jde jen lichá; řeka na dvě políčka je druhá krátká řeka šířky 1 podél hlavní.
+  Buňky řek jsou pro jezero zeď; změní-li se pak hladina jezera, vznikne schod.
 - Kde voda je, určuje maska v mapě hloubky; mimo své buňky smí voda nejvýš 0,75 m (`SHORE_SPILL`).
   Okraj kolem řeky bere proud jen z buněk ve své výšce a nevzniká na buňkách o útes níž:
   když konec řeky pod vodopádem spadne do moře, vypadne z řeky a okraj by jinak visel
@@ -1264,6 +1265,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   nedostupný i přes jeskyni, jinak by hráč uviděl kostru s šátkem dřív, než potká její příběh.
 - Jméno Elias Blackwood hráč zjistí až u kresby (`captain_known`). Do té doby se nesmí nikde objevit: jméno ber přes `speakerOf`,
   texty úkolů přes `questWords` (`renamed` v katalogu úkolů přepíše i starší zápisky).
+- Přístav i kotlina s Morganou jsou po souši jeden uzavřený celek: dovnitř se jde jen kolem Skály, který vybírá clo. Hory na západě
+  s nimi proto sousedí všude schodem přes 2 m. Když tam svah zmírníš, clo půjde obejít.
 - Druhá kapitola: do osady v bažině se hráč před koncem první kapitoly nesmí dostat, ani od moře přes nádvoří chrámu. S kamenem ho strážci
   pustí i bez Kaima, úkol proto nesmí stát jen na rozhovoru s ním.
 - Starý pirát je duch, ale hra to před závěrem nesmí prozradit, jen naznačit: nespí, nepije, na nic nesáhne a k ohni si sám nepřiloží

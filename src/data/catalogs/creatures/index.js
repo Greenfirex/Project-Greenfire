@@ -19,6 +19,7 @@ import { PIRATE_LOOKOUT } from './pirateLookout.js';
 import { PIRATE_INNKEEPER } from './pirateInnkeeper.js';
 import { NATIVE_HUNTER } from './nativeHunter.js';
 import { MORGANA } from './morgana.js';
+import { OLD_HUNTER } from './oldHunter.js';
 import { zeroResistances } from '../damage.js';
 
 export const CREATURE_TYPES = {
@@ -41,6 +42,7 @@ export const CREATURE_TYPES = {
   pirate_innkeeper: PIRATE_INNKEEPER,
   native_hunter: NATIVE_HUNTER,
   morgana: MORGANA,
+  old_hunter: OLD_HUNTER,
 };
 
 export const CREATURE_KEYS = Object.keys(CREATURE_TYPES);

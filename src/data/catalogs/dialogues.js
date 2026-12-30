@@ -136,6 +136,19 @@ export const BANTERS = {
 };
 
 const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
+const HUNTER_QUESTIONS = [
+  { text: 'Žiješ tu sám?', next: 'alone' },
+  { text: 'Co si myslíš o pirátech?', next: 'pirates' },
+  { text: 'Kde se tu dobře loví?', next: 'grounds' },
+  { text: 'Je tu v okolí něco zajímavého?', next: 'around' },
+  ASK_BACK,
+];
+const HUNTER_TOPICS = [
+  ASK,
+  { text: 'Naučíš mě střílet z luku?', next: 'teach' },
+  { text: 'Ukaž, co máš.', trade: true },
+  { text: 'Půjdu.', end: true },
+];
 const GUARD_TEACH = { text: 'Naučíš mě bojovat?', next: 'teach', when: { has: 'guard_paid' } };
 const GUARD_TOPICS = [
   GUARD_PAY,
@@ -1382,6 +1395,73 @@ export const DIALOGUES = {
         text: ['Já věděl, že jsi kamarád. Na, tady máš. Schovával jsem to před Třískou. …To mu taky neříkej.'],
         gives: { rum: 1 },
         choices: [{ text: 'Díky, Drobku.', end: true }],
+      },
+    },
+  },
+  hunter: {
+    speaker: 'Lovec Ostříž',
+    stranger: { name: 'Starý lovec', until: 'hunter_met' },
+    starts: [
+      { when: { not: 'hunter_met' }, node: 'first' },
+      { node: 'again' },
+    ],
+    nodes: {
+      first: {
+        text: [
+          'Slyšel jsem tě už od vodopádu. Dupeš jako kanec, jenže kanec aspoň ví, kam jde.',
+          'Říkají mi Ostříž. Teda říkali, když tu ještě bylo komu. Sedni si, ale do dráhy k terčům mi nelez.',
+        ],
+        set: 'hunter_met',
+        choices: HUNTER_TOPICS,
+      },
+      again: {
+        text: ['Tentokrát jsem tě slyšel až na louce. Lepšíš se.'],
+        choices: HUNTER_TOPICS,
+      },
+      more: {
+        text: ['Co dál?'],
+        choices: HUNTER_TOPICS,
+      },
+      ask: {
+        text: ['Ptej se. Potichu, ať nevyplašíš večeři.'],
+        questions: true,
+        choices: HUNTER_QUESTIONS,
+      },
+      alone: {
+        text: ['Sám? Mám vodopád, oheň a tři terče. Terče neodmlouvají a oheň si stěžuje, jen když má hlad.'],
+        choices: HUNTER_QUESTIONS,
+      },
+      pirates: {
+        text: [
+          'Střílejí z děla po rackovi a pak se diví, že nemají co jíst.',
+          'Kdo smrdí rumem na sto kroků, ten nikdy nic neuloví. Proto bydlím tady a ne u nich.',
+        ],
+        choices: HUNTER_QUESTIONS,
+      },
+      grounds: {
+        text: [
+          'Na louce u jezera, kousek na jih. Kanci tam chodí pít.',
+          'Drž si odstup a dívej se jim na nohy. Když kanec hrabe, je čas uhnout. Ne přemýšlet, uhnout.',
+        ],
+        choices: HUNTER_QUESTIONS,
+      },
+      around: {
+        text: [
+          'Pod skálou na severním břehu jezera je jeskyně. Vchod je zarostlý, většina lidí projde kolem.',
+          'Já dovnitř nelezu. Šíp za roh neletí.',
+        ],
+        choices: HUNTER_QUESTIONS,
+      },
+      teach: {
+        text: [
+          'Luk není o síle. Nadechni se, počkej a pusť, až když přestaneš myslet na ruku.',
+          'Ukážu ti to. Ale můj čas něco stojí.',
+        ],
+        teachBroke: [
+          'Na tohle ještě nemáš. Buď zkušenosti, nebo zlaťáky. Terče počkají.',
+        ],
+        teach: true,
+        choices: [{ text: 'Možná jindy.', next: 'more' }],
       },
     },
   },

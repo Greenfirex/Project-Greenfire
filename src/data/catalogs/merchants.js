@@ -33,6 +33,20 @@ export const MERCHANTS = {
       broke: ['Víc zlata dneska nemám. Zkus to ráno.', 'Vybral jsi mě do mrtě. Zítra.'],
     },
   },
+  hunter: {
+    stock: { arrow: 30, bow: 1, quiver: 1, cooked_meat: 3, twine: 4 },
+    gold: 130,
+    buyShare: 1 / 3,
+    wants: ['leather', 'koa_feather', 'boar_tusk', 'rat_claw', 'rat_tail', 'meat'],
+    wantShare: 2 / 3,
+    lines: {
+      buy: ['Rovný šíp, rovná rána. Víc v tom není.', 'Tětivu nenechávej na dešti.', 'Šípy si po sobě sbírej. Já to dělám taky.'],
+      sell: ['Dobrá. Něco za to dám.', 'Polož to ke dveřím.', 'V lese bych to nenašel, ale budiž.'],
+      want: ['Čistá práce. Tohle beru rád.', 'Hezký kus. Kolik šípů tě stál?', 'Z tohohle ještě něco bude.'],
+      poor: ['Bez zlaťáků ne. Les ti dá na dluh spíš než já.', 'Přines kůži a domluvíme se.'],
+      broke: ['Víc zlata tu nemám. Přijď ráno.', 'Měšec je prázdný. Zítra.'],
+    },
+  },
   salvager: {
     stock: { lockpick: 4 },
     gold: 60,

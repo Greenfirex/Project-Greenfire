@@ -68,7 +68,7 @@ export const SKILLS = {
       { attack: 2, damage: 10, range: 3, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 10 },
       { attack: 4, damage: 22, range: 6, bowWalkPace: BOW_WALK_PACE, bowWalkCost: 5, bowCharge: { seconds: 0.8, bonus: 50 } },
     ],
-    teachers: [],
+    teachers: [{ npc: 'hunter', upTo: 2 }],
   },
   tough: {
     group: 'body',

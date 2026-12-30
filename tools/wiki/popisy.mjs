@@ -21,6 +21,15 @@ export const postavy = (h) => ({
     tipy: ['Bez dárku ti o Volavce nic neřekne. Přines mu tabák ze srubu.', 'Do přístavu tě nejdřív musí pustit Skála.'],
     tajemstvi: ['Volavka nikam nepluje. Sedm let leží rozbitá na pláži, ale jako jediná loď se dostala dál než za obzor.'],
   },
+  old_hunter: {
+    role: 'Samotářský lovec a učitel střelby z luku',
+    kde: 'Rokle severovýchodně od přístavu. Přes den je u ohně, v noci spí ve svém srubu.',
+    o: [
+      'Slyší tě dřív, než ho uvidíš. Žije sám, střílí na slaměné terče a o hosty zrovna nestojí.',
+      'Naučí tě střílet z luku, prodá ti šípy a vykoupí kůže, peří a trofeje z lovu.',
+    ],
+    tipy: ['Nech si u něj ukázat, kde se dobře loví. Ví i o jeskyni u jezera.', 'Kůže a trofeje u něj prodáš líp než jinde.'],
+  },
   pirate_cook: {
     role: 'Kuchař a obchodník v rybářském kempu',
     kde: 'Rybářský kemp u jezera, severozápadně od srubu.',
@@ -256,6 +265,13 @@ export const mista = {
     tipy: ['Hned u ní roste měsíční květ.'],
     ukoly: [],
   },
+  hunter_cabin: {
+    uvod: 'Srub starého lovce v rokli mezi skalami.',
+    o: ['U ohně se peče maso, na stojanech schnou kůže a dráha s terči vede podél skály.'],
+    tipy: ['Ostříž tě tu naučí střílet z luku a prodá ti šípy.', 'Jižně odsud je lovecká louka s obřím stromem. Pasou se na ní divoká prasata.'],
+    ukoly: [],
+    jeskyne: ['Jezerní sluj'],
+  },
   sawmill_shelter: {
     uvod: 'Opuštěná pila na lesní mýtině severně od přístavu, kde někdo opracovával lodní stěžeň.',
     o: ['Stěžeň zůstal ležet a sekera ve špalku. Dřevař po sobě nechal i pracovní stůl a truhlu.'],
@@ -308,6 +324,7 @@ export const jeskyne = {
   'Hrobka pod svatyní': { uvod: 'Sloupová síň s rakvemi pod starou kryptou. Pochodně v ní hoří, i když tu nikdo není.', tipy: ['Rostou tu dva měsíční květy.', 'Chodba na západ je zavalená a zatím nikam nevede.'], tajemstvi: ['Vchází se po schodech pod sarkofágem.'] },
   'Měsíční sluj': { uvod: 'Vlhká chodba vedle svatyně, kde ve tmě svítí houby.', tipy: ['Roste tu měsíční květ.'] },
   'Zarostlá skrýš': { uvod: 'Nízká díra ve svahu mezi svatyní a kaplí.', tipy: ['Goblini si tu nechali koš.'] },
+  'Jezerní sluj': { uvod: 'Jeskyně ve skále na břehu jezera, jižně od lovcova srubu.', tipy: ['Vezmi si louč, svítivé houby dají jen trochu světla.', 'V zadní odbočce stojí střežená truhla.'] },
   'Kořenová sluj': { uvod: 'Tři kroky dlouhá jeskyně mezi kořeny na severu ostrova.', tipy: ['Stojí za zastávku, je v ní truhla.'] },
 };
 
