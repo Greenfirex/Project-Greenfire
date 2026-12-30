@@ -32,6 +32,7 @@ const ICON_FILTER = 'sepia(0.35) contrast(1.15)';
 const ICON_ALPHA = 0.92;
 const GOAL_INK = '#8e1b12';
 const GOAL_MIN_RADIUS = 9;
+const HEARD_INK = '#5b3d22';
 
 export default class MapWindow {
 
@@ -352,6 +353,10 @@ export default class MapWindow {
       this.drawGoal(marker);
       return;
     }
+    if (marker.kind === 'heard') {
+      this.drawHeard(marker);
+      return;
+    }
     this.drawIcon(this.art[marker.kind], marker.cx, marker.cz, this.iconSize(), true);
   }
 
@@ -371,6 +376,18 @@ export default class MapWindow {
     ctx.beginPath();
     ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  drawHeard(marker) {
+    const { x, y } = this.toScreen(marker.cx, marker.cz);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = HEARD_INK;
+    ctx.font = `700 ${Math.round(this.iconSize())}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', x, y);
     ctx.restore();
   }
 

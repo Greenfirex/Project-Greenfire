@@ -470,6 +470,7 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Motýl sedá na květiny a ibišky (`blooms` v `butterflies.js`). Myš si ho nevšímá (`ignoresPointer`), jinak by překážel
   při sbírání a sekání rostlin, nad kterými poletuje.
   Vážky a žáby žijí na buňkách břehu jezer a řek (`shorePlaces`). Žáby jsou hlavně v bažině a před hráčem skáčou do nejbližší dost hluboké vody.
+  Hrdlo nafukují všechny, ale nahlas kváká vždy jen jedna poblízku a pak je chvíli pauza, jinak by u jezera zněly všechny naráz.
   Netopýři mají dvě skupiny: `NightBatSystem` krouží v noci u vchodů do jeskyní po předem
   spočítané hladké smyčce, `CaveBatSystem` visí uvnitř a přelétá jen po ověřené křivce na jiné volné místo.
   Místo k zavěšení se hledá paprskem na skutečném povrchu skály (`caveRockGap`), protože obklad stěny je nerovný; od kraje buňky by netopýr visel ve vzduchu.
@@ -737,6 +738,10 @@ Houština je strom s korunou od země (`crown.from` skoro 0, karty víc do stran
 Bahno do dun nedávat: přitahuje bažinnou mlhu. Suchá akácie má vlastní soubor modelu, protože stromy ze
 stejného souboru sdílejí i barvu kůry. Kosti staví `tools/bl_bones.py`. Suchý kmen, padlou palmu a velkou větev staví
 `tools/bl_deadwood.py`; barvy bere z pařezů a kůry živých palem, aby k nim seděly.
+Rozcestník staví `tools/bl_signpost.py` z dílů `post` a `board_a`–`board_c`. Každá směrovka má střed v ose kůlu a míří
+k +X. Natočí je `world/signpostSystem.js` podle `catalogs/signposts.js`; kus na mapě má jen polohu a pole `signpost`.
+Směr (`toward`) je ruční, protože má ukazovat po cestě, ne vzdušnou čarou přes útes: po přesunu rozcestníku ho zkontroluj.
+Na šipky nepatří nic, co má prozradit až příběh (chrám, osada, jeskyně).
 
 Liány u kapoku (`lianas` v receptu) jsou součást šablony stromu, takže všechny kapoky mají stejné; visí
 z okraje koruny skoro k zemi. Jsou označené jako koruna, takže kolem postavy mizí s ní (jinak zakrývají

@@ -1,0 +1,1 @@
+Rozcestník (kůl a tři směrovky) — vlastní, postavený v Blenderu skriptem tools/bl_signpost.py, bez cizích textur.

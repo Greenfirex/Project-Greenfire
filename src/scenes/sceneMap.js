@@ -233,6 +233,7 @@ export default {
       const cz = mouth.cells.reduce((sum, cell) => sum + cell[1], 0) / mouth.cells.length;
       markers.push({ kind: 'cave', cx, cz, label: `Vchod — ${mouth.cave.name}` });
     }
+    markers.push(...this.heardMarkers());
     const goal = this.questGoal();
     if (goal) markers.push({ kind: 'quest', cx: goal.cx, cz: goal.cz, label: goal.label });
     for (const area of this.foeAreas()) markers.push({ kind: 'quest', ...area });

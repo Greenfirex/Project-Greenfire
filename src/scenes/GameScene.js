@@ -28,6 +28,7 @@ import CliffDressSystem from '../systems/terrain/cliffDressSystem.js';
 import DecoHighlightSystem from '../systems/world/decoHighlightSystem.js';
 import CampfireSystem from '../systems/world/campfireSystem.js';
 import StationSystem from '../systems/world/stationSystem.js';
+import SignpostSystem from '../systems/world/signpostSystem.js';
 import { floorCellAt, levelOfEntry } from '../data/maps/areaShape.js';
 import LootSystem from '../systems/world/lootSystem.js';
 import BundleSystem from '../systems/world/bundleSystem.js';
@@ -164,6 +165,7 @@ import sceneEditorViewParts from './sceneEditorView.js';
 import sceneEditorWarmupParts from './sceneEditorWarmup.js';
 import sceneIslandWarmupParts from './sceneIslandWarmup.js';
 import sceneMapParts from './sceneMap.js';
+import sceneSignsParts from './sceneSigns.js';
 import sceneParticlesParts from './sceneParticles.js';
 import sceneFilmParts from './sceneFilm.js';
 import sceneStoryTestParts from './sceneStoryTest.js';
@@ -304,6 +306,7 @@ export default class GameScene {
     this.boulderDressSystem = new CliffDressSystem(scene);
     this.campfireSystem = new CampfireSystem(scene);
     this.stationSystem = new StationSystem(scene);
+    this.signpostSystem = new SignpostSystem(scene);
     this.seatPieces = new Map();
     this.bedPieces = new Map();
     this.seatWanted = null;
@@ -848,6 +851,7 @@ export default class GameScene {
       this.updateCrafting(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.lootSystem.update(dt);
       this.buildingSystem.updateInteractive(dt);
+      this.signpostSystem.update(dt);
       this.stationSystem.update(dt, this.buildingSystem.doorsMoving());      this.waterSystem.update(dt);
       this.updateWaveSpray();
       if (!this.editorSaving) {
@@ -1100,7 +1104,7 @@ export default class GameScene {
 
   hintTarget(cell) {
     if (this.playerSystem.fishing()) return null;
-    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'ladder', 'door', 'station', 'seat', 'bed', 'campfire', 'fish', 'drink']) {
+    for (const id of ['bundle', 'gather', 'loot', 'caveBridge', 'signpost', 'ladder', 'door', 'station', 'seat', 'bed', 'campfire', 'fish', 'drink']) {
       const target = this.interaction.targetOf(id, { cell });
       if (target) return target;
     }
@@ -1158,6 +1162,7 @@ export default class GameScene {
     const live = target && !this.editor.active;
     this.buildingSystem.setHover(live && ['door', 'bed'].includes(target.id) ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
+    this.signpostSystem.setHover(live && target.id === 'signpost' ? target.ref : null);
     this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
     if (!target || !target.inReach || this.editor.active || this.dying || this.sleep || this.runeTrip || this.picking) {
       this.hoverHint.hide();
@@ -1250,6 +1255,7 @@ export default class GameScene {
   }
 
   registerInteractions() {
+    this.registerSigns();
     this.interaction.register('caveBridge', {
       priority: 45,
       pick: ({ cell }) => {
@@ -3174,4 +3180,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

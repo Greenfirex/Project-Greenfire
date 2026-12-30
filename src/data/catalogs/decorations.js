@@ -749,6 +749,7 @@ export const DECORATION_TYPES = {
     height: piece.height || 0,
     surface: piece.surface || 0,
     use: piece.use || null,
+    signpost: piece.kind === 'signpost',
     lamp: piece.lamp || null,
     lampKind: piece.kind,
     light: piece.light || null,

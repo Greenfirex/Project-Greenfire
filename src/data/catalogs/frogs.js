@@ -6,7 +6,7 @@ export const FROG = {
   displayName: 'Žába',
   description: 'Sedí na břehu, před kroky skočí do vody',
   sizeMin: 0.18,
-  sizeMax: 0.5,
+  sizeMax: 0.3,
   model: `${ASSET_DIRS.frog}frog.glb`,
   swampFrom: 0.3,
   swampShare: 0.2,

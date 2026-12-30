@@ -57,6 +57,7 @@ export default {
       this.waterSystem.splash(x, z, strength);
       this.hearBird(x, z, (distance, lateral) => this.audioSystem.playFrogSplash(distance, lateral, strength));
     };
+    this.frogSystem.onCroak = (x, z) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playFrogCroak(distance, lateral));
     this.nightBatSystem = new NightBatSystem(scene);
     this.caveBatSystem = new CaveBatSystem(scene);
     for (const bats of [this.nightBatSystem, this.caveBatSystem]) {

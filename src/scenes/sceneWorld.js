@@ -198,6 +198,7 @@ export default {
       addCaveHearth(anchor, def.flame, (x, z) => this.terrainSystem.heightAt(x, z, entry.level));
     }
     this.stationSystem.add(anchor, node, def, entry);
+    this.signpostSystem.add(anchor, node, def, entry);
     const pieceId = [entry.key, entry.cx, entry.cz, entry.deck || '', entry.offsetX || 0, entry.offsetZ || 0].join('|');
     if (def.seating) this.seatPieces.set(node, { seating: def.seating, level: levelOfEntry(entry), id: pieceId });
     this.lootSystem.add(entry, def, node, anchor.position);
@@ -421,6 +422,7 @@ export default {
     this.gatherSystem.syncFromDeco();
     this.campfireSystem.sync(this.mapFile.decorations || []);
     this.stationSystem.sync();
+    this.signpostSystem.sync();
     this.lootSystem.sync(this.mapFile.decorations || []);
 
     this.editor.connect();
@@ -661,6 +663,7 @@ export default {
     this.syncHarvest();
     this.campfireSystem.sync((this.mapFile || {}).decorations || []);
     this.stationSystem.sync();
+    this.signpostSystem.sync();
     this.lootSystem.sync((this.mapFile || {}).decorations || []);
     this.refreshShadowCasters();
     this.refreshDeckDecorations();

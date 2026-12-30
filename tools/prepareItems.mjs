@@ -428,14 +428,6 @@ const ITEMS = {
     triangles: 2500,
     credit: 'Převržená židle',
   },
-  signpost: {
-    source: '_sources/Meshy_AI_Rustic_Crossroads_20261207_texture.glb',
-    folder: 'pirate',
-    pole: 0.15,
-    height: 1.9,
-    roughness: 0.85,
-    credit: 'Rozcestník',
-  },
   bench_planks: {
     source: '_sources/Meshy_AI_Rustic_Floating_Bench_20261207_texture.glb',
     folder: 'pirate',

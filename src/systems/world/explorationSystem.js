@@ -1,4 +1,4 @@
-// Prozkoumaná místa mapy — které buňky už hráč viděl, která místa objevil (vchody, stavby, jeskyně) a kam si dal křížky.
+// Prozkoumaná místa mapy — které buňky už hráč viděl, která místa objevil (vchody, stavby, jeskyně), o kterých ví z rozcestníku (`heard:`) a kam si dal křížky.
 // Drží jen data pro okno mapy a ukládání; nic nekreslí.
 const PIN_LIMIT = 64;
 const PIN_PRECISION = 100;

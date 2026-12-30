@@ -178,7 +178,7 @@ export const FURNITURE_PIECES = {
   furniture_cannon: { kind: 'cannon', displayName: 'Dělo', model: `${ASSET_DIRS.props}pirate/cannon.glb`, box: [0.8, 0.47], height: 1.01, seed: 173 },
   furniture_cannonballs: { kind: 'shot', displayName: 'Dělové koule', model: `${ASSET_DIRS.props}pirate/cannonballs.glb`, height: 0.39, seed: 179 },
   furniture_net_rack: { kind: 'netRack', displayName: 'Sušák na sítě', box: [1.2, 0.12], height: 1.75, seed: 181 },
-  furniture_signpost: { kind: 'signpost', displayName: 'Rozcestník', model: `${ASSET_DIRS.props}pirate/signpost.glb`, box: [0.08, 0.08], height: 1.9, seed: 191 },
+  furniture_signpost: { kind: 'signpost', displayName: 'Rozcestník', model: `${ASSET_DIRS.props}signpost/signpost.glb`, box: [0.08, 0.08], height: 2.05, scale: 1.2, seed: 191 },
   furniture_mast: { kind: 'timber', form: 'mast', displayName: 'Rozdělaný stěžeň', box: [4.65, 0.42], height: 1.14, seed: 401 },
   furniture_sawhorse: { kind: 'timber', form: 'sawhorse', displayName: 'Koza s pilou v kládě', box: [1.1, 0.4], height: 1.25, seed: 409 },
   furniture_plank_stack: { kind: 'timber', form: 'stack', displayName: 'Hranice prken', box: [1.25, 0.45], height: 0.52, seed: 419 },

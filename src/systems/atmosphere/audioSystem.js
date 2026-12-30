@@ -454,7 +454,7 @@ const VOICES = {
   birdDay: { volume: 0.12, voices: 5, pitch: 0.08 },
   cicadaDay: { volume: 0.18, voices: 2, pitch: 0.06 },
   cricketNight: { volume: 0.18, voices: 2, pitch: 0.08 },
-  frogNight: { volume: 0.09, voices: 3, pitch: 0.08 },
+  frogNight: { volume: 0.09, voices: 3, pitch: 0.08, hearing: 30 },
   caveDrip: { volume: 0.18, voices: 3, pitch: 0.12 },
   cavePebble: { volume: 0.54, voices: 2, pitch: 0.1 },
   toucan: { volume: 0.11, voices: 2, pitch: 0.06 },
@@ -574,6 +574,7 @@ const PARROT_CLOSE_GAIN = 1.6;
 const PARROT_ALARM_GAIN = 4;
 const BAT_WINGS = { gain: 0.25, rate: 1.45 };
 const FROG_SPLASH_RATE = 1.5;
+const FROG_CLOSE_GAIN = 2;
 const GULL_CLOSE_GAIN = 1.4;
 const GULL_ALARM_GAIN = 2.8;
 const GULL_SERIES = { chance: 0.55, cries: [3, 6], gap: [0.36, 0.5], fall: 0.035, fade: 0.86 };
@@ -1270,6 +1271,12 @@ export default class AudioSystem {
     if (this.ambientVolume <= 0) return;
     const pan = LIFE_PAN * lateral / Math.max(1, distance);
     this.play('waterEnter', { distance, pan, gain: this.ambientVolume * strength, rate: FROG_SPLASH_RATE, surfaceLife: true });
+  }
+
+  playFrogCroak(distance, lateral) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('frogNight', { distance, pan, gain: this.ambientVolume * FROG_CLOSE_GAIN, surfaceLife: true });
   }
 
   playParrot(distance, lateral, alarm = false) {

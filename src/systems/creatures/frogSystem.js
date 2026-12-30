@@ -35,8 +35,11 @@ const DIVE_MIN = 6;
 const DIVE_SPREAD = 10;
 const BREATH_SPEED = 7;
 const CROAK_SHARE = 0.6;
-const CROAK_SECONDS = 2.4;
+const CROAK_SECONDS = 3;
 const CROAK_SPEED = 8;
+const CROAK_RANGE = 14;
+const CROAK_REST_MIN = 2;
+const CROAK_REST_SPREAD = 4;
 const SPLASH = 0.7;
 
 const KIND = { key: 'frogs', name: 'frog', pose: 'frogPose', height: 0.46, tiltReach: 0.35 };
@@ -49,6 +52,8 @@ export default class FrogSystem extends SmallAnimals {
     this.depthAt = null;
     this.surfaceAt = null;
     this.onSplash = null;
+    this.onCroak = null;
+    this.croakRest = 0;
   }
 
   create(layout, { groundAt, playerAt, shores, isFree, depthAt, surfaceAt }) {
@@ -86,6 +91,7 @@ export default class FrogSystem extends SmallAnimals {
     if (!this.mesh || !this.animals.length || !focus) return;
     const step = Math.min(dt, MAX_STEP);
     this.time += step;
+    this.croakRest = Math.max(0, this.croakRest - step);
     const player = this.playerAt();
     for (const frog of this.animals) {
       if (Math.hypot(focus.x - frog.x, focus.z - frog.z) > ACTIVE_RANGE) continue;
@@ -158,7 +164,16 @@ export default class FrogSystem extends SmallAnimals {
     frog.pitch = 0;
     frog.timer = frog.fleeing ? FLEE_PAUSE : SIT_MIN + this.random(frog) * SIT_SPREAD;
     frog.croak = !frog.fleeing && this.random(frog) < CROAK_SHARE ? CROAK_SECONDS : 0;
+    if (frog.croak) this.croakAloud(frog);
     this.measureSlope(frog);
+  }
+
+  croakAloud(frog) {
+    const player = this.playerAt();
+    if (!this.onCroak || !player || this.croakRest > 0) return;
+    if (Math.hypot(player.x - frog.x, player.z - frog.z) > CROAK_RANGE) return;
+    this.croakRest = CROAK_REST_MIN + this.random(frog) * CROAK_REST_SPREAD;
+    this.onCroak(frog.x, frog.z);
   }
 
   hopAround(frog) {
