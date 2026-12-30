@@ -1,6 +1,6 @@
 // Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup, chýše z listí nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
-import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
+import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL, RUIN_MODEL } from './assetPaths.js';
 import { LOG_END_COLORS, VOODOO_COLORS, POTION_GLOW } from './furniture.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 
@@ -103,7 +103,7 @@ const RUIN_STONE = {
     sink: 0.35,
   },
   wall: {
-    model: `${ASSET_DIRS.props}ruin_walls/ruins.glb`,
+    model: RUIN_MODEL,
     scale: 1.45,
     height: [0.85, 1],
     floor: 0.35,
@@ -692,6 +692,34 @@ export const BUILDINGS = {
         { at: [11.2, -1.3], radius: 1, count: 6 },
         { at: [9.6, -5], radius: 0.8, count: 4 },
       ],
+    },
+    growth: RUIN_GROWTH,
+  },
+  jungle_passage: {
+    displayName: 'Zazděný oblouk',
+    width: 1,
+    depth: 1,
+    age: RUIN_AGE,
+    ruins: {
+      ...RUIN_STONE,
+      levels: {},
+      walls: [],
+      arches: [{ at: [-0.55, 0], alongX: false, span: 1.2, spring: 1.55, thickness: 0.55 }],
+      columns: [],
+      paving: [],
+      stairs: [],
+      altars: [],
+      rubble: [{ at: [-0.1, 1.5], radius: 0.4, count: 3 }],
+      passage: {
+        at: [-0.93, 0],
+        slab: [0.2, 1.5, 1.55],
+        crown: [0.2, 1.15, 0.6],
+        sign: { height: 1.3, size: 0.55 },
+        sink: 2.3,
+        reach: 2.6,
+        motion: { seconds: 3.2, openHint: 'prohlédnout zazděný oblouk' },
+        bar: { seconds: 0.1, note: 'Kamenná deska se ani nepohne. Něco ji drží z druhé strany.' },
+      },
     },
     growth: RUIN_GROWTH,
   },

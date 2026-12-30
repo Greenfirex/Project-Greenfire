@@ -41,6 +41,7 @@ export const LOG_TEXTURE = `${ASSET_DIRS.textures}log_meshy.jpg`;
 export const LOG_NORMAL = `${ASSET_DIRS.textures}log_meshy_normal.jpg`;
 export const POLE_TEXTURE = `${ASSET_DIRS.textures}pole_meshy.jpg`;
 export const POLE_NORMAL = `${ASSET_DIRS.textures}pole_meshy_normal.jpg`;
+export const RUIN_MODEL = `${ASSET_DIRS.props}ruin_walls/ruins.glb`;
 export const CLIFF_TEXTURE = `${ASSET_DIRS.textures}Rock050_1K-JPG_Color.jpg`;
 export const CLIFF_STRATA_TEXTURE = `${ASSET_DIRS.textures}Rock023_1K-JPG_Color.jpg`;
 export const CLIFF_NORMAL = `${ASSET_DIRS.textures}Rock050_1K-JPG_NormalGL.jpg`;

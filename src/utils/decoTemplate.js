@@ -4,6 +4,7 @@
 // Strom z modelu bez listí dostane korunu z karet na koncích větví (recept s `crown`) a liány z okraje koruny (`lianas`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { mulberry32 } from './meshBuilder.js';
 import { treeTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
@@ -13,6 +14,7 @@ import { bushTemplate } from './bushFactory.js';
 import { mossTemplate } from './mossFactory.js';
 import { reedTemplate } from './reedFactory.js';
 import { furnitureTemplate } from './furnitureFactory.js';
+import { ruinPieceTemplate } from './ruinPieces.js';
 import { resolveModel } from './assetLoader.js';
 import { getTreeRecipe } from '../data/catalogs/trees.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
@@ -31,6 +33,7 @@ const rimMaterials = new WeakSet();
 const tintedMaterials = new WeakSet();
 const barkMaterials = new WeakSet();
 const glowMaterials = new WeakSet();
+const ownLooks = new WeakMap();
 const WIND_STRENGTH = 0.05;
 const LIANA_URL = `${ASSET_DIRS.plants}tree_liana.glb`;
 const LIANA_TOP = 0.95;
@@ -90,6 +93,20 @@ export function addModelGlow(template, glow) {
     glowMaterials.add(material);
     new GlowPlugin(material, glow);
   }
+}
+
+function ownLook(template, def) {
+  const known = ownLooks.get(def);
+  if (known && !known.isDisposed()) return known;
+  const own = template.clone(`${template.name}_own`, null, false);
+  for (const mesh of own.getChildMeshes()) {
+    const { name, albedoTexture, emissiveTexture, emissiveColor, metallic, roughness, backFaceCulling } = mesh.material;
+    mesh.material = new PBRMaterial(`${name}_own`, mesh.getScene());
+    Object.assign(mesh.material, { albedoTexture, emissiveTexture, emissiveColor, metallic, roughness, backFaceCulling });
+  }
+  own.setEnabled(false);
+  ownLooks.set(def, own);
+  return own;
 }
 
 function addModelWind(template, strength) {
@@ -289,12 +306,14 @@ export function decorationTemplate(scene, def) {
   if (def.tree && decorationModelUrl(def)) {
     return treeModelTemplate(scene, def.tree).then((template) => template || proceduralTemplate(scene, def));
   }
+  if (def.furniture?.kind === 'ruin') return ruinPieceTemplate(scene, def.furniture);
   const quick = proceduralTemplate(scene, def);
   if (quick) return Promise.resolve(quick);
   if (!def.model) return Promise.resolve(null);
-  return resolveModel(scene, def.model).then((template) => {
-    if (!template) return null;
-    fitModelBase(template);
+  return resolveModel(scene, def.model).then((loaded) => {
+    if (!loaded) return null;
+    fitModelBase(loaded);
+    const template = def.ownLook ? ownLook(loaded, def) : loaded;
     if (def.model.startsWith(ASSET_DIRS.rocks)) dressAsCliff(template);
     const colors = modelColorsFor(def.model);
     if (colors) for (const mesh of template.getChildMeshes()) addFloraColor(mesh.material, colors);

@@ -5,10 +5,12 @@ import { hashValues, smoothstep, valueNoise } from '../../utils/noise.js';
 import { CLIFF_STONE_MAX_OUT, detailedCave } from './terrainSettings.js';
 import { DOOR_LINTEL_DEPTH } from './runVolume.js';
 import { columnsByCell, layerLiftAt, floorCellAt, caveOpensInto, doorFrameStyleOf } from '../../data/maps/areaShape.js';
-import { HEIGHT_STEP, MIN_HEIGHT } from '../../data/maps/layoutStore.js';
+import { revealCeilingCode } from '../../utils/revealGlsl.js';
 import { DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { brokenCrossing, crystalMesh, DeepCavePlugin } from './deepCave.js';
+import { crystalAxis, crystalMesh, DeepCavePlugin } from './deepCave.js';
+import { lavaMaterial, lavaMesh, lavaPoolOf } from './lavaPool.js';
+import { lavaEmbers } from '../../effects/lavaEmbers.js';
 import { buildRopeBridge, ropeDeckAt, ropeSag, ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
 import { meshFromBuffer } from '../../utils/buildingGeometry.js';
 import { plankMaterial } from '../../utils/plankFactory.js';
@@ -48,7 +50,7 @@ export default {
     this.caveBridgeRepaired = value === true;
     if (!this.caveBridge) return;
     for (const mesh of this.caveBridge.broken) mesh.setEnabled(!this.caveBridgeRepaired);
-    for (const mesh of this.caveBridge.parts) mesh.setEnabled(this.caveBridgeRepaired);
+    this.caveBridge.wood.setEnabled(this.caveBridgeRepaired);
   },
 
   caveBridgeDeckAt(x, z, level) {
@@ -58,30 +60,41 @@ export default {
     return ropeDeckAt(plan, x);
   },
 
+  createCaveLava() {
+    this.lava.embers?.dispose();
+    this.lava.embers = null;
+    this.lava.pool = lavaPoolOf(this.layout?.floor);
+    if (!this.lava.pool) return;
+    const key = 'terrainCaveLavaMat';
+    if (!this.materials.has(key)) this.materials.set(key, lavaMaterial(this.s));
+    this.surfaces.push(lavaMesh(this.s, this.lava.pool, this.materials.get(key)));
+    this.lava.embers = lavaEmbers(this.s, this.lava.pool);
+  },
+
   createCaveCrystals() {
     this.crystals.length = 0;
     for (const cell of this.layout?.floor || []) {
       if (!cell.crystal) continue;
-      const { offsetX, offsetZ, height } = cell.crystal;
+      const { offsetX, offsetZ, height, wall, lift = 0 } = cell.crystal;
       const x = cell.cx * CELL_SIZE + offsetX;
       const z = cell.cz * CELL_SIZE + offsetZ;
-      const y = this.heightAt(x, z, cell.level);
-      this.crystals.push({ x, y, z, height, level: cell.level, chasm: cell.chasm });
+      const y = this.heightAt(x, z, cell.level) + lift;
+      this.crystals.push({ x, y, z, height, level: cell.level, axis: crystalAxis(wall) });
     }
     const banks = this.layout?.floor?.filter(f => f.brokenBridge) || [];
     this.caveBridge = null;
     const west = banks.find(f => f.brokenBridge === 1);
     const east = banks.find(f => f.brokenBridge === -1);
     if (west && east && west.level === east.level && west.cz === east.cz && west.cx + 1 < east.cx) {
-      const wood = 'terrainCaveCrossingMat';
-      if (!this.materials.has(wood)) {
-        const material = new StandardMaterial(wood, this.s);
+      const key = 'terrainCaveCrossingMat';
+      if (!this.materials.has(key)) {
+        const material = new StandardMaterial(key, this.s);
         material.diffuseTexture = plankMaterial(this.s).diffuseTexture;
         material.specularColor.set(0.04, 0.04, 0.04);
-        new DeepCavePlugin(material, this.crystals);
-        this.materials.set(wood, material);
+        new DeepCavePlugin(material, this.crystals, this.lava);
+        this.materials.set(key, material);
       }
-      const material = this.materials.get(wood);
+      const material = this.materials.get(key);
       const plan = {
         axis: 'x', repaired: true, level: west.level, vc: west.cz * CELL_SIZE,
         u0: (west.cx + 0.5) * CELL_SIZE, u1: (east.cx - 0.5) * CELL_SIZE,
@@ -89,17 +102,19 @@ export default {
       };
       plan.sag = ropeSag(plan);
       const banks = [west, east];
-      const broken = banks.map(bank => brokenCrossing(this.s, bank, material));
-      const built = buildRopeBridge(plan, Math.abs(west.cx * 31 + west.cz));
-      const parts = ['wood', 'rope'].map(key => {
-        const mesh = meshFromBuffer('caveBridge_' + key, built[key], this.s);
+      const seed = Math.abs(west.cx * 31 + west.cz);
+      const meshOf = (name, buffer) => {
+        const mesh = meshFromBuffer(name, buffer, this.s);
         mesh.material = material;
         mesh.isPickable = false;
         mesh.receiveShadows = true;
         return mesh;
-      });
-      this.surfaces.push(...broken, ...parts);
-      this.caveBridge = { plan, banks, broken, parts };
+      };
+      const built = buildRopeBridge(plan, seed);
+      const broken = buildRopeBridge({ ...plan, bare: true }, seed).halves.map(half => meshOf('brokenCrossing', half));
+      const wood = meshOf('caveBridge_wood', built.wood);
+      this.surfaces.push(...broken, wood, meshOf('caveBridge_rope', built.rope));
+      this.caveBridge = { plan, banks, broken, wood };
       this.setCaveBridgeRepaired(this.caveBridgeRepaired);
     }
     if (!this.crystals.length) return;
@@ -416,7 +431,7 @@ export default {
         if (level >= 0 || !Number.isFinite(ceil)) continue;
         if (!ceilings.has(level)) ceilings.set(level, new Map());
         const layer = ceilings.get(level);
-        const code = Math.round(ceil / HEIGHT_STEP) - MIN_HEIGHT + 1;
+        const code = revealCeilingCode(ceil);
         for (let dx = -1; dx <= 1; dx++) {
           for (let dz = -1; dz <= 1; dz++) {
             const offset = indexOf(cx + dx, cz + dz) * 4 + 2;

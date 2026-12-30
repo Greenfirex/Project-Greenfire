@@ -16,6 +16,7 @@ const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const CAVE_WALL_SKIRT = 1;
 export const DOOR_LINTEL_DEPTH = 0.25;
 const RING_CAP_DROP = 0.02;
+const DEEP_CUT_REACH = 6;
 
 function hash01(value) {
   const n = Math.sin(value * 127.1 + 311.7) * 43758.5453;
@@ -377,7 +378,8 @@ export function buildRunVolumeBuckets(layout, options = {}) {
                 return [gx + dx * out, edgeY - depth * drop, gz + dz * out];
               };
               const strip = (a, b, low, high) => {
-                const points = [lip(a, low), lip(a, high), lip(b, high), lip(b, low)];
+                const [from, to] = dx < 0 || dz > 0 ? [a, b] : [b, a];
+                const points = [lip(from, low), lip(from, high), lip(to, high), lip(to, low)];
                 quad(caveWall, points, points.flatMap(([x,y,z]) => [(x + z) / caveTile, y / caveTile]));
               };
               for (let i = 0; i < subdivisions; i++) {
@@ -406,7 +408,16 @@ export function buildRunVolumeBuckets(layout, options = {}) {
   const ringFloors = new Map();
   const deepCells = (world.floor || []).filter(cell => cell.caveSurface === 'deep');
   const deepBase = Math.min(...deepCells.map(cell => cell.liftY)) - CAVE_WALL_SKIRT;
-  const deepTop = Math.max(...deepCells.map(cell => cell.ceilY));
+  const deepCeilings = new Map(deepCells.map(cell => [`${cell.cx},${cell.cz}`, cell.ceilY]));
+  const deepTopNear = (cx, cz) => {
+    let top = -Infinity;
+    for (let dx = -DEEP_CUT_REACH; dx <= DEEP_CUT_REACH; dx += 1) {
+      for (let dz = -DEEP_CUT_REACH; dz <= DEEP_CUT_REACH; dz += 1) {
+        top = Math.max(top, deepCeilings.get(`${cx + dx},${cz + dz}`) ?? -Infinity);
+      }
+    }
+    return top;
+  };
   for (const [id, spans] of air) {
     const caves = spans.filter((span) => span.level < 0);
     if (!caves.length) continue;
@@ -442,7 +453,7 @@ export function buildRunVolumeBuckets(layout, options = {}) {
     const run = (solids.get(id) || []).find(([start, end]) => start <= floor + EPS && end > floor + EPS);
     if (!run || run[1] - floor <= EPS) continue;
     const [cx, cz] = id.split(',').map(Number);
-    rings.set(id, { cx, cz, rock, floor, bottom: Math.max(run[0], rock === 'deep' ? deepBase : floor - CAVE_WALL_SKIRT), cut: rock === 'deep' ? deepTop : floor + ringHeight, top: run[1] });
+    rings.set(id, { cx, cz, rock, floor, bottom: Math.max(run[0], rock === 'deep' ? deepBase : floor - CAVE_WALL_SKIRT), cut: rock === 'deep' ? deepTopNear(cx, cz) : floor + ringHeight, top: run[1] });
   }
   const ringHeightAt = (ring, gx, gz, dx, dz) => {
     const side = dx !== 0 || dz !== 0;

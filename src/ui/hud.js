@@ -71,6 +71,7 @@ export default class Hud {
         <span id="hud-clock-phase">—</span>
         <span id="hud-clock-speed">1×</span>
       </div>
+      <div class="hud-clock__place" id="hud-clock-place"></div>
       <div class="hud-clock__speeds" id="hud-clock-speeds"></div>
       <div class="hud-clock__flash" id="hud-clock-flash"></div>
     `;
@@ -91,6 +92,7 @@ export default class Hud {
     this.clockTimeEl = this.clockEl.querySelector('#hud-clock-time');
     this.clockPhaseEl = this.clockEl.querySelector('#hud-clock-phase');
     this.clockSpeedEl = this.clockEl.querySelector('#hud-clock-speed');
+    this.clockPlaceEl = this.clockEl.querySelector('#hud-clock-place');
     this.clockFlashEl = this.clockEl.querySelector('#hud-clock-flash');
     this.clockFlashTimer = 0;
   }
@@ -112,6 +114,11 @@ export default class Hud {
   setClockPhase(text) {
     if (!this.clockPhaseEl || this.clockPhaseEl.textContent === text) return;
     this.clockPhaseEl.textContent = text;
+  }
+
+  setClockPlace(text) {
+    if (!this.clockPlaceEl || this.clockPlaceEl.textContent === text) return;
+    this.clockPlaceEl.textContent = text;
   }
 
   setClockSpeed(paused, speed) {

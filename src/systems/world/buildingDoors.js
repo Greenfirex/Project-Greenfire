@@ -2,7 +2,7 @@
 // stejně se chová i posuvný kus nábytku (knihovna ovládaná knihou). Zavřené jsou pro postavu i tvory zeď;
 // které dveře jsou otevřené, drží BuildingSystem (ukládá se). Dveře si pamatují svou stavbu (zámek stavby hlídá scéna).
 // Dveře se závorou (bar) jdou poprvé otevřít jen zevnitř. Poklop v podlaze (hatch) se překlápí na bok, otevírá ho jen postava lezoucí po žebříku a otevřená díra nepustí nikoho přes sebe; s `until` ho scéna drží zavřený (a dveře na závoře), dokud hráč nepřečte ten nález, potom zůstane otevřený.
-// Dveře s `once` (víko sarkofágu) se otevřou jednou provždy a s `tip` se na konci posunu opřou šikmo o zem.
+// Dveře s `once` (víko sarkofágu) se otevřou jednou provždy, s `tip` se na konci posunu opřou šikmo o zem a se `sinks` (tajná deska v ruinách) zajedou celé do země.
 // Patří k BuildingSystem (sdílí jeho this).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -122,11 +122,16 @@ export default {
     }
     else if (door.kind === 'hatch') door.node.rotation.z = door.style.swing * ease(door.open);
     else door.node.rotation.y = door.yaw - door.sign * door.style.swing * ease(door.open);
-    if (door.bar) door.bar.node.position.x = door.bar.slide * ease(door.bar.open);
+    if (door.bar?.node) door.bar.node.position.x = door.bar.slide * ease(door.bar.open);
   },
 
   doorShift(door) {
     return door.kind === 'slide' ? door.slide * ease(door.open) : 0;
+  },
+
+  doorGone(door) {
+    if (door.kind === 'hinge' || door.sinks) return door.goal > 0;
+    return door.kind === 'hatch' && door.goal === 0;
   },
 
   hatches() {

@@ -3,6 +3,7 @@
 import { PAINT_ALL, PAINT_CREATURES, PAINT_TERRAIN } from '../data/catalogs/brushes.js';
 import { HEIGHT_STEP } from '../data/maps/layoutStore.js';
 import { CELL_SIZE, cellKey } from '../utils/gridMath.js';
+import { REVEAL_EDITOR_MARK, revealCeilingCode } from '../utils/revealGlsl.js';
 import { CAVE_OPEN_STEP, DOOR_FRAME_STYLES, caveOpensInto, columnsByCell, doorFrameStyleOf, dropDecorationCell, dropLayerCell, floorCellAt, layerLiftAt, levelOfEntry, planeLevels } from '../data/maps/areaShape.js';
 import { SIDES, parseCell } from './editorSettings.js';
 import { AUTO_CLIFF_STEP } from '../utils/terrainField.js';
@@ -13,6 +14,7 @@ const MAX_CORRIDOR_STEP = 1;
 export const DEFAULT_CLEARANCE = 3;
 
 const CAVE_START_REACH = 1;
+const VIEW_RIM = 2;
 
 function edgeKind(planes, level, floor, ceil) {
   if (!planes) return 'thin';
@@ -104,9 +106,18 @@ export default {
     const text = String(name || '').trim().slice(0, CAVE_NAME_MAX);
     if ((this.caveNameOf(level, cx, cz) || '') === text) return true;
     this.pushHistory([]);
-    const kept = (this.layout.caveNames || []).filter((item) => item.level !== level || !region.has(`${item.cx},${item.cz}`));
-    if (text) kept.push({ level, cx, cz, name: text });
-    this.layout.caveNames = kept;
+    const found = caveNameAt(caveNameIndex(this.layout), level, cx, cz);
+    const names = this.layout.caveNames || [];
+    if (found?.part) {
+      this.layout.caveNames = names.flatMap((item) => {
+        if (`${item.level}@${item.cx},${item.cz}` !== found.id) return [item];
+        return text ? [{ ...item, name: text }] : [];
+      });
+    } else {
+      const kept = names.filter((item) => item.part || item.level !== level || !region.has(`${item.cx},${item.cz}`));
+      if (text) kept.push({ level, cx, cz, name: text });
+      this.layout.caveNames = kept;
+    }
     this.repaint([]);
     return true;
   },
@@ -114,7 +125,7 @@ export default {
   selectFloor(level) {
     this.floorLevel = level;
     this.clearAreaSelection();
-    const cells = this.floorEntries(level);
+    const cells = this.floorEntries(level).filter((entry) => !entry.chasm);
     if (level < 0 && cells.length) this.floorHeight = Math.min(...cells.map((entry) => entry.liftY || 0));
   },
 
@@ -521,10 +532,23 @@ export default {
     const width = maxX - minX + 2;
     const height = maxZ - minZ + 2;
     const data = new Uint8Array(width * height * 4);
-    for (let index = 2; index < data.length; index += 4) data[index] = 255;
+    for (let index = 0; index < data.length; index += 4) {
+      data[index + 2] = 1;
+      data[index + 3] = REVEAL_EDITOR_MARK;
+    }
     for (const entry of this.floorEntries()) {
       const index = ((entry.cz - minZ) * width + (entry.cx - minX)) * 4;
       data[index + 1] = 255;
+      const code = revealCeilingCode(Number.isFinite(entry.ceilY) ? entry.ceilY : (entry.liftY || 0) + this.floorClearance);
+      for (let dx = -VIEW_RIM; dx <= VIEW_RIM; dx += 1) {
+        for (let dz = -VIEW_RIM; dz <= VIEW_RIM; dz += 1) {
+          const cx = entry.cx + dx - minX;
+          const cz = entry.cz + dz - minZ;
+          if (cx < 0 || cz < 0 || cx >= width || cz >= height) continue;
+          const offset = (cz * width + cx) * 4 + 2;
+          data[offset] = Math.max(data[offset], code);
+        }
+      }
     }
     return { data, width, height, minX, minZ, lit: 0 };
   },

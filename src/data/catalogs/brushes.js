@@ -1,5 +1,6 @@
 // Katalog brushů — deklarace „co se má na zóně vyplnit“.
 // Povrchový štětec se skládá ze seznamu podkladů, takže nový povrch stačí přidat v katalogu dekorací.
+import { REGIONS } from './regions.js';
 import { CRAB } from './crabs.js';
 import { LIZARD } from './lizards.js';
 import { PARROT } from './parrots.js';
@@ -323,6 +324,7 @@ export const BRUSHES = {
     ...styleGroups({
       forest: ['Lesní', ['mushroom_red', 'mushroom_tan']],
       glow: ['Svítivé', ['mushroom_glow']],
+      giant: ['Obří svítivé', ['mushroom_giant']],
     }),
     options: [RANDOM_OPTION],
     deco: true,
@@ -507,6 +509,16 @@ export const BRUSHES = {
     note: 'Klikni do prohlubně — voda ji naplní až po okraj. Klik na jezero hladinu zvedne, pravé tlačítko ji sníží, v režimu Mazat jezero zmizí.',
     shape: 'blob',
     lake: true,
+  },
+  region: {
+    label: 'Oblast',
+    note: 'Určí, jak se kraj jmenuje. Jméno vidí hráč pod časem, když není v jeskyni ani u stavby. Vyber oblast, táhni přes buňky a potvrď Aplikovat; barvy ukazují, co komu patří. Vzhled mapy se nemění.',
+    shape: 'blob',
+    region: true,
+    radius: 2,
+    style: Object.keys(REGIONS)[0],
+    styles: Object.keys(REGIONS),
+    styleLabels: Object.fromEntries(Object.entries(REGIONS).map(([key, region]) => [key, region.displayName])),
   },
   river: {
     label: 'Řeka',
@@ -813,13 +825,13 @@ export function brushAboveGroundOnly(brushKey) {
   const brush = BRUSHES[brushKey];
   if (!brush || brush.erase) return false;
   return Boolean(brush.height || brush.heights || brush.surface || brush.cliff || brush.join || brush.bridge
-    || brush.fish || brush.animals || brush.waterPlant || brush.spawn || brush.lake || brush.river || brush.flora || brush.waterOnly || brush.shape === 'line');
+    || brush.fish || brush.animals || brush.waterPlant || brush.spawn || brush.lake || brush.river || brush.region || brush.flora || brush.waterOnly || brush.shape === 'line');
 }
 
 export function brushPaintParts(brushKey, style) {
   const brush = BRUSHES[brushKey];
   if (!brush) return PAINT_ALL;
-  if (brush.spawn || brush.lake || brush.river) return PAINT_NOTHING;
+  if (brush.spawn || brush.lake || brush.river || brush.region) return PAINT_NOTHING;
   if (brush.erase) return ERASE_PARTS[style];
   if (brush.creature || brush.creatureSettings) return PAINT_CREATURE_ONLY;
   if (brush.fish) return PAINT_FISH_ONLY;

@@ -40,6 +40,7 @@ export const HUD_TABS = [
     sections: [
       { brushes: ['surface', 'trail'] },
       { label: 'Stavby', brushes: ['boardwalk'] },
+      { label: 'Jména krajiny', brushes: ['region'] },
     ],
   },
   {

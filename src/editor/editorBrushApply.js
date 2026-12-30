@@ -13,6 +13,7 @@ import { questFoeOf } from '../data/catalogs/questFoes.js';
 import { hash01, valueNoise } from '../utils/noise.js';
 import { SIDES, AROUND, onSurface, parseCell } from './editorSettings.js';
 import { decoPlacement } from '../utils/decoPlacement.js';
+import { regionGrid, regionsFromGrid } from '../data/maps/regionCells.js';
 
 const COCONUT_CHANCE = 1 / 3;
 const COCONUT_MAX = 2;
@@ -201,10 +202,25 @@ export default {
     if (brush.animals) return () => this.applySmallAnimalsBrush(brush, zone, mode);
     if (brush.waterPlant) return () => this.applyWaterPlants(this.styleFor(brushKey), zone, mode);
     if (brush.spawn) return () => this.applySpawnCell(zone);
+    if (brush.region) return () => this.applyRegion(zone, mode === 'remove' ? null : this.styleFor(brushKey));
     if (brush.erase) return () => this.applyEraser(zone);
     if (brush.surface) return () => this.applyBeach(brushKey, zone, mode);
     if (brush.height || brush.heights) return () => this.applyHeightDraft(brushKey, zone, mode);
     return null;
+  },
+
+  applyRegion(zone, region) {
+    const grid = regionGrid(this.layout.regions);
+    let changed = 0;
+    for (const { cx, cz } of zone) {
+      const key = cellKey(cx, cz);
+      if ((grid.get(key) || null) === region) continue;
+      if (region) grid.set(key, region);
+      else grid.delete(key);
+      changed += 1;
+    }
+    if (changed) this.layout.regions = regionsFromGrid(grid);
+    return changed;
   },
 
   dropCoconuts(palm, def, level) {

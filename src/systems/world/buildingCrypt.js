@@ -60,7 +60,7 @@ function walls(system, plan) {
   }
 }
 
-function emblem(buffer, place, out, size) {
+export function emblem(buffer, place, out, size) {
   for (const [radius, depth, color] of EMBLEM) {
     pushCylinder(buffer, place, [0, 0, 0], out.map((value) => value * depth * size), radius * size, flatPaint(color), { sides: 18 });
   }

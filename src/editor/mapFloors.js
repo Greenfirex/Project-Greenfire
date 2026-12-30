@@ -9,9 +9,10 @@ import { CAVE_OPEN_STEP } from '../data/maps/areaShape.js';
 import { CAVE_NAME_MAX } from '../data/maps/caveNames.js';
 import { SIDES, MARK_COLORS } from './editorSettings.js';
 import { ZONE } from './mapOverlays.js';
-import { CELL_SIZE, cellKey } from '../utils/gridMath.js';
+import { CELL_SIZE, cellKey, worldToCellCoords } from '../utils/gridMath.js';
 
 const FRAME_NAMES = { stone: 'kamenný', dirt: 'hliněný' };
+const NEAR_FLOOR_REACH = 12;
 const GUIDE_FAR_ROCK = 8;
 const GUIDE_BANDS = ['open', 'near', 'deep', 'far'];
 const GUIDE_DIM = 0.5;
@@ -90,7 +91,38 @@ export default {
     const level = this.mode.floorLevel;
     const navigation = this.s.navigation;
     if (navigation.isWalkableAt(x, z, level)) return this.s.terrainSystem.heightAt(x, z, level);
-    return picking && this.mode.mode === 'zone' && navigation.floorCells(level).size ? NO_FLOOR_PICK_HEIGHT : this.mode.floorHeight;
+    return this.nearestFloorHeight(x, z, level, picking);
+  },
+
+  nearestFloorHeight(x, z, level, picking) {
+    const { layout } = this.mode;
+    if (this.nearFloors?.layout !== layout || this.nearFloors.level !== level) {
+      const lava = this.s.terrainSystem.lava.pool;
+      const lifts = new Map(this.mode.floorEntries(level).map((entry) => [cellKey(entry.cx, entry.cz),
+        entry.chasm && lava?.level === level ? lava.top : entry.liftY || 0]));
+      this.nearFloors = { layout, level, lifts, found: new Map() };
+    }
+    const { lifts, found } = this.nearFloors;
+    const { cx, cz } = worldToCellCoords(x, z);
+    const id = cellKey(cx, cz);
+    if (picking && lifts.size) return lifts.get(id) ?? NO_FLOOR_PICK_HEIGHT;
+    if (!found.has(id)) {
+      let best = Infinity;
+      let height = this.mode.floorHeight;
+      for (let reach = 0; reach <= NEAR_FLOOR_REACH && reach <= best; reach += 1) {
+        for (let dx = -reach; dx <= reach; dx += 1) {
+          for (let dz = -reach; dz <= reach; dz += Math.abs(dx) === reach ? 1 : Math.max(1, reach * 2)) {
+            const lift = lifts.get(cellKey(cx + dx, cz + dz));
+            const distance = Math.hypot(dx, dz);
+            if (lift === undefined || distance >= best) continue;
+            best = distance;
+            height = lift;
+          }
+        }
+      }
+      found.set(id, height);
+    }
+    return found.get(id);
   },
 
   floorView() {
@@ -98,6 +130,7 @@ export default {
   },
 
   syncFloorView() {
+    this.nearFloors = null;
     const underground = this.mode.active && this.mode.undergroundView;
     this.s.revealSystem.setEditorMap(underground ? this.mode.floorViewMap() : null);
     this.s.gridSystem.setOverlaysOnTop(underground);
@@ -240,7 +273,7 @@ export default {
     }
     this.s.dialog.ask({
       title: 'Pojmenovat jeskyni',
-      text: 'Jméno platí pro celou souvislou jeskyni v tomhle patře. Hráč ho uvidí na mapě a v oznámení Objeveno. Prázdné pole jméno smaže.',
+      text: 'Jméno platí pro celou souvislou jeskyni v tomhle patře, nebo jen pro její část, pokud už má vlastní jméno. Hráč ho uvidí na mapě a v oznámení Objeveno. Prázdné pole jméno smaže.',
       input: { value: this.mode.caveNameOf(level, cell.cx, cell.cz) || '', placeholder: this.caveFloorLabel(level), maxLength: CAVE_NAME_MAX },
       confirmLabel: 'Uložit',
       onConfirm: (name) => {

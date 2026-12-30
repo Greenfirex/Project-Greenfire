@@ -3,6 +3,7 @@ import { getMap } from './maps.js';
 import { HEIGHT_STEP } from '../maps/layoutStore.js';
 import { PLANE_LAYERS } from '../maps/areaShape.js';
 import { caveNamesOf } from '../maps/caveNames.js';
+import { regionsOf } from '../maps/regionCells.js';
 
 export const MAP_VERSION = 10;
 const GRID_025_VERSION = 10;
@@ -91,6 +92,7 @@ export function layoutFromMapFile(file, fallbackSeed = 1) {
     connectors: copy(world.connectors),
     floorNames: { ...(world.floorNames || {}) },
     caveNames: caveNamesOf(world.caveNames),
+    regions: regionsOf(world.regions),
     buildings: copy(world.buildings),
     plans: plansOf(world.plans),
   };
@@ -164,6 +166,7 @@ export function mapFileFromLayout(mapKey, layout) {
     connectors: (layout.connectors || []).length ? layout.connectors.map((item) => ({ ...item })) : undefined,
     floorNames: Object.keys(layout.floorNames || {}).length ? { ...layout.floorNames } : undefined,
     caveNames: caveNamesOf(layout.caveNames).length ? caveNamesOf(layout.caveNames) : undefined,
+    regions: Object.keys(regionsOf(layout.regions)).length ? regionsOf(layout.regions) : undefined,
     buildings: (layout.buildings || []).length ? copy(layout.buildings) : undefined,
     plans: plansOf(layout.plans).length ? plansOf(layout.plans) : undefined,
   };

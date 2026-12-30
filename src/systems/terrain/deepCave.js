@@ -1,18 +1,21 @@
-// Krystaly v hlubinách. Z jednotlivých hranolů tvoří trsy a přibarvují okolní skálu podle vzdálenosti.
+// Krystaly a záře lávy v hlubinách. Krystaly tvoří trsy z hranolů; obojí přibarvuje okolní skálu podle vzdálenosti.
+// Krystal s `wall` roste šikmo ze stěny na té straně buňky, ostatní stojí na podlaze.
+// Stěny propasti na straně kamery láva nepřibarví, jsou vidět jen zezadu.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { hashValues } from '../../utils/noise.js';
-import { createBuffer, pushBox, pushCylinder, meshFromBuffer } from '../../utils/buildingGeometry.js';
-import { ROPE_BRIDGE } from '../../utils/ropeBridgeShape.js';
-import { CELL_SIZE } from '../../utils/gridMath.js';
+import { LAVA_BOXES } from './lavaPool.js';
 
 const LIGHTS = Array.from({ length: 20 }, (_, i) => `crystalLight${i}`);
+const WALL_LEAN = 0.62;
+const LAVA = Array.from({ length: LAVA_BOXES }, (_, i) => `lavaBox${i}`);
 
 export class DeepCavePlugin extends MaterialPluginBase {
-  constructor(material, crystals) {
+  constructor(material, crystals, lava) {
     super(material, 'DeepCave', 310, {}, true, true);
     this.crystals = crystals;
+    this.lava = lava;
   }
 
   getClassName() {
@@ -20,7 +23,7 @@ export class DeepCavePlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    return { ubo: LIGHTS.map(name => ({ name, size: 4, type: 'vec4' })) };
+    return { ubo: [...[...LIGHTS, ...LAVA].map(name => ({ name, size: 4, type: 'vec4' })), { name: 'lavaGlow', size: 4, type: 'vec4' }] };
   }
 
   bindForSubMesh(ubo) {
@@ -29,83 +32,80 @@ export class DeepCavePlugin extends MaterialPluginBase {
       if (!c) ubo.updateFloat4(LIGHTS[i], 0, 0, 0, 0);
       else {
         const radius = Math.min(5, 1.9 + c.height * 0.85);
-        ubo.updateFloat4(LIGHTS[i], c.x, c.y + c.height * 0.7, c.z, 1 / (radius * radius));
+        const reach = c.height * 0.7;
+        ubo.updateFloat4(LIGHTS[i], c.x + c.axis[0] * reach, c.y + c.axis[1] * reach, c.z + c.axis[2] * reach, 1 / (radius * radius));
       }
     }
+    const pool = this.lava.pool;
+    for (let i = 0; i < LAVA.length; i++) ubo.updateFloat4(LAVA[i], ...(pool?.boxes[i] || [0, 0, 0, 0]));
+    const time = performance.now() / 1000;
+    ubo.updateFloat4('lavaGlow', pool ? pool.top : 0, 1 + 0.06 * Math.sin(time * 1.3) + 0.04 * Math.sin(time * 3.1), 0, 0);
   }
 
   getCustomCode(type) {
     if (type === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `
         varying float vMineral;
+        varying float vLava;
+        float lavaNear(vec3 pos, vec4 box) {
+          if (box.z <= 0.0) return 0.0;
+          return 1.0 - min(1.0, length(max(abs(pos.xz - box.xy) - box.zw, 0.0)) / 5.0);
+        }
         float crystalFalloff(vec3 pos, vec4 source) {
           vec3 delta = pos - source.xyz;
           float d = max(0.0, 1.0 - dot(delta, delta) * source.w);
           return source.w > 0.0 ? d * d * d : 0.0;
         }`,
       CUSTOM_VERTEX_MAIN_END: `vMineral = 0.0;
-        ${LIGHTS.map(name => `vMineral += crystalFalloff(vPositionW, ${name});`).join('\n')}`,
+        ${LIGHTS.map(name => `vMineral += crystalFalloff(vPositionW, ${name});`).join('\n')}
+        vLava = 0.0;
+        ${LAVA.map(name => `vLava = max(vLava, lavaNear(vPositionW, ${name}));`).join('\n')}
+        vLava *= vLava * (1.0 - smoothstep(0.0, 8.0, vPositionW.y - lavaGlow.x)) * step(lavaGlow.x - 1.0, vPositionW.y);
+        float lavaBehind = 0.0;
+        float lavaBefore = 0.0;
+        ${LAVA.map(name => `lavaBehind = max(lavaBehind, lavaNear(vPositionW + vec3(-0.8, 0.0, 0.8), ${name}));
+        lavaBefore = max(lavaBefore, lavaNear(vPositionW + vec3(0.8, 0.0, -0.8), ${name}));`).join('\n')}
+        if (lavaBehind > 0.99 && lavaBefore < 0.99 && vPositionW.y < lavaGlow.x + 3.2) vLava = 0.0;`,
     };
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: 'varying float vMineral;',
+      CUSTOM_FRAGMENT_DEFINITIONS: 'varying float vMineral; varying float vLava;',
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         float poolDark = smoothstep(-15.0, -10.0, vPositionW.y);
         float strata = sin(vPositionW.y * 6.1 + vPositionW.x * 0.72 + vPositionW.z * 0.37);
         vec3 shale = mix(baseColor.rgb, vec3(dot(baseColor.rgb, vec3(0.3, 0.56, 0.14))), 0.72);
         color.rgb *= vec3(0.56, 0.54, 0.53) * (0.95 + 0.05 * strata);
         color.rgb += (shale + 0.056) * (vec3(0.08, 0.09, 0.11) + vec3(0.06, 0.36, 0.43) * min(1.0, vMineral));
-        color.rgb *= mix(0.045, 1.0, poolDark);`,
+        color.rgb *= mix(0.045, 1.0, poolDark);
+        float lavaFacing = mix(1.0, 0.3, smoothstep(0.35, 0.9, abs(normalW.y)));
+        color.rgb += (shale + 0.05) * vec3(1.0, 0.34, 0.08) * vLava * lavaFacing * lavaGlow.y * 1.15;`,
     };
   }
 }
 
-export function brokenCrossing(scene, { cx, cz, liftY, brokenBridge: dir }, material) {
-  const b = createBuffer();
-  const r = ROPE_BRIDGE;
-  const wood = () => r.postTint;
-  const rope = () => r.ropeTint;
-  const beam = (a, end, radius, paint = wood) => pushCylinder(b, { x: 0, y: 0, z: 0 }, a, end, radius, paint, { sides: 7 });
-  const x = (cx + dir / 2) * CELL_SIZE;
-  const z = cz * CELL_SIZE;
-  const at = (u, h, v) => [x + dir * u, liftY + h, z + v];
-  const plank = (u, y, length, tilt, yaw) => pushBox(b, {
-    center: at(u, y, 0), size: [r.plankWidth, r.plankThick, length], tiltZ: dir * tilt, yaw,
-  }, wood, r.plankTile);
-  for (let i = 0; i < 7; i++) plank(i * r.plankStep - 0.85, 0.08, 1.72, 0, 0.04 * Math.sin(i));
-  for (const side of [-1, 1]) {
-    const v = side * r.railSide;
-    beam(at(-0.88, -0.5, v), at(-0.87, 1.35, v), r.postRadius);
-    beam(at(-0.7, -0.13, v), at(1.14, -0.13, v), 0.105);
-    beam(at(-0.4, -1.83, v), at(1.05, -0.15, v), r.postRadius);
-    const points = [at(-0.88, 1.09, v), at(0.63, 0.45, v), at(1.2, 0, v), at(1.6, -1.17, v), at(1.74, -2.35, v), at(1.68, -3.1 + side * 0.21, v)];
-    for (let i = 1; i < points.length; i++) beam(points[i - 1], points[i], r.ropeRadius * 1.6, rope);
-  }
-  for (let i = 0; i < (dir > 0 ? 9 : 5); i++) {
-    if (i === 3) continue;
-    const drop = i * 0.28;
-    plank(1.2 + 0.52 * (1 - Math.exp(-drop)), -drop, i === 6 ? 0.91 : 1.62, -1.23, i * 0.023);
-  }
-  const mesh = meshFromBuffer('brokenCrossing', b, scene);
-  mesh.material = material;
-  mesh.isPickable = false;
-  mesh.receiveShadows = true;
-  return mesh;
+export function crystalAxis(wall) {
+  if (!wall) return [0, 1, 0];
+  const out = Math.cos(WALL_LEAN);
+  return [-wall[0] * out, Math.sin(WALL_LEAN), -wall[1] * out];
 }
 
 export function crystalMesh(scene, crystals, material) {
   const positions = [], indices = [], colors = [];
-  for (const { x, y, z, height, chasm } of crystals) {
+  for (const { x, y, z, height, axis } of crystals) {
+    const turn = 1 / (1 + axis[1]);
+    const place = (u, up, v) => {
+      const side = u * axis[0] + v * axis[2];
+      return [x + u + axis[0] * (up - side * turn), y + axis[1] * up - side, z + v + axis[2] * (up - side * turn)];
+    };
     for (let i = 0; i < 11; i++) {
       const noise = salt => hashValues(x, z, i, salt);
       const angle = i * 2.4 + noise(1) * 0.45;
       const h = height * (i === 0 ? 1 : (0.32 + noise(2) * 0.54) * (1 - i * 0.048));
-      const r = h * (0.09 + 0.065 * noise(3)) * (chasm ? 0.65 : 1);
+      const r = h * (0.09 + 0.065 * noise(3));
       const reach = i === 0 ? 0.09 : 0.24 + 0.57 * noise(4);
       const point = (side, t, radius) => {
         const a = angle + side * Math.PI / 3;
-        const spread = (h * t * reach + (i ? height * 0.12 : 0)) * (chasm ? 0.61 : 1);
-        return [x + Math.cos(angle) * spread + Math.cos(a) * r * radius,
-          y + h * t, z + Math.sin(angle) * spread + Math.sin(a) * r * radius];
+        const spread = h * t * reach + (i ? height * 0.12 : 0);
+        return place(Math.cos(angle) * spread + Math.cos(a) * r * radius, h * t, Math.sin(angle) * spread + Math.sin(a) * r * radius);
       };
       for (let side = 0; side < 6; side++) {
         const shade = 0.48 + 0.49 * noise(10 + side);

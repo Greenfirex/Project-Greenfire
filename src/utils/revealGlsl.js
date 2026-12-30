@@ -8,6 +8,12 @@ export const REVEAL_UNIFORM_NAMES = ['revealCenter', 'revealParams', 'revealMapM
 export const REVEAL_SAMPLER = 'revealMap';
 export const REVEAL_SIGHT_SAMPLER = 'revealSightMap';
 export const REVEAL_CUT_ABOVE_FLOOR = 3;
+export const REVEAL_EDITOR_MARK = 64;
+
+export function revealCeilingCode(ceiling) {
+  return Math.round(ceiling / HEIGHT_STEP) - MIN_HEIGHT + 1;
+}
+
 export const SIGHT_GROUND_LIFT = 0.6;
 export const SIGHT_RISE_START = -0.6;
 export const SIGHT_RISE_FULL = 0.9;
@@ -196,7 +202,7 @@ float revealDoorGlow(vec4 own, float inner) {
 `;
 
 export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0)') {
-  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), cameraCut = '0.0', peek = '1.0', peekOnly = '0.0', canopy = '0.0' } = rules;
+  const { above, hide, keep, inside, restore, column = '0.0', dark = '0.0', far = '0.0', sight = '1.0', sightHide = '0.0', rise = sightRiseByHeight(position), point = sightPointOf(position), cameraCut = '0.0', peek = '1.0', peekOnly = '0.0', canopy = '0.0', reach = '1.0' } = rules;
   return `
 {
   if (${peekOnly} > 0.5 && revealPeekBehind(${position}) < 0.5) discard;
@@ -216,10 +222,10 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
       exitShare = length(revealExitView.xy);
       sightRange = revealExitView.w;
     }
-    float editorMask = step(0.99, revealOwn.b);
+    float editorMask = step(0.1, revealOwn.a) * step(revealOwn.a, 0.5);
     float revealRestore = ${restore} * revealNear * revealOwnLit * (1.0 - editorMask);
     revealRestore = mix(revealRestore, ${restore} * (1.0 - editorMask), exitShare);
-    bool localCeiling = ${inside} > 0.5 && revealOwn.b > 0.0 && editorMask < 0.5;
+    bool localCeiling = revealOwn.b > 0.0 && (${inside} > 0.5 || editorMask > 0.5);
     float ceilingY = (floor(revealOwn.b * 255.0 + 0.5) + ${(MIN_HEIGHT - 1).toFixed(1)}) * ${HEIGHT_STEP.toFixed(2)};
     float cutY = localCeiling ? ceilingY + 0.01 : revealParams.y;
     float revealAbove = ${above} * step(cutY, ${position}.y) * (1.0 - revealRestore);
@@ -245,7 +251,7 @@ export function revealBlock(color, position, rules, normal = 'vec3(0.0, 1.0, 0.0
   if (${sight} > 0.5 && revealSightEye.w > 0.001) {
     float sightUp = max(normalize(${normal}).y, 0.0);
     float sightRise = ${rise} * (1.0 - revealSightDepth.w);
-    float sightHidden = max(revealSightHidden(${point}, sightRange), sightRise);
+    float sightHidden = max(revealSightHidden(${point}, sightRange * ${reach}), sightRise);
     float sightGrain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (${sightHide} * sightHidden > sightGrain) discard;
     float sightOutdoor = 1.0 - revealSightDepth.w;

@@ -93,9 +93,9 @@ export default {
     }));
     const missing = supplies.some(item => item.have < item.need);
     this.dialogueWindow.show({
-      speaker: 'Stržená lávka',
+      speaker: 'Propadlá lávka',
       text: [
-        'Kůly pořád drží. Stačí natáhnout nová lana a přivázat k nim prkna.',
+        'Kůly i lana pořád drží, jen podlaha se propadla. Stačí na ně přivázat nová prkna.',
         supplies.map(item => `${item.name}  ${item.have}/${item.need}`).join('   ·   '),
       ],
       choices: [
@@ -288,10 +288,10 @@ export default {
   doorLocked(door) {
     const lock = this.buildingSystem.barred(door) ? door.bar : this.doorLock(door);
     const root = this.playerSystem.root;
-    if (!lock || door.goal > 0 || (root && this.buildingSystem.insideAt(root.position.x, root.position.z))) return false;
+    if (!lock || door.goal > 0 || (door.secret && this.playerSystem.level < 0) || (root && this.buildingSystem.insideAt(root.position.x, root.position.z))) return false;
     this.log.add(lock.note, 'warn');
     this.audioSystem.play('denied');
-    this.questEvent('try', lock.quest);
+    if (lock.quest) this.questEvent('try', lock.quest);
     return true;
   },
 

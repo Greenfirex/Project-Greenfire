@@ -5,6 +5,8 @@ import { getDecoration } from '../data/catalogs/decorations.js';
 import { getBuilding, getMapSite, buildingCells, buildingCellKeys } from '../data/catalogs/buildings.js';
 import { levelOfEntry } from '../data/maps/areaShape.js';
 import { caveNameAt, caveNameIndex } from '../data/maps/caveNames.js';
+import { regionGrid } from '../data/maps/regionCells.js';
+import { REGIONS } from '../data/catalogs/regions.js';
 import { worldToCellCoords, cellToWorld } from '../utils/gridMath.js';
 import { MAP_FOUND_XP } from './sceneSettings.js';
 
@@ -16,6 +18,8 @@ const MAP_MOUTH_RISE = 1.5;
 const MAP_BUILDING_REACH = 5;
 const MAP_BUILDING_RISE = 3;
 const MAP_SITE_GAP = 6;
+const PLACE_NAME_REACH = 2;
+const PLACE_NAME_SECONDS = 1;
 const MAP_FOUND_TITLE = 'Objeveno';
 const MAP_CAVE_NAME = 'Jeskyně';
 const MAP_SIDES = [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]];
@@ -260,8 +264,7 @@ export default {
     return Math.abs(y - this.terrainSystem.walkHeightAt(cellToWorld(cx), cellToWorld(cz), 0)) <= rise;
   },
 
-  discoverNear(cx, cz, y) {
-    const { buildings, mouths } = this.mapSites();
+  discoverNear({ buildings, mouths }, cx, cz, y) {
     for (const site of buildings) {
       const nx = Math.min(Math.max(cx, site.minCx), site.maxCx);
       const nz = Math.min(Math.max(cz, site.minCz), site.maxCz);
@@ -278,8 +281,42 @@ export default {
     }
   },
 
-  discoverCave(level, cx, cz) {
-    const { mouths, caveOf, caveCells } = this.mapSites();
+  regionAt(cx, cz) {
+    const regions = (this.mapLayout && this.mapLayout.regions) || null;
+    if (regions !== this.regionSource) {
+      this.regionSource = regions;
+      this.regionCells = regionGrid(regions);
+    }
+    return this.regionCells ? this.regionCells.get(`${cx},${cz}`) || null : null;
+  },
+
+  placeNameAt({ buildings, caveOf, caveCells }, level, cx, cz, y) {
+    if (level !== 0) return caveCells.has(`${level}|${cx},${cz}`) ? caveOf(level, cx, cz).name : null;
+    let best = null;
+    for (const site of buildings) {
+      const nx = Math.min(Math.max(cx, site.minCx), site.maxCx);
+      const nz = Math.min(Math.max(cz, site.minCz), site.maxCz);
+      const away = Math.max(Math.abs(nx - cx), Math.abs(nz - cz));
+      if (away > PLACE_NAME_REACH || (away && !this.sameHeight(y, nx, nz, MAP_BUILDING_RISE))) continue;
+      if (!best || away < best.away) best = { away, label: site.label };
+    }
+    if (best) return best.label;
+    const region = REGIONS[this.regionAt(cx, cz)];
+    return region ? region.displayName : null;
+  },
+
+  tickPlaceName(tick) {
+    if (this.editor.active || !this.placeName || this.placeName === this.placeNameShown) {
+      this.placeNameClock = 0;
+      return;
+    }
+    this.placeNameClock = (this.placeNameClock || 0) + tick;
+    if (this.placeNameShown && this.placeNameClock < PLACE_NAME_SECONDS) return;
+    this.placeNameShown = this.placeName;
+    this.hud.setClockPlace(this.placeName);
+  },
+
+  discoverCave({ mouths, caveOf, caveCells }, level, cx, cz) {
     if (!caveCells.has(`${level}|${cx},${cz}`)) return;
     const cave = caveOf(level, cx, cz);
     for (const mouth of mouths) {
@@ -296,12 +333,14 @@ export default {
     const key = `${level}|${cx},${cz}|${Math.round(root.position.y)}`;
     if (key === this.mapRevealedAt) return;
     this.mapRevealedAt = key;
+    const sites = this.mapSites();
+    this.placeName = this.placeNameAt(sites, level, cx, cz, root.position.y) || this.placeName;
     if (level !== 0) {
-      this.discoverCave(level, cx, cz);
+      this.discoverCave(sites, level, cx, cz);
       return;
     }
     this.exploration.reveal(cx, cz, MAP_REVEAL_RADIUS);
-    this.discoverNear(cx, cz, root.position.y);
+    this.discoverNear(sites, cx, cz, root.position.y);
     this.reachQuestSpots(cx, cz);
   },
 

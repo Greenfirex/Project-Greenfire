@@ -133,7 +133,7 @@ import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
 import { ROD } from '../data/catalogs/fishing.js';
 import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFill, itemFood, itemSpell, itemTravel, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
-import { worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
+import { cellKey, worldToCellCoords, CELL_SIZE } from '../utils/gridMath.js';
 import { caveRegion } from '../data/maps/caveNames.js';
 import { DEFAULT_MAP, getMap } from '../data/catalogs/maps.js';
 import { collectStartupUrls, CREATURE_MODEL_URLS, PLAYER_ASSET_URLS } from '../data/catalogs/modelCatalog.js';
@@ -1340,7 +1340,7 @@ export default class GameScene {
         if (!root) return null;
         const level = this.playerSystem.level;
         if (level < 0) {
-          const door = this.buildingSystem.doors.find(d => d.secret && d.kind === 'slide'
+          const door = this.buildingSystem.doors.find(d => d.secret && d.kind === 'slide' && !(d.once && d.goal > 0)
             && this.buildingSystem.inReach(d, root.position)
             && this.navigation.sharesDoorway(root.position.x, root.position.z, d.x, d.z, level, 0));
           if (!door) return null;
@@ -1360,7 +1360,7 @@ export default class GameScene {
         this.playerSystem.useToward(aim.x, aim.z);
         if (this.doorLocked(target.ref)) return true;
         if (target.ref.book) this.audioSystem.play('tabSwitch');
-        if (this.buildingSystem.unbar(target.ref)) {
+        if (this.buildingSystem.unbar(target.ref) && target.ref.bar.node) {
           this.audioSystem.play('doorOpen');
           return true;
         }
@@ -1658,8 +1658,9 @@ export default class GameScene {
       const { cx, cz, level, radius } = pillar;
       if (radius) this.caveDressSystem.addCaveBarrier(level, cx * CELL_SIZE, cz * CELL_SIZE, 1, 0, 0, radius);
     }
-    for (const { x, z, level, height, chasm } of this.terrainSystem.crystals) {
-      if (!chasm) this.caveDressSystem.addCaveBarrier(level, x, z, 1, 0, 0, height * 0.21);
+    for (const { x, z, level, height, axis } of this.terrainSystem.crystals) {
+      if (axis[1] < 1) continue;
+      this.caveDressSystem.addCaveBarrier(level, x, z, 1, 0, 0, height * 0.21);
     }
     this.sightSystem.setBlockers(this.terrainSystem.liveSurfaces());
     this.fireLights.refreshCasters();
@@ -1922,6 +1923,7 @@ export default class GameScene {
       this.playerStats.tick(tick, this.playerSystem.sprinting);
       this.tickSurvival(tick);
       this.tickExploration();
+      this.tickPlaceName(tick);
     });
     this.refreshClock();
     this.hud.setClockSpeed(false, this.simSystem.speed);
@@ -2463,6 +2465,7 @@ export default class GameScene {
       if (level !== 0 && !this.navigation.isWalkableAt(x, z, level)) return NO_FLOOR_PICK_HEIGHT;
       return this.standHeightAt(x, z, level, this.editor.active ? -Infinity : undefined);
     };
+    this.inputSystem.fallbackHeightAt = (x, z) => this.editor.floorPlane(x, z);
     this.inputSystem.shouldPickByRay = () => this.editor.active && this.editor.mode.selectsArea;
     this.inputSystem.seesThrough = (x, y, z) => this.revealSystem.peekAt(x, y, z) >= PEEK_PICK_THROUGH;
     this.inputSystem.wallPieceOnRay = (ray, level, ground) => {
@@ -2977,10 +2980,13 @@ export default class GameScene {
     const hoverSpan = mapMode === 'height' ? this.editor.mode.heightStampSpan : mapMode === 'zone' ? this.editor.mode.brushSpan : 1;
     const hoverSurfaceAt = (cx, cz) => this.cellSurfaceAt(cx, cz);
     const erasing = Boolean(this.editor.mode.eraseKind) || this.editor.erasing;
+    const underground = this.editor.mode.undergroundView;
+    const onCaveFloor = underground && this.navigation.floorCells(this.editor.mode.floorLevel).has(cellKey(cell.cx, cell.cz));
     const playerSpot = this.editor.mode.isPlayerBrush ? this.editorPlayerSpot(cell, this.editor.mode.paintLevel) : null;
     if (playerSpot) this.gridSystem.showHoverSpot(playerSpot);
     else if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush || this.editor.mode.isInspectBrush) this.gridSystem.clearHoverCell();
-    else this.gridSystem.showHoverCell(cell.cx, cell.cz, hoverSurfaceAt, hoverSpan, erasing);
+    else if (underground && !onCaveFloor && mapMode === 'zone') this.gridSystem.clearHoverCell();
+    else this.gridSystem.showHoverCell(cell.cx, cell.cz, hoverSurfaceAt, hoverSpan, erasing, onCaveFloor ? (x, z) => this.editor.floorPlane(x, z) : null);
     this.editor.syncCreatureRadius(cell);
     if (this.editor.mapMode === 'floors' || this.editor.mode.undergroundView) {
       this.editor.showFloorHoverReadout(cell);

@@ -170,6 +170,7 @@ export default class TerrainSystem {
     this.cavePools = new Map();
     this.caveFloors = new Map();
     this.crystals = [];
+    this.lava = { pool: null, embers: null };
     this.coastalEntrance = new Float32Array(4);
     this.ready = Promise.resolve(null);
     this.waterLevelAtCell = null;
@@ -321,7 +322,10 @@ export default class TerrainSystem {
       kind: 'grid',
       run: () => {
         this.createEdgeAnchors();
-        if (!change) this.createCaveCrystals();
+        if (!change) {
+          this.createCaveLava();
+          this.createCaveCrystals();
+        }
         if (this.urlFlag('corners')) this.surfaces.push(...buildCornerDebugMeshes(this));
         if (!change || change.shape) this.createPicker(this.pickCells());
         this.refreshGridLines();

@@ -17,6 +17,9 @@ import { decorationTemplate } from '../../utils/decoTemplate.js';
 const EDGE_INSETS = [0, 0.05, 0.1];
 const EDGE_LIFT = 0.09;
 
+const HOVER_LIFT = 0.09;
+const HOVER_SPLITS = 6;
+const HOVER_BEHIND = 0.25;
 const HOLO_VALID = new Color3(0.35, 0.95, 0.8);
 const HOLO_INVALID = new Color3(0.95, 0.38, 0.32);
 
@@ -396,20 +399,22 @@ export default class GridSystem {
     if (this.brushMaster) this.brushMaster.setEnabled(false);
   }
 
-  showHoverCell(cx, cz, surfaceAt, span = 1, erasing = false) {
+  showHoverCell(cx, cz, surfaceAt, span = 1, erasing = false, floorAt = null) {
     const size = Math.max(1, Math.round(Number(span) || 1));
-    this.placeHover(cx * CELL_SIZE, surfaceAt(cx, cz), cz * CELL_SIZE, size, erasing);
+    this.placeHover(cx * CELL_SIZE, surfaceAt(cx, cz), cz * CELL_SIZE, size, erasing, floorAt);
   }
 
   showHoverSpot({ x, y, z }) {
     this.placeHover(x, y, z, HOVER_SPOT_SHARE, false);
   }
 
-  placeHover(x, y, z, size, erasing) {
+  placeHover(x, y, z, size, erasing, floorAt = null) {
     if (!this.hoverMaster) {
       this.hoverMaster = MeshBuilder.CreateGround('hoverCellMaster', {
         width: CELL_SIZE * 0.96,
         height: CELL_SIZE * 0.96,
+        subdivisions: HOVER_SPLITS,
+        updatable: true,
       }, this.s);
       const mat = new StandardMaterial('hoverCellMat', this.s);
       mat.disableLighting = true;
@@ -418,17 +423,39 @@ export default class GridSystem {
       this.hoverMaster.isPickable = false;
       this.hoverMaster.setEnabled(false);
       this.hoverMaterial = mat;
+      this.hoverBehind = this.hoverMaster.clone('hoverCellBehind');
+      this.hoverBehind.material = mat;
+      this.hoverBehind.renderingGroupId = 1;
+      this.hoverBehind.visibility = HOVER_BEHIND;
     }
-    this.hoverMaster.renderingGroupId = this.overlayGroup;
+    this.hoverMaster.renderingGroupId = floorAt ? 0 : this.overlayGroup;
     this.hoverMaterial.diffuseColor = erasing ? new Color3(1, 0.5, 0.45) : new Color3(0.78, 0.96, 1);
     this.hoverMaterial.emissiveColor = erasing ? new Color3(0.95, 0.35, 0.3) : new Color3(0.55, 0.86, 1);
-    this.hoverMaster.position = new Vector3(x, y + 0.09, z);
+    this.hoverMaster.position = new Vector3(x, y + HOVER_LIFT, z);
     this.hoverMaster.scaling.set(size, 1, size);
+    this.layHover(floorAt);
     this.hoverMaster.setEnabled(true);
+    this.hoverBehind.position.copyFrom(this.hoverMaster.position);
+    this.hoverBehind.scaling.copyFrom(this.hoverMaster.scaling);
+    this.hoverBehind.setEnabled(Boolean(floorAt));
+  }
+
+  layHover(floorAt) {
+    if (!floorAt && !this.hoverLaid) return;
+    this.hoverLaid = Boolean(floorAt);
+    const { position, scaling } = this.hoverMaster;
+    const points = this.hoverMaster.getVerticesData('position');
+    for (let i = 0; i < points.length; i += 3) {
+      const height = floorAt ? floorAt(position.x + points[i] * scaling.x, position.z + points[i + 2] * scaling.z) + HOVER_LIFT : position.y;
+      points[i + 1] = height - position.y;
+    }
+    this.hoverMaster.updateVerticesData('position', points, true);
   }
 
   clearHoverCell() {
-    if (this.hoverMaster) this.hoverMaster.setEnabled(false);
+    if (!this.hoverMaster) return;
+    this.hoverMaster.setEnabled(false);
+    this.hoverBehind.setEnabled(false);
   }
 
   showCreatureRadius(cx, cz, radiusMeters, surfaceAt, kind = 'roam') {

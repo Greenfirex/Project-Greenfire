@@ -29,6 +29,8 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Old solitary hunter, lean weathered man in his sixties, sharp hawk-like eyes, long grey hair tied back, short grey beard, worn deerskin vest over linen shirt, leather bracer on left forearm, bone knife sheath on belt, patched trousers, soft leather boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] **Lovec z osady**, stráž u západní lávky (dnes Kaimo s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `nativeSentry.js`; potom nový portrét `native_sentry.webp`.
   - Prompt: `Stern tribal swamp warrior, muscular adult man, shaved sides with short black topknot, dark green and white face paint, reed and leather shoulder guard, bone necklace, woven reed loincloth with leather belt, wrapped forearms, bare feet, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Kamenný strážce** do Zapomenuté síně v Ďáblově propasti (−57…−49, −12…−8, patro −2). Dnes ji hlídají jen hryzokrysy.
+  - Prompt: `Ancient stone guardian golem, heavy humanoid body built from weathered carved ruin blocks, moss and small ferns growing in the cracks, broken column drum shoulders, worn blank stone face, massive fists, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 ### Kapitola 1
@@ -203,6 +205,7 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 
 - [ ] Kamenné víko sarkofágu (dnes dveře): `heavy stone sarcophagus lid slowly grinding open, deep scrape, dull thud at the end, dry, close, three seconds`
 - [ ] Poklop a žebřík v majáku (dnes dveře a kroky na dřevě).
+- [ ] Kamenná deska v tajném průchodu do ruin (dnes dřevěné dveře): `heavy ancient stone slab slowly sinking into the ground, deep grinding scrape, small pebbles falling, low final thud, dry, close, three seconds`
 - [ ] Tajné a posuvné dveře, odsunutí závory (dnes obyčejné dveře).
 - [ ] Runový kámen (dnes kouzla Světlo, Magická zbroj a Šestý smysl): rozsvícení znaku, otevření výběru místa, soustředění, přenesení.
 - [ ] Ledový šíp (dnes Světlo, hod ohně a rána do Magické zbroje):
@@ -229,6 +232,7 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 
 **Chybějící zvuky**
 
+- [ ] Ďáblova propast: láva (smyčka) `thick lava slowly churning deep in a cave, low rumble, occasional heavy bubbles, distant, seamless loop` a bublina `single thick lava bubble swelling and bursting, deep wet pop, close, dry`
 - [ ] Páčení zámků (dnes potichu, čeká na kredity ElevenLabs):
   - Zámek se zadrhne: `rusty padlock mechanism jamming, short strained metallic creak, close, dry`
   - Škrábání paklíče: `thin metal lockpick scraping inside an old brass lock, quiet, close, dry, one second`

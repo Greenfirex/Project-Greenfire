@@ -45,6 +45,7 @@ export default class InputSystem {
     this.lastMoveX = null;
     this.lastMoveY = null;
     this.shouldPickByRay = null;
+    this.fallbackHeightAt = null;
     this.seesThrough = null;
     this.wallPieceOnRay = null;
   }
@@ -194,15 +195,15 @@ export default class InputSystem {
 
   cellAtPointer(level = null) {
     const ray = this.s.createPickingRay(this.s.pointerX, this.s.pointerY, null, this.camera);
-    const point = this.surfacePoint(ray, level) || (level === null ? this.fallbackPoint(ray) : null);
+    const point = this.surfacePoint(ray, level) || (level === null ? this.surfacePoint(ray, null, this.fallbackHeightAt) || this.fallbackPoint(ray) : null);
     if (!point) return null;
     const at = (this.wallPieceOnRay && this.wallPieceOnRay(ray, level, point)) || point;
     const { cx, cz } = worldToCellCoords(at.x, at.z);
     return { cx, cz, point: at };
   }
 
-  surfacePoint(ray, level = null) {
-    if (!this.groundHeightAt) return null;
+  surfacePoint(ray, level = null, heightAt = this.groundHeightAt) {
+    if (!heightAt) return null;
     const origin = ray.origin;
     const direction = ray.direction;
     if (direction.y > -1e-4) return null;
@@ -212,19 +213,19 @@ export default class InputSystem {
     for (let i = 0; i < PICK_STEPS; i += 1) {
       const px = origin.x + direction.x * distance;
       const pz = origin.z + direction.z * distance;
-      const height = this.groundHeightAt(px, pz, level);
+      const height = heightAt(px, pz, level);
       if (!Number.isFinite(height)) return null;
       if (origin.y + direction.y * distance <= height && !(this.seesThrough && this.seesThrough(px, height, pz))) {
         let low = previous;
         let high = distance;
         for (let k = 0; k < PICK_REFINE; k += 1) {
           const mid = (low + high) * 0.5;
-          const probeHeight = this.groundHeightAt(origin.x + direction.x * mid, origin.z + direction.z * mid, level);
+          const probeHeight = heightAt(origin.x + direction.x * mid, origin.z + direction.z * mid, level);
           if (origin.y + direction.y * mid <= probeHeight) high = mid;
           else low = mid;
         }
         const hit = origin.add(direction.scale(high + PICK_NUDGE));
-        hit.y = this.groundHeightAt(hit.x, hit.z, level);
+        hit.y = heightAt(hit.x, hit.z, level);
         return hit;
       }
       previous = distance;

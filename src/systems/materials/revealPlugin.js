@@ -3,12 +3,14 @@
 // Kdo leze po žebříku skrz strop jeskyně, a žebřík, u kterého hráč stojí, se řezem nad podlahou neuříznou a skála je nezakryje (`revealThrough`).
 // Slunce a obloha se v jeskyni tlumí od vchodu dovnitř — u terénu jeskyně vždy, u modelů, když jsou v podzemí.
 // Průhled ke kameře vyřezává terén, rámy vchodů a modely kromě tvorů; dno řezu je vidět jen skrz díru.
+// Propast a láva pod nohama se posuzují z výšky očí, jinak by je zakryl okraj, na kterém hráč stojí; stěny viděné zezadu zůstanou ve tmě.
 // Materiály označené jako koruna stromu (`markCanopy`) se kolem postavy rozpustí.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { Material } from '@babylonjs/core/Materials/material';
 import { REVEAL_UNIFORMS, REVEAL_UNIFORM_NAMES, REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, revealBlock, sightRiseByHeight, sightPointOf } from '../../utils/revealGlsl.js';
+import { CELL_SIZE } from '../../utils/gridMath.js';
 
-const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY', canopy: 'REVEAL_CANOPY' };
+const REVEAL_RULES = { above: 'REVEAL_ABOVE', hide: 'REVEAL_HIDE', keep: 'REVEAL_KEEP', inside: 'REVEAL_INSIDE', restore: 'REVEAL_RESTORE', column: 'REVEAL_COLUMN', far: 'REVEAL_FAR', sight: 'REVEAL_SIGHT', sightHide: 'REVEAL_SIGHT_HIDE', rise: 'REVEAL_RISE', point: 'REVEAL_POINT', cameraCut: 'REVEAL_CAMERA_CUT', peek: 'REVEAL_PEEK', peekOnly: 'REVEAL_PEEK_ONLY', canopy: 'REVEAL_CANOPY', reach: 'REVEAL_REACH' };
 const REVEAL_CODE_STANDARD = revealBlock('color', 'vPositionW', REVEAL_RULES, 'normalW');
 const REVEAL_CODE_PBR = revealBlock('finalColor', 'vPositionW', REVEAL_RULES);
 const KEEP_UNIFORM = 'revealKeep';
@@ -57,8 +59,21 @@ float revealDirectSun(vec3 point, vec3 sun, float lightThroughDoor) {
   return lightThroughDoor + 0.8 * lightThroughDoor * (1.0 - lightThroughDoor) * through * revealSunFrame.w;
 }
 `;
-const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0' };
+const DEFAULT_DEFINES = { REVEAL_ABOVE: '0.0', REVEAL_HIDE: '0.0', REVEAL_KEEP: '1.0', REVEAL_INSIDE: '0.0', REVEAL_RESTORE: '0.0', REVEAL_COLUMN: '0.0', REVEAL_FAR: '0.0', REVEAL_SIGHT: '1.0', REVEAL_SIGHT_HIDE: '0.0', REVEAL_RISE: '0.0',REVEAL_POINT: 'vPositionW', REVEAL_CAMERA_CUT: '0.0', REVEAL_PEEK: '0.0', REVEAL_PEEK_ONLY: '0.0', REVEAL_CANOPY: '0.0', REVEAL_REACH: '1.0' };
 const DEFINE_FALLBACKS = Object.entries(DEFAULT_DEFINES).map(([name, value]) => `#ifndef ${name}\n#define ${name} ${value}\n#endif`).join('\n');
+const CHASM_PLUGINS = ['DeepCave', 'Lava'];
+const seenIntoChasm = belowEyes => `(vPositionW.y < revealSightEye.y - ${belowEyes} && revealChasmBack(vPositionW, vEyePosition.xyz) < 0.5)`;
+const overChasmEdge = point => `(${seenIntoChasm('0.5')} ? vec3(vPositionW.x, revealSightEye.y, vPositionW.z) : ${point})`;
+const CHASM_BACK = `
+float revealChasmBack(vec3 point, vec3 eye) {
+  vec2 back = normalize(eye.xz - point.xz);
+  for (int index = 0; index < 4; index += 1) {
+    vec2 grid = (point.xz + back * (0.75 + float(index))) / ${CELL_SIZE.toFixed(1)} - revealMapMin.xy;
+    if (texture2D(${REVEAL_SAMPLER}, (floor(grid + 0.5) + 0.5) / revealMapMin.zw).a > 0.5) return 1.0;
+  }
+  return 0.0;
+}
+`;
 const KIND_DEFINES = {
   caveCut: { above: '(localCeiling ? 1.0 : step(revealParams.y + 0.9, vPositionW.y))', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: 'revealCavePlayer(vPositionW, vEyePosition.xyz, vec2(0.43, 0.88))', point: 'mix(vPositionW, revealSightEye.xyz, min(1.0, 2.4 / max(0.01, distance(vPositionW.xz, revealSightEye.xz))))' },
   cave: { above: '1.0', hide: '0.0', keep: '1.0', inside: '1.0', restore: '0.0', far: '1.0', cameraCut: `(step(revealCenter.y + 1.8, vPositionW.y) * ${WALL_CUT})` },
@@ -69,9 +84,9 @@ const KIND_DEFINES = {
   ceiling: { above: '1.0', hide: '1.0', keep: '1.0', inside: '0.0', restore: '0.0' },
   terrain: { above: '0.0', hide: KEEP_UNIFORM, keep: '0.0', inside: '0.0', restore: '0.0', column: '1.0', peek: '1.0' },
   backdrop: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
-  frame: { above: 'step(revealParams.y + 0.9, vPositionW.y)', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
+  frame: { above: 'step(cutY + 0.9, vPositionW.y)', hide: '0.0', keep: '0.55', inside: '0.0', restore: '0.0', peek: '1.0' },
   peekCap: { above: '0.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', peekOnly: '1.0' },
-  overlay: { above: '1.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
+  overlay: { above: 'step(revealParams.y, vPositionW.y)', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
   model: { above: `(1.0 - ${THROUGH_UNIFORM})`, hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sight: `(1.0 - ${THROUGH_UNIFORM})`, sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },
 };
 KIND_DEFINES.caveBat = { ...KIND_DEFINES.model, cameraCut: WALL_CUT };
@@ -115,6 +130,9 @@ export default class RevealPlugin extends MaterialPluginBase {
     const surfaceSight = this._material.metadata?.surfaceSight;
     defines.REVEAL_RISE = surfaceSight ? '0.0' : kind.rise || RISE_BY_HEIGHT;
     defines.REVEAL_POINT = surfaceSight ? POINT_BY_HEIGHT : kind.point || POINT_BY_HEIGHT;
+    const chasm = CHASM_PLUGINS.some((name) => this._material.pluginManager.getPlugin(name));
+    if (chasm) defines.REVEAL_POINT = overChasmEdge(defines.REVEAL_POINT);
+    defines.REVEAL_REACH = chasm ? `(${seenIntoChasm('2.5')} ? 1.6 : 1.0)` : '1.0';
     defines.REVEAL_CAMERA_CUT = kind.cameraCut || '0.0';
     defines.REVEAL_PEEK = kind.peek || '0.0';
     defines.REVEAL_PEEK_ONLY = kind.peekOnly || '0.0';
@@ -167,7 +185,7 @@ ${BASE_VARYING} = (world * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
       };
     }
     if (shaderType !== 'fragment') return null;
-    const definitions = `${DEFINE_FALLBACKS}\n${REVEAL_UNIFORMS}\n${DIRECT_SUN}\nuniform float ${KEEP_UNIFORM};
+    const definitions = `${DEFINE_FALLBACKS}\n${REVEAL_UNIFORMS}\n${CHASM_BACK}\n${DIRECT_SUN}\nuniform float ${KEEP_UNIFORM};
 uniform float ${CREATURE_UNIFORM};
 uniform float ${UNDER_UNIFORM};
 uniform float ${THROUGH_UNIFORM};

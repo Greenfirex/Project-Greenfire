@@ -433,6 +433,11 @@ export default class EditorMode {
     return Boolean(brush && brush.creatureSettings);
   }
 
+  get isRegionBrush() {
+    const brush = BRUSHES[this.brushKey];
+    return Boolean(brush && brush.region);
+  }
+
   get isSpawnBrush() {
     const brush = BRUSHES[this.brushKey];
     return Boolean(brush && brush.spawn);
@@ -557,6 +562,7 @@ export default class EditorMode {
       if (this.draft.mode !== 'remove' || painting.surfaceOnly) return this.floorEntries(this.paintLevel).some((entry) => entry.cx === cx && entry.cz === cz);
       return (this.layout[painting.creature ? 'creatures' : 'decorations'] || []).some((entry) => entry && entry.cx === cx && entry.cz === cz && levelOfEntry(entry) === this.paintLevel);
     }
+    if (drafted && drafted.region) return this.canEditCell(cx, cz);
     if (this.draft.mode === 'remove') {
       const brush = BRUSHES[this.draft.brushKey];
       if (brush && brush.spawn) return false;

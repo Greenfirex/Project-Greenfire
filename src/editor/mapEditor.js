@@ -9,6 +9,7 @@ import FloorPanel from './floorPanel.js';
 import CreatureOverlay from './creatureOverlay.js';
 import HeightLabels from './heightLabels.js';
 import HeightHologram from './heightHologram.js';
+import RegionOverlay from './regionOverlay.js';
 import ModelPhotos from './modelPhotos.js';
 import { usePhotographer } from './brushPictures.js';
 import WalkHologram from './walkHologram.js';
@@ -50,6 +51,7 @@ export default class MapEditor {
     this.lootPanel = new LootPanel();
     this.lootRef = null;
     this.heightHologram = new HeightHologram(this.s.s);
+    this.regionOverlay = new RegionOverlay(this.s.s);
     this.walkHologram = new WalkHologram(this.s.s);
     this.walkPanel = new WalkPanel();
     this.minimap = new EditorMinimap();

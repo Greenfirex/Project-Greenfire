@@ -43,6 +43,7 @@ import { buildVillageHome } from './buildingVillageHome.js';
 import { buildTreeHouse } from './buildingTreeHouse.js';
 import { buildPyramid } from './buildingPyramid.js';
 import { buildCrypt } from './buildingCrypt.js';
+import { buildSecretPassage } from './buildingSecretPassage.js';
 import { buildLeanTo } from './buildingLeanTo.js';
 import { buildShack } from './buildingShack.js';
 import { buildTower, towerShaft } from './buildingTower.js';
@@ -525,8 +526,7 @@ export default class BuildingSystem {
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
       const feet = feetY - deck.top;
       for (const block of deck.blocks) {
-        if (block.door && block.door.kind === 'hinge' && (throughDoors || block.door.goal > 0)) continue;
-        if (block.door && block.door.kind === 'hatch' && block.door.goal === 0) continue;
+        if (block.door && ((throughDoors && block.door.kind === 'hinge') || this.doorGone(block.door))) continue;
         if (missesBody(block.bottom, block.top, feet)) continue;
         const shift = block.door ? this.doorShift(block.door) : 0;
         const along = (block.alongX ? p.x : p.z) - shift;
@@ -554,8 +554,7 @@ export default class BuildingSystem {
 
   blockHides(block, a, b) {
     const { door } = block;
-    if (door && door.kind === 'hinge' && door.goal > 0) return false;
-    if (door && door.kind === 'hatch' && door.goal === 0) return false;
+    if (door && this.doorGone(door)) return false;
     if (Math.max(block.to - block.from, block.half * 2) < VIEW_BLOCK_MIN) return false;
     const shift = door ? this.doorShift(door) : 0;
     const [along, across] = block.alongX ? ['x', 'z'] : ['z', 'x'];
@@ -819,6 +818,7 @@ export default class BuildingSystem {
     if (def.ruins?.pyramid) buildPyramid(this, plan, def.ruins);
     else if (def.ruins) this.buildRuins(plan, def.ruins);
     if (def.ruins?.crypt) buildCrypt(this, plan, def.ruins.crypt);
+    if (def.ruins?.passage) buildSecretPassage(this, plan, def.ruins.passage);
     if (def.hull) this.buildHull(plan, def.hull);
     if (def.hut) this.buildHut(plan, def.hut);
     if (def.totems) def.totems.forEach((totem, index) => this.buildTotem(plan, totem, index));

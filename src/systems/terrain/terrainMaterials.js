@@ -61,7 +61,7 @@ export default {
     material.specularPower = 36;
     if (name === 'terrainCaveCutMat') material.emissiveColor = new Color3(0.085, 0.076, 0.068);
     new CoastalRockPlugin(material, this.coastalTextures, WALL_TILE, this.cavePools, this.coastalEntrance);
-    if (deep) new DeepCavePlugin(material, this.crystals);
+    if (deep) new DeepCavePlugin(material, this.crystals, this.lava);
     this.cliffMaterials[id] = material;
     return material;
   },
@@ -289,7 +289,7 @@ export default {
     if (!material) {
       const cfg = this.surfaceConfig(key);
       material = new StandardMaterial(`terrainSurfaceMat_${cacheKey}`, this.s);
-      if (deep) new DeepCavePlugin(material, this.crystals);
+      if (deep) new DeepCavePlugin(material, this.crystals, this.lava);
       material.diffuseTexture = new Texture(cfg.texture, this.s);
       const shine = cfg.shine ?? DEFAULT_SURFACE_SHINE;
       material.specularColor = new Color3(shine, shine, shine);

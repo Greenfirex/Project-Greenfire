@@ -220,7 +220,22 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
 - Otvor vchodu zúží kameny rámu (`caveFrameSystem.js`, `DOOR_OPEN_HALF`, `DOOR_OPEN_HEIGHT`);
   chůze to hlídá stejně (`navigationSystem.inDoorFrame`), jinak by postava procházela kameny.
   Styl rámu (hlína/kámen) se ukládá jako `frameStyle` u buňky za vchodem.
-- Jména jeskyní (`caveNames`) patří souvislé jeskyni, ne patru; ukládá se jméno a jedna buňka.
+- Jména jeskyní (`caveNames`) patří souvislé jeskyni, ne patru; ukládá se jméno a jedna buňka. Záznam s `part` (obdélník buněk) pojmenuje jen část
+  a objevuje se zvlášť. Díky části Schody pod ruinami se tajný vchod ukáže na mapě až po dojití ke schodům, ne hned v propasti.
+- **Jméno místa pod časem** (`placeNameAt` v `sceneMap.js`): vyhrává to nejpřesnější, tedy jeskyně nebo její část, pak stavba do dvou buněk,
+  pak oblast ostrova. Nové jméno se ukáže až po vteřině, aby na hranici neblikalo. Místo beze jména nechá svítit poslední.
+  Názvy oblastí jsou v `catalogs/regions.js`, hranice v mapě (`regions`, úseky po řádcích) a kreslí se štětcem Oblast.
+  Klíč oblasti neměň, mapa na něj odkazuje; přejmenovat stačí `displayName`.
+- **Láva v Ďáblově propasti** (`terrain/lavaPool.js`, jiskry `effects/lavaEmbers.js`) vznikne sama na buňkách s `chasm`. Hladina je
+  5 m nad dnem z mapy: kamera se dívá šikmo a na hlubší dno přes okraj nevidí. Není to skutečné světlo, záři na skálu
+  počítá `DeepCavePlugin`. Na lávu se nedá vstoupit, proto nezraňuje. Hlubinné materiály pod úrovní očí se v dohledu posuzují
+  z výšky očí (`overChasmEdge`), jinak by propast zakryl okraj, na kterém hráč stojí.
+- Hlubinná skála se v řezu kreslí jen po nejvyšší strop v okolí 6 buněk (`DEEP_CUT_REACH`), protože cesta od propasti stoupá až k povrchu.
+  Výška z celé jeskyně by postavila vysoké stěny i kolem lávy.
+- Čtvereček pod myší leží v patře editoru přímo na podlaze a skála ho zakrývá; za ní zůstane slabý obrys (`hoverBehind`). Kreslený přes všechno vypadal, že leží na povrchu.
+- Pohled do patra v editoru řeže každé políčko podle jeho vlastního stropu (`floorViewMap`, značka `REVEAL_EDITOR_MARK`). Jeden společný
+  řez by u jeskyně, která stoupá k povrchu, ukázal i řeky, rudu a kameny nad ní.
+- Chodba široká jedno políčko je v ohybu neprůchozí, skála z ní ubere z obou stran. Ohyby kopej aspoň dvě políčka široké a bez `caveRock`.
 - Jeskyně nemá vlastní světlo. Slunce a obloha se v materiálech tlumí podle mapy vchodů
   (`revealPlugin.js`). **Past:** Babylon v kódu vkládaném regulárním výrazem doplní každé
   `$1`, `$2` … jen jednou, proto má vzor tolik závorek, kolikrát se číslo světla použije.
@@ -1047,6 +1062,17 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   Rampa v podzemí smí klesat nejvýš o 1 m na buňku, větší rozdíl dostane skalní stěnu (`LEDGE_MIN`).
   Hrobka (−17…−10, 76…85) nesmí sousedit s Měsíční slují (−23…−19, 83…88). Chodba na západ (−19…−18, 80…81) je zavalená
   a čeká na pokračování. Sloupy, rakve a pohřební stůl staví `utils/cryptPieces.js`; sloupy jsou nižší než řez stropu (3 m), jinak by byly vidět duté.
+- **Tajný průchod do Zarostlých ruin** (`jungle_passage`, `world/buildingSecretPassage.js`, −68, 18): oblouk s kamennou deskou před vchodem do jeskyně (−69, 18, patro −2).
+  Deska jsou posuvné dveře s `sinks` (zajede do země, překážka zmizí hned při otevření), `once` a závorou bez modelu (`bar` bez `node`): zvenku drží,
+  zevnitř ji první kliknutí rovnou otevře a průchod zůstane volný. `secret` dovoluje ovládání z jeskyně a drží u zavřených dveří pohled uvnitř.
+- **Zapomenutá síň a Schody pod ruinami** (−59…−48, −13…−7, patro −2, potom schody k −66, 7): jen dekorace, voda v jeskyních zatím neexistuje.
+  Kusy `furniture_ruin_…` staví `utils/ruinPieces.js` ze stejného modelu jako Zarostlé ruiny; díly slévá společný `utils/ruinKit.js`. Všechny jsou nižší než řez stropu (3 m).
+  Oblouk jsou dvě dekorace (`arch_long` a `arch_short`, 2,12 m od sebe), aby měl každý pilíř vlastní překážku a dalo se projít.
+  Schody jsou jen na pohled, chodí se po svahu. Dekorace v jeskyni potřebuje `liftY` podle své buňky, jinak visí ve výšce nula. Podlaha pod dlažbou je srovnaná na −10,25 m.
+- **Kvakouní zahrada** (houbový háj, −43…−34, 0…8, patro −2) a **Modré srdce** (krystalová dutina, −43…−34, −22…−16): slepé odbočky za mostem, háj teplý a živý, dutina studená a tichá.
+  Velké houby a krystaly patří ke stěnám vlevo a vpravo nahoře, stěny blíž ke kameře se řežou a zakryly by je.
+  Krystal s `wall: [dx, dz]` a `lift` roste ze stěny. Skálu přibarví jen prvních 20 krystalů na mapě (`LIGHTS` v `deepCave.js`), teď jich je 19.
+  `mushroom_giant` má `ownLook` (vlastní materiál), jinak by sdílela žlutou záři s malou svítivou houbou.
 - **Kruh totemů** (`goblin_totems` v katalogu, plošina −38…−34, 154…158): kameny a oltář staví `buildingRuins.js`, totemy
   společná část `buildingTotems.js` (`totems` u stavby, i u šamanovy chýše). Prázdné lůžko na oltáři (`socket`) zatím
   čeká na pozdější příběh, kapitánův kámen sem nepatří; totemy se natáčejí přes pomocný uzel, vlastní otočení modelu se nesmí přepsat.

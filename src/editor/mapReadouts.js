@@ -4,6 +4,7 @@ import { formatMeters } from '../data/maps/layoutStore.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { WATER_PLANTS } from '../data/catalogs/waterPlants.js';
 import { BRUSHES } from '../data/catalogs/brushes.js';
+import { REGIONS } from '../data/catalogs/regions.js';
 import { formatLevel } from './heightRamp.js';
 
 function entryLabel(entry) {
@@ -59,6 +60,12 @@ export default {
   },
 
   showCellHoverReadout(cell) {
+    if (this.mode.isRegionBrush) {
+      const region = REGIONS[this.s.regionAt(cell.cx, cell.cz)];
+      this.hud.setCursorValue(null);
+      this.s.tooltipPanel.show(region ? region.displayName : 'Beze jména', `${cell.cx}, ${cell.cz} · oblast`);
+      return;
+    }
     const info = this.mode.describeAt(cell.cx, cell.cz);
     const parts = [];
     const surface = entryLabel(info.layerEntry);

@@ -1,10 +1,9 @@
 // Zdi ruin se skládají podle délky a horní hrana dílů určuje překážky.
 // Všechny kamenné díly stavby sdílejí jednu texturu a vykreslují se společně.
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { loadModel } from '../../utils/assetLoader.js';
 import { pick, rngIn } from '../../utils/rng.js';
+import { mergeRuinParts, ruinParts } from '../../utils/ruinKit.js';
 import SHAPES from '../../data/catalogs/ruinWalls.json';
 
 const BLOCK_PIECE = 0.5;
@@ -179,48 +178,15 @@ export default {
     if (!wallPanels.length) return;
     loadModel(this.s, ruins.wall.model).then((template) => {
       if (!template || plan.root.isDisposed()) return;
-      const pieces = new Map(template.getChildMeshes().map((mesh) => [mesh.name, mesh]));
-      const geometry = new Map();
-      const dataOf = (panel) => {
-        if (!geometry.has(panel.key)) geometry.set(panel.key, VertexData.ExtractFromMesh(pieces.get(panel.key)));
-        return { panel, data: geometry.get(panel.key) };
-      };
+      const pieces = ruinParts(template);
       for (const { name, home, panels } of wallGroups(plan, ruins, wallPanels)) {
-        this.ruinGroupMesh(plan, name, home, panels.map(dataOf), pieces.get(panels[0].key));
+        this.ruinGroupMesh(plan, name, home, panels, pieces);
       }
     });
   },
 
-  ruinGroupMesh(plan, name, home, parts, source) {
-    const total = parts.reduce((sum, { data }) => sum + data.positions.length / 3, 0);
-    const merged = new VertexData();
-    merged.positions = new Float32Array(total * 3);
-    merged.normals = new Float32Array(total * 3);
-    merged.uvs = new Float32Array(total * 2);
-    merged.colors = new Float32Array(total * 4);
-    merged.indices = [];
-    const point = new Vector3();
-    let start = 0;
-    for (const { panel, data } of parts) {
-      const { size, turn, at, shade } = panel;
-      const count = data.positions.length / 3;
-      for (let i = 0; i < count; i += 1) {
-        point.set(data.positions[i * 3] * size.x, data.positions[i * 3 + 1] * size.y, data.positions[i * 3 + 2] * size.z);
-        Vector3.TransformNormalToRef(point, turn, point);
-        point.addInPlace(at).subtractInPlace(home).toArray(merged.positions, (start + i) * 3);
-        point.set(data.normals[i * 3] / size.x, data.normals[i * 3 + 1] / size.y, data.normals[i * 3 + 2] / size.z);
-        Vector3.TransformNormalToRef(point, turn, point);
-        point.normalize().toArray(merged.normals, (start + i) * 3);
-        merged.colors.set([shade, shade, shade, 1], (start + i) * 4);
-      }
-      merged.uvs.set(data.uvs, start * 2);
-      for (const index of data.indices) merged.indices.push(start + index);
-      start += count;
-    }
-    const mesh = new Mesh(name, this.s);
-    merged.applyToMesh(mesh);
-    mesh.material = source.material;
-    mesh.sideOrientation = source.sideOrientation;
+  ruinGroupMesh(plan, name, home, panels, pieces) {
+    const mesh = mergeRuinParts(this.s, name, panels, pieces, home);
     mesh.parent = plan.root;
     mesh.position.copyFrom(home);
     mesh.isPickable = false;

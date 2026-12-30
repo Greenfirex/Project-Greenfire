@@ -15,6 +15,7 @@ export default {
   refreshZoneOverlay() {
     this.refreshRiverArrows();
     this.refreshWalkOverlay();
+    this.refreshRegionOverlay();
     if (!this.mode.active || !this.s.mapLayout) {
       this.s.gridSystem.clearZones();
       this.s.gridSystem.clearDraftCells();
@@ -79,6 +80,11 @@ export default {
     this.s.gridSystem.showZones([...extraZones, ...groups], surfaceAt);
 
     this.s.gridSystem.showDraftCells(draftCells, surfaceAt, draft.mode);
+  },
+
+  refreshRegionOverlay() {
+    if (!this.mode.active || this.mode.mode !== 'zone' || !this.mode.isRegionBrush || !this.mode.layout) this.regionOverlay.clear();
+    else this.regionOverlay.show(this.mode.layout.regions, (cx, cz) => Math.max(this.s.cellSurfaceAt(cx, cz), this.mode.layout.waterLevel ?? -Infinity));
   },
 
   spawnZone() {

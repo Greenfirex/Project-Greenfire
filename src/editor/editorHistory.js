@@ -3,6 +3,7 @@
 import { PAINT_ALL } from '../data/catalogs/brushes.js';
 import { cellKey } from '../utils/gridMath.js';
 import { ENTRY_LAYERS } from '../data/maps/areaShape.js';
+import { regionsOf } from '../data/maps/regionCells.js';
 import { defaultSpawn } from '../data/catalogs/mapFile.js';
 import { toWorld, parseCell } from './editorSettings.js';
 
@@ -63,6 +64,7 @@ export default {
     if (JSON.stringify(wasNames) !== JSON.stringify(this.layout.floorNames || {})) patch.floorNames = wasNames;
     const wasCaves = (before.caveNames || []).map((item) => ({ ...item }));
     if (JSON.stringify(wasCaves) !== JSON.stringify(this.layout.caveNames || [])) patch.caveNames = wasCaves;
+    if (JSON.stringify(before.regions || {}) !== JSON.stringify(this.layout.regions || {})) patch.regions = regionsOf(before.regions);
     return patch;
   },
 
@@ -103,6 +105,7 @@ export default {
     if ('rivers' in patch) this.layout.rivers = JSON.parse(JSON.stringify(patch.rivers));
     if ('floorNames' in patch) this.layout.floorNames = { ...patch.floorNames };
     if ('caveNames' in patch) this.layout.caveNames = patch.caveNames.map((item) => ({ ...item }));
+    if ('regions' in patch) this.layout.regions = regionsOf(patch.regions);
   },
 
   undo() {
