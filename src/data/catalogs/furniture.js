@@ -71,6 +71,7 @@ export const FURNITURE_STYLES = {
       arrows: [[0.05, 0.07, 0.03], [-0.17, -0.1, -0.05], [0.2, -0.22, 0.04]],
     },
     rack: { width: 1.5, height: 1.3, bow: { height: 1.45, bend: 0.2 }, arrows: 8 },
+    tracks: { soil: [0.3, 0.28, 0.21], print: [0.08, 0.075, 0.06], stride: 0.42, spread: 0.15, count: 6 },
   },
   lighthouse: {
     tint: [0.6, 0.53, 0.44], shadeSpread: 0.25, tile: 1.2, soot: [0.2, 0.18, 0.17],
@@ -198,6 +199,10 @@ export const FURNITURE_PIECES = {
   furniture_stump_axe: { kind: 'timber', form: 'stump', axe: true, displayName: 'Špalek se sekerou', box: [0.36, 0.36], height: 0.8, seed: 433 },
   furniture_archery_target: { kind: 'hunting', form: 'target', displayName: 'Slaměný terč', box: [0.5, 0.3], height: 1.65, seed: 659 },
   furniture_bow_rack: { kind: 'hunting', form: 'rack', displayName: 'Stojan s luky a šípy', box: [0.85, 0.3], height: 1.5, seed: 661 },
+  furniture_boar_tracks: {
+    kind: 'hunting', form: 'tracks', displayName: 'Stopy kance', height: 0.03, flat: true, seed: 673,
+    use: { kind: 'look', only: { quest: 'hunter_boar', stage: 'active' }, hint: 'prohlédnout stopy', say: 'Hluboké a čerstvé. Tenhle kanec nehubne.' },
+  },
   furniture_oars: { kind: 'oars', displayName: 'Vesla', height: 0.08, seed: 193 },
   furniture_skull_post: { kind: 'skullPost', displayName: 'Kůl s lebkou', box: [0.06, 0.06], height: 1.75, seed: 271 },
   furniture_skull_post_horned: { kind: 'skullPost', displayName: 'Kůl s rohatou lebkou', box: [0.06, 0.06], height: 2.15, horns: 0.32, seed: 277 },
@@ -242,6 +247,10 @@ export const TRINKET_PIECES = {
   furniture_key_cabin: {
     kind: 'key', displayName: 'Klíč od srubu', height: 0.02, seed: 619,
     use: { kind: 'search', hint: 'vzít klíč', only: { not: 'cabin_key_taken', lacks: 'cabin_key' }, when: { has: 'volavka_known' }, early: 'Cizí klíč. Nejdřív se zeptám toho u ohně.', gives: { cabin_key: 1 }, set: 'cabin_key_taken' },
+  },
+  furniture_lost_quiver: {
+    kind: 'quiver', displayName: 'Zapomenutý toulec', model: `${ASSET_DIRS.props}quiver/quiver.glb`, height: 0.62, seed: 677,
+    use: { kind: 'search', hint: 'vzít toulec', only: { not: 'lost_quiver_found' }, say: 'Na řemeni je vypálený dravec. Tohle někomu chybí.', gives: { lost_quiver: 1 }, set: 'lost_quiver_found' },
   },
   furniture_fire_stone: {
     kind: 'seaStone', displayName: 'Kámen v popelu', height: 0.16, seed: 631,

@@ -1237,6 +1237,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   věc v batohu započítá, i když ji hráč měl dřív, než krok začal. „Dojdi na místo“ (`reach`) je
   naopak událost při změně buňky (`reachQuestSpots`): počítá se, jen když tam hráč dojde během kroku.
   Buňka je v katalogu úkolů, takže po přestavbě mapy v tom místě zkontroluj `at`.
+- Zásah terče (`shoot`) hlásí `sceneArchery.js`, jen když hráč stál aspoň `SHOOTING_LINE` metrů daleko. Šíp se do terče zabodne vždy.
+  Kliknutí poblíž terče na obrazovce míří na jeho střed, protože paprsek myši by jinak skončil na zemi za ním.
 - Pořadí příběhu hlídá i zámek stavby (`lock` v katalogu staveb: klíč a hláška). Srub otevře až klíč z kamene u ohně,
   o kterém starý pirát řekne na konci úvodu. Postavy zamčenými dveřmi procházejí a dveře se za nimi samy zavřou, jinak by
   hráč vešel, kdyby jimi někdo z pirátů prošel. Zevnitř jdou dveře otevřít vždy (za knihovnou vede chodba do jeskyně).

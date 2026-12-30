@@ -1,5 +1,5 @@
 // Úkoly v deníku — hlavní příběhová linka (main) a vedlejší úkoly (side): kroky, zápisky a odměny. Úkol hlavní linky má `chapter` (klíč z chapters.js).
-// Krok má type (kill, have, craft, visit, reach, read, try, talk, drink, eat, catch, attune), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js, rozhovoru nebo u attune místa z runes.js; u catch vždy fish, tedy jakákoli ryba na prut), count, text a note.
+// Krok má type (kill, have, craft, visit, reach, read, try, talk, drink, eat, catch, shoot, attune), target (klíč tvora, předmětu, receptu, místa na mapě, nálezu z readings.js, rozhovoru nebo u attune místa z runes.js; u catch vždy fish, tedy jakákoli ryba na prut; u shoot terč, do kterého se má hráč z dálky trefit), count, text a note.
 // Úkol s `feedsFire` při předání věcí naplní nejbližší oheň palivem.
 // Úkol i krok smí mít `renamed: { when, … }`: texty, které platí místo původních, jakmile platí `when` (hráč už zná jméno postavy).
 // Krok smí mít `set` (co si rozhovory zapamatují, když se splní) a `place` (kus na mapě, ke kterému vede značka) a talk `node` (uzel rozhovoru, který krok splní; bere si ho zkouška příběhu).
@@ -388,6 +388,65 @@ export const QUESTS = {
       },
     ],
     reward: { xp: 40 },
+  },
+  hunter_target: {
+    kind: 'side',
+    giver: 'hunter',
+    title: 'První zásah',
+    text: 'Ostříž tvrdí, že dupu jako kanec. Dokud netrefím jeho slaměné terče, nepustí mě na nic, co má nohy.',
+    steps: [
+      { type: 'have', target: 'bow', count: 1, worn: true, text: 'Sežeň si luk', tip: 'Jeden ti prodá Ostříž. Vyrobíš ho i sám u ponku z klacků a provazu.' },
+      {
+        type: 'shoot',
+        target: 'furniture_archery_target',
+        place: 'furniture_archery_target',
+        count: 5,
+        text: 'Tref slaměné terče',
+        tip: 'Stoupni si aspoň osm metrů od terče a namiř přímo na něj. Šípy se dají vytáhnout a použít znovu.',
+      },
+      {
+        type: 'talk',
+        target: 'hunter',
+        text: 'Vrať se k Ostřížovi',
+        note: 'Pětkrát jsem trefil slámu. Ostříž uznal, že sláma je mrtvá. Od něj je to skoro poklona.',
+      },
+    ],
+    reward: { xp: 50, items: { arrow: 20 } },
+  },
+  hunter_boar: {
+    kind: 'side',
+    giver: 'hunter',
+    title: 'Po stopách kance',
+    text: 'Z rokle na louku chodí kanec, kterému Ostříž říká Párač. Přeryl mu dráhu k terčům a jednou i postel. Mám ho najít po stopách.',
+    steps: [
+      { type: 'reach', target: 'boar_track_gorge', skippable: true, at: [-50, 93], reach: 2, text: 'Najdi stopy za roklí', say: 'Tady prošel. Míří na jih, dolů ke stráni.', tip: 'Z dráhy k terčům se dej na jih.' },
+      { type: 'reach', target: 'boar_track_slope', skippable: true, at: [-52, 84], reach: 2, text: 'Sleduj stopy po stráni', say: 'Zem je ještě vlhká. Musí být blízko louky.' },
+      { type: 'reach', target: 'boar_track_meadow', skippable: true, at: [-58, 77], reach: 2, text: 'Sleduj stopy na louku', say: 'Dál na jih. A ty otisky jsou čím dál hlubší.' },
+      { type: 'kill', target: 'wild_boar', foe: { name: 'Párač', tint: [0.6, 0.5, 0.46] }, count: 1, text: 'Ulov Párače', tip: 'Drží se na jižním konci louky. Vydrží hodně, tak střílej z dálky a jeho výpadu uhni do strany.' },
+      {
+        type: 'talk',
+        target: 'hunter',
+        text: 'Řekni Ostřížovi, že je po Páračovi',
+        note: 'Ostříž chvíli mlčel a pak řekl, že tu bude ticho. Neznělo to úplně vesele. Zdá se, že mu ten kanec bude trochu chybět.',
+      },
+    ],
+    reward: { xp: 90, items: { gold: 45, leather: 2 } },
+  },
+  hunter_quiver: {
+    kind: 'side',
+    giver: 'hunter',
+    title: 'Ztracený toulec',
+    text: 'Ostříž nechal v jeskyni pod skálou u jezera svůj starý toulec. Prý se tam pro něj nevrátí. Prý ne proto, že by se bál.',
+    steps: [
+      { type: 'have', target: 'lost_quiver', count: 1, keep: true, place: 'furniture_lost_quiver', text: 'Najdi toulec v jeskyni u jezera', tip: 'Zarostlý vchod je ve skále na severním břehu jezera. Vezmi si pochodeň, uvnitř je tma.' },
+      {
+        type: 'talk',
+        target: 'hunter',
+        text: 'Vrať toulec Ostřížovi',
+        note: 'Ostříž toulec dlouho otáčel v ruce. Dostal ho od otce. Mně dal za odměnu jiný, úplně nový.',
+      },
+    ],
+    reward: { xp: 60, items: { quiver: 1, gold: 20 } },
   },
   wreck_devils: {
     kind: 'side',

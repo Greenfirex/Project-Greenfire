@@ -149,6 +149,15 @@ export const ITEM_TYPES = {
     weight: 1,
     kind: 'quest',
   },
+  lost_quiver: {
+    displayName: 'Ostřížův toulec',
+    description: 'Ošoupaný toulec s vypáleným dravcem na řemeni. Trochu páchne jeskyní.',
+    icon: '🏹',
+    image: `${ASSET_DIRS.itemIcons}quiver.png`,
+    stackSize: 1,
+    weight: 0.4,
+    kind: 'quest',
+  },
   lockpick: {
     displayName: 'Paklíč',
     description: 'Kousek ohnutého železa. Ve správné ruce je z něj každý klíč na světě.',

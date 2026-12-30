@@ -1,9 +1,15 @@
 // Část herní scény: luk a šípy — šíp vyletí ve chvíli puštění tětivy, při zásahu tvora se hází kostkou jako u rány,
 // část šípů zůstane v tvorovi (najdou se v kořisti mrtvoly) a zapíchnuté šípy se seberou, když k nim hráč dojde.
+// Šíp se zabodne i do slaměného terče; zásah z dostatečné dálky počítá úkol lovce Ostříže.
 // Dráha začíná v těle postavy ve výšce pěsti, ne v pěsti: natažená paže sahá až do tvora, který stojí těsně u postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import ArrowSystem from '../systems/player/arrowSystem.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { FURNITURE_STYLES } from '../data/catalogs/furniture.js';
+import { getDecoration } from '../data/catalogs/decorations.js';
+import { levelOfEntry } from '../data/maps/areaShape.js';
+import { cellToWorldCoords } from '../utils/gridMath.js';
+import { decoPlacement } from '../utils/decoPlacement.js';
 
 const AIM_CHEST = 0.45;
 const BODY_TOP = 0.85;
@@ -11,6 +17,9 @@ const GROUND_AIM = -0.05;
 const RELEASE_HEIGHT = 1.4;
 const BELOW_FEET = 0.1;
 const BODY_REACH = 0.2;
+const TARGET_KEY = 'furniture_archery_target';
+const SHOOTING_LINE = 8;
+const TARGET_POINTER = 45;
 
 export default {
   setupArchery() {
@@ -18,6 +27,8 @@ export default {
     arrows.groundAt = (x, z, level, fromY) => this.creatureGroundAt(x, z, level, fromY);
     arrows.crossesWall = (fromX, fromZ, toX, toZ, level, y) => this.creatureSystem.crossesWall(fromX, fromZ, toX, toZ, level, y);
     arrows.creatureAt = (from, to, level) => this.arrowStruckCreature(from, to, level);
+    arrows.targetAt = (from, to, level) => this.arrowStruckTarget(from, to, level);
+    arrows.onTarget = (payload, at) => this.targetHit(payload, at);
     arrows.onHit = (creature, payload) => this.arrowHit(creature, payload);
     arrows.onPickup = (payloads) => this.pickUpArrows(payloads);
     arrows.onPlant = (at) => this.arrowLanded(at);
@@ -85,6 +96,7 @@ export default {
       const ground = this.creatureGroundAt(creature.x, creature.z, creature.level || 0, creature.y);
       return { x: creature.x, y: ground + creature.markHeight * BODY_TOP * AIM_CHEST, z: creature.z };
     }
+    if (aim.target && Math.hypot(aim.target.x - from.x, aim.target.z - from.z) <= reach) return { x: aim.target.x, y: aim.target.y, z: aim.target.z };
     let { x, z } = aim;
     const distance = Math.hypot(x - from.x, z - from.z);
     if (distance > reach) {
@@ -92,6 +104,56 @@ export default {
       z = from.z + (z - from.z) * (reach / distance);
     }
     return { x, y: this.creatureGroundAt(x, z, this.playerSystem.level || 0, from.y) + GROUND_AIM, z };
+  },
+
+  archeryTargets() {
+    if (this.archeryTargetsLayout !== this.mapLayout) {
+      this.archeryTargetsLayout = this.mapLayout;
+      const { center } = FURNITURE_STYLES.hunting.target;
+      this.archeryTargetList = this.mapLayout.decorations.filter((entry) => entry && entry.key === TARGET_KEY).map((entry) => {
+        const place = decoPlacement(getDecoration(entry.key), entry);
+        const spot = cellToWorldCoords(entry.cx, entry.cz);
+        return { x: spot.x + place.offsetX, y: this.decoSystem.entryHeight(entry) + center, z: spot.z + place.offsetZ, yaw: place.yaw, level: levelOfEntry(entry) };
+      });
+    }
+    return this.archeryTargetList;
+  },
+
+  pointedTarget() {
+    if (!this.playerAttackSystem.ranged || !this.inputSystem.pointerInside()) return null;
+    let best = null;
+    let nearest = TARGET_POINTER;
+    for (const target of this.archeryTargets()) {
+      if (target.level !== (this.playerSystem.level || 0)) continue;
+      const point = this.screenPointOf(target.x, target.y, target.z);
+      const distance = point ? Math.hypot(point.x - this.s.pointerX, point.y - this.s.pointerY) : Infinity;
+      if (distance > nearest) continue;
+      best = target;
+      nearest = distance;
+    }
+    return best;
+  },
+
+  arrowStruckTarget(from, to, level) {
+    const { radius } = FURNITURE_STYLES.hunting.target;
+    for (const target of this.archeryTargets()) {
+      if (target.level !== level) continue;
+      const ahead = (point) => (point.x - target.x) * Math.sin(target.yaw) + (point.z - target.z) * Math.cos(target.yaw);
+      const before = ahead(from);
+      const after = ahead(to);
+      if (before === after || before * after > 0) continue;
+      const share = before / (before - after);
+      const at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share, z: from.z + (to.z - from.z) * share };
+      if (Math.hypot(at.x - target.x, at.y - target.y, at.z - target.z) <= radius) return at;
+    }
+    return null;
+  },
+
+  targetHit({ origin }, at) {
+    const wanted = [...this.quests.quests.keys()].some((key) => this.quests.currentStep(key)?.type === 'shoot');
+    if (!wanted) return;
+    if (Math.hypot(at.x - origin.x, at.z - origin.z) >= SHOOTING_LINE) this.questEvent('shoot', TARGET_KEY);
+    else this.playerSay('Takhle zblízka se to nepočítá. Musím dál od terče.');
   },
 
   arrowStruckCreature(from, to, level) {

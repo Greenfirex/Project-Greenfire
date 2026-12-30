@@ -150,6 +150,15 @@ const HUNTER_QUESTIONS = [
 ];
 const HUNTER_TOPICS = [
   ASK,
+  { text: 'Vezmeš mě na lov?', next: 'target', when: { quest: 'hunter_target', stage: 'new' } },
+  { text: 'Ještě k těm terčům…', next: 'target_wait', when: { quest: 'hunter_target', stage: 'active' } },
+  { text: 'Pět zásahů. Z dálky.', next: 'target_done', when: { quest: 'hunter_target', stage: 'report' } },
+  { text: 'Co teď? Terče už mám za sebou.', next: 'boar', when: { quest: 'hunter_boar', stage: 'new', has: 'hunter_trusts' } },
+  { text: 'Kde mám toho kance hledat?', next: 'boar_wait', when: { quest: 'hunter_boar', stage: 'active' } },
+  { text: 'Párač už ti postel nepřeryje.', next: 'boar_done', when: { quest: 'hunter_boar', stage: 'report' } },
+  { text: 'Nechybí ti něco?', next: 'quiver', when: { quest: 'hunter_quiver', stage: 'new' } },
+  { text: 'Kde přesně ten toulec je?', next: 'quiver_wait', when: { quest: 'hunter_quiver', stage: 'active' } },
+  { text: 'Mám tvůj toulec.', next: 'quiver_done', when: { quest: 'hunter_quiver', stage: 'report' } },
   { text: 'Naučíš mě střílet z luku?', next: 'teach' },
   { text: 'Ukaž, co máš.', trade: true },
   { text: 'Půjdu.', end: true },
@@ -1456,6 +1465,95 @@ export const DIALOGUES = {
           'Já dovnitř nelezu. Šíp za roh neletí.',
         ],
         choices: HUNTER_QUESTIONS,
+      },
+      target: {
+        text: [
+          'Na lov? S tebou? To můžu rovnou vzít buben.',
+          'Támhle stojí terče. Pět zásahů, a ne z kroku. Aspoň z osmi metrů. Pak se budeme bavit.',
+        ],
+        choices: [
+          { text: 'Dobře. Pět zásahů.', next: 'target_yes', give: 'hunter_target' },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      target_yes: {
+        text: ['Tady máš pár šípů. Jsou spočítané. Když nemáš luk, jeden ti prodám.'],
+        gives: { arrow: 10 },
+        choices: [
+          { text: 'Ukaž, co máš.', trade: true },
+          { text: 'Jdu na to.', end: true },
+        ],
+      },
+      target_wait: {
+        text: ['Stoupni si dál, namiř na střed a nespěchej. Terč ti neuteče. Zatím neutekl nikomu.'],
+        choices: HUNTER_TOPICS,
+      },
+      target_done: {
+        text: [
+          'Počítal jsem to. Pět. Teda pět do slámy, o tom zbytku pomlčíme.',
+          'Vezmi si šípy. A příště zkus něco, co se hýbe.',
+        ],
+        report: true,
+        set: 'hunter_trusts',
+        choices: HUNTER_TOPICS,
+      },
+      boar: {
+        text: [
+          'Teď Párač. Starý kanec, chodí z rokle na louku a co mu stojí v cestě, to přeryje. Naposled moji postel. Byl jsem v ní.',
+          'Najdi jeho stopy za dráhou s terči a jdi po nich. Na louce ho poznáš. Je větší než ostatní a nemá rád nikoho.',
+        ],
+        choices: [
+          { text: 'Najdu ho.', next: 'boar_yes', give: 'hunter_boar', when: { quest: 'hunter_boar', stage: 'new', slain: false } },
+          { text: 'Velký tmavý kanec? Toho už jsem dostal.', next: 'boar_done', give: 'hunter_boar', when: { quest: 'hunter_boar', stage: 'new', slain: true } },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      boar_yes: {
+        text: ['Drž se od něj dál. Když začne hrabat, uhni do strany. Já uhnul dozadu a od té doby mám nové dveře.'],
+        choices: [{ text: 'Budu si to pamatovat.', end: true }],
+      },
+      boar_wait: {
+        text: ['Z dráhy s terči na jih, po stráni dolů a na louku. Dívej se pod nohy. Kanec neumí chodit potichu ani po špičkách.'],
+        choices: HUNTER_TOPICS,
+      },
+      boar_done: {
+        text: [
+          '(Ostříž chvíli kouká k louce.)',
+          'Roky jsme se hádali o jednu rokli. Teď tu bude ticho.',
+          'Na, tohle je tvoje. A kdyby se někdo ptal, tu postel mi rozbil medvěd.',
+        ],
+        report: true,
+        choices: HUNTER_TOPICS,
+      },
+      quiver: {
+        text: [
+          'Chybí. Toulec. Po otci.',
+          'Zalezl jsem s ním do jeskyně u jezera, zhasla mi pochodeň a něco tam dýchalo. Možná já. Nečekal jsem, až se to vysvětlí.',
+          'Od té doby říkám, že šíp za roh neletí. Zní to líp.',
+        ],
+        choices: [
+          { text: 'Přinesu ti ho.', next: 'quiver_yes', give: 'hunter_quiver', when: { quest: 'hunter_quiver', stage: 'new', lacks: 'lost_quiver' } },
+          { text: 'Myslíš tenhle toulec?', next: 'quiver_done', give: 'hunter_quiver', when: { quest: 'hunter_quiver', stage: 'new', owns: 'lost_quiver' } },
+          { text: 'Teď ne.', next: 'more' },
+        ],
+      },
+      quiver_yes: {
+        text: ['Vezmi si pochodeň. Radši dvě. A nikomu nic neříkej, hlavně ne těm od rumu.'],
+        choices: [{ text: 'Platí.', end: true }],
+      },
+      quiver_wait: {
+        text: ['Skála na severním břehu jezera, vchod je zarostlý. Toulec bude hned v první síni. Dál jsem totiž neběžel. Teda nešel.'],
+        choices: HUNTER_TOPICS,
+      },
+      quiver_done: {
+        text: [
+          '(Ostříž přejede palcem po vypáleném dravci.)',
+          'Řemen drží. Otec by řekl, že drží líp než já.',
+          'Upletl jsem si mezitím nový. Ten je tvůj, mně by se dva pletly.',
+        ],
+        report: true,
+        handOver: 'hunter_quiver',
+        choices: HUNTER_TOPICS,
       },
       teach: {
         text: [

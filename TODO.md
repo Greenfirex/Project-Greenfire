@@ -99,8 +99,10 @@ Střídá se jasno, oblačno, mlha, déšť a bouřka (`data/catalogs/weather.js
 Holý tvar je v mapě: pohoří (−139, 87), propast (−145, 50), Písečná propast (−142, 117) a bažina až k dunám (−115, 160). Hory padají rovnou do moře, pod nimi se dá projít jen mělčinou. Na plošinu Zlomeného kruhu (−134, 7) se chodí jen po hřebeni.
 
 - [ ] Projít ve hře nový terén a doladit výšky v editoru.
-- [ ] Lovcova rokle (−54, 103) a louka (−60, 61): úkoly První zásah, Po stopách kance, Ztracený toulec (toulec schovat v Jezerní sluji) a Král dun.
-- [ ] Potom porost, železo, zdi a socha v sedle, zřícený most, pohřbená loď, jeskyně ve svahu a tvorové.
+- [ ] Projít ve hře: tři úkoly lovce Ostříže (terče, Párač, toulec v Jezerní sluji) a porost v horách, na dunách a v bažině.
+- [ ] Úkol Král dun od Ostříže, až ve druhé kapitole (západ je do té doby zavřený).
+- [ ] Postavit stavby na vyznačených půdorysech (štěrk nebo hlína a ploché kameny): kamenný kruh (−134, 4), zeď přes sedlo (−141 až −131, 54) s průchodem na stezce, socha (−138, 57), zřícený most přes propast (−145, 54 a 46), pohřbená loď (−148, 143). Kameny potom smazat.
+- [ ] Potom železo, jeskyně ve svahu a tvorové.
 
 ### Severní bažina a osada domorodců
 

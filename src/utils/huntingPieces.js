@@ -1,6 +1,6 @@
-// Kusy lovcova tábora: slaměný terč na trojnožce a stojan s luky a šípy.
+// Lovecké kusy: slaměný terč na trojnožce, stojan s luky a šípy a stopy kance v hlíně.
 // Tvar vybírá `form` u kusu v katalogu nábytku, barvy a rozměry má styl `hunting`.
-import { flatPaint, pushCylinder } from './buildingGeometry.js';
+import { flatPaint, pushCylinder, pushPlacedBox } from './buildingGeometry.js';
 import { shaded } from './furnitureParts.js';
 
 function buildTarget(out, style, place) {
@@ -52,7 +52,17 @@ function buildRack(out, style, place) {
   }
 }
 
-const FORMS = { target: buildTarget, rack: buildRack };
+function buildTracks(out, style, place) {
+  const { soil, print, stride, spread, count } = style.tracks;
+  for (let i = 0; i < count; i += 1) {
+    const x = (i % 2 ? spread : -spread) + (out.rng() - 0.5) * 0.05;
+    const z = (i - (count - 1) / 2) * stride;
+    pushCylinder(out.painted, place, [x, -0.05, z], [x, 0.1, z], 0.2, flatPaint(soil), { sides: 12, taper: 0.8 });
+    for (const side of [-1, 1]) pushPlacedBox(out.painted, place, [x + side * 0.045, 0.1, z], [0.065, 0.012, 0.19], flatPaint(print));
+  }
+}
+
+const FORMS = { target: buildTarget, rack: buildRack, tracks: buildTracks };
 
 export function buildHuntingPiece(out, piece, style, place) {
   FORMS[piece.form](out, style, place);

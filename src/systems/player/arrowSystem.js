@@ -1,6 +1,6 @@
 // Šípy hráče — let obloukem, zásah prvního tvora v dráze a zapíchnutí do země nebo zdi.
 // Zapíchnutý šíp chvíli zůstane ležet a hráč ho sebere, když k němu dojde.
-// Co je země, zeď a tvor, i co se stane při zásahu a sebrání, dodá scéna; šípy se neukládají.
+// Co je země, zeď, terč a tvor, i co se stane při zásahu a sebrání, dodá scéna; šípy se neukládají.
 import { createArrow } from '../../effects/arrowShot.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 
@@ -23,6 +23,8 @@ export default class ArrowSystem {
     this.groundAt = null;
     this.crossesWall = null;
     this.creatureAt = null;
+    this.targetAt = null;
+    this.onTarget = null;
     this.onHit = null;
     this.onPickup = null;
     this.onPlant = null;
@@ -55,6 +57,7 @@ export default class ArrowSystem {
       const { advance, next } = this.move(shot, PREDICT_STEP);
       const creature = advance > 0 && this.creatureAt ? this.creatureAt(shot, next, shot.level) : null;
       if (creature) return { x: creature.x, z: creature.z, creature };
+      if (this.targetHit(shot, next)) return { x: next.x, z: next.z, creature: null };
       const stop = this.blocked(shot, next);
       if (stop) return { ...this.landing(shot, next, stop), creature: null };
       Object.assign(shot, next);
@@ -83,6 +86,10 @@ export default class ArrowSystem {
     return { advance, next: { x: shot.x + shot.vx * advance, y: shot.y + rise, z: shot.z + shot.vz * advance } };
   }
 
+  targetHit(shot, next) {
+    return this.targetAt ? this.targetAt(shot, next, shot.level) : null;
+  }
+
   blocked(shot, next) {
     const ground = this.ground(next.x, next.z, shot.level, shot.y);
     const wall = this.crossesWall ? this.crossesWall(shot.x, shot.z, next.x, next.z, shot.level, shot.y) : false;
@@ -109,6 +116,12 @@ export default class ArrowSystem {
       if (creature) {
         if (this.onHit) this.onHit(creature, shot.payload);
         shot.arrow.dispose();
+        return false;
+      }
+      const hit = this.targetHit(shot, next);
+      if (hit) {
+        this.plant(shot, hit);
+        if (this.onTarget) this.onTarget(shot.payload, hit);
         return false;
       }
       const stop = this.blocked(shot, next);

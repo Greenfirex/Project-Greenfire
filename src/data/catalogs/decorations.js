@@ -732,6 +732,7 @@ export const DECORATION_TYPES = {
     model: piece.model || null,
     scale: piece.scale || 1,
     radius: piece.box ? Math.max(...piece.box) : 0.3,
+    flat: Boolean(piece.flat),
     box: piece.box || null,
     height: piece.height || 0,
     surface: piece.surface || 0,

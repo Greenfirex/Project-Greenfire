@@ -532,6 +532,7 @@ export default {
       if (place && place.mapIcon) return { src: `${ASSET_DIRS.mapArt}${place.mapIcon}`, icon: 'visit' };
     }
     if (step.type === 'catch') return { item: 'raw_fish' };
+    if (step.type === 'shoot') return { item: 'arrow' };
     if (step.type === 'reach' || step.type === 'try' || step.type === 'attune') return { icon: 'visit' };
     return { icon: step.type };
   },

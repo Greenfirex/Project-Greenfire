@@ -333,7 +333,9 @@ export default {
   aimPoint(creature, range) {
     if (!this.playerSystem.root) return null;
     const target = creature || this.aimedCreature(range);
-    return target ? { x: target.x, z: target.z, creature: target } : this.pointerGroundPoint();
+    if (target) return { x: target.x, z: target.z, creature: target };
+    const mark = this.pointedTarget();
+    return mark ? { x: mark.x, z: mark.z, target: mark } : this.pointerGroundPoint();
   },
 
   assistCreatureAtPointer(range = this.playerAttackSystem.reach) {
