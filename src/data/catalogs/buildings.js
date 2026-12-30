@@ -297,6 +297,11 @@ const harborWalls = (openings, extra = {}) => ({ ...HARBOR_WALLS, ...extra, open
 
 const SHACK_AGE = { ...HARBOR_AGE, moss: [0.4, 0.48, 0.24], mossAmount: 0.45, grime: 0.5, bleachAmount: 0.35 };
 
+const WITCH_POTIONS = {
+  glow: POTION_GLOW,
+  light: { range: 1.65, lift: 0.08, day: 0.08, night: 0.32 },
+};
+
 const PIRATE_SHELF = {
   depth: 0.22, board: 0.035, bracket: 0.22, tint: [0.56, 0.47, 0.38],
   colors: { jar: [0.55, 0.6, 0.5], lid: [0.3, 0.22, 0.15], candle: [0.88, 0.82, 0.68], wick: [0.1, 0.08, 0.07], gold: [0.85, 0.66, 0.22], iron: [0.2, 0.18, 0.16], paper: [0.8, 0.72, 0.55], tie: [0.45, 0.12, 0.1] },
@@ -991,7 +996,10 @@ export const BUILDINGS = {
         },
         { from: [3, -1.95], to: [3.5, 1.2], wheel: { at: 1.5, lift: 1.6, radius: 0.55, rim: 0.045, spokes: 8, spoke: 0.028, handle: 0.16, hub: 0.09, peg: 0.1, tint: [1.5, 1.15, 0.8] } },
         { from: [3.5, 1.2], to: [2.7, 4.3], openings: [{ at: 0.9, width: 0.85, bottom: 1.15, top: 1.9 }] },
-        { from: [-1.9, 4.3], to: [-2.3, 0.6], endPost: true },
+        {
+          from: [-1.9, 4.3], to: [-2.3, 0.6], endPost: true,
+          shelf: { at: 2.4, lift: 0.79, inset: 0.26, model: `${ASSET_DIRS.props}witch/shelf.glb`, ...WITCH_POTIONS },
+        },
         { kind: 'hull', from: [-4.2, 2.4], to: [-5.6, -2], rail: { broken: [2, 3] } },
         {
           kind: 'hull', from: [-5.6, -2], to: [-2.2, -3.1], rail: { broken: [] },
@@ -1059,8 +1067,7 @@ export const BUILDINGS = {
       counter: {
         at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.1, back: 0.6, hands: 0.13 }, depth: 0.46, height: 0.95,
         model: `${ASSET_DIRS.props}witch/workshop.glb`,
-        glow: POTION_GLOW,
-        light: { range: 1.65, lift: 0.08, day: 0.08, night: 0.32 },
+        ...WITCH_POTIONS,
       },
       divider: {
         from: [-0.95, -0.5], to: [-1.2, -1.7], spring: 1.45, rise: 0.75, radius: 0.085, tint: [0.95, 0.74, 0.55],
@@ -1096,20 +1103,6 @@ export const BUILDINGS = {
       models: { furniture_toad_cage: `${ASSET_DIRS.props}witch/cage.glb` },
       styles: { shelf: PIRATE_SHELF },
       items: [
-        {
-          kind: 'shelf', at: [-1.9, 1.9], lift: 1.5, yaw: 1.69, length: 1.3,
-          items: [
-            { kind: 'scroll', at: -0.48, length: 0.24 }, { kind: 'bottle', at: -0.26, color: [0.42, 0.14, 0.4] }, { kind: 'bottle', at: -0.14, color: [0.12, 0.38, 0.18] },
-            { kind: 'jar', at: 0.04 }, { kind: 'candle', at: 0.2, height: 0.13 }, { kind: 'candle', at: 0.27, height: 0.07 }, { kind: 'scroll', at: 0.48, length: 0.22 },
-          ],
-        },
-        {
-          kind: 'shelf', at: [-1.93, 1.55], lift: 1.05, yaw: 1.69, length: 1.2,
-          items: [
-            { kind: 'scroll', at: -0.42, length: 0.22 }, { kind: 'scroll', at: -0.14, length: 0.24 }, { kind: 'jar', at: 0.1 },
-            { kind: 'bottle', at: 0.26, color: [0.1, 0.3, 0.42] }, { kind: 'bottle', at: 0.38, color: [0.5, 0.3, 0.1] }, { kind: 'jar', at: 0.52 },
-          ],
-        },
         {
           kind: 'shelf', at: [-4.92, -0.2], lift: 1.4, yaw: 1.88, length: 1.2,
           items: [

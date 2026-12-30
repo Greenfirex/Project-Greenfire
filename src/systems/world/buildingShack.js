@@ -533,6 +533,13 @@ export function buildShack(system, plan, shack, floor) {
       pole(plan, [x, shack.cut, z], [x, hallTop(x, z) - 0.03, z], 0.1, main.frame);
       system.usePart(plan, 'lower');
     }
+    if (wall.shelf) {
+      system.useWallTop(plan, edge.run);
+      const { at, lift, inset } = wall.shelf;
+      const [x, y, z] = edge.point(at, lift, -inset);
+      system.furnitureModel(plan, wall.shelf, { x, y, z, yaw: Math.atan2(-edge.out[0], -edge.out[1]) });
+      system.usePart(plan, 'lower');
+    }
     if (wall.wheel) {
       system.useWallTop(plan, edge.run);
       const [x, y, z] = edge.point(wall.wheel.at, wall.wheel.lift, 0.2);

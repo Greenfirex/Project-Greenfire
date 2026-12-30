@@ -75,7 +75,7 @@ export default {
   },
 
   furnitureModel(plan, style, place, door = null) {
-    const part = plan.layer;
+    const part = plan.part;
     loadModel(this.s, style.model).then((template) => {
       if (!template || plan.root.isDisposed()) return;
       if (style.glow) addModelGlow(template, style.glow);
