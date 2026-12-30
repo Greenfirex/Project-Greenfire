@@ -469,7 +469,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Motýl sedá na květiny a ibišky (`blooms` v `butterflies.js`). Myš si ho nevšímá (`ignoresPointer`), jinak by překážel
   při sbírání a sekání rostlin, nad kterými poletuje.
   Vážky a žáby žijí na buňkách břehu jezer a řek (`shorePlaces`). Žáby jsou hlavně v bažině a před hráčem skáčou do nejbližší dost hluboké vody.
-  Netopýři mají dvě skupiny: `batSystem` u vchodů do jeskyní (loví v noci, ve dne vyletí jen před hráčem) a `caveBatSystem` uvnitř.
+  Netopýři mají dvě skupiny: `NightBatSystem` krouží v noci u vchodů do jeskyní po předem
+  spočítané hladké smyčce, `CaveBatSystem` visí uvnitř a přelétá jen po ověřené křivce na jiné volné místo. Náhodné zatáčení za letu vypadalo rušivě.
   Uvnitř visí jen na stěnách, které pevná kamera vidí (`WALLS_IN_VIEW`); na oříznuté stěně by levitovali. Jeskynní kopie se musí hlásit
   přes `caveAnimalMeshes`, jinak je odkrývání jeskyní schová. Štětec nemají, objeví se v každé jeskyni samy.
   Papoušci a rackové mají společný základ `BirdFlocks` (posedávání, let, vyplašení); druh si určuje jen místa a dosah vyplašení.

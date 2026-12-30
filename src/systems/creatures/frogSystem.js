@@ -62,8 +62,7 @@ export default class FrogSystem extends SmallAnimals {
     this.time = 0;
     const seed = Number.isFinite(layout.seed) ? layout.seed : 1;
     const wild = shores
-      .filter(({ cx, cz, swamp }) => hash01(cx * 1.29 + seed, cz * 2.41 - seed) < (swamp > FROG.swampFrom ? FROG.swampShare : FROG.lakeShare))
-      .sort((a, b) => b.swamp - a.swamp)
+      .filter((shore) => hash01(shore.cx * 1.29 + seed, shore.cz * 2.41 - seed) < this.shareAt(shore))
       .map(({ cx, cz }) => this.spotInCell(cx, cz, 9));
     const spots = [...this.brushSpots(layout.frogs, FROG.brushCount), ...wild].slice(0, FROG.maxCount);
     this.populate(spots.map((spot, index) => ({
@@ -76,6 +75,11 @@ export default class FrogSystem extends SmallAnimals {
       fleeing: false,
       water: null,
     })));
+  }
+
+  shareAt({ swamp, kind }) {
+    if (swamp > FROG.swampFrom) return FROG.swampShare;
+    return kind === 'lake' ? FROG.lakeShare : FROG.riverShare;
   }
 
   update(dt, focus) {

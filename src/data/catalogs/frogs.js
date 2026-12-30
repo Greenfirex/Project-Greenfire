@@ -5,14 +5,15 @@ import { ASSET_DIRS } from './assetPaths.js';
 export const FROG = {
   displayName: 'Žába',
   description: 'Sedí na břehu, před kroky skočí do vody',
-  sizeMin: 0.26,
-  sizeMax: 0.42,
+  sizeMin: 0.18,
+  sizeMax: 0.5,
   model: `${ASSET_DIRS.frog}frog.glb`,
   swampFrom: 0.3,
   swampShare: 0.2,
-  lakeShare: 0.04,
+  lakeShare: 0.22,
+  riverShare: 0.05,
   brushCount: 1,
-  maxCount: 140,
+  maxCount: 220,
   colors: {
     zones: [
       { part: 'kůže', from: 65, to: 120, value: 0.6 },

@@ -5,8 +5,8 @@ import { ASSET_DIRS } from './assetPaths.js';
 export const DRAGONFLY = {
   displayName: 'Vážka',
   description: 'Loví nad hladinou jezer a řek',
-  sizeMin: 0.3,
-  sizeMax: 0.44,
+  sizeMin: 0.18,
+  sizeMax: 0.3,
   model: `${ASSET_DIRS.dragonfly}dragonfly.glb`,
   stalks: ['reed_low', 'reed_tall', 'cattail'],
   shoreShare: 0.09,

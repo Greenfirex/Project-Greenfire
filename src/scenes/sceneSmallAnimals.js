@@ -10,7 +10,8 @@ import GullSystem from '../systems/creatures/gullSystem.js';
 import ButterflySystem from '../systems/creatures/butterflySystem.js';
 import DragonflySystem from '../systems/creatures/dragonflySystem.js';
 import FrogSystem from '../systems/creatures/frogSystem.js';
-import BatSystem from '../systems/creatures/batSystem.js';
+import NightBatSystem from '../systems/creatures/nightBatSystem.js';
+import CaveBatSystem from '../systems/creatures/caveBatSystem.js';
 import FeatherBurst from '../effects/featherBurst.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { lookOf } from '../utils/animalLooks.js';
@@ -56,9 +57,9 @@ export default {
       this.waterSystem.splash(x, z, strength);
       this.hearBird(x, z, (distance, lateral) => this.audioSystem.playFrogSplash(distance, lateral, strength));
     };
-    this.batSystem = new BatSystem(scene, false);
-    this.caveBatSystem = new BatSystem(scene, true);
-    for (const bats of [this.batSystem, this.caveBatSystem]) {
+    this.nightBatSystem = new NightBatSystem(scene);
+    this.caveBatSystem = new CaveBatSystem(scene);
+    for (const bats of [this.nightBatSystem, this.caveBatSystem]) {
       bats.onWings = (x, z, level) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playBatWings(distance, lateral), level);
     }
     this.smallAnimals = [
@@ -69,7 +70,7 @@ export default {
       { system: this.butterflySystem, def: BUTTERFLY, ignoresPointer: true },
       { system: this.dragonflySystem, def: DRAGONFLY, ignoresPointer: true },
       { system: this.frogSystem, def: FROG },
-      { system: this.batSystem, def: BAT, ignoresPointer: true },
+      { system: this.nightBatSystem, def: BAT, ignoresPointer: true },
       { system: this.caveBatSystem, def: BAT, ignoresPointer: true },
     ];
     for (const { system } of this.smallAnimals) system.onReady = () => this.refreshReflectionExclusions();
@@ -137,14 +138,14 @@ export default {
       viewLevel: () => this.viewLevel(),
     };
     const doors = this.caveDoorsAround();
-    this.batSystem.create(this.mapLayout, { ...batTools, doors: doors.filter((door) => !door.sunk) });
+    this.nightBatSystem.create(this.mapLayout, { ...batTools, doors: doors.filter((door) => !door.sunk) });
     this.caveBatSystem.create(this.mapLayout, { ...batTools, doors });
   },
 
   shorePlaces() {
     const { cells } = this.waterBodies();
     const places = new Map();
-    for (const [key, { level }] of cells) {
+    for (const [key, { kind, level }] of cells) {
       const [cx, cz] = key.split(',').map(Number);
       for (const [dx, dz] of SHORE_SIDES) {
         const at = cellKey(cx + dx, cz + dz);
@@ -152,7 +153,7 @@ export default {
         const x = cellToWorld(cx + dx);
         const z = cellToWorld(cz + dz);
         const bank = this.terrainSystem.heightAt(x, z) - level;
-        if (bank >= 0 && bank < SHORE_BANK) places.set(at, { cx: cx + dx, cz: cz + dz, swamp: this.swampAt(x, z) });
+        if (bank >= 0 && bank < SHORE_BANK) places.set(at, { cx: cx + dx, cz: cz + dz, swamp: this.swampAt(x, z), kind });
       }
     }
     return [...places.values()];
@@ -260,8 +261,8 @@ export default {
     this.dragonflySystem.update(dt, target, badTimeFor(DRAGONFLY));
     this.frogSystem.update(dt, target);
     const night = this.waterDayness() < BAT.nightBelow && this.weatherSystem.mix().rain < BAT.rainLimit;
-    this.batSystem.update(dt, target, night);
-    this.caveBatSystem.update(dt, target, night);
+    this.nightBatSystem.update(dt, target, night);
+    this.caveBatSystem.update(dt, target);
     const mood = { quiet: badTime, fight: Boolean(this.playerSystem.inCombat?.()) };
     this.parrotSystem.update(dt, target, mood);
     this.gullSystem.update(dt, target, mood);
