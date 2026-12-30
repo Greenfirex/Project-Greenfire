@@ -5,7 +5,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { mulberry32 } from './meshBuilder.js';
-import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
+import { treeTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
 import { dressAsCliff } from './looseRockMaterial.js';
 import { coralTemplate } from './coralFactory.js';
@@ -125,9 +125,6 @@ function contactPoint(meshes, bottom, height) {
 
 function proceduralTemplate(scene, def) {
   if (!def) return null;
-  if (def.log) return treeLogTemplate(scene, def.log);
-  if (def.branch) return treeBranchTemplate(scene, def.branch);
-  if (def.driftwood) return treeLogTemplate(scene, def.driftwood);
   if (def.tree) return treeTemplate(scene, def.tree);
   if (def.rock) return rockTemplate(scene, def.rock);
   if (def.coral) return coralTemplate(scene, def.coral);

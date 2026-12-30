@@ -874,6 +874,7 @@ export default class BuildingSystem {
       world,
       top,
       rects: plan.walk,
+      furnitureModels: def.furniture?.models,
       walkBounds: worldBounds(world, plan.walk, WALK_MARGIN * 2),
       blocks: plan.blocks,
       wallBounds: worldBounds(world, plan.blocks.map(blockBox), WALL_GAP_REACH),

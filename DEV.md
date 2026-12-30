@@ -735,7 +735,8 @@ Fíkovník a houština mají atlas z více obrázků vedle sebe (`leafColumnsUv`
 Houština je strom s korunou od země (`crown.from` skoro 0, karty víc do stran), keř se nekácí.
 Útes s pískem nahoře (`dryTopAt` ve scéně) zůstává bez lián, kytek, trávy a mechu, aby duny nevypadaly jako džungle.
 Bahno do dun nedávat: přitahuje bažinnou mlhu. Suchá akácie má vlastní soubor modelu, protože stromy ze
-stejného souboru sdílejí i barvu kůry. Kosti staví `tools/bl_bones.py`.
+stejného souboru sdílejí i barvu kůry. Kosti staví `tools/bl_bones.py`. Suchý kmen, padlou palmu a velkou větev staví
+`tools/bl_deadwood.py`; barvy bere z pařezů a kůry živých palem, aby k nim seděly.
 
 Liány u kapoku (`lianas` v receptu) jsou součást šablony stromu, takže všechny kapoky mají stejné; visí
 z okraje koruny skoro k zemi. Jsou označené jako koruna, takže kolem postavy mizí s ní (jinak zakrývají
@@ -1011,7 +1012,10 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   v katalogu, protože ji z modelu nejde vyčíst. Nábytek s `model` staví `tools/prepareItems.mjs`.
   Dvě shodné dekorace mají stejné id a druhá první rozbije; editor kopie maže při Aplikovat
   u volného pokládání a při uložení (`dropDecorationTwins`). Odkud se vzaly, se nezjistilo.
-- **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
+- **Tajná chodba** před vchodem do patra −3. Posuvnou knihovnu ovládá samostatná červená kniha
+  `Volavka` v `captain/library.glb`. Její posun patří do modelu knihy, posun celé knihovny do dveří.
+  Z jeskyně se stále ovládá práh. Modely stolu, ponku a truhly určuje `furniture.models` jen na podlaze srubu.
+  Původní označení dveří zůstává kvůli uloženým hrám,
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
 - **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi, sloupy, oblouky, dlažba, stupně a suť
   sdílejí stavebnici `props/ruin_walls/ruins.glb`. `buildingRuinWalls.js` spojí díly stavby do jednoho objektu

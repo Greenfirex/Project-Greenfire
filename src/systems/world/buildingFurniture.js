@@ -1,12 +1,9 @@
-// Část staveb: zabudovaný nábytek — síťová houpací síť v patře a knihovna s přihrádkami a pár drobnostmi před
-// tajným vchodem; knihovnu odsune skrytá páka a je pro postavu i tvory překážka. Patří k BuildingSystem (sdílí jeho this).
+// Zabudované vybavení srubu. Červená kniha ovládá posuvnou knihovnu před tajným průchodem.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { createBuffer, pushSheet, pushLog, roughLog, placeAlongX, placeUpright, pushPiece as piece } from '../../utils/buildingGeometry.js';
+import { createBuffer, pushSheet, roughLog, placeAlongX, placeUpright } from '../../utils/buildingGeometry.js';
+import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
 import { fishingNetTexture } from '../../utils/pirateCloth.js';
-import { PIRATE_KINDS } from './buildingPirate.js';
-import { pushBottle } from '../../utils/pirateTrinkets.js';
-import { FURNITURE_STYLES } from '../../data/catalogs/furniture.js';
 import { createRng, seedFor } from '../../utils/rng.js';
 
 export default {
@@ -18,15 +15,10 @@ export default {
       const rng = createRng(seedFor(0, `${plan.name}:furniture:${item.kind}`, index, 0));
       const style = furniture.styles[item.kind];
       const place = { x: item.at[0], y: base + (item.lift || 0), z: item.at[1], yaw: item.yaw || 0, tilt: item.tilt || 0 };
-      if (PIRATE_KINDS.has(item.kind)) {
-        this.pirateProp(plan, style, item, place);
-        continue;
-      }
-      const shade = 1 + (rng() - 0.5) * style.shadeSpread;
-      const tint = style.tint.map((value) => value * shade);
-      const paint = (x, y, z, up) => plan.paint(tint, x, y, z, up);
-      if (item.kind === 'hammock') this.furnitureHammock(plan, style, item, base, rng);
-      else if (item.kind === 'bookcase') this.furnitureBookcase(plan, style, item, base, paint, rng);
+      if (item.kind === 'shelf') this.pirateShelf(plan, style, item, place);
+      else if (item.kind === 'hammock') this.furnitureHammock(plan, style, item, base, rng);
+      else if (item.kind === 'bookcase') this.furnitureBookcase(plan, style, item, base);
+      else if (item.kind === 'wheel') this.furnitureModel(plan, style, place);
     }
     this.useLayer(plan, 'lower');
   },
@@ -81,54 +73,30 @@ export default {
     plan.blocks.push({ alongX: true, at: z, from, to, bottom: base + style.blockFrom, top: base + style.blockTo, half: style.width / 2 });
   },
 
-  furnitureBookcase(plan, style, item, base, paint, rng) {
-    const [w, h, d] = style.size;
-    const t = style.board;
-    const wood = createBuffer();
-    const decor = createBuffer();
-    const lever = createBuffer();
-    const origin = { x: 0, y: 0, z: 0, yaw: 0, tilt: 0 };
-    for (const x of [-w / 2 + t / 2, w / 2 - t / 2]) piece(wood, origin, [x, h / 2, 0], [t, h, d], paint, style.tile, rng);
-    for (let row = 0; row <= style.rows; row += 1) {
-      const y = row === 0 ? style.plinth : style.plinth + ((h - style.plinth - t) / style.rows) * row;
-      piece(wood, origin, [0, y + t / 2, 0], [w - t * 2, t, d - 0.01], paint, style.tile, rng);
-    }
-    piece(wood, origin, [0, style.plinth / 2, d / 2 - t], [w - t * 2, style.plinth, t], paint, style.tile, rng);
-    const backs = Math.max(2, Math.round(w / 0.2));
-    for (let k = 0; k < backs; k += 1) {
-      piece(wood, origin, [-w / 2 + (w / backs) * (k + 0.5), h / 2, -d / 2 + 0.01], [w / backs - 0.01, h - 0.02, 0.02], paint, style.tile, rng);
-    }
-    const rowHeight = (h - style.plinth - t) / style.rows;
-    const cellWidth = (w - t * 2) / style.cols;
-    for (let col = 1; col < style.cols; col += 1) {
-      piece(wood, origin, [-w / 2 + t + cellWidth * col, style.plinth + (h - style.plinth) / 2, 0], [t, h - style.plinth - t, d - 0.01], paint, style.tile, rng);
-    }
-    const colorOf = (color) => (x, y, z, up) => plan.paint(color, x, y, z, up);
-    for (const thing of style.decor) {
-      const left = -w / 2 + t + cellWidth * thing.cell[1] + 0.05;
-      const floor = style.plinth + t + rowHeight * thing.cell[0];
-      let x = left;
-      if (thing.kind === 'books') {
-        for (const [index, book] of thing.books.entries()) {
-          const lean = index === thing.books.length - 1 && thing.lean ? thing.lean : 0;
-          const [bw, bh] = book.size;
-          piece(decor, { ...origin, tilt: 0 }, [x + bw / 2 + Math.abs(lean) * bh / 2, floor + bh / 2, 0.02], [bw, bh, d * 0.6], colorOf(book.color), 1);
-          x += bw + 0.004;
-        }
-      } else if (thing.kind === 'jar') {
-        piece(decor, origin, [left + thing.size[0] / 2 + thing.shift, floor + thing.size[1] / 2, 0.02], [thing.size[0], thing.size[1], thing.size[0]], colorOf(thing.color), 1);
-        piece(decor, origin, [left + thing.size[0] / 2 + thing.shift, floor + thing.size[1] + 0.012, 0.02], [thing.size[0] * 0.7, 0.024, thing.size[0] * 0.7], colorOf(thing.lid), 1);
-      } else if (thing.kind === 'bottle') {
-        pushBottle(decor, FURNITURE_STYLES.bottle, { x: left + thing.shift, y: floor, z: 0.02, yaw: 0 }, thing.color);
-      } else if (thing.kind === 'scroll') {
-        const scroll = roughLog(rng, plan.walls, left + thing.shift, left + thing.shift + thing.length, floor + thing.radius, thing.radius, 3);
-        pushLog(decor, scroll, placeAlongX(0.03), colorOf(thing.color), 1);
+  furnitureModel(plan, style, place, door = null) {
+    const part = plan.layer;
+    loadModel(this.s, style.model).then((template) => {
+      if (!template || plan.root.isDisposed()) return;
+      const node = instantiateModel(this.s, template, `${plan.name}_${door ? 'library' : 'wheel'}`);
+      if (!node) return;
+      node.parent = door ? door.node : plan.root;
+      node.scaling.setAll(1);
+      if (place) {
+        node.position.set(place.x, place.y, place.z);
+        node.rotation.y = place.yaw;
       }
-    }
-    const [lx, ly, lz] = style.lever.at;
-    piece(lever, origin, [lx, ly, lz], style.lever.plate, colorOf(style.lever.color), 1);
-    piece(lever, { ...origin, tilt: style.lever.angle }, [lx + style.lever.plate[0] / 2 + style.lever.handle[0] / 2, ly + style.lever.handle[1] * 0.35, lz], style.lever.handle, colorOf(style.lever.color), 1);
+      for (const mesh of node.getChildMeshes()) {
+        this.addPartMesh(plan, mesh, part, true);
+        if (!door || !mesh.name.endsWith(style.book.name)) continue;
+        mesh.isPickable = true;
+        mesh.metadata.door = door;
+        door.mesh = mesh;
+      }
+      if (door && !door.mesh) console.error(`Chybí ovládací kniha ${style.book.name} v ${style.model}`);
+    });
+  },
 
+  furnitureBookcase(plan, style, item, base) {
     const slider = new TransformNode(`${plan.name}_bookcase`, this.s);
     slider.parent = plan.root;
     const home = new Vector3(item.at[0], base, item.at[1]);
@@ -145,11 +113,9 @@ export default {
       style: style.motion,
       part: plan.layer,
       secret: true,
-      pieces: [
-        { buffer: wood, material: 'planks' },
-        { buffer: decor, material: 'paint' },
-        { buffer: lever, material: 'paint', handle: true },
-      ],
+      pieces: [],
+      book: style.book,
+      press: 0,
       mesh: null,
       open: 0,
       goal: 0,
@@ -158,6 +124,7 @@ export default {
       z: middle.z,
     };
     plan.doorList.push(door);
-    this.furnitureBlock(plan, { x: item.at[0], z: item.at[1], yaw: 0 }, style.size, base, h, door);
+    this.furnitureModel(plan, style, null, door);
+    this.furnitureBlock(plan, { x: item.at[0], z: item.at[1], yaw: 0 }, style.size, base, style.size[1], door);
   },
 };

@@ -257,12 +257,11 @@ export const BRUSHES = {
   },
   deadwood: {
     label: 'Mrtvé dřevo',
-    note: 'Nasadí pařezy, padlé kmeny a suché větve na lesní půdu.',
+    note: 'Nasadí pařezy, padlé kmeny a velké větve na lesní půdu.',
     shape: 'blob',
     pool: [
-      'fallen_log_pine_a', 'fallen_log_pine_b', 'fallen_log_pine_c', 'fallen_log_pine_d',
-      'fallen_log_palm_a', 'fallen_log_palm_b', 'fallen_log_palm_c',
-      'dead_branch_a', 'dead_branch_b', 'tree_stump',
+      'fallen_log_dry', 'fallen_palm', 'fallen_branch',
+      'tree_stump',
       'stump_broken', 'stump_hollow', 'stump_weathered', 'log_mossy',
     ],
     options: [RANDOM_OPTION],
@@ -278,9 +277,9 @@ export const BRUSHES = {
   },
   driftwood: {
     label: 'Naplavené dřevo',
-    note: 'Nasadí vybledlé kmeny, větve a trámy z lodí na pláž a k vodě.',
+    note: 'Nasadí vybledlé trámy z lodí na pláž a k vodě.',
     shape: 'blob',
-    pool: ['driftwood_palm_a', 'driftwood_palm_b', 'driftwood_timber'],
+    pool: ['driftwood_timber'],
     options: [RANDOM_OPTION],
     deco: true,
   },

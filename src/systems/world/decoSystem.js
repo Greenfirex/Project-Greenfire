@@ -86,7 +86,7 @@ function freezeStaticDecoration(model, def) {
 
 function hasModelDef(def) {
   if (!def) return false;
-  return Boolean(def.model || def.tree || def.log || def.branch || def.driftwood
+  return Boolean(def.model || def.tree
     || def.rock || def.shell || def.coral || def.flower || def.bush || def.moss || def.reed || def.furniture);
 }
 
@@ -613,6 +613,7 @@ export default class DecoSystem {
 
   leanOnDeck(anchor, entry, x, z, yaw) {
     const found = this.deckAt(x, z, entry.deck);
+    if (found?.deck.furnitureModels) anchor.metadata.deckModel = found.deck.furnitureModels[entry.key];
     if (!found || !found.up) return;
     const tilt = Quaternion.Identity();
     Quaternion.FromUnitVectorsToRef(Vector3.Up(), found.up, tilt);
@@ -824,7 +825,8 @@ export default class DecoSystem {
   }
 
   async attachModelNow(anchor, def, entry, section) {
-    const template = await decorationTemplate(this.s, def);
+    const model = anchor.metadata.deckModel;
+    const template = await decorationTemplate(this.s, model ? { ...def, furniture: null, model } : def);
     if (anchor.isDisposed()) return;
     if (!template) return this.markBroken(anchor, def);
 

@@ -1343,11 +1343,16 @@ export default class GameScene {
         }
         const door = this.buildingSystem.doorAt(this.s.pointerX, this.s.pointerY, cell ? cell.point : null);
         if (!door) return null;
-        return { ref: door, detail: leftAction(this.buildingSystem.doorHint(door, this.buildingSystem.insideAt(root.position.x, root.position.z))), inReach: this.buildingSystem.inReach(door, root.position) };
+        const book = door.book && door.mesh?.getBoundingInfo().boundingBox.centerWorld;
+        const aim = book ? { x: book.x, y: door.y, z: book.z } : door;
+        const hint = this.buildingSystem.doorHint(door, this.buildingSystem.insideAt(root.position.x, root.position.z));
+        return { ref: door, aim, detail: leftAction(hint), inReach: this.buildingSystem.inReach(aim, root.position) };
       },
       act: (target) => {
-        this.playerSystem.useToward(target.ref.x, target.ref.z);
+        const aim = target.aim || target.ref;
+        this.playerSystem.useToward(aim.x, aim.z);
         if (this.doorLocked(target.ref)) return true;
+        if (target.ref.book) this.audioSystem.play('tabSwitch');
         if (this.buildingSystem.unbar(target.ref)) {
           this.audioSystem.play('doorOpen');
           return true;

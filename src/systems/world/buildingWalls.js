@@ -158,10 +158,17 @@ export default {
         const radius = (walls.log / 2) * (1 + (rng() - 0.5) * walls.logSpread);
         const base = this.logShade(plan);
         wallPart(y);
+        const lintel = openings.some((opening) => opening.kind === 'cave' && y >= opening.top);
         for (const piece of cutPieces(from, to, gaps)) {
           let pieceTo = piece.to;
           if (storey.brokenTop && i === run.count - 1 && rng() < walls.brokenTop) pieceTo = piece.from + (piece.to - piece.from) * (0.45 + 0.3 * rng());
-          this.addLog(plan, roughLog(rng, walls, piece.from, pieceTo, storey.base + y, radius, plan.width), place, base);
+          const log = roughLog(rng, walls, piece.from, pieceTo, storey.base + y, radius, plan.width);
+          if (lintel) {
+            log.startLift = log.endLift = storey.base + y;
+            log.radius = walls.log / 2;
+            log.sag = log.bow = log.taper = log.bulge = 0;
+          }
+          this.addLog(plan, log, place, base);
         }
       }
       this.usePart(plan, plan.layer);

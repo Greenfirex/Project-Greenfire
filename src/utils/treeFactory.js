@@ -19,7 +19,6 @@ import { markCanopy } from '../systems/materials/revealPlugin.js';
 const templates = new WeakMap();
 const stumps = new WeakMap();
 const logs = new WeakMap();
-const branches = new WeakMap();
 const fronds = new WeakMap();
 const textures = new WeakMap();
 const cutMaterials = new WeakMap();
@@ -39,10 +38,6 @@ export function treeStumpTemplate(scene, key) {
 
 export function treeLogTemplate(scene, key) {
   return cachedTemplate(logs, scene, key, (recipe) => buildLog(scene, key, recipe));
-}
-
-export function treeBranchTemplate(scene, key) {
-  return cachedTemplate(branches, scene, key, (recipe) => buildBranch(scene, key, recipe));
 }
 
 export function treeFrondTemplate(scene, key) {
@@ -514,7 +509,7 @@ function buildLog(scene, key, recipe) {
   const cut = createBuffer();
   const y = radius;
   const half = length / 2;
-  const bend = (rng() - 0.5) * radius * (Number.isFinite(recipe.bend) ? recipe.bend : 0.7);
+  const bend = (rng() - 0.5) * radius * 0.7;
   const points = [
     new Vector3(-half, y, 0),
     new Vector3(-half * 0.42, y + bend * 0.35, bend),
@@ -523,7 +518,7 @@ function buildLog(scene, key, recipe) {
     new Vector3(half, y, 0),
   ];
   const radii = [radius * 0.9, radius, radius * 0.96, radius * 0.92, radius * 0.82];
-  const gap = radius * (Number.isFinite(recipe.split) ? recipe.split : 0.42);
+  const gap = radius * 0.42;
   const leftPoints = points.map((point) => point.add(new Vector3(0, radius * 0.05, -gap)));
   const rightPoints = points.map((point) => point.add(new Vector3(0, -radius * 0.04, gap)));
   addHalfTube(bark, cut, leftPoints, radii.map((value) => value * 0.95), sides, [1, Math.max(1, length / 0.9)], 0, Math.PI);
@@ -532,7 +527,7 @@ function buildLog(scene, key, recipe) {
   addRaggedCap(cut, leftPoints[leftPoints.length - 1], new Vector3(1, 0, 0), radii[radii.length - 1] * 0.95, sides, new Color3(1, 1, 1), rng);
   addRaggedCap(cut, rightPoints[0], new Vector3(-1, 0, 0), radii[0] * 0.88, sides, new Color3(1, 1, 1), rng);
   addRaggedCap(cut, rightPoints[rightPoints.length - 1], new Vector3(1, 0, 0), radii[radii.length - 1] * 0.88, sides, new Color3(1, 1, 1), rng);
-  addLogBranches(bark, cut, points, radius, sides, rng, recipe.branchCount);
+  addLogBranches(bark, cut, points, radius, sides, rng);
   return assembleTemplate(scene, `tplLog_${key}`, [
     [bark, barkMaterial(scene, `${key}_log`, recipe, false)],
     [cut, cutMaterial(scene)],
@@ -587,8 +582,8 @@ function addHalfTube(bark, cut, points, radii, sides, uvRepeat, angleStart, angl
   }
 }
 
-function addLogBranches(bark, cut, points, radius, sides, rng, branchCount) {
-  const count = Number.isFinite(branchCount) ? branchCount : 2 + Math.floor(rng() * 2);
+function addLogBranches(bark, cut, points, radius, sides, rng) {
+  const count = 2 + Math.floor(rng() * 2);
   for (let i = 0; i < count; i += 1) {
     const base = points[1 + Math.floor(rng() * (points.length - 2))];
     const direction = new Vector3((rng() - 0.5) * 1.4, 0.35 + rng() * 0.5, (rng() - 0.5) * 1.4).normalize();
@@ -620,37 +615,6 @@ function addRaggedCap(buffer, center, tangent, radius, sides, color, rng) {
     buffer.indices.push(centerIndex, ring[next], ring[s]);
   }
 }
-
-function buildBranch(scene, key, recipe) {
-  const sides = Math.max(5, Math.min(8, recipe.trunkSides));
-  const length = Math.max(1.1, recipe.height * 0.55);
-  const radius = Math.max(0.04, recipe.trunkRadius * 0.55);
-  const angle = Number.isFinite(recipe.branchAngle) ? recipe.branchAngle : 0.8;
-  const rng = mulberry32(recipe.seed);
-  const bark = createBuffer();
-  const cut = createBuffer();
-  const y = radius;
-  const main = [
-    new Vector3(-length * 0.5, y, 0),
-    new Vector3(0, y + radius * 0.15, 0),
-    new Vector3(length * 0.5, y, 0),
-  ];
-  addTube(bark, main, [radius * 0.75, radius, radius * 0.62], sides, () => new Color3(0.95, 0.92, 0.88), [1, Math.max(1, length / 0.7)]);
-  addRaggedCap(cut, main[0], new Vector3(-1, 0, 0), radius * 0.75, sides, new Color3(1, 1, 1), rng);
-  addRaggedCap(cut, main[2], new Vector3(1, 0, 0), radius * 0.62, sides, new Color3(1, 1, 1), rng);
-  const fork = new Vector3(-length * 0.06, y, 0);
-  const firstEnd = fork.add(new Vector3(length * Math.cos(angle) * 0.34, radius * 0.12, length * Math.sin(angle) * 0.24));
-  addTube(bark, [fork, firstEnd], [radius * 0.62, radius * 0.26], sides, () => new Color3(0.94, 0.9, 0.85), [1, Math.max(1, length / 0.5)]);
-  addRaggedCap(cut, firstEnd, new Vector3(0.4, 0, 0.9), radius * 0.26, sides, new Color3(1, 1, 1), rng);
-  const secondEnd = fork.add(new Vector3(length * 0.18, radius * 0.2, -length * 0.3));
-  addTube(bark, [fork, secondEnd], [radius * 0.5, radius * 0.22], sides, () => new Color3(0.92, 0.88, 0.83), [1, Math.max(1, length / 0.5)]);
-  addRaggedCap(cut, secondEnd, new Vector3(0.2, 0, -1), radius * 0.22, sides, new Color3(1, 1, 1), rng);
-  return assembleTemplate(scene, `tplBranch_${key}`, [
-    [bark, barkMaterial(scene, `${key}_branch`, recipe, false)],
-    [cut, cutMaterial(scene)],
-  ]);
-}
-
 
 function buildFrond(scene, key, recipe) {
   const buffer = createBuffer();

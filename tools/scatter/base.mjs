@@ -214,6 +214,47 @@ export function blockedGround(map, buildingClear) {
   return blocked;
 }
 
+const LAND_MARGIN = 0.2;
+const LAND_STEP = 0.8;
+const LAND_PATCH = 60;
+const LAND_CLEAR = 4;
+const BIG_BUILDINGS = {
+  swamp_pyramid: 12, harbor_walks: 10, village_walks: 10, boardwalk: 7, shipwreck: 8, jungle_ruins: 8, lighthouse: 6, gravel_ruins: 7, meadow_shrine: 6,
+};
+
+export function openLand(map, sea) {
+  const floors = new Map();
+  for (const entry of map.floor || []) if (!entry.level) floors.set(cellKey(entry.cx, entry.cz), entry);
+  const blocked = blockedGround(map, LAND_CLEAR);
+  for (const building of map.buildings || []) {
+    const clear = BIG_BUILDINGS[building.key] || 0;
+    for (let dx = -clear; dx <= clear; dx++) for (let dz = -clear; dz <= clear; dz++) blocked.add(cellKey(building.cx + dx, building.cz + dz));
+  }
+  const land = new Map();
+  for (const [key, floor] of floors) if ((floor.liftY || 0) >= sea + LAND_MARGIN && !blocked.has(key)) land.set(key, floor);
+
+  const near = (floor, other) => other && Math.abs((other.liftY || 0) - (floor.liftY || 0)) <= LAND_STEP;
+  const patchSize = new Map();
+  for (const start of land.keys()) {
+    if (patchSize.has(start)) continue;
+    const patch = [start];
+    patchSize.set(start, 0);
+    for (let i = 0; i < patch.length; i++) {
+      const floor = land.get(patch[i]);
+      for (const [dx, dz] of SIDES) {
+        const key = cellKey(floor.cx + dx, floor.cz + dz);
+        if (patchSize.has(key) || !near(floor, land.get(key))) continue;
+        patchSize.set(key, 0);
+        patch.push(key);
+      }
+    }
+    for (const key of patch) patchSize.set(key, patch.length);
+  }
+  const spots = [...land.values()].filter((floor) => patchSize.get(cellKey(floor.cx, floor.cz)) >= LAND_PATCH
+    && SIDES.every(([dx, dz]) => near(floor, floors.get(cellKey(floor.cx + dx, floor.cz + dz)))));
+  return { land, spots };
+}
+
 export function replaceOwned(map, keys, added) {
   const own = new Set(keys);
   const kept = (map.decorations || []).filter((entry) => entry && !own.has(entry.key));

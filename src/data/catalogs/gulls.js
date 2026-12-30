@@ -11,7 +11,6 @@ export const GULL = {
   sandFloor: 'floor_sand',
   perches: [
     'rock_large', 'rock_large_c', 'rock_tall', 'rock_pair', 'rock_jagged', 'wood_log_a', 'wood_log_b', 'wood_log_c',
-    'driftwood_palm_a',
   ],
   piers: ['harbor_walks'],
   feathers: ['#f1efe8', '#8f9ba4', '#dcdcd6'],

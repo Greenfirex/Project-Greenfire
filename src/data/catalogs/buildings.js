@@ -410,7 +410,7 @@ export const BUILDINGS = {
       outline: [[-4, -3], [4, -3], [4, 0.75], [2, 0.75], [2, 3], [-2, 3], [-2, 0.75], [-4, 0.75]],
       posts: { at: [[3.86, 2.86], [-3.86, 2.86]], radius: 0.13, sink: 0.25, lean: 0.06, above: 0.2 },
       openings: [
-        { side: 'north', at: 1, width: 1.3, bottom: 0, top: 2.35, kind: 'cave' },
+        { side: 'north', at: 1, width: 1.3, bottom: 0, top: 1.95, kind: 'cave' },
         { side: 'south', at: 0.9, width: 1.1, bottom: 0, top: 1.95, kind: 'door' },
         { side: 'south', at: -3.0, width: 0.9, bottom: 0.95, top: 1.7, kind: 'window' },
         { side: 'west', at: -0.6, width: 0.9, bottom: 0.95, top: 1.7, kind: 'window' },
@@ -462,38 +462,28 @@ export const BUILDINGS = {
     },
     roof: CABIN_ROOF,
     furniture: {
+      models: {
+        furniture_table: `${ASSET_DIRS.props}captain/table.glb`,
+        furniture_workbench: `${ASSET_DIRS.props}captain/bench.glb`,
+        furniture_stash: `${ASSET_DIRS.props}captain/chest.glb`,
+      },
       styles: {
         hammock: {
           size: [3, 1, 0.9], hang: 0.95, sag: 0.45, curl: 0.12, width: 0.9, rope: 0.35, ropeRadius: 0.012, post: 0.06,
-          ropeTint: [0.62, 0.55, 0.4], blockFrom: 0.3, blockTo: 1.0, tint: [1, 1, 1], shadeSpread: 0,
+          ropeTint: [0.62, 0.55, 0.4], blockFrom: 0.3, blockTo: 1.0,
         },
-        wheel: { radius: 0.42, rim: 0.03, spokes: 8, spoke: 0.02, handle: 0.13, hub: 0.07, peg: 0.09, tint: [0.6, 0.48, 0.36] },
+        wheel: { model: `${ASSET_DIRS.props}captain/wheel.glb` },
         shelf: PIRATE_SHELF,
         bookcase: {
-          size: [1.7, 2.1, 0.42], board: 0.035, plinth: 0.08, rows: 4, cols: 3, tint: [0.56, 0.47, 0.38], shadeSpread: 0.1, tile: 1.2,
-          motion: { seconds: 1.4, openHint: 'zatáhnout za páku', closeHint: 'zatáhnout za páku' },
-          lever: { at: [0.87, 1.15, 0.08], plate: [0.02, 0.1, 0.06], handle: [0.025, 0.16, 0.025], angle: -0.5, color: [0.18, 0.16, 0.15] },
-          decor: [
-            { kind: 'books', cell: [1, 0], books: [
-              { size: [0.05, 0.26], color: [0.45, 0.12, 0.1] },
-              { size: [0.06, 0.24], color: [0.15, 0.28, 0.18] },
-              { size: [0.045, 0.27], color: [0.35, 0.25, 0.15] },
-              { size: [0.07, 0.22], color: [0.12, 0.15, 0.3] },
-            ] },
-            { kind: 'books', cell: [3, 1], books: [
-              { size: [0.06, 0.2], color: [0.55, 0.42, 0.2] },
-              { size: [0.05, 0.23], color: [0.3, 0.12, 0.1] },
-            ] },
-            { kind: 'jar', cell: [2, 2], shift: 0.12, size: [0.12, 0.18], color: [0.55, 0.6, 0.5], lid: [0.3, 0.22, 0.15] },
-            { kind: 'bottle', cell: [2, 0], shift: 0.1, color: [0.3, 0.18, 0.08] },
-            { kind: 'bottle', cell: [2, 0], shift: 0.22, color: [0.1, 0.28, 0.14] },
-            { kind: 'scroll', cell: [0, 1], shift: 0.04, length: 0.36, radius: 0.035, color: [0.8, 0.72, 0.55] },
-          ],
+          model: `${ASSET_DIRS.props}captain/library.glb`,
+          size: [1.7, 2.1, 0.42],
+          motion: { seconds: 1.4, openHint: 'zatlačit na knihu', closeHint: 'zatlačit na knihu' },
+          book: { name: 'Volavka', depth: 0.055, seconds: 0.18 },
         },
       },
       items: [
         { kind: 'bookcase', at: [1.0, -2.62], slide: 1.7 },
-        { kind: 'wheel', at: [3.78, -2.0], lift: 1.45 },
+        { kind: 'wheel', at: [3.78, -2.0], lift: 1.45, yaw: -Math.PI / 2 },
         {
           kind: 'shelf', at: [-0.95, -2.75], lift: 1.6, length: 1.4,
           items: [

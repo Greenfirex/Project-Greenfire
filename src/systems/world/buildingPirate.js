@@ -1,17 +1,9 @@
-// Část staveb: pirátské věci napevno ve srubu — kormidelní kolo na stěně a police na stěnách s láhvemi, hrnky,
-// mincemi, svíčkami a truhličkou. Vše je složené z válců a kvádrů v kódu. Patří k BuildingSystem (sdílí jeho this).
+// Kormidlo pro vrak a chýši, nástěnné police s pirátskými drobnostmi.
 import { turnPoint, pushCylinder, pushPlacedBox, pushHoop, flatPaint } from '../../utils/buildingGeometry.js';
 import { pushBottle, pushMug } from '../../utils/pirateTrinkets.js';
 import { FURNITURE_STYLES } from '../../data/catalogs/furniture.js';
 
-export const PIRATE_KINDS = new Set(['wheel', 'shelf']);
-
 export default {
-  pirateProp(plan, style, item, place) {
-    if (item.kind === 'wheel') this.pirateWheel(plan, style, place);
-    else if (item.kind === 'shelf') this.pirateShelf(plan, style, item, place);
-  },
-
   pirateWheel(plan, style, place) {
     const paint = (x, y, z, up) => plan.paint(style.tint, x, y, z, up);
     const r = style.radius;

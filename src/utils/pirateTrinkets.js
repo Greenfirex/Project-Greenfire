@@ -1,5 +1,5 @@
 // Tvary pirátských drobností — láhev od rumu (i rozbitá), cínový hrnek a mapa s dýkou.
-// Používají je dekorace i police a knihovna ve srubu, aby každá drobnost vypadala všude stejně.
+// Sdílejí je volné dekorace i nástěnné police.
 import { createBuffer, pushSheet, turnPoint, pushCylinder, pushPlacedBox, flatPaint } from './buildingGeometry.js';
 
 export function pushBottle(buffer, style, place, color, broken = false) {

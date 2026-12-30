@@ -289,6 +289,14 @@ buňkám, kde už je výsledek jiného nástroje.
   míst: buňky, kde je v okolí 5 × 5 buněk aspoň `DENSE` keřů, houštin a stromů. Vybledlé vyplavené dřevo (model
   zvětralé kulatiny, tři velikosti) jen na suchý písek pláže, řidčeji (`BEACH_CHANCE`, `BEACH_GAP`). Ne na buňku
   se stromem, houštinou, kamenem ani do 4 buněk kolem staveb. Nahradí jen svoje kusy na povrchu.
+- `scatter/forage.mjs` — klacky, kameny, léčivé byliny, lesní a svítivé houby rovnoměrně po celém ostrově. Jako jediný nic
+  nenahrazuje: jen dosadí, kde je v okolí míň, než na daný druh půdy patří (`GROUPS`, kusů na 1000 buněk), takže se smí
+  pouštět opakovaně, třeba po přidání nové části ostrova. Houby jen k porostu, svítivé jen do džungle. Vynechá vodu,
+  srázy, malé nedostupné plošinky a okolí staveb. `stones.mjs`, `jungle.mjs` a `glowMushrooms.mjs` by jeho kusy
+  přeházely, po nich ho pusť znovu.
+- `scatter/deadwood.mjs` — pařezy, padlé kmeny a velké větve ke stromům, zhruba jeden kus na `TREES_PER_PIECE` stromů
+  v okolí. Také jen dosazuje, kde chybí. Druh vybírá podle půdy (`POOLS`), padlou palmu jen k palmám. Kolem každého kusu
+  nechá volná sousední políčka, takže nezavře cestu, a kmen nepoloží na věc ke sběru.
 
 ```
 node tools/scatter/corals.mjs --dry         # jen spočítá a vypíše, soubor nezmění
