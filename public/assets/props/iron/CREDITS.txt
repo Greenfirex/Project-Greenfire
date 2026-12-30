@@ -1,0 +1,1 @@
+furnace.glb, forge-worn.glb, vein-a.glb, vein-b.glb — vlastní modely pro Project Greenfire, postavené v Blenderu včetně textur.

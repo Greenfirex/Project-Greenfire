@@ -24,7 +24,7 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Walking slowly forward in place while carrying a heavy wooden crate in front of the belly with both arms, elbows bent, back leaning slightly backward, short heavy steps, seamless loop`
 - [ ] **Hostinský** (dnes Bručoun s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `pirateInnkeeper.js`; potom nový portrét `pirate_innkeeper.webp`.
   - Prompt: `Stern pirate innkeeper, stocky middle-aged man, bald head, thick grey moustache, tired suspicious eyes, rolled up linen shirt, stained dark leather apron, wide belt with a ring of keys, dark trousers, worn boots, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
-- [ ] Popsané ve svých oddílech níž: pec, dvě ložiska železa, železná sekera a krumpáč, kovárna (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), zbytek ruin (Džungle).
+- [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 ### Kapitola 1
 
@@ -67,18 +67,12 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
 
 - [ ] Rozmístit štětcem Ložisko železa ložiska po mapě (útesy, jeskyně).
 - [ ] Projít ve hře a v editoru: pokládání ložisek na útes a do jeskyně, klik na horní část ložiska, těžbu a že z vytěženého zůstane jen kámen i po načtení; tavení v peci (plamen, kleknutí); železné kopí v ruce a na zádech.
-- [ ] Model hliněné pece z Meshy místo pece složené v kódu (`furniture_furnace`). Komín musí být nahoře uprostřed otevřený, plamen přidává hra.
-- [ ] Model ložiska z Meshy místo tvaru z kódu (`ore_iron_a`). Nejdřív jen první tvar, vyzkoušet na něm barvu i vytěženou verzi, teprve potom druhý. Vybrat variantu s čistě šedým kamenem a rudou v oddělených kusech.
-  - Prompt: `Iron ore deposit protruding from a cliff wall, cluster of rough rock boulders with chunky iron ore nodules and thick ore veins embedded in the front side, wider than tall, flat back side, flat bottom, plain neutral mid-grey rock with no brown or yellow tint, strongly saturated rusty orange ore, sharp clean color boundary between ore and rock, no rust stains on the grey rock, flat even lighting, no baked shadows, stylized realistic game asset, single object, no ground, no plants, no moss`
-- [ ] Barva ložiska podle útesu: šedý kámen modelu přebarvit texturou okolní stěny (kamenná i hliněná) jako u kamenů obkladu (`cliffStonePlugin.js`), oranžové rudě nechat barvu z modelu. Rozlišení rudy od kamene se musí dodělat.
-- [ ] Vytěžené ložisko u modelu z Meshy: po posledním úderu vyměnit za vytěženou verzi (tvar z kódu už jen schová rudu a kámen nechá). Musí mít stejný tvar jako plné, proto ji udělat v Blenderu z téhož modelu (rudu zatlačit dovnitř, díry ztmavit, nechat trochu rzi), ne zvlášť v Meshy. Rozhodnout, jestli se ložiska po čase obnoví (dnes ne).
-- [ ] Druhý tvar ložiska z Meshy (`ore_iron_b`), až se osvědčí první.
-  - Prompt: `Tall narrow iron ore outcrop leaning against a cliff wall, stacked cracked rocks split by one wide diagonal iron ore vein, smaller ore lumps at the base, flat back side, flat bottom, plain neutral mid-grey rock with no brown or yellow tint, strongly saturated rusty orange ore, sharp clean color boundary between ore and rock, no rust stains on the grey rock, flat even lighting, no baked shadows, stylized realistic game asset, single object, no ground, no plants, no moss`
+- [ ] Barva ložiska na hliněném útesu: kámen ložiska dnes vždy přebírá kamennou stěnu, i když stojí u hliněné.
+- [ ] Rozhodnout, jestli se vytěžená ložiska po čase obnoví (dnes ne).
 - [ ] Modely železné sekery a krumpáče z Meshy (dnes vypadají jako kamenné). Jako předlohu přiložit obrázek kamenné verze, po vložení zkontrolovat úchop.
   - Sekera: `Hand-forged iron axe, simple single-bladed dark iron head with visible hammer marks and a brighter sharpened edge, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
   - Krumpáč: `Hand-forged iron pickaxe, slightly curved double-pointed dark iron head with visible hammer marks and worn brighter tips, straight wooden handle, head bound with rope and leather strips, primitive survival castaway craft, full length, standing vertically, head at the top, stylized realistic game asset, single object`
 - [ ] Projít kovárnu u srubu: vzhled, plamen nad výhní, postoj u kovadliny, recepty železné sekery, krumpáče a kopí.
-- [ ] Model kovárny z Meshy (dnes složená v kódu, `furniture_forge`).
 - [ ] Rozhodnout, jestli kovárnu přesunout do přístavu, kde by kovat naučil některý z pirátů (železné nástroje jako odměna za cestu).
 - [ ] Ikony: železná ruda, ingot, železná sekera, krumpáč a kopí.
 - [ ] Další recepty ze železa: železné šípy (luk dnes zná jen jeden druh střeliva), šavle.
@@ -266,14 +260,7 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 
 ## Džungle
 
-Zbytek ruin z kvádrů nahradit modely z Meshy (zdi už hotové jsou), až budou kredity. Jako předlohu použít obrázek ve stylu zdí, ať sedí barva i mech. Začít pilířem a vrškem oblouku, protože se přímo dotýkají nových zdí:
-- [ ] Pilíř oblouku: hranatý, asi 0,6 × 0,7 m, vysoký 1,5–2 m.
-- [ ] Vršek oblouku: celý půlkruh z klínových kamenů na průchod široký asi 1,5 m a ulomený kus pro zřícené oblouky.
-- [ ] Kulatý sloup: celý s hlavicí (asi 2,5 m), ulomený pahýl a ležící kus.
-- [ ] Dlažba: 2–3 ploché desky, asi 0,8 × 0,8 m.
-- [ ] Schod: jeden stupeň, široký asi 0,75 m.
-- [ ] Volné kvádry: 2–3 otlučené kameny na suť a spadané kusy.
-- [ ] Oltář: jeden.
+- [ ] Oltář v ruinách je poslední kus z kvádrů. Nahradit modelem, který barvou a mechem sedí ke stavebnici `ruins.glb`.
 
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.

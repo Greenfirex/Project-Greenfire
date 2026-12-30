@@ -21,7 +21,6 @@ import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
 import { treasureMapTexture, logPageTexture, fishingNetTexture } from './pirateCloth.js';
 import { createRng } from './rng.js';
-import { signedNoise, smoothstep } from './noise.js';
 import { CLIFF_TEXTURE, CLIFF_NORMAL, LOG_TEXTURE, LOG_NORMAL } from '../data/catalogs/assetPaths.js';
 import { FURNITURE_STYLES, FURNITURE_WEAR, LOG_END_COLORS } from '../data/catalogs/furniture.js';
 
