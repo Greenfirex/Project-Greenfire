@@ -74,6 +74,7 @@ const KIND_DEFINES = {
   overlay: { above: '1.0', hide: '0.0', keep: '1.0', inside: '0.0', restore: '0.0', sight: '0.0' },
   model: { above: `(1.0 - ${THROUGH_UNIFORM})`, hide: `(1.0 - ${KEEP_UNIFORM})`, keep: KEEP_UNIFORM, inside: '0.0', restore: '1.0', sight: `(1.0 - ${THROUGH_UNIFORM})`, sightHide: `mix(${CREATURE_UNIFORM}, 1.0, revealSightDepth.w)`, rise: `(${sightRiseByHeight(BASE_VARYING, '1.0')} * revealSightBlocked(vPositionW))`, point: sightPointOf(BASE_VARYING, '1.0'), peek: `(1.0 - ${CREATURE_UNIFORM})` },
 };
+KIND_DEFINES.caveBat = { ...KIND_DEFINES.model, cameraCut: WALL_CUT };
 
 export function markCanopy(material) {
   if (!material || isCanopy(material)) return;

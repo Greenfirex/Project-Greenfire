@@ -47,6 +47,7 @@ function materialKind(name) {
   if (name === 'terrainCaveRingMat') return 'caveRing';
   if (name === 'terrainCaveCutMat') return 'caveCut';
   if (name.startsWith('terrainCaveDressMat')) return 'caveDress';
+  if (name === 'caveBatMat') return 'caveBat';
   if (name.includes('Cave')) return 'cave';
   if (name.startsWith('terrain')) return 'terrain';
   return OVERLAY_MATERIALS.test(name) ? 'overlay' : 'model';

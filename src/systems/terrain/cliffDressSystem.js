@@ -2,6 +2,7 @@
 // Skládá se sám ze stran útesů, které zná terén; nic se neukládá a pokaždé to vypadá stejně.
 // Stejně obloží i stěny jeskyní, u vchodu přidá mech. Za vodopádem jsou kameny ploché a mokré.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Ray } from '@babylonjs/core/Culling/ray';
 import { CreatePolyhedron } from '@babylonjs/core/Meshes/Builders/polyhedronBuilder';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -76,6 +77,7 @@ const ALONG_JITTER = 0.15;
 const YAW_JITTER = 0.5;
 const DOOR_CLEAR = 0.25;
 const STONE_SPAN = 4;
+const SOFT_DRESS = /^(roots|mushroom|.*moss)/;
 const CRAG = {
   minWall: 1.4, chance: 0.86, tier: [2.4, 3.8], short: [0.68, 1.04], overlap: 0.8,
   width: [1.9, 3.3], along: 0.55, out: [0.2, 0.46], depth: [0.5, 0.75], lip: 0.32, sameTop: 0.4, hides: 0.85, tilt: 0.14, turn: 0.5,
@@ -976,6 +978,29 @@ export default class CliffDressSystem {
       }
     }
     return false;
+  }
+
+  rockGap(ray) {
+    let nearest = Infinity;
+    const local = new Ray(new Vector3(), new Vector3());
+    const middle = new Vector3();
+    for (const { id, mesh, buffer, minX, minZ } of this.chunks) {
+      if (SOFT_DRESS.test(id)) continue;
+      if (ray.origin.x < minX - STONE_SPAN || ray.origin.x > minX + CHUNK_WORLD + STONE_SPAN) continue;
+      if (ray.origin.z < minZ - STONE_SPAN || ray.origin.z > minZ + CHUNK_WORLD + STONE_SPAN) continue;
+      const { boundingSphere, boundingBox } = mesh.getRawBoundingInfo();
+      for (let i = 0; i < buffer.length; i += 16) {
+        const matrix = Matrix.FromArray(buffer, i);
+        const widest = Math.max(...[0, 4, 8].map((row) => Math.hypot(buffer[i + row], buffer[i + row + 1], buffer[i + row + 2])));
+        Vector3.TransformCoordinatesToRef(boundingSphere.center, matrix, middle);
+        if (Vector3.Distance(middle, ray.origin) > boundingSphere.radius * widest + ray.length) continue;
+        Ray.TransformToRef(ray, Matrix.Invert(matrix), local);
+        if (!local.intersectsBoxMinMax(boundingBox.minimum, boundingBox.maximum)) continue;
+        const hit = mesh.intersects(local, false, undefined, false, matrix, true);
+        if (hit.hit) nearest = Math.min(nearest, hit.distance);
+      }
+    }
+    return nearest;
   }
 
   updateView(view) {

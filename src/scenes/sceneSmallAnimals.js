@@ -139,7 +139,25 @@ export default {
     };
     const doors = this.caveDoorsAround();
     this.nightBatSystem.create(this.mapLayout, { ...batTools, doors: doors.filter((door) => !door.sunk) });
-    this.caveBatSystem.create(this.mapLayout, { ...batTools, doors });
+    this.caveBatSystem.create(this.mapLayout, {
+      ...batTools,
+      doors,
+      rockGap: (x, y, z, dx, dz, reach) => this.caveRockGap(x, y, z, dx, dz, reach),
+    });
+  },
+
+  caveRockGap(x, y, z, dx, dz, reach) {
+    const { pieces } = this.caveDressSystem;
+    if (this.caveRockGaps?.pieces !== pieces) this.caveRockGaps = { pieces, known: new Map() };
+    const { known } = this.caveRockGaps;
+    const spot = [x, y, z, dx, dz, reach].join('|');
+    if (known.has(spot)) return known.get(spot);
+    const ray = new Ray(new Vector3(x, y, z), new Vector3(dx, 0, dz), reach);
+    const walls = this.terrainSystem.surfaces.filter((mesh) => mesh.metadata?.kind === 'cave')
+      .map((mesh) => ray.intersectsMesh(mesh)).filter((hit) => hit.hit).map((hit) => hit.distance);
+    const gap = Math.min(this.caveDressSystem.rockGap(ray), ...walls);
+    known.set(spot, gap);
+    return gap;
   },
 
   shorePlaces() {

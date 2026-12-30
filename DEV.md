@@ -470,7 +470,9 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   při sbírání a sekání rostlin, nad kterými poletuje.
   Vážky a žáby žijí na buňkách břehu jezer a řek (`shorePlaces`). Žáby jsou hlavně v bažině a před hráčem skáčou do nejbližší dost hluboké vody.
   Netopýři mají dvě skupiny: `NightBatSystem` krouží v noci u vchodů do jeskyní po předem
-  spočítané hladké smyčce, `CaveBatSystem` visí uvnitř a přelétá jen po ověřené křivce na jiné volné místo. Náhodné zatáčení za letu vypadalo rušivě.
+  spočítané hladké smyčce, `CaveBatSystem` visí uvnitř a přelétá jen po ověřené křivce na jiné volné místo.
+  Místo k zavěšení se hledá paprskem na skutečném povrchu skály (`caveRockGap`), protože obklad stěny je nerovný; od kraje buňky by netopýr visel ve vzduchu.
+  Skála mezi kamerou a hráčem se zprůhlední, proto má jeskynní netopýr v `RevealPlugin` stejný výřez a mizí s ní. Náhodné zatáčení za letu vypadalo rušivě.
   Uvnitř visí jen na stěnách, které pevná kamera vidí (`WALLS_IN_VIEW`); na oříznuté stěně by levitovali. Jeskynní kopie se musí hlásit
   přes `caveAnimalMeshes`, jinak je odkrývání jeskyní schová. Štětec nemají, objeví se v každé jeskyni samy.
   Papoušci a rackové mají společný základ `BirdFlocks` (posedávání, let, vyplašení); druh si určuje jen místa a dosah vyplašení.

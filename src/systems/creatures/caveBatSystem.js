@@ -8,14 +8,21 @@ import { hash01, smoothstep } from '../../utils/noise.js';
 const MAX_STEP = 0.1;
 const ACTIVE_RANGE = 45;
 const WALLS_IN_VIEW = [[-1, 0], [0, 1]];
-const WALL_GAP = 0.42;
+const WALL_SLACK = 0.05;
+const BODY_LENGTH = 0.2;
+const ROCK_TOUCH = 0.025;
+const NEAREST_ROCK = 0.2;
+const MOST_LEAN = 0.5;
+const MOST_BUMP = 0.04;
+const SPOT_APART = 0.35;
+const SPOT_TRIES = 10;
 const WALL_JITTER = 1.3;
 const HANG_HEIGHT = 2.35;
-const HANG_SPREAD = 0.35;
+const HANG_SPREAD = 0.45;
 const CEILING_GAP = 0.22;
 const GROUP_CELLS = 2.3;
 const DOOR_CELLS = 2;
-const SPARE_SPOTS = 3;
+const SPARE_SPOTS = 6;
 const SCARE_RANGE = 1.6;
 const SECOND_SHARE = 0.4;
 const SECOND_DELAY = 0.45;
@@ -43,7 +50,7 @@ export default class CaveBatSystem extends BatSystem {
     this.spots = [];
   }
 
-  create(layout, { groundAt, playerAt, viewLevel, doors }) {
+  create(layout, { groundAt, playerAt, viewLevel, doors, rockGap }) {
     this.clear();
     this.cells = new Map();
     this.spots = [];
@@ -51,6 +58,7 @@ export default class CaveBatSystem extends BatSystem {
     this.groundAt = groundAt;
     this.playerAt = playerAt;
     this.viewLevel = viewLevel;
+    this.rockGap = rockGap;
     this.time = 0;
     for (const entry of layout.floor || []) {
       if (entry && entry.level < 0 && Number.isFinite(entry.ceilY)) this.cells.set(`${entry.level}|${entry.cx},${entry.cz}`, entry);
@@ -73,10 +81,11 @@ export default class CaveBatSystem extends BatSystem {
       const size = this.groupSize(center, BAT.groupMin, BAT.groupMax, seed);
       for (let index = 0; index < size + SPARE_SPOTS; index += 1) {
         const spot = this.wallSpot(near[index % near.length], index);
+        if (!spot) continue;
         this.spots.push(spot);
-        if (index >= size) continue;
+        if (group.members.length >= size) continue;
         const bat = {
-          ...this.newBat(spot, bats.length), group, spot, state: 'hanging', delay: 0, flight: null, stir: 0,
+          ...this.newBat(spot, bats.length), group, spot, pitch: spot.lean, state: 'hanging', delay: 0, flight: null, stir: 0,
         };
         bat.timer = this.random(bat) * STIR_SPREAD;
         spot.taken = true;
@@ -99,13 +108,27 @@ export default class CaveBatSystem extends BatSystem {
   }
 
   wallSpot({ cell, side: [dx, dz] }, index) {
-    const reach = CELL_SIZE / 2 - WALL_GAP;
-    const along = (hash01(cell.cx + index * 3.7, cell.cz - index * 1.9) - 0.5) * WALL_JITTER;
-    const x = cellToWorld(cell.cx) + dx * reach + dz * along;
-    const z = cellToWorld(cell.cz) + dz * reach + dx * along;
-    const low = hash01(index * 5.1, cell.cx + cell.cz) * HANG_SPREAD;
-    const y = Math.min(cell.ceilY - CEILING_GAP, this.groundAt(x, z, cell.level) + HANG_HEIGHT - low);
-    return { x, y, z, yaw: Math.atan2(-dx, -dz), level: cell.level, taken: false };
+    for (let attempt = 0; attempt < SPOT_TRIES; attempt += 1) {
+      const salt = index * 3.7 + attempt * 11.3;
+      const along = (hash01(cell.cx + salt, cell.cz - salt) - 0.5) * WALL_JITTER;
+      const x = cellToWorld(cell.cx) + dz * along;
+      const z = cellToWorld(cell.cz) + dx * along;
+      const low = hash01(salt * 1.4, cell.cx + cell.cz) * HANG_SPREAD;
+      const y = Math.min(cell.ceilY - CEILING_GAP, this.groundAt(x, z, cell.level) + HANG_HEIGHT - low);
+      const gapAt = (part) => this.rockGap(x, y - BODY_LENGTH * part, z, dx, dz, CELL_SIZE / 2 + WALL_SLACK);
+      const feet = gapAt(0);
+      if (!Number.isFinite(feet) || feet < NEAREST_ROCK) continue;
+      const head = gapAt(1);
+      const lean = Math.atan2(head - feet, BODY_LENGTH);
+      if (!Number.isFinite(head) || Math.abs(lean) > MOST_LEAN) continue;
+      if (!(Math.abs(gapAt(0.5) - (feet + head) / 2) < MOST_BUMP)) continue;
+      const reach = Math.min(feet, CELL_SIZE / 2) - ROCK_TOUCH;
+      const spot = {
+        x: x + dx * reach, y, z: z + dz * reach, yaw: Math.atan2(-dx, -dz), lean, level: cell.level, taken: false,
+      };
+      if (this.spots.every((other) => other.level !== spot.level || Math.hypot(other.x - spot.x, other.y - y, other.z - spot.z) > SPOT_APART)) return spot;
+    }
+    return null;
   }
 
   update(dt, focus) {
@@ -233,7 +256,7 @@ export default class CaveBatSystem extends BatSystem {
     const t = Math.min(1, flight.time / flight.seconds);
     this.glideTo(bat, this.pointOf(flight, t + (smoothstep(0, 1, t) - t) * 0.6), dt);
     if (t < 1) return;
-    Object.assign(bat, { state: 'hanging', flight: null, yaw: flight.to.yaw, walk: 0, phase: 0, gesture: 0, pitch: 0, bank: 0 });
+    Object.assign(bat, { state: 'hanging', flight: null, yaw: flight.to.yaw, walk: 0, phase: 0, gesture: 0, pitch: flight.to.lean, bank: 0 });
     bat.stir = STIR_SECONDS;
     bat.timer = STIR_MIN + this.random(bat) * STIR_SPREAD;
   }
