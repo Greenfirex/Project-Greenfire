@@ -1,6 +1,6 @@
-# Postaví v Blenderu ještěrku, motýla, papouška a racka (ptáky sedící i letící), zapeče barvy do textury a vyfotí je.
-# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard butterfly parrot gull]
-# Pták je jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
+# Postaví v Blenderu drobná zvířata (ještěrka, motýl, vážka, žába, netopýr, papoušek, racek), zapeče barvy do textury a vyfotí je.
+# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard butterfly dragonfly frog bat parrot gull]
+# Pták, žába a netopýr jsou jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
 import bpy
 import bmesh
 import math
@@ -11,7 +11,7 @@ from mathutils import Vector, noise
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.abspath(ARGS[0])
-WANTED = ARGS[1:] or ['lizard', 'butterfly', 'parrot', 'gull']
+WANTED = ARGS[1:] or ['lizard', 'butterfly', 'dragonfly', 'frog', 'bat', 'parrot', 'gull']
 TEXTURE = 512
 os.makedirs(OUT, exist_ok=True)
 
@@ -482,8 +482,8 @@ def paint_gull(part, p, info, fly):
     return shade(c, barb * edge * grain)
 
 
-def wing(m, root, outline, part, side, lift):
-    edge = catmull([(x, y, lift) for x, y in outline], 11)
+def wing(m, root, outline, part, side, lift, count=11):
+    edge = catmull([(x, y, lift) for x, y in outline], count)
     verts, faces, info = [], [], []
     for i, point in enumerate(edge):
         for ring in range(5):
@@ -537,6 +537,210 @@ def paint_butterfly(part, p, info):
     return c
 
 
+def dragonfly():
+    m = Model('dragonfly')
+    m.ball((0, -0.315, 0.012), (0.040, 0.034, 0.036), 'head', 10, 6)
+    for s in (-1, 1):
+        m.ball((s * 0.034, -0.322, 0.024), (0.032, 0.034, 0.034), 'eye', 10, 6)
+    m.tube([(0, -0.290, 0.008, .016, .016, .016), (0, -0.265, 0.012, .036, .040, .036), (0, -0.200, 0.014, .046, .054, .046),
+            (0, -0.120, 0.008, .038, .042, .036), (0, -0.085, 0.002, .022, .022, .020)], 10, 9, 'body')
+    m.tube([(0, -0.095, 0.004, .022, .022, .020), (0, -0.030, 0.004, .026, .025, .023), (0, 0.080, 0.006, .019, .018, .017),
+            (0, 0.260, 0.006, .017, .016, .015), (0, 0.420, 0.002, .020, .018, .016), (0, 0.500, 0.000, .017, .014, .013),
+            (0, 0.545, -0.002, .005, .005, .005)], 20, 8, 'tail_body')
+    for s in (-1, 1):
+        for y, reach in ((-0.255, -0.035), (-0.215, 0.0), (-0.175, 0.04)):
+            m.tube([(s * .020, y, -.022, .006, .006, .006), (s * .062, y + reach * .6, -.040, .005, .005, .005),
+                    (s * .074, y + reach, -.090, .003, .003, .003)], 4, 4, 'leg')
+        wing(m, (.020, -0.205), [(.05, -.232), (.20, -.262), (.38, -.274), (.52, -.262), (.565, -.232), (.535, -.200),
+                                 (.42, -.180), (.26, -.168), (.12, -.176), (.04, -.190)], 'fore', s, .050, 15)
+        wing(m, (.020, -0.130), [(.05, -.152), (.20, -.160), (.37, -.152), (.49, -.126), (.525, -.090), (.485, -.056),
+                                 (.35, -.026), (.19, -.016), (.09, -.044), (.035, -.100)], 'hind', s, .040, 15)
+    return m
+
+
+SKY, SKYDARK, GLASS, VEIN = hexc('2f86d6'), hexc('14406f'), hexc('dfe9ec'), hexc('55656d')
+
+
+def paint_dragonfly(part, p, info):
+    x, y, z = p
+    if part == 'eye':
+        return mix(hexc('1d5f86'), hexc('0e2b3f'), step(0.2, -0.6, info[1]))
+    if part == 'leg':
+        return hexc('1c1a18')
+    if part == 'head':
+        return shade(SKYDARK, 0.8)
+    if part == 'body':
+        stripe = step(0.35, 0.6, math.sin(info[2] * 7))
+        return mix(SKY, hexc('18242c'), 0.85 * stripe)
+    if part == 'tail_body':
+        ring = step(0.80, 0.95, 0.5 + 0.5 * math.sin((y + 0.095) * 82))
+        c = mix(SKY, SKYDARK, step(0.30, 0.52, y) * 0.35)
+        return mix(c, hexc('10202c'), max(ring * 0.9, step(0.40, -0.3, info[1]) * 0.35))
+    v, u, _ = info
+    ribs = step(0.40, 0.48, abs((u * 9) % 1 - 0.5)) * 0.45
+    cross = step(0.40, 0.48, abs((v * 9) % 1 - 0.5)) * 0.28 * step(0.2, 0.4, v)
+    front = step_down(0.36, 0.30, u) * step(0.93, 0.97, v)
+    mark = step(0.86, 0.90, v) * step(0.30, 0.32, u) * step_down(0.40, 0.38, u)
+    return mix(mix(GLASS, VEIN, max(ribs, cross, front)), hexc('26221f'), mark)
+
+
+def frog_foot(m, x, y, z, spread, length, heading, side):
+    for angle in spread:
+        a = math.radians(heading + angle)
+        dx, dy = side * math.sin(a), -math.cos(a)
+        reach = length * (1 - abs(angle) / 160)
+        m.tube([(x, y, z, .020, .014, .014), (x + dx * reach * .6, y + dy * reach * .6, z * .8, .013, .010, .010),
+                (x + dx * reach * .92, y + dy * reach * .92, z * .6, .018, .010, .010),
+                (x + dx * reach, y + dy * reach, z * .5, .008, .005, .005)], 6, 6, 'toe')
+
+
+def frog_eyes(m, y, z):
+    for s in (-1, 1):
+        m.ball((s * .125, y, z), (.066, .072, .066), 'lid', 12, 8)
+        m.ball((s * .143, y - .010, z + .006), (.056, .060, .053), 'eye', 12, 8)
+        m.ball((s * .186, y - .016, z + .008), (.016, .036, .022), 'pupil', 8, 6)
+
+
+def frog_sit():
+    m = Model('frog_sit')
+    m.tube([(0, -0.445, 0.300, .030, .016, .016), (0, -0.420, 0.303, .110, .045, .045), (0, -0.350, 0.312, .180, .076, .080),
+            (0, -0.240, 0.312, .222, .098, .122), (0, -0.090, 0.285, .226, .118, .152), (0, 0.070, 0.235, .222, .118, .138),
+            (0, 0.210, 0.170, .172, .092, .094), (0, 0.320, 0.112, .075, .050, .048), (0, 0.360, 0.095, .018, .014, .014)], 24, 16, 'body')
+    frog_eyes(m, -0.285, 0.392)
+    for s in (-1, 1):
+        m.tube([(s * .150, -0.150, 0.225, .062, .062, .062), (s * .245, -0.110, 0.175, .048, .048, .048),
+                (s * .262, -0.160, 0.095, .034, .034, .034), (s * .232, -0.215, 0.025, .030, .022, .022)], 10, 8, 'arm')
+        frog_foot(m, s * .232, -0.215, .020, (-42, -8, 26, 60), .110, 12, s)
+        m.tube([(s * .110, 0.235, 0.150, .076, .078, .074), (s * .230, 0.120, 0.165, .080, .086, .080),
+                (s * .322, -0.030, 0.160, .052, .056, .052)], 10, 9, 'thigh')
+        m.tube([(s * .318, -0.045, 0.150, .048, .050, .048), (s * .318, 0.110, 0.105, .052, .050, .048),
+                (s * .262, 0.270, 0.055, .032, .032, .032)], 9, 8, 'shin')
+        m.tube([(s * .258, 0.280, 0.046, .030, .026, .026), (s * .322, 0.140, 0.026, .030, .022, .020),
+                (s * .350, 0.040, 0.020, .032, .018, .016)], 7, 7, 'shin')
+        frog_foot(m, s * .350, 0.040, .018, (-34, -12, 10, 32, 56), .165, 18, s)
+    return m
+
+
+def frog_fly():
+    m = Model('frog_fly')
+    m.tube([(0, -0.480, 0.215, .030, .016, .016), (0, -0.455, 0.215, .108, .045, .045), (0, -0.385, 0.215, .176, .074, .076),
+            (0, -0.270, 0.208, .214, .092, .106), (0, -0.110, 0.195, .206, .098, .120), (0, 0.060, 0.182, .182, .092, .104),
+            (0, 0.220, 0.172, .130, .072, .076), (0, 0.330, 0.166, .055, .040, .040), (0, 0.365, 0.165, .014, .012, .012)], 24, 16, 'body')
+    frog_eyes(m, -0.315, 0.290)
+    for s in (-1, 1):
+        m.tube([(s * .150, -0.190, 0.150, .056, .056, .056), (s * .235, -0.250, 0.110, .042, .042, .042),
+                (s * .225, -0.370, 0.085, .028, .026, .026)], 8, 8, 'arm')
+        frog_foot(m, s * .225, -0.370, .085, (-42, -8, 26, 60), .100, 6, s)
+        m.tube([(s * .085, 0.255, 0.165, .070, .070, .070), (s * .175, 0.390, 0.160, .066, .068, .066),
+                (s * .215, 0.520, 0.150, .042, .044, .042)], 10, 9, 'thigh')
+        m.tube([(s * .213, 0.505, 0.150, .042, .042, .042), (s * .180, 0.650, 0.140, .044, .042, .042),
+                (s * .145, 0.790, 0.128, .026, .026, .026)], 9, 8, 'shin')
+        m.tube([(s * .145, 0.780, 0.128, .026, .022, .022), (s * .175, 0.900, 0.112, .026, .018, .018)], 4, 7, 'shin')
+        frog_foot(m, s * .175, 0.900, .110, (-24, -8, 8, 24), .150, 172, s)
+    return m
+
+
+LEAF, LEAFDARK, CREAMY = hexc('6fa02c'), hexc('2f4a16'), hexc('ddd9b4')
+
+
+def paint_frog(part, p, info):
+    x, y, z = p
+    if part == 'eye':
+        return mix(hexc('d9a32a'), hexc('7a4a12'), step(0.5, -0.4, info[1]))
+    if part == 'pupil':
+        return hexc('0d0b09')
+    soft = noise.noise(Vector((abs(x) * 9, y * 9, z * 9)))
+    warts = noise.voronoi(Vector((x * 26, y * 26, z * 26)))[0]
+    grain = 0.90 + 0.16 * step(0.05, 0.40, warts[0])
+    c = mix(LEAF, LEAFDARK, 0.18 + 0.5 * max(0.0, soft))
+    spots = noise.voronoi(Vector((x * 8 + 3, y * 7, z * 7)))[0]
+    blotch = step_down(0.36, 0.26, spots[0])
+    if part == 'body':
+        up, side = info[1], abs(info[2])
+        c = mix(c, LEAFDARK, blotch * 0.85 * step(0.0, 0.3, up))
+        c = mix(c, hexc('a9c24a'), step_down(0.10, 0.04, side) * 0.6 * step(0.2, 0.5, up))
+        c = mix(c, CREAMY, step(-0.10, -0.45, up))
+        mouth = step_down(0.10, 0.03, abs(up + 0.16)) * step_down(-0.26, -0.32, y)
+        c = mix(c, shade(LEAFDARK, 0.6), mouth * 0.9)
+    elif part in ('thigh', 'shin', 'arm'):
+        bands = step(0.35, 0.75, math.sin(y * 46 + soft * 2))
+        c = mix(c, LEAFDARK, bands * 0.75 * step(-0.3, 0.2, info[1]))
+        c = mix(c, CREAMY, step(-0.45, -0.85, info[1]) * 0.7)
+    elif part == 'toe':
+        c = mix(c, hexc('a58a4c'), 0.35)
+    return shade(c, grain)
+
+
+BAT_EDGE = [(.045, -.105), (.13, -.150), (.225, -.205), (.36, -.200), (.50, -.135), (.62, -.020), (.525, .020), (.455, .150),
+            (.375, .060), (.300, .190), (.215, .090), (.130, .185), (.045, .110)]
+
+
+def bat_head(m, cy, cz, facing, down):
+    f, d = Vector(facing).normalized(), Vector(down).normalized()
+    top = -d
+
+    def at(x, forward, rise):
+        v = Vector((x, cy, cz)) + f * forward + top * rise
+        return tuple(v)
+    m.ball((0, cy, cz), (.056, .056, .054), 'head', 12, 8)
+    m.tube([(*at(0, .030, -.008), .034, .030, .028), (*at(0, .064, -.014), .024, .020, .020), (*at(0, .078, -.012), .010, .010, .010)], 5, 8, 'snout', tuple(top))
+    for s in (-1, 1):
+        m.ball(at(s * .034, .040, .016), (.009, .009, .009), 'eye', 6, 5)
+        m.tube([(*at(s * .030, -.004, .034), .030, .010, .010), (*at(s * .046, -.010, .082), .028, .008, .008),
+                (*at(s * .062, -.016, .134), .004, .004, .004)], 7, 7, 'ear', tuple(f))
+
+
+def bat_fly():
+    m = Model('bat_fly')
+    m.tube([(0, -0.170, 0.012, .034, .034, .034), (0, -0.120, 0.006, .058, .054, .056), (0, -0.030, 0.000, .062, .052, .058),
+            (0, 0.070, 0.000, .042, .036, .038), (0, 0.130, 0.000, .012, .010, .010)], 12, 11, 'body')
+    bat_head(m, -0.205, 0.024, (0, -1, -0.1), (0, 0, -1))
+    for s in (-1, 1):
+        wing(m, (.045, -0.030), BAT_EDGE, 'membrane', s, .012, 37)
+        m.tube([(s * .045, -.100, .016, .012, .012, .012), (s * .225, -.203, .018, .010, .010, .010)], 4, 6, 'bone')
+        for tip in ((.61, -.022), (.452, .142), (.299, .180)):
+            m.tube([(s * .225, -.200, .018, .009, .009, .009), (s * (.225 + tip[0]) / 2, (-.200 + tip[1]) / 2 - .012, .020, .007, .007, .007),
+                    (s * tip[0], tip[1], .012, .003, .003, .003)], 6, 5, 'bone')
+        m.tube([(s * .024, 0.095, -.012, .011, .011, .011), (s * .034, 0.165, -.014, .005, .005, .005)], 3, 5, 'foot')
+    return m
+
+
+def bat_sit():
+    m = Model('bat_sit')
+    m.tube([(0, 0.010, -0.075, .024, .022, .022), (0, 0.004, -0.130, .056, .050, .050), (0, -0.004, -0.230, .074, .062, .062),
+            (0, -0.010, -0.330, .064, .056, .056), (0, -0.012, -0.390, .036, .034, .034)], 12, 12, 'body', (0, 1, 0))
+    bat_head(m, -0.016, -0.420, (0, -1, -0.25), (0, -0.2, 1))
+    for s in (-1, 1):
+        m.tube([(s * .022, 0.006, 0.000, .006, .006, .006), (s * .024, 0.006, -0.050, .009, .009, .009), (s * .030, 0.004, -0.110, .014, .014, .014)], 5, 6, 'foot', (0, 1, 0))
+        m.tube([(s * .022, 0.012, -0.070, .012, .030, .030), (s * .062, -0.014, -0.150, .020, .060, .056), (s * .074, -0.024, -0.260, .022, .068, .058),
+                (s * .060, -0.030, -0.360, .018, .050, .044), (s * .040, -0.036, -0.425, .006, .016, .016)], 12, 10, 'fold', (0, 1, 0))
+        m.tube([(s * .056, -0.052, -0.415, .009, .009, .009), (s * .066, -0.080, -0.270, .008, .008, .008), (s * .034, -0.050, -0.110, .005, .005, .005)], 7, 5, 'bone', (0, 1, 0))
+    return m
+
+
+FUR, FURDARK, SKIN = hexc('a07450'), hexc('553c2f'), hexc('866052')
+
+
+def paint_bat(part, p, info):
+    x, y, z = p
+    fur = 0.84 + 0.30 * noise.noise(Vector((x * 70, y * 34, z * 34)))
+    if part == 'eye':
+        return hexc('0b0908')
+    if part in ('head', 'body'):
+        return shade(mix(FUR, hexc('c79c72'), step(-0.1, -0.8, info[1]) * 0.5), fur)
+    if part == 'snout':
+        return shade(FURDARK, 1.1)
+    if part == 'ear':
+        return shade(mix(SKIN, hexc('b98272'), step(0.0, 0.7, info[1])), 1.0)
+    if part in ('bone', 'foot'):
+        return shade(mix(SKIN, FUR, 0.45), 1.1)
+    if part == 'fold':
+        return shade(SKIN, 0.82 + 0.20 * math.sin(math.atan2(x, y) * 9) * 0.5 + 0.1)
+    v, u, _ = info
+    c = mix(shade(SKIN, 1.05), FURDARK, step(0.25, 1.0, v) * 0.55)
+    return shade(c, 0.92 + 0.14 * noise.noise(Vector((x * 18, y * 18, 0))))
+
+
 def build(model, paint):
     mesh = bpy.data.meshes.new(model.name)
     mesh.from_pydata(model.verts, [], model.faces)
@@ -550,7 +754,7 @@ def build(model, paint):
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
 
-    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail', 'fore', 'hind', 'primary')}
+    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail', 'fore', 'hind', 'primary', 'membrane')}
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.faces.layers.int['part']
@@ -559,7 +763,7 @@ def build(model, paint):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     for f in bm.faces:
         f.smooth = True
-        if f[layer] in sheets and f.normal.z < 0 and model.name in ('parrot_fly', 'gull_fly', 'butterfly'):
+        if f[layer] in sheets and f.normal.z < 0 and model.name in ('parrot_fly', 'gull_fly', 'butterfly', 'dragonfly', 'bat_fly'):
             f.normal_flip()
     bm.to_mesh(mesh)
     bm.free()
@@ -712,6 +916,11 @@ def photograph(obj, views):
 BUILDERS = {
     'lizard': (lizard, paint_lizard),
     'butterfly': (butterfly, paint_butterfly),
+    'dragonfly': (dragonfly, paint_dragonfly),
+    'frog_sit': (frog_sit, paint_frog),
+    'frog_fly': (frog_fly, paint_frog),
+    'bat_sit': (bat_sit, paint_bat),
+    'bat_fly': (bat_fly, paint_bat),
     'parrot_sit': (parrot_sit, lambda a, b, c: paint_parrot(a, b, c, False)),
     'parrot_fly': (parrot_fly, lambda a, b, c: paint_parrot(a, b, c, True)),
     'gull_sit': (gull_sit, lambda a, b, c: paint_gull(a, b, c, False)),

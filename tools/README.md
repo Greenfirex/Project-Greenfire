@@ -661,9 +661,9 @@ po délce (vlákna běží dál), přidá obrázek nerovností (`_normal`) spoč
 `span` (čistá část bez konců), `grow` (kolikrát zvětšit kresbu) a `tile` (kolik metrů kulatiny je jeden obrázek,
 má sedět s `tile` ve stavbě); `GLARE` ztlumí světlé pahýly větviček.
 
-Ještěrka, motýl, papoušek a racek (ptáci sedící i letící) nemají předlohu, `bl_wildlife.py` je celé postaví, zapeče barvy a vyfotí.
-Tvar i barvy jsou ve skriptu. Hotové soubory zkopíruj do `public/assets/nature/lizard/`, `public/assets/nature/butterfly/`, `public/assets/nature/parrot/` a `public/assets/nature/gull/`:
-`blender --background --factory-startup --python tools/bl_wildlife.py -- tools/_temp/wildlife lizard butterfly parrot gull`
+Ještěrka, motýl, vážka, žába (sedící i ve skoku), netopýr (visící i letící), papoušek a racek (sedící i letící) nemají předlohu, `bl_wildlife.py` je celé postaví, zapeče barvy a vyfotí.
+Tvar i barvy jsou ve skriptu. Hotové soubory zkopíruj do `public/assets/nature/lizard/`, `public/assets/nature/butterfly/`, `public/assets/nature/dragonfly/`, `public/assets/nature/frog/`, `public/assets/nature/bat/`, `public/assets/nature/parrot/` a `public/assets/nature/gull/`:
+`blender --background --factory-startup --python tools/bl_wildlife.py -- tools/_temp/wildlife lizard butterfly dragonfly frog bat parrot gull`
 
 Luční květiny (kopretina, žlutý trs, ibišek, korálové zvonky) staví celé `bl_flowers.py`. Barvy jsou v bodech modelu, obrázek nemají.
 Hotové `flower_*.glb` zkopíruj do `public/assets/nature/plants/`:

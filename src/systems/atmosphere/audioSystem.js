@@ -572,6 +572,8 @@ const LIFE_CALLS = [
 const LIFE_PAN = 0.7;
 const PARROT_CLOSE_GAIN = 1.6;
 const PARROT_ALARM_GAIN = 4;
+const BAT_WINGS = { gain: 0.45, rate: 1.45 };
+const FROG_SPLASH_RATE = 1.5;
 const GULL_CLOSE_GAIN = 1.4;
 const GULL_ALARM_GAIN = 2.8;
 const GULL_SERIES = { chance: 0.55, cries: [3, 6], gap: [0.36, 0.5], fall: 0.035, fade: 0.86 };
@@ -1256,6 +1258,18 @@ export default class AudioSystem {
     if (this.ambientVolume <= 0) return;
     const pan = LIFE_PAN * lateral / Math.max(1, distance);
     this.play('parrotWings', { distance, pan, gain: this.ambientVolume * strength, surfaceLife: true });
+  }
+
+  playBatWings(distance, lateral) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('parrotWings', { distance, pan, gain: this.ambientVolume * BAT_WINGS.gain, rate: BAT_WINGS.rate });
+  }
+
+  playFrogSplash(distance, lateral, strength) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    this.play('waterEnter', { distance, pan, gain: this.ambientVolume * strength, rate: FROG_SPLASH_RATE, surfaceLife: true });
   }
 
   playParrot(distance, lateral, alarm = false) {

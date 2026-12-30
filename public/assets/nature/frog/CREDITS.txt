@@ -1,0 +1,1 @@
+Model žáby (sedící i ve skoku) — vlastní, postavený v Blenderu skriptem tools/bl_wildlife.py.

@@ -8,10 +8,15 @@ import { LIZARD } from '../data/catalogs/lizards.js';
 import { PARROT } from '../data/catalogs/parrots.js';
 import { BUTTERFLY } from '../data/catalogs/butterflies.js';
 import { GULL } from '../data/catalogs/gulls.js';
+import { DRAGONFLY } from '../data/catalogs/dragonflies.js';
+import { FROG } from '../data/catalogs/frogs.js';
+import { BAT } from '../data/catalogs/bats.js';
 import CrabLegsPlugin from '../systems/materials/crabLegsPlugin.js';
 import LizardBodyPlugin from '../systems/materials/lizardBodyPlugin.js';
 import BirdPosePlugin from '../systems/materials/birdPosePlugin.js';
 import ButterflyWingsPlugin from '../systems/materials/butterflyWingsPlugin.js';
+import DragonflyWingsPlugin from '../systems/materials/dragonflyWingsPlugin.js';
+import FrogBodyPlugin from '../systems/materials/frogBodyPlugin.js';
 import AnimalColorsPlugin from '../systems/materials/animalColorsPlugin.js';
 
 const ANIMALS = {
@@ -20,6 +25,10 @@ const ANIMALS = {
   parrots: { name: 'parrot', model: PARROT.model, colors: PARROT.colors, Plugin: BirdPosePlugin, restHalf: true },
   butterflies: { name: 'butterfly', model: BUTTERFLY.model, colors: BUTTERFLY.colors, Plugin: ButterflyWingsPlugin },
   gulls: { name: 'gull', model: GULL.model, Plugin: BirdPosePlugin, restHalf: true },
+  dragonflies: { name: 'dragonfly', model: DRAGONFLY.model, colors: DRAGONFLY.colors, Plugin: DragonflyWingsPlugin },
+  frogs: { name: 'frog', model: FROG.model, colors: FROG.colors, Plugin: FrogBodyPlugin, restHalf: true },
+  bats: { name: 'bat', model: BAT.model, Plugin: BirdPosePlugin, restHalf: true },
+  caveBats: { name: 'caveBat', model: BAT.model, Plugin: BirdPosePlugin, restHalf: true },
 };
 
 const templates = new WeakMap();

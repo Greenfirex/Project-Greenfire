@@ -1,0 +1,1 @@
+Model vážky — vlastní, postavený v Blenderu skriptem tools/bl_wildlife.py.

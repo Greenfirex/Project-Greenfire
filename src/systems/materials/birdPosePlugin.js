@@ -1,4 +1,4 @@
-// Pohyb ptáka (papoušek, racek) přímo na grafické kartě — sedícímu natáčí a sklání hlavu, letícímu mává křídly.
+// Pohyb ptáka (papoušek, racek) a netopýra přímo na grafické kartě — sedícímu natáčí a sklání hlavu, letícímu mává křídly.
 // Model má oba tvary v jednom: sedící má texturu v levé půlce obrázku, letící v pravé, a kreslí se jen jeden.
 // Čísla od ptáka: natočení hlavy nebo fáze mávnutí, zda letí, sklon hlavy nebo síla mávání a vlastní posun.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';

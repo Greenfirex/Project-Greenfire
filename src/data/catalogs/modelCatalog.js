@@ -9,6 +9,9 @@ import { LIZARD } from './lizards.js';
 import { PARROT } from './parrots.js';
 import { BUTTERFLY } from './butterflies.js';
 import { GULL } from './gulls.js';
+import { DRAGONFLY } from './dragonflies.js';
+import { FROG } from './frogs.js';
+import { BAT } from './bats.js';
 import { ROCK_MODELS, rockModelUrl } from './rocks.js';
 import { grassStartupUrls } from './grass.js';
 
@@ -565,6 +568,9 @@ export function collectStartupUrls(heldTool = null) {
   urls.add(PARROT.model);
   urls.add(BUTTERFLY.model);
   urls.add(GULL.model);
+  urls.add(DRAGONFLY.model);
+  urls.add(FROG.model);
+  urls.add(BAT.model);
   for (const key of ROCK_MODELS) urls.add(rockModelUrl(key));
   urls.add(PLAYER_MODEL);
   for (const url of PLAYER_ANIMS) urls.add(url);

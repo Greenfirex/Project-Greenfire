@@ -459,8 +459,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).
-- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci, rackové, motýli) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
-  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `BirdPosePlugin`, `ButterflyWingsPlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
+- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci, rackové, motýli, vážky, žáby, netopýři) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
+  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `BirdPosePlugin`, `ButterflyWingsPlugin`, `DragonflyWingsPlugin`, `FrogBodyPlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
   nový model je potřeba vyměřit znovu. Kreslení, sklon a obrys mají společné ve `SmallAnimals`, chování má každý druh
   vlastní a se scénou je spojuje `sceneSmallAnimals.js`. Do uložené hry se neukládají.
   Ještěrka má domov u keře, kapradiny nebo kamene (`covers` v `lizards.js`). Místo se hledá, až když je poblízku kamera,
@@ -468,6 +468,10 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Papoušek má v jednom modelu sedící i letící tvar, shader kreslí jen jeden (pozná je podle poloviny textury).
   Motýl sedá na květiny a ibišky (`blooms` v `butterflies.js`). Myš si ho nevšímá (`ignoresPointer`), jinak by překážel
   při sbírání a sekání rostlin, nad kterými poletuje.
+  Vážky a žáby žijí na buňkách břehu jezer a řek (`shorePlaces`). Žáby jsou hlavně v bažině a před hráčem skáčou do nejbližší dost hluboké vody.
+  Netopýři mají dvě skupiny: `batSystem` u vchodů do jeskyní (loví v noci, ve dne vyletí jen před hráčem) a `caveBatSystem` uvnitř.
+  Uvnitř visí jen na stěnách, které pevná kamera vidí (`WALLS_IN_VIEW`); na oříznuté stěně by levitovali. Jeskynní kopie se musí hlásit
+  přes `caveAnimalMeshes`, jinak je odkrývání jeskyní schová. Štětec nemají, objeví se v každé jeskyni samy.
   Papoušci a rackové mají společný základ `BirdFlocks` (posedávání, let, vyplašení); druh si určuje jen místa a dosah vyplašení.
   Racek navíc krouží nad mořem (místo `sky`), sedá hlavně na kameny trčící z moře (`perchesOn`, rovné plošky modelu), méně na hrany útesů (`isSeaCliff`) a mola (`pierSpot`). Oba modely musí mít ramena, krk a nohy ve stejné výšce,
   protože je hýbe stejný shader.

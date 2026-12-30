@@ -1,0 +1,1 @@
+Model netopýra (visící i letící) — vlastní, postavený v Blenderu skriptem tools/bl_wildlife.py.

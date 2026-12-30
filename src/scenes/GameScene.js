@@ -1991,7 +1991,7 @@ export default class GameScene {
     const bow = root && (level < 0 || under || this.revealSystem.isOpen()) ? this.playerSystem.bowMeshes() : [];
     if (view) {
       const floor = this.editor.mode.floorLevel;
-      const own = [...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoMeshes(floor)];
+      const own = [...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoMeshes(floor), ...this.caveAnimalMeshes()];
       if (root && level === floor) own.push(...root.getChildMeshes(false), ...bow);
       own.push(...this.arrowSystem.shotMeshes(shot => shot.level === floor));
       for (const creature of this.creatureSystem.bodies()) {
@@ -2001,7 +2001,7 @@ export default class GameScene {
     } else if (under || this.revealSystem.isOpen()) {
       const viewer = { x: spot.x, y: spot.y, z: spot.z, level };
       const seen = ({ x, y, z }, floor) => this.navigation.seesAcrossFloors(viewer, { x, y, z, level: floor });
-      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes(), ...this.creatureSystem.shotMeshes()];
+      const own = [...root.getChildMeshes(false), ...this.portraitSystem.meshes(), ...this.terrainSystem.roofMeshes, ...this.ladderSystem.meshes(), ...this.decoSystem.caveDecoInSight(seen), ...this.aimMarkMeshes(), ...this.creatureSystem.shotMeshes(), ...this.caveAnimalMeshes()];
       own.push(...bow, ...this.arrowSystem.shotMeshes(shot => seen(shot, shot.level)));
       for (const creature of this.creatureSystem.bodies()) {
         const floor = creature.level || 0;
@@ -2072,7 +2072,7 @@ export default class GameScene {
       this.caveDecoTimer = CAVE_DECO_REFRESH_SECONDS;
       this.caveDecoList = this.decoSystem.caveDecoInSight(() => true);
     }
-    const meshes = [...this.caveDecoList, ...this.ladderSystem.meshes()];
+    const meshes = [...this.caveDecoList, ...this.ladderSystem.meshes(), ...this.caveAnimalMeshes()];
     if (root && level < 0) meshes.push(...root.getChildMeshes(false), ...bow);
     meshes.push(...this.arrowSystem.shotMeshes(shot => shot.level < 0));
     meshes.push(...this.creatureSystem.meshesBelowGround());

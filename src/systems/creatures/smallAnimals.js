@@ -1,4 +1,4 @@
-// Společný základ drobných zvířat (krabi, ještěrky, ptáci, motýli) — kreslí je jako kopie jednoho modelu,
+// Společný základ drobných zvířat (krabi, ještěrky, ptáci, motýli, vážky, žáby, netopýři) — kreslí je jako kopie jednoho modelu,
 // naklání je podle terénu a zvíře pod myší kreslí zvlášť, aby kolem něj šel udělat obrys.
 // Kam zvíře jde a čeho se bojí, si řeší každý druh sám.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -213,7 +213,7 @@ export default class SmallAnimals {
     let count = 0;
     let outlined = false;
     for (const animal of this.animals) {
-      if (animal.sink >= 1) continue;
+      if (animal.sink >= 1 || !this.isShown(animal)) continue;
       this.probe.set(animal.x, animal.ground, animal.z);
       if (planes && planes.some(plane => plane.dotCoordinate(this.probe) < -animal.scale)) continue;
       this.place(animal, count++);
@@ -249,6 +249,10 @@ export default class SmallAnimals {
     const applied = Math.max(-most, Math.min(most, turn));
     animal.yaw = wrapAngle(animal.yaw + applied);
     return { applied, left: turn - applied };
+  }
+
+  isShown() {
+    return true;
   }
 
   liftOf() {

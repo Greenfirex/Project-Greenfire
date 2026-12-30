@@ -5,6 +5,8 @@ import { LIZARD } from './lizards.js';
 import { PARROT } from './parrots.js';
 import { BUTTERFLY } from './butterflies.js';
 import { GULL } from './gulls.js';
+import { DRAGONFLY } from './dragonflies.js';
+import { FROG } from './frogs.js';
 import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
 import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
@@ -626,6 +628,20 @@ export const BRUSHES = {
     shape: 'blob',
     animals: 'gulls',
     count: GULL.brushCount,
+  },
+  dragonflies: {
+    label: 'Vážky',
+    note: 'Vypustí pár vážek navíc. Samy se objevují u jezer a řek a sedají na rákos; dávej je na břeh. V moři se neuloží.',
+    shape: 'blob',
+    animals: 'dragonflies',
+    count: DRAGONFLY.brushCount,
+  },
+  frogs: {
+    label: 'Žáby',
+    note: 'Přidá žábu navíc. Sama se objevuje hlavně na březích bažin; před hráčem skáče do vody, tak ji dávej těsně k jezeru nebo řece. V moři se neuloží.',
+    shape: 'blob',
+    animals: 'frogs',
+    count: FROG.brushCount,
   },
   cliff: {
     label: 'Útes',

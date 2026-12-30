@@ -1,4 +1,4 @@
-// Část scény: drobná zvířata na ozdobu (krabi, ještěrky, papoušci, rackové, motýli) — kde žijí, kdy se schovají a co ukáže myš.
+// Část scény: drobná zvířata na ozdobu (krabi, ještěrky, papoušci, rackové, motýli, vážky, žáby, netopýři) — kde žijí, kdy se schovají a co ukáže myš.
 // Patří ke GameScene (sdílí její this); chování každého druhu řeší jeho vlastní systém.
 import { Ray } from '@babylonjs/core/Culling/ray';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -8,6 +8,9 @@ import LizardSystem from '../systems/creatures/lizardSystem.js';
 import ParrotSystem from '../systems/creatures/parrotSystem.js';
 import GullSystem from '../systems/creatures/gullSystem.js';
 import ButterflySystem from '../systems/creatures/butterflySystem.js';
+import DragonflySystem from '../systems/creatures/dragonflySystem.js';
+import FrogSystem from '../systems/creatures/frogSystem.js';
+import BatSystem from '../systems/creatures/batSystem.js';
 import FeatherBurst from '../effects/featherBurst.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { lookOf } from '../utils/animalLooks.js';
@@ -16,7 +19,13 @@ import { LIZARD } from '../data/catalogs/lizards.js';
 import { PARROT } from '../data/catalogs/parrots.js';
 import { GULL } from '../data/catalogs/gulls.js';
 import { BUTTERFLY } from '../data/catalogs/butterflies.js';
+import { DRAGONFLY } from '../data/catalogs/dragonflies.js';
+import { FROG } from '../data/catalogs/frogs.js';
+import { BAT } from '../data/catalogs/bats.js';
+import { cellKey, cellToWorld } from '../utils/gridMath.js';
 
+const SHORE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SHORE_BANK = 0.9;
 const COVER_MATCH = 0.3;
 const PERCH_RAYS = 9;
 const PERCH_DROP = 14;
@@ -41,12 +50,27 @@ export default {
     this.gullSystem.onScatter = ({ x, ground, z }) => this.featherBurst.burst(x, ground, z, this.waterDayness(), GULL.feathers);
     this.bloomPoint = new Vector3();
     this.butterflySystem = new ButterflySystem(scene);
+    this.dragonflySystem = new DragonflySystem(scene);
+    this.frogSystem = new FrogSystem(scene);
+    this.frogSystem.onSplash = (x, z, strength) => {
+      this.waterSystem.splash(x, z, strength);
+      this.hearBird(x, z, (distance, lateral) => this.audioSystem.playFrogSplash(distance, lateral, strength));
+    };
+    this.batSystem = new BatSystem(scene, false);
+    this.caveBatSystem = new BatSystem(scene, true);
+    for (const bats of [this.batSystem, this.caveBatSystem]) {
+      bats.onWings = (x, z, level) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playBatWings(distance, lateral), level);
+    }
     this.smallAnimals = [
       { system: this.crabSystem, def: CRAB },
       { system: this.lizardSystem, def: LIZARD },
       { system: this.parrotSystem, def: PARROT },
       { system: this.gullSystem, def: GULL },
       { system: this.butterflySystem, def: BUTTERFLY, ignoresPointer: true },
+      { system: this.dragonflySystem, def: DRAGONFLY, ignoresPointer: true },
+      { system: this.frogSystem, def: FROG },
+      { system: this.batSystem, def: BAT, ignoresPointer: true },
+      { system: this.caveBatSystem, def: BAT, ignoresPointer: true },
     ];
     for (const { system } of this.smallAnimals) system.onReady = () => this.refreshReflectionExclusions();
   },
@@ -88,6 +112,60 @@ export default {
       isFree: (x, z, radius) => this.smallAnimalFits(x, z, radius),
       bloomTop: (bloom, pick) => this.bloomTop(bloom, pick),
     });
+    const shoreTools = {
+      groundAt,
+      playerAt,
+      shores: this.shorePlaces(),
+      surfaceAt: (x, z) => this.waterSurfaceAt(x, z),
+    };
+    this.dragonflySystem.create(this.mapLayout, {
+      ...shoreTools,
+      isClear: (x, z, radius) => this.airIsClear(x, z, radius),
+      stalkTop: (stalk) => this.modelTop(stalk),
+    });
+    this.frogSystem.create(this.mapLayout, {
+      ...shoreTools,
+      depthAt: (x, z) => this.waterDepthAt(x, z),
+      isFree: (x, z, radius) => this.smallAnimalFits(x, z, radius),
+    });
+    const batTools = {
+      groundAt: (x, z, floor) => this.terrainSystem.heightAt(x, z, floor),
+      playerAt: () => {
+        const player = this.editor.active ? null : playerAt();
+        return player ? { x: player.x, z: player.z, level: this.playerSystem.level } : null;
+      },
+      viewLevel: () => this.viewLevel(),
+    };
+    const doors = this.caveDoorsAround();
+    this.batSystem.create(this.mapLayout, { ...batTools, doors: doors.filter((door) => !door.sunk) });
+    this.caveBatSystem.create(this.mapLayout, { ...batTools, doors });
+  },
+
+  shorePlaces() {
+    const { cells } = this.waterBodies();
+    const places = new Map();
+    for (const [key, { level }] of cells) {
+      const [cx, cz] = key.split(',').map(Number);
+      for (const [dx, dz] of SHORE_SIDES) {
+        const at = cellKey(cx + dx, cz + dz);
+        if (cells.has(at) || places.has(at)) continue;
+        const x = cellToWorld(cx + dx);
+        const z = cellToWorld(cz + dz);
+        const bank = this.terrainSystem.heightAt(x, z) - level;
+        if (bank >= 0 && bank < SHORE_BANK) places.set(at, { cx: cx + dx, cz: cz + dz, swamp: this.swampAt(x, z) });
+      }
+    }
+    return [...places.values()];
+  },
+
+  waterSurfaceAt(x, z) {
+    return this.terrainSystem.heightAt(x, z) + this.waterDepthAt(x, z);
+  },
+
+  airIsClear(x, z, radius) {
+    if (this.onBuildingDeck(x, z, 0)) return false;
+    const ground = this.terrainSystem.heightAt(x, z);
+    return this.buildingSystem.wallGapAt(x, z, ground) >= radius && !this.decoSystem.overlaps(x, z, radius, 0, ground);
   },
 
   smallAnimalFits(x, z, radius) {
@@ -143,7 +221,11 @@ export default {
       const points = this.perchPoints(bloom);
       return points[Math.floor(pick * points.length)] || null;
     }
-    const anchor = this.standingAnchor(bloom);
+    return this.modelTop(bloom);
+  },
+
+  modelTop(place) {
+    const anchor = this.standingAnchor(place);
     if (!anchor || !anchor.metadata.model) return null;
     let top = null;
     for (const mesh of anchor.getChildMeshes()) {
@@ -158,9 +240,9 @@ export default {
     return top;
   },
 
-  hearBird(x, z, play) {
+  hearBird(x, z, play, level = 0) {
     const ear = this.listener();
-    if (ear.level < 0) return;
+    if ((ear.level || 0) !== level) return;
     const dx = x - ear.x;
     const dz = z - ear.z;
     const view = this.camera.getViewMatrix().m;
@@ -175,6 +257,11 @@ export default {
     const badTime = badTimeFor(LIZARD);
     this.lizardSystem.update(dt, target, badTime);
     this.butterflySystem.update(dt, target, badTimeFor(BUTTERFLY));
+    this.dragonflySystem.update(dt, target, badTimeFor(DRAGONFLY));
+    this.frogSystem.update(dt, target);
+    const night = this.waterDayness() < BAT.nightBelow && this.weatherSystem.mix().rain < BAT.rainLimit;
+    this.batSystem.update(dt, target, night);
+    this.caveBatSystem.update(dt, target, night);
     const mood = { quiet: badTime, fight: Boolean(this.playerSystem.inCombat?.()) };
     this.parrotSystem.update(dt, target, mood);
     this.gullSystem.update(dt, target, mood);
@@ -197,6 +284,10 @@ export default {
 
   setSmallAnimalOutlines(visible) {
     for (const { system } of this.smallAnimals) system.setOutlineVisible(visible);
+  },
+
+  caveAnimalMeshes() {
+    return this.caveBatSystem.mesh ? [this.caveBatSystem.mesh] : [];
   },
 
   smallAnimalMeshes() {
