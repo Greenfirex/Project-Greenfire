@@ -25,7 +25,7 @@ export default class PlantLightSystem {
       if (!light || anchor.isDisposed() || !anchor.isEnabled()) continue;
       lit.add(anchor);
       const { sparkle } = anchor.metadata.def;
-      const at = anchor.position;
+      const at = anchor.metadata.lightPoint || anchor.position;
       if (sparkle && levelOfEntry(anchor.metadata.entry) === level) {
         this.cues.push({ x: at.x, y: at.y + light.lift, z: at.z, width: 0.9, height: 0.9, color: sparkle });
       }
@@ -39,9 +39,9 @@ export default class PlantLightSystem {
         if (light.flicker) this.flames.set(anchor, { source, full: 0, flicker: createFlicker(...light.flicker) });
         this.onLightSource(source, true);
       }
-      source.x = anchor.position.x;
-      source.y = anchor.position.y + light.lift;
-      source.z = anchor.position.z;
+      source.x = at.x;
+      source.y = at.y + light.lift;
+      source.z = at.z;
       const intensity = light.day + (light.night - light.day) * (1 - dayness);
       const flame = this.flames.get(anchor);
       if (flame) flame.full = intensity;

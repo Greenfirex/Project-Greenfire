@@ -6,8 +6,6 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { createBuffer, pushCylinder, pushHoop, pushLimb, pushMossPad, pushSheet, pushSlab, flatPaint } from '../../utils/buildingGeometry.js';
 import { pushSkull, pushCharm } from '../../utils/voodooCharms.js';
-import { pushBottle } from '../../utils/pirateTrinkets.js';
-import { FURNITURE_STYLES } from '../../data/catalogs/furniture.js';
 
 const TAU = Math.PI * 2;
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -397,47 +395,13 @@ function buildDryingLine(plan, line, colors) {
   line.items.forEach((item) => hang(plan, item, mix(from, to, item.at), colors));
 }
 
-function swingAround(buffer, first, [cx, cz], turn) {
-  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  for (let i = first; i < buffer.positions.length; i += 3) {
-    const [dx, dz] = [buffer.positions[i] - cx, buffer.positions[i + 2] - cz];
-    buffer.positions[i] = cx + dx * cos + dz * sin;
-    buffer.positions[i + 2] = cz - dx * sin + dz * cos;
-  }
-}
-
-function buildCounter(plan, counter, stern, colors) {
-  const { rng } = plan;
+function buildCounter(system, plan, counter) {
   const { at: [x, z], length, depth, height, turn, keeper } = counter;
-  const starts = [plan.planks, plan.painted].map((buffer) => [buffer, buffer.positions.length]);
-  const [z0, z1] = [z - length / 2, z + length / 2];
-  const rows = 4;
-  const belly = (k) => x + depth / 2 + 0.07 * Math.sin((Math.PI * k) / rows);
-  for (let k = 0; k < rows; k += 1) {
-    const [y0, y1] = [k, k + 1].map((row) => (row * (height - 0.05)) / rows);
-    board(plan, [[belly(k), y0, z0], [belly(k), y0, z1], [belly(k + 1), y1, z1], [belly(k + 1), y1, z0]], [-0.04, 0, 0], k === 2 ? stern.accent : stern.tints[k % stern.tints.length], 0.2);
-    for (const end of [z0, z1]) board(plan, [[x - depth / 2, y0, end], [belly(k), y0, end], [belly(k + 1), y1, end], [x - depth / 2, y1, end]], [0, 0, end === z0 ? 0.035 : -0.035], stern.tints[(k + 1) % stern.tints.length], 0.2);
-  }
-  for (const [from, to] of [[-depth / 2 - 0.05, -0.01], [0.005, depth / 2 + 0.09]]) {
-    board(plan, [[x + from, height, z0 - 0.08], [x + from, height, z1 + 0.07], [x + to, height, z1 + 0.05], [x + to, height, z0 - 0.1]], [0, -0.05, 0], counter.top);
-  }
-  for (const thing of counter.things) {
-    const [px, pz] = [x + thing.at[0], z + thing.at[1]];
-    if (thing.kind === 'skull') turnedSkull(plan.painted, [px, height + 0.13, pz], thing.yaw, 0.24, colors, 0);
-    else if (thing.kind === 'bottle') pushBottle(plan.painted, FURNITURE_STYLES.bottle, { x: px, y: height, z: pz, yaw: 0 }, thing.color);
-    else if (thing.kind === 'scroll') {
-      const [dx, dz] = [Math.sin(thing.yaw) * 0.14, Math.cos(thing.yaw) * 0.14];
-      const y = height + 0.03 + (thing.lift || 0);
-      pushCylinder(plan.painted, ORIGIN, [px - dx, y, pz - dz], [px + dx, y, pz + dz], 0.03, flatPaint(counter.paper), { sides: 9 });
-      pushCylinder(plan.painted, ORIGIN, [px - dx * 0.12, y, pz - dz * 0.12], [px + dx * 0.12, y, pz + dz * 0.12], 0.034, flatPaint(counter.ribbon), { sides: 9 });
-    } else if (thing.kind === 'coins') {
-      thing.stacks.forEach(([dx, dz, count]) => {
-        for (let i = 0; i < count; i += 1) pushCylinder(plan.painted, ORIGIN, [px + dx, height + i * 0.011, pz + dz], [px + dx, height + 0.01 + i * 0.011, pz + dz], 0.026, flatPaint(shaded(counter.gold, 0.85 + rng() * 0.3)), { sides: 9 });
-      });
-    }
-  }
-  for (const [buffer, first] of starts) swingAround(buffer, first, [x, z0], turn);
+  const z0 = z - length / 2;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  system.furnitureModel(plan, counter, {
+    x: x + length / 2 * sin, y: 0, z: z0 + length / 2 * cos, yaw: Math.PI / 2 + turn,
+  });
   const behind = (back) => [x - back * cos + keeper.along * sin, z0 + back * sin + keeper.along * cos];
   plan.counters = [{ at: behind(keeper.back), hands: behind(keeper.hands), height, face: [cos, -sin] }];
   const pieces = Math.ceil(length / BLOCK_STEP);
@@ -584,7 +548,7 @@ export function buildShack(system, plan, shack, floor) {
     }
   }
   buildHearth(system, plan, shack, shack.stone);
-  buildCounter(plan, shack.counter, stern, colors);
+  buildCounter(system, plan, shack.counter);
   buildDivider(plan, shack.divider, colors);
   for (const line of shack.lines) buildDryingLine(plan, line, colors);
   for (const [x, z] of shack.fireflies) system.addLife(plan, 'firefly', [[x, plan.groundAt(x, z), z]]);

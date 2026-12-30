@@ -755,7 +755,7 @@ export default class GameScene {
         this.caveDressSystem.updateView(view);
         this.boulderDressSystem.updateView(view);
         if (!this.isLoading) this.decoSystem.updateTreeDetail(this.editor.active);
-        this.plantLights.update(this.decoSystem.activeAnchors('lights'), this.waterDayness(), particleLevel);
+        this.plantLights.update([...this.decoSystem.activeAnchors('lights'), ...this.buildingSystem.furnitureLights], this.waterDayness(), particleLevel);
         this.plantSparkles.update(this.plantLights.cues);
         if (this.loaded) this.refreshCreatureSight();
       }

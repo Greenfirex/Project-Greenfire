@@ -3,6 +3,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createBuffer, pushSheet, roughLog, placeAlongX, placeUpright } from '../../utils/buildingGeometry.js';
 import { loadModel, instantiateModel } from '../../utils/assetLoader.js';
+import { addModelGlow } from '../../utils/decoTemplate.js';
 import { fishingNetTexture } from '../../utils/pirateCloth.js';
 import { createRng, seedFor } from '../../utils/rng.js';
 
@@ -77,7 +78,8 @@ export default {
     const part = plan.layer;
     loadModel(this.s, style.model).then((template) => {
       if (!template || plan.root.isDisposed()) return;
-      const node = instantiateModel(this.s, template, `${plan.name}_${door ? 'library' : 'wheel'}`);
+      if (style.glow) addModelGlow(template, style.glow);
+      const node = instantiateModel(this.s, template, `${plan.name}_${style.model.split('/').pop().split('.')[0]}`);
       if (!node) return;
       node.parent = door ? door.node : plan.root;
       node.scaling.setAll(1);
@@ -87,6 +89,13 @@ export default {
       }
       for (const mesh of node.getChildMeshes()) {
         this.addPartMesh(plan, mesh, part, true);
+        const emission = mesh.material?.emissiveColor;
+        if (style.light && emission && Math.max(emission.r, emission.g, emission.b) > 0) {
+          mesh.computeWorldMatrix(true);
+          mesh.metadata.lightPoint = mesh.getBoundingInfo().boundingBox.centerWorld;
+          mesh.metadata.def = { light: { ...style.light, color: emission.asArray() } };
+          this.furnitureLights.push(mesh);
+        }
         if (!door || !mesh.name.endsWith(style.book.name)) continue;
         mesh.isPickable = true;
         mesh.metadata.door = door;

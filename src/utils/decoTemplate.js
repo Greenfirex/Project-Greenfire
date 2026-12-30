@@ -83,7 +83,7 @@ function addModelRim(template, amount, power) {
   }
 }
 
-function addModelGlow(template, glow) {
+export function addModelGlow(template, glow) {
   for (const mesh of template.getChildMeshes()) {
     const material = mesh.material;
     if (!material || glowMaterials.has(material) || material.getClassName() !== 'PBRMaterial') continue;

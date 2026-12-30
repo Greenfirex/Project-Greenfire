@@ -1,7 +1,7 @@
 // Stavby skládané z dílů na mřížce — rozměr v buňkách, kamenná základna, zarostlé ruiny, lodní trup, chýše z listí nebo prkenná podlaha a stěny z klád s otvory.
 // Strany a otvory jsou v neotočené stavbě; otočení z mapy se použije na celek. Plán je v DEV.md, sekce „Stavby".
 import { ASSET_DIRS, PLANKS_TEXTURE, PLANKS_TEXTURE_PLANKS, ROPE_TEXTURE, ROPE_TEXTURE_TILE, LOG_TEXTURE, LOG_NORMAL, POLE_TEXTURE, POLE_NORMAL, CLIFF_TEXTURE, CLIFF_NORMAL } from './assetPaths.js';
-import { LOG_END_COLORS, VOODOO_COLORS } from './furniture.js';
+import { LOG_END_COLORS, VOODOO_COLORS, POTION_GLOW } from './furniture.js';
 import { CELL_SIZE } from '../../utils/gridMath.js';
 
 const GOBLIN_TOTEM = { model: `${ASSET_DIRS.props}goblin_camp/goblin_totem.glb`, sink: 0.15, block: 0.3 };
@@ -1057,12 +1057,10 @@ export const BUILDINGS = {
         },
       ],
       counter: {
-        at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.1, back: 0.6, hands: 0.13 }, depth: 0.42, height: 0.95, top: [1.2, 0.92, 0.68], paper: [0.8, 0.72, 0.55], ribbon: [0.5, 0.12, 0.1], gold: [0.85, 0.66, 0.22],
-        things: [
-          { kind: 'scroll', at: [0.05, -0.4], yaw: 0.3 }, { kind: 'scroll', at: [0.12, -0.4], yaw: 0.15 }, { kind: 'scroll', at: [0.085, -0.4], yaw: 0.22, lift: 0.055 }, { kind: 'scroll', at: [0.1, 0.38], yaw: 1.1 },
-          { kind: 'skull', at: [-0.02, 0.98], yaw: 1.9 }, { kind: 'coins', at: [0.12, 0], stacks: [[0, 0, 5], [0.06, 0.03, 3], [-0.03, 0.07, 2]] },
-          { kind: 'bottle', at: [-0.12, 0.62], color: [0.42, 0.14, 0.4] }, { kind: 'bottle', at: [-0.05, 0.7], color: [0.12, 0.38, 0.18] },
-        ],
+        at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.1, back: 0.6, hands: 0.13 }, depth: 0.46, height: 0.95,
+        model: `${ASSET_DIRS.props}witch/workshop.glb`,
+        glow: POTION_GLOW,
+        light: { range: 1.65, lift: 0.08, day: 0.08, night: 0.32 },
       },
       divider: {
         from: [-0.95, -0.5], to: [-1.2, -1.7], spring: 1.45, rise: 0.75, radius: 0.085, tint: [0.95, 0.74, 0.55],
@@ -1095,6 +1093,7 @@ export const BUILDINGS = {
       },
     },
     furniture: {
+      models: { furniture_toad_cage: `${ASSET_DIRS.props}witch/cage.glb` },
       styles: { shelf: PIRATE_SHELF },
       items: [
         {

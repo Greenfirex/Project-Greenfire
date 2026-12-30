@@ -114,6 +114,7 @@ export default class BuildingSystem {
     this.decks = [];
     this.doors = [];
     this.swings = [];
+    this.furnitureLights = [];
     this.life = [];
     this.openDoors = new Set();
     this.shutDoors = new Set();
@@ -141,6 +142,7 @@ export default class BuildingSystem {
     this.decks = [];
     this.doors = [];
     this.swings = [];
+    this.furnitureLights = [];
     this.life = [];
     this.hovered = null;
     this.floorKeys.clear();

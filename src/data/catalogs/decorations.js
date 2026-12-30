@@ -3,7 +3,7 @@
 import { ASSET_DIRS } from './assetPaths.js';
 import { flowerModelUrl } from './flowers.js';
 import { MOSS_CLUMPS } from './moss.js';
-import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
+import { POTION_GLOW, FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
 const MANGROVE = { noOutline: true, scale: 1, sink: [0.32, 0.52], blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
 const BONES = { castsShadow: true, noTint: true, flat: true, kind: 'ground' };
@@ -693,7 +693,7 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
     light: { color: [1, 0.1, 0.07], range: potion.range, lift: 0.3, day: 0.2, night: potion.night },
-    glow: { color: [1, 0.06, 0.04], tint: 0.1, day: 0.6, night: 1, pulse: 0.3, speed: 0.8, shimmer: 1 },
+    glow: { ...POTION_GLOW, color: [1, 0.06, 0.04], tint: 0.1 },
   }])),
   ...Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((letter) => [`club_${letter}`, {
     displayName: 'Klacek',

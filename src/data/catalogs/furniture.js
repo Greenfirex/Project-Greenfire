@@ -3,6 +3,7 @@
 // Pracovní místa určují, kde stojí postava a kde se rozsvítí světlo.
 import { ASSET_DIRS } from './assetPaths.js';
 
+export const POTION_GLOW = { day: 0.6, night: 1, pulse: 0.3, speed: 0.8, shimmer: 1 };
 export const LOW_BED_TOP = 0.4;
 
 const STRAW_MATTRESS = { kind: 'bed', displayName: 'Slamník na zemi', model: `${ASSET_DIRS.props}pirate/mattress.glb`, box: [0.88, 0.52], height: 0.17, seed: 233, bedding: { at: [1.2, 0], face: Math.PI / 2, top: 0.13 } };
