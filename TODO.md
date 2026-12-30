@@ -4,6 +4,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Před vydáním
 
+- [ ] Pořádný playtest příběhu první kapitoly (základní průchod je ověřený). Od nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm; i v opačném pořadí, nejdřív přístav a potom starý pirát. Tábor u vraku (−51, −7): spaní a sezení pirátů, vrakoví běsi, kladivo, Drobkova tři jídla, přiznání, hádka a život po úkolu i po načtení. Krysy u srubu a ukvákané Kvakouny: značky, ukazatel pod hodinami, zabití před přijetím úkolu.
 - [ ] Po vyzkoušení páčení smazat dvě zkušební zamčené truhly u startu (2, −12) a (2, −10) a zkušební klávesu F4 (`previewLockpick`, `relock`).
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
@@ -32,8 +33,6 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
 
 ### Kapitola 1
 
-- [ ] Projít ve hře celou kapitolu od začátku nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm.
-- [ ] Zkusit i opačné pořadí: nejdřív do přístavu a až potom ke starému pirátovi.
 - [ ] Druhá kapitola (odloženo, podrobný návrh je na konci `tools/_temp/kapitola1.html`): vrátit kámen lidem z bažin.
   - Strážci drží osadu i nádvoří chrámu zavřené do konce první kapitoly. S kamenem hráče pustí, i když přijde sám.
   - Kaima kámen zaujme: možná je to to, co se kdysi z chrámu ztratilo, ale byl moc mladý. Doprovodí hráče do osady. Cestou přepadení gobliny a zelená voda, Kaimo nemůže umřít.
@@ -50,14 +49,8 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
 
 ### Tábor u vraku
 
-- [ ] Projít ve hře: tábor (−51, −7), spaní a sezení obou pirátů, úkol s vrakovými běsy a kladivem, Drobkova tři jídla, přiznání a hádka po prozrazení.
-- [ ] Projít ve hře život po úkolu: Tříska buší do vraku, Drobek nosí bedny a hromádka zůstane i po načtení.
 - [ ] Vlastní zvuk kladiva do dřeva z ElevenLabs (dnes půjčený zvuk sekání sekerou).
 - [ ] Hlasy obou pirátů (zatím mlčí).
-
-### Úkoloví tvorové
-
-- [ ] Projít ve hře: krysy u srubu, vrakové běsy a ukvákané Kvakouny (značky, ukazatel pod hodinami, zabití před přijetím úkolu).
 
 ### Runový kámen
 
