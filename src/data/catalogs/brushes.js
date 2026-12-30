@@ -408,6 +408,16 @@ export const BRUSHES = {
     cluster: { min: 1, max: 2, spread: 0.8, scaleMin: 0.75, scaleMax: 1.3 },
     deco: true,
   },
+  berryBushes: {
+    label: 'Bobulové keře',
+    note: 'Sází keříky s červenými bobulemi. Náhoda střídá vysoký a rozložitý keř.',
+    shape: 'blob',
+    pool: ['bush_berry_a', 'bush_berry_b'],
+    options: [RANDOM_OPTION],
+    fill: 0.2,
+    cluster: { min: 1, max: 1, spread: 0.35, scaleMin: 0.91, scaleMax: 1.23 },
+    deco: true,
+  },
   ferns: {
     label: 'Kapradiny',
     note: 'Rozhází kapradiny po ploše: zhruba na polovinu buněk, na buňku jednu nebo dvě, každou jinak natočenou a jinak velkou. Náhoda střídá kapradinu a sleziník.',

@@ -7,6 +7,18 @@ import { POTION_GLOW, FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from '.
 
 const MANGROVE = { noOutline: true, scale: 1, sink: [0.32, 0.52], blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
 const BONES = { castsShadow: true, noTint: true, flat: true, kind: 'ground' };
+const BERRY_BUSH = {
+  wind: 0.035,
+  scale: 1,
+  sink: [0.025, 0.045],
+  radius: 0.6,
+  blocks: false,
+  castsShadow: false,
+  stackable: true,
+  noReflection: true,
+  noTint: true,
+  kind: 'bush',
+};
 const RARE_PLANT = {
   byHand: true,
   once: true,
@@ -397,6 +409,8 @@ export const DECORATION_TYPES = {
   plant_wind_orchid: { ...RARE_PLANT, displayName: 'Větrná orchidej', gather: { wind_orchid: 1 }, scale: 1.25, sparkle: [1, 1, 1], model: `${ASSET_DIRS.plants}rare_wind_orchid.glb`, light: { color: [0.9, 0.95, 1], range: 3.5, lift: 0.7, day: 0.25, night: 1.1 }, glow: { color: [0.95, 0.98, 1], tint: 0.25, day: 0.8, night: 1, pulse: 0.3, speed: 0.6 } },
   plant_iron_lotus: { ...RARE_PLANT, displayName: 'Železný lotos', gather: { iron_lotus: 1 }, scale: 1.25, sparkle: [1, 0.62, 0.05], model: `${ASSET_DIRS.plants}rare_iron_lotus.glb`, light: { color: [1, 0.55, 0.08], range: 3.5, lift: 0.7, day: 0.25, night: 1.1 }, glow: { color: [1, 0.6, 0.05], tint: 0.25, day: 0.8, night: 1, pulse: 0.3, speed: 0.6 } },
   plant_moon_flower: { ...RARE_PLANT, displayName: 'Měsíční květ', gather: { moon_flower: 1 }, sparkle: [0.3, 0.6, 1], model: `${ASSET_DIRS.plants}rare_moon_flower.glb`, light: { color: [0.2, 0.45, 1], range: 3.5, lift: 0.7, day: 0.25, night: 1.1 }, glow: { color: [0.15, 0.45, 1], tint: 0.25, day: 0.35, night: 1, pulse: 0.3, speed: 0.6 } },
+  bush_berry_a: { ...BERRY_BUSH, displayName: 'Bobulový keř vysoký', model: `${ASSET_DIRS.plants}berry_detail_a.glb` },
+  bush_berry_b: { ...BERRY_BUSH, displayName: 'Bobulový keř rozložitý', model: `${ASSET_DIRS.plants}berry_detail_b.glb` },
   fern_meshy: {
     displayName: 'Kapradina',
     model: `${ASSET_DIRS.plants}fern_meshy.glb`,
