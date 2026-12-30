@@ -1073,7 +1073,7 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_dark_pile: {
-    displayName: 'Tmavá kamenná hromada',
+    displayName: 'Hromada kamení',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_dark_pile.gltf`,
     scale: 1,
@@ -1085,7 +1085,7 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_dark_slab: {
-    displayName: 'Tmavá skalní deska',
+    displayName: 'Spadlá skalní deska',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_dark_slab.gltf`,
     scale: 1,
@@ -1097,7 +1097,7 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_dark_mass: {
-    displayName: 'Tmavá skalní masa',
+    displayName: 'Sesunutá skalní masa',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_dark_mass.gltf`,
     scale: 1.15,
@@ -1109,7 +1109,7 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_dark_spire: {
-    displayName: 'Tmavá rozeklaná hromada',
+    displayName: 'Rozeklaná hromada',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_dark_spire.gltf`,
     scale: 1,
@@ -1121,8 +1121,9 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_black_pile: {
-    displayName: 'Černá kamenná hromada',
-    rock: 'cliff_black_pile',
+    displayName: 'Hromada kamení',
+    stone: true,
+    model: `${ASSET_DIRS.rocks}cliff_dark_pile.gltf`,
     scale: 1,
     radius: 0.9,
     height: 0.55,
@@ -1132,8 +1133,9 @@ export const DECORATION_TYPES = {
     kind: 'rock',
   },
   rockfall_black_mass: {
-    displayName: 'Černá skalní masa',
-    rock: 'cliff_black_mass',
+    displayName: 'Sesunutá skalní masa',
+    stone: true,
+    model: `${ASSET_DIRS.rocks}cliff_dark_mass.gltf`,
     scale: 1.15,
     radius: 1.1,
     height: 1.15,
@@ -1371,7 +1373,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_wide: {
     gather: { stone: 6 },
-    displayName: 'Tmavý balvan',
+    displayName: 'Balvan',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_wide.gltf`,
     scale: 1,
@@ -1383,7 +1385,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_wide_b: {
     gather: { stone: 6 },
-    displayName: 'Tmavý balvan',
+    displayName: 'Balvan',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_wide_b.gltf`,
     scale: 1,
@@ -1395,7 +1397,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_tall: {
     gather: { stone: 6 },
-    displayName: 'Vysoký tmavý kámen',
+    displayName: 'Vysoký kámen',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_tall.gltf`,
     scale: 1,
@@ -1407,7 +1409,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_tall_b: {
     gather: { stone: 5 },
-    displayName: 'Vysoký tmavý kámen',
+    displayName: 'Vysoký kámen',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_tall_b.gltf`,
     scale: 1,
@@ -1419,7 +1421,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_slab: {
     gather: { stone: 5 },
-    displayName: 'Tmavá kamenná deska',
+    displayName: 'Kamenná deska',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_slab.gltf`,
     scale: 1,
@@ -1431,7 +1433,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_block: {
     gather: { stone: 6 },
-    displayName: 'Tmavý kamenný blok',
+    displayName: 'Kamenný blok',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_block.gltf`,
     scale: 1,
@@ -1443,7 +1445,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_ledge: {
     gather: { stone: 6 },
-    displayName: 'Tmavý kamenný stupeň',
+    displayName: 'Kamenný stupeň',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_ledge.gltf`,
     scale: 1,
@@ -1455,7 +1457,7 @@ export const DECORATION_TYPES = {
   },
   rock_dark_stack: {
     gather: { stone: 6 },
-    displayName: 'Tmavé kameny na sobě',
+    displayName: 'Kameny na sobě',
     stone: true,
     model: `${ASSET_DIRS.rocks}cliff_stone_stack.gltf`,
     scale: 1,

@@ -1,4 +1,4 @@
-// Část scény: drobná zvířata na ozdobu (krabi, ještěrky, papoušci, motýli) — kde žijí, kdy se schovají a co ukáže myš.
+// Část scény: drobná zvířata na ozdobu (krabi, ještěrky, papoušci, rackové, motýli) — kde žijí, kdy se schovají a co ukáže myš.
 // Patří ke GameScene (sdílí její this); chování každého druhu řeší jeho vlastní systém.
 import { Ray } from '@babylonjs/core/Culling/ray';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -6,6 +6,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import CrabSystem from '../systems/creatures/crabSystem.js';
 import LizardSystem from '../systems/creatures/lizardSystem.js';
 import ParrotSystem from '../systems/creatures/parrotSystem.js';
+import GullSystem from '../systems/creatures/gullSystem.js';
 import ButterflySystem from '../systems/creatures/butterflySystem.js';
 import FeatherBurst from '../effects/featherBurst.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
@@ -13,6 +14,7 @@ import { lookOf } from '../utils/animalLooks.js';
 import { CRAB } from '../data/catalogs/crabs.js';
 import { LIZARD } from '../data/catalogs/lizards.js';
 import { PARROT } from '../data/catalogs/parrots.js';
+import { GULL } from '../data/catalogs/gulls.js';
 import { BUTTERFLY } from '../data/catalogs/butterflies.js';
 
 const COVER_MATCH = 0.3;
@@ -28,16 +30,22 @@ export default {
     this.crabSystem.onBurst = (x, y, z, scale, seconds) => this.sandBursts.burst(x, y, z, scale, seconds);
     this.lizardSystem = new LizardSystem(scene);
     this.parrotSystem = new ParrotSystem(scene);
-    this.parrotSystem.onCall = (x, z, alarm) => this.hearParrot(x, z, (distance, lateral) => this.audioSystem.playParrot(distance, lateral, alarm));
-    this.parrotSystem.onWings = (x, z, strength) => this.hearParrot(x, z, (distance, lateral) => this.audioSystem.playParrotWings(distance, lateral, strength));
+    this.parrotSystem.onCall = (x, z, alarm) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playParrot(distance, lateral, alarm));
+    this.gullSystem = new GullSystem(scene);
+    this.gullSystem.onCall = (x, z, alarm) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playGull(distance, lateral, alarm));
+    for (const birds of [this.parrotSystem, this.gullSystem]) {
+      birds.onWings = (x, z, strength) => this.hearBird(x, z, (distance, lateral) => this.audioSystem.playParrotWings(distance, lateral, strength));
+    }
     this.featherBurst = new FeatherBurst(scene);
     this.parrotSystem.onScatter = ({ x, ground, z, seed }) => this.featherBurst.burst(x, ground, z, this.waterDayness(), lookOf(PARROT.colors, seed).paints);
+    this.gullSystem.onScatter = ({ x, ground, z }) => this.featherBurst.burst(x, ground, z, this.waterDayness(), GULL.feathers);
     this.bloomPoint = new Vector3();
     this.butterflySystem = new ButterflySystem(scene);
     this.smallAnimals = [
       { system: this.crabSystem, def: CRAB },
       { system: this.lizardSystem, def: LIZARD },
       { system: this.parrotSystem, def: PARROT },
+      { system: this.gullSystem, def: GULL },
       { system: this.butterflySystem, def: BUTTERFLY, ignoresPointer: true },
     ];
     for (const { system } of this.smallAnimals) system.onReady = () => this.refreshReflectionExclusions();
@@ -61,11 +69,18 @@ export default {
       isFree: (x, z, radius) => this.smallAnimalFits(x, z, radius),
       coverStands: (cover) => this.coverStands(cover),
     });
-    this.parrotSystem.create(this.mapLayout, {
+    const birdTools = {
       groundAt,
       playerAt: () => (this.playerSystem.level < 0 || this.editor.active ? null : playerAt()),
       isFree: (x, z, radius) => this.smallAnimalFits(x, z, radius),
       perchPoints: (site) => this.perchPoints(site),
+    };
+    this.parrotSystem.create(this.mapLayout, birdTools);
+    this.gullSystem.create(this.mapLayout, {
+      ...birdTools,
+      pierSpot: (x, z, radius) => this.pierSpot(x, z, radius),
+      seaRocks: () => this.waterSystem.boulders,
+      rockPerches: (rock) => this.boulderDressSystem.perchesOn(rock, this.waterSystem.level),
     });
     this.butterflySystem.create(this.mapLayout, {
       groundAt,
@@ -80,6 +95,12 @@ export default {
     const ground = this.terrainSystem.heightAt(x, z);
     if (this.buildingSystem.wallGapAt(x, z, ground) < radius) return false;
     return !this.decoSystem.overlaps(x, z, radius, 0, ground);
+  },
+
+  pierSpot(x, z, radius) {
+    const deck = this.buildingSystem.deckAt(x, z);
+    if (!deck || this.buildingSystem.wallGapAt(x, z, deck.y) < radius || this.decoSystem.overlaps(x, z, radius, 0, deck.y)) return null;
+    return { x, y: deck.y, z };
   },
 
   coverStands(place) {
@@ -137,11 +158,11 @@ export default {
     return top;
   },
 
-  hearParrot(x, z, play) {
-    const root = this.playerSystem.root;
-    if (!root || this.editor.active || this.playerSystem.level < 0) return;
-    const dx = x - root.position.x;
-    const dz = z - root.position.z;
+  hearBird(x, z, play) {
+    const ear = this.listener();
+    if (ear.level < 0) return;
+    const dx = x - ear.x;
+    const dz = z - ear.z;
     const view = this.camera.getViewMatrix().m;
     play(Math.hypot(dx, dz), dx * view[0] + dz * view[8]);
   },
@@ -154,7 +175,9 @@ export default {
     const badTime = badTimeFor(LIZARD);
     this.lizardSystem.update(dt, target, badTime);
     this.butterflySystem.update(dt, target, badTimeFor(BUTTERFLY));
-    this.parrotSystem.update(dt, target, { quiet: badTime, fight: Boolean(this.playerSystem.inCombat?.()) });
+    const mood = { quiet: badTime, fight: Boolean(this.playerSystem.inCombat?.()) };
+    this.parrotSystem.update(dt, target, mood);
+    this.gullSystem.update(dt, target, mood);
     this.audioSystem.nearbyParrots = this.parrotSystem.nearby;
   },
 

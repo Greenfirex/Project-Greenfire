@@ -229,6 +229,7 @@ const CLIPS = {
   surfRocks: ['ambient/life/surf_rocks_1.ogg', 'ambient/life/surf_rocks_2.ogg'],
   jungleBird: ['ambient/life/jungle_bird_1.ogg', 'ambient/life/jungle_bird_2.ogg'],
   parrot: ['ambient/life/parrot_1.ogg', 'ambient/life/parrot_2.ogg', 'ambient/life/parrot_3.ogg'],
+  gull: ['ambient/life/gull_1.ogg', 'ambient/life/gull_2.ogg', 'ambient/life/gull_3.ogg', 'ambient/life/gull_4.ogg'],
   parrotWings: ['ambient/life/parrot_wings_1.ogg', 'ambient/life/parrot_wings_2.ogg'],
   branchCrack: ['ambient/life/branch_crack_1.ogg', 'ambient/life/branch_crack_2.ogg'],
   jungleNightBird: ['ambient/life/jungle_nightbird_1.ogg', 'ambient/life/jungle_nightbird_2.ogg'],
@@ -465,6 +466,7 @@ const VOICES = {
   surfRocks: { volume: 0.13, voices: 2, pitch: 0.05 },
   jungleBird: { volume: 0.15, voices: 2, pitch: 0.08 },
   parrot: { volume: 0.1, voices: 3, pitch: 0.1, hearing: 34 },
+  gull: { volume: 0.1, voices: 4, pitch: 0.05, hearing: 40 },
   parrotWings: { volume: 0.29, voices: 2, pitch: 0.1, hearing: 26 },
   branchCrack: { volume: 0.21, voices: 2, pitch: 0.08 },
   jungleNightBird: { volume: 0.12, voices: 2, pitch: 0.05 },
@@ -570,6 +572,9 @@ const LIFE_CALLS = [
 const LIFE_PAN = 0.7;
 const PARROT_CLOSE_GAIN = 1.6;
 const PARROT_ALARM_GAIN = 4;
+const GULL_CLOSE_GAIN = 1.4;
+const GULL_ALARM_GAIN = 2.8;
+const GULL_SERIES = { chance: 0.55, cries: [3, 6], gap: [0.36, 0.5], fall: 0.035, fade: 0.86 };
 
 const MUSIC_SETS = {
   menu: { tracks: ['music/menu_theme_1', 'music/menu_theme_2'], shuffle: false },
@@ -1259,6 +1264,24 @@ export default class AudioSystem {
     this.play('parrot', { distance, pan, gain: this.ambientVolume * (alarm ? PARROT_ALARM_GAIN : PARROT_CLOSE_GAIN), surfaceLife: true });
   }
 
+  playGull(distance, lateral, alarm = false) {
+    if (this.ambientVolume <= 0) return;
+    const pan = LIFE_PAN * lateral / Math.max(1, distance);
+    const gain = this.ambientVolume * (alarm ? GULL_ALARM_GAIN : GULL_CLOSE_GAIN);
+    const series = !alarm && Math.random() < GULL_SERIES.chance;
+    const cries = series ? Math.floor(randomIn(GULL_SERIES.cries)) : 1;
+    const voice = 0.92 + Math.random() * 0.16;
+    let delay = 0;
+    for (let index = 0; index < cries; index += 1) {
+      this.play('gull', {
+        distance, pan, delay, surfaceLife: true,
+        gain: gain * GULL_SERIES.fade ** index,
+        rate: voice * (1 - GULL_SERIES.fall * index),
+      });
+      delay += randomIn(GULL_SERIES.gap);
+    }
+  }
+
   updateLife(dt) {
     if (!this.ctx || this.ambientVolume <= 0) return;
     const outside = this.indoor < 0.5 && this.caveDepth === 0;
@@ -1321,12 +1344,12 @@ export default class AudioSystem {
     }
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * cfg.pitch;
+    source.playbackRate.value = (options.rate || 1) * (1 + (Math.random() * 2 - 1) * cfg.pitch);
     source.connect(gain);
     source.onended = () => {
       gain.disconnect();
       if (panner) panner.disconnect();
     };
-    source.start();
+    source.start(options.delay ? this.ctx.currentTime + options.delay : 0);
   }
 }

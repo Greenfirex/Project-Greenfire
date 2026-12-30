@@ -7,6 +7,7 @@ export const ASSET_DIRS = {
   lizard: 'assets/nature/lizard/',
   parrot: 'assets/nature/parrot/',
   butterfly: 'assets/nature/butterfly/',
+  gull: 'assets/nature/gull/',
   koaNest: 'assets/nature/koa_nest/',
   rocks: 'assets/nature/rocks/',
   textures: 'assets/nature/textures/',
@@ -38,6 +39,7 @@ export const LOG_NORMAL = `${ASSET_DIRS.textures}log_meshy_normal.jpg`;
 export const POLE_TEXTURE = `${ASSET_DIRS.textures}pole_meshy.jpg`;
 export const POLE_NORMAL = `${ASSET_DIRS.textures}pole_meshy_normal.jpg`;
 export const CLIFF_TEXTURE = `${ASSET_DIRS.textures}Rock050_1K-JPG_Color.jpg`;
+export const CLIFF_STRATA_TEXTURE = `${ASSET_DIRS.textures}Rock023_1K-JPG_Color.jpg`;
 export const CLIFF_NORMAL = `${ASSET_DIRS.textures}Rock050_1K-JPG_NormalGL.jpg`;
 export const WARD_RING_TEXTURE = `${ASSET_DIRS.effects}ward_ring.jpg`;
 export const WARD_RUNES_TEXTURE = `${ASSET_DIRS.effects}ward_runes.jpg`;

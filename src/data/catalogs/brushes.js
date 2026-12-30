@@ -4,6 +4,7 @@ import { CRAB } from './crabs.js';
 import { LIZARD } from './lizards.js';
 import { PARROT } from './parrots.js';
 import { BUTTERFLY } from './butterflies.js';
+import { GULL } from './gulls.js';
 import { surfaceEntries, getDecoration } from './decorations.js';
 import { FLOWER_KEYS } from './flowers.js';
 import { GRASS_MIXES, GRASS_FLOORS } from './grass.js';
@@ -618,6 +619,13 @@ export const BRUSHES = {
     shape: 'blob',
     animals: 'butterflies',
     count: BUTTERFLY.brushCount,
+  },
+  gulls: {
+    label: 'Rackové',
+    note: 'Usídlí hejno racků navíc. Stačí jeden klik na pobřeží, buňky blízko sebe se počítají za jedno hejno. Krouží nad mořem a sedají hlavně na útesy, méně na kameny, mola a písek v okolí; ve vodě se neuloží.',
+    shape: 'blob',
+    animals: 'gulls',
+    count: GULL.brushCount,
   },
   cliff: {
     label: 'Útes',

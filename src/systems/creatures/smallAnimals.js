@@ -1,4 +1,4 @@
-// Společný základ drobných zvířat (krabi, ještěrky, papoušci, motýli) — kreslí je jako kopie jednoho modelu,
+// Společný základ drobných zvířat (krabi, ještěrky, ptáci, motýli) — kreslí je jako kopie jednoho modelu,
 // naklání je podle terénu a zvíře pod myší kreslí zvlášť, aby kolem něj šel udělat obrys.
 // Kam zvíře jde a čeho se bojí, si řeší každý druh sám.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -14,6 +14,7 @@ import { hash01 } from '../../utils/noise.js';
 const POSE_STRIDE = 4;
 const OUTLINE_WIDTH = 0.035;
 const HOVER_MIN_PIXELS = 14;
+const DRY_MARGIN = 0.08;
 const UP = new Vector3(0, 1, 0);
 
 export function wrapAngle(angle) {
@@ -81,6 +82,20 @@ export default class SmallAnimals {
       for (let index = 0; index < count; index += 1) spots.push(this.spotInCell(entry.cx, entry.cz, index));
     }
     return spots;
+  }
+
+  nearSea(cx, cz, reach) {
+    for (let dz = -reach; dz <= reach; dz += 1) {
+      for (let dx = -reach; dx <= reach; dx += 1) {
+        const ground = this.groundAt(cellToWorld(cx + dx), cellToWorld(cz + dz));
+        if (Number.isFinite(ground) && ground < this.level) return true;
+      }
+    }
+    return false;
+  }
+
+  isDry(ground) {
+    return Number.isFinite(ground) && (this.level === null || ground >= this.level + DRY_MARGIN);
   }
 
   newAnimal(x, z, index, { sizeMin, sizeMax }) {

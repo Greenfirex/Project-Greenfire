@@ -6,7 +6,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RawTexture2DArray } from '@babylonjs/core/Materials/Textures/rawTexture2DArray';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { getDecoration, surfaceEntries, DEFAULT_FLOOR } from '../../data/catalogs/decorations.js';
-import { ASSET_DIRS, CLIFF_TEXTURE, CLIFF_NORMAL } from '../../data/catalogs/assetPaths.js';
+import { ASSET_DIRS, CLIFF_TEXTURE, CLIFF_STRATA_TEXTURE, CLIFF_NORMAL } from '../../data/catalogs/assetPaths.js';
 import TerrainBlendPlugin from './terrainBlendPlugin.js';
 import { DeepCavePlugin } from './deepCave.js';
 import TerrainReliefPlugin from './terrainReliefPlugin.js';
@@ -18,7 +18,6 @@ import CliffMossPlugin from './cliffMossPlugin.js';
 import CliffShorePlugin from './cliffShorePlugin.js';
 import { SURFACE_VERTEX_TINT, WALL_TILE, color3 } from './terrainSettings.js';
 
-const CLIFF_STRATA_TEXTURE = `${ASSET_DIRS.textures}Rock023_1K-JPG_Color.jpg`;
 const CLIFF_MOSS_TEXTURE = `${ASSET_DIRS.textures}Rock063_1K-JPG_Color.jpg`;
 const CLAY_CLIFF_TEXTURE = `${ASSET_DIRS.textures}Ground071_1K-JPG_Color.jpg`;
 const CLAY_CLIFF_NORMAL = `${ASSET_DIRS.textures}Ground071_1K-JPG_NormalGL.jpg`;

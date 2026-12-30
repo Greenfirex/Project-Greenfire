@@ -423,6 +423,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   **Past:** vzdálenost od břehu u čáry vody skáče z několika metrů na nulu, proto se bere hodnota z vody, ne průměr.
 - **Skalní jehly v moři** (`addNeedles` v `cliffDressSystem.js`): bez kolizí, proto jen v hloubce od 1,2 m,
   kam postava nevejde. Pěnu dostávají stejně jako balvany níže.
+- **Kameny na mělčině** (`addShallowRocks` tamtéž): taky bez kolizí, proto musí být po celém obvodu hlouběji, než kam
+  postava dojde (`WADE_DEPTH`, 0,6 m). Kdybys brodění prohloubil, zvedni i `SHALLOWS.step`.
 - **Balvany s pěnou u paty útesů** (`refreshBoulders`, `createBoulders` ve `cliffDressSystem.js`): skládají se samy, jen u moře
   a kde je hloubka aspoň 0,7 m, aby jimi postava neprocházela. Vynechávají se vodopády, vchody a stavby. Pěna je
   vlastní síť (`waterBoulders.js`), protože mapa hloubek má u velké mapy skoro dvoumetrová políčka a prstenec by neudržela. Pěna se řídí
@@ -457,8 +459,8 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
 - **Vodopád** vznikne sám při poklesu hladiny o hranici útesu (`riverFalls`). Stěny útesu
   u vodopádu mají jen ploché mokré kameny, jinak by prolézaly clonou.
   Řeka může mít v mapě `stream` (0–1): její vodopád je pak užší, klidnější a tišší (pramen u domu čarodějnice).
-- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci, motýli) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
-  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `ParrotPosePlugin`, `ButterflyWingsPlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
+- **Ryby** a **drobná zvířata** (krabi, ještěrky, papoušci, rackové, motýli) jsou thin instances jedné šablony, pohyb ocasu a nohou je v shaderu
+  (`FishWigglePlugin`, `CrabLegsPlugin`, `LizardBodyPlugin`, `BirdPosePlugin`, `ButterflyWingsPlugin`). Oblasti nohou a těla jsou vyměřené pro tyto modely;
   nový model je potřeba vyměřit znovu. Kreslení, sklon a obrys mají společné ve `SmallAnimals`, chování má každý druh
   vlastní a se scénou je spojuje `sceneSmallAnimals.js`. Do uložené hry se neukládají.
   Ještěrka má domov u keře, kapradiny nebo kamene (`covers` v `lizards.js`). Místo se hledá, až když je poblízku kamera,
@@ -466,6 +468,9 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   Papoušek má v jednom modelu sedící i letící tvar, shader kreslí jen jeden (pozná je podle poloviny textury).
   Motýl sedá na květiny a ibišky (`blooms` v `butterflies.js`). Myš si ho nevšímá (`ignoresPointer`), jinak by překážel
   při sbírání a sekání rostlin, nad kterými poletuje.
+  Papoušci a rackové mají společný základ `BirdFlocks` (posedávání, let, vyplašení); druh si určuje jen místa a dosah vyplašení.
+  Racek navíc krouží nad mořem (místo `sky`), sedá hlavně na kameny trčící z moře (`perchesOn`, rovné plošky modelu), méně na hrany útesů (`isSeaCliff`) a mola (`pierSpot`). Oba modely musí mít ramena, krk a nohy ve stejné výšce,
+  protože je hýbe stejný shader.
   Barevné podoby jsou v katalogu zvířete (`colors`): `zones` říká, který odstín textury patří ke které části, `looks` jejich barvy
   a četnost. Podobu určuje `seed` zvířete, stejně v shaderu (`AnimalColorsPlugin`) i v `lookOf` (barva peří). Po výměně modelu změř odstíny znovu.
   Obrys pod myší kreslí Babylon vlastním programem bez pluginů, pózu zvířete mu proto předává `posedOutline.js`.
@@ -705,7 +710,8 @@ přepíná jen na dvojníkovi — na celé scéně by dvakrát za snímek přepo
 
 **Modely z Meshy:** zmenšují se před vložením (WebP 1024, nekovové). Nahraný model ztratí
 posun dílů, proto pohyblivé díly (víko truhly) mají osu spočítanou ve hře. Hustý keř vyšel
-uvnitř černý, proto je ibišek procedurální. Volné kameny jsou jedna sada rozřezaná
+uvnitř černý, proto je ibišek procedurální. Volné kameny (modely v `nature/rocks`) mají barvu i texturu útesu
+(`utils/looseRockMaterial.js`), textura z balíčku se nepoužívá; jinak na ostrově leží tři různé skály. Jsou jedna sada rozřezaná
 `tools/prepareRocks.mjs` + `bl_rocks.py`. Zjednodušovat přes Blender (`tools/bl_decimate.py`):
 meshoptimizer se na samostatných kouscích zastaví. Před zjednodušením slepit body, jinak se
 model roztrhá, a hlídat, že větší plošky nezmění vzhled (monstera dostala černé okraje

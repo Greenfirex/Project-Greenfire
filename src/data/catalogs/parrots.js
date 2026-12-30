@@ -18,6 +18,7 @@ export const PARROT = {
   flockSpacing: 26,
   maxFlocks: 60,
   brushCount: 1,
+  flapSpeed: 21,
   colors: {
     zones: [
       { part: 'tělo', from: -30, to: 24, value: 0.83 },

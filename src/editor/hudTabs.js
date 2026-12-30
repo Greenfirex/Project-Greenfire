@@ -77,7 +77,7 @@ export const HUD_TABS = [
     sections: [
       { label: 'Přátelské postavy', brushes: CREATURE_BRUSHES.filter(isFriendly) },
       { label: 'Potvory', brushes: [...CREATURE_BRUSHES.filter((key) => !isFriendly(key)), 'koa_nest'] },
-      { label: 'Drobná zvířata', brushes: ['crabs', 'lizards', 'parrots', 'butterflies', 'fish'] },
+      { label: 'Drobná zvířata', brushes: ['crabs', 'lizards', 'parrots', 'gulls', 'butterflies', 'fish'] },
       { brushes: ['creature_settings'] },
     ],
   },

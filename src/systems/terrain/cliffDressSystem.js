@@ -88,10 +88,12 @@ const TONE_PATCH = 16;
 const TONE_JITTER = 0.07;
 const POKE = { reach: 1.4, slack: 0.02, stride: 6, margin: 0.08, moves: [0.12, 0.24, 0.36], flatten: 0.75 };
 const BOULDER = {
-  keys: ['cliff_stone_block', 'cliff_stone_wide', 'cliff_stone_wide_b', 'cliff_stone_ledge'],
+  keys: ['boulder_large', 'boulder_large_c', 'boulder_small'],
   patch: 7,
-  chance: 0.9,
-  most: 4,
+  chance: 0.6,
+  most: 3,
+  dryFrom: 0.5,
+  shade: 1,
   half: [0.55, 1.05],
   shrink: 0.68,
   above: [0.45, 1.1],
@@ -104,6 +106,13 @@ const NEEDLE = {
   half: [0.8, 1.5], above: [2.2, 5.4], deep: [0.8, 1], tone: 0.55,
   friends: 2, friendAway: [1.1, 1.7], friendHalf: [0.45, 0.7], friendAbove: [0.18, 0.5],
 };
+const SHALLOWS = {
+  chance: 0.03, patch: 11, thick: [0.4, 0.62], deepest: 1.8, step: 0.65, apart: 9, most: 3, reach: [0.9, 1.5],
+  half: [0.6, 1.1], shrink: 0.76, room: 0.35,
+};
+const PERCH_FLAT = 0.72;
+const PERCH_STEP = 0.25;
+const PERCH_LIFT = [0.22, 3.2];
 const INSIDE_BACK = 0.35;
 const INSIDE_TILT = 0.4;
 const INSIDE_CEILING_GAP = 0.1;
@@ -231,7 +240,7 @@ export default class CliffDressSystem {
     this.buildChunks(materialFor);
   }
 
-  createBoulders(faces, level, seaDepthAt, materialFor) {
+  createBoulders(faces, level, seaDepthAt, materialFor, shallows) {
     this.pieces = [];
     const boulders = [];
     for (const face of faces) {
@@ -250,26 +259,104 @@ export default class CliffDressSystem {
         const z = face.z + face.dz * out - face.dx * along;
         const depth = seaDepthAt(x, z);
         if (depth === null || depth < BOULDER.shallowest) continue;
-        const shape = this.shapeFor(BOULDER.keys[Math.floor(noise(salt + 3) * BOULDER.keys.length) % BOULDER.keys.length]);
-        if (!shape) continue;
-        const sunk = Math.min(depth, BOULDER.sunk) + SINK;
-        const height = sunk + half * between(BOULDER.above, noise(salt + 4));
-        const waist = Math.sqrt(Math.max(0.2, 1 - Math.pow(sunk / height * 2 - 1, 2)));
-        const halfX = half * between(STRETCH_WIDE, noise(salt + 5));
-        const halfZ = half * between(STRETCH_DEEP, noise(salt + 6));
-        const yaw = noise(salt + 7) * Math.PI * 2;
-        this.pieces.push({
-          key: shape.key, style: face.style, mossy: false, shore: level,
-          x, y: level - sunk, z, yaw,
-          pitch: 0, roll: 0,
-          scaleX: halfX / waist / shape.side, scaleY: height / shape.height, scaleZ: halfZ / waist / shape.front,
-        });
-        boulders.push({ x, z, yaw, halfX, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(salt + 8) });
+        const boulder = this.addBoulder({ x, z, half, depth, level, style: face.style, seaX: face.dx, seaZ: face.dz }, (index) => noise(salt + index));
+        if (boulder) boulders.push(boulder);
       }
     }
     this.addNeedles(faces, level, seaDepthAt, boulders);
+    if (shallows) this.addShallowRocks(shallows, level, boulders);
     this.buildChunks(materialFor);
     return boulders;
+  }
+
+  addBoulder({ x, z, half, depth, level, style, seaX, seaZ }, noise) {
+    const shape = this.shapeFor(BOULDER.keys[Math.floor(noise(3) * BOULDER.keys.length) % BOULDER.keys.length]);
+    if (!shape) return null;
+    const sunk = Math.min(depth, BOULDER.sunk) + SINK;
+    const height = sunk + half * between(BOULDER.above, noise(4));
+    const waist = Math.sqrt(Math.max(0.2, 1 - Math.pow(sunk / height * 2 - 1, 2)));
+    const halfX = half * between(STRETCH_WIDE, noise(5));
+    const halfZ = half * between(STRETCH_DEEP, noise(6));
+    const yaw = noise(7) * Math.PI * 2;
+    const piece = {
+      key: shape.key, style, mossy: false, shore: level - BOULDER.dryFrom, shade: BOULDER.shade,
+      x, y: level - sunk, z, yaw,
+      pitch: 0, roll: 0,
+      scaleX: halfX / waist / shape.side, scaleY: height / shape.height, scaleZ: halfZ / waist / shape.front,
+    };
+    this.pieces.push(piece);
+    return { x, z, yaw, halfX, halfZ, seaX, seaZ, foam: noise(8), piece };
+  }
+
+  addShallowRocks({ cells, depthAt, seaDirAt }, level, boulders) {
+    const fits = (x, z, half) => {
+      const reach = half * STRETCH_WIDE[1] + SHALLOWS.room;
+      return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(([dx, dz]) => {
+        const depth = depthAt(x + dx * reach, z + dz * reach);
+        return depth !== null && depth > SHALLOWS.step;
+      });
+    };
+    for (const [cx, cz] of cells) {
+      const cellX = cx * CELL_SIZE;
+      const cellZ = cz * CELL_SIZE;
+      const noise = (salt) => hashValues(cellX, cellZ, 800 + salt);
+      const thick = valueNoise(cellX / SHALLOWS.patch + 31, cellZ / SHALLOWS.patch - 17);
+      if (noise(0) > SHALLOWS.chance * smoothstep(SHALLOWS.thick[0], SHALLOWS.thick[1], thick)) continue;
+      const middle = depthAt(cellX, cellZ);
+      if (middle === null || middle < SHALLOWS.step || middle > SHALLOWS.deepest) continue;
+      if (boulders.some((other) => Math.hypot(other.x - cellX, other.z - cellZ) < SHALLOWS.apart)) continue;
+      const sea = seaDirAt(cellX, cellZ);
+      const largest = between(SHALLOWS.half, noise(1));
+      const count = 1 + Math.floor(noise(2) * SHALLOWS.most);
+      const turn = noise(3) * Math.PI * 2;
+      for (let i = 0; i < count; i += 1) {
+        const near = (salt) => hashValues(i * 7.31, cellX, cellZ, salt);
+        const half = largest * Math.pow(SHALLOWS.shrink, i);
+        const reach = i ? largest * between(SHALLOWS.reach, near(1)) + half * 0.5 : 0;
+        const x = cellX + Math.cos(turn + i * 2.2) * reach;
+        const z = cellZ + Math.sin(turn + i * 2.2) * reach;
+        if (!fits(x, z, half)) continue;
+        const boulder = this.addBoulder({ x, z, half, depth: depthAt(x, z), level, style: 'stone', seaX: sea.x, seaZ: sea.z }, near);
+        if (boulder) boulders.push(boulder);
+      }
+    }
+  }
+
+  perchesOn(boulder, level) {
+    if (boulder.perches) return boulder.perches;
+    const { source } = this.shapeFor(boulder.piece.key);
+    const positions = source.getVerticesData('position');
+    const indices = source.getIndices();
+    const matrix = pieceMatrix(boulder.piece);
+    const corners = [];
+    for (let i = 0; i < positions.length; i += 3) corners.push(Vector3.TransformCoordinates(Vector3.FromArray(positions, i), matrix));
+    const tops = new Map();
+    for (let i = 0; i < indices.length; i += 3) this.markTops(tops, corners[indices[i]], corners[indices[i + 1]], corners[indices[i + 2]]);
+    boulder.perches = [...tops.values()]
+      .filter(({ y, flat }) => flat && y > level + PERCH_LIFT[0] && y < level + PERCH_LIFT[1])
+      .map(({ x, y, z }) => ({ x, y, z }));
+    return boulder.perches;
+  }
+
+  markTops(tops, a, b, c) {
+    const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+    if (Math.abs(area) < 1e-6) return;
+    const normal = Vector3.Cross(b.subtract(a), c.subtract(a));
+    const flat = Math.abs(normal.y) >= normal.length() * PERCH_FLAT;
+    const last = (axis) => Math.floor(Math.max(a[axis], b[axis], c[axis]) / PERCH_STEP);
+    const first = (axis) => Math.ceil(Math.min(a[axis], b[axis], c[axis]) / PERCH_STEP);
+    for (let gx = first('x'); gx <= last('x'); gx += 1) {
+      for (let gz = first('z'); gz <= last('z'); gz += 1) {
+        const x = gx * PERCH_STEP;
+        const z = gz * PERCH_STEP;
+        const second = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / area;
+        const third = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / area;
+        if (second < 0 || third < 0 || second + third > 1) continue;
+        const y = a.y + (b.y - a.y) * second + (c.y - a.y) * third;
+        const key = `${gx}|${gz}`;
+        if (!tops.has(key) || tops.get(key).y < y) tops.set(key, { x, y, z, flat });
+      }
+    }
   }
 
   addNeedles(faces, level, seaDepthAt, boulders) {
@@ -282,12 +369,13 @@ export default class CliffDressSystem {
       const sunk = Math.min(depth, BOULDER.sunk) + SINK;
       const yaw = noise(7) * Math.PI * 2;
       const halfZ = half * between(NEEDLE.deep, noise(8));
-      this.pieces.push({
+      const piece = {
         key: shape.key, style: 'stone', mossy: false, shore: level, foot: level, top: level + above, tone: NEEDLE.tone,
         x, y: level - sunk, z, yaw, pitch: 0, roll: (noise(10) - 0.5) * CRAG.tilt,
         scaleX: half / shape.side, scaleY: (sunk + above) / shape.height, scaleZ: halfZ / shape.front,
-      });
-      boulders.push({ x, z, yaw, halfX: half, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(11) });
+      };
+      this.pieces.push(piece);
+      boulders.push({ x, z, yaw, halfX: half, halfZ, seaX: face.dx, seaZ: face.dz, foam: noise(11), piece });
     };
     for (const face of faces) {
       const noise = (salt) => hashValues(face.x, face.z, 600 + salt);
@@ -806,7 +894,8 @@ export default class CliffDressSystem {
 
   toneOf(piece) {
     const tones = PIECES[piece.style]?.tones;
-    if (!tones || piece.inward || !Number.isFinite(piece.foot)) return [1, 1, 1, 1];
+    if (!tones || piece.inward) return [1, 1, 1, 1];
+    if (!Number.isFinite(piece.foot)) return [0, 1, 2].map(() => piece.shade ?? 1).concat(1);
     const middle = piece.y + this.shapeFor(piece.key).height * piece.scaleY / 2;
     const rise = piece.tone ?? Math.max(0, Math.min(1, (middle - piece.foot) / Math.max(1, piece.top - piece.foot)));
     const patch = valueNoise(piece.x / TONE_PATCH, piece.z / TONE_PATCH);

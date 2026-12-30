@@ -7,6 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { mulberry32 } from './meshBuilder.js';
 import { treeTemplate, treeLogTemplate, treeBranchTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
 import { rockTemplate } from './rockFactory.js';
+import { dressAsCliff } from './looseRockMaterial.js';
 import { coralTemplate } from './coralFactory.js';
 import { bushTemplate } from './bushFactory.js';
 import { mossTemplate } from './mossFactory.js';
@@ -297,6 +298,7 @@ export function decorationTemplate(scene, def) {
   return resolveModel(scene, def.model).then((template) => {
     if (!template) return null;
     fitModelBase(template);
+    if (def.model.startsWith(ASSET_DIRS.rocks)) dressAsCliff(template);
     const colors = modelColorsFor(def.model);
     if (colors) for (const mesh of template.getChildMeshes()) addFloraColor(mesh.material, colors);
     if (def.modelRim) addModelRim(template, def.modelRim, def.modelRimPower);

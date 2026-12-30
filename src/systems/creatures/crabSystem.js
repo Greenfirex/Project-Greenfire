@@ -16,7 +16,6 @@ const TURN_BEFORE_MOVE = 0.6;
 const STRIDE_PER_WIDTH = 8;
 const TURN_STRIDE = 2.5;
 const DIG_STRIDE = 16;
-const DRY_MARGIN = 0.08;
 const MAX_CLIMB = 0.3;
 const PATH_SAMPLES = 4;
 const SCARE_RANGE = 3.2;
@@ -67,25 +66,10 @@ export default class CrabSystem extends SmallAnimals {
       if (!entry || entry.key !== CRAB.sandFloor || levelOfEntry(entry) !== 0) continue;
       if (hash01(entry.cx * 1.31 + seed, entry.cz * 0.77 - seed) >= CRAB.beachShare) continue;
       if (!this.isDry(this.groundAt(cellToWorld(entry.cx), cellToWorld(entry.cz)))) continue;
-      if (!this.nearSea(entry.cx, entry.cz)) continue;
+      if (!this.nearSea(entry.cx, entry.cz, CRAB.beachReach)) continue;
       spots.push(this.spotInCell(entry.cx, entry.cz, seed));
     }
     return spots;
-  }
-
-  nearSea(cx, cz) {
-    const reach = CRAB.beachReach;
-    for (let dz = -reach; dz <= reach; dz += 1) {
-      for (let dx = -reach; dx <= reach; dx += 1) {
-        const ground = this.groundAt(cellToWorld(cx + dx), cellToWorld(cz + dz));
-        if (Number.isFinite(ground) && ground < this.level) return true;
-      }
-    }
-    return false;
-  }
-
-  isDry(ground) {
-    return Number.isFinite(ground) && (this.level === null || ground >= this.level + DRY_MARGIN);
   }
 
   makeCrab(x, z, index) {

@@ -253,11 +253,22 @@ export default {
     };
     const clear = [...this.waterBodies().falls, ...this.terrainSystem.caveDoors()]
       .map(({ cx, cz, dx, dz }) => [(cx + dx / 2) * CELL_SIZE, (cz + dz / 2) * CELL_SIZE]);
-    const faces = !Number.isFinite(water.level) || !water.isDryLand ? [] : this.terrainSystem.cliffFaces().filter((face) => (
+    const awayFromDoors = (x, z) => clear.every(([doorX, doorZ]) => Math.hypot(x - doorX, z - doorZ) > BOULDER_DOOR_CLEAR);
+    const hasSea = Number.isFinite(water.level) && Boolean(water.isDryLand);
+    const faces = !hasSea ? [] : this.terrainSystem.cliffFaces().filter((face) => (
       !face.lintel && face.foot < water.level && face.top > water.level + BOULDER_MIN_CLIFF
-      && clear.every(([x, z]) => Math.hypot(face.x - x, face.z - z) > BOULDER_DOOR_CLEAR)));
+      && awayFromDoors(face.x, face.z)));
+    const shallows = hasSea ? {
+      cells: this.terrainSystem.groundCells,
+      depthAt: (x, z) => (awayFromDoors(x, z) ? seaDepthAt(x, z) : null),
+      seaDirAt: (x, z) => {
+        const { x: dirX, z: dirZ } = water.waveDirAt(x, z);
+        const length = Math.hypot(dirX, dirZ) || 1;
+        return { x: dirX / length, z: dirZ / length };
+      },
+    } : null;
     water.setBoulders(this.boulderDressSystem.createBoulders(faces, water.level, seaDepthAt,
-      (style, mossy, source) => this.terrainSystem.cliffDressMaterial(style, mossy, source)));
+      (style, mossy, source) => this.terrainSystem.cliffDressMaterial(style, mossy, source), shallows));
   },
 
   waterfallCells() {

@@ -1,6 +1,6 @@
-# Postaví v Blenderu ještěrku, motýla a papouška (sedícího a letícího), zapeče barvy do textury a vyfotí je.
-# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard butterfly parrot]
-# Papoušek je jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
+# Postaví v Blenderu ještěrku, motýla, papouška a racka (ptáky sedící i letící), zapeče barvy do textury a vyfotí je.
+# Spuštění: blender --background --factory-startup --python bl_wildlife.py -- <složka> [lizard butterfly parrot gull]
+# Pták je jeden soubor se dvěma tvary: sedící má texturu v levé půlce obrázku, letící v pravé; hra podle toho kreslí jen jeden.
 import bpy
 import bmesh
 import math
@@ -11,7 +11,7 @@ from mathutils import Vector, noise
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.abspath(ARGS[0])
-WANTED = ARGS[1:] or ['lizard', 'butterfly', 'parrot']
+WANTED = ARGS[1:] or ['lizard', 'butterfly', 'parrot', 'gull']
 TEXTURE = 512
 os.makedirs(OUT, exist_ok=True)
 
@@ -364,6 +364,124 @@ def paint_parrot(part, p, info, fly):
     return shade(c, barb * edge * shaft * grain)
 
 
+def gull_head(m, cy, cz, pitch):
+    c, s = math.cos(pitch), math.sin(pitch)
+
+    def at(x, y, z):
+        return (x, cy + y * c - z * s, cz + y * s + z * c)
+    m.ball((0, cy, cz), (0.047, 0.062, 0.048), 'head', 14, 10)
+    m.tube([(*at(0, -0.045, -0.002), .021, .019, .020), (*at(0, -0.075, -0.006), .014, .014, .015), (*at(0, -0.104, -0.010), .010, .011, .014),
+            (*at(0, -0.122, -0.017), .006, .007, .009), (*at(0, -0.128, -0.028), .002, .002, .002)], 10, 8, 'beak', fixed_side=(-1, 0, 0))
+    for side in (-1, 1):
+        m.ball(at(side * 0.040, -0.024, 0.012), (0.006, 0.0105, 0.0105), 'eye', 10, 6)
+        m.ball(at(side * 0.0435, -0.024, 0.012), (0.0045, 0.0065, 0.0065), 'pupil', 8, 5)
+
+
+def gull_sit():
+    m = Model('gull_sit')
+    m.tube([(0, -0.200, 0.462, .038, .038, .038), (0, -0.196, 0.405, .046, .046, .044), (0, -0.160, 0.338, .070, .066, .074),
+            (0, -0.080, 0.285, .091, .076, .090), (0, 0.030, 0.268, .083, .062, .078), (0, 0.130, 0.268, .052, .040, .046),
+            (0, 0.215, 0.274, .020, .014, .016)], 18, 14, 'body', (0, 1, 0.6))
+    gull_head(m, -0.212, 0.476, math.radians(4))
+    tail(m, (0, 0.165, 0.272), (0, 1, -0.02), (0, 0.02, 1), 0.075, [.13, .15, .16, .15, .13])
+    for s in (-1, 1):
+        out = Vector((s * 0.72, 0.05, 0.69)).normalized()
+        m.tube([(s * .056, -0.150, 0.335, .010, .016, .016), (s * .078, -0.110, 0.318, .018, .044, .046),
+                (s * .082, -0.030, 0.304, .018, .054, .056), (s * .068, 0.060, 0.298, .015, .044, .044),
+                (s * .044, 0.150, 0.292, .010, .026, .026), (s * .026, 0.225, 0.290, .004, .009, .009)], 14, 10, 'wing')
+        for i in range(5):
+            t = i / 4
+            root = Vector((s * (.070 - .012 * t), 0.020 + 0.030 * t, 0.322 - 0.022 * t))
+            tip = Vector((s * (.012 + .012 * t), 0.350 - 0.085 * t, 0.300 - 0.010 * t))
+            m.feather(root + out * (.010 - .001 * i), tip + out * .004, .021, out, 'primary', 0, 6)
+        for i in range(4):
+            t = i / 3
+            root = Vector((s * .084, -0.075 + 0.060 * t, 0.318 - 0.008 * t))
+            m.feather(root + out * .012, root + Vector((s * -.018, 0.150, -0.018)) + out * .016, .028, out, 'covert', 0, 4)
+        m.tube([(s * .036, -0.035, 0.215, .022, .024, .024), (s * .037, -0.030, 0.160, .012, .013, .013)], 4, 8, 'thigh', (0, 1, 0))
+        m.tube([(s * .037, -0.030, 0.170, .0075, .0075, .0075), (s * .038, -0.022, 0.095, .0085, .0085, .0085), (s * .038, -0.034, 0.014, .0075, .0075, .0075)], 5, 6, 'foot', (0, 1, 0))
+        x, y = s * .038, -0.034
+        web = [(x, y + .010, .012), (x - .040, y - .066, .004), (x, y - .078, .006), (x + .040, y - .066, .004)]
+        m.add(web, [(0, 1, 2), (0, 2, 3)], 'foot', [(0, 0, 0)] * 4)
+    return m
+
+
+def gull_fly():
+    m = Model('gull_fly')
+    m.tube([(0, -0.265, 0.022, .036, .036, .036), (0, -0.215, 0.012, .048, .046, .048), (0, -0.140, 0.002, .066, .056, .066),
+            (0, -0.040, 0.000, .066, .052, .064), (0, 0.060, 0.004, .048, .038, .044), (0, 0.150, 0.008, .026, .020, .022),
+            (0, 0.200, 0.010, .010, .008, .008)], 16, 14, 'body')
+    gull_head(m, -0.292, 0.028, math.radians(6))
+    tail(m, (0, 0.130, 0.010), (0, 1, -0.02), (0, 0.02, 1), 0.13, [.15, .165, .17, .175, .17, .165, .15])
+    for s in (-1, 1):
+        m.tube([(s * .035, -0.135, 0.026, .036, .020, .020), (s * .140, -0.175, 0.032, .032, .015, .013),
+                (s * .290, -0.215, 0.034, .024, .011, .009), (s * .470, -0.180, 0.030, .016, .008, .006),
+                (s * .640, -0.105, 0.026, .005, .003, .003)], 12, 8, 'wing')
+        for i in range(9):
+            t = i / 8
+            root = Vector((s * (.300 + .320 * t), -0.200 + .085 * t * t, 0.030 - .0012 * i))
+            a = math.radians(14 + 52 * t)
+            length = .175 + .075 * math.sin(math.pi * (0.2 + 0.55 * t))
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), 0)) * length, .025, (0, 0, 1), 'primary', .010, 6)
+        for i in range(9):
+            t = i / 8
+            root = Vector((s * (.055 + .240 * t), -0.140 - .055 * t, 0.026 + .0010 * i))
+            a = math.radians(-2 + 14 * t)
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), 0)) * (.190 - .010 * t), .027, (0, 0, 1), 'flight', .008, 5)
+        for i in range(13):
+            t = i / 12
+            root = Vector((s * (.050 + .450 * t), -0.150 - .055 * math.sin(math.pi * min(1, t * 1.15)), 0.038 + .001 * (i % 2)))
+            a = math.radians(-2 + 40 * t * t)
+            m.feather(root, root + Vector((s * math.sin(a), math.cos(a), -.05)) * (.115 - .040 * t), .028, (0, 0, 1), 'covert', .004, 4)
+        m.tube([(s * .022, 0.050, -0.030, .010, .010, .010), (s * .020, 0.130, -0.020, .007, .007, .007),
+                (s * .018, 0.185, -0.012, .012, .004, .004)], 4, 6, 'foot')
+    return m
+
+
+SNOW, MIST, SLATE, SMOKE = hexc('f1efe8'), hexc('dcdcd6'), hexc('8f9ba4'), hexc('6f7b85')
+SOOT, SUNNY, ROSE = hexc('26282b'), hexc('eab02f'), hexc('d79a8c')
+
+
+def paint_gull(part, p, info, fly):
+    x, y, z = p
+    t, up, k = info
+    grain = 0.95 + 0.09 * noise.noise(Vector((x * 40, y * 40, z * 40)))
+    if part == 'eye':
+        return hexc('ecd873')
+    if part == 'pupil':
+        return BLACK
+    if part == 'beak':
+        spot = step(0.60, 0.68, t) * step_down(0.86, 0.80, t) * step(0.0, 0.35, -up)
+        return mix(shade(SUNNY, grain), hexc('c23a22'), spot)
+    if part == 'foot':
+        return shade(ROSE, grain)
+    if part in ('head', 'body', 'thigh'):
+        c = mix(SNOW, MIST, step(-0.1, -0.8, up) * 0.6 if part != 'head' else 0)
+        back = step(0.35, 0.75, up) * step(*((-0.17, -0.08) if fly else (-0.13, -0.09)), y) * step_down(0.12, 0.05, y) if part == 'body' else 0
+        return shade(mix(c, SLATE, back), grain)
+    if part == 'wing':
+        c = mix(SLATE, SMOKE, 0.25)
+        if fly:
+            c = mix(c, SOOT, step(0.46, 0.60, abs(x)))
+            c = mix(c, SNOW, step_down(0.0, -0.5, up) * 0.7)
+        return shade(c, grain)
+    barb = 0.96 + 0.05 * math.sin((t * 50 + abs(k) * 6))
+    edge = 1 - 0.16 * step(0.55, 1.0, abs(k))
+    if part == 'covert':
+        c = mix(SLATE, shade(SLATE, 1.12), step(0.5, 1.0, t))
+        if fly:
+            c = mix(c, SOOT, step(0.47, 0.60, abs(x)) * 0.8)
+    elif part == 'flight':
+        c = mix(SLATE, SNOW, step(0.74, 0.86, t))
+    elif part == 'primary':
+        dark = step(0.40, 0.58, abs(x) - 0.12 + t * 0.16) if fly else step(0.40, 0.60, t)
+        c = mix(SLATE, SOOT, dark)
+        c = mix(c, SNOW, step(0.91, 0.96, t) * 0.9)
+    else:
+        c = SNOW
+    return shade(c, barb * edge * grain)
+
+
 def wing(m, root, outline, part, side, lift):
     edge = catmull([(x, y, lift) for x, y in outline], 11)
     verts, faces, info = [], [], []
@@ -432,7 +550,7 @@ def build(model, paint):
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
 
-    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail', 'fore', 'hind')}
+    sheets = {names.index(n) for n in names if n in ('flight', 'covert', 'tail', 'fore', 'hind', 'primary')}
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.faces.layers.int['part']
@@ -441,7 +559,7 @@ def build(model, paint):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     for f in bm.faces:
         f.smooth = True
-        if f[layer] in sheets and f.normal.z < 0 and model.name in ('parrot_fly', 'butterfly'):
+        if f[layer] in sheets and f.normal.z < 0 and model.name in ('parrot_fly', 'gull_fly', 'butterfly'):
             f.normal_flip()
     bm.to_mesh(mesh)
     bm.free()
@@ -596,6 +714,8 @@ BUILDERS = {
     'butterfly': (butterfly, paint_butterfly),
     'parrot_sit': (parrot_sit, lambda a, b, c: paint_parrot(a, b, c, False)),
     'parrot_fly': (parrot_fly, lambda a, b, c: paint_parrot(a, b, c, True)),
+    'gull_sit': (gull_sit, lambda a, b, c: paint_gull(a, b, c, False)),
+    'gull_fly': (gull_fly, lambda a, b, c: paint_gull(a, b, c, True)),
 }
 VIEWS = [
     ('front', (-1.0, -1.1, 0.65), 2.0),
@@ -613,9 +733,9 @@ def make(name):
 for wanted in WANTED:
     for old in list(bpy.data.objects):
         bpy.data.objects.remove(old)
-    if wanted == 'parrot':
-        sitting = make('parrot_sit')
+    if wanted + '_sit' in BUILDERS:
+        sitting = make(wanted + '_sit')
         sitting.hide_render = True
-        export(join_side_by_side(sitting, make('parrot_fly'), 'parrot'))
+        export(join_side_by_side(sitting, make(wanted + '_fly'), wanted))
     else:
         export(make(wanted))
