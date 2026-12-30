@@ -125,6 +125,7 @@ export default class MapEditor {
     this.mode.onChange = (active) => this.togglePanel(active);
     this.mode.onModeChange = (mode) => {
       this.hud.setMode(mode);
+      this.s.endInspect();
       this.syncPanels(mode);
       this.syncFloorView();
       this.showAreaPreview(this.mode.getAreaSelection());
@@ -157,6 +158,7 @@ export default class MapEditor {
     this.mode.onHeightJitterChange = (value) => this.heightPanel.setJitter(value);
     this.mode.onHeightNeighborsChange = (on) => this.heightPanel.setFromNeighbors(on);
     this.mode.onBrushChange = (key) => {
+      this.s.endInspect();
       this.syncLootMarks();
       this.hud.setBrush(key);
       this.hud.setErasing(this.mode.erasing);
@@ -595,6 +597,10 @@ export default class MapEditor {
       this.openPlayerTool();
       return;
     }
+    if (this.mode.isInspectBrush) {
+      this.openInspectTool();
+      return;
+    }
     this.mode.beginDraft(brushKey);
     this.brushPanel.open(brushKey, 0, this.mode.pathStyle, this.mode.brushOptionValues(brushKey), this.mode.tileKey);
     this.hud.dock(this.brushPanel.root);
@@ -612,8 +618,16 @@ export default class MapEditor {
   }
 
   openPlayerTool() {
+    this.openPlainTool('Přesunout hráče: klikni do mapy, kam se má hráč hned přesunout');
+  }
+
+  openInspectTool() {
+    this.openPlainTool('Vybrat: najeď na rozcestník nebo klikni na truhlu, dveře či čitelnou věc · nic se nemění');
+  }
+
+  openPlainTool(hint) {
     this.brushPanel.close();
-    this.hud.setReadout('Přesunout hráče: klikni do mapy, kam se má hráč hned přesunout');
+    this.hud.setReadout(hint);
     this.refreshZoneOverlay();
     this.refreshCreatureMarks();
     this.s.handleHover(this.s.hoverCell);

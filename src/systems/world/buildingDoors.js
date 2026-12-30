@@ -191,14 +191,30 @@ export default {
 
   toggleDoor(door) {
     if (!door) return false;
-    if (door.book) door.press = 2 * door.book.seconds;
-    door.goal = door.goal > 0 ? 0 : 1;
-    door.shutHeard = false;
+    this.swingDoor(door);
     this.openDoors.delete(door.id);
     this.shutDoors.delete(door.id);
     if (door.goal && !door.style.startOpen) this.openDoors.add(door.id);
     if (!door.goal && door.style.startOpen) this.shutDoors.add(door.id);
     return door.goal > 0;
+  },
+
+  swingDoor(door) {
+    if (door.book) door.press = 2 * door.book.seconds;
+    door.goal = door.goal > 0 ? 0 : 1;
+    door.shutHeard = false;
+  },
+
+  previewDoor(door) {
+    this.previewedDoors = (this.previewedDoors || new Set()).add(door);
+    this.swingDoor(door);
+  },
+
+  endDoorPreview() {
+    for (const door of this.previewedDoors || []) {
+      if (door.goal > 0 !== this.savedOpen(door)) this.swingDoor(door);
+    }
+    this.previewedDoors = null;
   },
 
   savedOpen(door) {

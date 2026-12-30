@@ -1201,6 +1201,8 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a po malých dávkách.
   Bez toho první příchod na nové místo nebo do boje zasekl hru i na víc než vteřinu. Na načítací obrazovku to nepatří,
   celý ostrov trvá přes minutu.
+- Nástroj Vybrat (`scenes/sceneInspect.js`) ukazuje obsah a dveře jen naoko: nesmí volat `lootSystem.open`, `toggleDoor`
+  ani `readFind`, ty zapisují do uložené hry.
 - Tvorové mimo záběr editoru jsou skrytí (`refreshCreatureSight`), jinak se animoval celý ostrov.
 - Při úpravě dekorací se stavby a jejich vybavení dají zachovat, pokud sedí údaje staveb, hladina moře
   a stejný seznam polí terénu. Při každém sestavení terénu vzniká nový seznam, což také zneplatní uložené

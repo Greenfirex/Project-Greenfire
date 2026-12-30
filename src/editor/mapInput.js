@@ -39,6 +39,11 @@ export default {
       return;
     }
     if (evt.key === 'Escape') {
+      if (this.mode.isInspectBrush) {
+        if (!this.s.closeInspected()) this.cancelBrushDraft();
+        evt.preventDefault();
+        return;
+      }
       if (this.mode.selectsArea && this.mode.hasAreaSelection) {
         this.clearAreaSelection();
         evt.preventDefault();
@@ -90,6 +95,12 @@ export default {
     }
     if (evt.shiftKey && /^Digit[1-9]$/.test(evt.code)) {
       this.selectTabAt(Number(evt.code.slice(5)) - 1);
+      evt.preventDefault();
+      return;
+    }
+    if (evt.key === 'v' || evt.key === 'V') {
+      if (this.mode.isInspectBrush) this.cancelBrushDraft();
+      else this.hud.onBrush('inspect');
       evt.preventDefault();
       return;
     }
@@ -176,7 +187,7 @@ export default {
 
   startPaint(cell) {
     this.lastPaintCell = { cx: cell.cx, cz: cell.cz };
-    if (this.mode.mode === 'zone' && this.mode.hasBrush && !cell.shift) this.hud.finder.remember(this.currentChoice());
+    if (this.mode.mode === 'zone' && this.mode.hasBrush && !this.mode.isInspectBrush && !cell.shift) this.hud.finder.remember(this.currentChoice());
     if (this.mode.mode === 'floors') {
       if (this.mode.undergroundFloor && this.mode.areaTool === 'name') this.askCaveName(cell);
       else if (this.mode.undergroundFloor) this.mode.beginFloorDrag(cell.cx, cell.cz);
@@ -188,6 +199,7 @@ export default {
     } else if (this.mode.buildingCarry) this.dropBuildingAt(cell);
     else if (this.mode.freeCarry) this.placeFreeAt(cell);
     else if (this.mode.isMoveBrush) this.pickUpFreeAt(cell);
+    else if (this.mode.isInspectBrush) this.hud.setReadout(this.s.inspectAt(cell) || 'Tady se není na co podívat');
     else if (this.mode.isPlayerBrush) this.movePlayerTo(cell);
     else if (this.mode.isLootBrush) this.pickLootBox(cell);
     else if (this.mode.isWalkBrush) this.startWalk(cell);
@@ -429,6 +441,10 @@ export default {
     if (this.mode.freePlacing) {
       this.unmarkFreeAt(cell);
       this.s.handleHover(cell);
+      return;
+    }
+    if (this.mode.isInspectBrush) {
+      this.s.closeInspected();
       return;
     }
     if (this.mode.isLootBrush) {

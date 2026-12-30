@@ -19,6 +19,7 @@ const MODE_HINTS = {
 const HELP_KEYS = [
   ['Enter', 'použít návrh'],
   ['Esc', 'zahodit návrh, podruhé odložit štětec'],
+  ['V', 'vybrat: zkoušet věci jako ve hře'],
   ['X', 'mazání'],
   ['Z', 'zpět'],
   ['R', 'natočit předmět'],

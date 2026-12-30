@@ -17,11 +17,15 @@ export default {
         const board = root && this.signpostSystem.boardAt(this.s.pointerX, this.s.pointerY, root.position, this.playerSystem.level);
         if (!board) return null;
         const fresh = this.signIsNews(board.to);
-        const text = `${SIGN_PLACES[board.to].label} — ${sideOf(board.toward)}`;
+        const text = this.signText(board);
         return { ref: board, detail: fresh ? `${text} · zapsat do mapy` : text, note: !fresh, inReach: true };
       },
       act: (target) => this.noteSign(target.ref),
     });
+  },
+
+  signText(board) {
+    return `${SIGN_PLACES[board.to].label} — ${sideOf(board.toward)}`;
   },
 
   signSpot(key) {

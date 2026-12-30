@@ -18,6 +18,7 @@ export default class LootWindow {
   constructor() {
     this.root = null;
     this.open = false;
+    this.preview = false;
     this.onTake = null;
     this.onTakeAll = null;
     this.onClose = null;
@@ -35,10 +36,12 @@ export default class LootWindow {
         <div class="pane-title"><span class="pane-title__gem"></span><span class="pane-title__text"></span><span class="pane-title__gem"></span></div>
       </div>
       <div class="loot-list"></div>
+      <div class="loot-note"></div>
       <button type="button" class="pane-button loot-take-all">Vzít vše (E)</button>
     `;
     this.titleEl = root.querySelector('.pane-title__text');
     this.itemsEl = root.querySelector('.loot-list');
+    this.noteEl = root.querySelector('.loot-note');
     root.querySelector('.pane-close').addEventListener('click', () => this.close());
     root.querySelector('.loot-take-all').addEventListener('click', () => {
       if (this.onTakeAll) this.onTakeAll();
@@ -50,8 +53,11 @@ export default class LootWindow {
     return root;
   }
 
-  show(title, items) {
+  show(title, items, previewNote = '') {
     this.mount();
+    this.preview = Boolean(previewNote);
+    this.noteEl.textContent = previewNote;
+    this.root.classList.toggle('is-preview', this.preview);
     this.titleEl.textContent = title;
     this.update(items);
     this.open = true;
@@ -83,14 +89,14 @@ export default class LootWindow {
     cell.appendChild(itemIconElement(itemKey, 'bag-cell__icon', amount));
     row.append(cell, element('span', 'loot-row__name', label), element('span', 'loot-row__count', `× ${amount}`));
     row.addEventListener('click', () => {
-      if (this.onTake) this.onTake(itemKey);
+      if (this.onTake && !this.preview) this.onTake(itemKey);
     });
     return row;
   }
 
   point(row, itemKey, amount) {
     const view = this.describe ? this.describe(itemKey, amount) : null;
-    if (view) view.hint = amount > 1 ? 'Klik vezme všechny kusy' : 'Klik vezme';
+    if (view && !this.preview) view.hint = amount > 1 ? 'Klik vezme všechny kusy' : 'Klik vezme';
     this.tooltip.show(row, view);
   }
 }

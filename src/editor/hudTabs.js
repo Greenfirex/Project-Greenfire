@@ -83,7 +83,7 @@ export const HUD_TABS = [
   },
 ];
 
-export const COMMON_BRUSHES = ['move', 'spawn', 'player', 'loot_contents', 'eraser'];
+export const COMMON_BRUSHES = ['inspect', 'move', 'spawn', 'player', 'loot_contents', 'eraser'];
 
 export function hudTab(key) {
   return HUD_TABS.find((tab) => tab.key === key) || null;

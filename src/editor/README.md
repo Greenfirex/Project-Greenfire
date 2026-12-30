@@ -61,6 +61,10 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
   **Esc** návrh zahodí, **Enter** nebo **Aplikovat** ho zapíše do mapy najednou.
 - **Ložisko železa** se samo přichytí k nejbližší stěně útesu nebo jeskyně (aspoň 1,2 m vysoké) a natočí se rudou ven;
   **R** ho neotáčí. Dál od stěny se náhled neukáže a položit nejde.
+- Nástroj **Vybrat** (klávesa **V**, první mezi společnými tlačítky) nic nekreslí a myš reaguje jako ve hře, i když hráč stojí
+  jinde: najetí na rozcestník ukáže nápis, klik na truhlu, koš nebo kostlivce otevře okno s obsahem podle mapy (u náhodných
+  truhel jeden možný los, další klik losuje znovu), klik na dveře je otevře a klik na čitelnou věc ji ukáže. Nic se nevezme
+  ani neuloží a dveře se po odložení nástroje vrátí. **Esc** nebo pravé tlačítko zavře okno. Obsah se upravuje štětcem Obsah kontejnerů.
 - Štětec **Přesun** (mezi společnými štětci): klik na věc ji zvedne, věc visí pod myší, **R** ji natáčí po 45°
   a další klik ji položí jinam; původní místo ukazuje červený hologram. **Esc** nebo pravé tlačítko nesení
   zruší. Panel vypisuje, co neseš a co je přesunuté; **Aplikovat** (Enter) přesuny zapíše, **Zpět** je vrátí.
@@ -103,9 +107,9 @@ pod nimi. Které tlačítko leží ve které záložce, určuje jen `hudTabs.js`
 - **Předměty** — les a skály, pláž a moře, tábor a poklady,
 - **Tvorové** — přátelské postavy (tvorové s `npc` v katalogu), potvory (i hnízdo Koa'tiki) a drobná zvířata (krabi a ryby).
 
-**Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů** a **Guma** jsou dole pod záložkami,
+**Vybrat**, **Přesun**, **Start hráče**, **Přesunout hráče**, **Obsah kontejnerů** a **Guma** jsou dole pod záložkami,
 protože nepatří k jedné; zvláštní štětce (všechny kromě gumy) mají modravá tlačítka.
-Přesunout hráče je jediný štětec, který nemění mapu: klik přenese hráče ve hře na místo pod
+Vybrat a Přesunout hráče mapu nemění. U druhého klik přenese hráče ve hře na místo pod
 myší (i do zobrazeného patra jeskyně), bez Aplikovat a bez ukládání mapy.
 V horní liště je přepínač patra (Povrch a jednotlivá patra jeskyní); u záložky Jeskyně
 ho nahrazuje seznam pater přímo v záložce. Přepnutím záložky se odvybere štětec z jiné záložky.

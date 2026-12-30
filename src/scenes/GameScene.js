@@ -166,6 +166,7 @@ import sceneEditorWarmupParts from './sceneEditorWarmup.js';
 import sceneIslandWarmupParts from './sceneIslandWarmup.js';
 import sceneMapParts from './sceneMap.js';
 import sceneSignsParts from './sceneSigns.js';
+import sceneInspectParts from './sceneInspect.js';
 import sceneParticlesParts from './sceneParticles.js';
 import sceneFilmParts from './sceneFilm.js';
 import sceneStoryTestParts from './sceneStoryTest.js';
@@ -1085,7 +1086,7 @@ export default class GameScene {
       }
       this.hideCreatureTooltip();
       const pointed = this.inputSystem.cellAtPointer();
-      const target = this.hintTarget(pointed);
+      const target = this.editor.active ? this.inspectTarget(pointed) : this.hintTarget(pointed);
       this.targetCursor = this.cursorForTarget(target);
       this.setPointerCursorState();
       this.pointerAction = target && target.inReach ? { kind: 'target', id: target.id, ref: target.ref, left: leftAction(target.detail) } : null;
@@ -1159,12 +1160,12 @@ export default class GameScene {
   }
 
   setHoverHint(target) {
-    const live = target && !this.editor.active;
+    const live = target && (!this.editor.active || target.inspect);
     this.buildingSystem.setHover(live && ['door', 'bed'].includes(target.id) ? target.ref : null);
     this.stationSystem.setHover(live && target.id === 'station' ? target.ref : null);
     this.signpostSystem.setHover(live && target.id === 'signpost' ? target.ref : null);
     this.bundleSystem.setHover(live && target.id === 'bundle' ? target.ref : null);
-    if (!target || !target.inReach || this.editor.active || this.dying || this.sleep || this.runeTrip || this.picking) {
+    if (!live || !target.inReach || this.dying || this.sleep || this.runeTrip || this.picking) {
       this.hoverHint.hide();
       return;
     }
@@ -2292,7 +2293,10 @@ export default class GameScene {
     this.characterPanel.onDrop = (itemKey, whole) => this.askDropCount(itemKey, whole);
     this.lootWindow.onTake = (itemKey) => this.takeLoot(itemKey);
     this.lootWindow.onTakeAll = () => this.takeAllLoot();
-    this.lootWindow.onClose = () => this.closeLoot();
+    this.lootWindow.onClose = () => {
+      this.closeLoot();
+      this.shutInspectedBox();
+    };
     this.lootWindow.describe = (itemKey, amount) => this.hoverItemView(itemKey, { amount });
     this.stashWindow.onMove = (side, itemKey, whole) => this.askStashCount(side, itemKey, whole);
     this.stashWindow.onClose = () => this.closeStash();
@@ -2975,7 +2979,7 @@ export default class GameScene {
     const erasing = Boolean(this.editor.mode.eraseKind) || this.editor.erasing;
     const playerSpot = this.editor.mode.isPlayerBrush ? this.editorPlayerSpot(cell, this.editor.mode.paintLevel) : null;
     if (playerSpot) this.gridSystem.showHoverSpot(playerSpot);
-    else if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush) this.gridSystem.clearHoverCell();
+    else if (this.editor.mode.freePlacing || this.editor.mode.isWalkBrush || this.editor.mode.isInspectBrush) this.gridSystem.clearHoverCell();
     else this.gridSystem.showHoverCell(cell.cx, cell.cz, hoverSurfaceAt, hoverSpan, erasing);
     this.editor.syncCreatureRadius(cell);
     if (this.editor.mapMode === 'floors' || this.editor.mode.undergroundView) {
@@ -3180,4 +3184,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

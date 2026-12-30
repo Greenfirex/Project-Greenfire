@@ -127,6 +127,31 @@
   align-self: center;
 }
 
+.loot-note {
+  display: none;
+  padding: 6px 22px 2px;
+  font-size: 12px;
+  font-style: italic;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+#hud-layer > .loot-window.is-preview {
+  left: 30%;
+}
+
+.loot-window.is-preview .loot-note {
+  display: block;
+}
+
+.loot-window.is-preview .loot-take-all {
+  display: none;
+}
+
+.loot-window.is-preview .loot-row {
+  cursor: default;
+}
+
 .inv-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

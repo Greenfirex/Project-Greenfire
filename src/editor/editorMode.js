@@ -443,6 +443,11 @@ export default class EditorMode {
     return this.mode === 'zone' && Boolean(brush && brush.playerMove);
   }
 
+  get isInspectBrush() {
+    const brush = BRUSHES[this.brushKey];
+    return this.mode === 'zone' && Boolean(brush && brush.inspect);
+  }
+
   get isLakeBrush() {
     const brush = BRUSHES[this.brushKey];
     return Boolean(brush && brush.lake);

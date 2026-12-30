@@ -52,8 +52,8 @@ export default class SignpostSystem {
 
   boardAt(pointerX, pointerY, position, level) {
     const near = this.posts.filter(({ anchor, level: floor }) => floor === level && !anchor.isDisposed() && anchor.isEnabled()
-      && Math.hypot(anchor.position.x - position.x, anchor.position.z - position.z) <= READ_REACH
-      && Math.abs(anchor.position.y - position.y) <= READ_HEIGHT);
+      && (!position || (Math.hypot(anchor.position.x - position.x, anchor.position.z - position.z) <= READ_REACH
+        && Math.abs(anchor.position.y - position.y) <= READ_HEIGHT)));
     if (!near.length) return null;
     const boards = new Set(near.flatMap((post) => post.boards));
     const hit = this.s.pick(pointerX, pointerY, (mesh) => mesh.isPickable && boards.has(mesh.metadata?.signBoard));

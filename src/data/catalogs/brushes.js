@@ -748,6 +748,11 @@ export const BRUSHES = {
     deco: true,
     onDecks: true,
   },
+  inspect: {
+    label: 'Vybrat',
+    note: 'Nic nekreslí, jen zkouší věci jako ve hře (V). Najeď na rozcestník a přečteš si ho, klik na truhlu ukáže obsah, klik na dveře je otevře, klik na čitelnou věc ji ukáže. Mapu ani uloženou hru to nemění.',
+    inspect: true,
+  },
   move: {
     label: 'Přesun',
     note: 'Klikni na věc v mapě a zvedne se; dalším klikem ji polož jinam. R natáčí, Esc nebo pravé tlačítko nesení zruší. Přesuny se zapíšou tlačítkem Aplikovat (Enter).',
@@ -825,7 +830,7 @@ export function brushPaintParts(brushKey, style) {
 }
 
 export function brushOptions(brush) {
-  if (!brush || brush.move || brush.playerMove) return [];
+  if (!brush || brush.move || brush.playerMove || brush.inspect) return [];
   const list = [...(Array.isArray(brush.options) ? brush.options : (brush.option ? [brush.option] : []))];
   if (brush.join || brush.bridge || brush.creature || brush.creatureSettings || brush.spawn || brush.lake || brush.river) return list;
   if (brush.deco && !brush.wall) list.push(CELLS_OPTION);
