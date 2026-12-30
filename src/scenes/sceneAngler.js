@@ -18,13 +18,13 @@ export default {
     this.anglers ??= new Map();
     const { npcs } = this.creatureSystem;
     for (const [npc, angler] of this.anglers) {
-      if (npcs.includes(npc) && npc.angling) continue;
+      if (npcs.includes(npc) && this.creatureSystem.standingAt(npc, 'fishing')) continue;
       angler.tackle.dispose();
       npc.fishing = null;
       this.anglers.delete(npc);
     }
     for (const npc of npcs) {
-      if (!npc.angling) continue;
+      if (!this.creatureSystem.standingAt(npc, 'fishing')) continue;
       if (!this.anglers.has(npc)) this.anglers.set(npc, this.newAngler());
       this.fishAsAngler(npc, this.anglers.get(npc), dt);
     }
