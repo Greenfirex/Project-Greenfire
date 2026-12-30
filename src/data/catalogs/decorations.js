@@ -6,6 +6,7 @@ import { MOSS_CLUMPS } from './moss.js';
 import { FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from './furniture.js';
 
 const MANGROVE = { noOutline: true, scale: 1, sink: [0.32, 0.52], blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
+const BONES = { castsShadow: true, noTint: true, flat: true, kind: 'ground' };
 const RARE_PLANT = {
   byHand: true,
   once: true,
@@ -264,6 +265,17 @@ export const DECORATION_TYPES = {
     tree: 'acacia_a',
     scale: 1,
     radius: 0.6,
+    blocks: true,
+    castsShadow: true,
+    noTint: true,
+    kind: 'tree',
+  },
+  tree_acacia_dead: {
+    noOutline: true,
+    displayName: 'Suchá akácie',
+    tree: 'acacia_dead',
+    scale: 1,
+    radius: 0.45,
     blocks: true,
     castsShadow: true,
     noTint: true,
@@ -855,6 +867,10 @@ export const DECORATION_TYPES = {
     noTint: true,
     kind: 'ground',
   },
+  bones_ribs: { ...BONES, displayName: 'Žebra obřího tvora', model: `${ASSET_DIRS.props}bones/bones_ribs.glb`, scale: 1, radius: 1, height: 1.9, sink: [0.23, 0.23], blocks: true },
+  bones_skull: { ...BONES, displayName: 'Rohatá lebka', model: `${ASSET_DIRS.props}bones/bones_skull.glb`, scale: 1, radius: 0.55, height: 0.6, sink: [0.13, 0.13], blocks: true },
+  bones_spine: { ...BONES, displayName: 'Páteř v písku', model: `${ASSET_DIRS.props}bones/bones_spine.glb`, scale: 1, radius: 0.8, sink: [0.11, 0.11], blocks: false },
+  bones_scatter: { ...BONES, displayName: 'Rozházené kosti', model: `${ASSET_DIRS.props}bones/bones_scatter.glb`, scale: 1, radius: 0.7, sink: [0.07, 0.07], blocks: false },
   log_mossy: {
     displayName: 'Mechem obrostlý kmen',
     model: `${ASSET_DIRS.plants}log_mossy.glb`,

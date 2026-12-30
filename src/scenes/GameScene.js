@@ -195,6 +195,7 @@ import sceneSleepParts from './sceneSleep.js';
 import sceneRunesParts from './sceneRunes.js';
 import sceneStoryParts from './sceneStory.js';
 
+const DRY_CLIFF_FLOOR = 'floor_sand';
 const SPARSE_DRAW_MS = 500;
 
 const AUTOTUNE_WINDOW_MS = 2000;
@@ -1667,6 +1668,7 @@ export default class GameScene {
         ...face,
         shore: this.shoreLevelAt(face.cx + face.dx, face.cz + face.dz, face.foot),
         wet: fallCells.has(`${face.cx + face.dx},${face.cz + face.dz}`),
+        dry: this.dryTopAt(face.cx, face.cz),
         bare: AROUND.some(([dx, dz]) => veins.has(`${face.cx + dx},${face.cz + dz}`)),
         calm: AROUND.some(([dx, dz]) => housed.has(`${face.cx + dx},${face.cz + dz}`)
           || this.terrainSystem.bridgeAt(face.x + dx * CELL_SIZE, face.z + dz * CELL_SIZE)),
@@ -1732,10 +1734,18 @@ export default class GameScene {
     return this.decoSystem.underDeck(entry);
   }
 
+  dryTopAt(cx, cz) {
+    return this.terrainSystem.floorKeyAt(cx, cz) === DRY_CLIFF_FLOOR;
+  }
+
+  greenAnchors(anchors) {
+    return (anchors || []).filter((anchor) => !this.dryTopAt(anchor.cx, anchor.cz));
+  }
+
   refreshVines() {
     this.cliffVineSystem.create({
-      edges: this.terrainSystem.shelfAnchors,
-      terraces: this.cliffDressSystem.terraceAnchors,
+      edges: this.greenAnchors(this.terrainSystem.shelfAnchors),
+      terraces: this.greenAnchors(this.cliffDressSystem.terraceAnchors),
       doors: this.caveDoorsAround().filter((door) => !door.sunk),
       walls: this.buildingSystem.vineAnchors(),
     });
@@ -1749,7 +1759,7 @@ export default class GameScene {
   }
 
   shelfGrassAnchors() {
-    return [...(this.terrainSystem.shelfAnchors || []), ...this.cliffDressSystem.terraceAnchors]
+    return this.greenAnchors([...(this.terrainSystem.shelfAnchors || []), ...this.cliffDressSystem.terraceAnchors])
       .filter((anchor) => !this.buildingSystem.keepsClear(anchor.x, anchor.z, SHELF_GRASS_CLEAR));
   }
 

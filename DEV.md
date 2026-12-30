@@ -733,6 +733,10 @@ Karta listí má u každého okna atlasu směr stopky (`leafStems`), stopka mí�
 Fíkovník a houština mají atlas z více obrázků vedle sebe (`leafColumnsUv`, 3 okna na obrázek, skládá
 `tools/leafAtlas.mjs`); kmeny čistí a zjednodušuje `tools/prepareTrees.mjs` (bez Blenderu).
 Houština je strom s korunou od země (`crown.from` skoro 0, karty víc do stran), keř se nekácí.
+Útes s pískem nahoře (`dryTopAt` ve scéně) zůstává bez lián, kytek, trávy a mechu, aby duny nevypadaly jako džungle.
+Bahno do dun nedávat: přitahuje bažinnou mlhu. Suchá akácie má vlastní soubor modelu, protože stromy ze
+stejného souboru sdílejí i barvu kůry. Kosti staví `tools/bl_bones.py`.
+
 Liány u kapoku (`lianas` v receptu) jsou součást šablony stromu, takže všechny kapoky mají stejné; visí
 z okraje koruny skoro k zemi. Jsou označené jako koruna, takže kolem postavy mizí s ní (jinak zakrývají
 hráče); v editoru se schovanými korunami zbude jen kousek nad zemí. Stonek přebarvuje `barkColorPlugin` se `skipLeaves` (listí nechá na `floraColor`).

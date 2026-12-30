@@ -458,6 +458,11 @@ const TREE_RECIPES = {
     bark: { saturation: 0.9, gain: 1.6, tint: [1.2, 1.05, 0.95] },
     crown: { from: 0.65, spots: 120, spacing: 0.6, cardsPerSpot: 5, cardSize: 1.95, aspect: 0.5, tilt: 0.3, spread: 2.4, twist: 0.3, scatter: 0.3, lift: 0.8, jitter: 0.2 },
   },
+  acacia_dead: {
+    file: 'acacia_dead.glb',
+    height: 4.2,
+    seed: 6247,
+  },
   mangrove_01: {
     file: 'mangrove_01.glb',
     height: 6.3,

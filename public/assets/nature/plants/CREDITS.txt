@@ -21,3 +21,4 @@ rare_bull_flower.glb, rare_wind_orchid.glb, rare_iron_lotus.glb, rare_moon_flowe
 stump_broken.glb, stump_hollow.glb, stump_weathered.glb, log_mossy.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)
 flower_white.glb, flower_yellow.glb, flower_pink.glb, flower_coral.glb — vlastní, postavené v Blenderu skriptem tools/bl_flowers.py
 araucaria_a.glb, araucaria_b.glb, araucaria_young_a.glb, araucaria_young_b.glb — vlastní modely pro Project Greenfire.
+acacia_dead.glb — upravený acacia.glb (Meshy AI) s vybělenou kůrou, tools/prepareDeadTree.mjs

@@ -603,7 +603,7 @@ export default class CliffDressSystem {
     this.pieces.push({
       key: shape.key,
       style: face.style,
-      mossy: true,
+      mossy: !face.dry,
       scaleX,
       scaleY: TERRACE_THICK,
       scaleZ,
@@ -619,6 +619,8 @@ export default class CliffDressSystem {
     for (const step of [-1, 0, 1]) {
       const across = along + step * spread;
       this.terraceAnchors.push({
+        cx: face.cx,
+        cz: face.cz,
         x: face.x + face.dx * front + alongX * across,
         y: ledge,
         z: face.z + face.dz * front + alongZ * across,
@@ -648,6 +650,7 @@ export default class CliffDressSystem {
             inside: first.inside,
             calm: first.calm || second.calm,
             bare: first.bare || second.bare,
+            dry: first.dry || second.dry,
             shore: first.shore ?? second.shore,
             x: first.x,
             z: second.z,
@@ -682,7 +685,7 @@ export default class CliffDressSystem {
       const z = spot.z + spot.dirZ * out - spot.dirX * along;
       this.pieces.push({
         key: shape.key, style: spot.style, x, y, z, foot: spot.foot, top: spot.top, shore: spot.shore, tone: tower ? TOWER.tone : undefined,
-        mossy: tall >= left - 0.05 && noise(step + 7) < PIECES[spot.style].moss,
+        mossy: !spot.dry && tall >= left - 0.05 && noise(step + 7) < PIECES[spot.style].moss,
         yaw: Math.atan2(spot.dirX, spot.dirZ) + (noise(step + 8) - 0.5) * CRAG.turn,
         pitch: 0, roll: (noise(step + 9) - 0.5) * CRAG.tilt,
         scaleX: half / shape.side, scaleY: tall / shape.height, scaleZ: deep / shape.front,
@@ -803,7 +806,7 @@ export default class CliffDressSystem {
         top: corner.top,
         shore: corner.shore,
         inward: corner.inside ? [corner.dirX, corner.dirZ] : null,
-        mossy: !corner.inside && capped && hashValues(corner.x, corner.z, row, 31) < PIECES[corner.style].moss,
+        mossy: !corner.inside && !corner.dry && capped && hashValues(corner.x, corner.z, row, 31) < PIECES[corner.style].moss,
         yaw: yaw + look.turn,
         x: corner.x + corner.dirX * out,
         y: capped || (corner.inside && y + reach > corner.top + lip) ? corner.top + lip - reach : y,
@@ -869,7 +872,7 @@ export default class CliffDressSystem {
           top: face.top,
           shore: face.shore,
           inward: face.inside ? [face.dx, face.dz] : null,
-          mossy: !face.inside && !face.wet && capped && hashValues(face.x, face.z, salt, 31) < pieces.moss,
+          mossy: !face.inside && !face.wet && !face.dry && capped && hashValues(face.x, face.z, salt, 31) < pieces.moss,
           wet: Boolean(face.wet),
           shade: crags[0]?.tower ? TOWER.seam : 1,
           yaw: yaw + look.turn + (hashValues(face.x, face.z, salt, 6) - 0.5) * YAW_JITTER,
