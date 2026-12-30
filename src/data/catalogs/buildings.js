@@ -98,13 +98,12 @@ const RUIN_STONE = {
   tilt: 0.04,
   block: {
     course: 0.36,
-    courseSpread: 0.25,
     length: 0.78,
     gap: 0.03,
     sink: 0.35,
   },
   wall: {
-    model: `${ASSET_DIRS.props}ruin_walls/ruin_walls.glb`,
+    model: `${ASSET_DIRS.props}ruin_walls/ruins.glb`,
     scale: 1.45,
     height: [0.85, 1],
     floor: 0.35,
@@ -115,10 +114,10 @@ const RUIN_STONE = {
     shadeSpread: 0.15,
     fallen: 0.2,
   },
-  fallen: { out: [0.2, 1.6], size: [0.6, 1], sink: 0.3, tilt: 0.7, moss: 0.4 },
+  fallen: { out: [0.2, 1.6], size: [0.6, 1], sink: 0.3, tilt: 0.7 },
   arch: { pillar: 0.62, voussoir: 0.38, stone: 0.42, cap: 0.3, capStone: 0.7, capMissing: 0.25 },
-  column: { radius: 0.26, drum: 0.55, plinth: 0.22, capital: 0.22 },
-  slab: { size: 0.8, thickness: 0.14, gap: 0.035, lift: 0.03, cracked: 0.15, sink: 0.06, tilt: 0.06, moss: 0.45 },
+  column: { radius: 0.26, drum: 0.55, plinth: 0.34, capital: 0.28 },
+  slab: { size: 0.8, thickness: 0.14, gap: 0.035, lift: 0.03, cracked: 0.15, sink: 0.06, tilt: 0.06 },
   step: { rise: 0.22, run: 0.34, piece: 0.75, nose: 0.04, missing: 0.08, cracked: 0.2, sink: 0.05 },
   vines: { chance: 0.22, gap: 0.05, minDrop: 0.9 },
 };

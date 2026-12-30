@@ -1,4 +1,4 @@
-// Recepty na stromy — tvar, rozměry a odstíny. Strom s `file` je model z Meshy (geometrie z kódu je pro něj jen záloha),
+// Recepty na stromy — tvar, rozměry a odstíny. Strom s `file` je model ze souboru (geometrie z kódu je pro něj jen záloha),
 // strom s `crown` je model bez listí a korunu mu ve hře poskládají karty listí;
 // `leafStems` říká u každého okna atlasu, kam z obrázku vede stopka (u doprava, v nahoru), aby mířila ke kmeni. Ostatní se staví celé v kódu.
 const PINE_CROWN_TAPER = 0.65;
@@ -109,7 +109,7 @@ const TREE_RECIPES = {
     leafTintTop: [1.02, 1.06, 0.98],
   },
   araucaria_young_a: {
-    file: 'araucaria_a.glb',
+    file: 'araucaria_young_a.glb',
     height: 3.8,
     lean: 0.1,
     trunkRadius: 0.13,
@@ -134,7 +134,7 @@ const TREE_RECIPES = {
     leafTintTop: [1.02, 1.06, 0.98],
   },
   araucaria_young_b: {
-    file: 'araucaria_b.glb',
+    file: 'araucaria_young_b.glb',
     height: 3.2,
     lean: 0.1,
     trunkRadius: 0.11,

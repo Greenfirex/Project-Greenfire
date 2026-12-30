@@ -753,7 +753,7 @@ kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen pod
 - **Ložisko železa** (`onWall` u dekorace): editor ho sám přichytí k patě stěny (`utils/wallSpot.js`). Kotva leží
   v buňce pod útesem, jinak by na něj hráč nedosáhl. Klik na stěnu ale vrací buňku nahoře, proto hra nejdřív
   zkouší paprskem samotné ložisko (`wallPieceOnRay`). Má `once`, takže vytěžené už nedoroste;
-  díky `leavesRock` zmizí jen kusy rudy (`ore` v receptu kamene) a kámen zůstane stát i po načtení.
+  díky `leavesRock` zmizí jen kusy rudy (materiál `Iron ore` v modelu) a kámen zůstane stát i po načtení.
 - Na buňce smí ležet víc věcí ke sběru; sebrané se evidují i podle posunu v buňce
   (`harvestSystem`), jinak by se vejce v hnízdě pletla.
 - Tvora pod kurzorem vybere myš jen, když na něj paprsek narazí dřív než do země nebo skály.
@@ -1008,10 +1008,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   u volného pokládání a při uložení (`dropDecorationTwins`). Odkud se vzaly, se nezjistilo.
 - **Tajná chodba:** knihovna na páku (posuvné dveře `slide`) před vchodem do patra −3;
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
-- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi všech ruin skládá `buildingRuinWalls.js` z dílů
-  z Meshy (`props/ruin_walls`, vzhled v `RUIN_STONE.wall`), sloupy, oblouky, dlažba a schody jsou zatím kvádry. Celá stavba má zdi v jednom
-  objektu kvůli výkonu; ten musí převzít `sideOrientation` z modelu, jinak jsou díly vidět zevnitř. Překážky se počítají
-  z naměřené horní hrany dílů (`ruinWalls.json`, vyrobí `prepareRuinWalls.mjs`). Hlavní ruiny stojí na dvou terasách srovnaných v mapě (7,5 m a 6 m). Zdi stojí na terénu
+- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi, sloupy, oblouky, dlažba, stupně a suť
+  sdílejí stavebnici `props/ruin_walls/ruins.glb`. `buildingRuinWalls.js` spojí díly stavby do jednoho objektu
+  a přebírá `sideOrientation` z modelu, jinak jsou díly vidět zevnitř. Oba díly oblouku mají počátek ve středu mezi pilíři.
+  Překážky zdí používají původní horní hrany (`ruinWalls.json`). Při výměně sady zachovej profily i názvy dílů.
+  Hlavní ruiny stojí na dvou terasách srovnaných v mapě (7,5 m a 6 m). Zdi stojí na terénu
   a chodí se po terénu, jen schody a podesta jsou obdélníky. Opěrná zeď mezi terasami měří výšku od horní
   terasy (`base: 'upper'`), jinak by na svahu vyšla nízko a dalo se přes ni přejít; má i nejnižší výšku
   (`min`), protože zeď, kterou postava nepřekročí, musí být i vidět.

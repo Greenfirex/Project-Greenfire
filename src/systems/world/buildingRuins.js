@@ -1,24 +1,43 @@
 // Část staveb: zarostlé kamenné ruiny — oblouky (i zřícené), pahýly sloupů, zdi (buildingRuinWalls.js), rozbitá dlažba,
 // schody mezi terasami, oltář a spadané kameny, vše prorostlé kapradím a liánami. Patří k BuildingSystem (sdílí jeho this).
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { pick, rngIn } from '../../utils/rng.js';
-import { pushBox, pushCylinder } from '../../utils/buildingGeometry.js';
+import { pushBox } from '../../utils/buildingGeometry.js';
 
 const TAU = Math.PI * 2;
 const BLOCK_HALF_PAD = 0.04;
 
+function part(plan, key, at, scale, yaw = 0, pitch = 0, roll = 0) {
+  plan.wallPanels.push({
+    key,
+    at: Vector3.FromArray(at),
+    size: Vector3.FromArray(scale),
+    turn: Matrix.RotationYawPitchRoll(yaw, pitch, roll),
+    shade: 1 - plan.rng() * plan.stone.wall.shadeSpread,
+  });
+}
+
+function stepBlock(plan, x, top, z, width, height, depth, yaw) {
+  const tilt = plan.stone.tilt * 0.4;
+  const pitch = (plan.rng() - 0.5) * tilt;
+  const roll = (plan.rng() - 0.5) * tilt;
+  const key = pick(plan.rng, ['step0', 'step1', 'step2']);
+  part(plan, key, [x, top - height, z], [width / 0.66, height / 0.23, depth / 0.38], yaw + (plan.rng() - 0.5) * 0.025, pitch, roll);
+}
+
 export default {
   buildRuins(plan, ruins) {
     plan.stone = ruins;
+    plan.wallPanels = [];
     plan.ruinLevels = Object.fromEntries(Object.entries(ruins.levels).map(([name, [x, z]]) => [name, plan.groundAt(x, z)]));
     for (const stairs of ruins.stairs) this.ruinStairs(plan, ruins, stairs);
     for (const paving of ruins.paving) this.ruinPaving(plan, ruins, paving);
-    plan.wallPanels = [];
     for (const wall of ruins.walls) this.ruinWall(plan, ruins, wall);
-    this.ruinWallMesh(plan, ruins);
     for (const arch of ruins.arches) this.ruinArch(plan, ruins, arch);
     for (const column of ruins.columns) this.ruinColumn(plan, ruins, column);
     for (const altar of ruins.altars) this.ruinAltar(plan, ruins, altar);
     this.ruinRubble(plan, ruins);
+    this.ruinWallMesh(plan, ruins);
     for (const [x, z] of ruins.fireflies || []) this.addLife(plan, 'firefly', [[x, plan.groundAt(x, z), z]]);
   },
 
@@ -119,15 +138,12 @@ export default {
     const { rng } = plan;
     const fallen = ruins.fallen;
     if (this.ruinOnStairs(plan, x, z)) return;
-    pushBox(plan.stones, {
-      center: [x, plan.groundAt(x, z) + size[1] * (0.5 - fallen.sink), z],
-      size,
-      yaw: rng() * TAU,
-      tiltX: (rng() - 0.5) * fallen.tilt,
-      tiltZ: (rng() - 0.5) * fallen.tilt,
-      shiftU: rng(),
-      shiftV: rng(),
-    }, this.stonePaint(plan, ruins.tint, fallen.moss), ruins.tile);
+    const yaw = rng() * TAU;
+    const pitch = (rng() - 0.5) * fallen.tilt;
+    const roll = (rng() - 0.5) * fallen.tilt;
+    const key = pick(rng, ['debris0', 'debris1']);
+    const y = plan.groundAt(x, z) - size[1] * (fallen.sink + rng() * 0.08);
+    part(plan, key, [x, y, z], [size[0] / 0.34, size[1] / 0.19, size[2] / 0.28], yaw, pitch, roll);
     if (plan.growth && rng() < this.ruinGrowChance(plan, ruins, x, z, plan.growth.fallen.chance)) {
       this.addGrassSpot(plan, x + (rng() - 0.5) * 0.6, plan.groundAt(x, z), z + (rng() - 0.5) * 0.6, pick(rng, plan.growth.fallen.species), rngIn(rng, plan.growth.fallen.size));
     }
@@ -152,14 +168,8 @@ export default {
       const standing = side === 0 ? arch.left ?? 1 : arch.right ?? 1;
       const [px, , pz] = place(s, 0);
       const foot = plan.groundAt(px, pz) - ruins.block.sink;
-      let y = foot;
-      const top = foot + (spring - foot) * standing + (standing >= 1 ? cfg.voussoir : 0);
-      while (y < top - 0.05) {
-        const height = Math.min(top - y, ruins.block.course * (1 + (rng() - 0.5) * ruins.block.courseSpread));
-        const size = arch.alongX ? [cfg.pillar, height - ruins.block.gap, thickness] : [thickness, height - ruins.block.gap, cfg.pillar];
-        this.ruinStone(plan, [px, y + height / 2, pz], size, (rng() - 0.5) * 0.04, ruins.tint, 0, 0.5);
-        y += height;
-      }
+      const height = (spring - foot) * standing;
+      part(plan, 'pier', [px, foot, pz], [cfg.pillar / 0.62, height / 1.7, thickness / 0.75], yaw);
       const along = arch.alongX ? px : pz;
       plan.blocks.push({
         alongX: arch.alongX,
@@ -167,55 +177,44 @@ export default {
         from: along - cfg.pillar / 2,
         to: along + cfg.pillar / 2,
         bottom: foot - 1,
-        top: y,
+        top: foot + height,
         half: thickness / 2 + BLOCK_HALF_PAD,
       });
-      if (standing < 1) this.ruinFallenArch(plan, ruins, arch, place, spring, s);
+      if (standing < 1) this.ruinFallenArch(plan, ruins, arch, place, s);
     });
     const radius = arch.span / 2 + cfg.voussoir / 2;
-    const count = Math.max(5, Math.round((Math.PI * radius) / cfg.stone));
-    const keep = arch.keep ?? [0, 1];
-    for (let k = 0; k < count; k += 1) {
-      const t = (k + 0.5) / count;
-      if (t < keep[0] || t > keep[1]) {
-        if (rng() < 0.8) {
-          const s = (rng() - 0.5) * arch.span * 1.6;
-          const out = (rng() < 0.5 ? -1 : 1) * rngIn(rng, [0.4, 1.6]);
-          const [x, , z] = place(s, 0, out);
-          this.ruinLoose(plan, ruins, x, z, [cfg.stone, cfg.voussoir, thickness * 0.9]);
-        }
-        continue;
-      }
-      const angle = Math.PI * (1 - t);
-      const [x, y, z] = place(Math.cos(angle) * radius, spring + Math.sin(angle) * radius);
-      const chord = 2 * radius * Math.sin(Math.PI / count / 2) - ruins.block.gap;
-      pushBox(plan.stones, {
-        center: [x, y, z],
-        size: [chord, cfg.voussoir, thickness],
-        yaw,
-        tiltZ: angle - Math.PI / 2 + (rng() - 0.5) * 0.03,
-        shiftU: rng(),
-        shiftV: rng(),
-      }, this.stonePaint(plan, ruins.tint, 0.1), ruins.tile);
-      if (k === Math.floor(count / 2) && rng() < ruins.vines.chance * 2) {
-        const [vx, , vz] = place(Math.cos(angle) * radius, 0, thickness / 2 + ruins.vines.gap);
-        const drop = y + cfg.voussoir / 2 - plan.groundAt(vx, vz);
-        this.addVineAnchor(plan, vx, y + cfg.voussoir / 2, vz, arch.alongX ? 0 : 1, arch.alongX ? 1 : 0, drop * 0.6, 1, 'wall');
+    const complete = !arch.keep;
+    const scale = [arch.span / 1.5, (radius + cfg.voussoir / 2) / 1.13, thickness / 0.75];
+    const center = [cx, spring, cz];
+    part(plan, 'arch_fragment', center, scale, yaw + (complete || arch.keep[0] > 0 ? 0 : Math.PI));
+    if (complete) {
+      part(plan, 'arch_rest', center, scale, yaw);
+    } else {
+      const count = Math.round(Math.PI * radius * (1 - arch.keep[1] + arch.keep[0]) / cfg.stone);
+      for (let i = 0; i < count; i += 1) {
+        if (rng() >= 0.8) continue;
+        const s = (rng() - 0.5) * arch.span * 1.6;
+        const out = (rng() < 0.5 ? -1 : 1) * rngIn(rng, [0.4, 1.6]);
+        const [x, , z] = place(s, 0, out);
+        this.ruinLoose(plan, ruins, x, z, [cfg.stone, cfg.voussoir, thickness * 0.9]);
       }
     }
-    if (keep[0] === 0 && keep[1] === 1 && arch.cap) {
-      const capY = spring + radius + cfg.voussoir / 2;
+    const capY = spring + radius + cfg.voussoir / 2;
+    if (complete && rng() < ruins.vines.chance * 2) {
+      const [vx, , vz] = place(0, 0, thickness / 2 + ruins.vines.gap);
+      this.addVineAnchor(plan, vx, capY, vz, -across[1], across[0], (capY - plan.groundAt(vx, vz)) * 0.6, 1, 'wall');
+    }
+    if (complete && arch.cap) {
       for (let s = -radius; s < radius - 0.1; s += cfg.capStone) {
         const length = Math.min(cfg.capStone, radius - s) - ruins.block.gap;
         if (rng() < cfg.capMissing) continue;
         const [x, , z] = place(s + length / 2, 0);
-        const size = arch.alongX ? [length, cfg.cap, thickness * 0.9] : [thickness * 0.9, cfg.cap, length];
-        this.ruinStone(plan, [x, capY + cfg.cap / 2, z], size, 0, ruins.tint, 0.3, 1);
+        stepBlock(plan, x, capY + cfg.cap, z, length, cfg.cap, thickness * 0.9, yaw);
       }
     }
   },
 
-  ruinFallenArch(plan, ruins, arch, place, spring, s) {
+  ruinFallenArch(plan, ruins, arch, place, s) {
     const { rng } = plan;
     const cfg = ruins.arch;
     for (let i = 0; i < 3; i += 1) {
@@ -229,8 +228,8 @@ export default {
     const cfg = ruins.column;
     const [x, z] = column.at;
     const ground = plan.groundAt(x, z);
-    const paint = this.stonePaint(plan, ruins.tint, 0.15);
-    pushBox(plan.stones, { center: [x, ground + cfg.plinth / 2 - 0.05, z], size: [cfg.radius * 2.6, cfg.plinth, cfg.radius * 2.6], yaw: rng() * 0.2, shiftU: rng(), shiftV: rng() }, paint, ruins.tile);
+    const width = cfg.radius / 0.26;
+    part(plan, 'base', [x, ground - 0.05, z], [width, cfg.plinth / 0.34, width], rng() * 0.2);
     if (column.fallen !== undefined) {
       const dir = column.fallen;
       let along = cfg.radius * 1.6;
@@ -242,22 +241,23 @@ export default {
         const lay = plan.groundAt(sx, sz) + cfg.radius * 0.75;
         const turn = dir + (rng() - 0.5) * 0.3;
         const half = [Math.cos(turn) * length / 2, Math.sin(turn) * length / 2];
-        pushCylinder(plan.stones, { x: 0, y: 0, z: 0 }, [sx - half[0], lay, sz - half[1]], [sx + half[0], lay, sz + half[1]], cfg.radius, this.stonePaint(plan, ruins.tint, 0.35), { sides: 12, tile: ruins.tile });
+        part(plan, `drum${i % 3}`, [sx - half[0], lay, sz - half[1]], [width, length / 0.54, width], Math.PI / 2 - turn, Math.PI / 2);
         along += length + gap;
       }
       return;
     }
     let y = ground + cfg.plinth - 0.05;
     const top = ground + column.height;
-    let lean = 0;
-    while (y < top - 0.05) {
-      const length = Math.min(top - y, cfg.drum * (1 + (rng() - 0.5) * 0.25));
-      lean += (rng() - 0.5) * 0.03;
-      pushCylinder(plan.stones, { x: 0, y: 0, z: 0 }, [x + lean, y, z], [x + lean, y + length - 0.02, z], cfg.radius * (1 - (y - ground) * 0.015), paint, { sides: 12, tile: ruins.tile });
+    const drums = Math.max(1, Math.round((top - y) / cfg.drum));
+    const length = (top - y) / drums;
+    for (let i = 0; i < drums; i += 1) {
+      const key = !column.capital && i === drums - 1 ? 'broken' : `drum${i % 3}`;
+      const taper = width * (1 - (y - ground) * 0.015);
+      part(plan, key, [x, y, z], [taper, length / 0.54, taper], rng() * TAU);
       y += length;
     }
     if (column.capital) {
-      pushBox(plan.stones, { center: [x, y + cfg.capital / 2, z], size: [cfg.radius * 2.5, cfg.capital, cfg.radius * 2.5], yaw: rng() * 0.3, tiltX: (rng() - 0.5) * 0.08, shiftU: rng(), shiftV: rng() }, this.stonePaint(plan, ruins.tint, 0.4), ruins.tile);
+      part(plan, 'capital', [x, y, z], [width, cfg.capital / 0.28, width], rng() * 0.3);
       y += cfg.capital;
     }
     plan.blocks.push({ alongX: true, at: z, from: x - cfg.radius, to: x + cfg.radius, bottom: ground - 1, top: y, half: cfg.radius + BLOCK_HALF_PAD });
@@ -294,14 +294,11 @@ export default {
         const gx = (plan.groundAt(cx + 0.3, cz) - plan.groundAt(cx - 0.3, cz)) / 0.6;
         const gz = (plan.groundAt(cx, cz + 0.3) - plan.groundAt(cx, cz - 0.3)) / 0.6;
         const thick = cfg.thickness + Math.max(0, topY - ground);
-        pushBox(plan.stones, {
-          center: [cx, topY - thick / 2, cz],
-          size: [w - cfg.gap, thick, depth - cfg.gap],
-          tiltZ: level === null ? Math.atan(gx) : (rng() - 0.5) * cfg.tilt,
-          tiltX: level === null ? -Math.atan(gz) : (rng() - 0.5) * cfg.tilt,
-          shiftU: rng(),
-          shiftV: rng(),
-        }, this.stonePaint(plan, ruins.slabTint, cfg.moss), ruins.tile);
+        const roll = level === null ? Math.atan(gx) : (rng() - 0.5) * cfg.tilt;
+        const pitch = level === null ? -Math.atan(gz) : (rng() - 0.5) * cfg.tilt;
+        const key = pick(rng, ['tile0', 'tile1', 'tile2', 'tile3']);
+        const scale = [(w - cfg.gap) / 0.78, thick / 0.15, (depth - cfg.gap) / 0.78];
+        part(plan, key, [cx, topY - thick, cz], scale, rng() < 0.5 ? 0 : Math.PI, pitch, roll);
       }
     }
   },
@@ -346,8 +343,7 @@ export default {
         const sink = rng() < cfg.cracked ? rngIn(rng, [0.3, 1]) * cfg.sink : 0;
         const along = r1 - r0 + cfg.nose;
         const width = stairs.width / pieces - ruins.block.gap;
-        const size = dx !== 0 ? [along, top - foot, width] : [width, top - foot, along];
-        this.ruinStone(plan, [x - dx * cfg.nose / 2, (top + foot) / 2 - sink, z - dz * cfg.nose / 2], size, 0, ruins.slabTint, 0.2, 0.4);
+        stepBlock(plan, x - dx * cfg.nose / 2, top - sink, z - dz * cfg.nose / 2, width, top - foot, along, Math.atan2(dx, dz));
       }
     }
     if (stairs.cheek) this.ruinStairCheeks(plan, ruins, stairs, count, rise, high, low);
@@ -356,8 +352,7 @@ export default {
       const x = sx - dx * stairs.landing / 2 - dz * s;
       const z = sz - dz * stairs.landing / 2 + dx * s;
       const foot = Math.min(plan.groundAt(x, z), high) - 0.4;
-      const size = dx !== 0 ? [stairs.landing, sillTop - foot, stairs.width / pieces - ruins.block.gap] : [stairs.width / pieces - ruins.block.gap, sillTop - foot, stairs.landing];
-      this.ruinStone(plan, [x, (sillTop + foot) / 2, z], size, 0, ruins.slabTint, 0.2, 0.3);
+      stepBlock(plan, x, sillTop, z, stairs.width / pieces - ruins.block.gap, sillTop - foot, stairs.landing, Math.atan2(dx, dz));
     }
   },
 

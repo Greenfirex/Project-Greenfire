@@ -6,7 +6,6 @@ monstera.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
 healing_plant.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
 cliff_vine.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
 pandan_a.glb, pandan_b.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
-araucaria_a.glb, araucaria_b.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt
 Licence a podmínky použití: podle licence účtu Meshy, na kterém byly modely vytvořeny.
 vine_wall.glb, vine_hang.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (popínavky na srubu)
 kapok.glb — Meshy AI (image to 3D), vygenerováno pro tento projekt (jen kmen a větve, ulétlé větvičky odstraněné, zjednodušeno)
@@ -21,3 +20,4 @@ mushroom_glow.glb — Meshy AI (image to 3D z obrázku z Gemini), vygenerováno 
 rare_bull_flower.glb, rare_wind_orchid.glb, rare_iron_lotus.glb, rare_moon_flower.glb — Meshy AI (image to 3D z obrázků z Gemini), vygenerováno pro tento projekt (svítící vrstva na květech, tools/prepareFlowers.mjs)
 stump_broken.glb, stump_hollow.glb, stump_weathered.glb, log_mossy.glb — Meshy AI, vygenerováno pro tento projekt (zjednodušeno, tools/prepareFlowers.mjs)
 flower_white.glb, flower_yellow.glb, flower_pink.glb, flower_coral.glb — vlastní, postavené v Blenderu skriptem tools/bl_flowers.py
+araucaria_a.glb, araucaria_b.glb, araucaria_young_a.glb, araucaria_young_b.glb — vlastní modely pro Project Greenfire.

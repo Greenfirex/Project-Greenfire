@@ -1,8 +1,6 @@
-// Katalog nábytku (stoly, židle, stoličky, výčepní pult, truhly, sudy, soudky, bedny, pytle, kotva, lano, loďka, lavička, postel, slamník, dělo s koulemi, sušáky, rozcestník, vesla, rožeň, dřevařské kusy),
-// drobností na něj a pracovních míst (ponk, hliněná pec, kovárna, pochodeň v zemi). `surface` je výška desky pro drobnosti, `seating` místa k sezení pro postavy (bod a směr pohledu sedícího),
-// `bedding` místo u postele, odkud si postava lehá (bod, kde stojí, směr pohledu k posteli a výška matrace `top`;
-// postel nižší než `LOW_BED_TOP` je slamník, na který se lehá ze země; `spoiled` na sobě hráče spát nenechá),
-// `use` dělá z kusu pracovní místo na klik (výroba, skrýš hráče, rozsvícení lucerny a pochodně, runový kámen s `place` z runes.js). Tvary staví furnitureFactory, lano, sušák a rožeň jsou modely z Meshy (`model`, `scale`).
+// Nábytek, drobnosti a pracovní místa. Vzhled určuje model nebo postup skládání v kódu.
+// U nábytku se zadává výška desky, místa k sezení a poloha při spánku.
+// Pracovní místa určují, kde stojí postava a kde se rozsvítí světlo.
 import { ASSET_DIRS } from './assetPaths.js';
 
 export const LOW_BED_TOP = 0.4;
@@ -103,24 +101,11 @@ export const FURNITURE_STYLES = {
     ],
   },
   furnace: {
-    height: 1.45,
-    clay: [0.6, 0.4, 0.28], soot: [0.13, 0.11, 0.1], ember: [0.42, 0.12, 0.04], stone: [0.5, 0.49, 0.46],
-    sides: 18, body: { radius: 0.47, taper: 0.5, bulge: 0.12 }, rim: 0.045,
-    mouth: { y: 0.3, radius: 0.17, front: 0.52 },
-    stones: { count: 11, ring: 0.5, size: [0.27, 0.2, 0.2], shade: 0.3 },
     light: { color: [1, 0.55, 0.2], range: 7, day: 0.3, night: 1.6, flicker: 0.2, shadow: 'prefer' },
     halo: { size: 1.3, strength: 0.55, color: [1, 0.62, 0.28] },
     fire: true,
   },
   forge: {
-    stone: [0.5, 0.49, 0.46], soot: [0.13, 0.11, 0.1], ember: [0.62, 0.17, 0.04], iron: [0.24, 0.24, 0.26], leather: [0.36, 0.22, 0.13],
-    tint: [0.62, 0.53, 0.43], tile: 1.2,
-    logTint: [0.72, 0.6, 0.46], logShadeSpread: 0.1, logTile: 1.2, weather: 0.4,
-    hearth: { x: -0.2, size: [0.8, 0.6, 0.7], rows: 3, backRows: 5, stone: 0.2, shade: 0.3, coals: 22 },
-    stump: { x: 0.68, radius: 0.2, height: 0.5 },
-    anvil: { face: [0.4, 0.1, 0.16], waist: [0.18, 0.09, 0.11], foot: [0.28, 0.06, 0.18], horn: 0.18 },
-    bellows: { from: -1.03, to: -0.66, y: 0.42, radius: 0.18, board: 0.03, pipe: 0.03 },
-    hammer: { x: 0.05, z: 0.26, handle: 0.34, head: [0.07, 0.06, 0.14] },
     light: { color: [1, 0.55, 0.2], range: 7, day: 0.3, night: 1.6, flicker: 0.2, shadow: 'prefer' },
     halo: { size: 1.3, strength: 0.55, color: [1, 0.62, 0.28] },
     fire: true,
@@ -267,8 +252,8 @@ export const TRINKET_PIECES = {
 export const STATION_PIECES = {
   furniture_stash: { kind: 'chest', displayName: 'Truhla se skrýší', box: [0.5, 0.28], height: 0.58, surface: 0.58, seed: 31, use: { kind: 'stash', hint: 'otevřít truhlu' } },
   furniture_workbench: { kind: 'workbench', displayName: 'Ponk', box: [0.95, 0.33], height: 0.88, surface: 0.88, seed: 109, use: { kind: 'crafting', hint: 'pracovat u ponku' } },
-  furniture_furnace: { kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
-  furniture_forge: { kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },
+  furniture_furnace: { model: `${ASSET_DIRS.props}iron/furnace.glb`, kind: 'furnace', displayName: 'Hliněná pec', box: [0.52, 0.52], height: 1.45, seed: 251, lamp: { light: 1.6, flame: 1.42 }, use: { kind: 'smelting', hint: 'tavit v peci' } },
+  furniture_forge: { model: `${ASSET_DIRS.props}iron/forge-worn.glb`, kind: 'forge', displayName: 'Kovárna', box: [1.05, 0.4], height: 1, seed: 257, lamp: { light: 1, flame: 0.6, at: [-0.2, 0] }, use: { kind: 'forging', hint: 'kovat na kovadlině', at: [0.68, 0] } },
   furniture_rune_cabin: { ...RUNE_STONE, displayName: 'Runový kámen (za srubem)', seed: 521, use: { ...RUNE_STONE.use, place: 'cabin' } },
   furniture_rune_harbor: { ...RUNE_STONE, displayName: 'Runový kámen (u přístavu)', seed: 523, use: { ...RUNE_STONE.use, place: 'harbor' } },
   furniture_torch: { kind: 'torch', displayName: 'Pochodeň v zemi', box: [0.08, 0.08], height: 1.35, seed: 113, use: { kind: 'lamp', onHint: 'zapálit pochodeň', offHint: 'uhasit pochodeň' } },

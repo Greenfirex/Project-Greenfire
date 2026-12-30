@@ -9,7 +9,6 @@ import { getDecoration, decoHeight } from '../../data/catalogs/decorations.js';
 import { deriveBlocked } from '../../data/maps/layoutStore.js';
 import { levelOfEntry } from '../../data/maps/areaShape.js';
 import { instantiateModel, whenModelsIdle } from '../../utils/assetLoader.js';
-import { isOreMesh } from '../../utils/rockFactory.js';
 import { treeStumpTemplate, treeLogTemplate, treeFrondTemplate } from '../../utils/treeFactory.js';
 import { decorationTemplate } from '../../utils/decoTemplate.js';
 import { tintTemplate, forgetTints } from '../../utils/decoTint.js';
@@ -832,7 +831,7 @@ export default class DecoSystem {
     const node = instantiateModel(this.s, template, `decoModel_${entry.key}_${entry.cx}_${entry.cz}`);
     if (!node) return this.markBroken(anchor, def);
     node.parent = anchor;
-    node.position = new Vector3(0, 0, 0);
+    node.position = new Vector3(0, 0, -(def.wallInset || 0));
     const { scale } = decoPlacement(def, entry);
     node.scaling = new Vector3(scale, scale, scale);
     if (((liesFlat(def) && !def.flat) || def.flower) && anchor.metadata) node.rotation.y = anchor.metadata.yaw || 0;
@@ -893,7 +892,7 @@ export default class DecoSystem {
   showOre(anchor, visible) {
     if (!anchor || anchor.isDisposed()) return;
     for (const mesh of anchor.getChildMeshes()) {
-      if (isOreMesh(mesh)) mesh.setEnabled(visible);
+      if (mesh.material?.name === 'Iron ore') mesh.setEnabled(visible);
     }
   }
 

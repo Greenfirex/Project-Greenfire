@@ -1,6 +1,5 @@
-// Část staveb: zdi ruin poskládané z dílů z Meshy (připraví tools/prepareRuinWalls.mjs) — celé, pobořené a krátké díly
-// podle délky zdi, v místech `low` jen nízký zbytek. Překážky se řídí skutečnou horní hranou dílu.
-// Patří k BuildingSystem (sdílí jeho this).
+// Zdi ruin se skládají podle délky a horní hrana dílů určuje překážky.
+// Všechny kamenné díly stavby sdílejí jednu texturu a vykreslují se společně.
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -167,7 +166,11 @@ export default {
     loadModel(this.s, ruins.wall.model).then((template) => {
       if (!template || plan.root.isDisposed()) return;
       const pieces = new Map(template.getChildMeshes().map((mesh) => [mesh.name, mesh]));
-      const parts = wallPanels.map((panel) => ({ panel, data: VertexData.ExtractFromMesh(pieces.get(panel.key), true, true) }));
+      const geometry = new Map();
+      const parts = wallPanels.map((panel) => {
+        if (!geometry.has(panel.key)) geometry.set(panel.key, VertexData.ExtractFromMesh(pieces.get(panel.key)));
+        return { panel, data: geometry.get(panel.key) };
+      });
       const total = parts.reduce((sum, { data }) => sum + data.positions.length / 3, 0);
       const merged = new VertexData();
       merged.positions = new Float32Array(total * 3);

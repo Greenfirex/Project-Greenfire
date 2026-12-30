@@ -185,6 +185,9 @@ export default {
   onDecoPlaced(anchor, node, def, entry) {
     const underWater = this.underWaterLevel(anchor.position);
     for (const child of node.getChildMeshes()) {
+      if (def.cliffSurface && child.material?.name === def.cliffSurface) {
+        child.material = this.terrainSystem.caveFrameMaterial('stone', child.material);
+      }
       child.isPickable = false;
       if (def.castsShadow && !underWater) this.addShadowCaster(child, anchor.parent);
     }

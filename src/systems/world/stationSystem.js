@@ -82,7 +82,7 @@ export default class StationSystem {
     }
     if (def.use.kind === 'barredDoor') this.setDoorPose(station);
     if (def.use.kind === 'lamp' && entry.lit && !this.unlitIds.has(id)) this.litIds.add(id);
-    if (def.use.kind === 'lamp' || def.lamp) this.addLamp(station, node, def.furniture ? def.furniture.kind : 'lantern', def.lamp);
+    if (def.use.kind === 'lamp' || def.lamp) this.addLamp(station, node, def.lampKind, def.lamp);
     this.place(station);
     this.refreshShown(station);
     this.stations.push(station);
