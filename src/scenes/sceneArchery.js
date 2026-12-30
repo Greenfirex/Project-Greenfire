@@ -109,11 +109,17 @@ export default {
   archeryTargets() {
     if (this.archeryTargetsLayout !== this.mapLayout) {
       this.archeryTargetsLayout = this.mapLayout;
-      const { center } = FURNITURE_STYLES.hunting.target;
+      const { center, face, radius } = FURNITURE_STYLES.hunting.target;
       this.archeryTargetList = this.mapLayout.decorations.filter((entry) => entry && entry.key === TARGET_KEY).map((entry) => {
         const place = decoPlacement(getDecoration(entry.key), entry);
         const spot = cellToWorldCoords(entry.cx, entry.cz);
-        return { x: spot.x + place.offsetX, y: this.decoSystem.entryHeight(entry) + center, z: spot.z + place.offsetZ, yaw: place.yaw, level: levelOfEntry(entry) };
+        const depth = face * place.scale;
+        return {
+          x: spot.x + place.offsetX + Math.sin(place.yaw) * depth,
+          y: this.decoSystem.entryHeight(entry) + center * place.scale,
+          z: spot.z + place.offsetZ + Math.cos(place.yaw) * depth,
+          yaw: place.yaw, radius: radius * place.scale, level: levelOfEntry(entry),
+        };
       });
     }
     return this.archeryTargetList;
@@ -135,7 +141,6 @@ export default {
   },
 
   arrowStruckTarget(from, to, level) {
-    const { radius } = FURNITURE_STYLES.hunting.target;
     for (const target of this.archeryTargets()) {
       if (target.level !== level) continue;
       const ahead = (point) => (point.x - target.x) * Math.sin(target.yaw) + (point.z - target.z) * Math.cos(target.yaw);
@@ -144,7 +149,7 @@ export default {
       if (before === after || before * after > 0) continue;
       const share = before / (before - after);
       const at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share, z: from.z + (to.z - from.z) * share };
-      if (Math.hypot(at.x - target.x, at.y - target.y, at.z - target.z) <= radius) return at;
+      if (Math.hypot(at.x - target.x, at.y - target.y, at.z - target.z) <= target.radius) return at;
     }
     return null;
   },

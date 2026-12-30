@@ -268,11 +268,8 @@ Nové zvuky jen z ElevenLabs: nejdřív poslech a výběr, zapojit až potom. Zv
 
 ## Džungle
 
-- [ ] Oltář v ruinách je poslední kus z kvádrů. Nahradit modelem, který barvou a mechem sedí ke stavebnici `ruins.glb`.
-
 ### Výroba a vaření (chybějící obrázky a modely)
 - [ ] Palec při jídle: neřídí se (u masa leží ze strany dlaně přes spodek masa); ostatní prsty se zavírají po povrch jídla.
-  - Hotové modely v `public/assets/props/` (zatím nepoužité): bylina, krunýř.
   - Výbava (až na ni dojde): nůž, palmový klobouk. Vesta z listů až po domluvě (napasování na postavu v Blenderu).
   - [ ] Přístav bude živý: až budou modely pirátů, přidat další obyvatele. Hostinský už za pultem stojí.
 

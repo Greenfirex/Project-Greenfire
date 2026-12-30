@@ -682,7 +682,7 @@ export const BUILDINGS = {
         { area: [5.5, -5.5, 10.3, 3.9], level: 'lower', missing: 0.15, fade: [8.8, 11.5] },
       ],
       stairs: [{ from: 'upper', to: 'lower', start: [0.3, 0], dir: [1, 0], width: 2, landing: 1.1, cheek: { thickness: 0.42, length: 0.7, rise: [0.25, 0.45] } }],
-      altars: [{ at: [-2.8, 0.2], yaw: 0, tiers: [[1.4, 0.25, 1, 0.3], [1.1, 0.5, 0.75, 0.2], [1.25, 0.14, 0.9, 0.5]] }],
+      altars: [{ at: [-2.8, 0.2], yaw: 0, model: 'altar_sun', size: [1.4, 0.89, 1] }],
       rubble: [
         { at: [-5, 2.6], radius: 1.2, count: 7 },
         { at: [2.4, -7.2], radius: 1.1, count: 6 },
@@ -755,7 +755,7 @@ export const BUILDINGS = {
       ],
       fireflies: [[-6.8, -0.6], [2.6, 2.2], [6.4, -1.4]],
       stairs: [],
-      altars: [{ at: [-4.6, -1.5], yaw: 0, tiers: [[1.1, 0.22, 0.8, 0.3], [0.8, 0.42, 0.6, 0.2]] }],
+      altars: [{ at: [-4.6, -1.5], yaw: 0, model: 'altar_small', size: [1.1, 0.64, 0.8] }],
       rubble: [
         { at: [-8.6, 2.4], radius: 1, count: 6 },
         { at: [3, -2.4], radius: 0.9, count: 5 },
@@ -812,19 +812,20 @@ export const BUILDINGS = {
         { at: [4, 6.6], radius: 0.8, count: 4 },
       ],
       crypt: {
+        model: `${ASSET_DIRS.props}crypt/krypta.glb`,
         half: 2.45,
         south: 1.3,
         north: 6.4,
         wall: 0.6,
         tops: { north: [2.4, 2.5, 1.7, 2, 1.5], west: [1.1, 1.3, 2, 2.4], east: [1, 0.9, 1.1, 1.5], south: [1.1, 1.5, 1.6, 1.3, 1] },
-        block: { course: 0.4, length: 0.95 },
+        vineSpacing: 0.95,
         vines: 0.35,
         door: { half: 0.8, height: 2 },
         debris: [[-1.9, 1.85, 0.7, 0.34, 0.5, 0.4], [-1.75, 5.85, 0.8, 0.4, 0.55, 1.1], [-2.05, 5.1, 0.45, 0.28, 0.4, 2.2], [2, 1.8, 0.5, 0.3, 0.42, 0.9]],
         shaft: { depth: 3.6, end: 7 },
         tomb: {
           half: 0.6, wall: 0.18, from: 3.4, to: 6.1, rim: 0.62, steps: [0.2, 0.41], tread: 0.32, reach: 3.6,
-          lid: { size: [1.7, 0.2, 2.85], motion: { seconds: 3.4, openHint: 'odsunout víko sarkofágu' } },
+          lid: { size: [1.7, 2.85], motion: { seconds: 3.4, openHint: 'odsunout víko sarkofágu' } },
         },
       },
     },
@@ -856,7 +857,7 @@ export const BUILDINGS = {
         { area: [-3.2, -2.2, 3, 2.4], missing: 0.4, fade: [1, 3.5] },
       ],
       stairs: [],
-      altars: [{ at: [-1.2, -1.4], yaw: 0, tiers: [[0.9, 0.2, 0.7, 0.3], [0.6, 0.38, 0.5, 0.2]] }],
+      altars: [{ at: [-1.2, -1.4], yaw: 0, model: 'altar_small', size: [0.9, 0.58, 0.7] }],
       rubble: [
         { at: [-3.9, 2.1], radius: 0.8, count: 4 },
         { at: [2.9, -1.9], radius: 0.7, count: 4 },
@@ -883,7 +884,7 @@ export const BUILDINGS = {
         {
           at: [0, 1.6],
           yaw: 0,
-          tiers: [[2, 0.3, 1.5, 0.4], [1.5, 0.5, 1, 0.25], [1.75, 0.16, 1.25, 0.2]],
+          model: 'altar_sun', size: [2, 0.96, 1.5],
           socket: { size: 0.42, rim: 0.13, height: 0.13 },
         },
         ringStone(57, [1.06, 2.1, 0.68], 0.05, 0.5, 0.34, 0.5),
@@ -933,7 +934,7 @@ export const BUILDINGS = {
         { area: [1.1, -1.1, 4, 1.1], missing: 0.3, fade: [2.5, 5] },
       ],
       stairs: [],
-      altars: [{ at: [-3.6, -1.6], yaw: Math.PI / 2, tiers: [[0.9, 0.2, 0.7, 0.3], [0.6, 0.36, 0.5, 0.2]] }],
+      altars: [{ at: [-3.6, -1.6], yaw: Math.PI / 2, model: 'altar_small', size: [0.9, 0.56, 0.7] }],
       rubble: [
         { at: [3.2, -3.6], radius: 0.8, count: 5 },
         { at: [-4.6, 3.6], radius: 0.7, count: 4 },

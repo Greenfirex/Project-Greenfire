@@ -1040,7 +1040,7 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   Z jeskyně se stále ovládá práh. Modely stolu, ponku a truhly určuje `furniture.models` jen na podlaze srubu.
   Původní označení dveří zůstává kvůli uloženým hrám,
   rám vchodu uvnitř stavby je zasunutý hlouběji (`SUNK_DEPTH`).
-- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi, sloupy, oblouky, dlažba, stupně a suť
+- **Zarostlé ruiny** (`world/buildingRuins.js`, `ruins` v katalogu, −67…−62, 14…23): zdi, sloupy, oblouky, dlažba, stupně, bočnice, oltáře a suť
   sdílejí stavebnici `props/ruin_walls/ruins.glb`. `buildingRuinWalls.js` spojí díly stavby do jednoho objektu
   a přebírá `sideOrientation` z modelu, jinak jsou díly vidět zevnitř. Oba díly oblouku mají počátek ve středu mezi pilíři.
   Překážky zdí používají původní horní hrany (`ruinWalls.json`). Při výměně sady zachovej profily i názvy dílů.
@@ -1061,7 +1061,8 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   a `tip` (na konci se opře o zem). `keepClear` drží trávu z hran jámy mimo kryptu.
   Rampa v podzemí smí klesat nejvýš o 1 m na buňku, větší rozdíl dostane skalní stěnu (`LEDGE_MIN`).
   Hrobka (−17…−10, 76…85) nesmí sousedit s Měsíční slují (−23…−19, 83…88). Chodba na západ (−19…−18, 80…81) je zavalená
-  a čeká na pokračování. Sloupy, rakve a pohřební stůl staví `utils/cryptPieces.js`; sloupy jsou nižší než řez stropu (3 m), jinak by byly vidět duté.
+  a čeká na pokračování. V `props/crypt/krypta.glb` je počátek na čele portálu. Díl `viko` musí zůstat samostatný kvůli otevírání.
+  Vybavení hrobky z `props/crypt/` je v katalogu nábytku. Sloupy musí zůstat nižší než řez stropu (3 m).
 - **Tajný průchod do Zarostlých ruin** (`jungle_passage`, `world/buildingSecretPassage.js`, −68, 18): oblouk s kamennou deskou před vchodem do jeskyně (−69, 18, patro −2).
   Deska jsou posuvné dveře s `sinks` (zajede do země, překážka zmizí hned při otevření), `once` a závorou bez modelu (`bar` bez `node`): zvenku drží,
   zevnitř ji první kliknutí rovnou otevře a průchod zůstane volný. `secret` dovoluje ovládání z jeskyně a drží u zavřených dveří pohled uvnitř.

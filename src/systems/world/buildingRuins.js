@@ -17,6 +17,10 @@ function part(plan, key, at, scale, yaw = 0, pitch = 0, roll = 0) {
   });
 }
 
+function debrisBlock(plan, key, at, size, yaw, pitch = 0, roll = 0) {
+  part(plan, key, at, [size[0] / 0.34, size[1] / 0.19, size[2] / 0.28], yaw, pitch, roll);
+}
+
 function stepBlock(plan, x, top, z, width, height, depth, yaw) {
   const tilt = plan.stone.tilt * 0.4;
   const pitch = (plan.rng() - 0.5) * tilt;
@@ -143,7 +147,7 @@ export default {
     const roll = (rng() - 0.5) * fallen.tilt;
     const key = pick(rng, ['debris0', 'debris1']);
     const y = plan.groundAt(x, z) - size[1] * (fallen.sink + rng() * 0.08);
-    part(plan, key, [x, y, z], [size[0] / 0.34, size[1] / 0.19, size[2] / 0.28], yaw, pitch, roll);
+    debrisBlock(plan, key, [x, y, z], size, yaw, pitch, roll);
     if (plan.growth && rng() < this.ruinGrowChance(plan, ruins, x, z, plan.growth.fallen.chance)) {
       this.addGrassSpot(plan, x + (rng() - 0.5) * 0.6, plan.groundAt(x, z), z + (rng() - 0.5) * 0.6, pick(rng, plan.growth.fallen.species), rngIn(rng, plan.growth.fallen.size));
     }
@@ -377,8 +381,14 @@ export default {
         for (let y = foot; y < top - 0.05; y += course) {
           const height = Math.min(course, top - y);
           const length = r1 - r - ruins.block.gap;
-          const size = alongX ? [length, height - ruins.block.gap, cheek.thickness] : [cheek.thickness, height - ruins.block.gap, length];
-          this.ruinStone(plan, [x, y + height / 2, z], size, 0, ruins.tint, 0.1, y + course >= top ? 1.5 : 0.4);
+          const cap = y + course >= top && height > course * 0.5;
+          const key = cap ? 'cheek_cap' : pick(rng, ['cheek_0', 'cheek_1', 'cheek_2']);
+          const width = cap ? 0.7 : 0.67;
+          const depth = cap ? 0.44 : 0.42;
+          const yaw = (alongX ? 0 : Math.PI / 2) + (rng() < 0.5 ? Math.PI : 0);
+          const tilt = ruins.tilt * (cap ? 1.5 : 0.4);
+          const scale = [length / width, (height - ruins.block.gap) / 0.33, cheek.thickness / depth];
+          part(plan, key, [x, y + ruins.block.gap / 2, z], scale, yaw, (rng() - 0.5) * tilt, (rng() - 0.5) * tilt);
         }
         const along = alongX ? x : z;
         plan.blocks.push({
@@ -403,7 +413,13 @@ export default {
     const [x, z] = altar.at;
     const ground = plan.groundAt(x, z);
     let y = ground - 0.1;
-    for (const [w, h, d, moss] of altar.tiers) {
+    if (altar.model) {
+      const [width, height, depth] = altar.model === 'altar_sun' ? [1.4, 0.89, 1] : [0.9, 0.58, 0.7];
+      const [w, h, d] = altar.size;
+      part(plan, altar.model, [x, y, z], [w / width, h / height, d / depth], altar.yaw);
+      y += h;
+    }
+    for (const [w, h, d, moss] of altar.tiers || []) {
       const tilt = y > ground + 0.5 ? 0.06 : 0.01;
       pushBox(plan.stones, {
         center: [x, y + h / 2, z],
@@ -419,7 +435,7 @@ export default {
       y += h;
     }
     if (altar.socket) this.ruinSocket(plan, ruins, altar, y);
-    const [w0, , d0] = altar.tiers[0];
+    const [w0, , d0] = altar.size || altar.tiers[0];
     const reach = Math.max(w0, d0) / 2;
     plan.blocks.push({ alongX: true, at: z, from: x - reach, to: x + reach, bottom: ground - 1, top: y, half: reach });
   },
@@ -439,6 +455,9 @@ export default {
 
   ruinRubble(plan, ruins) {
     const { rng } = plan;
+    for (const [x, z, width, tall, deep, yaw] of ruins.crypt?.debris || []) {
+      debrisBlock(plan, pick(rng, ['debris0', 'debris1']), [x, -0.03, z], [width, tall, deep], yaw);
+    }
     for (const pile of ruins.rubble) {
       for (let i = 0; i < pile.count; i += 1) {
         const a = rng() * TAU;

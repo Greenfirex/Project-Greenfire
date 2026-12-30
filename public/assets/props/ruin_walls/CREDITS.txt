@@ -1,1 +1,3 @@
 ruins.glb — vlastní stavebnice pro Project Greenfire. Profily zdí odpovídají původní sadě.
+
+Oltáře, bočnice schodů, terč, vrak a sloup s břečťanem – vlastní modely pro Project Greenfire.

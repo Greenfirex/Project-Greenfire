@@ -73,12 +73,8 @@ const FORMS = {
     }
   },
 
-  altar(out, { tiers }) {
-    let y = -0.1;
-    for (const [key, width, height, depth] of tiers) {
-      putSized(out, key, [0, y, 0], [width, height, depth], (out.rng() - 0.5) * 0.08);
-      y += height;
-    }
+  altar(out) {
+    put(out, 'altar_sun', [0, -0.05, 0], [1, 1, 1], 0);
   },
 
   rubble(out, { count, radius }) {

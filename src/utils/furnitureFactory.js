@@ -16,7 +16,6 @@ import { shaded, addLog, logShade } from './furnitureParts.js';
 import { buildTimber } from './sawmillPieces.js';
 import { buildHuntingPiece } from './huntingPieces.js';
 import { buildLighthousePiece } from './lighthousePieces.js';
-import { buildCryptPiece } from './cryptPieces.js';
 import { buildRuneStone } from './runeStone.js';
 import { pushMug, mapSheet, pushMapDagger } from './pirateTrinkets.js';
 import { buildCandles, buildSkullPost, buildGhostLamp, buildHerbBed, buildClayPots, buildHerbBasket, buildToadCage, buildBooks } from './voodooCharms.js';
@@ -434,7 +433,6 @@ function buildPiece(out, piece) {
   else if (piece.kind === 'hunting') buildHuntingPiece(out, piece, style, place);
   else if (piece.kind === 'runeStone') buildRuneStone(out, style);
   else if (piece.kind === 'lighthouse') buildLighthousePiece(out, piece, style);
-  else if (piece.kind === 'crypt') buildCryptPiece(out, piece, style);
 }
 
 export function furnitureTemplate(scene, piece) {
