@@ -859,8 +859,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   Rozpracovaná série je dočasná stejně jako prodleva a při načtení se zahodí.
 - Po kontaktu rozhodne rozdíl útoku a obrany o škrábnutí, běžné či kritické ráně (`combatRoll.js`).
   Základ je pevné číslo. Po násobku zásahu a podílu dalšího cíle se uplatní odolnost
-  a pak procentuální snížení fyzické rány zbrojí (`damageBreakdown` v `damage.js`).
-  Průraz snižuje zbroj před převodem na procenta. Záporná odolnost je slabina.
+  a pak se od fyzické rány zbroj přímo odečte, vždy ale projde aspoň pětina (`damageBreakdown` v `damage.js`).
+  Stejný výpočet platí pro tvory, proto mají krunýře malá čísla: zbraně dávají jen 40–95. Průraz zbroj před odečtením zmenší.
+  Záporná odolnost je slabina. Oblečení dává jen `armor`, obrana (škrábnutí) patří obratnosti. Orientačně: pirátská sada 25, z písečného běsa 50.
 - Obnova energie se řídí pronásledováním hráče na stejném patře a krátkou lhůtou od útoku nebo zásahu
   (`PLAYER_BASE.stamina`). Kontrola dosahu `isPlayerInCombat` by po jediném úskoku dovolila rychlou obnovu.
 - Tvorové bijí stejným systémem: výseč (na zemi jako vyjíždějící oblouk) s nápřahem, směr zamknou až `BITE_AIM_LOCK` před

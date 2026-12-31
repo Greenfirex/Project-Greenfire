@@ -2,11 +2,11 @@
 // Body do vlastností se nejdřív jen rozdělí (náhled zeleně) a platí až po Potvrdit; zavření okna je vrátí.
 import { PLAYER_ATTRIBUTES, attributeBonus } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
-import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, armorReduction, damageBreakdown } from '../data/catalogs/damage.js';
+import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../data/catalogs/damage.js';
 import { scaleDamage, strikeChances } from '../utils/combatRoll.js';
 import { decimal } from './itemStats.js';
 
-const EXAMPLE_HITS = [30, 60, 100];
+const EXAMPLE_HITS = [50, 100, 200];
 const EXAMPLE_DEFENSES = [6, 10, 15];
 const EXAMPLE_ATTACKS = [9, 14, 20];
 const COMBAT = [
@@ -354,7 +354,6 @@ export default class CharacterStats {
     return [
       ...this.sourceRows(this.data.armorSources),
       { label: 'Zbroj', value: decimal(next.armor), tone: 'total' },
-      { label: 'Snížení fyzického poškození', value: `${decimal(armorReduction(next.armor) * 100)} %` },
       { label: `Z rány ${EXAMPLE_HITS.join(' / ')} projde`, value: dealt.join(' / ') },
     ];
   }

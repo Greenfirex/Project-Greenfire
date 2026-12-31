@@ -886,7 +886,7 @@ export default {
     if (detail.resistance > 0) steps.push(`odolnost na ${typeName} −${detail.resistance} % = ${number(detail.afterResist)}`);
     else if (detail.resistance < 0) steps.push(`slabina na ${typeName} +${-detail.resistance} % = ${number(detail.afterResist)}`);
     else steps.push(`${typeName}, bez odolnosti`);
-    if (detail.armor > 0) steps.push(`zbroj ${number(detail.armor)} (−${number(detail.reduction * 100)} %) = ${number(detail.afterArmor)}`);
+    if (detail.armor > 0) steps.push(`zbroj −${number(detail.afterResist - detail.afterArmor)} = ${number(detail.afterArmor)}`);
     steps.push(`zaokrouhleno ${detail.dealt}`);
     return steps.join(' · ');
   },

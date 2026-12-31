@@ -1,12 +1,8 @@
-// Fyzické i magické odolnosti upraví zásah jako první. Zbroj pak tlumí jen fyzické rány.
+// Fyzické i magické odolnosti upraví zásah jako první. Zbroj se pak od fyzické rány odečte, vždy ale projde aspoň pětina.
 // Záporná odolnost je slabina. Stejná pravidla platí pro hráče i tvory.
 const MAX_RESISTANCE = 75;
 const MIN_RESISTANCE = -100;
-const ARMOR_HALF = 50;
-
-export function armorReduction(armor) {
-  return armor > 0 ? armor / (armor + ARMOR_HALF) : 0;
-}
+const MIN_ARMOR_PASS = 0.2;
 
 export const DAMAGE_TYPES = {
   blunt: {
@@ -75,8 +71,7 @@ export function damageBreakdown(points, damageType, resistances, armor) {
   const resistance = type && resistances ? clampResistance(resistances[damageType]) : 0;
   const afterResist = damage * (1 - resistance / 100);
   const effectiveArmor = type?.group === 'physical' && Number.isFinite(armor) ? Math.max(0, armor) : 0;
-  const reduction = armorReduction(effectiveArmor);
-  const afterArmor = afterResist * (1 - reduction);
+  const afterArmor = Math.max(afterResist * MIN_ARMOR_PASS, afterResist - effectiveArmor);
   const dealt = Math.max(1, Math.round(afterArmor));
-  return { damage, resistance, afterResist, armor: effectiveArmor, reduction, afterArmor, dealt, damageType };
+  return { damage, resistance, afterResist, armor: effectiveArmor, afterArmor, dealt, damageType };
 }

@@ -37,6 +37,22 @@ export const LOOT_TABLES = {
       treasure: { label: 'Poklad', picks: [4, 6], odds: { common: 15, uncommon: 45, rare: 40 }, gold: [30, 60] },
     },
   },
+  skeleton: {
+    pool: {
+      twine: [1, 2],
+      shell: [1, 2],
+      stick: [1, 2],
+      arrow: [2, 5],
+      torch: 1,
+      lockpick: 1,
+      rum: 1,
+      water_bottle_empty: 1,
+    },
+    defaultGrade: 'plain',
+    grades: {
+      plain: { label: 'Obyčejná', picks: [1, 2], odds: { common: 60, uncommon: 40 }, gold: [1, 6] },
+    },
+  },
 };
 
 export function getLootTable(key) {

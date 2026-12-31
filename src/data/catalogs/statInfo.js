@@ -62,7 +62,7 @@ export const PLAYER_STAT_INFO = {
   },
   armor: {
     label: 'Zbroj',
-    text: 'Po započtení odolností pohltí část fyzické rány. Proti kouzlům nepomáhá.',
+    text: 'Odečte se od každé fyzické rány, vždy ale projde aspoň pětina. Proti kouzlům nepomáhá.',
   },
   damage: {
     label: 'Rána',

@@ -190,7 +190,6 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 - [ ] Podle výsledků doladit výcvik, výbavu a odměny. Vyzkoušet vylepšené zbraně se stávajícími modely. Projít hlavní trasu od pláže po maják a umístit staré tvory hlavně k volitelným odměnám. Sílu tvorů ponechat nezávislou na úrovni hráče.
 - [ ] Po odladění obtížnosti Dobrodruh odvodit Příběh a Trosečníka. Zvážit vlastní posuvníky. Volbu ukazatelů ponechat nezávislou na obtížnosti.
 
-- [ ] Brnění v jednotlivých slotech má zvyšovat obranu o procento ze základu až do stanoveného stropu.
 - [ ] Úrovně a vlastnosti: vyzkoušet ve hře proužek zkušeností, novou úroveň a tlačítka +; doladit zkušenosti za tvory, kolik jich chce úroveň, 3 body za úroveň a co dává bod. Zvážit vliv obratnosti na rychlost.
 
 ### Goblini a jejich kemp (−43…−37, −10…−3, hliněná prohlubeň mezi skalami)

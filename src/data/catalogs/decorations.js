@@ -1481,7 +1481,7 @@ export const DECORATION_TYPES = {
     backToEdge: 0.35,
     lootVerb: 'prohledat',
     lootSounds: { open: 'boneRattle', take: 'corpseSearch' },
-    loot: { pirate_hat: 1, pirate_coat: 1, pirate_pants: 1, pirate_boots: 1 },
+    loot: { table: 'skeleton' },
   },
   path: {
     displayName: 'Cesta',

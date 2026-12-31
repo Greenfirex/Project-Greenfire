@@ -874,7 +874,7 @@ export const ITEM_TYPES = {
     weight: 1.3,
     kind: 'wear',
     slot: 'legs',
-    bonus: { defense: 1, armor: 3 },
+    bonus: { armor: 12 },
     wear: {
       fitted: `${ASSET_DIRS.characters}castaway/outfit/sand_belt.glb`, hipGap: 0.035,
       underCoat: { waist: 0.042, plates: 0.085, plateTop: 0.93, buckle: 0.045 },
@@ -889,7 +889,7 @@ export const ITEM_TYPES = {
     weight: 2.2,
     kind: 'wear',
     slot: 'chest',
-    bonus: { defense: 2, armor: 4 },
+    bonus: { armor: 17 },
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/sand_chest.glb`, backGap: 0.035 },
   },
   sand_helmet: {
@@ -901,7 +901,7 @@ export const ITEM_TYPES = {
     weight: 0.7,
     kind: 'wear',
     slot: 'head',
-    bonus: { defense: 1, armor: 2 },
+    bonus: { armor: 8 },
     wear: { model: `${ASSET_DIRS.props}sand_helmet/sand_helmet.glb`, width: 0.27, seat: 0.37, forward: -0.02, yaw: 0 },
   },
   sand_greave: {
@@ -913,7 +913,7 @@ export const ITEM_TYPES = {
     weight: 1,
     kind: 'wear',
     slot: 'feet',
-    bonus: { defense: 1, armor: 2 },
+    bonus: { armor: 8 },
     wear: { model: `${ASSET_DIRS.props}sand_greave/sand_greave.glb`, shins: true },
   },
   sand_bracer: {
@@ -925,7 +925,7 @@ export const ITEM_TYPES = {
     weight: 0.9,
     kind: 'wear',
     slot: 'hands',
-    bonus: { defense: 1, armor: 1 },
+    bonus: { armor: 5 },
     wear: { model: `${ASSET_DIRS.props}sand_bracer/sand_bracer.glb`, forearms: true },
   },
   pirate_hat: {
@@ -937,7 +937,7 @@ export const ITEM_TYPES = {
     weight: 0.3,
     kind: 'wear',
     slot: 'head',
-    bonus: { defense: 1, armor: 1 },
+    bonus: { armor: 4 },
     wear: { model: `${ASSET_DIRS.props}pirate_hat/pirate_hat.glb`, width: 0.48, seat: 0.62, forward: 0.03, yaw: 0 },
   },
   pirate_coat: {
@@ -949,7 +949,7 @@ export const ITEM_TYPES = {
     weight: 1.5,
     kind: 'wear',
     slot: 'chest',
-    bonus: { defense: 2, armor: 3 },
+    bonus: { armor: 10 },
     wear: {
       fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_coat.glb`, hipGap: 0.1, hipTilt: 0.05, backGap: 0.025,
       longSleeves: true, coversBelt: true,
@@ -964,7 +964,7 @@ export const ITEM_TYPES = {
     weight: 0.6,
     kind: 'wear',
     slot: 'legs',
-    bonus: { defense: 1, armor: 2 },
+    bonus: { armor: 7 },
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_pants.glb` },
   },
   pirate_boots: {
@@ -976,7 +976,7 @@ export const ITEM_TYPES = {
     weight: 1,
     kind: 'wear',
     slot: 'feet',
-    bonus: { defense: 1, armor: 1 },
+    bonus: { armor: 4 },
     wear: { fitted: `${ASSET_DIRS.characters}castaway/outfit/pirate_boots.glb` },
   },
   captain_ring: {
@@ -1043,7 +1043,7 @@ export const ITEM_TYPES = {
     weight: 1.4,
     kind: 'wear',
     slot: 'offhand',
-    bonus: { defense: 2, armor: 2 },
+    bonus: { armor: 5 },
     model: `${ASSET_DIRS.props}turtle_shield/turtle_shield.glb`,
     shield: {
       blockChance: TURTLE_SHIELD_BLOCK,
