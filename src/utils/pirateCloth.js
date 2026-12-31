@@ -20,31 +20,42 @@ function bone(ctx, angle, length, thick) {
 export function pirateFlagTexture(scene, name, colors) {
   const width = 256;
   const height = 176;
-  const texture = new DynamicTexture(name, { width, height }, scene, true);
+  const scale = 3;
+  const texture = new DynamicTexture(name, { width: width * scale, height: height * scale }, scene, true);
   const ctx = texture.getContext();
   const rng = createRng(1717);
+  ctx.save();
+  ctx.scale(scale, scale);
   ctx.clearRect(0, 0, width, height);
 
   ctx.fillStyle = colors.cloth;
   ctx.beginPath();
   ctx.moveTo(0, 0);
   for (let x = 0; x <= width * 0.72; x += 16) ctx.lineTo(x, rng() * 6);
-  for (let y = 0; y <= height; y += 12) ctx.lineTo(width * (0.72 + rng() * 0.26), y);
+  for (let y = 0; y < height; y += 3) {
+    const edge = width * (0.89 + 0.055 * Math.sin(y * 0.18) + 0.04 * Math.sin(y * 0.36));
+    ctx.lineTo(edge - rng() * 8, y);
+    if (rng() < 0.15) ctx.lineTo(edge - 18 - rng() * 50, y + rng() * 6);
+  }
   for (let x = width * 0.72; x >= 0; x -= 16) ctx.lineTo(x, height - rng() * 8);
   ctx.closePath();
   ctx.fill();
+  ctx.clip();
 
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = colors.stain;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 32; i++) {
     ctx.beginPath();
-    ctx.arc(rng() * width * 0.8, rng() * height, 10 + rng() * 28, 0, Math.PI * 2);
+    ctx.ellipse(rng() * width, rng() * height, 5 + rng() * 40, 1 + rng() * 9, rng() * 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.fillStyle = colors.bone;
+  ctx.fillRect(0, 0, 17, height);
+  for (let y = 0; y < height; y += 4) ctx.fillRect(15, y, 0.8, 2.5);
   ctx.globalAlpha = 1;
 
   ctx.save();
-  ctx.translate(width * 0.36, height * 0.47);
+  ctx.translate(width * 0.42, height * 0.49);
   ctx.fillStyle = colors.bone;
   bone(ctx, 0.62, 118, 11);
   bone(ctx, -0.62, 118, 11);
@@ -67,13 +78,21 @@ export function pirateFlagTexture(scene, name, colors) {
   for (let x = -12; x <= 12; x += 8) ctx.fillRect(x - 1, 14, 2, 14);
   ctx.restore();
 
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = colors.bone;
+  for (let x = 0; x < width; x += 1.3) ctx.fillRect(x, 0, 0.35, height);
+  ctx.fillStyle = colors.cloth;
+  for (let y = 0; y < height; y += 1.1) ctx.fillRect(0, y, width, 0.4);
+  ctx.globalAlpha = 0.4;
+  for (let i = 0; i < 1800; i++) ctx.fillRect(rng() * width, rng() * height, rng() * 3, rng());
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 15; i++) {
     ctx.beginPath();
-    ctx.arc(rng() * width * 0.85, rng() * height, 3 + rng() * 9, 0, Math.PI * 2);
+    ctx.ellipse(width * (0.64 + rng() * 0.3), rng() * height, 2 + rng() * 12, 0.4 + rng() * 2, rng() * 0.3 - 0.15, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
   texture.hasAlpha = true;
   texture.update();
   return texture;

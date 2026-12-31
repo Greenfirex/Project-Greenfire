@@ -28,18 +28,21 @@ export default {
     pole.taper = 0.3;
     this.addLog(plan, pole, placeUpright(x, z), this.logShade(plan), false, true);
 
-    const topX = x - flag.lean;
     const topY = flag.height - 0.12;
     const [w, h] = flag.size;
     const buffer = createBuffer();
     const paint = (px, py, pz, up) => plan.paint([1, 1, 1], px, py, pz, up);
-    pushSheet(buffer, 10, 6, (u, v) => [
-      topX + flag.dir * u * w,
-      topY - v * h - flag.droop * u * u - 0.06 * Math.sin(u * Math.PI * 1.5) * v,
-      z + Math.sin(u * Math.PI * 2.3 + v * 0.8) * flag.wave * u,
-    ], paint);
+    const cols = 36;
+    const rows = 16;
+    pushSheet(buffer, cols, rows, (u, v) => {
+      const y = topY - v * h;
+      const t = (y - foot) / (pole.to - foot);
+      const arch = 4 * t * (1 - t);
+      return [x - flag.lean * t - pole.sag * arch + flag.dir * u * w, y, z + pole.bow * arch];
+    }, paint);
     plan.sheets.push({
       suffix: 'flag',
+      cloth: { flag, cols, rows },
       buffer,
       material: this.drawnMaterial(`buildingFlagMat_${plan.key}`, () => pirateFlagTexture(this.s, `buildingFlag_${plan.key}`, flag.colors), true),
     });

@@ -115,6 +115,7 @@ export default class BuildingSystem {
     this.decks = [];
     this.doors = [];
     this.swings = [];
+    this.flags = [];
     this.furnitureLights = [];
     this.life = [];
     this.openDoors = new Set();
@@ -143,6 +144,7 @@ export default class BuildingSystem {
     this.decks = [];
     this.doors = [];
     this.swings = [];
+    this.flags = [];
     this.furnitureLights = [];
     this.life = [];
     this.hovered = null;
@@ -865,6 +867,7 @@ export default class BuildingSystem {
     for (const sheet of plan.sheets) {
       const mesh = this.addMesh(plan, sheet.suffix, sheet.buffer, sheet.material, sheet.part || 'lower');
       if (sheet.hammock) sheet.hammock.mesh = mesh;
+      if (sheet.cloth) this.attachFlag(plan, sheet, mesh);
     }
     this.finishSwings(plan, paintMat);
     this.finishDoors(plan, { planks: plankMat, stone: stoneMat, paint: this.paintMaterial(`buildingPaintMat_${entry.key}`) });
