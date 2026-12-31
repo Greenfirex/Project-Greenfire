@@ -49,7 +49,7 @@ import FireHaloSystem from '../systems/atmosphere/fireHaloSystem.js';
 import SimSystem from '../systems/core/simSystem.js';
 import NavigationSystem, { WADE_DEPTH } from '../systems/core/navigationSystem.js';
 import InputSystem from '../systems/core/inputSystem.js';
-import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT, PLAYER_BODY } from '../systems/player/playerSystem.js';
+import PlayerSystem, { STEP_LIMIT, PLAYER_EYE_HEIGHT, PLAYER_BODY, WALK_SPEED, MOVE_SPEED } from '../systems/player/playerSystem.js';
 import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
 import WaterDrips from '../effects/waterDrips.js';
@@ -130,6 +130,7 @@ import ExplorationSystem from '../systems/world/explorationSystem.js';
 import BestiarySystem from '../systems/creatures/bestiarySystem.js';
 import { takeModelError, preloadModel, loadContainer, loadImported } from '../utils/assetLoader.js';
 import { WAVE_TIME_WRAP } from '../utils/waterWaves.js';
+import { advanceWind } from '../utils/plantWind.js';
 import { ROD } from '../data/catalogs/fishing.js';
 import { ITEM_TYPES, RECIPE_STATIONS, STASH_SLOTS, barEntry, getTool, hotbarTool, itemFill, itemFood, itemSpell, itemTravel, toolForItem } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
@@ -301,6 +302,7 @@ export default class GameScene {
     this.floraSystem = new FloraSystem(scene);
     this.floraSystem.floorKeyAt = (cx, cz) => this.terrainSystem.floorKeyAt(cx, cz);
     this.floraSystem.waterLevelAtCell = (cx, cz) => this.waterLevelAtCell(cx, cz);
+    this.floraSystem.inlandWaterAt = (cx, cz) => Boolean(this.waterBodyAtCell(cx, cz));
     this.cliffVineSystem = new CliffVineSystem(scene);
     this.caveFrameSystem = new CaveFrameSystem(scene);
     this.cliffDressSystem = new CliffDressSystem(scene);
@@ -730,6 +732,7 @@ export default class GameScene {
 
     this.s.onBeforeRenderObservable.add(() => {
       const dt = Math.min(this.engine.getDeltaTime() / 1000, MAX_STEP_SECONDS);
+      advanceWind(dt, this.weatherSystem.mix().wind);
       const pools = this.terrainSystem.cavePools.get(this.playerSystem.level);
       const position = this.editor.active || this.isLoading ? null : this.playerSystem.root?.position;
       const { sunOpening, sunFrame, amount } = this.revealSystem.state;
@@ -791,11 +794,12 @@ export default class GameScene {
       if (this.paused || this.decorShaping) {
         if (this.editor.active) {
           this.pickupSparkles.clear();
+          this.updatePlantContacts(dt);
           this.clearSpellVisuals();
           this.updateEditorCamera(dt);
           this.waterSystem.update(dt);
           this.updateWaveSpray();
-          this.decoSystem.updateWind(this.floraSystem.clock, this.weatherSystem.mix().wind);
+          this.decoSystem.updateWind();
           this.updateRain(dt);
           this.updateWaterCaustics();
           this.editor.updateHeightLabels();
@@ -815,7 +819,7 @@ export default class GameScene {
       this.updateRain(dt);
       this.decoHighlight.update(dt);
       this.bundleSystem.update(dt, this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position, this.playerSystem.level);
-      this.decoSystem.updateWind(this.floraSystem.clock, this.weatherSystem.mix().wind);
+      this.decoSystem.updateWind();
       if (this.isLoading) {
         this.audioSystem.update(dt);
         this.refreshClock();
@@ -827,6 +831,7 @@ export default class GameScene {
       this.updateIntro(dt);
       this.updateDeath(dt);
       if (!this.editorSaving && !this.sleep && !this.runeTrip) this.creatureSystem.update(this.simSystem.halted ? dt : dt * this.simSystem.speed);
+      this.updatePlantContacts(dt);
       this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.updateCampLife(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt);
@@ -1557,6 +1562,32 @@ export default class GameScene {
       excluded.push(...anchor.getChildMeshes());
     }
     this.waterSystem.setReflectionExclusions(excluded);
+  }
+
+  updatePlantContacts(dt) {
+    const flora = this.floraSystem;
+    const player = this.playerSystem;
+    const view = this.viewCircle();
+    if (view && !flora.hidden && !this.editor.active && player.level === 0) {
+      const reach = (view.radius + 2) ** 2;
+      const human = PLAYER_BODY.radius + 0.39;
+      const touch = (node, radius) => {
+        if (!node || !node.isEnabled()) return;
+        const { x, z } = node.position;
+        if ((x - view.x) ** 2 + (z - view.z) ** 2 > reach) return;
+        if (this.terrainSystem.bridgeDeckAt(x, z) !== null || this.onBuildingDeck(x, z, 0)) return;
+        flora.touchPlants(node, radius, WALK_SPEED * dt, MOVE_SPEED * dt);
+      };
+      if (!player.climb && !this.sleep && !this.runeTrip) touch(player.root, human);
+      for (const group of [this.creatureSystem.creatures, this.creatureSystem.npcs]) {
+        for (const actor of group) {
+          if (actor.level !== 0 || actor.dead || actor.unseen || actor.buried) continue;
+          touch(actor.holder, actor.type.npc ? human : Math.min(1, 0.33 + actor.bodyLength * 0.25));
+        }
+      }
+    }
+    this.decoSystem.updateBushes(dt, flora.contacts);
+    flora.updateBends(dt);
   }
 
   viewCircle() {

@@ -18,6 +18,9 @@ import { missesBody } from '../../utils/bodyClearance.js';
 import PathSystem from './pathSystem.js';
 import ContactShadow from '../../utils/contactShadow.js';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { closestStep, plantSpring } from '../flora/plantMotion.js';
+import { smoothstep } from '../../utils/noise.js';
+import { flowerGust, windFlow } from '../../utils/plantWind.js';
 
 const PATH_SURFACE = 0.02;
 const FLAT_SINK = 0.015;
@@ -150,6 +153,7 @@ export default class DecoSystem {
     this.pendingPieces = [];
     this.areas = new Map();
     this.activeAreas = new Set();
+    this.movingBushes = new Map();
     this.areaByAnchor = new WeakMap();
     this.areaView = null;
     this.hidden = false;
@@ -602,6 +606,12 @@ export default class DecoSystem {
     else if (!def.flower) anchor.rotation.y = yaw;
     if (entry.deck && this.deckAt) this.leanOnDeck(anchor, entry, spotX, spotZ, yaw);
     if (def.flower) area.flowers.add(anchor);
+    if ((def.bush || def.kind === 'bush') && def.blocks === false && (!def.byHand || def.gather?.berries)
+      && !entry.deck && levelOfEntry(entry) === 0 && !anchor.rotationQuaternion) {
+      const radius = def.radius * place.scale;
+      area.bushes.set(anchor, radius);
+      area.bushReach = Math.max(area.bushReach, radius);
+    }
     if (def.light) area.lights.add(anchor);
     if (def.surface && def.box) area.surfaces.add(anchor);
     if (def.onWall) this.wallAnchors.add(anchor);
@@ -704,6 +714,8 @@ export default class DecoSystem {
         minX: areaX * AREA_WORLD,
         minZ: areaZ * AREA_WORLD,
         flowers: new Set(),
+        bushes: new Map(),
+        bushReach: 0,
         lights: new Set(),
         surfaces: new Set(),
         trees: new Map(),
@@ -804,6 +816,8 @@ export default class DecoSystem {
     this.wallAnchors.delete(node);
     const area = this.areaByAnchor.get(node);
     area.flowers.delete(node);
+    area.bushes.delete(node);
+    this.movingBushes.delete(node);
     area.lights.delete(node);
     area.surfaces.delete(node);
     this.areaByAnchor.delete(node);
@@ -855,20 +869,72 @@ export default class DecoSystem {
     }
   }
 
-  updateWind(time, scale = 1) {
+  updateBushes(dt, contacts) {
+    for (const state of this.movingBushes.values()) state.pressure = 0;
+    if (!this.hidden) {
+      for (const c of contacts) {
+        for (const area of this.activeAreas) {
+          if (!area.bushes.size || !inReach(area, c, c.reach + area.bushReach)) continue;
+          for (const [anchor, radius] of area.bushes) {
+            const pos = anchor.position;
+            const t = closestStep(c, pos.x, pos.z);
+            const dx = pos.x - c.x + t * c.dx;
+            const dz = pos.z - c.z + t * c.dz;
+            const d2 = dx * dx + dz * dz;
+            const range = radius + c.radius * 0.62;
+            if (d2 >= range * range) continue;
+            const height = Math.abs(pos.y - c.y + t * c.dy);
+            const pressure = (1 - smoothstep(0, range * range, d2)) * (1 - smoothstep(0.28, 0.65, height));
+            const model = anchor.metadata.model;
+            if (pressure < 0.005 || !model?.isEnabled()) continue;
+            let state = this.movingBushes.get(anchor);
+            if (!state) {
+              const meshes = model.getChildMeshes().filter(mesh => mesh.isWorldMatrixFrozen);
+              for (const mesh of meshes) mesh.unfreezeWorldMatrix();
+              state = { meshes, x: 0, z: 0, vx: 0, vz: 0, pressure: 0, radius };
+              this.movingBushes.set(anchor, state);
+            }
+            if (pressure <= state.pressure) continue;
+            const side = 0.75 / Math.sqrt(d2 + 0.08);
+            state.pressure = pressure;
+            state.targetX = (dx * side + c.dragX) * (0.28 + 0.13 * c.rush);
+            state.targetZ = (dz * side + c.dragZ) * (0.28 + 0.13 * c.rush);
+          }
+        }
+      }
+    }
+    for (const [anchor, state] of this.movingBushes) {
+      const spring = plantSpring(dt, 16 / (0.7 + state.radius * 0.55));
+      const x = state.targetX * state.pressure;
+      const z = state.targetZ * state.pressure;
+      const dx = state.x - x;
+      const dz = state.z - z;
+      state.x = x + dx * spring.position + state.vx * spring.drift;
+      state.z = z + dz * spring.position + state.vz * spring.drift;
+      state.vx = dx * spring.pull + state.vx * spring.velocity;
+      state.vz = dz * spring.pull + state.vz * spring.velocity;
+      if (!state.pressure && Math.hypot(state.x, state.z) < 0.001 && Math.hypot(state.vx, state.vz) < 0.015) {
+        anchor.rotation.x = anchor.rotation.z = 0;
+        for (const mesh of state.meshes) if (!mesh.isDisposed()) mesh.freezeWorldMatrix();
+        this.movingBushes.delete(anchor);
+        continue;
+      }
+      const sin = Math.sin(anchor.rotation.y);
+      const cos = Math.cos(anchor.rotation.y);
+      anchor.rotation.x = state.z * cos + state.x * sin;
+      anchor.rotation.z = state.z * sin - state.x * cos;
+    }
+  }
+
+  updateWind() {
     if (this.contactShadow) this.contactShadow.flush();
-    const seconds = Number.isFinite(time) ? time : 0;
     for (const anchor of this.activeAnchors('flowers')) {
       if (!anchor || anchor.isDisposed()) continue;
-      const phase = anchor.position.x * 0.55 + anchor.position.z * 0.42;
-      const gust = Math.sin(seconds * 0.8 + phase * 0.35);
-      const pushX = Math.sin(seconds * 1.6 + phase) * 0.55
-        + Math.sin(seconds * 3.4 + phase * 2.1) * 0.2;
-      const pushZ = Math.cos(seconds * 1.25 + phase * 1.4) * 0.45
-        + Math.cos(seconds * 2.9 + phase * 0.7) * 0.15;
-      const amount = 0.28 * scale * (0.7 + 0.3 * gust);
-      anchor.rotation.x = pushZ * amount;
-      anchor.rotation.z = -pushX * amount;
+      const { x, z } = anchor.position;
+      const amount = 0.025 + 0.18 * flowerGust(x, z);
+      const flutter = Math.sin(windFlow.w + x * 1.7 - z * 1.3) * 0.22;
+      anchor.rotation.x = (windFlow.y + windFlow.x * flutter) * amount;
+      anchor.rotation.z = -(windFlow.x - windFlow.y * flutter) * amount;
     }
   }
 

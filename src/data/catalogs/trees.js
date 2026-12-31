@@ -327,6 +327,7 @@ const TREE_RECIPES = {
   pandan_a: {
     shape: 'palm',
     file: 'pandan_a.glb',
+    rosettes: [[-0.004, 0.246, 0.009], [0.194, 0.144, -0.030], [-0.186, 0.126, 0.015]],
     height: 4.2,
     lean: 0.4,
     trunkRadius: 0.13,
@@ -369,6 +370,7 @@ const TREE_RECIPES = {
   pandan_b: {
     shape: 'palm',
     file: 'pandan_b.glb',
+    rosettes: [[0.219, 0.313, 0.068], [-0.225, 0.194, 0.192], [-0.125, 0.277, -0.187]],
     height: 4.8,
     lean: 0.3,
     trunkRadius: 0.13,

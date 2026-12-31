@@ -375,9 +375,16 @@ vzhled si dělá každý příjemce sám, světla dál mění jen `dayNightSyste
   by mlha brala vzdálenost od kamery, ne od postavy, a tráva i voda mají vlastní programy bez mlhy.
   Mlha počasí proto zkracuje dohled postavy (`sightSystem.setHaze`): za dohledem se svět zešedí
   do barvy pozadí (`clearColor`), kterou počasí zesvětlí do šeda.
-- Vítr počasí jen násobí sílu houpání (`setWindScale` v `treeWindPlugin.js`, `windScale` u trávy,
-  květiny v `decoSystem.updateWind`). Rychlost houpání se nemění, jinak by rostliny při změně
-  poskočily.
+- `plantWind.js` posouvá vítr jednou za snímek i při vypnuté trávě. Počasí mění sílu a rychlost
+  poryvů. Fáze se sčítá po krocích, aby rostliny při změně počasí neposkočily. Tráva, keře
+  a koruny používají stejnou vlnu ve světových souřadnicích s různým zpožděním. Květiny
+  počítají stejnou vlnu v `decoSystem.updateWind`. Směr a rychlost se nepravidelně mění.
+  Strom a keř vzorkují poryv u paty, aby se přes korunu nepřelévala optická deformace.
+  `plantParts.js` spojí při načtení švy modelu a `foliageMotion.js` uloží do `leafBend` směr
+  ohybu, pružnost a fázi listu či skupiny listů. U palem hledá korunu pro každý kmen zvlášť.
+  Pandány mají v `trees.js` středy růžic v původních souřadnicích modelu (`rosettes`).
+  Celá část zasahující do spodních 38 % výšky patří u obou modelů ke kmeni nebo kořenům.
+  U listů nese celá část čtvrté složky `leafBend` číslo růžice a desetinná část fázi listu.
 - Za oblačna slábne slunce, ale světlo oblohy mírně sílí (`skyLift`), jinak bouřka vypadala jako noc.
 - **Déšť** (`rainSystem.js`): jeden model s 9000 pruhy, pohyb počítá grafická karta. Kapky se
   opakují ve čtverci kolem kamery, jsou ale pevně ve světě, takže s kamerou neplavou. Kde kapka
@@ -518,7 +525,7 @@ Jedna hladina moře (nepovinné číslo v mapě), jezera a řeky jsou vodní plo
   poslední spočítané hranice ještě před vykreslením. Po pohybu rodiče je proto potřeba
   polohu znovu spočítat, jako v `previewMove` u staveb a `reseatHeights` u dekorací.
   Dveře, posuvná knihovna, stromy a květiny se hýbou samostatně.
-- **Tráva a ořez záběrem:** tráva má v matici trsu schovaný odstín (`[3]`), Babylon z toho
+- **Tráva a ořez záběrem:** tráva má v matici trsu schované zastínění (`[3]`) a suchost (`[7]`), Babylon z toho
   počítá nesmyslný rozměr. Proto si rozměr kousku trávy počítá `partBounds` sama.
 
 ## Kouzla
@@ -1261,15 +1268,23 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 
 ## Tráva a barvy rostlin
 
+- Hráč, NPC a tvorové na povrchu rozhrnují porost v dosahu nohou. `GameScene.updatePlantContacts`
+  vynechává mosty a podlahy budov. `FloraSystem` bere v úvahu výšku terénu i úsek od minulé polohy.
+  Směr ohybu a míru sešlápnutí předává shaderu přes `grassBend` jen při změně. Po průchodu se
+  trsy samy narovnají. Modely trávy mají v `uv2` společný směr ohybu pro celý list.
+  Širokolisté trsy a polštářky (`wideLeaves`) tam místo směru mají polohu listu vůči středu trsu,
+  aby průchod okrajem ohnul jen blízké listy. `plantMotion.js` řídí tlumený návrat podle druhu
+  rostliny. `DecoSystem` při dotyku dočasně uvolní transformace průchozích keřů, kapradin
+  a monster. Po dokmitání je znovu zafixuje. Efekt nemění kolize ani uložený stav světa.
 - Tráva jsou čtyři modely a koberec krátkých stébel; stéblo bere barvu země pod sebou.
   Co roste na které půdě, určuje `GRASS_FLOORS` v `catalogs/grass.js`: směs pro Automaticky,
   jestli roste koberec (džungle ne, `cover: false`; dno pralesa je ve stínu) a občasnou kytku na buňce
   (louka kopretiny, džungle bromélie a heliconia). Kapradiny rostou na louce jen ve stínu u stromů a skal.
   Vedle písku, cesty a jiného povrchu roste `edge` půdy (výchozí pobřežní tráva), na poličkách útesů
   taky (výchozí polštářek); v džungli kapradina, světlé trávy tam svítily mezi tmavým podrostem.
-  Tráva stíny nepřijímá (vlastní program), takže v džungli bez šera svítila. Půda s `shade` ji ztmaví
-  trvale (průměr 3×3 buněk kvůli přechodu); hodnota jede v nevyužitém `world0.w` matice trsu a program
-  bere silnější z ní a šera pod korunami, aby se nesčítaly.
+  Tráva nepřijímá stíny scény. Zastínění podle půdy, stromů a překážek a suchost podle okolní vody a polohy
+  se plynule míchají mezi čtyřmi sousedními buňkami. Program čte obě hodnoty z `world0.w` a `world1.w`
+  a před výpočtem polohy je vynuluje. V nízkém porostu nese `uv.x` číslo stébla v trsu pro různé ohnutí špiček.
   Luční květiny (`flowers.js`, modely z `tools/bl_flowers.py`) štětec Tráva ani `tools/scatter/flowers.mjs` nesází na půdu
   s `meadowFlowers: false` (džungle).
   Okraj porostu řídne a přerůstá do sousedů (`GRASS_EDGE`), aby nekopíroval čtverce.

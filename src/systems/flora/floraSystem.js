@@ -11,9 +11,11 @@ import { CELL_SIZE, worldToCell } from '../../utils/gridMath.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
 import { cellNoise, patchValue } from '../../utils/decoPlacement.js';
 import { valueNoise, smoothstep } from '../../utils/noise.js';
+import { closestStep, plantSpring } from './plantMotion.js';
+import { plantParts } from '../../utils/plantParts.js';
 import { sameValues } from '../../utils/sameValues.js';
 import { dropPointCopy } from '../../utils/pointCopy.js';
-import { createGrassMaterial, tickGrass } from './grassShader.js';
+import { createGrassMaterial } from './grassShader.js';
 import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS_CLUMP_SIZE, GRASS_EDGE, GRASS_GROUND, GRASS_WILD, grassFloor, grassGroundUrl } from '../../data/catalogs/grass.js';
 
 const GRASS_LIFT = 0.02;
@@ -27,7 +29,7 @@ const VIEW_HYSTERESIS = 4;
 const SLOT_CAP = 700000;
 const COVER_SEGMENTS = 2;
 const COVER_BLADES = 4;
-const COVER_WIDTH = 0.022;
+const COVER_WIDTH = 0.027;
 const ACCENT_SPREAD = 0.7;
 const FRINGE_CURVE = [
   { out: 0, up: 0, half: 1 },
@@ -69,23 +71,24 @@ function coverShape(height) {
   const normals = [];
   const indices = [];
   for (let blade = 0; blade < COVER_BLADES; blade += 1) {
-    const angle = (blade / COVER_BLADES) * Math.PI * 2;
+    const angle = blade * 2.4;
     const dirX = Math.cos(angle);
     const dirZ = Math.sin(angle);
-    const normalX = -dirZ;
-    const normalZ = dirX;
+    const length = height * (1.14 - blade * 0.115);
+    const spread = height * (0.17 + blade * 0.1);
     const offset = positions.length / 3;
     for (let s = 0; s <= COVER_SEGMENTS; s += 1) {
       const t = s / COVER_SEGMENTS;
-      const half = COVER_WIDTH * 0.5 * (1 - Math.pow(t, 1.6) * 0.9);
-      const baseX = dirX * 0.015;
-      const baseZ = dirZ * 0.015;
+      const half = COVER_WIDTH * 0.5 * (1 - Math.pow(t, 1.6) * 0.96) * (1.08 - blade * 0.055);
+      const out = 0.013 + spread * t * (0.3 + 0.7 * t);
+      const y = length * t - spread * 0.25 * t * t;
       positions.push(
-        baseX - dirX * half, height * t, baseZ - dirZ * half,
-        baseX + dirX * half, height * t, baseZ + dirZ * half,
+        dirX * out - dirZ * half, y, dirZ * out + dirX * half,
+        dirX * out + dirZ * half, y, dirZ * out - dirX * half,
       );
-      uvs.push(0, t, 1, t);
-      normals.push(normalX, 0, normalZ, normalX, 0, normalZ);
+      uvs.push(blade, t, blade, t);
+      const bend = spread / length * (0.3 + 1.4 * t);
+      normals.push(-dirX, bend, -dirZ, -dirX, bend, -dirZ);
       if (s > 0) {
         const a = offset + (s - 1) * 2;
         indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -167,6 +170,25 @@ function fitShape(shape, height) {
   return { positions, normals: shape.normals, uvs: shape.uvs, indices: shape.indices, height };
 }
 
+function bladeOffsets({ positions, indices, height }, wideLeaves) {
+  const offsets = new Float32Array(positions.length / 3 * 2);
+  for (const blade of plantParts(positions, indices)) {
+    let x = 0, z = 0, total = 0;
+    for (const i of blade) {
+      const weight = positions[i * 3 + 1] ** 2;
+      x += positions[i * 3] * weight;
+      z += positions[i * 3 + 2] * weight;
+      total += weight;
+    }
+    const scale = wideLeaves ? total : Math.hypot(x, z, total * height * 0.18);
+    for (const i of blade) {
+      offsets[i * 2] = x / (scale || 1);
+      offsets[i * 2 + 1] = z / (scale || 1);
+    }
+  }
+  return offsets;
+}
+
 function extractShape(template, height) {
   const positions = [];
   const normals = [];
@@ -228,6 +250,10 @@ export default class FloraSystem {
     this.paintedCells = new Set();
     this.grass = null;
     this.hidden = false;
+    this.contacts = [];
+    this.nearby = [];
+    this.lastContact = new WeakMap();
+    this.contactFrame = 0;
     this.chunks = [];
     this.stale = new Map();
     this.patches = new Map();
@@ -238,12 +264,10 @@ export default class FloraSystem {
     this.groundTex = null;
     this.floorKeyAt = null;
     this.waterLevelAtCell = null;
+    this.inlandWaterAt = null;
     this.shade = [1, 1, 1];
-    this.clock = 0;
-    this.lastTime = performance.now();
     this.dayness = 1;
     this.canopyShade = 0;
-    this.windScale = 1;
     this.sunDirection = new Vector3(0.35, 1, 0.25).normalize();
   }
 
@@ -330,10 +354,6 @@ export default class FloraSystem {
     this.dayness = v;
   }
 
-  setWind(value) {
-    this.windScale = Math.max(0, Number(value) || 0);
-  }
-
   setCanopyShade(value) {
     this.canopyShade = Math.max(0, Math.min(1, Number(value) || 0));
   }
@@ -362,7 +382,6 @@ export default class FloraSystem {
       this.grass.setEnabled(!this.hidden);
     }
     if (this.observer) return;
-    this.lastTime = performance.now();
     this.animate();
   }
 
@@ -376,6 +395,13 @@ export default class FloraSystem {
       if (!texture) continue;
       const shape = extractShape(entry.template, type.height);
       if (!shape) continue;
+      if (type.grass) shape.offsets = bladeOffsets(shape, type.wideLeaves);
+      if (type.wideLeaves) {
+        shape.reach = 0;
+        for (let i = 0; i < shape.offsets.length; i += 2) {
+          shape.reach = Math.max(shape.reach, Math.hypot(shape.offsets[i], shape.offsets[i + 1]));
+        }
+      }
       const material = createGrassMaterial(this.s, {
         name: `grassMat_${entry.species}`,
         height: shape.height,
@@ -385,6 +411,8 @@ export default class FloraSystem {
         sway: type.sway,
         saturation: type.saturation,
         variety: type.variety,
+        grass: type.grass,
+        wideLeaves: type.wideLeaves,
       });
       let asset = this.assets.get(entry.species);
       if (!asset) {
@@ -397,14 +425,14 @@ export default class FloraSystem {
 
   buildCover() {
     if (!GRASS_COVER.perCell[this.density]) return;
-    const material = this.groundGrassMaterial('grassMatCover', GRASS_COVER.tint);
+    const material = this.groundGrassMaterial('grassMatCover', GRASS_COVER.tint, true);
     this.assets.set('cover', { variants: [{ shape: coverShape(GRASS_COVER.height), material }] });
     const fringe = this.groundGrassMaterial('grassMatFringe', GRASS_FRINGE.tint);
     const variants = Array.from({ length: GRASS_FRINGE.shapes }, (_, seed) => ({ shape: fringeShape(seed), material: fringe }));
     this.assets.set('fringe', { variants });
   }
 
-  groundGrassMaterial(name, tint) {
+  groundGrassMaterial(name, tint, cover = false) {
     return createGrassMaterial(this.s, {
       name,
       height: GRASS_COVER.height,
@@ -412,6 +440,8 @@ export default class FloraSystem {
       texture: this.groundTexture(),
       lightDir: this.sunDirection,
       groundTile: GRASS_GROUND.tile,
+      cover,
+      grass: true,
     });
   }
 
@@ -713,6 +743,7 @@ export default class FloraSystem {
           minX: gx * CHUNK_WORLD,
           minZ: gz * CHUNK_WORLD,
           parts: [],
+          reach: 0,
           partMap: new Map(),
           enabled: false,
         };
@@ -721,11 +752,14 @@ export default class FloraSystem {
       const partKey = `${slot.species}_${slot.variant}`;
       let part = chunk.partMap.get(partKey);
       if (!part) {
-        part = { species: slot.species, variant: slot.variant, slots: [], mesh: null };
+        const variants = this.assets.get(slot.species)?.variants;
+        const reach = (variants?.[slot.variant] || variants?.[0])?.shape.reach || 0;
+        part = { species: slot.species, variant: slot.variant, slots: [], mesh: null, reach };
         chunk.partMap.set(partKey, part);
         chunk.parts.push(part);
       }
       part.slots.push(slot);
+      if (part.reach) chunk.reach = Math.max(chunk.reach, part.reach * (slot.size || 1));
     }
     for (const chunk of chunks.values()) {
       chunk.partMap = null;
@@ -733,6 +767,7 @@ export default class FloraSystem {
       if (old) {
         this.stale.delete(chunk.key);
         chunk.enabled = old.enabled;
+        chunk.bent = old.bent;
       }
       for (const part of chunk.parts) {
         if (!this.reusePart(old, part) && chunk.enabled) this.createPartMesh(chunk, part);
@@ -760,6 +795,9 @@ export default class FloraSystem {
     old.parts.splice(index, 1);
     part.mesh = previous.mesh;
     part.matrices = previous.matrices;
+    part.bends = previous.bends;
+    part.velocity = previous.velocity;
+    part.bent = previous.bent;
     return true;
   }
 
@@ -771,6 +809,7 @@ export default class FloraSystem {
     const data = new VertexData();
     data.positions = variant.shape.positions;
     data.uvs = variant.shape.uvs;
+    data.uvs2 = variant.shape.offsets || new Float32Array(variant.shape.uvs.length);
     data.normals = variant.shape.normals;
     data.indices = variant.shape.indices;
     data.applyToMesh(mesh);
@@ -787,25 +826,39 @@ export default class FloraSystem {
   partMatrices(part) {
     const total = part.slots.length;
     const matrices = new Float32Array(total * 16);
-    const shades = new Map();
+    const samples = new Map();
+    const sample = (x, z) => {
+      const key = `${x},${z}`;
+      if (!samples.has(key)) {
+        const shade = grassFloor(this.floorAt(x, z)).shade || 0;
+        const cover = this.deco.isTreeCell(x, z) ? 0.22 : this.deco.isBlocked(x, z) ? 0.12 : 0;
+        const patch = valueNoise(x / 3.2, z / 3.2) * 0.7 + valueNoise(x * 0.8, z * 0.8) * 0.3;
+        const water = this.waterLevelAtCell?.(x, z);
+        const coast = Number.isFinite(water) ? 1 - smoothstep(0, 2, this.groundUnder(x * CELL_SIZE, z * CELL_SIZE, x, z) - water) : 0;
+        const climate = this.inlandWaterAt?.(x, z) ? -0.55 : coast * 0.2;
+        samples.set(key, { shade: Math.max(shade, cover), dry: patch + climate });
+      }
+      return samples.get(key);
+    };
     for (let i = 0; i < total; i += 1) {
       const slot = part.slots[i];
       this.clumpMatrix(slot).copyToArray(matrices, i * 16);
-      const cx = worldToCell(slot.x);
-      const cz = worldToCell(slot.z);
-      const key = `${cx},${cz}`;
-      if (!shades.has(key)) shades.set(key, this.floorShadeAt(cx, cz));
-      matrices[i * 16 + 3] = shades.get(key);
+      const x = slot.x / CELL_SIZE;
+      const z = slot.z / CELL_SIZE;
+      const cx = Math.floor(x);
+      const cz = Math.floor(z);
+      const a = sample(cx, cz);
+      const b = sample(cx + 1, cz);
+      const c = sample(cx, cz + 1);
+      const d = sample(cx + 1, cz + 1);
+      const u = smoothstep(0, 1, x - cx);
+      const v = smoothstep(0, 1, z - cz);
+      const shade = (a.shade * (1 - u) + b.shade * u) * (1 - v) + (c.shade * (1 - u) + d.shade * u) * v;
+      const dry = (a.dry * (1 - u) + b.dry * u) * (1 - v) + (c.dry * (1 - u) + d.dry * u) * v;
+      matrices[i * 16 + 3] = shade;
+      matrices[i * 16 + 7] = smoothstep(0.18, 0.83, dry - shade);
     }
     return matrices;
-  }
-
-  floorShadeAt(cx, cz) {
-    let sum = 0;
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dz = -1; dz <= 1; dz += 1) sum += grassFloor(this.floorAt(cx + dx, cz + dz)).shade || 0;
-    }
-    return sum / 9;
   }
 
   writePart(part) {
@@ -813,6 +866,11 @@ export default class FloraSystem {
     part.matrices = part.fresh || this.partMatrices(part);
     part.fresh = null;
     part.mesh.thinInstanceSetBuffer('matrix', part.matrices, 16, false);
+    const stride = part.reach ? 4 : 3;
+    part.bends = new Float32Array(part.slots.length * stride);
+    part.velocity = null;
+    part.bent = false;
+    part.mesh.thinInstanceSetBuffer('grassBend', part.bends, stride, false);
     part.mesh.setBoundingInfo(this.partBounds(part.matrices));
     dropPointCopy(part.mesh);
   }
@@ -832,6 +890,128 @@ export default class FloraSystem {
     max.y += BOUNDS_UP;
     max.z += BOUNDS_SIDE;
     return new BoundingInfo(min, max);
+  }
+
+  touchPlants(node, radius, walkStep, sprintStep) {
+    const { x, y, z } = node.position;
+    let contact = this.lastContact.get(node);
+    if (!contact) {
+      contact = {};
+      this.lastContact.set(node, contact);
+    }
+    const dx = x - contact.x;
+    const dz = z - contact.z;
+    const distance = dx * dx + dz * dz;
+    const moving = contact.frame === this.contactFrame - 1 && distance > 0.000001 && distance < 2.25 && Math.abs(y - contact.y) < 0.45;
+    contact.dx = moving ? dx : 0;
+    contact.dz = moving ? dz : 0;
+    contact.dy = moving ? y - contact.y : 0;
+    contact.inverse = moving ? 1 / distance : 0;
+    const step = moving ? Math.sqrt(distance) : 0;
+    contact.rush = sprintStep > walkStep ? smoothstep(walkStep, sprintStep, step) : 0;
+    const drag = (0.25 + contact.rush * 0.35) / Math.max(0.001, step, walkStep);
+    contact.dragX = contact.dx * drag;
+    contact.dragZ = contact.dz * drag;
+    contact.radius = radius * (1 + 0.18 * contact.rush);
+    contact.reach = contact.radius + step;
+    contact.x = x;
+    contact.z = z;
+    contact.y = y;
+    contact.frame = this.contactFrame;
+    this.contacts.push(contact);
+  }
+
+  updateBends(dt) {
+    const press = 1 - Math.exp(-26 * dt);
+    const springs = new Map();
+    const nearby = this.nearby;
+    for (const chunk of this.chunks) {
+      nearby.length = 0;
+      if (chunk.enabled) {
+        for (const c of this.contacts) {
+          const reach = c.reach + chunk.reach;
+          if (c.x + reach < chunk.minX || c.x - reach > chunk.minX + CHUNK_WORLD) continue;
+          if (c.z + reach < chunk.minZ || c.z - reach > chunk.minZ + CHUNK_WORLD) continue;
+          nearby.push(c);
+        }
+      }
+      if (!nearby.length && !chunk.bent) continue;
+      chunk.bent = false;
+      for (const part of chunk.parts) {
+        if (!part.bends || part.species === 'fringe' || (!nearby.length && !part.bent)) continue;
+        const frequency = GRASS_TYPES[part.species]?.spring ?? (part.species === 'cover' ? 14 : 9);
+        if (!springs.has(frequency)) springs.set(frequency, plantSpring(dt, frequency));
+        this.bendPart(part, nearby, press, springs.get(frequency));
+        if (part.bent) chunk.bent = true;
+      }
+    }
+    this.contacts.length = 0;
+    this.contactFrame++;
+  }
+
+  bendPart(part, nearby, press, spring) {
+    const data = part.bends;
+    const stride = part.reach ? 4 : 3;
+    let changed = false;
+    part.bent = false;
+    for (let i = 0; i < part.slots.length; i++) {
+      const slot = part.slots[i];
+      let strength = 0;
+      let radius = 0;
+      const spread = part.reach * (slot.size || 1);
+      let x = 0;
+      let z = 0;
+      for (const c of nearby) {
+        const rx = c.x - slot.x;
+        const rz = c.z - slot.z;
+        const t = closestStep(c, slot.x, slot.z);
+        const dx = t * c.dx - rx;
+        const dz = t * c.dz - rz;
+        const d2 = dx * dx + dz * dz;
+        const range2 = (c.radius + spread) ** 2;
+        if (d2 >= range2) continue;
+        const height = Math.abs(c.y - t * c.dy - slot.y);
+        const amount = (1 - smoothstep(spread ? 0.45 : 0.02, 1, d2 / range2)) * (1 - smoothstep(0.22, 0.5, height));
+        if (amount <= strength) continue;
+        strength = amount;
+        radius = c.radius * amount;
+        const scale = spread ? amount : amount / Math.sqrt(d2 + 0.012);
+        x = dx * scale;
+        z = dz * scale;
+      }
+      const j = i * stride;
+      const old = data[j + 2];
+      if (strength < 0.002) strength = 0;
+      if (!old && !strength && !part.velocity?.[i]) continue;
+      if (!strength && Math.abs(old) < 0.002 && Math.abs(part.velocity?.[i] || 0) < 0.02) {
+        if (part.velocity) part.velocity[i] = 0;
+        data.fill(0, j, j + stride);
+      } else if (strength < old - 0.002 || !strength) {
+        part.velocity ??= new Float32Array(part.slots.length);
+        const speed = part.velocity[i];
+        const free = old * spring.position + speed * spring.drift;
+        const next = strength ? Math.max(free, strength) : free;
+        part.velocity[i] = strength && next === strength ? 0 : old * spring.pull + speed * spring.velocity;
+        const ratio = old ? next / old : 0;
+        data[j] *= ratio;
+        data[j + 1] *= ratio;
+        data[j + 2] = next;
+        if (spread) data[j + 3] *= ratio;
+        part.bent = true;
+      } else {
+        part.bent = true;
+        if (part.velocity) part.velocity[i] = 0;
+        if (Math.abs(old - strength) < 0.002 && Math.abs(data[j] - x) < 0.002 && Math.abs(data[j + 1] - z) < 0.002
+          && (!spread || Math.abs(data[j + 3] - radius) < 0.002)) continue;
+        const rate = old < 0 ? 1 : press;
+        data[j] += (x - data[j]) * rate;
+        data[j + 1] += (z - data[j + 1]) * rate;
+        data[j + 2] += (strength - old) * rate;
+        if (spread) data[j + 3] += (radius - data[j + 3]) * rate;
+      }
+      changed = true;
+    }
+    if (changed) part.mesh.thinInstanceBufferUpdated('grassBend');
   }
 
   updateView(view) {
@@ -1066,18 +1246,13 @@ export default class FloraSystem {
   animate() {
     if (this.observer) return;
     this.observer = this.s.onBeforeRenderObservable.add(() => {
-      const now = performance.now();
-      this.clock += Math.min((now - this.lastTime) / 1000, 0.1);
-      this.lastTime = now;
       if (this.viewProvider) this.updateView(this.viewProvider());
       for (const asset of this.assets.values()) {
         for (const variant of asset.variants) {
           const material = variant.material;
           if (!material) continue;
-          tickGrass(material, this.clock);
           material.setFloat('dayness', this.dayness);
           material.setFloat('canopyShade', this.canopyShade);
-          material.setFloat('windScale', this.windScale);
           material.setVector3('lightDir', this.sunDirection);
         }
       }

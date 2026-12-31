@@ -6,6 +6,8 @@ const PLANT_DIR = ASSET_DIRS.plants;
 
 export const GRASS_TYPES = {
   coastal: {
+    spring: 11,
+    grass: true,
     label: 'Pobřežní tráva',
     models: ['grass_coastal.glb'],
     height: 0.55,
@@ -14,6 +16,8 @@ export const GRASS_TYPES = {
     gain: 1.1,
   },
   dry: {
+    spring: 12,
+    grass: true,
     label: 'Suchá pobřežní tráva',
     models: ['grass_coastal.glb'],
     height: 0.75,
@@ -22,6 +26,9 @@ export const GRASS_TYPES = {
     gain: 1,
   },
   broadleaf: {
+    spring: 8,
+    grass: true,
+    wideLeaves: true,
     label: 'Širokolistý trs',
     models: ['grass_broadleaf.glb'],
     height: 0.5,
@@ -30,6 +37,9 @@ export const GRASS_TYPES = {
     gain: 1.2,
   },
   cushion: {
+    spring: 10,
+    grass: true,
+    wideLeaves: true,
     label: 'Nízký polštářek',
     models: ['grass_cushion.glb'],
     height: 0.32,
@@ -40,6 +50,7 @@ export const GRASS_TYPES = {
     variety: 1,
   },
   fern: {
+    spring: 7,
     label: 'Kapradina',
     models: ['fern.glb'],
     height: 0.38,

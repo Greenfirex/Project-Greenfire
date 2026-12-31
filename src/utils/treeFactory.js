@@ -9,6 +9,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createBuffer, pushVertex, buildMesh, mulberry32 } from './meshBuilder.js';
+import { prepareLeaves } from './foliageMotion.js';
 import { buildTreeSkeleton } from './treeSkeleton.js';
 import { getTreeRecipe } from '../data/catalogs/trees.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
@@ -80,6 +81,7 @@ function buildTree(scene, key, recipe) {
   const root = new TransformNode(`tplTree_${key}`, scene);
   const barkMesh = buildMesh(scene, `tree_${key}_bark`, bark, barkMaterial(scene, key, recipe));
   const leafMesh = buildMesh(scene, `tree_${key}_leaves`, leaves, leafMaterial(scene, key, recipe));
+  prepareLeaves(leafMesh, recipe.height, true);
   const flatLeaves = recipe.shape === 'palm' || recipe.shape === 'skeleton' || recipe.shape === 'bamboo';
   if (flatLeaves) leafMesh.receiveShadows = false;
   barkMesh.parent = root;
@@ -120,6 +122,8 @@ function addWind(material, recipe, strength = recipe.height * 0.013) {
   new TreeWindPlugin(material, {
     strength,
     height: recipe.height,
+    canopy: true,
+    palm: recipe.shape === 'palm',
   });
   new FloraColorPlugin(material);
   markCanopy(material);
@@ -819,6 +823,7 @@ export function modelCrownMesh(scene, key, recipe, points, windStrength) {
     }
   }
   const mesh = buildMesh(scene, `tree_${key}_crown`, buffer, leafMaterial(scene, key, recipe, windStrength));
+  prepareLeaves(mesh, recipe.height, true);
   mesh.receiveShadows = false;
   return mesh;
 }
@@ -849,7 +854,7 @@ class HangingMossPlugin extends MaterialPluginBase {
     if (type === 'vertex') return {
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
         float drop = 1.0 - uv.y;
-        worldPos.xz += vec2(windB, -windA) * 0.11 * drop * drop;
+        worldPos.xz += windPush * 0.08 * drop * drop;
       `,
     };
     if (type !== 'fragment') return null;

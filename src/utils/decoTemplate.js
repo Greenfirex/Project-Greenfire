@@ -7,6 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { mulberry32 } from './meshBuilder.js';
 import { treeTemplate, modelCrownMesh, hangingMossMesh } from './treeFactory.js';
+import { prepareLeaves, preparePalmFronds, preparePandanLeaves } from './foliageMotion.js';
 import { rockTemplate } from './rockFactory.js';
 import { dressAsCliff } from './looseRockMaterial.js';
 import { coralTemplate } from './coralFactory.js';
@@ -112,6 +113,7 @@ function ownLook(template, def) {
 function addModelWind(template, strength) {
   const height = (template.metadata && template.metadata.modelHeight) || 2;
   for (const mesh of template.getChildMeshes()) {
+    prepareLeaves(mesh, height);
     const material = mesh.material;
     if (!material || windMaterials.has(material)) continue;
     windMaterials.add(material);
@@ -200,8 +202,13 @@ export function treeModelTemplate(scene, key) {
     );
     for (const mesh of meshes) {
       mesh.makeGeometryUnique();
+      const rosettes = recipe.rosettes?.map(point =>
+        Vector3.TransformCoordinates(Vector3.FromArray(point), mesh.getWorldMatrix().multiply(fit)));
       mesh.bakeCurrentTransformIntoVertices();
       mesh.bakeTransformIntoVertices(fit);
+      if (rosettes) preparePandanLeaves(mesh, recipe.height, rosettes);
+      else if (recipe.file.startsWith('palm_')) preparePalmFronds(mesh, recipe.height);
+      else if (recipe.shape === 'palm' || recipe.file.startsWith('araucaria')) prepareLeaves(mesh, recipe.height, true);
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       const material = mesh.material;
@@ -210,7 +217,10 @@ export function treeModelTemplate(scene, key) {
         markCanopy(material);
         if (!windMaterials.has(material)) {
           windMaterials.add(material);
-          new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH });
+          new TreeWindPlugin(material, {
+            height: recipe.height, strength: WIND_STRENGTH, canopy: true,
+            palm: recipe.shape === 'palm', pandan: Boolean(rosettes),
+          });
         }
         if (recipe.bark && !barkMaterials.has(material) && material.getClassName() === 'PBRMaterial') {
           barkMaterials.add(material);
@@ -277,7 +287,7 @@ async function addModelLianas(scene, key, recipe, root, points) {
   if (lianas.bark) new BarkColorPlugin(material, { ...lianas.bark, skipLeaves: true });
   addFloraColor(material, modelColorsFor(LIANA_URL));
   markCanopy(material);
-  new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH });
+  new TreeWindPlugin(material, { height: recipe.height, strength: WIND_STRENGTH, canopy: true });
   const mesh = Mesh.MergeMeshes(parts, true, true);
   if (!mesh) return;
   mesh.name = `tree_${key}_liana`;

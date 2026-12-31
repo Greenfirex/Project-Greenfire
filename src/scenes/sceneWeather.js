@@ -3,7 +3,6 @@
 // Záblesk blesku rozsvítí oblohu, světlo i trávu; hrom pustí, až k postavě dorazí. Ve stavbě s postavou neprší přes schovanou střechu.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { WEATHER, WEATHER_LOOK } from '../data/catalogs/weather.js';
-import { setWindScale } from '../systems/flora/treeWindPlugin.js';
 import { setRainWet } from '../systems/terrain/terrainWetPlugin.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { RAIN_UNDER_CANOPY } from './sceneSettings.js';
@@ -24,8 +23,6 @@ export default {
     this.skySystem.setWeather(mix.cloud, WEATHER_LOOK);
     this.waterSystem.setSkyTint(this.skySystem.tint());
     this.sightSystem.setHaze(1 - fog * (1 - WEATHER_LOOK.fogSight));
-    setWindScale(mix.wind);
-    this.floraSystem.setWind(mix.wind);
     this.rainSystem.setWind(mix.wind);
   },
 

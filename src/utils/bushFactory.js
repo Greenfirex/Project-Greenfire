@@ -7,6 +7,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createBuffer, pushVertex, buildMesh, mulberry32 } from './meshBuilder.js';
+import { prepareLeaves } from './foliageMotion.js';
 import { getBushRecipe } from '../data/catalogs/bushes.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import TreeWindPlugin from '../systems/flora/treeWindPlugin.js';
@@ -144,6 +145,7 @@ function buildBush(scene, key, recipe) {
   }
   const root = new TransformNode(`tplBush_${key}`, scene);
   const leaves = buildMesh(scene, `bush_${key}_leaves`, buffer, bushMaterial(scene, key, recipe));
+  prepareLeaves(leaves, height);
   leaves.parent = root;
   root.setEnabled(false);
   return root;
