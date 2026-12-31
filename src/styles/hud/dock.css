@@ -397,6 +397,28 @@
   }
 }
 
+.dock-panel__count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--glow-warm);
+  box-shadow: 0 0 6px rgba(var(--glow-warm-rgb), 0.7), 0 0 2px #000;
+  color: #1c1409;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.dock-panel__count[hidden] {
+  display: none;
+}
+
 .dock-panel__key {
   position: absolute;
   right: 6px;

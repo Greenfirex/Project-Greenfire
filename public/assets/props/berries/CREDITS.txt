@@ -1,0 +1,1 @@
+Bobule: jeden trs vyříznutý z modelu bobulového keře v této hře (public/assets/nature/plants/berry_detail_a.glb).

@@ -67,6 +67,7 @@ export default class ItemTooltip {
       rows.appendChild(line);
       parts.push(rows);
     }
+    if (view.ingredient) parts.push(element('div', 'item-tip__note is-craft', view.ingredient));
     if (view.warn) parts.push(element('div', 'item-tip__note is-warn', view.warn));
     if (view.good) parts.push(element('div', 'item-tip__note is-good', view.good));
     if (view.hint || view.weight) {

@@ -2233,6 +2233,8 @@ export default class GameScene {
     this.craftButton.onClick = () => this.toggleCraftingWindow();
     this.craftingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
     this.cookingWindow.onCraft = (key, count) => this.craftRecipe(key, count);
+    this.craftingWindow.onRead = (keys) => this.readRecipes(keys);
+    this.cookingWindow.onRead = (keys) => this.readRecipes(keys);
     this.craftingWindow.onStop = () => this.stopCrafting();
     this.cookingWindow.onStop = () => this.stopCrafting();
     this.cookingWindow.onClose = () => this.audioSystem.play('windowClose');
@@ -2243,6 +2245,7 @@ export default class GameScene {
     this.skillsButton.mount();
     this.mapButton.mount();
     this.craftButton.mount();
+    this.syncRecipeNews();
     this.refreshJournal();
     this.compassBar.mount();
     this.questTracker.mount();
@@ -2606,6 +2609,7 @@ export default class GameScene {
       apply: (data) => {
         this.recipeBook.apply(data);
         this.recipeBook.notice(this.ownedItemKeys());
+        this.syncRecipeNews();
         this.refreshCrafting();
       },
       defaults: () => this.recipeBook.defaultState(),

@@ -583,8 +583,10 @@ const ucitele = (key) => [
 function jakObjevit(key) {
   const recipe = RECIPES[key];
   if (recipe.taught) return `Recept se musíš naučit: ${ucitele(key).join(', ') || 'zatím neznámo od koho'}.`;
-  const clues = recipe.clue ? [recipe.clue] : Object.keys(recipe.cost);
-  return `Recept se objeví, jakmile poprvé získáš ${clues.length > 1 ? 'kteroukoli ze surovin' : odkaz(`predmet-${clues[0]}`, ITEM_TYPES[clues[0]].displayName)}.`;
+  const parts = Object.keys(recipe.cost);
+  return parts.length > 1
+    ? 'Recept se objeví, až budeš mít v ruce každou z jeho surovin aspoň jednou. Nemusíš je mít naráz.'
+    : `Recept se objeví, jakmile poprvé získáš ${odkaz(`predmet-${parts[0]}`, ITEM_TYPES[parts[0]].displayName)}.`;
 }
 
 function recept(key) {

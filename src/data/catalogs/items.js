@@ -218,6 +218,16 @@ export const ITEM_TYPES = {
     weight: 0.1,
     kind: 'raw',
   },
+  berries: {
+    displayName: 'Bobule',
+    description: 'Červené, sladké a trochu trpké. Ptáci je jedí taky, a ti ještě létají.',
+    icon: '🍒',
+    image: `${ASSET_DIRS.itemIcons}berries.png`,
+    stackSize: 100,
+    weight: 0.05,
+    kind: 'raw',
+    food: { hunger: 3, thirst: 3, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}berries/berries.glb`, scale: 0.4, palm: true, curl: -1.2 } },
+  },
   mushroom_tan: {
     displayName: 'Hnědá houba',
     description: 'Obyčejná, poctivá houba. Nejbezpečnější věc, co tu roste.',
@@ -1115,6 +1125,7 @@ export const ITEM_PRICES = {
   iron_bar: 12,
   lockpick: 6,
   shell: 2,
+  berries: 1,
   mushroom_tan: 1,
   mushroom_red: 2,
   mushroom_glow: 4,
@@ -1206,26 +1217,30 @@ export const RECIPES = {
   quiver: { cost: { palm_leaf: 3, twine: 1 }, station: 'workbench', time: 6 },
   shell_amulet: { cost: { shell: 5, koa_feather: 2, twine: 1 }, time: 6, taught: true },
   turtle_shield: { cost: { turtle_shell: 1, twine: 3 }, station: 'workbench', time: 8 },
-  sand_bracer: { cost: { sand_shell: 2, palm_leaf: 4, twine: 2 }, clue: 'sand_shell', station: 'workbench', time: 8 },
-  sand_helmet: { cost: { sand_shell: 2, palm_leaf: 2, twine: 1 }, clue: 'sand_shell', station: 'workbench', time: 8 },
-  sand_chest: { cost: { sand_shell: 5, palm_leaf: 6, twine: 4 }, clue: 'sand_shell', station: 'workbench', time: 12 },
-  sand_belt: { cost: { sand_shell: 3, palm_leaf: 6, twine: 2 }, clue: 'sand_shell', station: 'workbench', time: 10 },
-  sand_greave: { cost: { sand_shell: 2, palm_leaf: 4, twine: 2 }, clue: 'sand_shell', station: 'workbench', time: 8 },
+  sand_bracer: { cost: { sand_shell: 2, palm_leaf: 4, twine: 2 }, station: 'workbench', time: 8 },
+  sand_helmet: { cost: { sand_shell: 2, palm_leaf: 2, twine: 1 }, station: 'workbench', time: 8 },
+  sand_chest: { cost: { sand_shell: 5, palm_leaf: 6, twine: 4 }, station: 'workbench', time: 12 },
+  sand_belt: { cost: { sand_shell: 3, palm_leaf: 6, twine: 2 }, station: 'workbench', time: 10 },
+  sand_greave: { cost: { sand_shell: 2, palm_leaf: 4, twine: 2 }, station: 'workbench', time: 8 },
   torch: { cost: { stick: 1, palm_leaf: 1, twine: 1 }, time: 3 },
   coconut_bowl: { cost: { coconut: 1 }, tools: ['sharp_stone'], time: 3 },
   herb_paste: { cost: { herb: 2, shell: 1 }, time: 3 },
   plank: { cost: { wood: 2 }, tools: ['stone_axe'], amount: 2, station: 'workbench', time: 6 },
   stone_pick: { cost: { stick: 1, stone: 3, rope: 1 }, tools: ['sharp_stone'], station: 'workbench', time: 8 },
-  iron_bar: { cost: { iron_ore: 2, wood: 2 }, clue: 'iron_ore', station: 'furnace', time: 8 },
-  iron_pick: { cost: { iron_bar: 2, stick: 1, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
-  iron_axe: { cost: { iron_bar: 2, stick: 1, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
-  iron_spear: { cost: { iron_bar: 1, stick: 2, rope: 1 }, clue: 'iron_bar', station: 'forge', time: 10 },
+  iron_bar: { cost: { iron_ore: 2, wood: 2 }, station: 'furnace', time: 8 },
+  iron_pick: { cost: { iron_bar: 2, stick: 1, rope: 1 }, station: 'forge', time: 10 },
+  iron_axe: { cost: { iron_bar: 2, stick: 1, rope: 1 }, station: 'forge', time: 10 },
+  iron_spear: { cost: { iron_bar: 1, stick: 2, rope: 1 }, station: 'forge', time: 10 },
   cooked_meat: { cost: { meat: 1 }, station: 'fire', time: 6 },
   cooked_egg: { cost: { koa_egg: 1 }, station: 'fire', time: 5 },
   cooked_fish: { cost: { raw_fish: 1 }, station: 'fire', time: 5 },
   herb_mash: { cost: { coconut_bowl: 1, herb: 3 }, station: 'fire', time: 8 },
   roast_mushroom: { cost: { mushroom_tan: 2, stick: 1 }, station: 'fire', time: 4 },
   meat_stew: { cost: { meat: 2, herb: 1, koa_egg: 1, coconut_bowl: 1 }, station: 'fire', time: 10, taught: true },
+};
+
+export const RECIPE_SETS = {
+  sand: { label: 'Výbava z písečného běsa', icon: 'sand_chest', recipes: ['sand_helmet', 'sand_chest', 'sand_belt', 'sand_greave', 'sand_bracer'] },
 };
 
 export const RECIPE_STATIONS = {
@@ -1238,6 +1253,16 @@ export const RECIPE_STATIONS = {
 export const REPAIR_STATION = 'workbench';
 
 export const RECIPE_KEYS = Object.keys(RECIPES).filter((key) => ITEM_TYPES[key]);
+
+const INGREDIENTS = new Set(RECIPE_KEYS.flatMap((key) => Object.keys(RECIPES[key].cost)));
+
+export function isIngredient(itemKey) {
+  return INGREDIENTS.has(itemKey);
+}
+
+export function recipeSetKey(recipeKey) {
+  return Object.keys(RECIPE_SETS).find((key) => RECIPE_SETS[key].recipes.includes(recipeKey)) || null;
+}
 
 export const FUEL_KEYS = Object.keys(ITEM_TYPES).filter((key) => ITEM_TYPES[key].burnHours > 0)
   .sort((a, b) => ITEM_TYPES[b].burnHours - ITEM_TYPES[a].burnHours);

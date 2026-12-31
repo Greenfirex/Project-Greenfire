@@ -1,5 +1,5 @@
 // Tlačítko okna ve svislém pruhu u levého okraje — ikona s písmenem klávesy v rohu; jméno ukáže při najetí.
-// Jen hlásí kliknutí scéně; stav otevřeného okna si drží scéna.
+// Novinky hlásí blikající tečkou, nebo počtem v kroužku. Jen hlásí kliknutí scéně; stav otevřeného okna si drží scéna.
 function panelStrip() {
   let strip = document.getElementById('hud-panels');
   if (!strip) {
@@ -28,7 +28,7 @@ export default class DockButton {
     btn.type = 'button';
     btn.className = `dock-panel dock-panel--${this.slot}`;
     btn.title = this.key ? `${this.label} (${this.key})` : this.label;
-    btn.innerHTML = `<span class="dock-panel__icon">${this.icon}</span><span class="dock-panel__key">${this.key}</span>`;
+    btn.innerHTML = `<span class="dock-panel__icon">${this.icon}</span><span class="dock-panel__key">${this.key}</span><span class="dock-panel__count" hidden></span>`;
     btn.addEventListener('mousedown', (evt) => evt.preventDefault());
     btn.addEventListener('click', () => {
       if (this.onClick) this.onClick();
@@ -40,6 +40,13 @@ export default class DockButton {
 
   setActive(open) {
     if (this.btn) this.btn.classList.toggle('is-active', Boolean(open));
+  }
+
+  setCount(count) {
+    if (!this.btn) return;
+    const node = this.btn.querySelector('.dock-panel__count');
+    node.hidden = !count;
+    node.textContent = String(count);
   }
 
   setBadge(on) {

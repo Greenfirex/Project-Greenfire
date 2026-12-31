@@ -1,12 +1,13 @@
 // Část herní scény: výroba a vaření — co jde vyrobit z batohu a vyrobení předmětu (kus po kuse, suroviny se odeberou na konci každého kusu).
 // Recept může chtít nástroj (nespotřebuje se) a místo (ponk, pec, kovárna, hořící oheň); okno vaření se zavře, když hráč od ohně odejde, práce u místa se přeruší.
+// Nové recepty hlásí velkým oznámením, sadu jedním jménem; ikona Výroby ukazuje jejich počet.
 // Okno ukáže nejdřív recepty nejbližšího místa. Pec při tavení a výheň při kování hoří; železné nástroje zastoupí v receptech kamenné (`replaces`).
 // U ponku jsou mezi recepty i opravy opotřebených a rozbitých nástrojů; běží stejně jako výroba.
 // Postava při práci pracuje rukama (u ponku vestoje u desky, u ohně v podřepu); když se hráč rozejde, výroba se přeruší.
 // U ohně ukazuje palivo a přikládá dřevo nebo klacky; k zapálení vybere z batohu nejlevnější palivo. Před zapálením i přiložením
 // hráč dojde k ohni na dosah ruky; palivo ubude a oheň se rozhoří až ve chvíli, kdy ho postava v animaci hodí do ohně.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_STATIONS, REPAIR_STATION, FUEL_KEYS, bagFilterOf, itemDurability } from '../data/catalogs/items.js';
+import { ITEM_TYPES, RECIPES, RECIPE_KEYS, RECIPE_SETS, RECIPE_STATIONS, REPAIR_STATION, FUEL_KEYS, bagFilterOf, itemDurability, recipeSetKey } from '../data/catalogs/items.js';
 
 const BURN_OUT_HEARING = 14;
 const FIRE_STAND = 0.8;
@@ -200,12 +201,37 @@ export default {
   },
 
   discoverRecipes(itemKeys) {
-    const found = this.recipeBook.notice(itemKeys);
-    if (!found.length) return;
-    const names = found.map((key) => ITEM_TYPES[key].displayName).join(', ');
-    this.log.add(`${found.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
-    this.toasts.push({ caption: found.length === 1 ? 'Nový recept' : 'Nové recepty', title: names });
+    this.announceRecipes(this.recipeBook.notice(itemKeys));
+  },
+
+  announceRecipes(keys) {
+    if (!keys.length) return;
+    this.recipeBook.markUnread(keys);
+    this.syncRecipeNews();
+    const names = this.recipeNames(keys);
+    const caption = names.length === 1 ? 'Nový recept' : 'Nové recepty';
+    const title = names.join(', ');
+    this.log.add(`${caption}: ${title}`, 'gain');
+    this.toasts.push({ caption, title });
     this.audioSystem.play('recipeLearn');
+  },
+
+  recipeNames(keys) {
+    return [...new Set(keys.map((key) => {
+      const set = RECIPE_SETS[recipeSetKey(key)];
+      return set ? set.label : ITEM_TYPES[key].displayName;
+    }))];
+  },
+
+  syncRecipeNews() {
+    const unread = [...this.recipeBook.unread].filter((key) => RECIPES[key].station !== 'fire');
+    this.craftButton.setCount(this.recipeNames(unread).length);
+  },
+
+  readRecipes(keys) {
+    this.recipeBook.markRead(keys);
+    this.syncRecipeNews();
+    this.refreshCrafting();
   },
 
   craftName(key) {
@@ -232,6 +258,8 @@ export default {
       return {
         key,
         icon: plan.item,
+        set: recipeSetKey(key),
+        unread: this.recipeBook.unread.has(key),
         verb: plan.repair ? 'Opravit' : (station && station.verb) || null,
         name: plan.repair ? `Oprava: ${itemName(plan.item)}` : itemName(key),
         description: plan.repair ? 'Vrátí plnou výdrž jednomu kusu. Rozbité kusy přijdou na řadu první.' : ITEM_TYPES[key].description || '',

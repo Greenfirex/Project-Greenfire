@@ -199,7 +199,8 @@
   box-shadow: 0 0 4px var(--gold-bright);
 }
 
-.journal-row__new {
+.journal-row__new,
+.craft-row__new {
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
@@ -560,6 +561,7 @@
   .journal-page.is-fresh,
   .journal-step.is-now .journal-step__mark,
   .journal-row__new,
+  .craft-row__new,
   .journal-tab__news {
     animation: none;
   }

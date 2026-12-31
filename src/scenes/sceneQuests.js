@@ -449,10 +449,7 @@ export default {
   learnRecipes(keys) {
     const learned = keys.filter((key) => this.recipeBook.learn(key));
     if (!learned.length) return;
-    const names = learned.map((key) => ITEM_TYPES[key].displayName).join(', ');
-    this.log.add(`${learned.length === 1 ? 'Nový recept' : 'Nové recepty'}: ${names}`, 'gain');
-    this.toasts.push({ caption: learned.length === 1 ? 'Nový recept' : 'Nové recepty', title: names });
-    this.audioSystem.play('recipeLearn');
+    this.announceRecipes(learned);
     this.refreshCrafting();
     this.refreshJournal();
   },

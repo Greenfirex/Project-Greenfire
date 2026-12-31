@@ -8,6 +8,9 @@ import { POTION_GLOW, FURNITURE_PIECES, TRINKET_PIECES, STATION_PIECES } from '.
 const MANGROVE = { noOutline: true, scale: 1, sink: [0.32, 0.52], blocks: true, castsShadow: true, noTint: true, kind: 'tree' };
 const BONES = { castsShadow: true, noTint: true, flat: true, kind: 'ground' };
 const BERRY_BUSH = {
+  gather: { berries: 3 },
+  byHand: true,
+  pickedPart: 'Fruit',
   wind: 0.035,
   scale: 1,
   sink: [0.025, 0.045],
@@ -67,7 +70,7 @@ import { GRASS_GROUND, grassGroundUrl } from './grass.js';
 const IRON_VEIN = {
   gather: { iron_ore: 5 },
   once: true,
-  leavesRock: true,
+  pickedPart: 'Iron ore',
   onWall: true,
   wallInset: 0.31,
   cliffSurface: 'atlas',

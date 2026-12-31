@@ -18,6 +18,10 @@ function staysTaken(def) {
   return Boolean(def.byHand || def.once);
 }
 
+function pickedName(def) {
+  return def.byHand && def.pickedPart ? ITEM_TYPES[Object.keys(def.gather)[0]].displayName : def.displayName;
+}
+
 export default {
   updateGathering(dt) {
     const active = this.loaded && !this.editor.active && !this.dying;
@@ -275,7 +279,8 @@ export default {
   describeGatherTarget(target) {
     if (target.def.byHand) {
       const count = Object.values(target.def.gather).reduce((sum, n) => sum + n, 0);
-      return count > 1 ? `Sebrat ${target.def.displayName} (${count} ks)` : `Sebrat ${target.def.displayName}`;
+      const label = `${target.def.pickedPart ? 'Natrhat' : 'Sebrat'} ${pickedName(target.def)}`;
+      return count > 1 ? `${label} (${count} ks)` : label;
     }
     const verb = target.def.kind === 'tree' ? 'Kácet' : 'Těžit';
     return `${verb} ${target.def.displayName} (${target.left}/${target.total})`;
@@ -318,7 +323,7 @@ export default {
     if (!result.exhausted) return;
     const isTree = result.item.def.kind === 'tree';
     const cell = { cx: result.item.entry.cx, cz: result.item.entry.cz };
-    const yields = this.gatherSystem.takeYield(result.item, !isTree && !result.item.def.leavesRock);
+    const yields = this.gatherSystem.takeYield(result.item, !isTree && !result.item.def.pickedPart);
     if (!yields) return;
     if (isTree) {
       const root = this.playerSystem ? this.playerSystem.root : null;
@@ -383,8 +388,8 @@ export default {
   },
 
   releaseGatherCell(anchor, cell, def) {
-    if (def.leavesRock) {
-      this.decoSystem.showOre(anchor, false);
+    if (def.pickedPart) {
+      this.decoSystem.showPickedPart(anchor, def, false);
     } else {
       if (anchor && !anchor.isDisposed()) anchor.setEnabled(false);
       this.decoSystem.releaseCell(cell.cx, cell.cz, anchor);
@@ -431,7 +436,7 @@ export default {
       this.harvestSystem.drop(cell);
       if (!found) continue;
       this.restoreHarvested(found, cell);
-      names.push(found.def.displayName);
+      names.push(pickedName(found.def));
     }
     if (!names.length) return;
     this.refreshGatherTargets();
@@ -445,6 +450,7 @@ export default {
     anchor.setEnabled(true);
     const model = anchor.metadata ? anchor.metadata.model : null;
     if (model && !model.isDisposed()) model.setEnabled(true);
+    this.decoSystem.showPickedPart(anchor, found.def, true);
     this.gatherSystem.ensureEntry(anchor, true);
     this.decoHighlight.add(found.entry, model, found.def);
   },

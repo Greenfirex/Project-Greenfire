@@ -1,8 +1,8 @@
-// Okno výroby a vaření — vlevo seznam receptů s filtrem a hledáním, vpravo detail vybraného receptu
+// Okno výroby a vaření — vlevo seznam receptů s filtrem a hledáním (oddíly podle toho, co jde vyrobit; sady jako jeden rozbalovací řádek), vpravo detail vybraného receptu
 // (suroviny, potřebné nástroje a místo, počet kusů, tlačítko a kruh postupu). Oba panely se k postavě rozplývají do hry.
 // Stejné okno slouží pro Výrobu (klávesa V, u ponku s nadpisem Ponk) i pro Vaření u ohně; co se vyrobí, řeší scéna přes onCraft.
 // U vaření je pod nadpisem pruh paliva ohně s tlačítky na přiložení; co se přiloží, řeší scéna přes onFuel.
-import { BAG_FILTERS } from '../data/catalogs/items.js';
+import { BAG_FILTERS, ITEM_TYPES, RECIPE_SETS } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_FILTER_ICONS, CRAFT_ICONS, CRAFT_STATION_ICONS } from './craftIcons.js';
 import { appendStatSections, itemStatSections } from './itemStats.js';
@@ -13,6 +13,13 @@ function element(tag, className, html) {
   if (className) node.className = className;
   if (html !== undefined) node.innerHTML = html;
   return node;
+}
+
+const FOLDED_AT_START = ['missing'];
+
+function recipeGroup(recipe) {
+  if (recipe.busy || recipe.max > 0) return 'ready';
+  return recipe.cost.every((part) => part.have >= part.need) ? 'place' : 'missing';
 }
 
 function plainText(text) {
@@ -34,12 +41,15 @@ export default class CraftingWindow {
     this.onlyReady = false;
     this.query = '';
     this.qty = 1;
+    this.folded = new Set(FOLDED_AT_START);
+    this.openSets = new Set();
     this.shownKey = null;
     this.open = false;
     this.root = null;
     this.onClose = null;
     this.onCraft = null;
     this.onStop = null;
+    this.onRead = null;
     this.onFuel = null;
     this.fuelSign = null;
   }
@@ -91,6 +101,8 @@ export default class CraftingWindow {
     this.query = '';
     this.searchEl.value = '';
     this.recipes = [];
+    this.folded = new Set(FOLDED_AT_START);
+    this.openSets.clear();
     this.open = true;
     this.root.classList.add('is-open');
   }
@@ -169,7 +181,7 @@ export default class CraftingWindow {
     if (!this.root) return;
     const visible = this.recipes;
     if (!visible.some((recipe) => recipe.key === this.selected)) {
-      const pick = visible.find((recipe) => recipe.busy) || visible.find((recipe) => recipe.max > 0) || visible[0];
+      const pick = visible.find((recipe) => recipe.busy) || visible.find((recipe) => recipe.max > 0) || visible.find((recipe) => recipeGroup(recipe) === 'place') || visible[0];
       this.selected = pick ? pick.key : null;
       this.qty = 1;
     }
@@ -207,13 +219,14 @@ export default class CraftingWindow {
   passes(recipe) {
     if (this.filter !== 'all' && recipe.filter !== this.filter) return false;
     if (this.onlyReady && !recipe.max && !recipe.busy) return false;
-    if (this.query && !plainText(recipe.name).includes(plainText(this.query))) return false;
-    return true;
+    if (!this.query) return true;
+    const names = [recipe.name, recipe.set ? RECIPE_SETS[recipe.set].label : ''];
+    return names.some((name) => plainText(name).includes(plainText(this.query)));
   }
 
   renderList() {
     if (!this.recipes.length) {
-      this.listEl.replaceChildren(element('div', 'craft-empty', 'Zatím neznáš žádný recept. Objeví se, až najdeš suroviny.'));
+      this.listEl.replaceChildren(element('div', 'craft-empty', 'Zatím neznáš žádný recept. Objeví se, až najdeš všechny jeho suroviny.'));
       return;
     }
     const shown = this.recipes.filter((recipe) => this.passes(recipe));
@@ -221,7 +234,76 @@ export default class CraftingWindow {
       this.listEl.replaceChildren(element('div', 'craft-empty', 'Nic tomu neodpovídá.'));
       return;
     }
-    this.listEl.replaceChildren(...shown.map((recipe) => this.recipeRow(recipe)));
+    const labels = { ready: `Můžeš ${this.verb.toLowerCase()}`, place: 'Chybí místo nebo nástroj', missing: 'Chybí suroviny' };
+    const groups = Object.keys(labels)
+      .map((key) => ({ key, label: labels[key], entries: [] }));
+    for (const entry of this.listEntries(shown)) {
+      const best = groups.find((group) => entry.recipes.some((recipe) => recipeGroup(recipe) === group.key));
+      best.entries.push(entry);
+    }
+    const filled = groups.filter((group) => group.entries.length);
+    this.listEl.replaceChildren(...filled.flatMap((group) => this.groupRows(group, filled.length === 1 || Boolean(this.query))));
+  }
+
+  listEntries(recipes) {
+    const entries = [];
+    for (const recipe of recipes) {
+      const known = recipe.set && entries.find((entry) => entry.set === recipe.set);
+      if (known) known.recipes.push(recipe);
+      else entries.push({ set: recipe.set, recipes: [recipe] });
+    }
+    return entries;
+  }
+
+  groupRows(group, forced) {
+    const open = forced || !this.folded.has(group.key);
+    const head = element('button', `craft-group${open ? ' is-open' : ''}`, `${CRAFT_ICONS.fold}<span>${group.label}</span><span class="craft-group__count">${group.entries.length}</span>`);
+    head.type = 'button';
+    head.disabled = forced;
+    if (!open && group.entries.some((entry) => entry.recipes.some((recipe) => recipe.unread))) head.appendChild(this.newMark());
+    head.addEventListener('click', () => {
+      if (open) this.folded.add(group.key);
+      else this.folded.delete(group.key);
+      this.renderList();
+    });
+    if (!open) return [head];
+    return [head, ...group.entries.flatMap((entry) => (entry.set ? this.setRows(entry) : entry.recipes.map((recipe) => this.recipeRow(recipe))))];
+  }
+
+  setRows({ set, recipes }) {
+    const { label, icon } = RECIPE_SETS[set];
+    const open = this.openSets.has(set) || Boolean(this.query) || recipes.some((recipe) => recipe.busy);
+    const row = element('div', `craft-row craft-row--set${open ? ' is-open' : ''}`);
+    row.title = recipes.map((recipe) => ITEM_TYPES[recipe.icon].displayName).join(', ');
+    if (!open && recipes.some((recipe) => recipe.key === this.selected)) row.classList.add('is-selected');
+    if (!recipes.some((recipe) => recipeGroup(recipe) === 'ready')) row.classList.add('is-off');
+    row.appendChild(itemIconElement(icon, 'craft-row__icon'));
+    row.appendChild(element('span', 'craft-row__name', label));
+    if (recipes.some((recipe) => recipe.unread)) row.appendChild(this.newMark());
+    row.appendChild(element('span', 'craft-row__fold', CRAFT_ICONS.fold));
+    row.addEventListener('click', () => {
+      if (open) this.openSets.delete(set);
+      else this.openSets.add(set);
+      this.renderList();
+      this.read(recipes);
+    });
+    if (!open) return [row];
+    return [row, ...recipes.map((recipe) => {
+      const piece = this.recipeRow(recipe);
+      piece.classList.add('is-piece');
+      return piece;
+    })];
+  }
+
+  newMark() {
+    const mark = element('span', 'craft-row__new');
+    mark.title = 'Nový recept';
+    return mark;
+  }
+
+  read(recipes) {
+    const keys = recipes.filter((recipe) => recipe.unread).map((recipe) => recipe.key);
+    if (keys.length && this.onRead) this.onRead(keys);
   }
 
   recipeRow(recipe) {
@@ -233,15 +315,18 @@ export default class CraftingWindow {
     if (recipe.amount > 1) icon.appendChild(element('span', 'craft-row__amount', String(recipe.amount)));
     row.appendChild(icon);
     row.appendChild(element('span', 'craft-row__name', recipe.name));
+    if (recipe.unread && !recipe.set) row.appendChild(this.newMark());
     if (recipe.busy) {
       const all = Math.min(1, (recipe.done + recipe.progress) / Math.max(1, recipe.count));
       row.appendChild(element('div', 'craft-row__busy', `<i style="width:${Math.round(all * 100)}%"></i>`));
     }
     row.addEventListener('click', () => {
-      if (this.selected === recipe.key) return;
-      this.selected = recipe.key;
-      this.qty = 1;
-      this.render();
+      if (this.selected !== recipe.key) {
+        this.selected = recipe.key;
+        this.qty = 1;
+        this.render();
+      }
+      this.read([recipe]);
     });
     return row;
   }
@@ -301,6 +386,7 @@ export default class CraftingWindow {
         if (this.onStop) this.onStop();
       } else if (this.onCraft) {
         this.onCraft(recipe.key, qty);
+        this.read([recipe]);
       }
     });
     foot.appendChild(button);

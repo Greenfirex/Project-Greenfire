@@ -24,3 +24,5 @@ gold_one.png, gold_small.png, gold_medium.png, gold_large.png, leather.png, raw_
 scroll_magic_armor.png (prázdný svitek z Meshy, znak kouzla nakreslený nástrojem tools/scrollIcons.mjs)
 bow.png, arrow.png (z modelů luku a šípu v public/assets/props, tools/bl_icon.py)
 lockpick.png je vygenerovaná v Gemini a vyříznutá skriptem tools/prepareLockpick.cjs.
+
+berries.png je vyrenderovaný v Blenderu z modelu public/assets/props/berries.

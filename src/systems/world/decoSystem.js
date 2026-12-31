@@ -891,10 +891,10 @@ export default class DecoSystem {
     return anchor ? { anchor, def: anchor.metadata.def, entry: anchor.metadata.entry } : null;
   }
 
-  showOre(anchor, visible) {
-    if (!anchor || anchor.isDisposed()) return;
+  showPickedPart(anchor, def, visible) {
+    if (!def.pickedPart || !anchor || anchor.isDisposed()) return;
     for (const mesh of anchor.getChildMeshes()) {
-      if (mesh.material?.name === 'Iron ore') mesh.setEnabled(visible);
+      if (mesh.material?.name === def.pickedPart || mesh.name.split('.').pop() === def.pickedPart) mesh.setEnabled(visible);
     }
   }
 

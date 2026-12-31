@@ -244,6 +244,70 @@
   color: var(--text-dim);
 }
 
+.craft-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-top: 8px;
+  padding: 4px 8px 4px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(var(--gold-rgb), 0.25);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.craft-group:first-child {
+  margin-top: 0;
+}
+
+.craft-group:disabled {
+  cursor: default;
+}
+
+.craft-group:not(:disabled):hover {
+  color: var(--text-bright);
+}
+
+.craft-group svg,
+.craft-row__fold svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.craft-group.is-open svg,
+.craft-row.is-open .craft-row__fold svg {
+  transform: rotate(90deg);
+}
+
+.craft-group__count {
+  opacity: 0.75;
+}
+
+.craft-row__fold {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.craft-row__new {
+  margin-left: auto;
+}
+
+.craft-row__new + .craft-row__fold {
+  margin-left: 0;
+}
+
+.craft-row.is-piece {
+  margin-left: 24px;
+}
+
 .craft-row {
   position: relative;
   display: flex;

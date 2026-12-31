@@ -867,6 +867,12 @@
   line-height: 1.4;
 }
 
+.item-tip__note.is-craft {
+  border-color: rgba(var(--gold-rgb), 0.6);
+  background: rgba(var(--gold-rgb), 0.07);
+  color: var(--text-dim);
+}
+
 .item-tip__note.is-warn {
   border-color: var(--bad);
   background: rgba(var(--bad-rgb), 0.1);
