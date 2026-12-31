@@ -3,7 +3,7 @@
 import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, itemFill, itemFood, itemSpell, itemTags, itemTravel, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { PLAYER_STAT_INFO, bonusValue } from '../data/catalogs/statInfo.js';
 import { RUNE_TRAVEL } from '../data/catalogs/runes.js';
 import { weaponBlow, weaponShares } from '../utils/weaponBlows.js';
 import { skillStage } from '../data/catalogs/skills.js';
@@ -110,12 +110,12 @@ function wearView(def, ctx) {
   const mine = def.bonus || {};
   const theirs = (otherDef && otherDef.bonus) || {};
   const stats = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])];
-  const view = { tag: `Oblečení · ${slot ? slot.label.toLowerCase() : ''}` };
+  const view = { tag: `${def.named ? 'Výjimečný kus' : 'Oblečení'} · ${slot ? slot.label.toLowerCase() : ''}` };
   view.rows = stats.map((stat) => {
     const info = PLAYER_STAT_INFO[stat];
     const now = Number(mine[stat]) || 0;
     const was = Number(theirs[stat]) || 0;
-    return row(info ? info.label : stat, `+${decimal(now)}`, ctx.worn ? null : `+${decimal(was)}`, now - was);
+    return row(info ? info.label : stat, bonusValue(stat, now), ctx.worn ? null : bonusValue(stat, was), now - was);
   });
   if (def.bowReload || (otherDef && otherDef.bowReload)) {
     const [now, was] = [reloadShare(def), reloadShare(otherDef)];
@@ -140,6 +140,7 @@ export function itemTipView(key, ctx) {
   return {
     icon: itemIconElement(key, 'item-tip__icon', amount),
     name: def.displayName,
+    named: Boolean(def.named),
     description: def.description,
     hint: [ctx.worn ? 'Pravý klik sundá' : usageHint(key, def, ctx.data), barKeyForItem(key) ? 'číslo 1–9, 0 dá na lištu' : '']
       .filter(Boolean).join(' · '),

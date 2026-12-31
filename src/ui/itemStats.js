@@ -3,7 +3,7 @@
 import { ITEM_TYPES, ITEM_TAG_LABELS, itemFill, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, empowerSpell } from '../data/catalogs/spells.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
-import { PLAYER_STAT_INFO } from '../data/catalogs/statInfo.js';
+import { PLAYER_STAT_INFO, bonusValue } from '../data/catalogs/statInfo.js';
 import { EFFECTS, effectSummary } from '../data/catalogs/effects.js';
 import { scaleDamage } from '../utils/combatRoll.js';
 import { weaponBlow, weaponShares } from '../utils/weaponBlows.js';
@@ -126,7 +126,7 @@ export function itemStatSections(key, scale = 1) {
       heading: ITEM_TAG_LABELS[def.kind] || 'Výbava',
       lines: bonus.map(([stat, value]) => {
         const info = PLAYER_STAT_INFO[stat];
-        return { label: info ? info.label : stat, value: `${value > 0 ? '+' : ''}${value}` };
+        return { label: info ? info.label : stat, value: bonusValue(stat, value) };
       }),
     });
   }

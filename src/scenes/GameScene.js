@@ -193,6 +193,7 @@ import sceneTorchParts from './sceneTorch.js';
 import sceneTradeParts from './sceneTrade.js';
 import sceneDurabilityParts from './sceneDurability.js';
 import sceneDropParts from './sceneDrop.js';
+import sceneNamedItemsParts from './sceneNamedItems.js';
 import sceneStashParts from './sceneStash.js';
 import sceneSleepParts from './sceneSleep.js';
 import sceneRunesParts from './sceneRunes.js';
@@ -760,7 +761,7 @@ export default class GameScene {
         this.boulderDressSystem.updateView(view);
         if (!this.isLoading) this.decoSystem.updateTreeDetail(this.editor.active);
         this.plantLights.update([...this.decoSystem.activeAnchors('lights'), ...this.buildingSystem.furnitureLights], this.waterDayness(), particleLevel);
-        this.plantSparkles.update(this.plantLights.cues);
+        this.plantSparkles.update([...this.namedChestCues(), ...this.plantLights.cues]);
         if (this.loaded) this.refreshCreatureSight();
       }
       this.showParticlesOnLevel(particleLevel);
@@ -838,6 +839,7 @@ export default class GameScene {
       this.updateRuneCast(dt);
       this.updatePlayerWard(dt);
       this.updateSpellLight(dt);
+      this.updateNightGlow(dt);
       this.updateSpellSense(dt);
       this.updateBolt(dt);
       this.updateDrink();
@@ -2911,6 +2913,11 @@ export default class GameScene {
       if (!evt.repeat) this.previewWeaponSkill(evt.shiftKey);
       return;
     }
+    if (import.meta.env.DEV && evt.key === 'F10' && !typing) {
+      evt.preventDefault();
+      if (!evt.repeat) this.giveTestKit(evt.shiftKey);
+      return;
+    }
     if (evt.key === 'F5') {
       evt.preventDefault();
       this.doSave();
@@ -3190,4 +3197,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

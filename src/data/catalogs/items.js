@@ -47,6 +47,10 @@ export function itemRarity(itemKey) {
   return RARITIES.includes(rarity) ? rarity : RARITIES[0];
 }
 
+export function isNamedItem(itemKey) {
+  return Boolean(ITEM_TYPES[itemKey] && ITEM_TYPES[itemKey].named);
+}
+
 export const BAG_FILTERS = [
   { key: 'all', label: 'Vše' },
   { key: 'weapon', label: 'Zbraně' },
@@ -991,6 +995,54 @@ export const ITEM_TYPES = {
     slot: 'ring',
     bonus: { stamina: 15 },
   },
+  castaway_charm: {
+    displayName: 'Trosečníkův talisman',
+    description: 'Uzlík provázku a kosti. Kdo ho nosil, seděl u ohně dlouho.',
+    icon: '📿',
+    image: `${ASSET_DIRS.itemIcons}castaway_charm.png`,
+    named: true,
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'wear',
+    slot: 'amulet',
+    bonus: { fireRegen: 4 },
+  },
+  toad_amulet: {
+    displayName: 'Ropuší amulet',
+    description: 'Kvakouni po něm koukají. Jako by jim něco připomínal.',
+    icon: '📿',
+    image: `${ASSET_DIRS.itemIcons}toad_amulet.png`,
+    named: true,
+    stackSize: 1,
+    weight: 0.2,
+    kind: 'wear',
+    slot: 'amulet',
+    bonus: { poisonGuard: 50 },
+  },
+  blue_heart_ring: {
+    displayName: 'Prsten Modrého srdce',
+    description: 'Kámen v něm nikdy nezhasne. Zkoušel to už někdo před tebou.',
+    icon: '💍',
+    image: `${ASSET_DIRS.itemIcons}blue_heart_ring.png`,
+    named: true,
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'wear',
+    slot: 'ring',
+    bonus: { nightGlow: 9 },
+  },
+  dead_ring: {
+    displayName: 'Umrlčí prsten',
+    description: 'Studí, dokud něco nezemře. Pak na chvíli zahřeje.',
+    icon: '💍',
+    image: `${ASSET_DIRS.itemIcons}dead_ring.png`,
+    named: true,
+    stackSize: 1,
+    weight: 0.1,
+    kind: 'wear',
+    slot: 'ring',
+    bonus: { killHeal: 25 },
+  },
   shell_amulet: {
     displayName: 'Amulet z mušlí',
     description: 'Prý chrání před mořem. Moře se k tomu zatím nevyjádřilo.',
@@ -1053,6 +1105,8 @@ export const ITEM_TYPES = {
     },
   },
 };
+
+export const NAMED_ITEMS = Object.keys(ITEM_TYPES).filter(isNamedItem);
 
 export const ITEM_PRICES = {
   wood: 1,
@@ -1124,6 +1178,10 @@ export const ITEM_PRICES = {
   pirate_pants: 25,
   pirate_boots: 25,
   captain_ring: 60,
+  castaway_charm: 45,
+  toad_amulet: 75,
+  blue_heart_ring: 120,
+  dead_ring: 100,
   shell_amulet: 20,
   quiver: 15,
   turtle_shield: 25,

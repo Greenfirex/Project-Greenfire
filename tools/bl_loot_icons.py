@@ -1,4 +1,4 @@
-# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost), runového kamene, kapitánovy stránky a prstenu: tvary i barvy staví kód.
+# Ikony kořisti z tvorů (drápy, ocásek, pero, žláza, růžek, krunýř, perla, kel, cetka, šipky, kost), runového kamene, kapitánovy stránky, prstenů a amuletů: tvary i barvy staví kód.
 # blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" [klíče předmětů]
 import bpy, sys, math, random
 import numpy as np
@@ -383,7 +383,88 @@ def captain_ring():
         ball(top + Vector((.27 * math.cos(a), -.08 + .22 * math.sin(a), .16)), (.06, .06, .08), lambda p: (.9, .56, .16), gold, sub=3)
 
 
-ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone, rune_stone, captain_page, captain_ring]
+def ring_band(mat, color, thick=.15):
+    n = 24
+    band = [(.82 * math.cos(k / n * math.tau), .37 * math.sin(k / n * math.tau), .74 * math.sin(k / n * math.tau)) for k in range(n + 1)]
+    tube(band, lambda t: thick, color, mat, n=200, sides=28, closed=True)
+    return Vector((0, .40, .80))
+
+
+def blue_heart_ring():
+    silver = material(.28, .15, 5, .06, 9, metal=1); gem = material(.08, .2, 3, 0, coat=1, glow=.8)
+    top = ring_band(silver, lambda t: (.62, .66, .72), .13)
+    ball(top, (.34, .28, .16), lambda p: (.55, .6, .68), silver)
+    base = top + Vector((0, -.06, .06))
+    for x, h, w, lean in ((0, .62, .17, 0), (-.19, .42, .13, -.22), (.2, .46, .13, .24), (-.05, .36, .12, -.05), (.1, .3, .11, .12)):
+        y = -.12 if h < .4 else 0
+        foot = base + Vector((x, y, 0)); d = Vector((lean, 0, 1)).normalized(); side = Vector((d.z, 0, -d.x))
+        V, C = [], []
+        for level, r in ((0, w), (.72, w * 1.05), (1, 0)):
+            for k in range(6):
+                a = math.tau * k / 6
+                V.append(foot + d * h * level + (side * math.cos(a) + Vector((0, 1, 0)) * math.sin(a)) * r)
+                C.append(mix((.01, .1, .5), (.2, .62, 1), level * .7 + .3 * (k % 2)))
+        F = [(r * 6 + k, r * 6 + (k + 1) % 6, r * 6 + 6 + (k + 1) % 6, r * 6 + 6 + k) for r in (0, 1) for k in range(6)]
+        build(V, F, C, gem, smooth=False)
+
+
+def dead_ring():
+    iron = material(.5, .4, 6, .2, 12, metal=.9); bone = material(.5, .25, 6, .12, 10); hole = material(.9, .1, 5, 0); ember = material(.4, .1, 5, 0, glow=1.6)
+    top = ring_band(iron, lambda t: (.13, .13, .15), .14)
+    skull = top + Vector((0, -.05, .1))
+    ivory = lambda v: mix((.5, .4, .26), (.86, .8, .64), .6 + .4 * v.z)
+    ball(skull + Vector((0, 0, .1)), (.36, .33, .33), ivory, bone, .04)
+    ball(skull + Vector((0, -.12, -.17)), (.22, .2, .17), ivory, bone, .04)
+    for s in (-1, 1):
+        ball(skull + Vector((s * .145, -.27, .07)), (.1, .09, .11), lambda v: (.02, .012, .01), hole, sub=4)
+        ball(skull + Vector((s * .145, -.345, .06)), (.036, .03, .036), lambda v: (.75, .05, .02), ember, sub=3)
+    ball(skull + Vector((0, -.32, -.07)), (.04, .04, .06), lambda v: (.03, .02, .015), hole, sub=3)
+    for k in range(-2, 3):
+        ball(skull + Vector((k * .07, -.3 + abs(k) * .025, -.24)), (.031, .03, .06), lambda v: (.85, .78, .6), bone, sub=3)
+
+
+def neck_cord(color, thick=.045):
+    cord = material(.85, .3, 9, .2, 30)
+    pts = [(math.sin(a) * .9 * (1 - .14 * math.cos(a)), .02 * math.sin(3 * a), .3 + math.cos(a) * .85) for a in [math.tau * k / 24 for k in range(25)]]
+    tube(pts, lambda t, a: thick * (1 + .22 * math.sin(a * 2 + t * 260)), lambda t: color, cord, n=700, sides=12, closed=True)
+    return cord, Vector((0, 0, -.55))
+
+
+def castaway_charm():
+    cord, low = neck_cord((.42, .3, .15))
+    bone = material(.5, .25, 6, .12, 10); ivory = [(0, (.5, .38, .22)), (.3, (.78, .69, .5)), (1, (.86, .79, .63))]
+    for s in (-1, 1):
+        a, b = low + Vector((s * .34, -.05 * s, .12)), low + Vector((-s * .3, -.05 * s, -.62))
+        tube([a, a.lerp(b, .5), b], lambda t: .07 + .05 * (abs(t - .5) * 2) ** 5, lambda t: ramp(ivory, .3 + t * .5), bone, n=60, sides=20)
+        for end in (a, b):
+            for q in (-1, 1):
+                ball(end + Vector((q * .065, 0, .02)), (.095, .09, .09), lambda v: (.8, .71, .53), bone, .1, sub=4)
+    knot = low + Vector((0, 0, -.25))
+    for k in range(5):
+        z = (k - 2) * .065
+        ring = [(knot.x + .17 * math.cos(u), knot.y + .17 * math.sin(u), knot.z + z + .03 * math.sin(u * 2 + k)) for u in [math.tau * i / 12 for i in range(13)]]
+        tube(ring, lambda t: .042, lambda t: (.46, .33, .17), cord, n=80, sides=10, closed=True, up=(0, 0, 1))
+    tube([low + Vector((0, 0, .04)), knot], lambda t: .05, lambda t: (.42, .3, .15), cord, n=20, sides=12)
+
+
+def toad_amulet():
+    cord, low = neck_cord((.09, .07, .05))
+    skin = material(.45, .3, 7, .2, 9, coat=.3); gold = material(.3, .2, 5, .06, 9, metal=1); eye = material(.12, .1, 3, 0, coat=1, glow=.5); dark = material(.3, .1, 3, 0, coat=1)
+    c = low + Vector((0, 0, -.32))
+    green = lambda v: mix((.03, .17, .13), (.2, .46, .16), .5 + .45 * v.z + .5 * noise.noise(v * 3))
+    ball(c, (.46, .25, .34), green, skin, .05)
+    ball(c + Vector((0, -.06, -.13)), (.5, .25, .2), lambda v: mix((.3, .42, .16), (.5, .55, .25), .5 - v.z), skin, .04)
+    tube([c + Vector((-.45, -.18, -.03)), c + Vector((-.22, -.3, -.1)), c + Vector((0, -.325, -.08)), c + Vector((.22, -.3, -.1)), c + Vector((.45, -.18, -.03))], lambda t: .017, lambda t: (.015, .04, .03), dark, n=50, sides=10)
+    for s in (-1, 1):
+        at = c + Vector((s * .25, -.12, .25))
+        ball(at, (.165, .15, .165), green, skin, .04, sub=4)
+        ball(at + Vector((s * .01, -.08, .015)), (.12, .1, .12), lambda v: (.95, .55, .04), eye, sub=4)
+        ball(at + Vector((s * .01, -.17, .015)), (.075, .02, .03), lambda v: (.01, .01, .01), dark, sub=3)
+    ring = [(.12 * math.cos(u), 0, low.z + .02 + .12 * math.sin(u)) for u in [math.tau * i / 12 for i in range(13)]]
+    tube(ring, lambda t: .035, lambda t: (.8, .5, .14), gold, n=70, sides=12, closed=True)
+
+
+ITEMS = [rat_claw, rat_tail, koa_feather, toad_gland, toad_horn, sand_shell, black_pearl, boar_tusk, goblin_trinket, bamboo_dart, carved_bone, rune_stone, captain_page, captain_ring, blue_heart_ring, dead_ring, castaway_charm, toad_amulet]
 
 
 def light(name, energy, size, place):

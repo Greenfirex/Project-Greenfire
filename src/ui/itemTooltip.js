@@ -39,7 +39,7 @@ export default class ItemTooltip {
     const orb = element('span', 'item-tip__orb');
     if (view.icon) orb.appendChild(view.icon);
     const titles = element('span', 'item-tip__titles');
-    titles.append(element('span', 'item-tip__name', view.name), element('span', 'item-tip__tag', view.tag));
+    titles.append(element('span', `item-tip__name${view.named ? ' is-named' : ''}`, view.name), element('span', 'item-tip__tag', view.tag));
     head.append(orb, titles);
     const parts = [head];
     if (view.description) parts.push(element('p', 'item-tip__desc', view.description));

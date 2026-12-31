@@ -1,6 +1,6 @@
 // Okno kořisti — co je v truhle nebo u uloveného tvora a co si z toho hráč vezme.
 // Kliknutí na předmět nebo „Vzít vše" jen ohlásí scéně, co hráč chce; obsah i popisek předmětu dodá hra.
-import { ITEM_TYPES } from '../data/catalogs/items.js';
+import { ITEM_TYPES, isNamedItem } from '../data/catalogs/items.js';
 import { itemIconElement } from './itemIcons.js';
 import { CRAFT_ICONS } from './craftIcons.js';
 import { makeDraggable } from './draggable.js';
@@ -87,7 +87,7 @@ export default class LootWindow {
     row.addEventListener('pointerleave', () => this.tooltip.hide());
     const cell = element('span', `bag-cell is-${def ? def.kind : 'item'}`);
     cell.appendChild(itemIconElement(itemKey, 'bag-cell__icon', amount));
-    row.append(cell, element('span', 'loot-row__name', label), element('span', 'loot-row__count', `× ${amount}`));
+    row.append(cell, element('span', `loot-row__name${isNamedItem(itemKey) ? ' is-named' : ''}`, label), element('span', 'loot-row__count', `× ${amount}`));
     row.addEventListener('click', () => {
       if (this.onTake && !this.preview) this.onTake(itemKey);
     });

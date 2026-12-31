@@ -69,4 +69,28 @@ export const PLAYER_STAT_INFO = {
     unit: ' %',
     text: 'Poškození před odolnostmi a zbrojí cíle. Škrábnutí ubere polovinu, kritický zásah přidá polovinu.',
   },
+  fireRegen: {
+    label: 'Hojení u ohně',
+    unit: ' / s',
+  },
+  nightGlow: {
+    label: 'Záře ve tmě',
+    unit: ' m',
+  },
+  poisonGuard: {
+    label: 'Ochrana proti jedu',
+    unit: ' %',
+  },
+  killHeal: {
+    label: 'Zdraví za zabití',
+  },
 };
+
+export function bonusValue(stat, value) {
+  const amount = value.toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
+  return `${value < 0 ? '' : '+'}${amount}${(PLAYER_STAT_INFO[stat] || {}).unit || ''}`;
+}
+
+export function bonusText(bonus) {
+  return Object.entries(bonus || {}).map(([stat, value]) => `${PLAYER_STAT_INFO[stat].label} ${bonusValue(stat, value)}`).join(' · ');
+}

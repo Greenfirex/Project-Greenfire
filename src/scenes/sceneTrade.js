@@ -1,7 +1,7 @@
 // Část herní scény: obchod s postavami — otevření z rozhovoru, nákup a prodej za zlaťáky, reakce obchodníka
 // a ranní doplnění zásob a pokladny (když čas dne přejde přes svítání). Okno obchodu jen zobrazuje; ceny a pravidla řeší tady.
 // Patří ke GameScene (sdílí její this).
-import { ITEM_TYPES, MONEY_ITEM } from '../data/catalogs/items.js';
+import { ITEM_TYPES, MONEY_ITEM, isNamedItem } from '../data/catalogs/items.js';
 import { getMerchant, itemPrice, merchantPays, merchantWants } from '../data/catalogs/merchants.js';
 
 function pick(lines) {
@@ -64,6 +64,7 @@ export default {
     const merchant = getMerchant(merchantKey);
     if (!merchant) return;
     if (side === 'buy') this.buyFromMerchant(merchantKey, merchant, itemKey, wanted);
+    else if (isNamedItem(itemKey)) this.askNamedSale(itemKey, () => this.sellToMerchant(merchantKey, merchant, itemKey, wanted));
     else this.sellToMerchant(merchantKey, merchant, itemKey, wanted);
   },
 

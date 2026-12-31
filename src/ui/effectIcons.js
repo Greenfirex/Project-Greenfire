@@ -34,6 +34,7 @@ export const EFFECT_ICONS = {
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
   magic_light: icon(`<path d="${SPELLS.magic_light.ink.sign}"/>`),
   sixth_sense: icon(`<path d="${SPELLS.sixth_sense.ink.sign}"/>`),
+  fireside: icon('<path d="M12 3.5c.7 3.2 5 4.9 5 9.4a5 5 0 0 1-10 0c0-2 1-3.4 2.2-4.4 0 1.3.6 2.1 1.5 2.5C10.2 8.2 10.7 5.6 12 3.5z"/><path d="M5 20.5l14-1.5M5 19l14 1.5"/>'),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

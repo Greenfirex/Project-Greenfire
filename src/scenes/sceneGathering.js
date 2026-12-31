@@ -191,6 +191,7 @@ export default {
     const pages = taken.filter(({ itemKey }) => ITEM_TYPES[itemKey].reading);
     const items = taken.filter((item) => !pages.includes(item));
     if (items.length) this.receiveItems(items);
+    if (this.lootSource?.kind === 'box') this.announceNamed(items.map(({ itemKey }) => itemKey));
     for (const { itemKey } of pages) this.readFind(ITEM_TYPES[itemKey].reading);
   },
 

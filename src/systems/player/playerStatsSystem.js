@@ -26,6 +26,7 @@ export default class PlayerStatsSystem {
     this.spells = {};
     this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
     this.sinceHurt = Infinity;
+    this.atFire = false;
     const stamina = PLAYER_BASE.stamina || {};
     this.sprintDrainPerSecond = this.amount(stamina.sprintPerSecond, 0, 0);
     this.gatherCost = this.amount(stamina.gatherCost, 0, 0);
@@ -354,7 +355,9 @@ export default class PlayerStatsSystem {
 
   poisonOverTime(points, seconds) {
     if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
-    const left = (this.poison ? this.poison.left : 0) + points;
+    const guard = Math.min(100, Number(this.gear.poisonGuard) || 0) / 100;
+    if (guard >= 1) return;
+    const left = (this.poison ? this.poison.left : 0) + points * (1 - guard);
     const time = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;
     this.poison = { left, total: left, rate: left / time };
   }
@@ -420,7 +423,8 @@ export default class PlayerStatsSystem {
 
   regenRate() {
     if (this.sinceHurt < this.amount(PLAYER_BASE.regenPauseAfterHitSeconds, 0, 0)) return 0;
-    return this.mods.regen * this.mods.healthRegen;
+    const fire = this.atFire ? Number(this.gear.fireRegen) || 0 : 0;
+    return (this.mods.regen + fire) * this.mods.healthRegen;
   }
 
   serialize() {

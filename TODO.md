@@ -5,7 +5,7 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 ### Před vydáním
 
 - [ ] Pořádný playtest příběhu první kapitoly (základní průchod je ověřený). Od nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm; i v opačném pořadí, nejdřív přístav a potom starý pirát. Tábor u vraku (−51, −7): spaní a sezení pirátů, vrakoví běsi, kladivo, Drobkova tři jídla, přiznání, hádka a život po úkolu i po načtení. Krysy u srubu a ukvákané Kvakouny: značky, ukazatel pod hodinami, zabití před přijetím úkolu.
-- [ ] Po vyzkoušení páčení smazat dvě zkušební zamčené truhly u startu (2, −12) a (2, −10) a zkušební klávesu F4 (`previewLockpick`, `relock`).
+- [ ] Po vyzkoušení páčení smazat zkušební klávesu F4 (`previewLockpick`, `relock`).
 - [ ] Ověřit, že ve vydané verzi je testovací přepínání bojových dovedností (F8 a Shift+F8) vypnuté. Obě zkratky jsou teď omezené na vývojovou verzi.
 - [ ] Velké ladění čísel v boji (všichni tvorové včetně goblinů).
 - [ ] Rozhodnout, jestli má část kořisti z tvorů padat na zem.
@@ -115,7 +115,6 @@ Osada leží na severozápadě mezi rameny řeky (−82, 168). Většinu mokřad
 
 ### Výbava postavy
 
-- [ ] Vrátit `startItems` v `catalogs/player.js` (dnes dávají zkušební výbavu).
 - [ ] Předměty do nových políček výbavy (políčka už v knize jsou: vlevo Hlava, Amulet, Tělo, Nohy, vpravo Ruce, Prsten, Boty, Doplněk, dole Zbraň a Druhá ruka; ikony prázdných políček jsou provizorní kresby):
   - **Druhá ruka**: želví štít je hotový. Ve hře ověřit chůzi, běh, údery, jídlo a sbírání s ním v ruce.
 - [ ] **Štít na zádech** – ověřit usazení na zádech spolu s toulcem (překrytí, šípy, provaz toulce) a animace kolem něj: sahání do toulce, výměna pochodně (štít teď skočí na záda bez pohybu ruky), chůze, běh a kotoul.

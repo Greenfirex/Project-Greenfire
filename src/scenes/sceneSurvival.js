@@ -3,6 +3,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { EFFECTS, combineEffects, effectSummary, loadEffect } from '../data/catalogs/effects.js';
+import { bonusText } from '../data/catalogs/statInfo.js';
 import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
 import { ITEM_TYPES, itemFill, itemFood } from '../data/catalogs/items.js';
 import { WEATHER_WET } from '../data/catalogs/weather.js';
@@ -93,6 +94,7 @@ export default {
     this.playerSystem.rainExposure = rain;
     const near = this.campfireSystem.nearestBurning(x, z, level);
     const fire = Boolean(near) && near.distance <= config.fireReach;
+    this.playerStats.atFire = fire;
     this.survival.soak(dt, { water, rain, roof, fire });
   },
 
@@ -140,6 +142,7 @@ export default {
       healing: this.playerStats.healState(),
       resting: Boolean(seat && seat.phase === 'sit'),
       poisoned: this.playerStats.poisonState(),
+      fireside: this.playerStats.atFire && this.playerStats.gear.fireRegen > 0,
     };
     if (load.stage) timed[load.stage] = true;
     const spells = this.playerStats.spellStates();
@@ -155,6 +158,7 @@ export default {
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
+    if (timed.fireside) this.effectsBar.setProgress('fireside', 1, bonusText({ fireRegen: this.playerStats.gear.fireRegen }));
     if (load.stage) this.effectsBar.setProgress(load.stage, 1, `${effectSummary(load.stage)} · neseš ${load.weight.toFixed(1).replace('.', ',')} z ${load.capacity} kg`);
     const tired = this.survival.tiredKey();
     if (tired) this.effectsBar.setProgress(tired, this.survival.awakeShare(), `${effectSummary(tired)} · vzhůru ${Math.floor(this.survival.awake)} h`);

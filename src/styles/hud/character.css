@@ -117,6 +117,10 @@
   min-width: 0;
 }
 
+.loot-row__name.is-named {
+  color: var(--named);
+}
+
 .loot-row__count {
   font-weight: 700;
   font-variant-numeric: tabular-nums;

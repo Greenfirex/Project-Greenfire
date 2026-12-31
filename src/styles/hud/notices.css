@@ -130,10 +130,19 @@
   font-size: 36px;
 }
 
+.hud-toast[data-tone="named"] .hud-toast__title {
+  color: var(--named);
+}
+
 .hud-toast[data-tone="done"] .hud-toast__caption {
   color: var(--ok);
 }
 
 .hud-toast[data-tone="minor"] .hud-toast__title {
   font-size: 22px;
+}
+
+.hud-toast[data-tone="named"] .hud-toast__image {
+  height: 84px;
+  margin: 0 auto 8px;
 }

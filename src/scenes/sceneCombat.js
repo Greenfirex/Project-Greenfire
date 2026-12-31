@@ -824,6 +824,7 @@ export default {
       this.recordKill(creature);
       this.gainXp(xp);
       this.showFloatingXp(creature, xp);
+      this.healFromKill();
       return true;
     }
     const stuns = !wasStunned && this.creatureSystem.stunned(creature);

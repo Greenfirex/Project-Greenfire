@@ -795,6 +795,10 @@
   color: var(--text-bright);
 }
 
+.item-tip__name.is-named {
+  color: var(--named);
+}
+
 .item-tip__tag {
   font-size: 11px;
   color: var(--text-dim);

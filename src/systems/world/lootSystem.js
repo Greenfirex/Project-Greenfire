@@ -176,6 +176,10 @@ export default class LootSystem {
     return left ? Object.entries(left).map(([itemKey, amount]) => ({ itemKey, amount })) : [];
   }
 
+  itemKeysIn(box) {
+    return Object.keys((this.opened.has(box.key) ? this.remaining.get(box.key) : box.entry.loot) || {});
+  }
+
   take(box, itemKey) {
     const left = box ? this.remaining.get(box.key) : null;
     if (!left || !left[itemKey]) return null;

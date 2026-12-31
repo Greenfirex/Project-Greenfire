@@ -49,6 +49,11 @@ export const EFFECTS = {
     text: 'Vsedě si postava odpočine a zdraví se obnovuje rychleji (ne hned po zásahu).',
     mods: { regen: 3 },
   },
+  fireside: {
+    label: 'U ohně',
+    kind: 'buff',
+    text: 'Talisman hřeje. Dokud sedíš nebo stojíš u hořícího ohně, zdraví se obnovuje (ne hned po zásahu).',
+  },
   hungry: {
     label: 'Hladový',
     kind: 'debuff',

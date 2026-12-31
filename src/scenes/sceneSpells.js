@@ -250,6 +250,7 @@ export default {
   },
 
   clearSpellVisuals() {
+    this.hideNightGlow();
     this.clearBolts();
     this.clearSensed();
     if (this.lightOrb) {

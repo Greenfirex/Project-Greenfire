@@ -1335,6 +1335,10 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
 - Dokud běží úvod (`this.intro`), hráč postavu neovládá a rozhraní je schované (třída `is-intro`, `styles/hud/intro.css`); nový prvek
   v `#hud-layer` se schová sám. Přeskakuje se podržením levého tlačítka (`ui/holdSkip.js`): první podržení vede na kartu, další ji zavře.
   Postava a kamera skočí na konec až pod zakrytou obrazovkou (`settleIntro`), aby skok nebyl vidět.
+- **Zkušební výbava (F10, jen při vývoji):** doplní do batohu věci z `catalogs/testKit.js`, Shift+F10 všechny pojmenované předměty. Nová hra začíná s prázdným batohem.
+- **Pojmenované předměty** (`named` v katalogu předmětů) jsou na ostrově po jednom, proto leží jen v pevném obsahu (`loot`) truhly v mapě, nikdy v náhodné tabulce.
+  Truhla s takovým kusem jiskří, nález ohlásí oznámení a prodej se potvrzuje (`scenes/sceneNamedItems.js`). Účinek je číslo v `bonus`, popisek a jednotka v `statInfo.js`.
+  Prsten se září nesvítí, když hoří pochodeň nebo kouzelné světlo: světlo bez stínu je ve hře jen jedno a prsten by jim ho vzal.
 - **Zkoušení příběhu (F3, jen při vývoji):** `scenes/sceneStoryTest.js`, okno `ui/storyTestWindow.js`. Začne čistou hru u vybraného
   kroku hlavní linky. Kroky, zápisky, věci i zkušenosti se berou z úkolů, rozhovorů a nálezů, takže nový krok se objeví sám;
   ručně se přidává jen místo začátku do `catalogs/storyTest.js` (bez něj začne hráč rovnou u cíle). Vybírej suché místo dál od
