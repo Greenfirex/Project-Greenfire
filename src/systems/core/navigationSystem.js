@@ -152,7 +152,12 @@ export default class NavigationSystem {
       const gap = this.objectGapAt(x, z, reach, level, here.feetY, relaxed);
       if (gap < 0 && gap < this.objectGapAt(here.x, here.z, reach, here.level, here.feetY, relaxed)) return false;
     }
-    if (relaxed || (level < 0 && this.onBridge(x, z, level))) return true;
+    return relaxed || this.terrainFree(x, z, level, here, body);
+  }
+
+  terrainFree(x, z, level, here, body) {
+    const reach = body.radius + body.margin;
+    if (level < 0 && this.onBridge(x, z, level)) return true;
     if (this.isPassageAt(x, z, level)) return true;
     const worse = (measure) => {
       const there = measure(x, z, level);

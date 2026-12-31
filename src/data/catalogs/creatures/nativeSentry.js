@@ -16,6 +16,7 @@ export const NATIVE_SENTRY = {
   label: 'Lovec z osady',
   npc: {
     dialogue: 'sentry',
+    watchful: true,
     hail: [
       { reach: 6, when: { not: 'sentry_met' } },
       { reach: 6, when: { ...CHAPTER_DONE, not: 'sentry_open' } },

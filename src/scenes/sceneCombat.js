@@ -62,6 +62,7 @@ export default {
     system.buildingEntryAt = (x, z, toX, toZ, level) => ((level || 0) === 0 ? this.buildingSystem.entryToward(x, z, toX, toZ) : null);
     system.walkableAt = (x, z, level) => this.isWalkableAt(x, z, level);
     system.bodyFree = (x, z, level, here, body, relaxed) => this.navigation.bodyFree(x, z, level, here, body, relaxed);
+    system.terrainFree = (x, z, level, here, body) => this.navigation.terrainFree(x, z, level, here, body);
     system.objectInWay = (x, z, radius, level) => this.navigation.objectInWay(x, z, radius, level);
     system.objectsVersion = () => `${this.decoSystem.blockedVersion}|${this.campPile.length}`;
     system.playerRadius = PLAYER_BODY.radius;
@@ -70,6 +71,7 @@ export default {
     system.playerLevel = () => this.playerSystem.level;
     system.floorsLinked = (x, z, levelA, levelB) => this.navigation.floorsLinkedNear(x, z, levelA, levelB);
     system.playerAt = () => (this.editor.active || !this.playerSystem.root ? null : this.playerSystem.root.position);
+    system.playerHead = () => this.editor.active ? null : this.playerSystem.headPoint();
     system.walkStepLimit = this.walkStepLimit;
     system.seesPlayer = (creature) => this.creatureSeesPlayer(creature);
     system.defenseAt = () => this.playerStats.defense;

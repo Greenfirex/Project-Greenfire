@@ -594,6 +594,8 @@ Meshy někdy stejnou postavu vrátí s kostmi pojmenovanými po Mixamu (`mixamor
 soubor Bručouna s přikládáním do ohně). Klouby jsou tytéž, jen jména jiná: zdroj se přejmenuje podle `MESHY_FROM_MIXAMO`
 (pole `bones` u zdroje v obou nástrojích), ne kopíruje podle pořadí kostí, protože jejich počet se liší.
 Modely z Meshy jsou ve hře zrcadlově (kost `Left…` je na pravé straně postavy): stranu při dotahování rukou zjišťuj z polohy ramen, ne ze jména (`leanOver` v `npcRig.js`), a portrét do rozhovoru překlop.
+Pohled za hráčem rozděluje `followPlayer` mezi hrudník, krk a hlavu. U některých modelů hýbe většinou obličeje krk.
+V hotovém `pirate_cook.glb` jsou vousy přivázané k hlavě s přechodem u tváří. Nový export z původního zdroje tuto úpravu přepíše.
 Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liší až o 180° i u stejně stojících postav. Ladí se ve fotoateliéru: `node tools/capture.cjs player …`.
 
 - Staty, úrovně a vlastnosti: `playerStatsSystem.js`, čísla v `catalogs/player.js`
@@ -798,6 +800,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
   **`kind` a `tier` jsou v savu** — nepřejmenovávat, jinak zvednout `SAVE_VERSION`.
 - Chodí a vidí podle stejných pravidel jako hráč. **Kudy se vejde tělo** je jedno pravidlo pro
   oba (`navigationSystem.bodyFree`); dřív měl každý svoje a tvorové se zasekávali ve vchodech.
+- Odstup od útesů a převýšení kolem těla ověřuje `terrainFree` při kroku i při plánování. Kontrolují se až vybrané úseky a zkratky.
+  Neprůchodný úsek se pro další pokusy o stejnou cestu vyřadí. Poblíž cíle umí `localPath` hledat i po půl metrech.
+  Na mapě mezi (−28, −30) a (−26, −30) je nízká hrana, kterou lze obejít přes (−28, −32) a (−26, −32).
 - Výška pod tvorem je jedna funkce (`sceneCombat.creatureGroundAt`), i podlahy staveb.
 - Přes stěnu, zavřené dveře ani podlahu stavby tvor hráče nevidí (`buildingSystem.hidesView`; okno se počítá jako stěna, kusy užší než
   `VIEW_BLOCK_MIN` ne). Kdo už hráče honí, pamatuje si ho ještě `CHASE_MEMORY` sekund, jinak by se vzdal na každém rohu.

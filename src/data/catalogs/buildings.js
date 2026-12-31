@@ -1154,7 +1154,7 @@ export const BUILDINGS = {
         },
       ],
       counter: {
-        at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.1, back: 0.6, hands: 0.13 }, depth: 0.46, height: 0.95,
+        at: [-0.95, 0.8], length: 2.4, turn: 0.22, keeper: { along: 1.28, back: 0.6, hands: 0.155 }, depth: 0.46, height: 0.95,
         model: `${ASSET_DIRS.props}witch/workshop.glb`,
         ...WITCH_POTIONS,
       },

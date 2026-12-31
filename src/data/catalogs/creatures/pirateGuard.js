@@ -15,6 +15,7 @@ export const PIRATE_GUARD = {
   label: 'Pirát Skála',
   npc: {
     dialogue: 'guard',
+    watchful: true,
     hail: [{ reach: 6, when: { not: 'guard_met' } }],
     toll: {
       until: { has: 'guard_paid' },

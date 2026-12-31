@@ -65,7 +65,7 @@ export default {
     this.endTalk();
     const root = this.playerSystem.root;
     const view = this.dialogues.start(npc.type.npc.dialogue);
-    if (!view || !root || !this.creatureSystem.beginTalk(npc, root.position)) {
+    if (!view || !root || !this.creatureSystem.beginTalk(npc, root)) {
       this.dialogues.end();
       return false;
     }

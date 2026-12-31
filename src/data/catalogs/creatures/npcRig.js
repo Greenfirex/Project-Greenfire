@@ -37,6 +37,11 @@ const TURN_SWING = 0.5;
 const TURN_CYCLE = 1.2;
 const FIDGET_GAP = [6, 16];
 const FIDGET_FADE = 0.8;
+const LOOK_DELAY = [0.2, 0.6];
+const LOOK_HOLD = [1.4, 3];
+const LOOK_BREAK = [4, 9];
+const LOOK_LIMIT = Math.PI / 3;
+const LOOK_PITCH = 25 * Math.PI / 180;
 const SIT_FADE = 0.45;
 const SLEEP_FOLLOW = 1.4;
 const SLEEP_DOWN = 0.95;
@@ -274,7 +279,7 @@ function between(from, to) {
 
 function restHand(arm, forward, right, weight) {
   const { hand, fingers, side } = arm;
-  const reach = forward.subtract(right.scale(0.35 * side)).normalize();
+  const reach = forward.subtract(right.scale(0.16 * side)).subtract(UP.scale(0.09)).normalize();
   const [index, middle, , pinky] = fingers;
   turnNodeToward(hand, between(hand, middle[0]), reach, weight);
   const across = between(index[0], pinky[0]);
@@ -313,8 +318,8 @@ function leanOver(rig, seconds, spot) {
     if (hold < 0.005) continue;
     freshWorld(arm.hand);
     const shoulder = arm.upper.getAbsolutePosition();
-    const target = hands.add(right.scale(apart * arm.side)).add(UP.scale(wrist));
-    const elbow = shoulder.add(right.scale(0.5 * arm.side)).subtract(forward.scale(0.35)).subtract(UP.scale(0.3));
+    const target = hands.add(right.scale(apart * arm.side)).add(UP.scale(wrist)).add(forward.scale(0.018 * arm.side));
+    const elbow = shoulder.add(right.scale(0.27 * arm.side)).subtract(forward.scale(0.35)).subtract(UP.scale(0.48));
     reachLimb(arm.upper, arm.lower, arm.hand, target, elbow, hold);
     restHand(arm, forward, right, hold);
   }
@@ -360,6 +365,7 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     upLength: clips.standUp ? Math.min(spec.standUpEnd || Infinity, clips.standUp.duration) : 0,
     hips,
     head: node(BONES.head),
+    glance: { yaw: 0, pitch: 0, start: null, end: 0, neck: node('neck'), chest: node('Spine') },
     forearm: node(BONES.forearm),
     limbs: BONES.limbs.map(({ upper, tips, margin, onlyUp }) => ({ upper: node(upper), tips: tips.map(node).filter(Boolean), margin, onlyUp: Boolean(onlyUp) })).filter((limb) => limb.upper && limb.tips.length),
     bedTop: 0,
@@ -403,6 +409,67 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     stance: 0,
     flinch: null,
   };
+}
+
+function watching(rig, info) {
+  const glance = rig.glance;
+  if (info.talking) return true;
+  if (glance.start === null || rig.time >= glance.end) {
+    glance.start = rig.time + randomIn(glance.start === null ? LOOK_DELAY : LOOK_BREAK);
+    glance.end = info.watchful ? Infinity : glance.start + randomIn(LOOK_HOLD);
+  }
+  return rig.time >= glance.start;
+}
+
+function followPlayer(rig, seconds, info) {
+  const { head, glance } = rig;
+  if (!head) return;
+  const target = info?.lookAt;
+  const free = target && !rig.bed && rig.sleepWeight < 0.001 && !rig.chore && !rig.drink?.shown
+    && (!rig.seat || rig.seat.phase === 'loop') && !info.hit && !info.strike && !info.draw
+    && !info.engaged && !info.moving && !info.fish && !rig.fidget;
+  let yaw = 0;
+  let pitch = 0;
+  if (!free) glance.start = null;
+  const looking = free && watching(rig, info);
+  if (!looking && !glance.yaw && !glance.pitch) return;
+  freshWorld(head);
+  if (looking) {
+    const origin = head.getAbsolutePosition();
+    const dx = target.x - origin.x;
+    const dz = target.z - origin.z;
+    const angle = Math.atan2(dx, dz) - info.facing;
+    const gap = Math.atan2(Math.sin(angle), Math.cos(angle));
+    if (Math.abs(gap) < Math.PI * 0.55) {
+      const limit = info.hammer || info.carry ? LOOK_LIMIT * 0.5 : LOOK_LIMIT;
+      yaw = Math.max(-limit, Math.min(limit, gap));
+      pitch = Math.max(-LOOK_PITCH, Math.min(LOOK_PITCH, Math.atan2(target.y - origin.y, Math.hypot(dx, dz))));
+    } else {
+      glance.start = null;
+    }
+  }
+  const blend = 1 - Math.exp(-7 * seconds);
+  glance.yaw += (yaw - glance.yaw) * blend;
+  glance.pitch += (pitch - glance.pitch) * blend;
+  if (Math.abs(glance.yaw) + Math.abs(glance.pitch) < 0.001) {
+    glance.yaw = glance.pitch = 0;
+    return;
+  }
+  const facing = info?.facing ?? 0;
+  const aim = facing + glance.yaw;
+  const flat = Math.cos(glance.pitch);
+  const forward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
+  const direction = new Vector3(Math.sin(aim) * flat, Math.sin(glance.pitch), Math.cos(aim) * flat);
+  const chest = glance.chest && !rig.lean?.weight && !info?.hammer && !info?.carry && !info?.armed
+    && !rig.drink?.shown && !rig.chore && !info?.fish && !info?.strike ? 0.2 : 0;
+  const neck = glance.neck ? (1 - chest) * 0.8 : 0;
+  if (chest) turnNodeToward(glance.chest, forward, direction, chest);
+  if (neck) {
+    freshWorld(glance.neck);
+    turnNodeToward(glance.neck, forward, direction, neck);
+  }
+  freshWorld(head);
+  turnNodeToward(head, forward, direction, 1 - chest - neck);
 }
 
 function updateFidget(rig, seconds, calm) {
@@ -1019,6 +1086,7 @@ function poseBones(rig, seconds, info, { standing, fish }) {
   workHammer(rig, seconds, standing && info ? info.hammer : null, info ? info.facing : 0);
   workLoad(rig, seconds, standing && info ? info.carry : null, info ? info.facing : 0);
   aimSpear(rig, seconds, info);
+  followPlayer(rig, seconds, info);
 }
 
 export function createNpcRig(spec) {

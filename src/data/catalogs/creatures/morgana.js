@@ -1,6 +1,6 @@
 // Morgana — stará čarodějnice z domu ve skále. Přes den se opírá o svůj pult, občas se projde a hlídá oheň pod kotlem, v noci spí ve výklenku.
 // Chůzi, postoj s rukou v bok a jedno mluvení má svoje, zbytek pohybů převzatý od pirátů (`borrow` v `tools/prepareCreatures.mjs`). O pult ji opírá rig
-// (`lean`: předklon ve stupních, jak daleko od sebe má ruce a zápěstí nad deskou). Nejde napadnout; rozhovor je `morgana`.
+// (předklon, rozestup rukou a výška zápěstí nad deskou podle otevřené knihy). Nejde napadnout, rozhovor je `morgana`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
@@ -21,7 +21,7 @@ export const MORGANA = {
   label: 'Morgana',
   npc: { dialogue: 'morgana' },
   model: `${ASSET_DIRS.creatures}morgana/morgana.glb`,
-  rig: createNpcRig({ kind: 'morgana', clips: MORGANA_CLIPS, walkCycle: 1.2, bed: PIRATE_BED, lean: { tilt: 14, apart: 0.21, wrist: 0.05 } }),
+  rig: createNpcRig({ kind: 'morgana', clips: MORGANA_CLIPS, walkCycle: 1.2, bed: PIRATE_BED, lean: { tilt: 21, apart: 0.17, wrist: 0.176 } }),
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 1.5,
   roamRadius: 1.5,

@@ -76,6 +76,10 @@ const PATH_REACH = 0.35;
 const DOOR_REACH = 0.08;
 const DOOR_LINEUP = DOOR_FRAME_DEPTH + 0.25;
 const PATH_NODE_LIMIT = 700;
+const PATH_ATTEMPTS = 5;
+const LOCAL_STEP = CELL_SIZE / 4;
+const LOCAL_LIMIT = 48;
+const PATH_STALL = 0.35;
 const PATH_MARGIN = 16;
 const ROUTE_CHECK_SECONDS = 0.5;
 const ROUTE_AGGRO_SHARE = 2.5;
@@ -96,7 +100,7 @@ const BITE_WARN = 0.35;
 const PLAYER_APART_REACH = 0.7;
 const PLAYER_APART_SPEED = 2.5;
 const HIDDEN_MODES = ['buried', 'burying', 'emerging', 'dead'];
-const BUILDING_WALL_CLEAR = 0.3;
+const BUILDING_WALL_CLEAR = CREATURE_BODY.radius + CREATURE_BODY.margin;
 const BUILDING_WALL_HIT = 0.02;
 const WALL_CHECK_STEP = 0.2;
 const LAYER_SPLIT = 1;
@@ -186,8 +190,8 @@ const LIE_ARRIVE = 0.8;
 const SPOT_BODY = 0.3;
 const SIT_BODY = 0.18;
 const TALK_RESUME = [3, 6];
-const LEAN_TURN = 0.35;
-const LEAN_VIEW = 1.1;
+const SEATED_TALK_ANGLE = Math.PI / 4;
+const COUNTER_LEAN_ANGLE = Math.PI / 6;
 const SPOT_MODES = ['idle', 'roam', 'sleep'];
 const NOISE_WAKE_RANGE = 12;
 const BAD_SPOT_SECONDS = 120;
@@ -263,6 +267,7 @@ export default class CreatureSystem {
     this.buildingExitAt = null;
     this.buildingEntryAt = null;
     this.bodyFree = null;
+    this.terrainFree = null;
     this.objectInWay = null;
     this.objectsVersion = null;
     this.pathCellsVersion = 0;
@@ -270,6 +275,7 @@ export default class CreatureSystem {
     this.doorsBetween = null;
     this.pathCells = new Map();
     this.playerAt = null;
+    this.playerHead = null;
     this.dayTimeAt = null;
     this.onLightSource = null;
     this.defenseAt = null;
@@ -828,7 +834,7 @@ export default class CreatureSystem {
     return !Number.isFinite(limit) || Math.abs(this.groundAt(x, z, level, fromY) - fromY) <= limit;
   }
 
-  walkLine(fromX, fromZ, fromY, toX, toZ, level = 0, clear = BUILDING_WALL_CLEAR) {
+  walkLine(fromX, fromZ, fromY, toX, toZ, level = 0, coarse = false) {
     const dx = toX - fromX;
     const dz = toZ - fromZ;
     let y = Number.isFinite(fromY) ? fromY : this.groundAt(fromX, fromZ, level);
@@ -836,14 +842,18 @@ export default class CreatureSystem {
     if (distance < 1e-6) return y;
     const samples = Math.max(1, Math.ceil(distance / PATH_SAMPLE));
     const limit = this.stepLimit();
+    const here = { x: fromX, z: fromZ, level };
     for (let index = 1; index <= samples; index += 1) {
       const t = index / samples;
       const x = fromX + dx * t;
       const z = fromZ + dz * t;
       if (!this.canStand(x, z, level)) return null;
+      if (!coarse && this.terrainFree && !this.terrainFree(x, z, level, here, CREATURE_BODY)) return null;
       const next = this.groundAt(x, z, level, y);
       if (Number.isFinite(limit) && Math.abs(next - y) > limit) return null;
-      if (this.wallGap(x, z, level, next) < clear) return null;
+      if (this.wallGap(x, z, level, next) < (coarse ? BUILDING_WALL_HIT : BUILDING_WALL_CLEAR)) return null;
+      here.x = x;
+      here.z = z;
       y = next;
     }
     return y;
@@ -897,19 +907,53 @@ export default class CreatureSystem {
   }
 
   reachY(fromX, fromZ, fromY, toX, toZ, level) {
-    if (!this.lineNearBuilding(fromX, fromZ, toX, toZ)) return this.groundAt(toX, toZ, level);
-    return this.walkLine(fromX, fromZ, fromY, toX, toZ, level, BUILDING_WALL_HIT);
+    const y = this.walkLine(fromX, fromZ, fromY, toX, toZ, level);
+    return y !== null && this.lineMissesObjects(fromX, fromZ, toX, toZ, level) ? y : null;
   }
 
   buildPath(creature, targetX, targetZ, targetLevel = creature.level, targetY = null) {
     this.planningDoors = Boolean(creature.type.npc);
     try {
+      const local = targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= CELL_SIZE * 3;
+      if (local && creature.stalled) {
+        const detour = this.localPath(creature, targetX, targetZ, targetY);
+        if (detour) return detour;
+      }
       const cells = this.searchRoute(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
-      if (!cells) return null;
-      return this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
+      if (!cells || cells.length < 2) {
+        return local && !creature.stalled ? this.localPath(creature, targetX, targetZ, targetY) : null;
+      }
+      const points = this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
+      const next = points[1];
+      if (!next.door && this.directReach(creature, next.x, next.z, creature.level)) points.shift();
+      return points;
     } finally {
       this.planningDoors = false;
     }
+  }
+
+  localPath(creature, targetX, targetZ, targetY) {
+    const { x, z, level } = creature;
+    const goal = { i: Math.round((targetX - x) / LOCAL_STEP), j: Math.round((targetZ - z) / LOCAL_STEP), level };
+    if (!goal.i && !goal.j) return null;
+    const point = (i, j) => i === goal.i && j === goal.j
+      ? { x: targetX, z: targetZ } : { x: x + i * LOCAL_STEP, z: z + j * LOCAL_STEP };
+    const neighbours = (from) => {
+      const start = point(from.i, from.j);
+      const out = [];
+      for (const [di, dj] of NEIGHBOURS_8) {
+        const i = from.i + di;
+        const j = from.j + dj;
+        const to = point(i, j);
+        const y = this.reachY(start.x, start.z, from.y, to.x, to.z, level);
+        if (y === null || this.objectInWay?.(to.x, to.z, BUILDING_WALL_CLEAR, level)) continue;
+        if (i === goal.i && j === goal.j && Number.isFinite(targetY) && Math.abs(y - targetY) > ATTACK_HEIGHT) continue;
+        out.push({ i, j, level, y, cost: Math.hypot(di, dj) });
+      }
+      return out;
+    };
+    const path = findCellPath({ start: { i: 0, j: 0, level, y: this.footY(creature) }, goal, neighbours, limit: LOCAL_LIMIT });
+    return path ? path.slice(1).map(({ i, j }) => point(i, j)) : null;
   }
 
   canWalkUpTo(creature, player, level, aggro) {
@@ -958,7 +1002,7 @@ export default class CreatureSystem {
       const y = this.reachY(fromX, fromZ, fromY, i * CELL_SIZE, j * CELL_SIZE, level);
       return { ok: y !== null, y };
     };
-    const exit = this.hutExit(creature, targetX, targetZ, targetLevel, true);
+    const exit = !partial && this.hutExit(creature, targetX, targetZ, targetLevel, true);
     const from = exit || { x: creature.x, z: creature.z };
     const startTest = reachable(from.x, from.z, exit ? null : this.footY(creature), creature.level);
     const goalTest = reachable(targetX, targetZ, targetY, targetLevel);
@@ -968,8 +1012,9 @@ export default class CreatureSystem {
     const start = node(startCell.i, startCell.j, creature.level, startTest(startCell.i, startCell.j).y);
     const goal = node(goalCell.i, goalCell.j, targetLevel, goalTest(goalCell.i, goalCell.j).y);
     const edgeCache = new Map();
+    const edgeKey = (from, i, j) => `${from.i},${from.j},${from.level},${from.layer}>${i},${j}`;
     const edgeY = (from, toI, toJ) => {
-      const key = `${from.i},${from.j},${from.level},${from.layer}>${toI},${toJ}`;
+      const key = edgeKey(from, toI, toJ);
       if (edgeCache.has(key)) return edgeCache.get(key);
       const level = from.level;
       const fromX = from.i * CELL_SIZE;
@@ -980,13 +1025,15 @@ export default class CreatureSystem {
       const to = cellData(toI, toJ, level);
       let y = null;
       if (here.ok && to.ok) {
-        if (this.lineNearBuilding(fromX, fromZ, toX, toZ)) y = this.walkLine(fromX, fromZ, from.y, toX, toZ, level, BUILDING_WALL_HIT);
+        if (this.lineNearBuilding(fromX, fromZ, toX, toZ)) y = this.walkLine(fromX, fromZ, from.y, toX, toZ, level, true);
         else if (!Number.isFinite(limit) || this.edgeFits(here.y, to.y, from.i, from.j, toI, toJ, limit, level)) y = to.y;
       }
       edgeCache.set(key, y);
       return y;
     };
+    let remaining = PATH_NODE_LIMIT;
     const neighbours = (current) => {
+      remaining -= 1;
       const { i, j, level } = current;
       const out = [];
       for (const [di, dj] of NEIGHBOURS_8) {
@@ -1005,7 +1052,7 @@ export default class CreatureSystem {
       }
       return out;
     };
-    return findCellPath({
+    const search = {
       start,
       goal,
       neighbours,
@@ -1015,9 +1062,28 @@ export default class CreatureSystem {
         minJ: Math.min(start.j, goal.j) - PATH_MARGIN,
         maxJ: Math.max(start.j, goal.j) + PATH_MARGIN,
       },
-      limit: PATH_NODE_LIMIT,
       partial,
-    });
+    };
+    const checked = new Set();
+    for (let attempt = 0; attempt < PATH_ATTEMPTS && remaining > 0; attempt += 1) {
+      const cells = findCellPath({ ...search, limit: remaining });
+      if (!cells) return null;
+      let blocked = false;
+      for (let index = 1; index < cells.length; index += 1) {
+        const from = cells[index - 1];
+        const to = cells[index];
+        if (from.level !== to.level) continue;
+        const key = edgeKey(from, to.i, to.j);
+        if (checked.has(key)) continue;
+        if (this.lineOpen(from, to, limit)) checked.add(key);
+        else {
+          edgeCache.set(key, null);
+          blocked = true;
+        }
+      }
+      if (!blocked) return cells;
+    }
+    return null;
   }
 
   lineOpen(from, to, limit) {
@@ -1026,25 +1092,8 @@ export default class CreatureSystem {
     const fromZ = from.j * CELL_SIZE;
     const toX = to.i * CELL_SIZE;
     const toZ = to.j * CELL_SIZE;
-    if (this.lineNearBuilding(fromX, fromZ, toX, toZ)) {
-      const y = this.walkLine(fromX, fromZ, from.y, toX, toZ, level, BUILDING_WALL_HIT);
-      return y !== null && (!Number.isFinite(limit) || Math.abs(y - to.y) <= limit);
-    }
-    const steps = Math.max(Math.abs(to.i - from.i), Math.abs(to.j - from.j));
-    if (steps <= 1) return true;
-    let previous = this.cellInfo(from.i, from.j, level);
-    for (let index = 1; index <= steps; index += 1) {
-      const t = index / steps;
-      const cell = this.cellInfo(
-        Math.round(from.i + (to.i - from.i) * t),
-        Math.round(from.j + (to.j - from.j) * t),
-        level,
-      );
-      if (!cell.ok) return false;
-      if (Number.isFinite(limit) && Math.abs(cell.y - previous.y) > limit) return false;
-      previous = cell;
-    }
-    return true;
+    const y = this.reachY(fromX, fromZ, from.y, toX, toZ, level);
+    return y !== null && Math.abs(y - to.y) <= limit;
   }
 
   smoothCells(cells, limit) {
@@ -1088,11 +1137,11 @@ export default class CreatureSystem {
     if (!this.objectInWay) return true;
     const distance = Math.hypot(toX - fromX, toZ - fromZ);
     const samples = Math.ceil(distance / PATH_SAMPLE);
-    let outside = false;
+    let outside = !this.objectInWay(fromX, fromZ, BUILDING_WALL_CLEAR, level);
     let entered = false;
     for (let index = 1; index <= samples; index += 1) {
       const t = index / samples;
-      const blocked = this.objectInWay(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, CREATURE_BODY.radius, level);
+      const blocked = this.objectInWay(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, BUILDING_WALL_CLEAR, level);
       if (blocked && outside) entered = true;
       if (!blocked && entered) return false;
       if (!blocked) outside = true;
@@ -1103,38 +1152,61 @@ export default class CreatureSystem {
   moveTo(creature, targetX, targetZ, speed, dt, targetLevel = creature.level, targetY = null) {
     if (targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= ARRIVE) {
       creature.path = null;
+      creature.pathLost = null;
+      creature.pathClock = 0;
+      creature.stalled = false;
+      creature.stuckTime = 0;
       return true;
     }
     creature.pathClock = (creature.pathClock || 0) - dt;
     const lost = creature.pathLost;
-    if (creature.pathLevel !== creature.level || (lost && Math.hypot(targetX - lost.x, targetZ - lost.z) > CELL_SIZE)) creature.pathClock = 0;
+    const changed = lost && Math.hypot(targetX - lost.x, targetZ - lost.z) > (creature.mode === 'chase' ? LOCAL_STEP : ARRIVE);
+    if (changed || creature.pathLevel !== creature.level || creature.pathMode !== creature.mode || creature.goalLevel !== targetLevel) {
+      creature.pathClock = 0;
+      creature.stuckTime = 0;
+      creature.stalled = false;
+    }
     if (creature.pathClock <= 0) {
       creature.pathClock = PATH_REPLAN;
       creature.pathLevel = creature.level;
+      creature.pathMode = creature.mode;
+      creature.goalLevel = targetLevel;
       creature.waypoint = this.floorWaypoint(creature, targetX, targetZ, targetLevel)
         || this.hutExit(creature, targetX, targetZ, targetLevel)
         || this.hutEntry(creature, targetX, targetZ, targetLevel);
       const goal = creature.waypoint || { x: targetX, z: targetZ, level: targetLevel, y: targetY };
-      const direct = this.directReach(creature, goal.x, goal.z, goal.level, goal.y);
+      const direct = !creature.stalled && this.directReach(creature, goal.x, goal.z, goal.level, goal.y);
       creature.path = direct ? null : this.buildPath(creature, goal.x, goal.z, goal.level, goal.y);
       creature.pathLost = !direct && !creature.path ? { x: targetX, z: targetZ } : null;
       if (creature.pathLost) creature.pathClock = NO_PATH_REST;
-      creature.pathIndex = 1;
+      creature.pathIndex = 0;
+      creature.stalled = false;
+    }
+    if (creature.pathLost) {
+      creature.stuckTime = (creature.stuckTime || 0) + dt;
+      return false;
     }
     const path = creature.path;
-    if (!path || path.length < 2) {
+    if (!path) {
       const goal = creature.waypoint || { x: targetX, z: targetZ };
       this.walkTo(creature, goal.x, goal.z, speed, dt);
     } else {
       while (creature.pathIndex < path.length - 1) {
         const point = path[creature.pathIndex];
-        if (Math.hypot(point.x - creature.x, point.z - creature.z) > (point.door ? DOOR_REACH : PATH_REACH)) break;
+        const gap = Math.hypot(point.x - creature.x, point.z - creature.z);
+        if (gap > (point.door ? DOOR_REACH : PATH_REACH)) break;
+        const next = path[creature.pathIndex + 1];
+        if (!point.door && !next.door && gap > ARRIVE && !this.directReach(creature, next.x, next.z, creature.level)) break;
         creature.pathIndex += 1;
       }
       const point = path[Math.min(creature.pathIndex, path.length - 1)];
-      this.walkTo(creature, point.x, point.z, speed, dt);
+      if (this.walkTo(creature, point.x, point.z, speed, dt, point.door ? DOOR_REACH : ARRIVE)) creature.pathClock = 0;
     }
-    if (!creature.walking && !creature.pathLost) creature.pathClock = Math.min(creature.pathClock, PATH_RETRY);
+    if (creature.stuckTime >= PATH_STALL && creature.stuckTime - dt < PATH_STALL) {
+      creature.stalled = true;
+      creature.pathClock = 0;
+    }
+    if (!creature.walking) creature.pathClock = Math.min(creature.pathClock, PATH_RETRY);
     const exit = creature.waypoint && creature.waypoint.hut ? creature.waypoint : null;
     if (exit && Math.hypot(exit.x - creature.x, exit.z - creature.z) <= PATH_REACH) creature.pathClock = 0;
     return false;
@@ -1226,7 +1298,10 @@ export default class CreatureSystem {
       if (creature.leashed || !fighting) this.regenerate(creature, dt);
       this.packWatch(creature, player);
     }
-    for (const npc of this.npcs) this.thinkNpc(npc, dt);
+    for (const npc of this.npcs) {
+      this.thinkNpc(npc, dt);
+      this.updateNpcSight(npc, player);
+    }
     this.wakeByNoise();
     this.keepApart(dt, player);
     this.respawnDue(this.now, player);
@@ -1646,7 +1721,7 @@ export default class CreatureSystem {
       if (creature.searching) {
         const speed = type.walkSpeed * creature.tier.speed;
         const arrived = this.moveTo(creature, creature.searchX, creature.searchZ, speed, dt);
-        const stuck = !arrived && !creature.walking && (creature.stuckTime || 0) > STUCK_ESCAPE_SECONDS;
+        const stuck = !arrived && (creature.stuckTime || 0) > STUCK_ESCAPE_SECONDS;
         if (arrived || stuck || this.now > creature.searchUntil) {
           creature.searching = false;
           creature.timer = type.confusedSeconds || 1.4;
@@ -1742,7 +1817,7 @@ export default class CreatureSystem {
       const stalking = type.stalk && creature.cooldown > 0 && gap <= type.stalk.range;
       const speed = stalking ? type.stalk.speed * creature.tier.speed : type.walkSpeed * creature.tier.speed * boost;
       const arrived = this.moveTo(creature, player.x - dirX * standoff, player.z - dirZ * standoff, speed, dt, playerFloor, player.y);
-      const blocked = !arrived && !creature.walking;
+      const blocked = !arrived && (!creature.walking || creature.stuckTime >= PATH_STALL);
       creature.blockedTime = blocked ? creature.blockedTime + dt : 0;
       if (creature.blockedTime > CHASE_STUCK_SECONDS) {
         creature.giveUpUntil = this.now + (type.confusedSeconds || 1.4) + GIVE_UP_SECONDS;
@@ -1769,7 +1844,7 @@ export default class CreatureSystem {
       const headingHome = Math.abs(creature.targetX - creature.homeX) < 0.01
         && Math.abs(creature.targetZ - creature.homeZ) < 0.01;
       const gaveUp = creature.timer <= 0 && (!headingHome || creature.timer < -HOME_PATIENCE);
-      const stuck = !headingHome && !creature.walking && (creature.stuckTime || 0) > ROAM_STUCK_SECONDS;
+      const stuck = !headingHome && (creature.stuckTime || 0) > ROAM_STUCK_SECONDS;
       const atBed = Boolean(creature.spot && creature.spot.lie) && Math.hypot(creature.spot.x - creature.x, creature.spot.z - creature.z) <= LIE_ARRIVE;
       if (arrived || atBed || gaveUp || stuck) {
         const nearHome = Math.hypot(creature.x - creature.homeX, creature.z - creature.homeZ) <= 0.6;
@@ -1906,6 +1981,17 @@ export default class CreatureSystem {
     this.faceToward(npc, post.face, dt);
   }
 
+  updateNpcSight(npc, player) {
+    if (!player || npc.unseen || npc.mode !== 'idle' || npc.down || npc.engaged
+      || npc.level !== this.playerLevel() || Math.hypot(player.x - npc.x, player.z - npc.z) > (npc.type.npc.watchful ? 6 : 5)) {
+      npc.watchesPlayer = false;
+      return;
+    }
+    if (this.now < npc.nextLookCheck) return;
+    npc.nextLookCheck = this.now + SIGHT_HOLD;
+    npc.watchesPlayer = this.seesPlayer(npc);
+  }
+
   thinkNpc(npc, dt) {
     this.regenerate(npc, dt);
     this.menaceStep(npc, dt);
@@ -1929,8 +2015,16 @@ export default class CreatureSystem {
       npc.mode = 'idle';
       if (npc.spot && !npc.seated) this.leaveSpot(npc);
     }
-    if (npc.seated || this.idleBusy(npc) || this.talkOverCounter(npc, dt)) return;
-    this.faceToward(npc, npc.talkWith, dt);
+    const listener = npc.talkWith.position;
+    if (npc.seated) {
+      const dx = listener.x - npc.x;
+      const dz = listener.z - npc.z;
+      const forward = dx * Math.sin(npc.facing) + dz * Math.cos(npc.facing);
+      if (forward >= Math.hypot(dx, dz) * Math.cos(SEATED_TALK_ANGLE)) return;
+      this.leaveSpot(npc);
+    }
+    if (this.idleBusy(npc)) return;
+    this.faceToward(npc, listener, dt);
   }
 
   standingAt(creature, kind) {
@@ -1942,23 +2036,14 @@ export default class CreatureSystem {
   leaning(creature) {
     const spot = creature.spot;
     return this.standingAt(creature, 'counter')
-      && Math.cos(creature.renderFacing - spot.facing) > Math.cos(LEAN_TURN * 1.5);
-  }
-
-  talkOverCounter(npc, dt) {
-    const spot = npc.spot;
-    if (!spot || spot.kind !== 'counter') return false;
-    const gap = turnToward(0, Math.atan2(npc.talkWith.x - npc.x, npc.talkWith.z - npc.z) - spot.facing, Math.PI);
-    if (Math.abs(gap) > LEAN_VIEW) return false;
-    const facing = spot.facing + Math.max(-LEAN_TURN, Math.min(LEAN_TURN, gap));
-    npc.facing = turnToward(npc.facing, facing, npc.type.turnRate * dt);
-    return true;
+      && Math.cos(creature.renderFacing - spot.facing) > Math.cos(COUNTER_LEAN_ANGLE);
   }
 
   beginTalk(npc, listener) {
     if (!npc || !this.npcs.includes(npc) || npc.mode === 'sleep' || !listener) return false;
     if (npc.chore || (npc.seated && npc.type.npc.stand)) this.leaveSpot(npc);
     npc.talkWith = listener;
+    npc.watchesPlayer = this.seesPlayer(npc);
     return true;
   }
 
@@ -2006,6 +2091,7 @@ export default class CreatureSystem {
   }
 
   planVia(creature, place) {
+    creature.pathMode = null;
     const leg = (from, to) => Math.hypot(to.x - from.x, to.z - from.z);
     const work = creature.type.camp && creature.type.camp.work;
     creature.via = null;
@@ -2790,16 +2876,17 @@ export default class CreatureSystem {
     this.onSound(key, creature, at);
   }
 
-  walkTo(creature, targetX, targetZ, speed, dt) {
+  walkTo(creature, targetX, targetZ, speed, dt, arrive = ARRIVE) {
     const dx = targetX - creature.x;
     const dz = targetZ - creature.z;
     const distance = Math.hypot(dx, dz);
-    if (distance < ARRIVE) return true;
+    if (distance <= arrive) return true;
     const dirX = dx / distance;
     const dirZ = dz / distance;
     const step = Math.min(distance, speed * dt);
     const heading = Math.atan2(dirX, dirZ);
-    const relaxed = (creature.stuckTime || 0) > STUCK_ESCAPE_SECONDS;
+    const relaxed = !creature.pathLost && !this.canStand(creature.x, creature.z, creature.level)
+      && (creature.stuckTime || 0) > STUCK_ESCAPE_SECONDS;
     let moved = false;
     for (const offset of SLIDE_ANGLES) {
       const turn = heading + offset;
@@ -2814,7 +2901,8 @@ export default class CreatureSystem {
       creature.stuckTime = (creature.stuckTime || 0) + dt;
       return false;
     }
-    creature.stuckTime = 0;
+    const progress = distance - Math.hypot(targetX - creature.x, targetZ - creature.z);
+    creature.stuckTime = progress < step * 0.15 ? (creature.stuckTime || 0) + dt : 0;
     creature.walking = true;
     creature.facing = turnToward(creature.facing, Math.atan2(dirX, dirZ), creature.type.turnRate * dt);
     return false;
@@ -2826,6 +2914,7 @@ export default class CreatureSystem {
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
     const sinceTick = this.sinceTick ? this.sinceTick() : 0;
     this.hoverTime += seconds;
+    const head = this.playerHead?.();
     for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;
       creature.renderZ += (creature.z - creature.renderZ) * blend;
@@ -2853,6 +2942,8 @@ export default class CreatureSystem {
           drink: this.npcDrinks(creature),
           bed: creature.spot && creature.spot.lie ? bedHeight(creature.spot, creature.renderY) : (creature.type.groundBed ? 0 : null),
           talking: Boolean(creature.talkWith),
+          lookAt: creature.watchesPlayer && !creature.unseen ? head : null,
+          watchful: creature.type.npc?.watchful,
           lean: this.leaning(creature) ? creature.spot : null,
           fish: creature.angling ? creature.fishing : null,
           chore: creature.down ? 'kneel' : (creature.chore && creature.mode === 'idle' ? creature.chore.kind : creature.workChore || null),
