@@ -1306,6 +1306,12 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Změna vlastnosti materiálu v Babylonu prochází všechny objekty scény, u nás přes 28 000, a stála 4–9 ms.
   `utils/materialRefresh.js` ji omezuje jen na objekty s tím materiálem. Po aktualizaci Babylonu ověř,
   že `_markAllSubMeshesAsDirty` a `meshMap` pořád existují, jinak se úprava tiše přestane používat.
+- Dosah stínů se při přiblížení mění jen přes `setMinMaxDistance`. `shadowMaxZ` zůstává na `camera.maxZ`: jeho změna
+  obnoví materiály celého ostrova. Přibližování kamery v úvodu kvůli tomu běželo jen na 15 snímků za sekundu.
+- Tráva, obklad skal a liány se kreslí po čtvercích (tráva 20 m, skály a liány 32 m). Brzdí počet kreslených věcí,
+  ne počet bodů, proto se menší čtverce nevyplatí. Ohýbání trávy běží po čtvrtinách čtverce (`zones`), jinak by každý
+  krok procházel tisíce trsů. Kousky trávy mimo záběr vznikají postupně (`growWaiting`).
+  Slučovat jednotlivé stromy, keře a kameny se nevyplatí, v záběru jich je od jednoho druhu jen pár.
 - `scene.pick` prochází všechny objekty ostrova, při pohybu myší i několikrát za snímek. `pickOnlyNearby`
   (`cameraSystem.js`) ho omezuje na zapnuté objekty v záběru z minulého snímku. Skryté objekty proto myš nenajde.
 - Krok tvorů je rozložený do více snímků: kdo bojuje, rozhodne se hned, ostatní čekají v `thinkQueue`

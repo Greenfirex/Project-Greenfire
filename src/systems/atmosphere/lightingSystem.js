@@ -226,7 +226,7 @@ export default class LightingSystem {
     if (!this.shadowGenerator || !camera) return;
     if (this.shadowGenerator instanceof CascadedShadowGenerator) {
       const span = camera.maxZ - camera.minZ;
-      this.shadowGenerator.shadowMaxZ = range.far;
+      this.shadowGenerator.shadowMaxZ = camera.maxZ;
       if (span > 0) {
         this.shadowGenerator.setMinMaxDistance(
           (range.near - camera.minZ) / span,

@@ -20,10 +20,13 @@ import { GRASS_TYPES, GRASS_MIXES, GRASS_ORDER, GRASS_COVER, GRASS_FRINGE, GRASS
 
 const GRASS_LIFT = 0.02;
 const TREE_CLEARANCE = 0.35;
-const CHUNK_CELLS = 5;
+const CHUNK_CELLS = 10;
+const ZONES_ACROSS = 2;
+const GROW_MS = 1.5;
 const BOUNDS_SIDE = 1.5;
 const BOUNDS_UP = 2.5;
 const CHUNK_WORLD = CELL_SIZE * CHUNK_CELLS;
+const ZONE_WORLD = CHUNK_WORLD / ZONES_ACROSS;
 const VIEW_MARGIN = 6;
 const VIEW_HYSTERESIS = 4;
 const SLOT_CAP = 700000;
@@ -239,6 +242,15 @@ function templateTexture(template) {
   return null;
 }
 
+function contactsNear(area, size, contacts, spread, found) {
+  for (const c of contacts) {
+    const reach = c.reach + spread;
+    if (c.x + reach < area.minX || c.x - reach > area.minX + size) continue;
+    if (c.z + reach < area.minZ || c.z - reach > area.minZ + size) continue;
+    found.push(c);
+  }
+}
+
 export default class FloraSystem {
 
   constructor(scene) {
@@ -252,9 +264,11 @@ export default class FloraSystem {
     this.hidden = false;
     this.contacts = [];
     this.nearby = [];
+    this.zoneNearby = [];
     this.lastContact = new WeakMap();
     this.contactFrame = 0;
     this.chunks = [];
+    this.waiting = [];
     this.stale = new Map();
     this.patches = new Map();
     this.wildPatches = new Map();
@@ -296,6 +310,7 @@ export default class FloraSystem {
     this.stale = new Map();
     for (const chunk of this.chunks) this.stale.set(chunk.key, chunk);
     this.chunks = [];
+    this.waiting = [];
     this.lastView = null;
   }
 
@@ -339,6 +354,7 @@ export default class FloraSystem {
       }
     }
     this.chunks.length = 0;
+    this.waiting = [];
     this.lastView = null;
     for (const asset of this.assets.values()) {
       for (const variant of asset.variants) {
@@ -770,6 +786,7 @@ export default class FloraSystem {
         chunk.bent = old.bent;
       }
       for (const part of chunk.parts) {
+        this.splitZones(chunk, part);
         if (!this.reusePart(old, part) && chunk.enabled) this.createPartMesh(chunk, part);
       }
       if (old) {
@@ -778,6 +795,29 @@ export default class FloraSystem {
         }
       }
       this.chunks.push(chunk);
+    }
+  }
+
+  splitZones(chunk, part) {
+    const zones = new Map();
+    for (const slot of part.slots) {
+      const zx = Math.floor((slot.x - chunk.minX) / ZONE_WORLD);
+      const zz = Math.floor((slot.z - chunk.minZ) / ZONE_WORLD);
+      const key = zx * ZONES_ACROSS + zz;
+      let zone = zones.get(key);
+      if (!zone) {
+        zone = { minX: chunk.minX + zx * ZONE_WORLD, minZ: chunk.minZ + zz * ZONE_WORLD, slots: [] };
+        zones.set(key, zone);
+      }
+      zone.slots.push(slot);
+    }
+    let start = 0;
+    part.slots = [];
+    part.zones = [];
+    for (const { minX, minZ, slots } of zones.values()) {
+      for (const slot of slots) part.slots.push(slot);
+      part.zones.push({ minX, minZ, start, end: part.slots.length, bent: false });
+      start = part.slots.length;
     }
   }
 
@@ -797,7 +837,7 @@ export default class FloraSystem {
     part.matrices = previous.matrices;
     part.bends = previous.bends;
     part.velocity = previous.velocity;
-    part.bent = previous.bent;
+    part.zones = previous.zones;
     return true;
   }
 
@@ -869,7 +909,7 @@ export default class FloraSystem {
     const stride = part.reach ? 4 : 3;
     part.bends = new Float32Array(part.slots.length * stride);
     part.velocity = null;
-    part.bent = false;
+    for (const zone of part.zones) zone.bent = false;
     part.mesh.thinInstanceSetBuffer('grassBend', part.bends, stride, false);
     part.mesh.setBoundingInfo(this.partBounds(part.matrices));
     dropPointCopy(part.mesh);
@@ -924,37 +964,35 @@ export default class FloraSystem {
   updateBends(dt) {
     const press = 1 - Math.exp(-26 * dt);
     const springs = new Map();
-    const nearby = this.nearby;
+    const { nearby, zoneNearby } = this;
     for (const chunk of this.chunks) {
       nearby.length = 0;
-      if (chunk.enabled) {
-        for (const c of this.contacts) {
-          const reach = c.reach + chunk.reach;
-          if (c.x + reach < chunk.minX || c.x - reach > chunk.minX + CHUNK_WORLD) continue;
-          if (c.z + reach < chunk.minZ || c.z - reach > chunk.minZ + CHUNK_WORLD) continue;
-          nearby.push(c);
-        }
-      }
+      if (chunk.enabled) contactsNear(chunk, CHUNK_WORLD, this.contacts, chunk.reach, nearby);
       if (!nearby.length && !chunk.bent) continue;
       chunk.bent = false;
       for (const part of chunk.parts) {
-        if (!part.bends || part.species === 'fringe' || (!nearby.length && !part.bent)) continue;
+        if (!part.bends || part.species === 'fringe') continue;
         const frequency = GRASS_TYPES[part.species]?.spring ?? (part.species === 'cover' ? 14 : 9);
         if (!springs.has(frequency)) springs.set(frequency, plantSpring(dt, frequency));
-        this.bendPart(part, nearby, press, springs.get(frequency));
-        if (part.bent) chunk.bent = true;
+        for (const zone of part.zones) {
+          zoneNearby.length = 0;
+          contactsNear(zone, ZONE_WORLD, nearby, chunk.reach, zoneNearby);
+          if (!zoneNearby.length && !zone.bent) continue;
+          this.bendZone(part, zone, zoneNearby, press, springs.get(frequency));
+          if (zone.bent) chunk.bent = true;
+        }
       }
     }
     this.contacts.length = 0;
     this.contactFrame++;
   }
 
-  bendPart(part, nearby, press, spring) {
+  bendZone(part, zone, nearby, press, spring) {
     const data = part.bends;
     const stride = part.reach ? 4 : 3;
     let changed = false;
-    part.bent = false;
-    for (let i = 0; i < part.slots.length; i++) {
+    zone.bent = false;
+    for (let i = zone.start; i < zone.end; i++) {
       const slot = part.slots[i];
       let strength = 0;
       let radius = 0;
@@ -997,9 +1035,9 @@ export default class FloraSystem {
         data[j + 1] *= ratio;
         data[j + 2] = next;
         if (spread) data[j + 3] *= ratio;
-        part.bent = true;
+        zone.bent = true;
       } else {
-        part.bent = true;
+        zone.bent = true;
         if (part.velocity) part.velocity[i] = 0;
         if (Math.abs(old - strength) < 0.002 && Math.abs(data[j] - x) < 0.002 && Math.abs(data[j + 1] - z) < 0.002
           && (!spread || Math.abs(data[j + 3] - radius) < 0.002)) continue;
@@ -1011,11 +1049,12 @@ export default class FloraSystem {
       }
       changed = true;
     }
-    if (changed) part.mesh.thinInstanceBufferUpdated('grassBend');
+    if (changed) part.mesh.thinInstancePartialBufferUpdate('grassBend', zone.end - zone.start, zone.start);
   }
 
   updateView(view) {
     if (!view || !this.chunks.length || this.hidden) return;
+    this.growWaiting();
     const last = this.lastView;
     if (last && Math.abs(last.x - view.x) + Math.abs(last.z - view.z) + Math.abs(last.radius - view.radius) < 0.5) return;
     this.lastView = view;
@@ -1033,10 +1072,20 @@ export default class FloraSystem {
       }
       if (distanceSquared > inner * inner) continue;
       chunk.enabled = true;
+      const inSight = distanceSquared <= view.radius * view.radius;
       for (const part of chunk.parts) {
         if (part.mesh) part.mesh.setEnabled(true);
-        else this.createPartMesh(chunk, part);
+        else if (inSight) this.createPartMesh(chunk, part);
+        else this.waiting.push({ chunk, part });
       }
+    }
+  }
+
+  growWaiting() {
+    const until = performance.now() + GROW_MS;
+    while (this.waiting.length && performance.now() < until) {
+      const { chunk, part } = this.waiting.shift();
+      if (chunk.enabled && !part.mesh) this.createPartMesh(chunk, part);
     }
   }
 

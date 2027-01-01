@@ -12,7 +12,7 @@ WebGPU je výchozí, WebGL zůstává jako volba v Možnostech.
 
 ### Plynulost
 
-- [ ] Gobliní tábor má kolem 42 snímků za sekundu. Nejvíc stojí kreslení (asi 1 400 příkazů), výběr viditelných objektů z celých 28 000 a tvorové v boji. Zkusit kreslit stejné skály a rostliny po skupinách.
+- [ ] Když hráče honí celý gobliní tábor, hra klesá na 25–32 snímků za sekundu. Nejvíc stojí kreslení, výběr viditelných objektů z celých 28 000 a rozhodování tvorů.
 
 ### Před vydáním
 
