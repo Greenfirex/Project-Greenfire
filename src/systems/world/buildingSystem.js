@@ -60,6 +60,7 @@ const ROOM_FEET_BELOW_UPPER = 0.5;
 const ROOM_BOX_BELOW = 0.3;
 const ROOM_BOX_ABOVE = 0.2;
 const ENTRY_SLACK = 0.5;
+const DOORWAY_STEP = 0.25;
 const WALL_GAP_REACH = 2;
 const VIEW_BLOCK_MIN = 0.6;
 
@@ -195,17 +196,24 @@ export default class BuildingSystem {
     return false;
   }
 
-  exitToward(x, z, toX, toZ, outsideOnly = false) {
+  doorway(deck) {
+    const at = (z) => Vector3.TransformCoordinates(new Vector3(0, 0, z), deck.world);
+    const { inside, outside, wall = outside } = deck.exit;
+    const steps = Math.floor((outside - wall) / DOORWAY_STEP);
+    return { inside: at(inside), outside: Array.from({ length: steps + 1 }, (_, step) => at(outside - step * DOORWAY_STEP)) };
+  }
+
+  exitToward(x, z, toX, toZ) {
     for (const deck of this.decks) {
       if (!deck.exit) continue;
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
       if (!insideOutline(deck.outline, p.x, p.z)) continue;
       const goal = Vector3.TransformCoordinates(new Vector3(toX, 0, toZ), deck.inverse);
-      if (insideOutline(deck.outline, goal.x, goal.z)) return null;
-      const { inside, outside, half } = deck.exit;
-      const atDoor = outsideOnly || (p.z >= inside - half && Math.abs(p.x) <= half);
-      const point = Vector3.TransformCoordinates(new Vector3(0, 0, atDoor ? outside : inside), deck.world);
-      return { x: point.x, z: point.z };
+      const { inside, half, wall = Infinity } = deck.exit;
+      if (Math.hypot(p.x, p.z) > wall || (insideOutline(deck.outline, goal.x, goal.z) && Math.hypot(goal.x, goal.z) <= wall)) return null;
+      const atDoor = p.z >= inside - half && Math.abs(p.x) <= half;
+      const points = this.doorway(deck);
+      return { outside: points.outside, inside: atDoor ? null : points.inside };
     }
     return null;
   }
@@ -216,10 +224,16 @@ export default class BuildingSystem {
       const goal = Vector3.TransformCoordinates(new Vector3(toX, 0, toZ), deck.inverse);
       if (!insideOutline(deck.outline, goal.x, goal.z)) continue;
       const p = Vector3.TransformCoordinates(new Vector3(x, 0, z), deck.inverse);
-      const { outside } = deck.exit;
-      if (insideOutline(deck.outline, p.x, p.z) || Math.hypot(p.x, p.z - outside) <= ENTRY_SLACK) return null;
-      const point = Vector3.TransformCoordinates(new Vector3(0, 0, outside), deck.world);
-      return { x: point.x, z: point.z };
+      const { inside, outside, half, wall = Infinity } = deck.exit;
+      if (Math.hypot(goal.x, goal.z) > wall) return null;
+      const atDoor = Math.hypot(p.x, p.z - outside) <= ENTRY_SLACK;
+      const indoors = insideOutline(deck.outline, p.x, p.z);
+      if (indoors && p.z <= inside + half) return null;
+      const points = this.doorway(deck);
+      return {
+        outside: atDoor || (indoors && Math.abs(p.x) <= half * 2) ? null : points.outside,
+        inside: atDoor || indoors ? points.inside : null,
+      };
     }
     return null;
   }

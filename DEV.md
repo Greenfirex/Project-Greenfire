@@ -816,8 +816,14 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Chodí a vidí podle stejných pravidel jako hráč. **Kudy se vejde tělo** je jedno pravidlo pro
   oba (`navigationSystem.bodyFree`); dřív měl každý svoje a tvorové se zasekávali ve vchodech.
 - Odstup od útesů a převýšení kolem těla ověřuje `terrainFree` při kroku i při plánování. Kontrolují se až vybrané úseky a zkratky.
-  Neprůchodný úsek se pro další pokusy o stejnou cestu vyřadí. Poblíž cíle umí `localPath` hledat i po půl metrech.
+  Neprůchodný úsek se pro další pokusy o stejnou cestu vyřadí. Poblíž cíle umí `localPath` hledat i po půl metrech, a když
+  dvoumetrová síť selže, hledá tvor v klidu do 10 m jemně s větším limitem (u vchodů staveb po čtvrt metru, i při honičce).
   Na mapě mezi (−28, −30) a (−26, −30) je nízká hrana, kterou lze obejít přes (−28, −32) a (−26, −32).
+- Do chýše a z ní se chodí přes dva body ve vchodu (`exit` stavby: `inside`, `outside`). Obrys „uvnitř“ sahá i před vchod, proto
+  rozhoduje i `wall`: kdo stojí dál než stěna, je venku a dovnitř se neposílá. Venkovní bod se posune blíž ke stěně, když na něm
+  něco stojí (oheň u chýše).
+- Průhlednost materiálu (`material.alpha`) neměň každý snímek přes hodnotu 1: Babylon pak pokaždé označí všechny sítě scény
+  k přepočtu. Deset spících goblinů kvůli tomu srazilo hru na 9 snímků za sekundu.
 - Výška pod tvorem je jedna funkce (`sceneCombat.creatureGroundAt`), i podlahy staveb.
 - Přes stěnu, zavřené dveře ani podlahu stavby tvor hráče nevidí (`buildingSystem.hidesView`; okno se počítá jako stěna, kusy užší než
   `VIEW_BLOCK_MIN` ne). Kdo už hráče honí, pamatuje si ho ještě `CHASE_MEMORY` sekund, jinak by se vzdal na každém rohu.

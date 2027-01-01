@@ -82,6 +82,11 @@ const PATH_NODE_LIMIT = 700;
 const PATH_ATTEMPTS = 5;
 const LOCAL_STEP = CELL_SIZE / 4;
 const LOCAL_LIMIT = 48;
+const DETOUR_REACH = CELL_SIZE * 5;
+const DETOUR_LIMIT = 300;
+const DOORWAY_STEP = LOCAL_STEP / 2;
+const DOORWAY_LIMIT = 700;
+const DETOUR_REPLAN = 4;
 const PATH_STALL = 0.35;
 const PATH_MARGIN = 16;
 const ROUTE_CHECK_SECONDS = 0.5;
@@ -175,6 +180,7 @@ const SLEEP_MARK_SHARE = 0.4;
 const SLEEP_MARK_RISE = 0.12;
 const SLEEP_MARK_SPEED = 0.6;
 const SLEEP_MARK_ABOVE_HEAD = 0.25;
+const SLEEP_MARK_ALPHA = 0.99;
 
 function bedHeight(spot, standY) {
   return Number.isFinite(spot.y) && Number.isFinite(standY) ? spot.y + spot.top - standY : spot.top;
@@ -912,13 +918,20 @@ export default class CreatureSystem {
   }
 
   *buildPath(creature, targetX, targetZ, targetLevel = creature.level, targetY = null) {
-    const local = targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= CELL_SIZE * 3;
+    const distance = targetLevel === creature.level ? Math.hypot(targetX - creature.x, targetZ - creature.z) : Infinity;
+    const local = distance <= CELL_SIZE * 3;
     if (local && creature.stalled) {
       const detour = yield* this.localPath(creature, targetX, targetZ, targetY);
       if (detour) return detour;
     }
     const cells = yield* this.routeSteps(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
     if (!cells || cells.length < 2) {
+      const doorway = Boolean(creature.waypoint?.hut || this.insideBuildingAt?.(targetX, targetZ, targetLevel)
+        || this.insideBuildingAt?.(creature.x, creature.z, creature.level));
+      if ((doorway || creature.mode !== 'chase') && distance <= DETOUR_REACH) {
+        const points = yield* this.localPath(creature, targetX, targetZ, targetY, doorway ? DOORWAY_LIMIT : DETOUR_LIMIT, doorway ? DOORWAY_STEP : LOCAL_STEP);
+        return points && Object.assign(points, { detour: true });
+      }
       if (local && !creature.stalled) return yield* this.localPath(creature, targetX, targetZ, targetY);
       return null;
     }
@@ -928,12 +941,12 @@ export default class CreatureSystem {
     return points;
   }
 
-  *localPath(creature, targetX, targetZ, targetY) {
+  *localPath(creature, targetX, targetZ, targetY, limit = LOCAL_LIMIT, grid = LOCAL_STEP) {
     const { x, z, level } = creature;
-    const goal = { i: Math.round((targetX - x) / LOCAL_STEP), j: Math.round((targetZ - z) / LOCAL_STEP), level };
+    const goal = { i: Math.round((targetX - x) / grid), j: Math.round((targetZ - z) / grid), level };
     if (!goal.i && !goal.j) return null;
     const point = (i, j) => i === goal.i && j === goal.j
-      ? { x: targetX, z: targetZ } : { x: x + i * LOCAL_STEP, z: z + j * LOCAL_STEP };
+      ? { x: targetX, z: targetZ } : { x: x + i * grid, z: z + j * grid };
     const neighbours = (from) => {
       const start = point(from.i, from.j);
       const out = [];
@@ -948,7 +961,7 @@ export default class CreatureSystem {
       }
       return out;
     };
-    const path = yield* cellPathSteps({ start: { i: 0, j: 0, level, y: this.footY(creature) }, goal, neighbours, limit: LOCAL_LIMIT });
+    const path = yield* cellPathSteps({ start: { i: 0, j: 0, level, y: this.footY(creature) }, goal, neighbours, limit });
     return path ? path.slice(1).map(({ i, j }) => point(i, j)) : null;
   }
 
@@ -1220,6 +1233,7 @@ export default class CreatureSystem {
         return false;
       }
       creature.path = planned;
+      if (planned?.detour) creature.pathClock = DETOUR_REPLAN;
       creature.pathLost = !direct && !creature.path ? { x: targetX, z: targetZ } : null;
       if (creature.pathLost) creature.pathClock = creature.mode === 'chase' ? NO_PATH_REST : CALM_NO_PATH_REST;
       creature.pathIndex = 0;
@@ -1255,16 +1269,25 @@ export default class CreatureSystem {
     return false;
   }
 
+  hutPoint(creature, { inside, outside }, preferOutside) {
+    const level = creature.level;
+    const free = outside && (outside.find((point) => !this.objectInWay?.(point.x, point.z, BUILDING_WALL_CLEAR, level)) || outside[0]);
+    const reaches = (point) => Boolean(point) && this.directReach(creature, point.x, point.z, level);
+    const point = !(preferOutside && reaches(free)) && reaches(inside) ? inside : free;
+    return point ? { x: point.x, z: point.z, level, y: null, hut: true } : null;
+  }
+
   hutExit(creature, targetX, targetZ, targetLevel, outsideOnly = false) {
     if (!this.buildingExitAt || targetLevel !== creature.level) return null;
-    const point = this.buildingExitAt(creature.x, creature.z, targetX, targetZ, creature.level, outsideOnly);
-    return point ? { x: point.x, z: point.z, level: creature.level, y: null, hut: true } : null;
+    const exit = this.buildingExitAt(creature.x, creature.z, targetX, targetZ, creature.level);
+    return exit && this.hutPoint(creature, outsideOnly ? { outside: exit.outside } : exit, true);
   }
 
   hutEntry(creature, targetX, targetZ, targetLevel) {
     if (!this.buildingEntryAt || targetLevel !== creature.level) return null;
-    const point = this.buildingEntryAt(creature.x, creature.z, targetX, targetZ, creature.level);
-    return point ? { x: point.x, z: point.z, level: creature.level, y: null, hut: true } : null;
+    const entry = this.buildingEntryAt(creature.x, creature.z, targetX, targetZ, creature.level);
+    if (!entry || this.directReach(creature, targetX, targetZ, creature.level)) return null;
+    return this.hutPoint(creature, entry, false);
   }
 
   floorWaypoint(creature, targetX, targetZ, targetLevel) {
@@ -3251,11 +3274,11 @@ export default class CreatureSystem {
     const age = creature.markerAge;
     setMarkerIcon(marker, this.s, icon, age);
     marker.rotation.z = icon === 'doubt' ? 0.16 * Math.sin(age * 5) : 0;
-    marker.material.alpha = 1;
+    if (icon !== 'sleep') marker.material.alpha = 1;
     const aboveBar = this.hasHealthBar(creature);
     if (icon === 'sleep') {
       const drift = (age * SLEEP_MARK_SPEED) % 1;
-      marker.material.alpha = Math.min(1, drift * 7, (1 - drift) * 4);
+      marker.material.alpha = Math.min(SLEEP_MARK_ALPHA, drift * 7, (1 - drift) * 4);
       marker.scaling.setAll(0.6 + 0.4 * drift);
       if (aboveBar) {
         marker.position.set(0, creature.markHeight + MARK_ABOVE_BAR + drift * SLEEP_MARK_RISE, 0);

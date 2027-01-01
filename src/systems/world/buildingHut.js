@@ -111,7 +111,7 @@ export default {
       const reach = shape.door[i] ? shape.reach + hut.porch : inner;
       return [Math.cos(a) * reach, Math.sin(a) * reach];
     });
-    plan.exit = { inside: shape.reach * EXIT_INSIDE, outside: shape.reach + hut.porch + EXIT_OUTSIDE, half: hut.doorWidth / 4 };
+    plan.exit = { inside: shape.reach * EXIT_INSIDE, outside: shape.reach + hut.porch + EXIT_OUTSIDE, half: hut.doorWidth / 4, wall: shape.reach };
     const [x0, z0, x1, z1] = [-shape.reach, -shape.reach, shape.reach, shape.reach];
     plan.keepClear.push({ x0, z0, x1, z1 });
   },

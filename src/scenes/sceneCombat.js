@@ -58,7 +58,7 @@ export default {
     system.wallGapAt = (x, z, level, y, throughDoors) => ((level || 0) === 0 ? this.buildingSystem.wallGapAt(x, z, Number.isFinite(y) ? y : this.creatureGroundAt(x, z, 0), throughDoors) : Infinity);
     system.nearBuildingAt = (x, z) => this.buildingSystem.nearCell(x, z);
     system.insideBuildingAt = (x, z, level) => (level || 0) === 0 && this.buildingSystem.insideAt(x, z);
-    system.buildingExitAt = (x, z, toX, toZ, level, outsideOnly) => ((level || 0) === 0 ? this.buildingSystem.exitToward(x, z, toX, toZ, outsideOnly) : null);
+    system.buildingExitAt = (x, z, toX, toZ, level) => ((level || 0) === 0 ? this.buildingSystem.exitToward(x, z, toX, toZ) : null);
     system.buildingEntryAt = (x, z, toX, toZ, level) => ((level || 0) === 0 ? this.buildingSystem.entryToward(x, z, toX, toZ) : null);
     system.walkableAt = (x, z, level) => this.isWalkableAt(x, z, level);
     system.bodyFree = (x, z, level, here, body, relaxed) => this.navigation.bodyFree(x, z, level, here, body, relaxed);
