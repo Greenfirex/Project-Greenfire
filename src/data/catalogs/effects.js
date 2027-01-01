@@ -1,6 +1,6 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
-// Samo se zdraví neobnovuje, jen se sytostí nebo při odpočinku. Hojení, odpočinek a otrava nemají práh: ukazují se, dokud běží.
+// Samo se zdraví neobnovuje, jen ze sytosti nad plnou hodnotou (čísla jsou v PLAYER_BASE.survival) nebo při odpočinku. Sytost, hojení, odpočinek, otrava a krvácení nemají práh: ukazují se, dokud běží.
 // Únava (`need: 'awake'`) počítá hodiny vzhůru; čísla spánku jsou v PLAYER_BASE.sleep.
 // Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
 // Efekty jídla, pití a spánku (meal: 'food' / 'drink' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
@@ -17,6 +17,7 @@ const EFFECT_MODS = {
   defense: 'add',
   fireResist: 'add',
   lightningResist: 'add',
+  glow: 'add',
 };
 
 const signed = (value, unit = '') => `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`;
@@ -31,6 +32,7 @@ const MOD_TEXT = {
   attack: (value) => `útok ${signed(value)}`,
   defense: (value) => `obrana ${signed(value)}`,
   fireResist: (value) => `odolnost proti ohni ${signed(value, ' %')}`,
+  glow: (value) => `ve tmě svítíš na ${value} m kolem sebe`,
   lightningResist: (value) => `odolnost proti blesku ${signed(value, ' %')}`,
 };
 
@@ -38,10 +40,7 @@ export const EFFECTS = {
   well_fed: {
     label: 'Sytý',
     kind: 'buff',
-    text: 'Plné břicho. Zdraví se pomalu obnovuje (ne hned po zásahu).',
-    need: 'hunger',
-    above: 80,
-    mods: { regen: 2 },
+    text: 'Najedl ses do zásoby. Když jsi zraněný, sytost nad 100 se mění na zdraví (ne hned po zásahu).',
   },
   resting: {
     label: 'Odpočinek',
@@ -151,6 +150,11 @@ export const EFFECTS = {
     text: 'Otrávit tě může kvakoun, goblinka i jedovatá houba. Zdraví ubývá po kouscích a sytost ani odpočinek ho nedoplní. Bylinná pasta nebo kaše jed zastaví.',
     mods: { healthRegen: 0 },
   },
+  bleeding: {
+    label: 'Krvácíš',
+    kind: 'debuff',
+    text: 'Rána od klů nebo čelistí krvácí a zdraví ubývá po kouscích. Bylinková pasta nebo léčivá kaše krvácení zastaví, jinak přestane samo.',
+  },
   meal_strength: {
     label: 'Posilněný',
     kind: 'buff',
@@ -175,14 +179,6 @@ export const EFFECTS = {
     text: 'Teplé jídlo zahřeje. Zdraví se hojí rychleji (ne hned po zásahu).',
     mods: { regen: 1 },
   },
-  drink_light: {
-    label: 'Lehký krok',
-    kind: 'buff',
-    meal: 'drink',
-    seconds: 300,
-    text: 'Osvěžující kokos. Běh tolik neunavuje.',
-    mods: { sprintCost: 0.85 },
-  },
   drink_courage: {
     label: 'Kuráž',
     kind: 'buff',
@@ -190,6 +186,86 @@ export const EFFECTS = {
     seconds: 300,
     text: 'Rum dodá odvahy. Trefuješ se líp, ale sám se míň kryješ.',
     mods: { attack: 2, defense: -2 },
+  },
+  meal_fight: {
+    label: 'Bojovný',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Poctivý pirátský špíz. Ruka je jistější a trefuješ se líp.',
+    mods: { attack: 2 },
+  },
+  meal_guard: {
+    label: 'Ostražitý',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Smaženice zahnala ospalost. Líp se kryješ.',
+    mods: { defense: 2 },
+  },
+  meal_endurance: {
+    label: 'Vytrvalý',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Horká polévka jde do nohou. Běh tě tolik neunaví.',
+    mods: { sprintCost: 0.8 },
+  },
+  meal_feast: {
+    label: 'Nabitý silou',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Maso na sladko postaví na nohy každého. Rány jsou mnohem silnější.',
+    mods: { damage: 15 },
+  },
+  meal_sweet: {
+    label: 'Plný energie',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Sladké dělá divy. Energie se vrací mnohem rychleji.',
+    mods: { staminaRegen: 1.3 },
+  },
+  meal_glow: {
+    label: 'Svítíš',
+    kind: 'buff',
+    meal: 'food',
+    seconds: 300,
+    text: 'Polévka ze svítících hub dělá přesně to, co se povídá.',
+    mods: { glow: 7 },
+  },
+  drink_fresh: {
+    label: 'Osvěžený',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Studená šťáva vzpruží. Energie se vrací rychleji.',
+    mods: { staminaRegen: 1.15 },
+  },
+  drink_tea: {
+    label: 'Zahřátý',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Teplý čaj hojí zevnitř. Zdraví se obnovuje (ne hned po zásahu).',
+    mods: { regen: 1 },
+  },
+  drink_grog: {
+    label: 'Námořnická kuráž',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Ředěný rum dodá odvahu a hlava zůstane čistá. Trefuješ se líp.',
+    mods: { attack: 2 },
+  },
+  drink_coconut: {
+    label: 'Lehký krok',
+    kind: 'buff',
+    meal: 'drink',
+    seconds: 300,
+    text: 'Kokosové mléko osvěží. Běh tě méně unaví.',
+    mods: { sprintCost: 0.85 },
   },
   nap: {
     label: 'Zdřímnutý',

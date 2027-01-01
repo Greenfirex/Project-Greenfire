@@ -277,7 +277,7 @@ export const SNAPPING_TURTLE = {
   bestiary: {
     summary: 'Želva s ostnatým krunýřem a čelistmi, které sklapnou jako past.',
     habitat: 'Mělčiny a břehy jezer a řek.',
-    notes: 'Čepel po krunýři sklouzne a krunýř navíc tlumí každou ránu. Klacek nebo jiná tupá zbraň ho ale dokáže prasknout. Je pořád mokrá: oheň na ni platí málo, blesk náramně.',
+    notes: 'Kousnutí staré kajmanky krvácí. Čepel po krunýři sklouzne a krunýř navíc tlumí každou ránu. Klacek nebo jiná tupá zbraň ho ale dokáže prasknout. Je pořád mokrá: oheň na ni platí málo, blesk náramně.',
   },
   regenPerSecond: 2,
   biteRange: 1.15,
@@ -332,6 +332,7 @@ export const SNAPPING_TURTLE = {
       health: 760,
       xp: 50,
       bite: 200,
+      bleed: { chance: 0.25, share: 0.05, seconds: 8 },
       attack: 24,
       defense: 12,
       armor: 22,

@@ -198,6 +198,8 @@ import sceneNamedItemsParts from './sceneNamedItems.js';
 import sceneStashParts from './sceneStash.js';
 import sceneSleepParts from './sceneSleep.js';
 import sceneRunesParts from './sceneRunes.js';
+import sceneHudTipsParts from './sceneHudTips.js';
+import sceneBleedParts from './sceneBleed.js';
 import sceneStoryParts from './sceneStory.js';
 
 const DRY_CLIFF_FLOOR = 'floor_sand';
@@ -417,7 +419,10 @@ export default class GameScene {
     };
     this.playerAttackSystem.onWhiff = () => this.audioSystem.play('miss');
     this.bleeding = new BleedSystem();
-    this.bleeding.onTick = (creature, damage) => this.spellDamage(creature, damage, 'piercing', { sound: null, quiet: true, tick: true, look: 'bleed' });
+    this.bleeding.onTick = (creature, damage) => {
+      this.bleedCreature(creature);
+      this.spellDamage(creature, damage, 'piercing', { sound: null, quiet: true, tick: true, look: 'bleed' });
+    };
     this.setupArchery();
     this.setupBolt();
     this.interaction = new InteractionSystem(scene);
@@ -834,12 +839,13 @@ export default class GameScene {
       this.updatePlantContacts(dt);
       this.updateAnglers(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.updateCampLife(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
-      this.footprintSystem.update(dt);
+      this.footprintSystem.update(dt, 0.12 + 0.88 * this.waterDayness());
       this.sandBursts.update(dt);
       this.updateGathering(dt);
       this.updateLockpick(dt);
       this.updateMeal(dt);
       this.updateTimedEffects();
+      this.titleTips.refresh();
       this.updateScrollRead(dt);
       this.updateRuneCast(dt);
       this.updatePlayerWard(dt);
@@ -1187,7 +1193,7 @@ export default class GameScene {
     const left = Number.isFinite(creature.health) ? Math.max(0, Math.round(creature.health)) : null;
     const detail = total !== null && left !== null ? `Zdraví ${left} / ${total}` : '';
     const quest = this.foeWanted(creature) ? `Úkol: ${questFoe(creature.quest).title}` : '';
-    this.tooltipPanel.show(`${creature.type.label} (${creature.tier.label})`, [quest, detail].filter(Boolean).join(' · '), Boolean(quest));
+    this.tooltipPanel.show(`${creature.type.label} (${creature.tier.label})`, [quest, detail].filter(Boolean).join(' · '), Boolean(quest), this.creatureAbilities(creature.type, creature.tier));
   }
 
   hideCreatureTooltip() {
@@ -2362,6 +2368,7 @@ export default class GameScene {
     this.deathScreen.mount();
     this.refreshInventory();
     this.refreshClock();
+    this.mountHudTips();
   }
 
   toggleCraftingWindow() {
@@ -3232,4 +3239,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneHudTipsParts, sceneBleedParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

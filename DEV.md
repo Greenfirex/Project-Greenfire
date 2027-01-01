@@ -675,7 +675,8 @@ Kontrolovat se má směr kostí ve světě, ne lokální natočení: ta se liš�
 | Způsob držení | Příklad | Jak určit polohu |
 |---|---|---|
 | V dlani | `coconut`, `cooked_egg` | `food.hold.palm: true`. Velikost vychází z rozměrů modelu. `at` vede od zápěstí (0) ke kloubu prostředníku (1), `thumbward` posouvá k palci v metrech. |
-| V pěsti za tenkou část | `roast_mushroom` | U `food.hold` vede osa Y od spodku k soustu. `grip` je výška středu sevření od spodku dělená celkovou výškou. `thickness` je poloměr držené části v metrech. |
+| V pěsti za tenkou část | `cooked_meat` | U `food.hold` vede osa Y od spodku k soustu. `grip` je výška středu sevření od spodku dělená celkovou výškou. `thickness` je poloměr držené části v metrech. |
+| Ze strany | `cooked_fish`, `roast_mushroom`, `pirate_skewer` | Pro jídlo na delším klacku, které by při držení k ústům prošlo tváří. Klacek leží vodorovně před ústy: `sideBite` je výška sousta ve stejném poměru jako `grip`, `biteDepth` poloměr jídla v metrech. |
 | Za hrdlo | `rum` | Stejně jako v pěsti, navíc `food.swig` a `hold.neck` pro začátek hrdla ve stejném poměru jako `grip`. Ověř zvlášť hrdlo u rtů a prsty kolem něj. |
 | Nástroj v pěsti | `TOOL_TYPES` s `grip.fist` | U nového modelu veď osu Y podél násady a počátek dej do středu sevření. Pak je `grip.hold` nulový. Jinak je to souřadnice Y v modelu před změnou měřítka. |
 | Na předloktí | `turtle_shield` | Osa Y modelu vede od lokte k prstům, vnější strana je +Z. `shield.hold.grip` je bod poutka v modelu (v metrech), sedí ve středu pěsti. Směr ven se bere od hrudníku k předloktí, ne podle dlaně (dlaň v klidu míří k tělu nespolehlivě). Prsty se zavírají kolem čáry kloubů (`joints`). `shield.back` je poloha na zádech. |
@@ -857,6 +858,9 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
 - Omráčení a krvácení se losuje jen u hlavního cíle a nikdy při škrábnutí. Po omráčení je tvor
   `STUN_PAUSE_SECONDS` odolný, aby ho nešlo držet donekonečna. Krvácení (`bleedSystem.js`) se nesčítá, jen obnoví,
   obchází zbroj a neukládá se.
+- Krvácení hráče způsobí tvor, jehož stupeň má `bleed`, nikdy škrábnutím. Počítá se z rány po odečtení zbroje.
+  Otrava i krvácení jsou `ailments` v `playerStatsSystem.js`; otrava se sčítá do stropu, krvácení se jen obnoví. Kapky krve kreslí `footprintSystem.js`.
+- Zvláštní schopnosti tvora skládá z jeho dat `creatureAbilities` v `sceneCombat.js` pro panel vpravo dole, kartu tvora i bestiář. Názvy jsou vidět hned, čísla až po třech zabitích.
 - `speed` u stupně dovednosti zkracuje prodlevu a stejným poměrem (`pace`) zrychlí i animaci rány,
   jinak by kratší prodleva usekla švih dřív, než doběhne.
 - Pořadí běžných ran určují `SABER_COMBOS`, `AXE_COMBOS`, `CLUB_COMBOS` a `SPEAR_COMBOS` ve `weapons.js` podle stupně dovednosti.
@@ -1038,6 +1042,10 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   (`workbench` = ponk v dosahu, `furnace` = pec v dosahu, `forge` = kovárna v dosahu, `fire` = hořící oheň) a `amount` (kolik kusů dá). Dávka víc kusů
   běží kus po kuse a každý kus odebere suroviny až na konci, takže přerušení nic nespolkne.
   Recept se objeví, až hráč někdy měl každou z jeho surovin (dřív stačila jedna a první klacek odkryl sedm receptů).
+  Recept s `taught` se neodkryje surovinami. Naučí ho postava, nebo papír s receptem: předmět `recipe_<jídlo>` vzniká sám
+  z `RECIPE_NOTES` (`teaches` = co naučí) a po přečtení zmizí. Nové jídlo k Bručounovi = předmět, recept, řádek v `RECIPE_NOTES`
+  a položka v `merchants.js`; `after` u zboží znamená, že se objeví až po úkolu. Papír, který hráč má nebo už umí,
+  obchod neukáže (`merchantOffers`), aby se nedal koupit podruhé. `returns` u receptu vrátí obal (prázdnou láhev z polévky).
   Recepty, které se odemykají spolu, patří do sady (`RECIPE_SETS`): jedno oznámení, jeden řádek v okně, jeden kus v počtu
   na ikoně Výroby. Vaření se do počtu na ikoně nepočítá,
   protože v okně Výroby není vidět. `replaces` u předmětu =
@@ -1402,6 +1410,8 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   záložce Výbava (portrét měří plátno každý snímek, skryté plátno má nulovou velikost). Body do vlastností
   se nejdřív jen rozdělí v `characterStats.js` a scéně se pošlou až po Potvrdit; zavření okna je zahodí.
   Popisek předmětu (`itemTooltip.js`, obsah `itemTipViews.js`) se staví do knihy, pozici dělí zoomem.
+  Živé popisky proužků, hodin a rukou skládá `scenes/sceneHudTips.js` až ve chvíli, kdy na ně hráč míří (`titleTips.describe`).
+  Obal proužků myš propouští; nový prvek s popiskem v něm musí mít `pointer-events: auto`.
 - Mapa ostrova (`sceneMap.js`, `mapPainter.js`): sever je +Z. Kreslí se z mřížky jen při její
   změně; útes je jen tam, kde terén hranu nevyhlazuje (`hardEdgeAt`). Odkrytí drží
   `explorationSystem.js` (base64 bajty v savu).

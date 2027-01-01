@@ -11,7 +11,7 @@ import { SIGHT_GROUND_LIFT, SIGHT_RISE_START, SIGHT_RISE_FULL, SIGHT_HIGHER_STAR
 import { smoothstep } from '../utils/noise.js';
 import { formatMeters } from '../data/maps/layoutStore.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
-import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creatureResistances, lootOverview } from '../data/catalogs/creatures/index.js';
+import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creaturePoison, creatureResistances, lootOverview } from '../data/catalogs/creatures/index.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
@@ -83,7 +83,7 @@ export default {
       this.refreshReflectionExclusions();
     };
     system.onSound = (key, creature, at) => this.playCreatureSound(key, creature, at);
-    system.onBite = (creature, damage, crit, damageType, graze, poison) => this.onCreatureBite(creature, damage, crit, damageType, graze, poison);
+    system.onBite = (creature, damage, crit, damageType, graze, effects) => this.onCreatureBite(creature, damage, crit, damageType, graze, effects);
     system.onBiteMiss = (creature) => this.onCreatureBiteMiss(creature);
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
@@ -386,11 +386,27 @@ export default {
       health: pick('health')[0],
       sections: [
         { label: 'Boj', rows: pick('attack', 'defense', 'damage', 'armor') },
+        { label: 'Schopnosti', rows: pick('abilities') },
         { label: 'Odolnosti', rows: pick('resistances'), grid: true },
         { label: 'Pohyb', rows: pick('sight', 'speed') },
       ],
       hint: `${this.strikeSummary(creature)}\nZabito${tier.label ? ` (${tier.label.toLocaleLowerCase('cs')})` : ''}: ${this.bestiary.killsOf(kind, creature.tierKey)} · Esc nebo × zavře`,
     };
+  },
+
+  creatureAbilities(type, tier) {
+    const poison = creaturePoison(type, tier);
+    const { ranged, rush } = type;
+    const ward = type.ward ? getSpell(type.ward.spell) : null;
+    const list = [];
+    if (poison) list.push({ icon: 'poison', label: 'Jed', value: `${poison.damage} za ${poison.seconds} s` });
+    if (tier.bleed) list.push({ icon: 'bleed', label: 'Krvácení', value: `šance ${Math.round(tier.bleed.chance * 100)} %, ${tier.bleed.seconds} s` });
+    if (ranged && DAMAGE_TYPES[ranged.damageType]?.group === 'magic') {
+      list.push({ icon: ranged.damageType, label: `Střela: ${DAMAGE_TYPES[ranged.damageType].short.toLocaleLowerCase('cs')}`, value: String(tier.shot ?? ranged.damage) });
+    }
+    if (ward) list.push({ icon: 'ward', label: ward.label, value: `zbroj +${ward.armor}` });
+    if (rush) list.push({ icon: 'rush', label: 'Rozběh', value: `rána ×${String(rush.damage).replace('.', ',')}` });
+    return list;
   },
 
   creatureStatRows(kind, type, tierKey, healthText) {
@@ -404,13 +420,13 @@ export default {
     const bite = tier.bite ?? type.bite;
     const biteText = bite === undefined ? '—' : `${bite}${damageType ? ` ${damageType.short.toLocaleLowerCase('cs')}` : ''}`;
     const resistances = creatureResistances(type, tier);
-    const ward = type.ward ? getSpell(type.ward.spell) : null;
     return [
       row('health', 'Životy', healthText),
       row('attack', 'Útok', String(tier.attack ?? '—')),
       row('defense', 'Obrana', String(tier.defense ?? '—')),
       row('damage', 'Poškození', biteText),
-      row('armor', 'Zbroj', `${creatureStat(type, tier, 'armor')}${ward ? ` (+${ward.armor} ${ward.label})` : ''}`),
+      row('armor', 'Zbroj', String(creatureStat(type, tier, 'armor'))),
+      ...this.creatureAbilities(type, tier).map(({ icon, label, value }) => ({ ...row('abilities', label, value), icon })),
       ...DAMAGE_TYPE_KEYS.map((key) => ({ ...row('resistances', DAMAGE_TYPES[key].short, `${Math.round(resistances[key])} %`), icon: key })),
       row('sight', 'Dohled', formatMeters(sight)),
       row('speed', 'Rychlost', `${String(Math.round(speed * 10) / 10).replace('.', ',')} m/s`),
@@ -921,9 +937,9 @@ export default {
     this.spawnFloatingNumber(amount, root.position.x, y, root.position.z, kind, absorbed);
   },
 
-  showPoisonOverPlayer(amount) {
+  showDrainOverPlayer(kind, amount) {
     const root = this.playerSystem.root;
-    if (root) this.spawnFloatingNumber(amount, root.position.x, root.position.y + PLAYER_FLOAT_HEIGHT, root.position.z, ['poison', 'tick']);
+    if (root) this.spawnFloatingNumber(amount, root.position.x, root.position.y + PLAYER_FLOAT_HEIGHT, root.position.z, [kind, 'tick']);
   },
 
   spawnFloatingNumber(amount, x, y, z, kind, absorbed = 0) {
@@ -1087,7 +1103,7 @@ export default {
     return (dx * Math.sin(facing) + dz * Math.cos(facing)) / distance;
   },
 
-  onCreatureBite(creature, damage, crit, damageType, graze = false, poison = null) {
+  onCreatureBite(creature, damage, crit, damageType, graze = false, { poison = null, bleed = null } = {}) {
     if (!this.loaded || this.paused || this.dying) return;
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     if (this.playerStats.immunity > 0) {
@@ -1112,10 +1128,11 @@ export default {
     this.log.combat(`${who} — ${Math.round(dealt)} poškození${critText}${this.absorbedText(blocked)}`, 'hurt', this.damageDetailText(detail));
     this.showFloatingOverPlayer(dealt, crit, blocked, graze);
     if (poison) {
-      const remaining = this.playerStats.poisonState()?.left || 0;
+      const remaining = this.playerStats.ailmentState('poison')?.left || 0;
       const dose = Math.min(poison.damage, PLAYER_BASE.maxPoisonDamage - remaining);
       if (dose > 0) this.poisonPlayer({ ...poison, damage: dose });
     }
+    if (bleed) this.bleedPlayer(dealt * bleed.share * bleed.seconds, bleed.seconds);
   },
 
   onCreatureBiteMiss(creature) {

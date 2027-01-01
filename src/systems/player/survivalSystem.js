@@ -1,11 +1,12 @@
 // Přežití — hlad a žízeň hráče. Pomalu ubývají (během rychleji), jídlo a pití je doplní.
-// Sytost jde jídlem nad plnou hodnotu (do hungerTop), takže sytý stav vydrží déle; voda končí na plné hodnotě.
+// Sytost jde jídlem nad plnou hodnotu (do hungerTop) a tahle zásoba se u zraněného mění na zdraví; voda končí na plné hodnotě.
 // Počítá i hodiny vzhůru (z nich je únava), které maže spánek.
 // Drží i efekty z posledního jídla a posledního pití (v každé skupině jeden, na čas) a promočení (od 0 do 1; co postavu smáčí a suší, hlásí scéna).
 // Z toho všeho skládá efekty a jejich součet úprav; scéně jen hlásí změnu.
 import { PLAYER_BASE } from '../../data/catalogs/player.js';
 import { EFFECTS, needEffects, combineEffects } from '../../data/catalogs/effects.js';
 
+const LACK_AT = Object.fromEntries(['hunger', 'thirst'].map((need) => [need, Math.max(...Object.values(EFFECTS).filter((def) => def.need === need).map((def) => def.below))]));
 const AWAKE_LIMIT = Math.max(...Object.values(EFFECTS).filter((def) => def.need === 'awake').map((def) => def.above));
 
 export default class SurvivalSystem {
@@ -14,6 +15,8 @@ export default class SurvivalSystem {
     const config = PLAYER_BASE.survival || {};
     this.max = Number.isFinite(config.max) && config.max > 0 ? config.max : 100;
     this.hungerTop = Number.isFinite(config.hungerOverfill) ? Math.max(this.max, config.hungerOverfill) : this.max;
+    this.overfillBurn = Math.max(0, Number(config.overfillBurnPerSecond) || 0);
+    this.healthPerHunger = Math.max(0, Number(config.healthPerHunger) || 0);
     this.hungerRate = Math.max(0, Number(config.hungerPerSecond) || 0);
     this.thirstRate = Math.max(0, Number(config.thirstPerSecond) || 0);
     this.sprintFactor = Math.max(1, Number(config.sprintFactor) || 1);
@@ -105,6 +108,35 @@ export default class SurvivalSystem {
     this.thirst = this.clamp(this.thirst + water);
     this.changed();
     return true;
+  }
+
+  overfill() {
+    return Math.max(0, this.hunger - this.max);
+  }
+
+  overfillShare() {
+    return this.hungerTop > this.max ? this.overfill() / (this.hungerTop - this.max) : 0;
+  }
+
+  overfillHealth() {
+    return this.overfill() * this.healthPerHunger;
+  }
+
+  overfillRate() {
+    return this.overfillBurn * this.healthPerHunger;
+  }
+
+  secondsToLack(need, value) {
+    const rate = need === 'hunger' ? this.hungerRate : this.thirstRate;
+    return rate > 0 ? Math.max(0, value - LACK_AT[need]) / rate : Infinity;
+  }
+
+  burnOverfill(dt) {
+    const burnt = Math.min(this.overfill(), this.overfillBurn * dt);
+    if (!(burnt > 0)) return 0;
+    this.hunger -= burnt;
+    this.changed();
+    return burnt * this.healthPerHunger;
   }
 
   giveMeal(key) {

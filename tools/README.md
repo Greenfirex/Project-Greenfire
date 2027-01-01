@@ -162,7 +162,7 @@ node tools/capture.cjs player idle --tool torch --view side2 --focus hand --zoom
 
 Scény: `idle`, `walk`, `run`, `strike` (úder první animací primární rány zbraně, jinak `--anim` s klíčem
 animace, např. `axeChop` nebo `saberDown`), `dodge` (kotoul dopředu),
-`pickup`, `read` (čtení svitku magické zbroje se svitkem v levé ruce), `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
+`pickup`, `read` (čtení svitku magické zbroje v levé ruce; `--item recipe_fish_soup` vybere jiný svitek nebo papír), `craft` (práce rukama při výrobě: `--craft hand|bench|fire`, `--loops 1.5` kolikrát se zopakuje smyčka práce), `eat` (jedení; `--food cooked_meat` vybere jídlo z katalogu, jinak houba; `--food rum` lok z láhve), `sit` (sednutí, chvíle sezení a vstání, bez nábytku), `evade` (úhyb trupem, když tvor mine), `talk` (gesto v rozhovoru; `--talk B` druhé), `draw` a `sheath` (tasení z boku a zandání, potřebují `--sheath club`;
 u `sheath` i `--tool club`), `grab` a `putaway` (vytažení pochodně do levé ruky
 s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TYPES`, `--sheath` dá zbraň na bok. `--combat 1` postaví postavu do bojového
 postoje s tasenou zbraní, `--skill 0` až `--skill 2` vybere stupeň dovednosti pro tento postoj.
@@ -173,7 +173,7 @@ U `strike` přidá `--combo 4` čtyři po sobě jdoucí rány jako při držení
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
 podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání
 truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nechá postavu přehrabovat 4 s, jinak 2,5 s). Nástroj drží pravá ruka, ta je vidět
-z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--wear quiver` pověsí toulec na záda, `--arrows 2` nechá v něm dva šípy (jinak plný). `--focus hand|left|head` míří záběr na ruku nebo hlavu (hodí se se
+z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--wear quiver` pověsí toulec na záda, `--arrows 2` nechá v něm dva šípy (jinak plný). `--focus hand|left|head` míří záběr na ruku nebo hlavu, menší `--zoom` je blíž (hodí se se
 `--zoom 0.6`–`1`). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
 a vršku, odstup úchopu od kosti ruky a natočení hlavy: proti směru útoku, proti hrudi (nad 70° vypadá krk zlomeně),
@@ -637,7 +637,9 @@ pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 Léčivé lektvary: `bl_potion.py` vyrobí celý model i s obrázkem (tvar a barvy ve skriptu, žádná předloha).
 Velikosti `small`, `medium`, `large` jsou soubory `potion_red_small.glb`, `potion_red.glb`, `potion_red_large.glb`; cesty zadávej celé:
 `blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "C:/.../public/assets/props/potion/potion_red_small.glb", "size": "small"}'`
-Láhev na vodu: stejný skript se `"size": "bottle"` a `"fill": "water"` nebo `"empty"`, soubory `water_bottle.glb` a `water_bottle_empty.glb` v `public/assets/props/water_bottle/`.
+Láhev na vodu: stejný skript se `"size": "bottle"` a `"fill": "water"` nebo `"empty"`, soubory `water_bottle.glb` a `water_bottle_empty.glb` v `public/assets/props/water_bottle/`. Nápoje v téže láhvi: `"juice"`, `"tea"` a `"grog"`.
+Vařená jídla (guláš, polévky, smaženice, špíz, koláč…): `bl_food.py` postaví modely i s texturou, misku bere z `coconut_bowl.glb`. S `only` jen vyjmenovaná, s `out` do jiné složky:
+`blender --background --factory-startup --python tools/bl_food.py -- '{"props": "C:/.../public/assets/props", "only": ["meat_stew"]}'`
 Kořist z tvorů, runový kámen, kapitánova stránka, prsteny a pojmenované amulety: `bl_loot_icons.py` postaví a vyfotí jen ikony (model do světa nemají), za cestou jde vypsat jen některé klíče:
 `blender --background --factory-startup --python tools/bl_loot_icons.py -- "C:/.../public/assets/ui/items" toad_gland sand_shell`
 Šátek starého piráta a kostra v majáku se stejným šátkem: `bl_scarf.py` vyrobí obojí, šátek mu na krk připevní `prepareCreatures.mjs`

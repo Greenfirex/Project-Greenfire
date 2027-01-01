@@ -1,9 +1,10 @@
 // Dva větší sloty po stranách lišty nástrojů — zrcadlo obou rukou z postavy: vlevo zbraň (klávesa X tasí a schová)
 // s cenou energie a odpočtem do další rány, vpravo druhá ruka, zčervenalá, když ji tasená obouruční zbraň zamkne
-// (u luku místo toho šípy s počtem, u prutu návnada). Jen kreslí, co dostane.
+// (u luku místo toho šípy s počtem, u prutu návnada). Jen kreslí, co dostane; popisek po najetí myší si bere od scény.
 import { EQUIP_SLOTS } from '../data/catalogs/items.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
 import { fillIcon, fillItemIcon } from './itemIcons.js';
+import ItemTooltip from './itemTooltip.js';
 
 const HANDS = [
   { side: 'left', slot: 'weapon', part: 'main', key: 'X' },
@@ -19,11 +20,16 @@ export default class ActionSlots {
   constructor() {
     this.slots = {};
     this.lastView = '';
+    this.view = null;
     this.share = 0;
+    this.describe = null;
+    this.tooltip = null;
+    this.pointed = null;
   }
 
   mount(host) {
     if (this.slots.main || !host) return;
+    this.tooltip = new ItemTooltip(document.getElementById('hud-layer'));
     for (const hand of HANDS) {
       const root = document.createElement('div');
       root.className = `hud-action hud-action--${hand.side} is-empty`;
@@ -40,9 +46,13 @@ export default class ActionSlots {
         </div>
       `;
       root.querySelector('.hud-action__ready').addEventListener('animationend', () => root.classList.remove('is-ready'));
+      const box = root.querySelector('.hud-action__slot');
+      box.addEventListener('pointerenter', () => this.point(hand.part));
+      box.addEventListener('pointerleave', () => this.point(null));
       host.appendChild(root);
       this.slots[hand.part] = {
         root,
+        box,
         empty: EQUIP_SLOTS.find((slot) => slot.key === hand.slot),
         name: root.querySelector('.hud-action__label'),
         icon: root.querySelector('.hud-action__icon'),
@@ -54,11 +64,19 @@ export default class ActionSlots {
     }
   }
 
+  point(part) {
+    this.pointed = part;
+    const view = part && this.view && this.describe ? this.describe(part, this.view[part]) : null;
+    if (view) this.tooltip.show(this.slots[part].box, view, true);
+    else this.tooltip.hide();
+  }
+
   set(view) {
     if (!this.slots.main) return;
     const key = JSON.stringify(view || null);
     if (key === this.lastView) return;
     this.lastView = key;
+    this.view = view;
     for (const hand of HANDS) {
       const entry = view ? view[hand.part] : null;
       const slot = this.slots[hand.part];
@@ -75,6 +93,7 @@ export default class ActionSlots {
       slot.cost.innerHTML = entry && entry.cost > 0 ? `${BOLT}${Math.round(entry.cost)}` : '';
       slot.count.textContent = Number.isFinite(entry?.count) ? String(entry.count) : '';
     }
+    if (this.pointed) this.point(this.pointed);
   }
 
   setCooldown(share, seconds = 0) {

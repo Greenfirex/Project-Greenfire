@@ -453,7 +453,7 @@ export const WILD_BOAR = {
   bestiary: {
     summary: 'Zavalitý kanec s hřbetem porostlým tuhými štětinami a kly, které rozpárají i silnou kůži.',
     habitat: 'Lesy a zarostlé okraje bažin, kde rozrývá zem a hledá kořínky.',
-    notes: 'Než zaútočí, hrabe nohou a chrochtá; kdo hned ustoupí, toho většinou nechá být. Silná kůže odolá sekům, hrot projde snáz. Tuk ho chrání před mrazem, štětiny ale chytnou hned.',
+    notes: 'Než zaútočí, hrabe nohou a chrochtá; kdo hned ustoupí, toho většinou nechá být. Rány od klů starého kance krvácejí. Silná kůže odolá sekům, hrot projde snáz. Tuk ho chrání před mrazem, štětiny ale chytnou hned.',
   },
   regenPerSecond: 2,
   biteRange: 1.2,
@@ -523,6 +523,7 @@ export const WILD_BOAR = {
       health: 800,
       xp: 48,
       bite: 170,
+      bleed: { chance: 0.25, share: 0.05, seconds: 8 },
       attack: 23,
       defense: 16,
       speed: 0.95,

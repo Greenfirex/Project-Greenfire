@@ -15,7 +15,7 @@ export const LOADING_TIPS = [
   'Když tvorovi utečeš, vrátí se zpátky na své území.',
   'Táborák v noci svítí a zahřívá.',
   'Klávesa M otevře mapu. Pravým tlačítkem si na ni dáš vlastní křížek.',
-  'Sytý se rychleji hojíš. Hladový nebo žíznivý jsi slabší.',
+  'Sytost nad 100 léčí a nejvíc zasytí vařené jídlo. Hladový nebo žíznivý jsi slabší.',
   'F1 ukáže celé ovládání.',
   'Spícího tvora zasáhneš vždycky naplno. Našlapuj potichu.',
   'Silný déšť uhasí táborák, který nehoří pod střechou. Za deště taky rychleji spotřebuje palivo.',

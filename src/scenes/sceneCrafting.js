@@ -267,6 +267,7 @@ export default {
         amount: plan.amount,
         time: plan.time || 0,
         cost: Object.entries(plan.cost).map(([itemKey, need]) => ({ key: itemKey, name: itemName(itemKey), need, have: this.inventorySystem.count(itemKey) })),
+        returns: Object.entries(plan.returns || {}).map(([itemKey, count]) => (count > 1 ? `${count}× ` : '') + itemName(itemKey)),
         tools,
         max: this.craftLimit(key),
         busy,

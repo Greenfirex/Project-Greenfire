@@ -4,6 +4,10 @@ body.is-intro #hud-layer > :not(.hud-bubble, .chapter-card, .loading-screen, .co
   pointer-events: none !important;
 }
 
+body.is-intro #hud-layer .hud-dock * {
+  pointer-events: none !important;
+}
+
 body.is-intro-over #hud-layer > :not(.hud-bubble, .chapter-card, .loading-screen, .confirm-screen, .main-menu) {
   animation: hud-arrive 1.2s ease-out;
 }

@@ -8,6 +8,7 @@ export const BOWL = '<path d="M3.5 12h17a8.5 6.5 0 0 1-17 0z"/><path d="M9.5 20.
 export const DROP = '<path d="M12 3.5C9.2 7.3 6.5 10.5 6.5 14a5.5 5.5 0 0 0 11 0c0-3.5-2.7-6.7-5.5-10.5z"/>';
 const SACK = '<path d="M9.5 7.5C6.5 9.5 4.5 13 4.5 16.5c0 2.6 1.6 4 4 4h7c2.4 0 4-1.4 4-4 0-3.5-2-7-5-9z"/><path d="M9.5 7.5L8 3.5h8l-1.5 4z"/>';
 
+const BOTTLE = '<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/>';
 const EYE = '<path d="M3.5 11c2.4 3.4 5.2 5 8.5 5s6.1-1.6 8.5-5"/><path d="M6 14.5l-1.6 2.3M10 16l-.6 2.8M14 16l.6 2.8M18 14.5l1.6 2.3"/>';
 
 export const EFFECT_ICONS = {
@@ -27,8 +28,17 @@ export const EFFECT_ICONS = {
   meal_strength: icon('<path d="M14.5 4.5a5 5 0 0 1 5 5c0 3.5-3.5 5.5-6.5 4.5l-4 4a1.8 1.8 0 1 1-2.5 2.5 1.8 1.8 0 1 1-2.5-2.5 1.8 1.8 0 1 1 2.5-2.5l4-4c-1-3 1-7 3.5-7z"/>'),
   meal_vigor: icon('<path d="M12 3.5c3.6 0 6.5 5.2 6.5 9.5a6.5 6.5 0 0 1-13 0c0-4.3 2.9-9.5 6.5-9.5z"/><path d="M9.5 13.5l2 2 3-4"/>'),
   meal_mending: icon(`${BOWL}<path d="M9 3.5c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3M15 3.5c-.8 1 .8 2 0 3"/>`),
-  drink_light: icon('<path d="M19.5 4.5c-6 0-11 4-12.5 11.5"/><path d="M19.5 4.5C18 11 13.5 15 7 16"/><path d="M7 16l-2.5 3.5"/>'),
-  drink_courage: icon('<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/><path d="M8.5 13h7"/>'),
+  drink_courage: icon(`${BOTTLE}<path d="M8.5 13h7"/>`),
+  meal_fight: icon('<path d="M4 20L20 4"/><path d="M7.5 13.5l3 3M11 10l3 3M14.5 6.5l3 3"/><path d="M8.2 12.2l3.6 3.6-2.4 1-2.2-2.2zM13.2 7.2l3.6 3.6-2.4 1-2.2-2.2z"/>'),
+  meal_guard: icon('<path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M8.5 12.5h7a3.5 2.8 0 0 1-7 0z"/>'),
+  meal_endurance: icon(`${BOWL}<path d="M8.5 8.5L12 5l3.5 3.5M8.5 5.5L12 2l3.5 3.5"/>`),
+  meal_feast: icon('<path d="M14.5 4.5a5 5 0 0 1 5 5c0 3.5-3.5 5.5-6.5 4.5l-4 4a1.8 1.8 0 1 1-2.5 2.5 1.8 1.8 0 1 1-2.5-2.5 1.8 1.8 0 1 1 2.5-2.5l4-4c-1-3 1-7 3.5-7z"/><path d="M6.5 3.5v5M4 6h5"/>'),
+  meal_sweet: icon('<path d="M3.5 12.5h17l-2 7h-13z"/><path d="M4.5 12.5c0-2 1.6-3.5 3.5-3.5.5-2 2-3.5 4-3.5s3.5 1.5 4 3.5c1.9 0 3.5 1.5 3.5 3.5"/><path d="M9.5 15.5v2M14.5 15.5v2"/>'),
+  meal_glow: icon(`${BOWL}<path d="M12 9V6M7.5 9.5L5.8 7.600M16.5 9.5l1.7-1.9M9.5 4l-.6-1.5M14.5 4l.6-1.5"/>`),
+  drink_fresh: icon(`${BOTTLE}<path d="M12.8 11.5l-2 3h2.400l-2 3"/>`),
+  drink_tea: icon(`${BOTTLE}<path d="M12 12.5v4M10 14.5h4"/>`),
+  drink_grog: icon(`${BOTTLE}<path d="M12 12v5.5M10 15.5c0 1.200.9 2 2 2s2-.8 2-2"/>`),
+  drink_coconut: icon('<path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M12 11.5L15.5 3.5h2.5"/><circle cx="8.5" cy="9" r="1.5"/>'),
   nap: icon('<path d="M19 14.5A7.5 7.5 0 1 1 10.5 4a6 6 0 0 0 8.5 10.5z"/>'),
   well_rested: icon('<path d="M4 18.5h16M7 15a5 5 0 0 1 10 0M12 4.5v2.5M4.8 8.3l1.8 1.8M19.2 8.3l-1.8 1.8M2.5 15h1.5M20 15h1.5"/>'),
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),
@@ -36,5 +46,6 @@ export const EFFECT_ICONS = {
   sixth_sense: icon(`<path d="${SPELLS.sixth_sense.ink.sign}"/>`),
   fireside: icon('<path d="M12 3.5c.7 3.2 5 4.9 5 9.4a5 5 0 0 1-10 0c0-2 1-3.4 2.2-4.4 0 1.3.6 2.1 1.5 2.5C10.2 8.2 10.7 5.6 12 3.5z"/><path d="M5 20.5l14-1.5M5 19l14 1.5"/>'),
   resting: icon('<path d="M7 4v9h10M7 13v7M17 13v7"/><path d="M12 4h4l-4 4h4"/>'),
+  bleeding: icon('<path d="M10 3.5c3 4 5 6.7 5 9.5a5 5 0 0 1-10 0c0-2.8 2-5.5 5-9.5z"/><path d="M7.8 13.5a2.3 2.3 0 0 0 1.7 2.2"/><path d="M18 13.5c1.2 1.7 2 2.8 2 4a2 2 0 0 1-4 0c0-1.2.8-2.3 2-4z"/>'),
   poisoned: icon('<path d="M9.5 3.5h5M10.5 3.5v5.2l-4.8 8.4a2.2 2.2 0 0 0 1.9 3.4h8.8a2.2 2.2 0 0 0 1.9-3.4l-4.8-8.4V3.5"/><path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r="1"/>'),
 };

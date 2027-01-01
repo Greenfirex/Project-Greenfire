@@ -10,7 +10,7 @@ const PUBLIC = '../../public/';
 const mapa = JSON.parse(text('../../src/data/maps/glade/map.json'));
 const ostrov = JSON.parse(text('ostrov.json'));
 
-const { CREATURE_TYPES, lootRules, creatureResistances, creatureStat } = hra.creatures;
+const { CREATURE_TYPES, lootRules, creatureResistances, creatureStat, creaturePoison } = hra.creatures;
 const { QUESTS, questStepNeed, questStepItems } = hra.quests;
 const { ITEM_TYPES, ITEM_PRICES } = hra.items;
 const { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } = hra.damage;
@@ -107,10 +107,12 @@ function dovednosti(dialogue) {
   return rows.join('');
 }
 
+const ukolPred = (merchant, key) => merchant.after?.[key]?.quest;
+
 function obchod(dialogue) {
   const merchant = MERCHANTS[dialogue];
   if (!merchant) return '';
-  const stock = Object.entries(merchant.stock).map(([key, count]) => [key, `${ITEM_PRICES[key] ?? '?'} zl. · denně ${count}`]);
+  const stock = Object.entries(merchant.stock).map(([key, count]) => [key, `${ITEM_PRICES[key] ?? '?'} zl. · ${ITEM_TYPES[key].teaches ? 'jednou' : `denně ${count}`}${ukolPred(merchant, key) ? ' · až po úkolu' : ''}`]);
   const wants = merchant.wants.map((key) => [key, `dá ${hra.merchants.merchantPays(dialogue, key)} zl.`]);
   return `<h3>Prodává</h3>${veci(stock)}<h3>Shání a zaplatí víc</h3>${veci(wants)}<p class="tlumene">Na výkup má každé ráno ${merchant.gold} zlaťáků.</p>`;
 }
@@ -235,7 +237,13 @@ function tabulkaTvora(type) {
     ['Životy', (tier) => tier.health],
     ['Poškození', (tier) => tier.bite ?? '—'],
     ['Poškození na dálku', (tier) => (type.ranged ? tier.shot ?? type.ranged.damage : null)],
-    ['Jed', (tier) => (type.ranged && type.ranged.poison ? `${type.ranged.poison.damage} za ${type.ranged.poison.seconds} s` : null)],
+    ['Jed', (tier) => {
+      const poison = creaturePoison(type, tier);
+      return poison ? `${poison.damage} za ${poison.seconds} s` : null;
+    }],
+    ['Krvácení', ({ bleed }) => {
+      return bleed ? `šance ${Math.round(bleed.chance * 100)} %, ${bleed.seconds} s` : tiers.some((tier) => tier.bleed) ? '—' : null;
+    }],
     ['Útok', (tier) => tier.attack ?? '—'],
     ['Obrana', (tier) => tier.defense ?? '—'],
     ['Zbroj', (tier) => creatureStat(type, tier, 'armor')],
@@ -555,7 +563,7 @@ function zdroje(key) {
     if (use?.gives?.[key]) add('Nález', `${esc(def.displayName)} na mapě.`);
   }
   if (hra.items.STASH_FINDS.includes(key)) add('Nález', 'V truhle v patře kapitánova srubu.');
-  for (const [dialogue, merchant] of Object.entries(MERCHANTS)) if (merchant.stock[key]) add('Koupě', `${odkazPostava(dialogue)}, ${penize(ITEM_PRICES[key] || 0)} za kus, denně ${merchant.stock[key]}`);
+  for (const [dialogue, merchant] of Object.entries(MERCHANTS)) if (merchant.stock[key]) add('Koupě', `${odkazPostava(dialogue)}, ${penize(ITEM_PRICES[key] || 0)} ${ITEM_TYPES[key].teaches ? '' : ` za kus, denně ${merchant.stock[key]}`}${ukolPred(merchant, key) ? `, až splníš úkol ${odkazUkol(ukolPred(merchant, key))}` : ''}`);
   const chests = Object.keys(TRUHLY.grades).filter((grade) => SANCE[grade][key] && key !== hra.items.MONEY_ITEM);
   if (chests.length) add('Truhly', `Náhodně: ${chests.map((grade) => `${STUPNE[grade].toLocaleLowerCase('cs')} ${SANCE[grade][key]} %`).join(', ')}`);
   if (key === hra.items.MONEY_ITEM) add('Truhly', `V každé náhodné truhle: ${Object.values(TRUHLY.grades).map((grade) => `${grade.label.toLocaleLowerCase('cs')} ${grade.gold.join('–')}`).join(', ')}`);
@@ -578,6 +586,7 @@ function zdroje(key) {
 const ucitele = (key) => [
   ...Object.keys(QUESTS).filter((quest) => (QUESTS[quest].reward?.recipes || []).includes(key)).map((quest) => `odměna za úkol ${odkazUkol(quest)}`),
   ...Object.keys(DIALOGUES).filter((id) => Object.values(DIALOGUES[id].nodes).some((node) => (node.recipes || []).includes(key))).map((id) => `naučí tě ${odkazPostava(id)}`),
+  ...predmetKeys.filter((note) => ITEM_TYPES[note].teaches === key).map((note) => `z papíru ${odkaz(`predmet-${note}`, ITEM_TYPES[note].displayName)}`),
 ];
 
 function jakObjevit(key) {

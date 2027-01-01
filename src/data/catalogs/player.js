@@ -90,7 +90,9 @@ export const PLAYER_BASE = {
   },
   survival: {
     max: 100,
-    hungerOverfill: 150,
+    hungerOverfill: 200,
+    overfillBurnPerSecond: 2,
+    healthPerHunger: 3,
     hungerPerSecond: 0.11,
     thirstPerSecond: 0.17,
     sprintFactor: 1.5,

@@ -18,6 +18,10 @@
   pointer-events: none;
 }
 
+.title-tip strong {
+  color: var(--title-gold);
+}
+
 .title-tip.is-shown {
   display: block;
 }
@@ -144,6 +148,39 @@
 
 .hud-tooltip__title.is-quest::before {
   content: '◆ ';
+}
+
+.hud-tooltip__abilities {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.hud-tooltip__abilities:empty {
+  display: none;
+}
+
+.hud-tooltip__ability {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--glow-warm);
+}
+
+.hud-tooltip__ability svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hud-tooltip__ability.is-poison {
+  color: #8fe36a;
+}
+
+.hud-tooltip__ability.is-bleed {
+  color: #ff6a5a;
 }
 
 .hud-tooltip__detail {

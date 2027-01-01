@@ -360,6 +360,7 @@ export default class CraftingWindow {
     const costParts = element('div', 'pane-parts');
     for (const part of recipe.cost) costParts.appendChild(this.costPart(part, part.need * qty));
     costs.appendChild(costParts);
+    if (recipe.returns.length) costs.appendChild(element('div', 'craft-returns')).textContent = `Zpátky dostaneš: ${recipe.returns.join(', ')}${qty > 1 ? ' z každého kusu' : ''}`;
     detail.appendChild(costs);
 
     if (recipe.tools.length) {

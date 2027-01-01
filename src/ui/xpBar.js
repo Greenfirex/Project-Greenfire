@@ -31,7 +31,5 @@ export default class XpBar {
     this.fill.style.width = `${(share * 100).toFixed(1)}%`;
     this.levelEl.textContent = String(level);
     this.root.classList.toggle('has-points', points > 0);
-    const extra = points > 0 ? ` · body k rozdělení: ${points} (okno postavy)` : '';
-    this.root.title = `Úroveň ${level} · ${Math.floor(xp)} / ${needed} zkušeností${extra}`;
   }
 }

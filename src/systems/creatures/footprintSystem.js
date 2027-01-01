@@ -1,4 +1,4 @@
-// Krátkodobé stopy v písku — leží na zemi, střídají strany a v mělké vodě mizí rychleji.
+// Krátkodobé stopy v písku a kapky krve — leží na zemi, stopy střídají strany a v mělké vodě mizí rychleji.
 import '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -16,8 +16,10 @@ const PRINT_STYLES = {
   gnaw_rat: { width: 0.09, length: 0.11, alpha: 0.6 },
   hoof: { width: 0.08, length: 0.1, alpha: 0.6 },
   bird: { width: 0.26, length: 0.3, alpha: 0.62 },
+  blood: { width: 0.36, length: 0.36, alpha: 0.8 },
 };
 const WET_ALPHA = 0.7;
+const BLOOD_COLOR = new Color3(0.26, 0.015, 0.012);
 const TEXTURE_YAW = Math.PI;
 
 function makeHumanTexture(scene) {
@@ -134,6 +136,24 @@ function makeBirdTexture(scene) {
   return texture;
 }
 
+function makeBloodTexture(scene) {
+  const texture = new DynamicTexture('bloodDropsTexture', 64, 64, scene, false);
+  const ctx = texture.getContext();
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = 'rgb(255, 255, 255)';
+  for (const [x, y, rx, ry, turn] of [
+    [27, 31, 9, 7.5, 0.3], [33, 36, 5.5, 6.5, 0], [46, 20, 4, 3.2, 0.6], [15, 48, 2.8, 3.4, 0.2],
+    [49, 46, 2.2, 2.6, 0], [39, 10, 1.7, 2, 0], [10, 20, 1.8, 1.5, 0], [55, 32, 1.4, 1.4, 0],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  texture.hasAlpha = true;
+  texture.update(false);
+  return texture;
+}
+
 function makeMaterial(scene, name, texture, color) {
   const material = new StandardMaterial(name, scene);
   material.diffuseTexture = texture;
@@ -165,6 +185,7 @@ export default class FootprintSystem {
     this.materials.gnaw_rat = makeMaterial(this.s, 'gnawRatFootprintMaterial', makeGnawRatTexture(this.s), new Color3(0.14, 0.12, 0.08));
     this.materials.hoof = makeMaterial(this.s, 'hoofFootprintMaterial', makeHoofTexture(this.s), new Color3(0.14, 0.12, 0.08));
     this.materials.bird = makeMaterial(this.s, 'birdFootprintMaterial', makeBirdTexture(this.s), new Color3(0.14, 0.12, 0.08));
+    this.materials.blood = makeMaterial(this.s, 'bloodDropsMaterial', makeBloodTexture(this.s), BLOOD_COLOR.clone());
   }
 
   createItem(kind = 'human') {
@@ -206,7 +227,8 @@ export default class FootprintSystem {
     }
   }
 
-  update(dt) {
+  update(dt, light = 1) {
+    if (this.materials.blood) BLOOD_COLOR.scaleToRef(light, this.materials.blood.emissiveColor);
     const seconds = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     if (!seconds) return;
     for (const item of this.items) {

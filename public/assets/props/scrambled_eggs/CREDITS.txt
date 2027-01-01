@@ -1,0 +1,1 @@
+Vlastní model vyrobený v Blenderu skriptem tools/bl_food.py. Miska je z modelu coconut_bowl (Meshy AI).

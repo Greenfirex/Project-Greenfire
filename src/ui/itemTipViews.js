@@ -1,6 +1,6 @@
 // Co ukáže popisek předmětu v knize postavy: u zbraní a oblečení porovnání s tím, co má hráč na sobě,
 // u zbraní také zvláštní účinek, u ostatního jídlo, kouzlo, váhu a co s věcí jde udělat.
-import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, isIngredient, itemFill, itemFood, itemSpell, itemTags, itemTravel, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
+import { EQUIP_SLOTS, ITEM_TYPES, TOOL_TYPES, isIngredient, itemFill, itemFood, itemLesson, itemSpell, itemTags, itemTravel, itemWeapon, itemWeight, toolForItem, barKeyForItem } from '../data/catalogs/items.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_BASE } from '../data/catalogs/player.js';
 import { PLAYER_STAT_INFO, bonusValue } from '../data/catalogs/statInfo.js';
@@ -33,7 +33,7 @@ function usageHint(key, def, data) {
   if (def && def.slot) return 'Pravý klik nasadí';
   if (itemFood(key)) return itemFood(key).swig ? 'Pravý klik vypije' : 'Pravý klik sní';
   if (itemFill(key)) return 'Pravý klik u vody naplní';
-  if (itemSpell(key)) return 'Pravý klik přečte';
+  if (itemSpell(key) || itemLesson(key)) return 'Pravý klik přečte';
   if (itemTravel(key)) return data?.runeAwake ? 'Pravý klik použije' : 'Pravý klik prohlédne';
   if (toolForItem(key)) return 'Pravý klik dá na lištu';
   return 'Přetažením přesuneš';

@@ -1,12 +1,24 @@
 // Obchodníci — co který prodává, kolik toho a kolik zlaťáků má každé ráno, za kolik vykupuje, co shání a co při obchodu říká.
+// `after` říká, po čem obchodník věc teprve vytáhne (stejná podmínka jako `when` v rozhovorech); recept zmizí z nabídky, když ho hráč umí nebo už má.
 // Klíč obchodníka je klíč jeho rozhovoru; obchod otevře odpověď rozhovoru s `trade: true`. Ceny předmětů jsou v katalogu předmětů.
 import { ITEM_TYPES, ITEM_PRICES } from './items.js';
 
 const NEVER_BOUGHT = ['money', 'quest'];
+const STEW_DONE = { quest: 'cook_stew', stage: 'done' };
 
 export const MERCHANTS = {
   cook: {
-    stock: { cooked_fish: 6, raw_fish: 8, fishing_bait: 10, rum: 2, water_bottle_empty: 2, rope: 3, torch: 4, coconut_bowl: 2 },
+    stock: { cooked_fish: 6, raw_fish: 8, fishing_bait: 10, rum: 2, water_bottle_empty: 2, rope: 3, torch: 4, coconut_bowl: 2,
+      recipe_pirate_skewer: 1, recipe_berry_juice: 1, recipe_herb_tea: 1, recipe_berry_coconut: 1, recipe_rat_tail_skewer: 1,
+      recipe_scrambled_eggs: 1, recipe_fish_soup: 1, recipe_berry_meat: 1, recipe_berry_pie: 1, recipe_glow_soup: 1, recipe_grog: 1 },
+    after: {
+      recipe_scrambled_eggs: STEW_DONE,
+      recipe_fish_soup: STEW_DONE,
+      recipe_berry_meat: STEW_DONE,
+      recipe_berry_pie: STEW_DONE,
+      recipe_glow_soup: STEW_DONE,
+      recipe_grog: STEW_DONE,
+    },
     gold: 120,
     buyShare: 1 / 3,
     wants: ['raw_fish', 'meat', 'coconut', 'herb', 'koa_egg', 'mushroom_tan'],

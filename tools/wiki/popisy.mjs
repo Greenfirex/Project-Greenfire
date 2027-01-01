@@ -156,7 +156,7 @@ export const ukoly = (h) => ({
     prozrazeni: ['Druhá cesta: potkej Skálu, splň Povalečovi Žízeň na hlídce a zeptej se ho, jak přes Skálu. Naučí tě amulet z mušlí a Skála ho vezme místo zlata.'],
   },
   hunter_target: { jak: 'Zeptej se Ostříže, jestli tě vezme na lov.', rady: ['Deset šípů dostaneš hned, luk si musíš koupit nebo vyrobit.', 'Zásah se počítá jen z osmi metrů a dál.', 'Šípy zabodnuté v terči sebereš, když k němu dojdeš.'] },
-  hunter_boar: { jak: 'Nejdřív splň První zásah, pak se Ostříže zeptej, co dál.', rady: ['Stopy vedou z rokle na jih, po stráni a na louku.', 'Párač má zdraví a sílu starého kance. Sežeň si dost šípů.', 'Kdo ho uloví dřív, než úkol dostane, má splněno.'] },
+  hunter_boar: { jak: 'Nejdřív splň První zásah, pak se Ostříže zeptej, co dál.', rady: ['Stopy vedou z rokle na jih, po stráni a na louku. Párač je ale na zarostlé skále nad ní, vylezeš tam ze stráně.', 'Párač má zdraví a sílu starého kance. Sežeň si dost šípů.', 'Kdo ho uloví dřív, než úkol dostane, má splněno.'] },
   hunter_quiver: { jak: 'Zeptej se Ostříže, jestli mu něco nechybí.', rady: ['Jezerní sluj má zarostlý vchod na severním břehu jezera u lovecké louky.', 'Když toulec najdeš dřív, předáš ho rovnou.'], prozrazeni: ['Toulec leží v první síni kousek od staré kostry.'] },
   wreck_devils: {
     jak: 'Zeptej se Třísky, proč pořád kouká na pláž.',

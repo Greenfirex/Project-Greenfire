@@ -3,11 +3,13 @@
 // Dokud zbroj z kouzla platí, kolem postavy krouží světélka, ztlumená rána problikne skořápkou a po vyprchání zazní zhasnutí.
 // Kouzelné světlo vede vedle postavy svítící kouli, šestý smysl zvýrazní věci k sebrání a tvory v okolí.
 // Svitky útočných kouzel (oheň, led, blesk) se nečtou, hned se s nimi míří; stará se o ně sceneBolt.js.
+// Stejně se čte i papír s receptem, jen bez jisker a kruhu; po dočtení se hráč recept naučí.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { ITEM_TYPES, itemSpell } from '../data/catalogs/items.js';
+import { ITEM_TYPES, itemLesson, itemSpell } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, spellSummary, empowerSpell } from '../data/catalogs/spells.js';
 import { PLAYER_BASE_HEIGHT } from '../data/catalogs/modelCatalog.js';
 import { createArcaneWard } from '../effects/arcaneWard.js';
+import { RECIPE_INK } from '../effects/scrollInk.js';
 import { createSpellCasting } from '../effects/spellCasting.js';
 import { createLightOrb } from '../effects/lightOrb.js';
 import { createSenseMarks } from '../effects/senseMarks.js';
@@ -29,25 +31,42 @@ function together(...effects) {
 }
 
 export default {
-  readScroll(itemKey) {
-    if (!this.loaded || this.dying || this.paused || this.editor.active) return false;
-    const spellKey = itemSpell(itemKey);
-    const spell = getSpell(spellKey);
-    if (!spell || this.inventorySystem.count(itemKey) <= 0) return false;
+  canRead(itemKey) {
+    if (!this.loaded || this.dying || this.paused || this.editor.active || this.inventorySystem.count(itemKey) <= 0) return false;
     if (this.scrollRead || this.castGesture || this.meal || this.drink || this.craftJob || this.drawStrike || this.playerAttackSystem.pending) return false;
     if (this.playerSystem.seat) {
       this.playerSystem.standUp();
       return false;
     }
+    return true;
+  },
+
+  readRecipe(itemKey) {
+    const lesson = itemLesson(itemKey);
+    if (!lesson) return false;
+    if (this.recipeBook.knows(lesson)) {
+      this.log.add(`${ITEM_TYPES[lesson].displayName}: tenhle recept už umíš`, 'info');
+      return false;
+    }
+    return this.canRead(itemKey) && this.startReading(itemKey, RECIPE_INK, () => together(), { lesson });
+  },
+
+  readScroll(itemKey) {
+    const spellKey = itemSpell(itemKey);
+    const spell = getSpell(spellKey);
+    if (!spell || !this.canRead(itemKey)) return false;
     if (spell.bolt) return this.aimBolt(itemKey, spellKey);
+    return this.startReading(itemKey, spellKey, () => together(this.spellCasting(spell), this.spellCircle(spell.ink)), { spellKey });
+  },
+
+  startReading(itemKey, ink, makeCasting, gives) {
     if (this.playerSystem.weaponDrawn) this.sheathWeapon();
     if (!this.playerSystem.startCraftPose('scroll')) return false;
     const read = ITEM_TYPES[itemKey].read || {};
     const seconds = Math.max(0.1, Number(read.seconds) || 0);
-    this.playerSystem.holdScroll(read.hold, spellKey);
-    const casting = together(this.spellCasting(spell), this.spellCircle(spell.ink));
+    this.playerSystem.holdScroll(read.hold, ink);
     this.audioSystem.play('scrollRead');
-    this.scrollRead = { itemKey, spellKey, left: seconds, total: seconds, casting };
+    this.scrollRead = { itemKey, ...gives, left: seconds, total: seconds, casting: makeCasting() };
     this.log.add(`Čteš: ${ITEM_TYPES[itemKey].displayName} (pohyb nebo zásah to přeruší)`, 'action');
     return true;
   },
@@ -81,7 +100,7 @@ export default {
     read.left -= dt;
     const progress = 1 - read.left / read.total;
     read.casting.update(dt, progress);
-    this.playerSystem.lightScroll(progress);
+    if (read.spellKey) this.playerSystem.lightScroll(progress);
     if (read.left > 0) return;
     this.scrollRead = null;
     this.playerSystem.dropScroll();
@@ -92,6 +111,10 @@ export default {
     }
     this.log.add(`Přečteno: ${ITEM_TYPES[read.itemKey].displayName}`, 'action');
     this.refreshInventory();
+    if (read.lesson) {
+      this.learnRecipes([read.lesson]);
+      return;
+    }
     const peak = this.playerSystem.playCastGesture(getSpell(read.spellKey).gesture);
     this.castGesture = { spellKey: read.spellKey, casting: read.casting, left: peak, pose: this.playerSystem.craftPose };
     if (!peak) this.releaseSpell();

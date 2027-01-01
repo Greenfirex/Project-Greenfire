@@ -19,7 +19,7 @@ export default {
       this.log.add('Jsi plný, víc už do sebe nedostaneš', 'warn');
       return false;
     }
-    if (food.leaves && Math.ceil(this.survival.thirst) >= this.survival.max) {
+    if (food.leaves && !food.buff && Math.ceil(this.survival.thirst) >= this.survival.max) {
       this.log.add('Žízeň nemáš, vodu si nech na cestu', 'warn');
       return false;
     }
@@ -97,7 +97,8 @@ export default {
     const def = ITEM_TYPES[meal.itemKey];
     this.log.add(`${meal.medicine ? 'Přiloženo' : food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
     if (food.attribute && this.playerStats.raiseAttribute(food.attribute)) this.log.add(`${PLAYER_STAT_INFO[food.attribute].label} +1 natrvalo`, 'gain');
-    if (food.medicine && food.medicine.curesPoison && this.playerStats.curePoison()) this.log.add('Jed z těla zmizel', 'gain');
+    if (food.medicine && food.medicine.curesPoison && this.playerStats.cureAilment('poison')) this.log.add('Jed z těla zmizel', 'gain');
+    if (food.medicine && food.medicine.stopsBleeding && this.playerStats.cureAilment('bleed')) this.log.add('Rána přestala krvácet', 'gain');
     if (food.buff && this.survival.giveMeal(food.buff)) this.log.add(`${EFFECTS[food.buff].label}: ${effectSummary(food.buff)}`, 'gain');
     if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);
     this.refreshInventory();

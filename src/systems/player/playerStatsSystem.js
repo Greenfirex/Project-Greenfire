@@ -1,8 +1,10 @@
-// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení a otrava na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
+// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení, otrava a krvácení na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
 // Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti, dovednosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
 import { getSpell, playerSpellSeconds, empowerSpell } from '../../data/catalogs/spells.js';
+
+export const AILMENTS = ['poison', 'bleed'];
 
 export default class PlayerStatsSystem {
 
@@ -21,10 +23,10 @@ export default class PlayerStatsSystem {
     this.lastHit = null;
     this.immunity = 0;
     this.heals = [];
-    this.poison = null;
-    this.poisonDrained = 0;
+    this.ailments = { poison: null, bleed: null };
+    this.drained = { poison: 0, bleed: 0 };
     this.spells = {};
-    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0, glow: 0 };
     this.sinceHurt = Infinity;
     this.atFire = false;
     const stamina = PLAYER_BASE.stamina || {};
@@ -95,6 +97,7 @@ export default class PlayerStatsSystem {
       damage: extra(source.damage),
       fireResist: extra(source.fireResist),
       lightningResist: extra(source.lightningResist),
+      glow: extra(source.glow),
     };
     this.refreshResistances();
     this.refreshCombatBonus();
@@ -272,6 +275,17 @@ export default class PlayerStatsSystem {
     if (!this.isPursued?.()) this.combatLeft = 0;
   }
 
+  staminaRecovery() {
+    const stamina = PLAYER_BASE.stamina;
+    const combat = this.combatLeft > 0 || Boolean(this.isPursued?.());
+    const rate = combat ? stamina.combatRegenPerSecond : stamina.regenPerSecond;
+    return {
+      combat,
+      delay: combat ? stamina.combatRegenDelaySeconds : stamina.regenDelaySeconds,
+      rate: rate * this.mods.staminaRegen * this.skillRegen,
+    };
+  }
+
   tickStamina(dt, sprinting) {
     if (sprinting) {
       this.drainSprint(dt);
@@ -282,13 +296,10 @@ export default class PlayerStatsSystem {
       return;
     }
     this.sinceEffort += dt;
-    const stamina = PLAYER_BASE.stamina;
-    const combat = this.combatLeft > 0 || this.isPursued?.();
-    const delay = combat ? stamina.combatRegenDelaySeconds : stamina.regenDelaySeconds;
-    const rate = combat ? stamina.combatRegenPerSecond : stamina.regenPerSecond;
+    const { delay, rate } = this.staminaRecovery();
     const elapsed = Math.min(dt, this.sinceEffort - delay);
     if (elapsed <= 0 || rate <= 0) return;
-    const next = Math.min(this.maxStamina, this.stamina + rate * this.mods.staminaRegen * this.skillRegen * elapsed);
+    const next = Math.min(this.maxStamina, this.stamina + rate * elapsed);
     if (next === this.stamina) return;
     this.stamina = next;
     this.refreshSprintLock();
@@ -357,35 +368,42 @@ export default class PlayerStatsSystem {
     if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
     const guard = Math.min(100, Number(this.gear.poisonGuard) || 0) / 100;
     if (guard >= 1) return;
-    const left = (this.poison ? this.poison.left : 0) + points * (1 - guard);
+    const left = (this.ailments.poison?.left || 0) + points * (1 - guard);
     const time = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;
-    this.poison = { left, total: left, rate: left / time };
+    this.ailments.poison = { left, total: left, rate: left / time };
   }
 
-  curePoison() {
-    if (!this.poison) return false;
-    this.poison = null;
+  bleedOverTime(points, seconds) {
+    if (!(points > 0) || !(seconds > 0) || this.health <= 0) return;
+    const left = Math.max(points, this.ailments.bleed?.left || 0);
+    this.ailments.bleed = { left, total: left, rate: left / seconds };
+  }
+
+  cureAilment(key) {
+    if (!this.ailments[key]) return false;
+    this.ailments[key] = null;
     return true;
   }
 
-  poisonState() {
-    if (!this.poison) return null;
-    const { left, total, rate } = this.poison;
+  ailmentState(key) {
+    if (!this.ailments[key]) return null;
+    const { left, total, rate } = this.ailments[key];
     return { left, total, seconds: left / rate };
   }
 
-  takePoisonDrained() {
-    const drained = this.poisonDrained;
-    this.poisonDrained = 0;
+  takeDrained(key) {
+    const drained = this.drained[key];
+    this.drained[key] = 0;
     return drained;
   }
 
-  tickPoison(dt) {
-    if (!this.poison) return 0;
-    const step = Math.min(this.poison.left, this.poison.rate * dt);
-    this.poison.left -= step;
-    if (this.poison.left <= 0.0001) this.poison = null;
-    return step;
+  tickAilment(key, dt) {
+    const ailment = this.ailments[key];
+    if (!ailment || this.health <= 0) return;
+    const step = Math.min(ailment.left, ailment.rate * dt);
+    ailment.left -= step;
+    if (ailment.left <= 0.0001) this.ailments[key] = null;
+    if (!this.invulnerable) this.drained[key] += this.drain(step);
   }
 
   tick(dt, sprinting) {
@@ -396,15 +414,10 @@ export default class PlayerStatsSystem {
     this.tickStamina(dt, sprinting);
     this.combatLeft = Math.max(0, this.combatLeft - dt);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
-    const poisoned = this.health > 0 ? this.tickPoison(dt) : 0;
-    if (poisoned > 0 && !this.invulnerable) {
-      this.poisonDrained += Math.min(this.health, poisoned);
-      this.health = Math.max(0, this.health - poisoned);
-      if (this.onChange) this.onChange(this.health, this.maxHealth);
-    }
+    for (const key of AILMENTS) this.tickAilment(key, dt);
     if (this.health <= 0) {
       this.heals = [];
-      this.poison = null;
+      this.ailments = this.readAilments(null);
     }
     if (this.health >= this.maxHealth) return;
     const rate = this.regenRate();
@@ -421,8 +434,24 @@ export default class PlayerStatsSystem {
     this.healNow((this.maxHealth * dt) / fullHealSeconds);
   }
 
+  recoveryWait() {
+    return Math.max(0, this.amount(PLAYER_BASE.regenPauseAfterHitSeconds, 0, 0) - this.sinceHurt);
+  }
+
+  recovering() {
+    return this.recoveryWait() === 0 && this.mods.healthRegen > 0;
+  }
+
+  healRate() {
+    return this.heals.reduce((sum, heal) => sum + heal.rate, 0);
+  }
+
+  canMend() {
+    return this.health > 0 && this.health < this.maxHealth && this.recovering();
+  }
+
   regenRate() {
-    if (this.sinceHurt < this.amount(PLAYER_BASE.regenPauseAfterHitSeconds, 0, 0)) return 0;
+    if (!this.recovering()) return 0;
     const fire = this.atFire ? Number(this.gear.fireRegen) || 0 : 0;
     return (this.mods.regen + fire) * this.mods.healthRegen;
   }
@@ -435,10 +464,14 @@ export default class PlayerStatsSystem {
       xp: this.xp,
       points: this.points,
       attributes: { ...this.attributes },
-      poison: this.poison ? { ...this.poison } : null,
+      ailments: { ...this.ailments },
       heals: this.heals.map((heal) => ({ ...heal })),
       spells: this.spellStates().map(({ key, left }) => ({ key, left })),
     };
+  }
+
+  readAilments(saved) {
+    return Object.fromEntries(AILMENTS.map((key) => [key, this.readOverTime(saved && saved[key])]));
   }
 
   readOverTime(saved) {
@@ -474,7 +507,7 @@ export default class PlayerStatsSystem {
     this.combatLeft = 0;
     this.immunity = 0;
     this.heals = (Array.isArray(data && data.heals) ? data.heals : []).map((heal) => this.readOverTime(heal)).filter(Boolean);
-    this.poison = this.readOverTime(data && data.poison);
+    this.ailments = this.readAilments(data && (data.ailments || { poison: data.poison }));
     this.sprintLocked = this.stamina <= 0;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     this.notifyStamina();

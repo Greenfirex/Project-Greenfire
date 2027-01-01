@@ -73,6 +73,8 @@ do batohu (I), kde si je můžeš přeskládat, a vlastnosti a boj má postava n
 
 **Otrava.** Čím starší kvakoun, tím silnější jed. Škrábnutí otrávenou střelou způsobí poloviční otravu. Další střely mohou zvýšit zbývající poškození jedem nejvýš na 120. Bylinná pasta i kaše otravu zastaví.
 
+**Krvácení.** Starý kanec a stará kajmanka tě mohou zranit tak, že chvíli krvácíš. Další rána krvácení jen obnoví, nesčítá se. Zastaví ho bylinná pasta i kaše. Na proužku zdraví světlá ryska ukazuje, kam tě otrava a krvácení ještě stáhnou. Jestli má tvor jed, krvácení nebo jinou zvláštní schopnost, vidíš vpravo dole, když na něj najedeš myší.
+
 **Obouruční zbraně.** Krumpáč nosíš na zádech. Jakmile ho tasíš, pochodeň se schová
 a přestane hořet. Po schování krumpáče se sama vrátí. Pochodeň můžeš přetáhnout z batohu
 do volné druhé ruky. Skála tě naučí bojovat krumpáčem. Učeň spojí dvě rány, Bojovník tři.
@@ -97,9 +99,16 @@ Samotné tasení zbraně obnovu nezpomalí.
 při běhu rychleji. Najíst se dá jídlem z batohu nebo z lišty, napít kliknutím na
 jezero nebo řeku (postava dojde na břeh, klekne si a pije z dlaní, dokud nemá dost; pohybem přestane) nebo
 vypitím kokosu. Prázdnou láhev naplníš, když na ni u vody klikneš na liště (v batohu pravým tlačítkem), a máš pití s sebou;
-po vypití ti prázdná láhev zůstane. Prodává ji Bručoun a bývá v truhlách. Mořská voda se pít nedá. Nad lištou jsou ikonky efektů: sytý se
-rychleji hojíš, hladový nebo žíznivý jsi slabší a rychleji se unavíš, a když
-sytost nebo voda dojde úplně, začne ubývat zdraví. Najetí myší na ikonku ukáže popis.
+po vypití ti prázdná láhev zůstane. Prodává ji Bručoun a bývá v truhlách. Mořská voda se pít nedá. Syrové jídlo
+zasytí jen trochu, vařené mnohem víc. Sytost jde posledním soustem i nad 100: když jsi zraněný a 8 sekund tě nic
+netrefilo, zásoba navíc se mění na zdraví. Do stovky jídlo neléčí. Nad lištou jsou ikonky efektů:
+hladový nebo žíznivý jsi slabší a rychleji se unavíš, a když
+sytost nebo voda dojde úplně, začne ubývat zdraví. Najetí myší na ikonku, proužek nebo hodiny ukáže,
+co se právě děje: jak rychle se hojíš, kdy přijde hlad nebo kdy zapadne slunce.
+
+**Vaření.** Bručoun prodává papíry s recepty: špíz, šťávu, čaj, kokos s bobulemi a krysí ocásky hned, zbylých šest jídel až mu
+uvaříš guláš. Papír přečteš v batohu pravým tlačítkem a recept umíš natrvalo. Vaří se u hořícího ohně, šťávu a kokos
+připravíš v okně Výroby. Každé lepší jídlo i nápoj dává na pár minut malou výhodu a jídlo s nápojem se sčítají.
 
 **Luk.** Střílet tě naučí lovec Ostříž, který bydlí ve srubu v rokli severovýchodně od přístavu.
 Prodá ti i šípy a vykoupí kůže a trofeje.

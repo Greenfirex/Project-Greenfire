@@ -1,5 +1,6 @@
 // Kresba kouzla na svitku — na rovnou část pergamenu se z obou stran položí tenká vrstva se zaříkadlem:
 // zdobený rámeček, řádky klikyháků inkoustem a uprostřed v prstenci znak kouzla, který svítí jeho barvou a ke konci čtení sílí (lightScrollInk). Každé kouzlo se nakreslí jednou a sdílí se.
+// Papír s receptem má místo kouzla misku (NOTE_INKS).
 // Rozměry pergamenu (SHEET) sedí na model props/scroll/scroll.glb v jeho vlastních metrech. Postava drží svitek za roli
 // svisle a pergamen se rozvíjí do strany, proto se kresba natáčí o čtvrt kola podle toho, kam role míří (turnScrollInk).
 // warmScrollInk připraví kresbu dopředu (i program pro grafickou kartu), aby se při prvním čtení neukázala až se zpožděním.
@@ -21,6 +22,11 @@ const GLYPH = { width: [9, 18], height: 9, gap: 5, stroke: 2 };
 const SIGN = { size: 0.31, stroke: 2.4, edge: 1.5, edgeColor: '#2a1710', glow: 14, level: [1.1, 3.4] };
 
 const shared = new WeakMap();
+const NOTE_INKS = {
+  recipe: { color: '#a8622c', sign: 'M3.5 12h17a8.5 6.5 0 0 1-17 0z M9.5 20.5h5 M9 3.5c-.8 1 .8 2 0 3 M12 3c-.8 1 .8 2 0 3 M15 3.5c-.8 1 .8 2 0 3' },
+};
+
+export const RECIPE_INK = 'recipe';
 
 function seeded(text) {
   let state = [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
@@ -145,7 +151,7 @@ function materialFor(scene, spellKey) {
   const cache = shared.get(scene);
   if (cache.has(spellKey)) return cache.get(spellKey);
   const spell = getSpell(spellKey);
-  const ink = spell && spell.ink ? spell.ink : null;
+  const ink = spell && spell.ink ? spell.ink : NOTE_INKS[spellKey] || null;
   let material = null;
   if (ink) {
     const random = seeded(spellKey);

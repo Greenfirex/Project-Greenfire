@@ -2,7 +2,7 @@
 // Popis, výskyt, kořist a poznámky se odemykají celkovým počtem zabití druhu; statistiky zvlášť pro každou úroveň tvora
 // (mladá, dospělá…) podle zabití právě té úrovně. Portrét a jméno nemají práh: ukážou se hned po označení.
 const LORE_UNLOCKS = { summary: 1, habitat: 3, loot: 3, notes: 5 };
-const STAT_UNLOCKS = { health: 1, speed: 1, attack: 3, defense: 3, damage: 3, sight: 5, armor: 5, resistances: 8 };
+const STAT_UNLOCKS = { health: 1, speed: 1, attack: 3, defense: 3, damage: 3, abilities: 3, sight: 5, armor: 5, resistances: 8 };
 const UNLOCKS = { ...LORE_UNLOCKS, ...STAT_UNLOCKS };
 
 function stagesOf(unlocks) {

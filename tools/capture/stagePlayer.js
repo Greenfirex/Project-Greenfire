@@ -3,11 +3,11 @@
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import PlayerSystem, { WALK_SPEED, MOVE_SPEED } from '../../src/systems/player/playerSystem.js';
 import FootprintSystem from '../../src/systems/creatures/footprintSystem.js';
-import { TOOL_TYPES, ITEM_TYPES } from '../../src/data/catalogs/items.js';
+import { TOOL_TYPES, ITEM_TYPES, itemSpell } from '../../src/data/catalogs/items.js';
 import { skillStage } from '../../src/data/catalogs/skills.js';
 import { PLAYER_BASE } from '../../src/data/catalogs/player.js';
 import PlayerAttackSystem from '../../src/systems/player/playerAttackSystem.js';
-import { warmScrollInk } from '../../src/effects/scrollInk.js';
+import { RECIPE_INK, warmScrollInk } from '../../src/effects/scrollInk.js';
 
 const STEP = 1 / 60;
 const TOOL_WAIT_MS = 15000;
@@ -166,7 +166,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   player.groundHeightAt = () => 0;
   const root = await player.create();
   if (!root) return { error: 'postava se nenačetla' };
-  if ((scenario === 'strike' || scenario === 'fish' || HIP_SCENES.includes(scenario)) && player.lying) {
+  if (player.lying) {
     player.lying = false;
     player.snapFacing(0);
   }
@@ -244,6 +244,10 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const foodDef = ITEM_TYPES[options.food || 'mushroom_tan'];
   if (scenario === 'eat' && !(foodDef && foodDef.food)) return { error: `neznámé jídlo: ${options.food}` };
   const mealHold = foodDef && foodDef.food ? foodDef.food.hold || null : null;
+  const readKey = options.item || 'scroll_magic_armor';
+  const readItem = ITEM_TYPES[readKey];
+  if (scenario === 'read' && !(readItem && readItem.read)) return { error: `tohle se nedá číst: ${readKey}` };
+  const readInk = itemSpell(readKey) || RECIPE_INK;
   const attack = new PlayerAttackSystem();
   const level = Number(options.skill || 0);
   attack.skillOf = (key) => ({ level, speed: skillStage(key, level).speed || 0 });
@@ -282,9 +286,9 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       return craftEnd + player.animLength('lootUp', 0) + 0.3;
     },
     read: () => {
-      const read = ITEM_TYPES.scroll_magic_armor.read;
+      const { read } = readItem;
       player.startCraftPose('scroll');
-      player.holdScroll(read.hold, 'magic_armor');
+      player.holdScroll(read.hold, readInk);
       craftEnd = read.seconds;
       return read.seconds + 0.5;
     },
@@ -340,8 +344,8 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     player.setOffHandTool(null, true);
   }
   if (scenario === 'eat' || scenario === 'read') {
-    const hold = scenario === 'read' ? ITEM_TYPES.scroll_magic_armor.read.hold : mealHold;
-    if (scenario === 'read') await warmScrollInk(scene, 'magic_armor');
+    const hold = scenario === 'read' ? readItem.read.hold : mealHold;
+    if (scenario === 'read') await warmScrollInk(scene, readInk);
     const warm = await player.itemWarmup({ meals: hold ? [hold] : [] });
     const meshes = warm.meshes.filter((mesh) => mesh.material && !mesh.isDisposed());
     await Promise.all(meshes.map((mesh) => mesh.material.forceCompilationAsync(mesh).catch(() => null)));

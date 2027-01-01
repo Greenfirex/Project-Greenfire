@@ -7,6 +7,8 @@ import { bonusText } from '../data/catalogs/statInfo.js';
 import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
 import { ITEM_TYPES, itemFill, itemFood } from '../data/catalogs/items.js';
 import { WEATHER_WET } from '../data/catalogs/weather.js';
+import { durationText } from '../utils/durationText.js';
+import { AILMENTS } from '../systems/player/playerStatsSystem.js';
 import { WATER_STEP_DEPTH, RAIN_UNDER_CANOPY } from './sceneSettings.js';
 
 const DRINK_REACH = 8;
@@ -23,16 +25,16 @@ const FILL_WAY = { step: 0.25, climb: 0.4 };
 const FILL_EASY_DROP = 0.3;
 const FILL_PATH = { points: [[0.3, 0.45], [0.45, 0.25], [0.32, 0.22], [0.5, 0.1], [0.36, 0.08], [0.55, -0.06], [0.7, 0.04], [0.85, 0], [1, -0.13]], side: 0.2, margin: 0.05 };
 const NEED_QUEST_SHARE = 0.5;
-const POISON_NUMBER_SECONDS = 1;
-
-const durationText = (seconds) => (seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds)} s`);
+const DRAIN_NUMBER_SECONDS = 1;
 
 export default {
   tickSurvival(dt) {
     if (!this.loaded || this.dying || this.editor.active) return;
     this.soakPlayer(dt);
-    this.tickPoisonNumbers(dt);
+    this.tickDrainNumbers(dt);
+    this.trailBlood(dt);
     this.survival.tick(dt, this.playerSystem.sprinting);
+    if (this.playerStats.canMend()) this.playerStats.healNow(this.survival.burnOverfill(dt));
     this.tickAwake(dt);
     const low = this.survival.max * NEED_QUEST_SHARE;
     if (this.survival.hunger <= low) this.questTrigger('food');
@@ -139,9 +141,11 @@ export default {
     const load = this.updateLoad();
     const seat = this.playerSystem.seat;
     const timed = {
+      well_fed: this.survival.overfill() > 0,
       healing: this.playerStats.healState(),
       resting: Boolean(seat && seat.phase === 'sit'),
-      poisoned: this.playerStats.poisonState(),
+      poisoned: this.playerStats.ailmentState('poison'),
+      bleeding: this.playerStats.ailmentState('bleed'),
       fireside: this.playerStats.atFire && this.playerStats.gear.fireRegen > 0,
     };
     if (load.stage) timed[load.stage] = true;
@@ -151,10 +155,12 @@ export default {
       this.timedEffects = keys;
       this.applyEffects();
     }
-    const { healing, poisoned } = timed;
-    this.vitalsBar.setPoisoned(Boolean(poisoned) && !this.dying);
+    const { healing, poisoned, bleeding } = timed;
+    if (timed.well_fed) this.effectsBar.setProgress('well_fed', this.survival.overfillShare(), `Zásoba vyléčí ještě ${Math.ceil(this.survival.overfillHealth())} zdraví.`);
+    this.vitalsBar.setLosses(this.dying ? {} : { poison: poisoned?.left, bleed: bleeding?.left });
     if (healing) this.effectsBar.setProgress('healing', healing.left / healing.total, `Doplní ještě ${Math.ceil(healing.left)} zdraví (${Math.ceil(healing.seconds)} s).`);
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
+    if (bleeding) this.effectsBar.setProgress('bleeding', bleeding.left / bleeding.total, `Ubere ještě ${Math.ceil(bleeding.left)} zdraví (${Math.ceil(bleeding.seconds)} s).`);
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
@@ -170,17 +176,20 @@ export default {
     }
   },
 
-  tickPoisonNumbers(dt) {
-    this.poisonNumberWait = (this.poisonNumberWait || 0) + dt;
-    if (this.playerStats.poisonState() && this.poisonNumberWait < POISON_NUMBER_SECONDS) return;
-    this.poisonNumberWait = 0;
-    const drained = this.playerStats.takePoisonDrained();
-    if (drained >= 0.5) this.showPoisonOverPlayer(drained);
+  tickDrainNumbers(dt) {
+    this.drainWaits ||= Object.fromEntries(AILMENTS.map((key) => [key, 0]));
+    for (const key of AILMENTS) {
+      this.drainWaits[key] += dt;
+      if (this.playerStats.ailmentState(key) && this.drainWaits[key] < DRAIN_NUMBER_SECONDS) continue;
+      this.drainWaits[key] = 0;
+      const drained = this.playerStats.takeDrained(key);
+      if (drained >= 0.5) this.showDrainOverPlayer(key, drained);
+    }
   },
 
   poisonPlayer(poison, message = 'Otrávil tě jed ze střely. Zdraví ti bude chvíli ubývat.') {
     if (this.dying || this.playerStats.health <= 0) return;
-    const fresh = !this.playerStats.poisonState();
+    const fresh = !this.playerStats.ailmentState('poison');
     this.playerStats.poisonOverTime(poison.damage, poison.seconds);
     if (fresh) this.log.combat(message, 'hurt');
   },

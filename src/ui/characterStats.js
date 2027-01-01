@@ -157,6 +157,7 @@ export default class CharacterStats {
     const xp = Number.isFinite(data.xp) ? Math.floor(data.xp) : 0;
     const needed = Number(data.xpNeeded) || 1;
     const block = element('div', 'char-level');
+    block.title = PLAYER_STAT_INFO.xp.text;
     const ring = element('span', 'char-level__ring');
     ring.append(element('span', 'char-level__caption', 'Úroveň'), element('strong', '', String(level)));
     const side = element('div', 'char-level__side');
@@ -247,7 +248,7 @@ export default class CharacterStats {
     grid.append(
       this.chip('Zdraví', Number(data.maxHealth) || 0, next.maxHealth, '', PLAYER_STAT_INFO.health.text),
       this.chip('Energie', Number(data.maxStamina) || 0, next.maxStamina, '', PLAYER_STAT_INFO.stamina.text),
-      this.chip('Nosnost', Number(data.carry) || 0, next.carry, ' kg'),
+      this.chip('Nosnost', Number(data.carry) || 0, next.carry, ' kg', PLAYER_STAT_INFO.carry.text),
     );
     return grid;
   }

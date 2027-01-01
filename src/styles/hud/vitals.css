@@ -59,6 +59,7 @@
 }
 
 .hud-vitals__group {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -336,7 +337,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 6px;
+  margin: -4px 0;
+  padding: 4px 6px;
   isolation: isolate;
   pointer-events: auto;
 }
@@ -389,17 +391,69 @@
   transition: width 300ms ease-out;
 }
 
-.hud-poison-edge {
+.hud-ailment-edge {
   position: absolute;
   inset: 0;
   z-index: 19;
   opacity: 0;
-  box-shadow: inset 0 0 9vmin 1vmin rgba(122, 199, 54, 0.27);
   transition: opacity 0.8s ease;
 }
 
-.hud-poison-edge.is-active {
+.hud-ailment-edge--poison {
+  box-shadow: inset 0 0 9vmin 1vmin rgba(122, 199, 54, 0.27);
+}
+
+.hud-ailment-edge--bleed {
+  background:
+    radial-gradient(ellipse 34% 30% at 0% 100%, rgba(78, 4, 3, 0.46), transparent),
+    radial-gradient(ellipse 30% 34% at 100% 0%, rgba(78, 4, 3, 0.4), transparent),
+    radial-gradient(ellipse 22% 24% at 0% 0%, rgba(78, 4, 3, 0.26), transparent),
+    radial-gradient(ellipse 24% 22% at 100% 100%, rgba(78, 4, 3, 0.32), transparent);
+}
+
+.hud-ailment-edge.is-active {
   opacity: 1;
+}
+
+.hud-vitals__loss {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  transition: left 160ms linear, width 160ms linear;
+}
+
+.hud-vitals__loss--bleed {
+  background: repeating-linear-gradient(135deg, #3c0705 0 3px, #8f1a14 3px 6px);
+}
+
+.hud-vitals__loss--poison {
+  background: repeating-linear-gradient(135deg, #2f5a17 0 3px, #74b83c 3px 6px);
+}
+
+.hud-vitals__loss-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff3d6;
+  box-shadow: 0 0 3px #000, 0 0 5px rgba(255, 236, 190, 0.8);
+  opacity: 0;
+  transition: left 160ms linear, opacity 0.2s ease;
+}
+
+.hud-vitals__loss-mark.is-shown {
+  opacity: 1;
+}
+
+.hud-vitals.is-fading .hud-vitals__loss {
+  animation: hud-loss-warning 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes hud-loss-warning {
+  to { filter: brightness(1.8); }
 }
 
 .hud-damage-flash {
@@ -412,7 +466,7 @@
 }
 
 #hud-layer > .hud-vitals,
-#hud-layer > .hud-poison-edge,
+#hud-layer > .hud-ailment-edge,
 #hud-layer > .hud-damage-flash {
   pointer-events: none;
 }

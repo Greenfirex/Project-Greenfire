@@ -170,6 +170,7 @@ Tier je stáří tvora. Klíč tieru se ukládá do savu, takže přejmenování
 | `xp` | zkušenosti pro hráče za zabití | 0 |
 | `bite` | pevné poškození rány před násobky a obranou | povinné |
 | `damageType` | přebije typ poškození z druhu tvora | typ tvora |
+| `bleed` | `{ chance, share, seconds }`: rána zblízka může způsobit krvácení; `share` je podíl rány za sekundu | nekrvácí |
 | `attack` | síla útoku proti obraně hráče | povinné |
 | `defense` | obrana proti útoku hráče | povinné |
 | `speed` | násobek rychlosti | 1 |

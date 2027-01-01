@@ -98,7 +98,7 @@ export default class CharacterPanel {
               <button type="button" class="char-drop" title="Zahodit: přetáhni sem věc, nebo klikni a vyber ji (pravé tlačítko zruší). Se Shiftem celý stoh bez ptaní">${PANEL_ICONS.drop}</button>
             </div>
             <div class="inv-grid"></div>
-            <div class="char-load">
+            <div class="char-load" title="${PLAYER_STAT_INFO.carry.text}">
               <div class="char-load__row"><span>Nosnost</span><span class="char-load__slots"></span><strong class="char-load__value"></strong></div>
               <div class="char-bar"><span class="char-bar__fill"></span></div>
             </div>

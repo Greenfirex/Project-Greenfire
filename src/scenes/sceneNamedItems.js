@@ -1,5 +1,5 @@
 // Část herní scény: pojmenované předměty — jiskření truhly, ve které takový kus leží, oznámení o nálezu, dotaz před prodejem
-// a účinky, které potřebují svět (záře prstenu ve tmě, hojení u ohně, zdraví za zabití). Také zkušební výbava (F10 a Shift+F10, jen při vývoji).
+// a účinky, které potřebují svět (záře prstenu ve tmě, stejně svítí i po svítící polévce, hojení u ohně, zdraví za zabití). Také zkušební výbava (F10 a Shift+F10, jen při vývoji).
 // Patří ke GameScene (sdílí její this).
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { ITEM_TYPES, isNamedItem, NAMED_ITEMS } from '../data/catalogs/items.js';
@@ -7,6 +7,7 @@ import { bonusText } from '../data/catalogs/statInfo.js';
 import { TEST_KIT } from '../data/catalogs/testKit.js';
 
 const GLOW_COLOR = new Color3(0.32, 0.54, 1.15);
+const MEAL_GLOW_COLOR = new Color3(0.5, 0.38, 0.2);
 const GLOW_STRENGTH = 2.4;
 const GLOW_HEIGHT = 3;
 const GLOW_FADE_SECONDS = 0.8;
@@ -45,7 +46,9 @@ export default {
 
   updateNightGlow(dt) {
     const root = this.playerSystem.root;
-    const range = this.playerStats.gear.nightGlow || 0;
+    const ring = this.playerStats.gear.nightGlow || 0;
+    const { glow } = this.playerStats.mods;
+    const range = Math.max(ring, glow);
     if (!this.nightGlow) {
       if (!range) return;
       this.nightGlow = { x: 0, y: 0, z: 0, intensity: 0, color: GLOW_COLOR, range, shadow: 'none', level: null, refresh: 0, dirty: false, own: null };
@@ -56,7 +59,10 @@ export default {
     const goal = range && root && !this.dying && !brighter ? GLOW_STRENGTH * (covered ? 1 : 1 - this.waterDayness()) : 0;
     const step = (GLOW_STRENGTH * dt) / GLOW_FADE_SECONDS;
     source.intensity += Math.max(-step, Math.min(step, goal - source.intensity));
-    if (range) source.range = range;
+    if (range) {
+      source.range = range;
+      source.color = glow > 0 ? MEAL_GLOW_COLOR : GLOW_COLOR;
+    }
     if (root) {
       source.x = root.position.x;
       source.y = root.position.y + GLOW_HEIGHT;

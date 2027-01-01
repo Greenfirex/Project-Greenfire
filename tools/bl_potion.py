@@ -1,5 +1,5 @@
 # Vyrobí model léčivého lektvaru: baculatá skleněná lahvička s červenou třpytivou tekutinou, provázkem a zátkou.
-# Umí i láhev na vodu (size bottle) s náplní water nebo empty.
+# Umí i láhev na vodu (size bottle) s náplní water, juice (bobulová šťáva), tea (bylinkový čaj), grog nebo empty.
 # Velikosti: small je štíhlá kapka s tenkým hrdlem, medium kulatá lahvička, large široká kónická baňka.
 # Hrdlo střední a velké má stejné rozměry jako zelená láhev od rumu, aby v ruce sedělo stejné držení.
 # blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "...glb", "size": "medium"}'
@@ -23,6 +23,12 @@ BODIES = {
                (0.064, 0.145), (0.059, 0.167), (0.05, 0.186), (0.042, 0.199), (0.038, 0.21)],
 }
 NECK_SCALES = {'small': 0.6, 'medium': 1.0, 'large': 1.0, 'bottle': 1.0}
+DRINKS = {
+    'water': ((0.018, 0.13, 0.27), (0.06, 0.34, 0.50), (0.05, 0.13, 0.15), (0.30, 0.38, 0.38)),
+    'juice': ((0.16, 0.004, 0.012), (0.50, 0.022, 0.035), (0.16, 0.03, 0.03), (0.42, 0.16, 0.16)),
+    'tea': ((0.10, 0.085, 0.008), (0.33, 0.30, 0.035), (0.10, 0.12, 0.02), (0.34, 0.36, 0.18)),
+    'grog': ((0.12, 0.028, 0.006), (0.44, 0.13, 0.022), (0.16, 0.06, 0.015), (0.44, 0.28, 0.14)),
+}
 KIND = args.get('size', 'medium')
 FILL = args.get('fill', 'potion')
 BODY = BODIES[KIND]
@@ -92,7 +98,8 @@ def paint():
     return np.clip(color, 0, 1), np.clip(glow, 0, 1)
 
 
-def paint_bottle(full):
+def paint_bottle(drink):
+    full = drink is not None
     v, u = np.mgrid[0:SIZE, 0:SIZE] / SIZE
     z = v * HEIGHT
     around = u * math.tau
@@ -108,11 +115,11 @@ def paint_bottle(full):
         depth = np.clip(z / 0.137, 0, 1)[..., None]
         ripple = np.sin(around * 4 + z * 95 + 1.6 * np.sin(around * 3 - z * 60)) * np.sin(around * 3 - z * 70 + 1.3 * np.sin(around * 2 + z * 50))
         light = np.exp(-(ripple / 0.13) ** 2)[..., None]
-        blue = np.array([0.018, 0.13, 0.27]) * (1 - depth) + np.array([0.06, 0.34, 0.50]) * depth
-        blue = blue + np.array([0.05, 0.13, 0.15]) * light
-        color = glass * (1 - water) + blue * water
+        deep, shallow, shine, edge = (np.array(tone) for tone in drink)
+        liquid = deep * (1 - depth) + shallow * depth + shine * light
+        color = glass * (1 - water) + liquid * water
         rim = np.exp(-((z - level) / 0.0022) ** 2)[..., None]
-        color = color + np.array([0.30, 0.38, 0.38]) * rim
+        color = color + edge * rim
     for k in range(34 if full else 16):
         bu, bz, br = rng.uniform(0, 1), rng.uniform(0.012, 0.13), rng.uniform(0.0009, 0.0026)
         du = np.abs(u - bu)
@@ -198,7 +205,7 @@ if FILL == 'potion':
     color, glow = paint()
     glass = material('potion_glass', (1, 1, 1), 0.14, picture('potion_color', color), picture('potion_glow', glow))
 else:
-    glass = material('bottle_glass', (1, 1, 1), 0.16, picture('bottle_color', paint_bottle(FILL == 'water')))
+    glass = material('bottle_glass', (1, 1, 1), 0.16, picture('bottle_color', paint_bottle(DRINKS.get(FILL))))
 lathe('potion_glass', BODY + neck(NECK), glass)
 lathe('potion_cork', neck(CORK), material('potion_cork', (0.36, 0.21, 0.105), 0.9))
 lathe('potion_twine', neck(TWINE), material('potion_twine', (0.42, 0.29, 0.14), 0.95))

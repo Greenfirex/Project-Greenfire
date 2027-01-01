@@ -1,9 +1,9 @@
 // Část herní scény: vybavení — nasazení a sundání předmětů, model na postavě, staty, tasení zbraně a co má postava v ruce.
 // Modely věcí, které hráč má, připraví předem na pozadí, aby se hra při prvním nasazení nebo jídle nezasekla.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
-import { warmScrollInk } from '../effects/scrollInk.js';
+import { RECIPE_INK, warmScrollInk } from '../effects/scrollInk.js';
 import { warmSpellFlash } from '../effects/spellFlash.js';
-import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemSpell, itemTravel, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
+import { ITEM_TYPES, EQUIP_SLOTS, gearBonus, gearBowReload, itemFood, itemLesson, itemSpell, itemTravel, itemWeight, toolForItem, getTool, hotbarTool, itemFill } from '../data/catalogs/items.js';
 
 export default {
   ownedItemKeys() {
@@ -46,6 +46,7 @@ export default {
     });
     if (def.spell) warmSpellFlash(this.s, def.spell);
     if (def.spell && def.read) await warmScrollInk(this.s, def.spell);
+    if (itemLesson(itemKey)) await warmScrollInk(this.s, RECIPE_INK);
     this.revealSystem.attachPending();
     this.lighting.fitNewMaterials();
     const meshes = warm.meshes.filter((mesh) => mesh.material && !mesh.isDisposed());
@@ -89,6 +90,7 @@ export default {
     if (def.slot) return this.equipItem(itemKey, def.slot);
     if (itemFood(itemKey)) return this.eatItem(itemKey);
     if (itemSpell(itemKey)) return this.readScroll(itemKey);
+    if (itemLesson(itemKey)) return this.readRecipe(itemKey);
     if (itemFill(itemKey)) return this.fillAtWater();
     if (itemTravel(itemKey)) return this.openRuneTravel();
     const toolKey = toolForItem(itemKey);

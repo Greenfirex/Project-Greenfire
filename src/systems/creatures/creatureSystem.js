@@ -23,6 +23,7 @@ import {
   creatureLength,
   creatureBounds,
   creatureStat,
+  creaturePoison,
   creatureScale,
   tierTint,
   PACK_CALL_RANGE,
@@ -2783,12 +2784,10 @@ export default class CreatureSystem {
     const defense = this.defenseAt ? this.defenseAt() : 0;
     const quality = rollQuality(attack, defense);
     const damage = (creature.tier.shot ?? ranged.damage) * qualityMultiplier(quality);
-    const poison = ranged.poison && {
-      seconds: ranged.poison.seconds,
-      damage: (creature.tier.poisonDamage ?? ranged.poison.damage) * (quality === 'graze' ? GRAZE_MULTIPLIER : 1),
-    };
+    const poison = creaturePoison(creature.type, creature.tier);
+    if (poison && quality === 'graze') poison.damage *= GRAZE_MULTIPLIER;
     this.playSound(creature, 'shotHit', at);
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', poison || null);
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', { poison });
   }
 
   updateShots(seconds) {
@@ -2857,7 +2856,9 @@ export default class CreatureSystem {
   landBlow(creature, power) {
     const { quality, damage } = this.biteRoll(creature, this.defenseAt ? this.defenseAt() : 0, power);
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze');
+    const wound = creature.tier?.bleed;
+    const bleed = wound && quality !== 'graze' && Math.random() < wound.chance ? wound : null;
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze', { bleed });
   }
 
   idleCall(creature, dt) {

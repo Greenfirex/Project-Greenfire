@@ -19,6 +19,7 @@ export const PLAYER_STAT_INFO = {
   carry: {
     label: 'Nosnost',
     unit: ' kg',
+    text: 'Kolik toho uneseš. S větším nákladem jdeš pomaleji a běh víc unavuje, s ještě těžším neuděláš ani krok.',
   },
   spellPower: {
     label: 'Síla kouzel',
@@ -34,11 +35,11 @@ export const PLAYER_STAT_INFO = {
   },
   xp: {
     label: 'Zkušenosti',
-    text: 'Dostáváš je za zabité tvory, později i za úkoly. Každá nová úroveň dá body, které rozdělíš do vlastností tlačítkem +.',
+    text: 'Dostáváš je za zabité tvory, úkoly, objevená místa a ulovené ryby. Každá nová úroveň dá body vlastností a body učení.',
   },
   health: {
     label: 'Zdraví',
-    text: 'Kolik ran vydržíš, než se probudíš na startu. Samo se nedoplňuje. Hojí ho léky a také sytost a odpočinek vsedě, ty ale až chvíli po posledním zásahu.',
+    text: 'Kolik ran vydržíš, než zemřeš. Samo se nedoplňuje. Hojí ho léky a také sytost nad 100 a odpočinek vsedě, ty ale až chvíli po posledním zásahu.',
   },
   stamina: {
     label: 'Energie',
@@ -46,11 +47,11 @@ export const PLAYER_STAT_INFO = {
   },
   hunger: {
     label: 'Sytost',
-    text: 'Pomalu ubývá, při běhu rychleji. Když jsi sytý, pomalu se hojíš; hlad tě oslabí a hladovění bere zdraví. Doplní ji jídlo. Najíst se jde, dokud nejsi úplně sytý, ale poslední sousto přetáhne sytost přes plnou hodnotu a ta zásoba vydrží déle. Léky jdou sníst vždy.',
+    text: 'Vařené jídlo zasytí mnohem víc než syrové. Co je nad 100, léčí zranění.',
   },
   thirst: {
     label: 'Voda',
-    text: 'Ubývá rychleji než sytost. Žízeň tě rychleji unaví a bez vody ztrácíš zdraví. Napij se z jezera nebo řeky, nebo vypij kokos.',
+    text: 'Napij se z jezera, řeky nebo láhve, nebo vypij kokos. Mořská voda se pít nedá.',
   },
   attack: {
     label: 'Útok',

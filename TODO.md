@@ -33,6 +33,10 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy.
   - Prompt: `Ancient stone guardian golem, heavy humanoid body built from weathered carved ruin blocks, moss and small ferns growing in the cracks, broken column drum shoulders, worn blank stone face, massive fists, empty hands, T-pose, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
+- [ ] **Lepší modely jídel** (dnes vlastní z Blenderu, `tools/bl_food.py`). Nejslabší jsou míchaná vejce a krysí ocásky, ostatní jen kdyby se nelíbily. Po výměně znovu změřit držení v `items.js`.
+  - Míchaná vejce: `Rustic half coconut shell bowl filled with fluffy creamy scrambled eggs and sliced brown mushrooms, a few chopped green herbs, stylized realistic, 3D game asset, isolated single object on a plain white background, no spoon, no scenery, no environment`
+  - Krysí ocásky: `Three roasted rat tails wrapped around a thin sharpened wooden stick, crispy browned skin, bare lower half of the stick, standing vertically, stylized realistic, 3D game asset, isolated single object on a plain white background, no plate, no scenery, no environment`
+
 ### Kapitola 1
 
 - [ ] Druhá kapitola (odloženo, podrobný návrh je na konci `tools/_temp/kapitola1.html`): vrátit kámen lidem z bažin.
@@ -178,11 +182,6 @@ Po ověření ve hře mazat schválené body a ponechat číslování ostatních
 
 - [ ] 14. Poslechnout si stejný souboj s různými zbraněmi, jednotlivé rány i delší sérii. Porovnat švih do prázdna, minutí, škrábnutí, běžný a kritický zásah. Šavle a sekera dnes sdílejí zvuk dopadu, stejně jako kopí a krumpáč. Zapsat, co ponechat, co přeladit a které nahrávky chybějí.
 - [ ] 15. Nejdřív vyzkoušet na kyji souhru švihu, dopadu, hlasu a reakce protivníka. Podle poslechu doplnit varianty pro další zbraně, pěsti, kop a luk. Ověřit, že i bez obrazu jde poznat výsledek útoku a že při zásahu více tvorů zvuky nepřehluší varování před dalším útokem.
-
-### Jídlo a zotavení před závěrečným laděním boje
-
-- [ ] Vyzkoušet přeměnu sytosti nad 100 na zdraví. Při zranění po 8 sekundách bez zásahu spotřebovat 2 body přebytku za sekundu. Při plném zdraví přebytek rychle nespotřebovávat. Do 100 ponechat běžné hojení. Ověřit přerušení ranou, odpočinek, spánek a načtení hry.
-- [ ] Porovnat pevné 4 zdraví za bod s variantou podle jídla (syrová houba 0, kokos 1, pečená jídla 3–4, guláš 5). Zohlednit bonusy jídel, zabránit dvojímu započtení hojení a zachovat význam léčiv v boji.
 
 ### Etapa 4 — doladění boje
 

@@ -1,7 +1,7 @@
 // Část herní scény: obchod s postavami — otevření z rozhovoru, nákup a prodej za zlaťáky, reakce obchodníka
 // a ranní doplnění zásob a pokladny (když čas dne přejde přes svítání). Okno obchodu jen zobrazuje; ceny a pravidla řeší tady.
 // Patří ke GameScene (sdílí její this).
-import { ITEM_TYPES, MONEY_ITEM, isNamedItem } from '../data/catalogs/items.js';
+import { ITEM_TYPES, MONEY_ITEM, isNamedItem, itemLesson } from '../data/catalogs/items.js';
 import { getMerchant, itemPrice, merchantPays, merchantWants } from '../data/catalogs/merchants.js';
 
 function pick(lines) {
@@ -39,7 +39,7 @@ export default {
       gold: inventory.count(MONEY_ITEM),
       merchantGold: this.trade.purse(merchantKey),
       load: this.carriedLoad(),
-      shop: this.trade.goods(merchantKey).map(({ itemKey, amount }) => ({
+      shop: this.trade.goods(merchantKey).filter(({ itemKey, amount }) => this.merchantOffers(merchantKey, itemKey, amount)).map(({ itemKey, amount }) => ({
         key: itemKey,
         amount,
         price: itemPrice(itemKey),
@@ -52,6 +52,14 @@ export default {
         wanted: merchantWants(merchantKey, entry[0]),
       } : null)),
     };
+  },
+
+  merchantOffers(merchantKey, itemKey, amount) {
+    const { after = {} } = getMerchant(merchantKey);
+    if (!this.dialogues.passes(after[itemKey])) return false;
+    const lesson = itemLesson(itemKey);
+    if (!lesson) return true;
+    return amount > 0 && !this.recipeBook.knows(lesson) && !this.inventorySystem.count(itemKey) && !this.stash.count(itemKey);
   },
 
   refreshTrade() {

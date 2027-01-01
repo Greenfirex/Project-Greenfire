@@ -82,6 +82,7 @@ export default class Hud {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = `${speed}×`;
+      btn.title = speed === 1 ? 'Běžná rychlost hry' : `Zrychlit hru ${speed}×`;
       btn.addEventListener('click', () => {
         if (this.onSpeed) this.onSpeed(speed);
       });

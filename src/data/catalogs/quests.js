@@ -421,8 +421,8 @@ export const QUESTS = {
     steps: [
       { type: 'reach', target: 'boar_track_gorge', skippable: true, at: [-50, 93], reach: 2, text: 'Najdi stopy za roklí', say: 'Tady prošel. Míří na jih, dolů ke stráni.', tip: 'Z dráhy k terčům se dej na jih.' },
       { type: 'reach', target: 'boar_track_slope', skippable: true, at: [-52, 84], reach: 2, text: 'Sleduj stopy po stráni', say: 'Zem je ještě vlhká. Musí být blízko louky.' },
-      { type: 'reach', target: 'boar_track_meadow', skippable: true, at: [-58, 77], reach: 2, text: 'Sleduj stopy na louku', say: 'Dál na jih. A ty otisky jsou čím dál hlubší.' },
-      { type: 'kill', target: 'wild_boar', foe: { name: 'Párač', tint: [0.6, 0.5, 0.46] }, count: 1, text: 'Ulov Párače', tip: 'Drží se na jižním konci louky. Vydrží hodně, tak střílej z dálky a jeho výpadu uhni do strany.' },
+      { type: 'reach', target: 'boar_track_meadow', skippable: true, at: [-58, 77], reach: 2, text: 'Sleduj stopy na louku', say: 'Tady se otočil. Stopy vedou zpátky ke stráni a nahoru na skálu nad loukou.' },
+      { type: 'kill', target: 'wild_boar', foe: { name: 'Párač', tint: [0.6, 0.5, 0.46] }, count: 1, text: 'Ulov Párače', tip: 'Drží se nahoře na zarostlé skále, na východ od posledních stop. Vylezeš tam od severu, ze stráně. Vydrží hodně, tak střílej z dálky a jeho výpadu uhni do strany.' },
       {
         type: 'talk',
         target: 'hunter',
@@ -471,7 +471,7 @@ export const QUESTS = {
     title: 'Drobkův velký hlad',
     text: 'Pirátům v táboře u vraku prý běsi sežrali všechny zásoby. Drobkovi kručí v břiše tak, že to musí slyšet i na pláži. Slíbil jsem mu tři teplá jídla.',
     steps: [
-      { type: 'have', target: 'cooked_meat', anyOf: ['roast_mushroom', 'cooked_egg', 'cooked_fish', 'cooked_meat', 'meat_stew'], label: 'Teplé jídlo', count: 3, keep: true, text: 'Sežeň tři teplá jídla', tip: 'Drobek sní cokoli upečeného nebo uvařeného: maso, rybu, vejce, houby i guláš. Klidně každé jiné.' },
+      { type: 'have', target: 'cooked_meat', anyOf: ['roast_mushroom', 'cooked_egg', 'cooked_fish', 'cooked_meat', 'meat_stew', 'pirate_skewer', 'scrambled_eggs', 'fish_soup', 'berry_meat', 'berry_pie', 'rat_tail_skewer', 'glow_soup'], label: 'Teplé jídlo', count: 3, keep: true, text: 'Sežeň tři teplá jídla', tip: 'Drobek sní cokoli upečeného nebo uvařeného: maso, rybu, vejce, houby i guláš. Klidně každé jiné.' },
       {
         type: 'talk',
         target: 'lookout',

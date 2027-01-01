@@ -5,7 +5,8 @@ body.is-filming * {
 }
 
 body.is-filming > :not(#game-shell),
-body.is-filming #hud-layer {
+body.is-filming #hud-layer,
+body.is-filming #hud-layer * {
   opacity: 0 !important;
   pointer-events: none !important;
 }

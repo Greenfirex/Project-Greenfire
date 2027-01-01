@@ -1,6 +1,6 @@
 // Co předmět dělá (jídlo, lék, svitek s kouzlem, zbraň, výbava) jako nadpisy, barevné řádky a poznámky.
 // Stejný výpis ukazuje detail v inventáři i okno výroby, aby se popisy nerozcházely.
-import { ITEM_TYPES, ITEM_TAG_LABELS, itemFill, itemFood, itemSpell, itemWeapon } from '../data/catalogs/items.js';
+import { ITEM_TYPES, ITEM_TAG_LABELS, RECIPES, RECIPE_STATIONS, itemFill, itemFood, itemLesson, itemSpell, itemWeapon } from '../data/catalogs/items.js';
 import { getSpell, playerSpellSeconds, empowerSpell } from '../data/catalogs/spells.js';
 import { DAMAGE_TYPES } from '../data/catalogs/damage.js';
 import { PLAYER_STAT_INFO, bonusValue } from '../data/catalogs/statInfo.js';
@@ -35,11 +35,18 @@ function foodSection(food) {
   }
   if (food.medicine) {
     if (food.medicine.curesPoison) lines.push({ label: 'Otrava', value: 'zastaví', tone: 'buff' });
+    if (food.medicine.stopsBleeding) lines.push({ label: 'Krvácení', value: 'zastaví', tone: 'buff' });
     lines.push({ label: 'Přikládání', value: `${decimal(food.medicine.seconds)} s` });
     lines.push({ note: 'Lék si postava přikládá na místě. Pohyb nebo zásah přikládání přeruší a lék zůstane v batohu. Jde použít i najezený.' });
   }
   if (food.leaves) lines.push({ note: 'Po vypití ti zůstane prázdná láhev a můžeš ji znovu naplnit.' });
   return { heading: 'Efekt', lines };
+}
+
+function lessonSection(dish) {
+  const { cost, station } = RECIPES[dish];
+  const parts = Object.entries(cost).map(([key, count]) => `${count}× ${ITEM_TYPES[key].displayName}`).join(', ');
+  return { heading: 'Naučí tě', lines: [{ label: ITEM_TYPES[dish].displayName, value: station ? RECIPE_STATIONS[station].where : 'kdekoli', tone: 'buff' }, { note: `Suroviny: ${parts}.` }] };
 }
 
 let spellBonus = null;
@@ -115,6 +122,8 @@ export function itemStatSections(key, scale = 1) {
   const food = itemFood(key);
   if (food) sections.push(foodSection(food));
   if (itemFill(key)) sections.push({ heading: 'Naplnění', lines: [{ note: 'Stoupni si k jezeru, řece nebo kaluži v jeskyni a klikni na láhev. Naplníš všechny prázdné najednou. Mořská voda se pít nedá.' }] });
+  const lesson = itemLesson(key);
+  if (lesson) sections.push(lessonSection(lesson), ...itemStatSections(lesson));
   const spell = getSpell(itemSpell(key));
   if (spell) sections.push(spellSection(spell, ITEM_TYPES[key].read ? ITEM_TYPES[key].read.seconds : 0));
   const weapon = itemWeapon(key);

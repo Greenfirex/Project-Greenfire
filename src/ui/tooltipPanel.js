@@ -1,4 +1,6 @@
-// Panel v pravém dolním rohu ukazuje cíl pod myší a dostupné akce myši a klávesnice.
+// Panel v pravém dolním rohu ukazuje cíl pod myší (u tvora i jeho zvláštní schopnosti) a dostupné akce myši a klávesnice.
+import { STAT_ICONS } from './statIcons.js';
+
 const BUTTONS = ['left', 'middle'];
 const LINE_SEPARATOR = ' · ';
 
@@ -15,6 +17,8 @@ export default class TooltipPanel {
     this.shown = false;
     this.lastTitle = null;
     this.lastDetail = null;
+    this.abilitiesEl = null;
+    this.lastAbilities = '';
     this.lastMouse = '';
   }
 
@@ -27,12 +31,14 @@ export default class TooltipPanel {
       <div class="hud-tooltip__target">
         <span class="hud-tooltip__title"></span>
         <div class="hud-tooltip__detail"></div>
+        <div class="hud-tooltip__abilities"></div>
       </div>
       <div class="hud-tooltip__mouse is-hidden"></div>
     `;
     this.targetEl = root.querySelector('.hud-tooltip__target');
     this.titleEl = root.querySelector('.hud-tooltip__title');
     this.detailEl = root.querySelector('.hud-tooltip__detail');
+    this.abilitiesEl = root.querySelector('.hud-tooltip__abilities');
     this.mouseEl = root.querySelector('.hud-tooltip__mouse');
     for (const button of BUTTONS) {
       const row = document.createElement('div');
@@ -54,8 +60,9 @@ export default class TooltipPanel {
     return root;
   }
 
-  show(title, detail, quest = false) {
+  show(title, detail, quest = false, abilities = []) {
     this.mount();
+    this.showAbilities(abilities);
     this.titleEl.classList.toggle('is-quest', quest);
     const nextTitle = title || '';
     const nextDetail = detail || '';
@@ -75,6 +82,19 @@ export default class TooltipPanel {
     if (this.shown) return;
     this.shown = true;
     this.refreshOpen();
+  }
+
+  showAbilities(abilities) {
+    const key = abilities.map(({ label }) => label).join('|');
+    if (key === this.lastAbilities) return;
+    this.lastAbilities = key;
+    this.abilitiesEl.replaceChildren(...abilities.map(({ icon, label }) => {
+      const chip = document.createElement('span');
+      chip.className = `hud-tooltip__ability is-${icon}`;
+      chip.innerHTML = STAT_ICONS[icon] || '';
+      chip.append(label);
+      return chip;
+    }));
   }
 
   hide() {

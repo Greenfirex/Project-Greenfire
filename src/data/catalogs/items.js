@@ -9,6 +9,8 @@ const BACK_ROPE = { width: 0.30, depth: 0.255, drop: -0.24, radius: 0.011, color
 
 const POTION_HOLD = { scale: 0.42, thickness: 0.025, twist: -1.78, tilt: [-1.42, 0.08], wrist: [0.11, -0.3, 0], fingers: [0.93, 0.97, 0.88, 0.65], ahead: 0.22, above: 0.19 };
 const BOTTLE_HOLD = { ...POTION_HOLD, grip: 0.768, neck: 0.666 };
+const BOWL_HOLD = { scale: 0.8, palm: true, curl: -0.8 };
+const SKEWER_HOLD = { scale: 0.85, grip: 0.2, thickness: 0.006, sideBite: 0.66, biteDepth: 0.022 };
 const POTION = { icon: '🧪', stackSize: 5, kind: 'product' };
 const POTION_FOOD = { instant: true, sound: 'drinkGulp', openSound: 'corkPop', swig: true };
 const SPELL_SCROLL_HOLD = { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.85 };
@@ -34,6 +36,7 @@ export const ITEM_TAG_LABELS = {
   wear: 'Oblečení',
   food: 'Jídlo',
   scroll: 'Svitek',
+  recipe: 'Recept',
   quest: 'Úkolový předmět',
   money: 'Peníze',
 };
@@ -226,7 +229,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.05,
     kind: 'raw',
-    food: { hunger: 3, thirst: 3, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}berries/berries.glb`, scale: 0.4, palm: true, curl: -1.2 } },
+    food: { hunger: 2, thirst: 3, sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}berries/berries.glb`, scale: 0.4, palm: true, curl: -1.2 } },
   },
   mushroom_tan: {
     displayName: 'Hnědá houba',
@@ -236,7 +239,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_tan', scale: 0.25, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 4, sound: 'eatMushroom', hold: { decoration: 'mushroom_tan', scale: 0.25, grip: 0.2, thickness: 0.012 } },
   },
   mushroom_red: {
     displayName: 'Červená houba',
@@ -246,7 +249,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { hunger: 10, poison: { damage: 120, seconds: 10 }, sound: 'eatMushroom', hold: { decoration: 'mushroom_red', scale: 0.25, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 4, poison: { damage: 120, seconds: 10 }, sound: 'eatMushroom', hold: { decoration: 'mushroom_red', scale: 0.25, grip: 0.2, thickness: 0.012 } },
   },
   mushroom_glow: {
     displayName: 'Svítivá houba',
@@ -256,7 +259,7 @@ export const ITEM_TYPES = {
     stackSize: 100,
     weight: 0.1,
     kind: 'raw',
-    food: { hunger: 8, sound: 'eatMushroom', hold: { decoration: 'mushroom_glow', scale: 0.22, grip: 0.2, thickness: 0.012 } },
+    food: { hunger: 4, sound: 'eatMushroom', hold: { decoration: 'mushroom_glow', scale: 0.22, grip: 0.2, thickness: 0.012 } },
   },
   coconut: {
     displayName: 'Kokos',
@@ -266,7 +269,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.8,
     kind: 'raw',
-    food: { hunger: 8, thirst: 35, buff: 'drink_light', sound: 'eatCoconut', hold: { decoration: 'coconut', scale: 0.3, palm: true, curl: -1.2 } },
+    food: { hunger: 5, thirst: 35, sound: 'eatCoconut', hold: { decoration: 'coconut', scale: 0.3, palm: true, curl: -1.2 } },
   },
   palm_leaf: {
     displayName: 'Palmový list',
@@ -524,16 +527,129 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.4,
     kind: 'product',
-    food: { hunger: 35, buff: 'meal_strength', sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
+    food: { hunger: 60, buff: 'meal_strength', sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}meat/meat_cooked.glb`, scale: 0.11, grip: 0.0, thickness: 0.014 } },
   },
   meat_stew: {
     displayName: 'Bručounův guláš',
-    description: 'Maso, byliny a vejce Koa\'tiki povařené v kokosové misce. Hustý, voňavý a ani trochu nesmrdí rybou.',
+    description: 'Maso, houby, byliny a vejce Koa\'tiki povařené v kokosové misce. Hustý, voňavý a ani trochu nesmrdí rybou.',
     icon: '🍲',
+    image: `${ASSET_DIRS.itemIcons}meat_stew.png`,
     stackSize: 5,
     weight: 0.5,
     kind: 'product',
-    food: { hunger: 60, thirst: 10, buff: 'meal_strength', sound: 'eatEgg' },
+    food: { hunger: 100, thirst: 10, buff: 'meal_strength', sound: 'eatEgg', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}meat_stew/meat_stew.glb` } },
+  },
+  pirate_skewer: {
+    displayName: 'Pirátský špíz',
+    description: 'Maso, houba, maso, houba, maso. Pořadí se nesmí splést, jinak je to prý smůla na celý týden.',
+    icon: '🍢',
+    image: `${ASSET_DIRS.itemIcons}pirate_skewer.png`,
+    stackSize: 5,
+    weight: 0.35,
+    kind: 'product',
+    food: { hunger: 75, buff: 'meal_fight', sound: 'eatMeat', hold: { ...SKEWER_HOLD, model: `${ASSET_DIRS.props}pirate_skewer/pirate_skewer.glb` } },
+  },
+  scrambled_eggs: {
+    displayName: 'Smaženice',
+    description: 'Vejce Koa\'tiki s houbami. Jedno stačí i pro dva, ale kdo by se dělil.',
+    icon: '🍳',
+    image: `${ASSET_DIRS.itemIcons}scrambled_eggs.png`,
+    stackSize: 5,
+    weight: 0.5,
+    kind: 'product',
+    food: { hunger: 75, buff: 'meal_guard', sound: 'eatEgg', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}scrambled_eggs/scrambled_eggs.glb` } },
+  },
+  fish_soup: {
+    displayName: 'Rybí polévka',
+    description: 'Ocas kouká ven schválně. Aby bylo vidět, že Bručoun na rybách nešetří.',
+    icon: '🐟',
+    image: `${ASSET_DIRS.itemIcons}fish_soup.png`,
+    stackSize: 5,
+    weight: 0.6,
+    kind: 'product',
+    food: { hunger: 90, thirst: 25, buff: 'meal_endurance', sound: 'eatEgg', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}fish_soup/fish_soup.glb` } },
+  },
+  berry_meat: {
+    displayName: 'Maso na bobulích',
+    description: 'Sladké, slané a trochu lepkavé. Bručoun tvrdí, že je to recept od babičky. Babička prý byla taky pirát.',
+    icon: '🍖',
+    image: `${ASSET_DIRS.itemIcons}berry_meat.png`,
+    stackSize: 5,
+    weight: 0.7,
+    kind: 'product',
+    food: { hunger: 90, buff: 'meal_feast', sound: 'eatMeat', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}berry_meat/berry_meat.glb` } },
+  },
+  berry_pie: {
+    displayName: 'Bobulový koláč',
+    description: 'Jediná věc na ostrově, kvůli které se piráti přestali hádat. Asi na pět minut.',
+    icon: '🥧',
+    image: `${ASSET_DIRS.itemIcons}berry_pie.png`,
+    stackSize: 5,
+    weight: 0.5,
+    kind: 'product',
+    food: { hunger: 70, thirst: 10, buff: 'meal_sweet', sound: 'eatMushroom', hold: { ...BOWL_HOLD, scale: 1, model: `${ASSET_DIRS.props}berry_pie/berry_pie.glb` } },
+  },
+  rat_tail_skewer: {
+    displayName: 'Krysí ocásky na klacku',
+    description: 'Křupou. Radši nepřemýšlej proč.',
+    icon: '🐀',
+    image: `${ASSET_DIRS.itemIcons}rat_tail_skewer.png`,
+    stackSize: 5,
+    weight: 0.2,
+    kind: 'product',
+    food: { hunger: 30, sound: 'eatMeat', hold: { ...SKEWER_HOLD, model: `${ASSET_DIRS.props}rat_tail_skewer/rat_tail_skewer.glb` } },
+  },
+  glow_soup: {
+    displayName: 'Svítící polévka',
+    description: 'Kdo ji sní, chvíli svítí. Tak konečně je to potvrzené.',
+    icon: '🍲',
+    image: `${ASSET_DIRS.itemIcons}glow_soup.png`,
+    stackSize: 5,
+    weight: 0.6,
+    kind: 'product',
+    rarity: 'uncommon',
+    food: { hunger: 60, thirst: 20, buff: 'meal_glow', sound: 'eatEgg', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}glow_soup/glow_soup.glb` } },
+  },
+  berry_juice: {
+    displayName: 'Bobulová šťáva',
+    description: 'Studená, sladká a barví zuby. Zazátkovaná vydrží i cestu přes celý ostrov.',
+    icon: '🧃',
+    image: `${ASSET_DIRS.itemIcons}berry_juice.png`,
+    stackSize: 5,
+    weight: 0.85,
+    kind: 'product',
+    food: { thirst: 60, buff: 'drink_fresh', leaves: 'water_bottle_empty', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { ...BOTTLE_HOLD, model: `${ASSET_DIRS.props}berry_juice/berry_juice.glb` } },
+  },
+  herb_tea: {
+    displayName: 'Bylinkový čaj',
+    description: 'Voní jako louka po dešti. Chutná, no, taky jako louka po dešti.',
+    icon: '🍵',
+    image: `${ASSET_DIRS.itemIcons}herb_tea.png`,
+    stackSize: 5,
+    weight: 0.85,
+    kind: 'product',
+    food: { thirst: 50, buff: 'drink_tea', leaves: 'water_bottle_empty', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { ...BOTTLE_HOLD, model: `${ASSET_DIRS.props}herb_tea/herb_tea.glb` } },
+  },
+  grog: {
+    displayName: 'Námořnický grog',
+    description: 'Rum, voda a bobule. Rozum zůstane, odvaha taky.',
+    icon: '🍹',
+    image: `${ASSET_DIRS.itemIcons}grog.png`,
+    stackSize: 5,
+    weight: 0.85,
+    kind: 'product',
+    rarity: 'uncommon',
+    food: { thirst: 45, buff: 'drink_grog', leaves: 'water_bottle_empty', sound: 'drinkGulp', openSound: 'corkPop', swig: true, hold: { ...BOTTLE_HOLD, model: `${ASSET_DIRS.props}grog/grog.glb` } },
+  },
+  berry_coconut: {
+    displayName: 'Kokos s bobulemi',
+    description: 'Kokosové mléko s bobulemi, rovnou ze skořápky. Chybí jen houpací síť.',
+    icon: '🥥',
+    image: `${ASSET_DIRS.itemIcons}berry_coconut.png`,
+    stackSize: 5,
+    weight: 0.7,
+    kind: 'product',
+    food: { thirst: 50, buff: 'drink_coconut', sound: 'eatCoconut', hold: { ...BOWL_HOLD, model: `${ASSET_DIRS.props}berry_coconut/berry_coconut.glb` } },
   },
   giant_fish: {
     displayName: 'Stará Bába',
@@ -574,7 +690,7 @@ export const ITEM_TYPES = {
     stackSize: 20,
     weight: 0.35,
     kind: 'product',
-    food: { hunger: 28, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}cooked_fish/cooked_fish.glb`, scale: 0.75, grip: 0.15, thickness: 0.006, sideBite: 0.47, biteDepth: 0.029 } },
+    food: { hunger: 45, sound: 'eatMeat', hold: { model: `${ASSET_DIRS.props}cooked_fish/cooked_fish.glb`, scale: 0.75, grip: 0.15, thickness: 0.006, sideBite: 0.47, biteDepth: 0.029 } },
   },
   cooked_egg: {
     displayName: 'Pečené vejce',
@@ -584,7 +700,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.35,
     kind: 'product',
-    food: { hunger: 20, thirst: 3, buff: 'meal_vigor', sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
+    food: { hunger: 35, thirst: 3, buff: 'meal_vigor', sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}cooked_egg/cooked_egg.glb`, scale: 0.27, palm: true, curl: -1.2, turn: 0.5, thumbward: 0.015, at: 0.72 } },
   },
   roast_mushroom: {
     displayName: 'Opečené houby',
@@ -594,7 +710,7 @@ export const ITEM_TYPES = {
     stackSize: 10,
     weight: 0.25,
     kind: 'product',
-    food: { hunger: 22, buff: 'meal_mending', sound: 'eatMushroom', hold: { model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb`, scale: 0.8, grip: 0.35, thickness: 0.012, tilt: [0.27, -0.13] } },
+    food: { hunger: 35, buff: 'meal_mending', sound: 'eatMushroom', hold: { ...SKEWER_HOLD, biteDepth: 0.027, model: `${ASSET_DIRS.props}roast_mushroom/roast_mushroom.glb` } },
   },
   rum: {
     displayName: 'Rum',
@@ -625,7 +741,7 @@ export const ITEM_TYPES = {
     weight: 0.15,
     kind: 'product',
     rarity: 'uncommon',
-    food: { heal: 100, perSecond: 10, hunger: 3, medicine: { seconds: 2.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
+    food: { heal: 100, perSecond: 10, hunger: 3, medicine: { seconds: 2.5, curesPoison: true, stopsBleeding: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_paste/herb_paste.glb`, scale: 1, palm: true, curl: -0.4 } },
   },
   herb_mash: {
     displayName: 'Léčivá kaše',
@@ -636,7 +752,7 @@ export const ITEM_TYPES = {
     weight: 0.4,
     kind: 'product',
     rarity: 'uncommon',
-    food: { heal: 225, perSecond: 12.5, thirst: 5, medicine: { seconds: 3.5, curesPoison: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
+    food: { heal: 225, perSecond: 12.5, thirst: 5, medicine: { seconds: 3.5, curesPoison: true, stopsBleeding: true }, sound: 'eatEgg', hold: { model: `${ASSET_DIRS.props}herb_mash/herb_mash.glb`, scale: 1, palm: true, curl: -0.8 } },
   },
   water_bottle: {
     displayName: 'Láhev s vodou',
@@ -1118,7 +1234,58 @@ export const ITEM_TYPES = {
 
 export const NAMED_ITEMS = Object.keys(ITEM_TYPES).filter(isNamedItem);
 
+const RECIPE_NOTES = {
+  pirate_skewer: 'Mastný papír a na něm tři slova: maso, houba, klacek. Zbytek prý pochopíš.',
+  scrambled_eggs: 'Dole je připsáno: Nejdřív rozbít. Potom míchat. Nikdy obráceně.',
+  fish_soup: 'Papír je cítit rybou. Jinak by to ani nebylo ono.',
+  berry_meat: 'Rohy jsou slepené něčím červeným. Snad to jsou bobule.',
+  berry_pie: 'Dvakrát přeškrtnuté a potřetí napsané pečlivě. Tohle se nesmělo zkazit.',
+  rat_tail_skewer: 'Nahoře stojí: Jen v nouzi. Pod tím jiným písmem: Nebo v pátek.',
+  glow_soup: 'Ve tmě se dá číst i bez světla. Někdo na něj nakapal polévku.',
+  berry_juice: 'Jediný recept, který Bručoun dokázal napsat na jeden řádek.',
+  herb_tea: 'Mezi přehyby zůstalo pár suchých lístků.',
+  grog: 'Podle kulatých fleků ho někdo často používal jako podtácek.',
+  berry_coconut: 'Spíš obrázek než recept. Kokos, bobule a šipka.',
+};
+
+for (const [dish, description] of Object.entries(RECIPE_NOTES)) {
+  ITEM_TYPES[`recipe_${dish}`] = {
+    displayName: `Recept: ${ITEM_TYPES[dish].displayName}`,
+    description,
+    icon: '📜',
+    image: `${ASSET_DIRS.itemIcons}recipe_${dish}.png`,
+    stackSize: 1,
+    weight: 0.05,
+    kind: 'recipe',
+    teaches: dish,
+    read: { seconds: 2, hold: SPELL_SCROLL_HOLD },
+  };
+}
+
 export const ITEM_PRICES = {
+  recipe_pirate_skewer: 15,
+  recipe_scrambled_eggs: 20,
+  recipe_fish_soup: 30,
+  recipe_berry_meat: 40,
+  recipe_berry_pie: 40,
+  recipe_rat_tail_skewer: 5,
+  recipe_glow_soup: 45,
+  recipe_berry_juice: 10,
+  recipe_herb_tea: 15,
+  recipe_grog: 35,
+  recipe_berry_coconut: 10,
+  pirate_skewer: 8,
+  scrambled_eggs: 11,
+  fish_soup: 12,
+  berry_meat: 14,
+  berry_pie: 14,
+  rat_tail_skewer: 8,
+  glow_soup: 18,
+  berry_juice: 13,
+  herb_tea: 14,
+  grog: 15,
+  berry_coconut: 6,
+  meat_stew: 16,
   wood: 1,
   stone: 1,
   iron_ore: 4,
@@ -1236,7 +1403,18 @@ export const RECIPES = {
   cooked_fish: { cost: { raw_fish: 1 }, station: 'fire', time: 5 },
   herb_mash: { cost: { coconut_bowl: 1, herb: 3 }, station: 'fire', time: 8 },
   roast_mushroom: { cost: { mushroom_tan: 2, stick: 1 }, station: 'fire', time: 4 },
-  meat_stew: { cost: { meat: 2, herb: 1, koa_egg: 1, coconut_bowl: 1 }, station: 'fire', time: 10, taught: true },
+  meat_stew: { cost: { meat: 2, mushroom_tan: 1, herb: 1, koa_egg: 1, coconut_bowl: 1 }, station: 'fire', time: 10, taught: true },
+  pirate_skewer: { cost: { meat: 1, mushroom_tan: 1, stick: 1 }, station: 'fire', time: 7, taught: true },
+  scrambled_eggs: { cost: { koa_egg: 1, mushroom_tan: 2, coconut_bowl: 1 }, station: 'fire', time: 7, taught: true },
+  fish_soup: { cost: { raw_fish: 2, herb: 1, water_bottle: 1, coconut_bowl: 1 }, returns: { water_bottle_empty: 1 }, station: 'fire', time: 9, taught: true },
+  berry_meat: { cost: { meat: 2, berries: 5, coconut_bowl: 1 }, station: 'fire', time: 9, taught: true },
+  berry_pie: { cost: { koa_egg: 1, coconut: 1, berries: 6 }, station: 'fire', time: 10, taught: true },
+  rat_tail_skewer: { cost: { rat_tail: 3, stick: 1 }, station: 'fire', time: 5, taught: true },
+  glow_soup: { cost: { mushroom_glow: 3, water_bottle: 1, coconut_bowl: 1 }, returns: { water_bottle_empty: 1 }, station: 'fire', time: 9, taught: true },
+  herb_tea: { cost: { water_bottle: 1, herb: 2 }, station: 'fire', time: 5, taught: true },
+  grog: { cost: { rum: 1, water_bottle: 1, berries: 4 }, amount: 2, station: 'fire', time: 6, taught: true },
+  berry_juice: { cost: { water_bottle: 1, berries: 6 }, time: 4, taught: true },
+  berry_coconut: { cost: { coconut: 1, berries: 4 }, time: 4, taught: true },
 };
 
 export const RECIPE_SETS = {
@@ -1244,7 +1422,7 @@ export const RECIPE_SETS = {
 };
 
 export const RECIPE_STATIONS = {
-  fire: { title: 'Vaření', label: 'Oheň', where: 'u ohně', verb: 'Upéct', done: 'Upečeno', stopped: 'Pečení přerušeno', sound: 'cookSizzle' },
+  fire: { title: 'Vaření', label: 'Oheň', where: 'u ohně', verb: 'Připravit', done: 'Připraveno', stopped: 'Vaření přerušeno', sound: 'cookSizzle' },
   workbench: { title: 'Ponk', label: 'Ponk', where: 'u ponku', done: 'Vyrobeno', stopped: 'Výroba přerušena' },
   furnace: { title: 'Pec', label: 'Pec', where: 'u pece', verb: 'Tavit', done: 'Vytaveno', stopped: 'Tavení přerušeno', sound: 'cookSizzle' },
   forge: { title: 'Kovárna', label: 'Kovárna', where: 'v kovárně', verb: 'Kovat', done: 'Vykováno', stopped: 'Kování přerušeno', sound: 'mine' },
@@ -1401,6 +1579,11 @@ export function itemSpell(itemKey) {
   return def && def.spell ? def.spell : null;
 }
 
+export function itemLesson(itemKey) {
+  const def = ITEM_TYPES[itemKey];
+  return def && RECIPES[def.teaches] ? def.teaches : null;
+}
+
 export function itemFill(itemKey) {
   const def = ITEM_TYPES[itemKey];
   return def && ITEM_TYPES[def.fillsTo] ? def.fillsTo : null;
@@ -1490,6 +1673,6 @@ export function bagFilterOf(itemKey) {
   if (def.slot === 'weapon') return 'weapon';
   if (def.slot) return 'wear';
   if (itemFood(itemKey) || itemFill(itemKey)) return 'food';
-  if (toolForItem(itemKey) || itemSpell(itemKey) || itemTravel(itemKey) || def.use === 'tool') return 'tool';
+  if (toolForItem(itemKey) || itemSpell(itemKey) || itemLesson(itemKey) || itemTravel(itemKey) || def.use === 'tool') return 'tool';
   return 'raw';
 }

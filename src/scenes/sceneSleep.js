@@ -87,7 +87,8 @@ export default {
     const player = this.playerSystem;
     const { effects } = this.survival;
     if (this.creatureSystem.hunterNear(player.root.position, player.level || 0, REST.dangerReach)) return 'Teď neusneš, poblíž je nepřítel.';
-    if (this.playerStats.poisonState()) return 'S otravou v těle neusneš.';
+    if (this.playerStats.ailmentState('poison')) return 'S otravou v těle neusneš.';
+    if (this.playerStats.ailmentState('bleed')) return 'S krvácející ránou neusneš.';
     if (effects.includes('starving')) return 'Hladem neusneš. Nejdřív něco sněz.';
     if (effects.includes('dehydrated')) return 'Žízní neusneš. Nejdřív se napij.';
     const busy = this.craftJob || this.meal || this.drink || this.scrollRead || this.castGesture || this.heldBolt || this.runeCast;

@@ -1,5 +1,6 @@
 // Herní popisek místo obyčejného popisku prohlížeče — u tlačítek, filtrů, ikon a všeho, co má krátké vysvětlení.
 // Sám převezme každý popisek v okně (i ten, který vznikne nebo se změní později) a ukáže ho ve stylu herních tooltipů.
+// Živý popisek (describe) si text bere od scény a mění se, dokud na něm myš stojí. U víceřádkového je první řádek nadpis.
 const DELAY = 350;
 const GAP = 8;
 const EDGE = 8;
@@ -11,6 +12,8 @@ export default class TitleTips {
     this.anchor = null;
     this.timer = 0;
     this.observer = null;
+    this.live = new Map();
+    this.shown = '';
   }
 
   mount() {
@@ -31,6 +34,21 @@ export default class TitleTips {
     document.addEventListener('wheel', () => this.hide(), { capture: true, passive: true });
     window.addEventListener('blur', () => this.hide());
     return root;
+  }
+
+  describe(node, text) {
+    this.live.set(node, text);
+    node.dataset.tip = '';
+  }
+
+  textOf(anchor) {
+    const live = this.live.get(anchor);
+    return live ? live() : anchor.dataset.tip;
+  }
+
+  refresh() {
+    if (!this.anchor || !this.live.has(this.anchor) || !this.root.classList.contains('is-shown')) return;
+    if (this.textOf(this.anchor) !== this.shown) this.render();
   }
 
   onMutations(records) {
@@ -76,11 +94,18 @@ export default class TitleTips {
   render() {
     clearTimeout(this.timer);
     const anchor = this.anchor;
-    if (!anchor || !anchor.isConnected || !anchor.dataset.tip) {
+    const text = anchor && anchor.isConnected ? this.textOf(anchor) : '';
+    if (!text) {
       this.hide();
       return;
     }
-    this.root.textContent = anchor.dataset.tip;
+    this.shown = text;
+    const [head, ...rest] = text.split('\n');
+    if (rest.length) {
+      const title = document.createElement('strong');
+      title.textContent = head;
+      this.root.replaceChildren(title, `\n${rest.join('\n')}`);
+    } else this.root.textContent = text;
     this.root.classList.add('is-shown');
     this.place(anchor);
   }

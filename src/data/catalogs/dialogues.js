@@ -966,11 +966,12 @@ export const DIALOGUES = {
         text: [
           'No to se podívejme! Maso, bylinky, houby… a vejce všechny celý!',
           'Sedni si a počkej. Tohle bude první jídlo po měsících, který nesmrdí mořem.',
-          'A koukej, jak to dělám. Kokosová miska, maso, bylinky, vejce a pomalu u ohně. Až budeš mít hlad, uvař si sám.',
+          'A koukej, jak to dělám. Kokosová miska, maso, houba, bylinky, vejce a pomalu u ohně. Až budeš mít hlad, uvař si sám.',
+          'A víš co? Mám sepsaný i lepší kousky. Ty jen tak někomu neukazuju. Ale zadarmo nejsou.',
         ],
         report: true,
         handOver: 'cook_stew',
-        choices: [{ text: 'Dobrou chuť.', end: true }],
+        choices: [{ text: 'Ukaž ty recepty.', trade: true }, { text: 'Dobrou chuť.', end: true }],
       },
     },
   },
@@ -1500,7 +1501,7 @@ export const DIALOGUES = {
       boar: {
         text: [
           'Teď Párač. Starý kanec, chodí z rokle na louku a co mu stojí v cestě, to přeryje. Naposled moji postel. Byl jsem v ní.',
-          'Najdi jeho stopy za dráhou s terči a jdi po nich. Na louce ho poznáš. Je větší než ostatní a nemá rád nikoho.',
+          'Najdi jeho stopy za dráhou s terči a jdi po nich. Na louku se chodí pást, ale spát leze na skálu nad ní. Poznáš ho. Je větší než ostatní a nemá rád nikoho.',
         ],
         choices: [
           { text: 'Najdu ho.', next: 'boar_yes', give: 'hunter_boar', when: { quest: 'hunter_boar', stage: 'new', slain: false } },
@@ -1513,7 +1514,7 @@ export const DIALOGUES = {
         choices: [{ text: 'Budu si to pamatovat.', end: true }],
       },
       boar_wait: {
-        text: ['Z dráhy s terči na jih, po stráni dolů a na louku. Dívej se pod nohy. Kanec neumí chodit potichu ani po špičkách.'],
+        text: ['Z dráhy s terči na jih, po stráni dolů a na louku. Když tam nebude, vylez ze stráně na skálu nad ní. Dívej se pod nohy. Kanec neumí chodit potichu ani po špičkách.'],
         choices: HUNTER_TOPICS,
       },
       boar_done: {

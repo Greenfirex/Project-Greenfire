@@ -130,6 +130,11 @@ export function creatureStat(type, tier, key) {
   return Number.isFinite(baseValue) ? baseValue : 0;
 }
 
+export function creaturePoison(type, tier) {
+  const poison = type && type.ranged && type.ranged.poison;
+  return poison ? { ...poison, damage: (tier && tier.poisonDamage) ?? poison.damage } : null;
+}
+
 export function tierTint(tier) {
   const tint = tier && Array.isArray(tier.tint) ? tier.tint : [1, 1, 1];
   return { r: tint[0], g: tint[1], b: tint[2] };
