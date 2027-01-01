@@ -267,10 +267,10 @@ Skutečná patra v jedné mapě. Samostatná mapa (`catalogs/maps.js`) zůstáv�
   `$1`, `$2` … jen jednou, proto má vzor tolik závorek, kolikrát se číslo světla použije.
 - Skála se do stínů a dohledu kreslí z obou stran (`utils/bothSidesMaterial.js`) a do stínu
   slunce bez posunu podél normály (`keepRockWhole`), jinak hranami prosvítá čára světla.
-- Při kreslení slunečních stínů nastaví Babylon pro každou kaskádu pohled slunce.
-  `inShadowCascade` kontroluje jen čtyři boční roviny (2–5). Hloubku může Babylon
-  oříznout na mezní hodnotu a stín zůstane vidět. Objekt mimo obraz kamery proto
-  může dál vrhat stín. U kostry a instancí nemusí meze jednoho modelu stačit.
+- Do slunečních stínů jdou jen věci, jejichž stín dopadne do obrazu. `measureCascade` promítne viditelný
+  kvádr každé kaskády po směru slunce a `inShadowCascade` s ním porovná kouli kolem objektu. Objekt mimo obraz
+  proto může dál vrhat stín. Kaskády se v přechodu překrývají, kvádr druhé je o to delší.
+  U kostry a instancí nemusí meze jednoho modelu stačit, kreslí se vždy.
 - Schod ve stropě má stěnku jen pro stíny (`SHADOW_ONLY_LAYER`), jinak škvírou svítí slunce.
 - Stěny jeskyně se kreslí oboustranně. Ve hře mají stěna, obklad a horní řez společný
   průhled kolem postavy, pilíř užší. V editoru se dál schovává celá bližší strana.
@@ -1305,6 +1305,10 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Změna vlastnosti materiálu v Babylonu prochází všechny objekty scény, u nás přes 28 000, a stála 4–9 ms.
   `utils/materialRefresh.js` ji omezuje jen na objekty s tím materiálem. Po aktualizaci Babylonu ověř,
   že `_markAllSubMeshesAsDirty` a `meshMap` pořád existují, jinak se úprava tiše přestane používat.
+- `scene.pick` prochází všechny objekty ostrova, při pohybu myší i několikrát za snímek. `pickOnlyNearby`
+  (`cameraSystem.js`) ho omezuje na zapnuté objekty v záběru z minulého snímku. Skryté objekty proto myš nenajde.
+- Krok tvorů je rozložený do více snímků: kdo bojuje, rozhodne se hned, ostatní čekají v `thinkQueue`
+  a dopočítají se po 1,5 ms za snímek, nejpozději před dalším krokem. Nespoléhej na to, že po `tick` už rozhodli všichni.
 - Průchodnost mezi políčky si tvorové pamatují společně (`creaturePathCache.js`) a okolí hráče se počítá dopředu po 1 ms
   za snímek. Trasy se hledají po částech přímo ve hře se společným rozpočtem 2 ms na snímek.
   Samostatné vlákno se neosvědčilo: samo hledání je levné, drahé je měření průchodů, a to umí jen scéna.

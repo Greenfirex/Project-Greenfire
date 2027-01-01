@@ -10,6 +10,10 @@ WebGL zůstává výchozí. Načítání `?webgpu` je teď srovnatelné a někol
 - [ ] Zmenšit paměť hry, teď skoro 3 GB z asi 4,4 GB. Hlavní části: body modelů 0,7–0,8 GB, 28 400 objektů a 40 400 pomocných uzlů nejvýš 0,7 GB (kreslí se jich asi 6 000), mapy přechodů terénu 0,35 GB, které po nahrání potřebuje jen editor a obnova po výpadku grafiky.
 - [ ] Přepínač do nastavení zvážit, až bude WebGPU vyzkoušené hraním. Ověřit písek, vodu, trávu, obrysy zvířat a noční stíny.
 
+### Plynulost
+
+- [ ] Gobliní tábor má kolem 42 snímků za sekundu. Nejvíc stojí kreslení (asi 1 400 příkazů), výběr viditelných objektů z celých 28 000 a tvorové v boji. Zkusit kreslit stejné skály a rostliny po skupinách.
+
 ### Před vydáním
 
 - [ ] Pořádný playtest příběhu první kapitoly (základní průchod je ověřený). Od nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm; i v opačném pořadí, nejdřív přístav a potom starý pirát. Tábor u vraku (−51, −7): spaní a sezení pirátů, vrakoví běsi, kladivo, Drobkova tři jídla, přiznání, hádka a život po úkolu i po načtení. Krysy u srubu a ukvákané Kvakouny: značky, ukazatel pod hodinami, zabití před přijetím úkolu.

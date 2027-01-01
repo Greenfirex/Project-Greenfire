@@ -68,6 +68,7 @@ export default class CameraSystem {
     this.camera.detachControl();
     const allMeshes = this.s.getActiveMeshCandidates;
     const candidates = { data: [], length: 0 };
+    this.pickOnlyNearby(candidates);
     this.s.getActiveMeshCandidates = () => {
       const all = allMeshes();
       const planes = this.s.frustumPlanes;
@@ -88,6 +89,20 @@ export default class CameraSystem {
     };
     this.applyOrtho();
     return this.camera;
+  }
+
+  pickOnlyNearby(nearby) {
+    const pick = this.s.pick.bind(this.s);
+    this.s.pick = (x, y, predicate, ...rest) => {
+      if (!predicate || !nearby.length || this.s.activeCamera !== this.camera) return pick(x, y, predicate, ...rest);
+      const all = this.s.meshes;
+      this.s.meshes = nearby.data;
+      try {
+        return pick(x, y, (mesh, index) => !mesh.isDisposed() && predicate(mesh, index), ...rest);
+      } finally {
+        this.s.meshes = all;
+      }
+    };
   }
 
   applyOrtho() {

@@ -145,6 +145,8 @@ const ATTACK_MODES = ['chase', 'windup', 'recover', 'flinch', 'stunned', 'knocke
 const STUN_IMMUNE_MODES = ['flip', 'emerging', 'burying'];
 const STUN_PAUSE_SECONDS = 4;
 const HOSTILE_MODES = ['alert', ...ATTACK_MODES];
+const THINK_SLICE_MS = 1.5;
+const UNSEEN_PLACE_SECONDS = 0.2;
 const FIGHT_MODES = ['windup', 'recover', ...RUSH_MODES];
 const RESPAWN_CLEAR = 1.5;
 const CORPSE_LIFETIME = 200;
@@ -282,6 +284,8 @@ export default class CreatureSystem {
     this.pathScan = null;
     this.pathJobs = new WeakMap();
     this.pathQueue = new Set();
+    this.thinkQueue = [];
+    this.thinkSeconds = 0;
     this.playerAt = null;
     this.playerHead = null;
     this.dayTimeAt = null;
@@ -1343,13 +1347,13 @@ export default class CreatureSystem {
 
   tick(dt, now) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    this.advanceThinking(Infinity);
     if (Number.isFinite(now)) this.now = now;
     const player = this.playerAt ? this.playerAt() : null;
+    this.thinkSeconds = dt;
     for (const creature of this.creatures) {
-      this.think(creature, dt * creature.pace, this.targetOf(creature, player));
-      const fighting = this.isHostile(creature) || creature.engaged || (creature.mode === 'confused' && creature.searching);
-      if (creature.leashed || !fighting) this.regenerate(creature, dt);
-      this.packWatch(creature, player);
+      if (creature.engaged || this.isHostile(creature)) this.liveTick(creature, dt, player);
+      else this.thinkQueue.push(creature);
     }
     for (const npc of this.npcs) {
       this.thinkNpc(npc, dt);
@@ -1359,6 +1363,26 @@ export default class CreatureSystem {
     this.keepApart(dt, player);
     this.respawnDue(this.now, player);
     this.moveShots(dt, player);
+  }
+
+  liveTick(creature, dt, player) {
+    this.think(creature, dt * creature.pace, this.targetOf(creature, player));
+    const fighting = this.isHostile(creature) || creature.engaged || (creature.mode === 'confused' && creature.searching);
+    if (creature.leashed || !fighting) this.regenerate(creature, dt);
+    this.packWatch(creature, player);
+  }
+
+  advanceThinking(budget) {
+    if (!this.thinkQueue.length) return;
+    const until = performance.now() + budget;
+    const player = this.playerAt ? this.playerAt() : null;
+    let done = 0;
+    while (done < this.thinkQueue.length && performance.now() < until) {
+      const creature = this.thinkQueue[done];
+      done += 1;
+      if (this.creatures.includes(creature)) this.liveTick(creature, this.thinkSeconds, player);
+    }
+    this.thinkQueue.splice(0, done);
   }
 
   passTime(dt, now) {
@@ -2968,6 +2992,7 @@ export default class CreatureSystem {
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
     const sinceTick = this.sinceTick ? this.sinceTick() : 0;
     this.hoverTime += seconds;
+    this.advanceThinking(THINK_SLICE_MS);
     this.preparePaths();
     const head = this.playerHead?.();
     for (const creature of [...this.creatures, ...this.npcs]) {
@@ -3032,7 +3057,11 @@ export default class CreatureSystem {
         creature.emergeProgress = Math.max(0, creature.emergeProgress - seconds * creature.pace / creature.emergeSeconds);
       }
       const bob = pose && Number.isFinite(pose.bob) ? pose.bob : 0;
-      this.placeHolder(creature, bob, seconds);
+      creature.placeWait = (creature.placeWait || 0) + seconds;
+      if (!creature.unseen || creature.placeWait >= UNSEEN_PLACE_SECONDS) {
+        this.placeHolder(creature, bob, creature.placeWait);
+        creature.placeWait = 0;
+      }
       this.trackFeet(creature, seconds);
       this.updateWard(creature, seconds);
       this.measureOutline(creature);

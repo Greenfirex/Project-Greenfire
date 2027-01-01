@@ -51,6 +51,7 @@ export default class LightingSystem {
     this.fullShadowSize = 0;
     this.simpleShadows = false;
     this.softShadows = false;
+    this.shadowSpans = [];
     this.newMaterials = newMaterialsOf(scene);
     scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
       this.fitNewMaterials();
@@ -104,7 +105,8 @@ export default class LightingSystem {
       csm.lambda = 0.8;
       csm.cascadeBlendPercentage = 0.1;
       csm.shadowMaxZ = SHADOW_MAX_Z;
-      csm.customAllowRendering = (part) => this.inShadowCascade(csm, part.getRenderingMesh());
+      csm.getShadowMap().onBeforeRenderObservable.add((layer) => this.measureCascade(csm, layer));
+      csm.customAllowRendering = (part) => this.inShadowCascade(part.getRenderingMesh());
       this.shadowGenerator = csm;
     } else {
       const size = this.simpleShadows ? Math.min(SIMPLE_SHADOW_SIZE, this.fullShadowSize) : this.fullShadowSize;
@@ -129,17 +131,28 @@ export default class LightingSystem {
     light.position.addInPlace(camera.target);
   }
 
-  inShadowCascade(generator, mesh) {
+  measureCascade(generator, layer) {
+    const corners = generator._frustumCornersWorldSpace[layer];
+    const depth = corners[4].subtract(corners[0]);
+    const overlap = layer ? generator._frustumLengths[layer - 1] * generator.cascadeBlendPercentage : this.camera.maxZ;
+    const back = depth.normalizeToNew().scaleInPlace(-overlap);
+    const points = corners.map((corner, index) => (index < 4 ? corner.add(back) : corner));
+    const sun = this.sunLight.direction.normalizeToNew();
+    this.shadowSpans = [corners[1].subtract(corners[0]), corners[3].subtract(corners[0]), depth].map((edge) => {
+      const axis = Vector3.Cross(edge, sun).normalize();
+      const places = points.map((point) => Vector3.Dot(point, axis));
+      return { axis, min: Math.min(...places), max: Math.max(...places) };
+    });
+    this.shadowSpans.push({ axis: sun, min: -Infinity, max: Math.max(...points.map((point) => Vector3.Dot(point, sun))) });
+  }
+
+  inShadowCascade(mesh) {
     if (mesh.skeleton || mesh.hasInstances || mesh.hasThinInstances || mesh.isAnInstance || mesh.billboardMode) return true;
-    const view = this.s.getViewMatrix();
-    for (let layer = 0; layer < generator.numCascades; layer++) {
-      if (view !== generator.getCascadeViewMatrix(layer)) continue;
-      const sphere = mesh.getBoundingInfo().boundingSphere;
-      const planes = this.s.frustumPlanes;
-      for (let side = 2; side < 6; side++) {
-        if (planes[side].dotCoordinate(sphere.centerWorld) < -sphere.radiusWorld - SHADOW_EDGE_MARGIN) return false;
-      }
-      break;
+    const sphere = mesh.getBoundingInfo().boundingSphere;
+    const radius = sphere.radiusWorld + SHADOW_EDGE_MARGIN;
+    for (const { axis, min, max } of this.shadowSpans) {
+      const place = Vector3.Dot(sphere.centerWorld, axis);
+      if (place + radius < min || place - radius > max) return false;
     }
     return true;
   }
