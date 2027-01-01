@@ -11,10 +11,10 @@ const SHADE_SPREAD = 0.24;
 
 const FRAGMENT_DEFINITIONS = `
 ${VARYING}
-float animalZone(float hue, float from, float to) {
-  float middle = (from + to) * 0.5;
+float animalZone(float hue, float hueStart, float hueEnd) {
+  float middle = (hueStart + hueEnd) * 0.5;
   float gap = abs(mod(hue - middle + 540.0, 360.0) - 180.0);
-  float reach = (to - from) * 0.5;
+  float reach = (hueEnd - hueStart) * 0.5;
   return 1.0 - smoothstep(reach - ${HUE_EDGE.toFixed(1)}, reach + ${HUE_EDGE.toFixed(1)}, gap);
 }
 `;

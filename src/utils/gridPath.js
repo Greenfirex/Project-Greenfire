@@ -2,6 +2,11 @@
 // O mapě nic neví: průchodnost a cenu kroků dostane jako funkci zvenčí. Buňka může mít víc vrstev nad sebou
 // (layer, např. přízemí a patro stavby); uzel si nese i vlastní data (y), která dostane zpět v cestě.
 
+export const NEIGHBOURS_8 = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [1, 1], [1, -1], [-1, 1], [-1, -1],
+];
+
 function keyOf(i, j, level = 0, layer = 0) {
   return (((i + 4096) * 8192 + (j + 4096)) * 64 + (level + 32)) * 4 + layer;
 }
@@ -58,7 +63,17 @@ function rebuild(cameFrom, nodes, startKey, endKey) {
   return path.reverse();
 }
 
-export function findCellPath({ start, goal, neighbours, bounds, limit = 2500, partial = false }) {
+export function finishSearch(search) {
+  let step = search.next();
+  while (!step.done) step = search.next();
+  return step.value;
+}
+
+export function findCellPath(options) {
+  return finishSearch(cellPathSteps(options));
+}
+
+export function* cellPathSteps({ start, goal, neighbours, bounds, limit = 2500, partial = false }) {
   if (!start || !goal) return null;
   const first = nodeOf(start);
   const last = nodeOf(goal);
@@ -85,6 +100,7 @@ export function findCellPath({ start, goal, neighbours, bounds, limit = 2500, pa
     if (known !== undefined && current.g > known + 1e-6) continue;
     expanded += 1;
     if (expanded > limit) break;
+    yield;
     for (const next of neighbours(current) || []) {
       if (bounds && (next.i < bounds.minI || next.i > bounds.maxI || next.j < bounds.minJ || next.j > bounds.maxJ)) continue;
       const node = nodeOf({ ...next, level: Number.isFinite(next.level) ? next.level : current.level });

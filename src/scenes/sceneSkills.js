@@ -24,14 +24,15 @@ function giftLines(key, level) {
 function seriesLines(key, level) {
   const types = Object.values(WEAPON_TYPES).filter((type) => type.skill === key && type.primary.combos);
   if (!types.length) return [];
-  const [{ primary }] = types;
-  const hits = primary.combos[level].length;
-  if (hits === 1) return ['jednotlivé údery'];
-  const lines = [`${counted(hits, 'rána', 'rány', 'ran')} v sérii${level > 0 ? `, poslední má útok +${COMBO_END_ATTACK}` : ''}`];
+  const counts = types.map(type => type.primary.combos[level].length);
+  const same = counts.every(count => count === counts[0]);
+  const series = hits => hits === 1 ? 'jednotlivé údery' : `${counted(hits, 'rána', 'rány', 'ran')} v sérii`;
+  const lines = same ? [series(counts[0])] : types.map(({ label }, i) => `${label}: ${series(counts[i])}`);
+  if (level > 0 && counts.some(count => count > 1)) lines.push(`poslední rána série má útok +${COMBO_END_ATTACK}`);
   for (const { label, primary: { combos }, finisher, swings } of types) {
     if (level === 1 && finisher) lines.push(`${label}: ${finisher.label} na konci série`);
     const last = combos[level].at(-1);
-    if (Array.isArray(last) && last.every((swing) => swings[swing].knockdown)) lines.push(`${label}: konec série srazí goblina`);
+    if ([last].flat().every(swing => swings?.[swing]?.knockdown)) lines.push(`${label}: konec série srazí goblina`);
   }
   return lines;
 }

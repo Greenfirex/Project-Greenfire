@@ -1,5 +1,7 @@
 // Část herní scény: při prvním otevření editoru připraví pro grafickou kartu vzhled celého ostrova,
 // aby se jízda mapou nezasekávala na místech, která ještě nebyla vidět. Hra samotná na to nečeká.
+import { LEAF_BEND_KIND } from '../utils/foliageMotion.js';
+
 const SKIP_WINDOW_MS = 2000;
 const SLICE_MS = 8;
 const MAX_PENDING_LOOKS = 12;
@@ -8,6 +10,10 @@ const RETRY_MS = 16;
 function appearanceKey(mesh) {
   const repeated = mesh.instances?.length > 0 || mesh.hasThinInstances;
   return [mesh.material.uniqueId, repeated, Boolean(mesh.skeleton), mesh.receiveShadows].join();
+}
+
+function bends(mesh) {
+  return !mesh.isAnInstance && Boolean(mesh.material) && mesh.isVerticesDataPresent(LEAF_BEND_KIND);
 }
 
 export default {
@@ -48,8 +54,10 @@ export default {
 
   islandLooks() {
     const looks = new Map();
+    const bending = new Set(this.s.meshes.filter(bends).map(mesh => mesh.material));
     for (const mesh of this.s.meshes) {
       if (mesh.isAnInstance || !mesh.material || !mesh.subMeshes?.length) continue;
+      if (bending.has(mesh.material) && !bends(mesh)) continue;
       const key = appearanceKey(mesh);
       if (!looks.has(key)) looks.set(key, mesh);
     }

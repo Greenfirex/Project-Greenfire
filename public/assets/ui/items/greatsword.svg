@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="steel" x2="1" y2=".25">
+      <stop stop-color="#f8ffff"/><stop offset=".46" stop-color="#8ca9be"/><stop offset=".53" stop-color="#344859"/><stop offset="1" stop-color="#d6e8ed"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".7" y2="1">
+      <stop stop-color="#ffeba4"/><stop offset=".5" stop-color="#db9e4b"/><stop offset="1" stop-color="#854820"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(45 64 64)" stroke="#241c1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M64-18 54 12 52 75 49 80 51 92H77L79 80 76 75 74 12Z" fill="url(#steel)"/>
+    <path d="M64-12 57 16 55 74 59 69 61 14Z" fill="#edffff" stroke="none"/>
+    <path d="M64 6 68 64 64 74 60 64Z" fill="#344b5c" stroke="none"/>
+    <path d="M64 48 67 62 64 68 61 62Z" fill="url(#brass)" stroke="none"/>
+    <path d="M52 76 64 83 76 76 76 92H52Z" fill="#243646" stroke="#d99c4a"/>
+    <path d="M58 93H70V132H58Z" fill="#743322"/>
+    <path d="M58 104 70 100M58 112 70 108M58 120 70 116M58 128 70 124" stroke="#bc7548"/>
+    <path d="M56 131 64 127 72 131V140L64 144 56 140Z" fill="url(#brass)"/>
+    <path d="M29 79 36 78Q64 100 92 78L99 79 98 87Q64 110 30 87Z" fill="url(#brass)"/>
+    <path d="M35 83Q64 102 93 83" fill="none" stroke="#364452" stroke-width="4"/>
+    <path d="M64 81 77 93 64 106 51 93Z" fill="url(#brass)"/>
+    <path d="M64 86 71 93 64 100 57 93Z" fill="#16af92"/>
+    <path d="M64 88 59 93H64Z" fill="#c6fff0" stroke="none"/>
+  </g>
+</svg>

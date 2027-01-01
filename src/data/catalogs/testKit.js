@@ -3,6 +3,7 @@
 export const TEST_KIT = {
   gold: 200,
   rusty_saber: 1,
+  greatsword: 1,
   stone_axe: 1,
   stone_pick: 1,
   spear: 1,

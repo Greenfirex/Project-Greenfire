@@ -446,7 +446,12 @@ void main(void) {
   }
 
   vec4 layers = foamLayers(p, drifts);
-  if (flowing) layers = mix(layers, mix(foamLayers(p - flowShiftB, drifts), foamLayers(p - flowShiftA, drifts), flowWeightA), flowBlend);
+  #ifndef WEBGPU
+  if (flowing)
+  #endif
+  {
+    layers = mix(layers, mix(foamLayers(p - flowShiftB, drifts), foamLayers(p - flowShiftA, drifts), flowWeightA), flowBlend);
+  }
   float texFoam = layers.a;
   float patchNoise = rippleNoise(p * 0.075 + drifts * 0.06) * 1.6 + 0.5;
   float gateNoise = rippleNoise(p * 0.1 + drifts * 0.09) * 1.6 + 0.5;

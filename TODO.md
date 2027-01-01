@@ -2,6 +2,15 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
+### Návrat k WebGPU
+
+WebGL zůstává výchozí. V režimu `?webgpu` hráč hlásí výrazně delší načítání a několikasekundové záseky. V gobliním táboře jsme při první návštěvě naměřili přibližně 7 snímků za sekundu, při návratu 32. Příprava celého ostrova na pozadí srazila výkon u srubu asi na 4 snímky za sekundu, proto je na WebGPU vypnutá.
+
+- [ ] Opravit přesun hráče v `tools/benchmark.mjs` pro aktuální `editorMovePlayer` a rozpoznat skutečně spuštěný grafický režim. U obou režimů měřit čas do ovládnutí postavy po prvním i opakovaném načtení.
+- [ ] Zaznamenat průchod od srubu do gobliního tábora, první boj, pobřeží, jeskyni a návrat. Měřit i samotné přechody, nejdelší snímky a počet záseků nad 100 ms. Oddělit čas překladu grafických programů, nahrávání textur a simulace.
+- [ ] Podle výsledků zkusit předem připravit jen nejnáročnější efekty nejbližšího okolí a boje. U drahých programů porovnat přímý zápis pro WebGPU s překladem z GLSL.
+- [ ] Přepínač do nastavení zvážit až po opakovaném průchodu bez několikasekundových záseků, se srovnatelným načítáním a plynulostí při první návštěvě. Ověřit písek, vodu, trávu, obrysy zvířat a noční stíny.
+
 ### Před vydáním
 
 - [ ] Pořádný playtest příběhu první kapitoly (základní průchod je ověřený). Od nové hry: tabák, hostinský, vrak, maják, kresba, kámen pod ohněm; i v opačném pořadí, nejdřív přístav a potom starý pirát. Tábor u vraku (−51, −7): spaní a sezení pirátů, vrakoví běsi, kladivo, Drobkova tři jídla, přiznání, hádka a život po úkolu i po načtení. Krysy u srubu a ukvákané Kvakouny: značky, ukazatel pod hodinami, zabití před přijetím úkolu.

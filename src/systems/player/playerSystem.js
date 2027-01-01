@@ -387,6 +387,7 @@ export default class PlayerSystem {
     this.stanceBlend = 0;
     this.apprenticeGuard = 0;
     this.warriorGuard = 0;
+    this.swingGuard = WARRIOR_GUARD;
     this.sitBlend = 0;
     this.hipWeight = 0;
     this.reach = 0;
@@ -931,6 +932,7 @@ export default class PlayerSystem {
     this.standTaller(dt);
     this.leanIntoStrike();
     this.trackStrike(dt);
+    this.aimStrike(beats);
     this.keepEyesOnTarget();
     this.standWithBow(dt);
     this.holdGuard(dt);
@@ -957,6 +959,45 @@ export default class PlayerSystem {
     this.strikeBlend = Math.max(0, Math.min(1, this.strikeBlend + (striking ? dt : -dt) / STRIKE_FADE));
   }
 
+  aimStrike(beats) {
+    this.gazeWeight = 0;
+    this.spearWeight = 0;
+    if (!this.strikeAim || !beats || !this.beatsClip || this.strikeTimer <= 0 || this.currentKey !== this.strikeMotion) return;
+    const weapon = TOOL_TYPES[this.toolNodeKey]?.weapon;
+    if (!this.hipsNode?.parent || !this.idleNodes || !this.armNodes || weapon?.skill !== 'blade') return;
+    const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
+    if (!weapon.primary.lane) {
+      const low = 1 - smoothstep(0.2, 0.96, this.strikeAim.height);
+      if (!low) return;
+      const time = (this.strikeTotal - this.strikeTimer) * this.strikePace;
+      const impact = beats.windup.seconds + beats.strike.seconds;
+      const release = impact + (this.strikeConnected ? beats.pause : 0);
+      const fade = 1 - smoothstep(release, this.strikeTotal * this.strikePace, time);
+      this.gazeWeight = low * smoothstep(0, beats.windup.seconds, time) * fade * 0.75;
+      const swing = PLAYER_ANIM_SWING_ALONG[this.strikeAnim];
+      const dip = low * (swing?.dip ?? 1) * smoothstep(0, impact, time) * fade;
+      if (!dip) return;
+      this.shiftHipsOverFeet(new Vector3(0, -0.105 * dip, 0));
+      const { spine } = this.idleNodes;
+      for (const node of spine) this.turnBone(node, right, 0.23 * dip / spine.length);
+      this.turnBone(this.armNodes.upper, right, 0.2 * dip);
+      return;
+    }
+    const { at } = this.beatNow(beats);
+    const weight = smoothstep(0, beats.windup.to, at) * (1 - smoothstep(beats.strike.to, this.beatsClip, at));
+    this.spearWeight = weight;
+    this.gazeWeight = weight;
+    const low = 1 - smoothstep(0.1, 1.2, this.strikeAim.height);
+    const high = this.strikeAnim === 'spearJab' || this.strikeAnim === 'spearHigh';
+    const reach = high ? low * weight * smoothstep(1.2, 1.8, this.strikeAim.distance) * smoothstep(0, beats.strike.to, at) : 0;
+    const shift = this.bodyPitch(0).scale(0.16 * reach);
+    shift.y = -0.17 * low * weight - 0.06 * reach;
+    this.shiftHipsOverFeet(shift);
+    const { spine } = this.idleNodes;
+    for (const node of spine) this.turnBone(node, right, (0.33 * low * weight + 0.12 * reach) / spine.length);
+    this.turnBone(this.armNodes.upper, right, 0.26 * low * weight);
+  }
+
   chestYaw() {
     const side = this.armNodes.upper.getAbsolutePosition().subtract(this.leftArm.upper.getAbsolutePosition());
     return Math.atan2(side.z, -side.x);
@@ -973,7 +1014,12 @@ export default class PlayerSystem {
     const aside = angleGap(this.bodyFacing, Math.atan2(ahead.x, ahead.z));
     const wanted = Math.max(-EYES_ASIDE, Math.min(EYES_ASIDE, aside));
     const yaw = this.bodyFacing + chest + Math.max(-NECK_TWIST, Math.min(NECK_TWIST, angleGap(chest, wanted)));
-    const pitch = Math.max(-EYES_DOWN, Math.asin(Math.max(-1, Math.min(1, ahead.y))));
+    let pitch = Math.max(-EYES_DOWN, Math.asin(Math.max(-1, Math.min(1, ahead.y))));
+    if (this.gazeWeight) {
+      const eyes = head.getAbsolutePosition().y - this.root.position.y;
+      const gaze = Math.atan2(this.strikeAim.height - eyes, this.strikeAim.distance);
+      pitch += (Math.max(-0.9, Math.min(0.45, gaze)) - pitch) * this.gazeWeight;
+    }
     const look = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     const axis = Vector3.Cross(ahead, look);
     const weight = smoothstep(0, 1, this.strikeBlend);
@@ -1043,11 +1089,12 @@ export default class PlayerSystem {
       this.holdSwingWrist(dt);
       this.alignSwing(grip);
       this.carryWrist(dt);
+      if (grip.wristBend && (this.swingHold || this.guardBlend)) this.supportWrist(grip);
     }
     for (const node of [this.armNodes.upper, this.armNodes.fore, this.armNodes.hand, this.handSlot]) {
       if (node) node.computeWorldMatrix(true);
     }
-    let fist = this.closeFist(grip.curl || 0);
+    let fist = this.closeFist(grip.curl || 0, this.armNodes, grip.joints);
     if (!fist) return;
     const swinging = this.strikeTimer > 0 && Boolean(this.swingProfile);
     const support = grip.support && this.weaponDrawn && !this.offHandKey && !this.offNode && !this.hipSwap && !this.handoff && this.leftArm;
@@ -1066,12 +1113,24 @@ export default class PlayerSystem {
     if (this.hipSwap?.axis) axis.copyFrom(Vector3.Lerp(this.hipSwap.axis, axis, this.hipSwap.free).normalize());
     let wanted = Quaternion.Identity();
     Quaternion.FromUnitVectorsToRef(Vector3.Up(), axis, wanted);
-    if (grip.edge) {
+    const holdPoint = new Vector3(0, grip.hold || 0, 0);
+    const palm = grip.offset && this.palmFrame(this.armNodes);
+    if (palm) {
+      fist = palm.knuckle.add(palm.palm.scale(grip.depth)).subtract(palm.fingers.scale(0.014));
+      const { thumb } = this.armNodes;
+      if (thumb?.parent) {
+        refreshChain(thumb);
+        this.aimBone(thumb.parent, thumb, fist.add(axis.scale(0.04)).add(palm.palm.scale(0.03)), 1);
+      }
+      wanted = rollEdgeToward(wanted, [0, 0, -1], palm.palm);
+      holdPoint.x = grip.offset[0];
+      holdPoint.z = grip.offset[1];
+    } else if (grip.edge) {
       const edge = grip.support && this.supportBlend ? this.swingEdge : null;
       wanted = rollEdgeToward(wanted, grip.edge, edge || Vector3.TransformNormal(Vector3.Up(), this.handSlot.getWorldMatrix()));
     }
     this.setToolPose(wanted);
-    const hold = Vector3.TransformNormal(new Vector3(0, grip.hold || 0, 0), this.toolNode.getWorldMatrix());
+    const hold = Vector3.TransformNormal(holdPoint, this.toolNode.getWorldMatrix());
     const at = fist.subtract(hold);
     const handoff = this.handoff;
     if (handoff) {
@@ -1089,17 +1148,34 @@ export default class PlayerSystem {
     this.toolNode.setAbsolutePosition(at);
   }
 
+  swingPivot(t) {
+    const { spin, impact } = this.swingProfile;
+    return spin ? smoothstep(0, impact, t) : 0;
+  }
+
+  bladeRoll(t, extended) {
+    const guard = this.guardRoll ?? 0;
+    if (!this.swingProfile || this.strikeTimer <= 0) return guard;
+    const { edgeRoll, rising, side, impact, recover, carry } = this.swingProfile;
+    const cut = (edgeRoll ?? (rising ? 180 : Math.min(1, Math.abs(side) * 1.5) * 90)) * (Math.sign(side) || 1);
+    if (this.guardRoll == null) return cut * extended;
+    const entry = this.swingEntryRoll ?? guard;
+    const exit = guard + ((carry?.[3] ?? guard) - guard) * this.swingLink;
+    return entry + (cut - entry) * smoothstep(0, impact - WARRIOR_DRIVE, t)
+      + (exit - cut) * smoothstep(recover, 1, t);
+  }
+
   warriorSwingPose(t) {
     const { back, hit, end, impact, recover, carry } = this.swingProfile;
     const start = impact - WARRIOR_DRIVE;
     const finish = impact + WARRIOR_FOLLOW;
     if (t < start) {
-      const entry = this.swingEntryPose || WARRIOR_GUARD;
+      const entry = this.swingEntryPose || this.swingGuard;
       return Vector3.Lerp(entry, Vector3.FromArray(back), smoothstep(0, start, t));
     }
     if (t < impact) return Vector3.Lerp(Vector3.FromArray(back), Vector3.FromArray(hit), ((t - start) / WARRIOR_DRIVE) ** 2);
     if (t < finish) return Vector3.Lerp(Vector3.FromArray(hit), Vector3.FromArray(end), 1 - ((finish - t) / WARRIOR_FOLLOW) ** 2);
-    const ready = carry ? Vector3.Lerp(WARRIOR_GUARD, Vector3.FromArray(carry), this.swingLink) : WARRIOR_GUARD;
+    const ready = carry ? Vector3.Lerp(this.swingGuard, Vector3.FromArray(carry), this.swingLink) : this.swingGuard;
     return Vector3.Lerp(Vector3.FromArray(end), ready, smoothstep(recover, 1, t));
   }
 
@@ -1127,7 +1203,7 @@ export default class PlayerSystem {
     if (warrior || pose) {
       const facing = Vector3.Cross(Vector3.Up(), side).normalize();
       const yaw = Math.atan2(Vector3.Cross(facing, forward).y, Vector3.Dot(facing, forward));
-      const turn = (yaw * 0.85 - (pose || WARRIOR_GUARD).x * 0.0078) * (pose ? 1 : warrior);
+      const turn = (yaw * 0.85 - (pose || this.swingGuard).x * 0.0078) * (pose ? 1 : warrior);
       const { spine, head } = this.idleNodes;
       for (const node of spine) this.turnBone(node, Vector3.Up(), turn / spine.length);
       this.turnBone(head, Vector3.Up(), -turn * 0.7);
@@ -1161,17 +1237,23 @@ export default class PlayerSystem {
       offset.y += 0.14 * trained;
     }
     if (pose || warrior) {
-      const { x: sweep, y: pitch, z: height } = pose || WARRIOR_GUARD;
+      const { x: sweep, y: pitch, z: height } = pose || this.swingGuard;
       const blend = pose ? 1 : warrior;
       const extended = pose ? smoothstep(0, 0.2, t) * (1 - smoothstep(0.76, 1, t)) : 0;
-      const reach = chest.scale(0.37 + 0.21 * extended).add(side.scale(sweep / 480));
+      const profile = this.swingProfile;
+      const fixedGrip = grip.slideTo == null;
+      const extension = pose && fixedGrip
+        ? smoothstep(impact - WARRIOR_DRIVE, impact, t) * (1 - smoothstep(impact, profile.recover, t))
+        : extended;
+      const length = fixedGrip ? 0.36 + 0.09 * extension - 0.06 * smoothstep(0.2, 0.4, height) : 0.37 + 0.21 * extension;
+      const reach = chest.scale(length).add(side.scale(sweep / 480));
       reach.y = height;
       offset = Vector3.Lerp(offset, reach, blend);
       axis = Vector3.Lerp(guard, this.bodyPitch(pitch, -sweep), blend).normalize();
       const down = this.bodyPitch(pitch - 90, -sweep);
-      const profile = this.swingProfile;
-      const across = this.bodyPitch(0, 90 * Math.sign(profile?.side || 1) - sweep);
-      const roll = pose ? (profile.rising ? Math.PI : Math.min(1, Math.abs(profile.side) * 1.5) * Math.PI / 2) * extended : 0;
+      const across = this.bodyPitch(0, 90 - sweep);
+      this.swingRoll = this.bladeRoll(t, extended);
+      const roll = this.swingRoll * Math.PI / 180;
       const edge = down.scale(Math.cos(roll)).add(across.scale(Math.sin(roll)));
       this.swingEdge = Vector3.Lerp(this.swingEdge, edge, blend).normalize();
     } else if (swinging) {
@@ -1210,7 +1292,10 @@ export default class PlayerSystem {
         const down = this.bodyPitch(angles.x - 90, angles.y);
         const across = this.bodyPitch(0, angles.y - 90 * Math.sign(direction * sign));
         const cut = smoothstep(0, driveStart, t) * (1 - smoothstep(recover, 1, t));
-        this.swingEdge = Vector3.Lerp(down, across, Math.abs(direction) * cut).normalize();
+        if (this.swingProfile.edgeRoll != null) {
+          const roll = this.swingProfile.edgeRoll * cut * Math.PI / 180;
+          this.swingEdge = down.scale(Math.cos(roll)).add(across.scale(Math.sin(roll)));
+        } else this.swingEdge = Vector3.Lerp(down, across, Math.abs(direction) * cut).normalize();
       }
     }
     const depth = Vector3.Dot(offset, chest);
@@ -1218,7 +1303,7 @@ export default class PlayerSystem {
     if (depth < minDepth) offset.addInPlace(chest.scale(minDepth - depth));
     if (offset.length() > 0.61) offset.normalize().scaleInPlace(0.61);
     let supportAt = grip.support ?? grip.hold;
-    if (grip.support && swinging) {
+    if (grip.support && grip.slideTo != null && swinging) {
       const slide = smoothstep(impact - 0.19, impact, t) * (1 - smoothstep(impact + 0.1, 1, t));
       supportAt += (grip.slideTo - supportAt) * slide;
     }
@@ -1271,13 +1356,14 @@ export default class PlayerSystem {
         this.shiftToThumb(point, right, grip);
         point.addInPlace(this.gripAxis(grip).scale(spacing));
         const curl = transfer === 0 ? smoothstep(0.7, 1, this.hipWeight) : 1;
-        this.closeFist(grip.curl * weight * curl, arm);
+        this.closeFist(grip.curl * weight * curl, arm, grip.joints ?? FINGER_BEND);
       }
       if (reachingBack) {
         point.copyFrom(this.sheathSlot.getAbsolutePosition());
         if (arm === left) point.addInPlace(axis.scale(spacing));
       }
-      for (let i = 0; i < 2; i++) {
+      const passes = grip.slideTo == null ? 4 : 2;
+      for (let i = 0; i < passes; i++) {
         const fist = this.fistCenter(arm);
         refreshChain(arm.thumb);
         this.shiftToThumb(fist, arm, grip);
@@ -1312,8 +1398,9 @@ export default class PlayerSystem {
       if (turned) turned.turned = bone.rotationQuaternion.clone();
     }
     if (pose && this.swingProfile.spin) {
-      const angle = Math.PI * 2 * smoothstep(0, impact, t);
+      const angle = Math.PI * 2 * this.swingPivot(t);
       this.turnBone(this.hipsNode, Vector3.Up(), angle);
+      refreshChain(right.thumb);
       this.swingEdge = Vector3.TransformNormal(this.swingEdge, Matrix.RotationY(angle));
     }
   }
@@ -1350,6 +1437,19 @@ export default class PlayerSystem {
       ? this.bodyPitch(swing.pitch[0] + (swing.pitch[1] - swing.pitch[0]) * ramp,
         swing.yaw ? swing.yaw[0] + (swing.yaw[1] - swing.yaw[0]) * ramp : 0)
       : hand.getAbsolutePosition().subtract(fore.getAbsolutePosition()).normalize();
+    if (this.spearWeight) {
+      const fist = this.fistCenter().subtract(this.root.position);
+      const scale = Vector3.TransformNormal(Vector3.Up(), this.toolNode.computeWorldMatrix(true)).length();
+      const reach = scale * (1 - grip.hold);
+      const rise = Math.max(-0.85, Math.min(0.65, (this.strikeAim.height - fist.y) / reach));
+      const forward = this.bodyPitch(0);
+      const right = new Vector3(forward.z, 0, -forward.x);
+      const side = Math.max(-0.35, Math.min(0.35, -Vector3.Dot(fist, right) / reach));
+      const aimed = forward.scale(Math.sqrt(1 - rise * rise - side * side)).add(right.scale(side));
+      aimed.y = rise;
+      Vector3.LerpToRef(target, aimed, this.spearWeight, target);
+      target.normalize();
+    }
     const now = this.gripAxis(grip);
     const axis = Vector3.Cross(now, target);
     if (axis.lengthSquared() < 1e-8) return;
@@ -1392,6 +1492,39 @@ export default class PlayerSystem {
       Quaternion.SlerpToRef(wrist, this.wristFrom, smoothstep(0, WRIST_CARRY, this.wristCarry), wrist);
     }
     this.wristLast = wrist.clone();
+  }
+
+  supportWrist(grip) {
+    const { hand, fore, handRest, fingers } = this.armNodes;
+    const weight = Math.min(1, this.swingHold + this.guardBlend);
+    const middle = fingers[3];
+    if (!middle || !handRest || hand.parent !== fore) return;
+    refreshChain(this.handSlot);
+    refreshChain(middle);
+    const along = hand.getAbsolutePosition().subtract(fore.getAbsolutePosition()).normalize();
+    const shaft = this.gripAxis(grip);
+    const palm = middle.getAbsolutePosition().subtract(hand.getAbsolutePosition()).normalize();
+    const across = palm.subtract(shaft.scale(Vector3.Dot(palm, shaft)));
+    const roll = Math.atan2(Vector3.Dot(shaft, Vector3.Cross(across, along)), Vector3.Dot(across, along));
+    this.turnBone(hand, shaft, roll * weight);
+    refreshChain(middle);
+    const bent = middle.getAbsolutePosition().subtract(hand.getAbsolutePosition()).normalize();
+    const axis = Vector3.Cross(bent, along);
+    const excess = Math.atan2(axis.length(), Vector3.Dot(bent, along)) - grip.wristBend;
+    if (excess > 0) {
+      const correction = excess * weight;
+      this.turnBone(hand, axis.normalize(), correction);
+      this.turnBone(fore, axis, -Math.min(0.42, correction * 0.8));
+      refreshChain(hand);
+      along.copyFrom(hand.getAbsolutePosition()).subtractInPlace(fore.getAbsolutePosition()).normalize();
+    }
+    const delta = hand.rotationQuaternion.multiply(handRest.conjugate());
+    const local = hand.position.normalizeToNew();
+    const twist = 2 * Math.atan2(delta.x * local.x + delta.y * local.y + delta.z * local.z, delta.w);
+    const share = Math.atan2(Math.sin(twist), Math.cos(twist)) * FOREARM_ROLL * weight;
+    this.turnBone(fore, along, share);
+    refreshChain(hand);
+    this.turnBone(hand, along, -share);
   }
 
   holdSwingWrist(dt) {
@@ -1693,13 +1826,16 @@ export default class PlayerSystem {
     const tool = TOOL_TYPES[this.heldToolKey];
     const attacking = this.strikeTimer > 0;
     const striking = attacking && this.swingProfile && this.strikeAnim !== 'mine';
-    const training = striking
-      ? (this.swingProfile.back ? 2 : this.comboLevel === 1 ? 1 : 0)
-      : tool?.grip?.support && this.weaponDrawn ? this.skillLevel?.(tool.weapon.skill) : 0;
-    this.stanceBlend = Math.max(0, Math.min(1, this.stanceBlend + (stance || (striking && training) ? dt : -dt) / STANCE_FADE));
+    const guards = tool?.weapon?.swingGuards;
+    const level = striking ? this.comboLevel : tool?.grip?.support && this.weaponDrawn ? this.skillLevel?.(tool.weapon.skill) : 0;
+    const stancePose = guards && (guards[level] || guards[0]);
+    this.swingGuard = stancePose ? Vector3.FromArray(stancePose) : WARRIOR_GUARD;
+    this.guardRoll = stancePose?.[3];
+    const posed = striking ? this.swingProfile.back : this.weaponDrawn && (guards || level === 2);
+    this.stanceBlend = Math.max(0, Math.min(1, this.stanceBlend + (stance || (striking && (posed || level === 1)) ? dt : -dt) / STANCE_FADE));
     const guard = !attacking || striking ? this.stanceBlend : 0;
-    this.apprenticeGuard = training === 1 ? guard : 0;
-    this.warriorGuard = training === 2 ? guard : 0;
+    this.apprenticeGuard = !posed && level === 1 ? guard : 0;
+    this.warriorGuard = posed ? guard : 0;
     const seated = this.currentKey === 'sitIdle';
     this.sitBlend = Math.max(0, Math.min(1, this.sitBlend + (seated ? dt : -dt) / SIT_UPRIGHT_FADE));
     if ((!this.stanceBlend && !this.sitBlend) || !this.idleNodes) return;
@@ -1707,7 +1843,7 @@ export default class PlayerSystem {
     const right = new Vector3(forward.z, 0, -forward.x);
     const lean = STANCE_UPRIGHT * this.stanceBlend + SIT_UPRIGHT * this.sitBlend;
     if (this.apprenticeGuard && !attacking && this.hipsNode?.parent) this.shiftHipsOverFeet(new Vector3(0, -0.055 * this.apprenticeGuard, 0));
-    if (this.warriorGuard && !attacking && this.hipsNode?.parent) this.shiftHipsOverFeet(new Vector3(0, -0.065 * this.warriorGuard, 0), -0.31 * this.warriorGuard);
+    if (this.warriorGuard && !attacking && this.hipsNode?.parent) this.shiftHipsOverFeet(new Vector3(0, -0.065 * this.warriorGuard, 0), -0.31 * this.warriorGuard * this.swingGuard.x / WARRIOR_GUARD.x);
     for (const node of this.idleNodes.spine) this.turnBone(node, right, lean);
   }
 
@@ -1719,25 +1855,26 @@ export default class PlayerSystem {
     const { spine } = this.idleNodes;
     const overhead = this.swingProfile.side === 0;
     if (this.swingProfile.back) {
-      const { recover, knockdown, spin, low, rising } = this.swingProfile;
+      const { recover, knockdown, low, rising } = this.swingProfile;
+      const heavy = knockdown || overhead;
       const load = smoothstep(0, impact - WARRIOR_DRIVE, t) * (1 - smoothstep(impact - WARRIOR_DRIVE, impact, t));
       const drive = smoothstep(impact - WARRIOR_DRIVE, impact + 0.04, t) * (1 - smoothstep(recover, 1, t));
       const turn = -this.warriorSwingPose(t).x / WARRIOR_GUARD.x;
-      const pivot = spin ? smoothstep(0, impact, t) : 0;
+      const pivot = this.swingPivot(t);
       const forward = new Vector3(-right.z, 0, right.x);
-      const shift = forward.scale((knockdown ? 0.18 : 0.09) * drive - 0.04 * load);
+      const shift = forward.scale((heavy ? 0.18 : 0.09) * drive - 0.04 * load);
       shift.addInPlace(right.scale(turn * 0.07 * (load + drive)));
       shift.y = -0.065 * this.warriorGuard - (low ? 0.13 : rising ? -0.05 : 0.045) * drive
         - (rising ? 0.12 : low ? 0.08 : 0) * load + 0.045 * Math.sin(Math.PI * pivot);
       let stride = null;
-      if (knockdown) {
+      if (heavy) {
         const step = smoothstep(impact - 0.27, impact - 0.04, t) * (1 - smoothstep(recover + 0.04, 1, t));
         stride = forward.scale(0.18 * step);
         stride.y = 0.055 * Math.sin(Math.PI * step);
       }
       this.shiftHipsOverFeet(shift, turn * 0.31, stride, pivot);
       const bend = rising ? 0.32 * load - 0.2 * drive : low ? 0.32 * drive + 0.18 * load
-        : knockdown ? 0.4 * drive - 0.17 * load : 0.09 * drive - 0.04 * load;
+        : heavy ? 0.4 * drive - 0.17 * load : 0.09 * drive - 0.04 * load;
       for (const node of spine) this.turnBone(node, right, bend / spine.length);
       this.turnBone(this.idleNodes.head, right, -bend * 0.8);
       return;
@@ -1777,7 +1914,8 @@ export default class PlayerSystem {
     const ready = Boolean(guard) && this.weaponDrawn && guarding
       && this.pickupTimer <= 0 && this.toolSwapLeft <= 0
       && this.toolNodeKey === this.heldToolKey;
-    this.guardBlend = Math.max(0, Math.min(1, this.guardBlend + (ready ? dt : -dt) / GUARD_FADE));
+    const fade = tool?.grip?.wristBend && this.strikeTimer > 0 ? SWING_HOLD_FADE : GUARD_FADE;
+    this.guardBlend = Math.max(0, Math.min(1, this.guardBlend + (ready ? dt : -dt) / fade));
     if (!this.guardBlend || !guard || !this.armNodes || !this.idleNodes) return;
     const weight = this.guardBlend;
     const forward = new Vector3(Math.sin(this.bodyFacing), 0, Math.cos(this.bodyFacing));
@@ -2047,9 +2185,11 @@ export default class PlayerSystem {
     return Number.isFinite(length) && length > 0 ? length : fallback;
   }
 
-  strike(animKey, pace = 1, comboLevel = null) {
+  strike(animKey, pace = 1, comboLevel = null, strikeAim = null) {
+    this.strikeAim = strikeAim;
     this.swingEntryPose = this.strikeTimer > 0 && this.swingProfile?.carry && comboLevel === this.comboLevel
       ? this.warriorSwingPose(this.strikeProgress()) : null;
+    this.swingEntryRoll = this.swingEntryPose ? this.swingRoll : null;
     this.swingEntry = this.strikeTimer > 0 && this.swingProfile?.link && comboLevel === this.comboLevel
       ? this.swingTransition(this.strikeProgress()) : 0;
     this.swingLink = 0;

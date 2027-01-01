@@ -17,6 +17,12 @@ export const USE_PICK_HEIGHT = 1.5;
 export const USE_REACH = 2.2;
 export const USE_REACH_HEIGHT = 1.2;
 
+export function outlineReady(mesh) {
+  const renderer = mesh.getScene().getOutlineRenderer();
+  const repeated = mesh.instances?.length > 0 || Boolean(mesh.hasThinInstances);
+  return mesh.subMeshes.every((part) => renderer.isReady(part, repeated));
+}
+
 export function rebindAfterOutlines(scene) {
   const renderer = scene.getOutlineRenderer();
   const render = renderer.render.bind(renderer);

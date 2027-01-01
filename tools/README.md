@@ -158,7 +158,15 @@ Místo tvora se zadá `player`. Postavu staví skutečný `PlayerSystem` ze hry
 node tools/capture.cjs player idle --tool club --view side2
 node tools/capture.cjs player strike --tool club --view side2 --frames 8
 node tools/capture.cjs player idle --tool torch --view side2 --focus hand --zoom 0.7
+node tools/capture.cjs player strike --tool greatsword --combat 1 --skill 2 --combo 4 --lead 0.8 --from 0.5 --seconds 4.567 --frames 123 --view diag --turn 99 --zoom 3.8 --motion webp
 ```
+
+`--focus tool` sleduje střed drženého modelu. Obouruční meč `greatsword` má vlastní postoje
+a série pro `--skill 0` až `2` (dvě, tři a čtyři rány). U pevného úchopu
+se měří vzdálenost středu levé pěsti od druhého bodu na rukojeti.
+`--motion webp` uloží alespoň dva snímky jako opakovanou animaci v `tools/_temp/`.
+Počet snímků určuje `--frames`, časový rozsah `--from` a `--seconds`. Pro plynulý pohyb
+počítej přibližně s 30 snímky na sekundu.
 
 Scény: `idle`, `walk`, `run`, `strike` (úder první animací primární rány zbraně, jinak `--anim` s klíčem
 animace, např. `axeChop` nebo `saberDown`), `dodge` (kotoul dopředu),
@@ -168,13 +176,16 @@ s `--grab torch`, schování s `--offhand torch`). `--tool` je klíč z `TOOL_TY
 postoje s tasenou zbraní, `--skill 0` až `--skill 2` vybere stupeň dovednosti pro tento postoj.
 U `strike` přidá `--combo 4` čtyři po sobě jdoucí rány jako při držení tlačítka. Například
 `node tools/capture.cjs player strike --tool club --combat 1 --skill 2 --combo 4 --lead 0.4 --frames 40 --view side2`.
+Pro bodnutí do tvora použij `node tools/capture.cjs player strike --tool spear --combat 1 --skill 1 --target gnaw_rat --distance 1.8 --lead 0.4 --from 0.86 --frames 1 --view side2`.
+Tvor stojí v klidu a hráč při zásahu zarazí zbraň. `--tier` vybírá velikost tvora, `--from` začátek focení v sekundách. Jediný snímek s cílem se uloží bez popisku. S `--anim` se přehraje samotný pohyb bez zaměření.
 `--anim` má přednost a přehraje jen jeden pohyb.
 `--lead 0.3` počká před úderem nebo sbíráním (vidět je pak i přechod tam a zpět),
 `--grip '{"fist":-1}'` zkusmo přepíše úchop nástroje, `--axis '[0,0,1]'` nastaví směr nástroje
 podle osy ruky (obojí jen v ateliéru), `--glance 1` vynutí brzké rozhlédnutí ve stoji, scéna `loot` přehraje prohledání
 truhly nebo mrtvoly (přikrčení, přehrabování a vstání; `--kneel 4` nechá postavu přehrabovat 4 s, jinak 2,5 s). Nástroj drží pravá ruka, ta je vidět
 z pohledu `side2`. `--offhand torch` dá nástroj do levé ruky (pochodeň se ve hře drží vždy v levé). `--bow hand` dá luk do levé ruky (s `--anim bowShot` je vidět natažení tětivy a šíp), `--bow back` na záda. `--wear quiver` pověsí toulec na záda, `--arrows 2` nechá v něm dva šípy (jinak plný). `--focus hand|left|head` míří záběr na ruku nebo hlavu, menší `--zoom` je blíž (hodí se se
-`--zoom 0.6`–`1`). Do konzole
+`--zoom 0.6`–`1`). U každé ruky se měří ohyb zápěstí od přímky předloktí ke kloubu prostředníku
+a ohnutí čtyř prstů od ukazováku po malíček v mm (kladné hodnoty míří do dlaně). Do konzole
 se ke každému snímku vypíše směr osy nástroje (y kladné = nahoru), výška jeho spodku
 a vršku, odstup úchopu od kosti ruky a natočení hlavy: proti směru útoku, proti hrudi (nad 70° vypadá krk zlomeně),
 sklon a naklonění k rameni. U čepelí při švihu přibude `ostří mimo směr` (0 = ostří jde napřed, 90 naplocho, 180 hřbetem). S `--offhand` přibude vzdálenost věci v levé ruce (s plamenem) od hlavy, pravé paže a zbraně. Výstup `tools/_temp/snimky-postava-<nástroj>-<scéna>-<pohled>.png`.

@@ -34,27 +34,38 @@ export default class CaveDrips {
   constructor(scene, onImpact) {
     this.scene = scene;
     this.onImpact = onImpact;
-    this.drops = [];
+    this.source = this.makeSource();
+    this.drops = [this.addDrop()];
     this.used = 0;
+  }
+
+  makeSource() {
+    const source = CreateSphere('caveDrop', { diameter: 1, segments: 8 }, this.scene);
+    const material = new StandardMaterial('terrainCaveDropMat', this.scene);
+    material.diffuseColor = new Color3(0.29, 0.39, 0.44);
+    material.specularColor = new Color3(0.34, 0.38, 0.4);
+    material.specularPower = 48;
+    material.alpha = 0.72;
+    new DropHighlight(material);
+    source.material = material;
+    source.isPickable = false;
+    source.metadata = { skipShadow: true, noReflection: true };
+    source.setEnabled(false);
+    return source;
+  }
+
+  addDrop() {
+    const drop = this.source.createInstance('caveSpray');
+    drop.isPickable = false;
+    drop.metadata = { skipShadow: true, noReflection: true };
+    drop.setEnabled(false);
+    return drop;
   }
 
   show(x, y, z, width, height) {
     let drop = this.drops[this.used];
     if (!drop) {
-      if (!this.drops.length) {
-        drop = CreateSphere('caveDrop', { diameter: 1, segments: 8 }, this.scene);
-        const material = new StandardMaterial('terrainCaveDropMat', this.scene);
-        material.diffuseColor = new Color3(0.29, 0.39, 0.44);
-        material.specularColor = new Color3(0.34, 0.38, 0.4);
-        material.specularPower = 48;
-        material.alpha = 0.72;
-        new DropHighlight(material);
-        drop.material = material;
-      } else {
-        drop = this.drops[0].createInstance('caveSpray');
-      }
-      drop.isPickable = false;
-      drop.metadata = { skipShadow: true, noReflection: true };
+      drop = this.addDrop();
       this.drops.push(drop);
     }
     this.used++;

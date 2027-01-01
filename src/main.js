@@ -9,13 +9,32 @@ import GameScene from './scenes/GameScene.js';
 
 Effect.PersistentMode = true;
 
-const canvas = document.getElementById('render-canvas');
-const engine = new Engine(canvas, false, {
+let canvas = document.getElementById('render-canvas');
+const options = {
   stencil: true,
-  disableWebGL2Support: false,
   adaptToDeviceRatio: true,
   powerPreference: 'high-performance',
-});
+};
+
+async function createEngine() {
+  if (new URLSearchParams(location.search).has('webgpu')) {
+    try {
+      const { createWebGPU } = await import('./webgpu.js');
+      const gpu = await createWebGPU(canvas, options);
+      document.title += ' · WebGPU';
+      return gpu;
+    } catch (error) {
+      console.warn('WebGPU se nepodařilo spustit, používám WebGL.', error);
+      document.title += ' · WebGL';
+      const replacement = canvas.cloneNode(false);
+      canvas.replaceWith(replacement);
+      canvas = replacement;
+    }
+  }
+  return new Engine(canvas, false, { ...options, disableWebGL2Support: false });
+}
+
+const engine = await createEngine();
 
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.05, 0.06, 0.08, 1);

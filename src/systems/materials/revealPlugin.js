@@ -69,7 +69,7 @@ float revealChasmBack(vec3 point, vec3 eye) {
   vec2 back = normalize(eye.xz - point.xz);
   for (int index = 0; index < 4; index += 1) {
     vec2 grid = (point.xz + back * (0.75 + float(index))) / ${CELL_SIZE.toFixed(1)} - revealMapMin.xy;
-    if (texture2D(${REVEAL_SAMPLER}, (floor(grid + 0.5) + 0.5) / revealMapMin.zw).a > 0.5) return 1.0;
+    if (revealTexel((floor(grid + 0.5) + 0.5) / revealMapMin.zw).a > 0.5) return 1.0;
   }
   return 0.0;
 }

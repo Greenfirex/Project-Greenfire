@@ -4,6 +4,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { hash01, smoothstep } from './noise.js';
 import { plantParts } from './plantParts.js';
 
+export const LEAF_BEND_KIND = 'leafBend';
+
 export function preparePalmFronds(mesh, height) {
   const positions = mesh.getVerticesData('position');
   const parts = plantParts(positions, mesh.getIndices());
@@ -67,7 +69,7 @@ export function preparePalmFronds(mesh, height) {
       pose[i * 4 + 3] = seed;
     }
   }
-  mesh.setVerticesData('leafBend', pose, false, 4);
+  mesh.setVerticesData(LEAF_BEND_KIND, pose, false, 4);
 }
 
 export function preparePandanLeaves(mesh, height, rosettes) {
@@ -101,7 +103,7 @@ export function preparePandanLeaves(mesh, height, rosettes) {
       pose[i * 4 + 3] = cluster + seed;
     }
   }
-  mesh.setVerticesData('leafBend', pose, false, 4);
+  mesh.setVerticesData(LEAF_BEND_KIND, pose, false, 4);
 }
 
 export function prepareLeaves(mesh, height, woody = false) {
@@ -140,5 +142,5 @@ export function prepareLeaves(mesh, height, woody = false) {
       pose[i * 4 + 3] = seed;
     }
   }
-  mesh.setVerticesData('leafBend', pose, false, 4);
+  mesh.setVerticesData(LEAF_BEND_KIND, pose, false, 4);
 }

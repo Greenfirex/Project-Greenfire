@@ -43,6 +43,13 @@ export default class SunShaftSystem {
     this.built = false;
   }
 
+  prepare() {
+    if (this.mesh) return;
+    this.build(1);
+    this.built = false;
+    this.mesh.setEnabled(false);
+  }
+
   update(strength, sunDirection, eye) {
     const on = strength > 0.001 && this.spots.length > 0 && eye && sunDirection && sunDirection.y < -0.05;
     if (!on) {
@@ -56,9 +63,8 @@ export default class SunShaftSystem {
     this.material.alpha = strength * SHAFT_BRIGHTNESS;
   }
 
-  build() {
+  build(count = this.spots.length) {
     this.ensureMesh();
-    const count = this.spots.length;
     const uvs = [];
     const indices = [];
     for (let index = 0; index < count; index += 1) {

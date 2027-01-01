@@ -51,12 +51,15 @@ export default class BiteMarks {
     else this.layBite(view);
   }
 
+  prepare() {
+    if (this.arcStrips) return;
+    const fade = (share) => Math.pow(Math.max(0, Math.sin(Math.PI * share)), END_FADE);
+    this.arcStrips = this.makePair('biteArc', [0, 1, 0], SEGMENTS, fade);
+  }
+
   layBite(view) {
     for (const strip of this.laneStrips || []) strip.hide();
-    if (!this.arcStrips) {
-      const fade = (share) => Math.pow(Math.max(0, Math.sin(Math.PI * share)), END_FADE);
-      this.arcStrips = this.makePair('biteArc', [0, 1, 0], SEGMENTS, fade);
-    }
+    this.prepare();
     const start = view.reach * WAVE_START;
     const front = start + (view.reach - start) * view.progress;
     [view.reach, front].forEach((radius, index) => {

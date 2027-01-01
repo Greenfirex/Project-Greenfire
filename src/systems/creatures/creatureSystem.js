@@ -39,11 +39,12 @@ import { createFireBolt } from '../../effects/fireBolt.js';
 import { createPoisonSpit } from '../../effects/poisonSpit.js';
 import { createArcaneWard } from '../../effects/arcaneWard.js';
 import SwingTrail from '../../effects/swingTrail.js';
-import { findCellPath } from '../../utils/gridPath.js';
+import { cellPathSteps, finishSearch, NEIGHBOURS_8 } from '../../utils/gridPath.js';
 import { OUTLINE_GOLD, OUTLINE_CALM, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, OUTLINE_FADE_SPEED, PICKUP_REACH } from '../../utils/outlineStyle.js';
 import { FOOT_PLANT_RATIO, footTrack, trackFoot, releaseFoot } from '../../utils/footContact.js';
 import creatureRush from './creatureRush.js';
 import creatureHunt from './creatureHunt.js';
+import creaturePathCache, { EDGE_BY_BUILDING, EDGE_OPEN, PATH_JOB_EXPIRY } from './creaturePathCache.js';
 
 const TURN_SPEED = 7;
 const PICK_GROUND_SLACK = 0.3;
@@ -73,6 +74,7 @@ const ARRIVE = 0.12;
 const PATH_REPLAN = 0.8;
 const PATH_RETRY = 0.15;
 const NO_PATH_REST = 2;
+const CALM_NO_PATH_REST = 6;
 const PATH_REACH = 0.35;
 const DOOR_REACH = 0.08;
 const DOOR_LINEUP = DOOR_FRAME_DEPTH + 0.25;
@@ -112,10 +114,6 @@ const FALL_RATE = 6;
 const SLOPE_MAX = 0.6;
 const SLOPE_FOLLOW = 8;
 const SLIDE_ANGLES = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, Math.PI / 2, -Math.PI / 2];
-const NEIGHBOURS_8 = [
-  [1, 0], [-1, 0], [0, 1], [0, -1],
-  [1, 1], [1, -1], [-1, 1], [-1, -1],
-];
 const OUTLINE_WIDTH = 0.038;
 const OUTLINE_COMBAT_SPEED = 8;
 const OUTLINE_COMBAT_SCALE = 1.35;
@@ -275,6 +273,11 @@ export default class CreatureSystem {
     this.playerRadius = 0;
     this.doorsBetween = null;
     this.pathCells = new Map();
+    this.pathScan = null;
+    this.pathJobs = new WeakMap();
+    this.pathQueue = new Set();
+    this.workerCells = [];
+    this.pathRequest = 0;
     this.playerAt = null;
     this.playerHead = null;
     this.dayTimeAt = null;
@@ -568,7 +571,8 @@ export default class CreatureSystem {
 
     const marker = createCreatureMarker(this.s);
     marker.parent = holder;
-    const markHeight = (bounds.max.y - bounds.min.y) * scale + MARK_HEIGHT;
+    const bodyHeight = (bounds.max.y - bounds.min.y) * scale;
+    const markHeight = bodyHeight + MARK_HEIGHT;
     marker.position.set(0, markHeight, 0);
     this.meshes.add(marker);
 
@@ -620,10 +624,11 @@ export default class CreatureSystem {
       rig,
       marker,
       markHeight,
+      bodyHeight,
       bodyLength: creatureLength(type) * creatureScale(type, tier),
       renderPitch: 0,
       pickProxy,
-      pickHeight: Math.max(0.35, (bounds.max.y - bounds.min.y) * scale * 0.5),
+      pickHeight: Math.max(0.35, bodyHeight * 0.5),
       markTimer: 0,
       markerIcon: null,
       markerAge: 0,
@@ -870,27 +875,24 @@ export default class CreatureSystem {
     return { i: worldToCell(x), j: worldToCell(z) };
   }
 
-  standableCellNear(cell, rings, cellData) {
+  *standableCellNear(cell, rings, cellData) {
     for (let ring = 0; ring <= rings; ring += 1) {
       for (let di = -ring; di <= ring; di += 1) {
         for (let dj = -ring; dj <= ring; dj += 1) {
           if (Math.max(Math.abs(di), Math.abs(dj)) !== ring) continue;
-          if (!cellData(cell.i + di, cell.j + dj).ok) continue;
-          return { i: cell.i + di, j: cell.j + dj };
+          const result = cellData(cell.i + di, cell.j + dj);
+          if (result.ok) return { i: cell.i + di, j: cell.j + dj, y: result.y };
+          yield;
         }
       }
     }
     return null;
   }
 
-  clearPathCache() {
-    this.pathCells.clear();
-  }
-
   cellInfo(i, j, level = 0) {
     const version = this.objectsVersion ? this.objectsVersion() : 0;
     if (version !== this.pathCellsVersion) {
-      this.pathCells.clear();
+      this.clearPathCache();
       this.pathCellsVersion = version;
     }
     const key = ((i + CELL_KEY_OFFSET) * CELL_KEY_SPAN + (j + CELL_KEY_OFFSET)) * 64 + (level + 32);
@@ -899,14 +901,9 @@ export default class CreatureSystem {
     const x = i * CELL_SIZE;
     const z = j * CELL_SIZE;
     const ok = this.canStand(x, z, level) && !(this.objectInWay && this.objectInWay(x, z, CREATURE_BODY.radius + CREATURE_BODY.margin, level));
-    const entry = { ok, y: ok ? this.groundAt(x, z, level) : 0 };
+    const entry = { ok, y: ok ? this.groundAt(x, z, level) : 0, edges: [], prepared: false };
     this.pathCells.set(key, entry);
     return entry;
-  }
-
-  edgeFits(fromY, toY, fromI, fromJ, toI, toJ, limit, level = 0) {
-    if (Math.abs(toY - fromY) <= limit) return true;
-    return this.pathClear(fromI * CELL_SIZE, fromJ * CELL_SIZE, toI * CELL_SIZE, toJ * CELL_SIZE, level);
   }
 
   reachY(fromX, fromZ, fromY, toX, toZ, level) {
@@ -914,28 +911,24 @@ export default class CreatureSystem {
     return y !== null && this.lineMissesObjects(fromX, fromZ, toX, toZ, level) ? y : null;
   }
 
-  buildPath(creature, targetX, targetZ, targetLevel = creature.level, targetY = null) {
-    this.planningDoors = Boolean(creature.type.npc);
-    try {
-      const local = targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= CELL_SIZE * 3;
-      if (local && creature.stalled) {
-        const detour = this.localPath(creature, targetX, targetZ, targetY);
-        if (detour) return detour;
-      }
-      const cells = this.searchRoute(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
-      if (!cells || cells.length < 2) {
-        return local && !creature.stalled ? this.localPath(creature, targetX, targetZ, targetY) : null;
-      }
-      const points = this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
-      const next = points[1];
-      if (!next.door && this.directReach(creature, next.x, next.z, creature.level)) points.shift();
-      return points;
-    } finally {
-      this.planningDoors = false;
+  *buildPath(creature, targetX, targetZ, targetLevel = creature.level, targetY = null) {
+    const local = targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= CELL_SIZE * 3;
+    if (local && creature.stalled) {
+      const detour = yield* this.localPath(creature, targetX, targetZ, targetY);
+      if (detour) return detour;
     }
+    const cells = yield* this.routeSteps(creature, targetX, targetZ, targetLevel, PATH_GOAL_RINGS, true, targetY);
+    if (!cells || cells.length < 2) {
+      if (local && !creature.stalled) return yield* this.localPath(creature, targetX, targetZ, targetY);
+      return null;
+    }
+    const points = yield* this.smoothCells(cells.slice(0, PATH_LOOKAHEAD), this.stepLimit());
+    const next = points[1];
+    if (!next.door && this.directReach(creature, next.x, next.z, creature.level)) points.shift();
+    return points;
   }
 
-  localPath(creature, targetX, targetZ, targetY) {
+  *localPath(creature, targetX, targetZ, targetY) {
     const { x, z, level } = creature;
     const goal = { i: Math.round((targetX - x) / LOCAL_STEP), j: Math.round((targetZ - z) / LOCAL_STEP), level };
     if (!goal.i && !goal.j) return null;
@@ -955,7 +948,7 @@ export default class CreatureSystem {
       }
       return out;
     };
-    const path = findCellPath({ start: { i: 0, j: 0, level, y: this.footY(creature) }, goal, neighbours, limit: LOCAL_LIMIT });
+    const path = yield* cellPathSteps({ start: { i: 0, j: 0, level, y: this.footY(creature) }, goal, neighbours, limit: LOCAL_LIMIT });
     return path ? path.slice(1).map(({ i, j }) => point(i, j)) : null;
   }
 
@@ -996,7 +989,11 @@ export default class CreatureSystem {
     return level === creature.level && this.canWalkUpTo(creature, player, level, aggro);
   }
 
-  searchRoute(creature, targetX, targetZ, targetLevel, goalRings, partial, targetY = null) {
+  searchRoute(...args) {
+    return finishSearch(this.routeSteps(...args));
+  }
+
+  *routeSteps(creature, targetX, targetZ, targetLevel, goalRings, partial, targetY = null) {
     const limit = this.stepLimit();
     const cellData = this.cellInfo.bind(this);
     const node = (i, j, level, y) => ({ i, j, level, y, layer: this.layerOf(i * CELL_SIZE, j * CELL_SIZE, level, y) });
@@ -1009,28 +1006,22 @@ export default class CreatureSystem {
     const from = exit || { x: creature.x, z: creature.z };
     const startTest = reachable(from.x, from.z, exit ? null : this.footY(creature), creature.level);
     const goalTest = reachable(targetX, targetZ, targetY, targetLevel);
-    const startCell = this.standableCellNear(this.cellAt(from.x, from.z), 2, startTest);
-    const goalCell = this.standableCellNear(this.cellAt(targetX, targetZ), goalRings, goalTest);
-    if (!startCell || !goalCell) return null;
-    const start = node(startCell.i, startCell.j, creature.level, startTest(startCell.i, startCell.j).y);
-    const goal = node(goalCell.i, goalCell.j, targetLevel, goalTest(goalCell.i, goalCell.j).y);
+    const startCell = yield* this.standableCellNear(this.cellAt(from.x, from.z), 2, startTest);
+    if (!startCell) return null;
+    const goalCell = yield* this.standableCellNear(this.cellAt(targetX, targetZ), goalRings, goalTest);
+    if (!goalCell) return null;
+    const start = node(startCell.i, startCell.j, creature.level, startCell.y);
+    const goal = node(goalCell.i, goalCell.j, targetLevel, goalCell.y);
     const edgeCache = new Map();
     const edgeKey = (from, i, j) => `${from.i},${from.j},${from.level},${from.layer}>${i},${j}`;
     const edgeY = (from, toI, toJ) => {
       const key = edgeKey(from, toI, toJ);
       if (edgeCache.has(key)) return edgeCache.get(key);
       const level = from.level;
-      const fromX = from.i * CELL_SIZE;
-      const fromZ = from.j * CELL_SIZE;
-      const toX = toI * CELL_SIZE;
-      const toZ = toJ * CELL_SIZE;
-      const here = cellData(from.i, from.j, level);
-      const to = cellData(toI, toJ, level);
+      const edge = this.cellEdge(from.i, from.j, toI, toJ, level);
       let y = null;
-      if (here.ok && to.ok) {
-        if (this.lineNearBuilding(fromX, fromZ, toX, toZ)) y = this.walkLine(fromX, fromZ, from.y, toX, toZ, level, true);
-        else if (!Number.isFinite(limit) || this.edgeFits(here.y, to.y, from.i, from.j, toI, toJ, limit, level)) y = to.y;
-      }
+      if (edge === EDGE_BY_BUILDING) y = this.walkLine(from.i * CELL_SIZE, from.j * CELL_SIZE, from.y, toI * CELL_SIZE, toJ * CELL_SIZE, level, true);
+      else if (edge === EDGE_OPEN) y = cellData(toI, toJ, level).y;
       edgeCache.set(key, y);
       return y;
     };
@@ -1038,6 +1029,7 @@ export default class CreatureSystem {
     const neighbours = (current) => {
       remaining -= 1;
       const { i, j, level } = current;
+      if (this.routeWorker) this.prepareCell(i, j, level);
       const out = [];
       for (const [di, dj] of NEIGHBOURS_8) {
         if (this.levelAcross && (di === 0 || dj === 0)) {
@@ -1058,7 +1050,6 @@ export default class CreatureSystem {
     const search = {
       start,
       goal,
-      neighbours,
       bounds: {
         minI: Math.min(start.i, goal.i) - PATH_MARGIN,
         maxI: Math.max(start.i, goal.i) + PATH_MARGIN,
@@ -1069,10 +1060,21 @@ export default class CreatureSystem {
     };
     const checked = new Set();
     for (let attempt = 0; attempt < PATH_ATTEMPTS && remaining > 0; attempt += 1) {
-      const cells = findCellPath({ ...search, limit: remaining });
+      let reply;
+      if (partial && !attempt && this.routeWorker && !start.layer && cellData(start.i, start.j, start.level).shared) {
+        reply = yield { ...search, limit: remaining };
+      }
+      let cells;
+      if (reply?.expanded !== undefined) {
+        remaining -= reply.expanded;
+        cells = reply.path;
+      } else {
+        cells = yield* cellPathSteps({ ...search, neighbours, limit: remaining });
+      }
       if (!cells) return null;
       let blocked = false;
       for (let index = 1; index < cells.length; index += 1) {
+        yield;
         const from = cells[index - 1];
         const to = cells[index];
         if (from.level !== to.level) continue;
@@ -1099,16 +1101,18 @@ export default class CreatureSystem {
     return y !== null && Math.abs(y - to.y) <= limit;
   }
 
-  smoothCells(cells, limit) {
+  *smoothCells(cells, limit) {
     const points = cells.map((cell) => ({ x: cell.i * CELL_SIZE, z: cell.j * CELL_SIZE }));
     if (cells.length <= 2) return points;
     const out = [points[0]];
     let index = 0;
     const sameFloor = (from, to) => cells.slice(from, to + 1).every((cell) => cell.level === cells[from].level && cell.layer === cells[from].layer);
     while (index < cells.length - 1) {
+      yield;
       let far = Math.min(index + SMOOTH_SPAN, cells.length - 1);
       while (far > index + 1 && (!sameFloor(index, far) || !this.lineOpen(cells[index], cells[far], limit))) {
         far -= 1;
+        yield;
       }
       if (far === index + 1 && cells[far].level !== cells[index].level) out.push(...this.doorLineup(points[index], points[far]));
       else out.push(points[far]);
@@ -1152,8 +1156,38 @@ export default class CreatureSystem {
     return true;
   }
 
+  cancelPath(creature) {
+    const job = this.pathJobs.get(creature);
+    if (!job) return;
+    this.pathQueue.delete(job);
+    this.pathJobs.delete(creature);
+  }
+
+  plannedPath(creature, goal) {
+    const job = this.pathJobs.get(creature);
+    if (job && job.mode === creature.mode && job.level === creature.level && job.goal.level === goal.level
+      && this.now - job.used <= PATH_JOB_EXPIRY && Math.hypot(creature.x - job.x, creature.z - job.z) <= ARRIVE
+      && Math.hypot(goal.x - job.goal.x, goal.z - job.goal.z) <= (creature.mode === 'chase' ? CELL_SIZE : ARRIVE)
+      && Math.abs((goal.y ?? 0) - (job.goal.y ?? 0)) <= ATTACK_HEIGHT) {
+      job.used = this.now;
+      if (this.pathQueue.has(job)) return undefined;
+      this.pathJobs.delete(creature);
+      return job.path;
+    }
+    this.cancelPath(creature);
+    const next = {
+      id: ++this.pathRequest, creature, mode: creature.mode, level: creature.level,
+      x: creature.x, z: creature.z, goal, used: this.now, created: performance.now(),
+      search: this.buildPath(creature, goal.x, goal.z, goal.level, goal.y),
+    };
+    this.pathJobs.set(creature, next);
+    this.pathQueue.add(next);
+    return undefined;
+  }
+
   moveTo(creature, targetX, targetZ, speed, dt, targetLevel = creature.level, targetY = null) {
     if (targetLevel === creature.level && Math.hypot(targetX - creature.x, targetZ - creature.z) <= ARRIVE) {
+      this.cancelPath(creature);
       creature.path = null;
       creature.pathLost = null;
       creature.pathClock = 0;
@@ -1179,9 +1213,15 @@ export default class CreatureSystem {
         || this.hutEntry(creature, targetX, targetZ, targetLevel);
       const goal = creature.waypoint || { x: targetX, z: targetZ, level: targetLevel, y: targetY };
       const direct = !creature.stalled && this.directReach(creature, goal.x, goal.z, goal.level, goal.y);
-      creature.path = direct ? null : this.buildPath(creature, goal.x, goal.z, goal.level, goal.y);
+      if (direct) this.cancelPath(creature);
+      const planned = direct ? null : this.plannedPath(creature, goal);
+      if (planned === undefined) {
+        creature.pathClock = 0;
+        return false;
+      }
+      creature.path = planned;
       creature.pathLost = !direct && !creature.path ? { x: targetX, z: targetZ } : null;
-      if (creature.pathLost) creature.pathClock = NO_PATH_REST;
+      if (creature.pathLost) creature.pathClock = creature.mode === 'chase' ? NO_PATH_REST : CALM_NO_PATH_REST;
       creature.pathIndex = 0;
       creature.stalled = false;
     }
@@ -1820,7 +1860,7 @@ export default class CreatureSystem {
       const stalking = type.stalk && creature.cooldown > 0 && gap <= type.stalk.range;
       const speed = stalking ? type.stalk.speed * creature.tier.speed : type.walkSpeed * creature.tier.speed * boost;
       const arrived = this.moveTo(creature, player.x - dirX * standoff, player.z - dirZ * standoff, speed, dt, playerFloor, player.y);
-      const blocked = !arrived && (!creature.walking || creature.stuckTime >= PATH_STALL);
+      const blocked = !arrived && !this.pathJobs.has(creature) && (!creature.walking || creature.stuckTime >= PATH_STALL);
       creature.blockedTime = blocked ? creature.blockedTime + dt : 0;
       if (creature.blockedTime > CHASE_STUCK_SECONDS) {
         creature.giveUpUntil = this.now + (type.confusedSeconds || 1.4) + GIVE_UP_SECONDS;
@@ -2454,7 +2494,7 @@ export default class CreatureSystem {
     creature.wardShown = on;
     if (!creature.wardEffect) {
       if (!on) return;
-      creature.wardEffect = createArcaneWard(creature.holder, creature.markHeight - MARK_HEIGHT);
+      creature.wardEffect = createArcaneWard(creature.holder, creature.bodyHeight);
     }
     if (creature.wardHit) {
       creature.wardEffect.flash(creature.wardHit);
@@ -2918,6 +2958,7 @@ export default class CreatureSystem {
     const blend = 1 - Math.pow(RENDER_SMOOTHING, seconds);
     const sinceTick = this.sinceTick ? this.sinceTick() : 0;
     this.hoverTime += seconds;
+    this.preparePaths();
     const head = this.playerHead?.();
     for (const creature of [...this.creatures, ...this.npcs]) {
       creature.renderX += (creature.x - creature.renderX) * blend;
@@ -3163,6 +3204,11 @@ export default class CreatureSystem {
       }
       if (!flash.left) this.hitFlashes.delete(creature);
     }
+  }
+
+  outlinedMeshes() {
+    return this.creatures.flatMap((creature) => creature.meshes)
+      .filter((mesh) => !mesh.metadata?.noOutline && !mesh.isAnInstance && mesh.material && mesh.subMeshes?.length);
   }
 
   applyOutline(creature, color, widthScale, pulseSpeed) {
@@ -3456,7 +3502,7 @@ export default class CreatureSystem {
       if (!holder || holder.isDisposed()) return null;
       const { x, z } = holder.position;
       if (Math.hypot(x - center.x, z - center.z) > range) return null;
-      const size = creature.markHeight - MARK_HEIGHT;
+      const size = creature.bodyHeight;
       this.sensed.add(creature);
       return { kind, x, y: creature.y, z, height: kind === 'item' ? size / 2 : size };
     };
@@ -3667,4 +3713,4 @@ export default class CreatureSystem {
   }
 }
 
-Object.assign(CreatureSystem.prototype, creatureRush, creatureHunt);
+Object.assign(CreatureSystem.prototype, creatureRush, creatureHunt, creaturePathCache);

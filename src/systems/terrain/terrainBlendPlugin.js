@@ -1,5 +1,6 @@
 // Doplněk materiálu terénu — přimíchá barvu až tří sousedních povrchů podle váhových map.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import { scatteredColor } from './terrainReliefPlugin.js';
 
 const SECOND_SLOT = 'TERRAIN_BLEND_SECOND';
 const THIRD_SLOT = 'TERRAIN_BLEND_THIRD';
@@ -107,7 +108,9 @@ export default class TerrainBlendPlugin extends MaterialPluginBase {
     return `
           float ${amount} = blendWeights.${channel};
           #ifdef SCATTER_BLEND${suffix}
-            vec3 ${sample} = scatteredColor(blendSampler${suffix}, vPositionW.xz / ${tile}).rgb * vColor.rgb;
+            vec4 patchColor${suffix};
+            ${scatteredColor(`blendSampler${suffix}`, `vPositionW.xz / ${tile}`, `patchColor${suffix}`)}
+            vec3 ${sample} = patchColor${suffix}.rgb * vColor.rgb;
           #else
             vec3 ${sample} = texture2D(blendSampler${suffix}, vPositionW.xz / ${tile}).rgb * vColor.rgb;
           #endif

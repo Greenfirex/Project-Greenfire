@@ -111,6 +111,7 @@ export function createCreatureMarker(scene, size = 0.48) {
   plane.isPickable = false;
   plane.receiveShadows = false;
   plane.renderingGroupId = 1;
+  setMarkerIcon(plane, scene, 'eye', 0);
   plane.setEnabled(false);
   return plane;
 }

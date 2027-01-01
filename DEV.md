@@ -8,6 +8,13 @@ Hra a ovládání: [README.md](README.md). Úkoly: [TODO.md](TODO.md). Editor:
 
 ## Architektura
 
+Hra běžně používá WebGL. Pro porovnání otevři stejnou adresu s `?webgpu` a ověř v titulku karty,
+že běží WebGPU. Když inicializace selže, hra vytvoří nové plátno pro WebGL. Překladače grafických
+programů se načítají z místních souborů Babylonu jen pro WebGPU. Materiály, stíny a obrysy
+s vlastní pózou používají GLSL kvůli společným doplňkům pro oba režimy.
+Babylon 8 na WebGPU generuje zmenšeniny pole textur jen pro vrstvu 0. Zbytek doplňuje
+`terrainMaterials.js` přes interní rozhraní enginu. Po aktualizaci Babylonu ověř hlavně písek na pobřeží.
+
 ```
 src/
   main.js          engine, plátno, render loop
@@ -1263,9 +1270,20 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   aby se obraz při jízdě nezasekával. První dvě sekundy lze přípravu přeskočit ještě před zadáním práce.
   Potom se čeká jen na malou skupinu rozpracovaných vzhledů, nejdřív v přímém pohledu a potom v odrazu.
   Přeskočit zastaví další zadávání a ihned vrátí běžné vykreslování. Ovladač už přijaté úlohy dokončí.
-- Totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a po malých dávkách.
+- Ve WebGL totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a po malých dávkách.
+  Na WebGPU překlad GLSL opakovaně zablokoval obraz na stovky milisekund, takže se tam tato příprava vynechá.
+  Při prvním zobrazení nové oblasti nebo efektu proto může být znát prodleva.
   Bez toho první příchod na nové místo nebo do boje zasekl hru i na víc než vteřinu. Na načítací obrazovku to nepatří,
-  celý ostrov trvá přes minutu.
+  celý ostrov trvá přes minutu. Co se vytváří až při použití, příprava nevidí: nový efekt musí mít materiál a síť už
+  na jejím začátku (`prepare()`, jako `biteMarks.js` nebo `sunShaftSystem.js`), jinak se obraz při prvním ukázání zastaví.
+  Původní modely stromů nemají ohyb listů a nikdy se nekreslí, `islandLooks` je proto vynechává.
+- Průchodnost mezi políčky si tvorové pamatují společně (`creaturePathCache.js`) a okolí hráče se počítá dopředu po 1 ms
+  za snímek. Známé průchody mimo stavby a přechody pater dostává i `creatureRouteWorker.js`.
+  Trasu pro pohyb ověří scéna. Když vláknu chybí údaje nebo neodpoví, scéna hledá po částech
+  se společným rozpočtem 2 ms na snímek. Po 200 ms čekání se rozpočet zvýší na 6 ms,
+  aby složitá cesta při nízké snímkové frekvenci netrvala příliš dlouho. Tvorové se ve frontě střídají po jednotlivých krocích.
+  Při změně překážek vyčisti i rozpracované cesty přes `clearPathCache()`. Ověření dostupnosti cíle
+  při rozhodování tvorů zůstává synchronní.
 - Nástroj Vybrat (`scenes/sceneInspect.js`) ukazuje obsah a dveře jen naoko: nesmí volat `lootSystem.open`, `toggleDoor`
   ani `readFind`, ty zapisují do uložené hry.
 - Tvorové mimo záběr editoru jsou skrytí (`refreshCreatureSight`), jinak se animoval celý ostrov.

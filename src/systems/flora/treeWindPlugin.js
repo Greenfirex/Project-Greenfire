@@ -3,6 +3,7 @@
 // Visící rostliny (liány) to mají obráceně: nahoře pevně, nejvíc se houpe spodní konec.
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { gustCode, windMotion, windFlow } from '../../utils/plantWind.js';
+import { LEAF_BEND_KIND } from '../../utils/foliageMotion.js';
 
 const WIND_CODE = `
   float windHeight = clamp((positionUpdated.y - windShape.x) * windShape.y, 0.0, 1.0);
@@ -58,12 +59,12 @@ export default class TreeWindPlugin extends MaterialPluginBase {
   }
 
   prepareDefines(defines, scene, mesh) {
-    defines.LEAF_BEND = Boolean(mesh?.isVerticesDataPresent('leafBend'));
+    defines.LEAF_BEND = Boolean(mesh?.isVerticesDataPresent(LEAF_BEND_KIND));
     defines.PANDAN_ROSETTES = this.pandan && defines.LEAF_BEND;
   }
 
   getAttributes(attributes, scene, mesh) {
-    if (mesh?.isVerticesDataPresent('leafBend')) attributes.push('leafBend');
+    if (mesh?.isVerticesDataPresent(LEAF_BEND_KIND)) attributes.push(LEAF_BEND_KIND);
   }
 
   getUniforms() {

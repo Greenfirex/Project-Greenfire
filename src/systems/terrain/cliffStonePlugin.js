@@ -39,23 +39,24 @@ float seepZone(vec3 point, vec4 source, float grain, inout float dampStone) {
   float stream = 1.0 - smoothstep(0.045, 0.19, abs(line));
   float threads = cliffStoneNoise(vec2(line * 10.5 + source.z, delta.y * 0.62));
   return wet * max(stream, smoothstep(0.37, 0.7, threads));
-}
-vec3 coastalSample(sampler2D tex, vec3 point, vec3 weights) {
-  return texture2D(tex, point.zy).rgb * weights.x
-    + texture2D(tex, point.xz).rgb * weights.y
-    + texture2D(tex, point.xy).rgb * weights.z;
 }`;
+
+function coastalSample(tex, point) {
+  return `(texture2D(${tex}, (${point}).zy).rgb * rockWeights.x
+    + texture2D(${tex}, (${point}).xz).rgb * rockWeights.y
+    + texture2D(${tex}, (${point}).xy).rgb * rockWeights.z)`;
+}
 
 const COASTAL_CODE = `
 vec3 rockPoint = vPositionW / COASTAL_TILE;
 vec3 rockWeights = pow(abs(normalW), vec3(4.0));
 rockWeights /= max(dot(rockWeights, vec3(1.0)), 0.0001);
-vec3 rockColor = coastalSample(diffuseSampler, rockPoint, rockWeights);
-vec2 rockSurface = coastalSample(coastalSurface, rockPoint, rockWeights).rg;
+vec3 rockColor = ${coastalSample('diffuseSampler', 'rockPoint')};
+vec2 rockSurface = ${coastalSample('coastalSurface', 'rockPoint')}.rg;
 float rockPatch = cliffStoneNoise(vPositionW.xz * 0.49 + vec2(3.7, 9.2));
 float rockBand = sin(vPositionW.y * 3.6 + rockPatch * 4.1 + vPositionW.x * 0.27);
 float rockVein = smoothstep(0.35, 1.0, rockBand) * (0.18 + 0.34 * rockPatch);
-vec3 rockDark = coastalSample(coastalDark, rockPoint * 0.69, rockWeights);
+vec3 rockDark = ${coastalSample('coastalDark', 'rockPoint * 0.69')};
 float rockSeep = cliffStoneNoise(vPositionW.xz * 2.4 + vPositionW.y * 0.14);
 float rockLow = 1.0 - smoothstep(0.45, 1.65, vPositionW.y);
 float rockWet = smoothstep(0.5, 0.86, 0.52 * rockPatch + 0.38 * rockSeep + 0.21 * rockLow);

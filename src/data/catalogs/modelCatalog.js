@@ -294,6 +294,8 @@ export const PLAYER_ANIM_SPEEDS = {
   climbTop: 1.5,
 };
 
+const CLUB_LEFT_RANGE = { start: 0.86, end: 1.75 };
+
 export const PLAYER_ANIM_RANGES = {
   punch: { start: 1.45, end: 2.35 },
   punchLeft: { start: 0.25, end: 0.75 },
@@ -302,9 +304,9 @@ export const PLAYER_ANIM_RANGES = {
   clubHeavy: { start: 0.35, end: 2.2 },
   clubWide: { start: 0, end: 1.2 },
   clubRight: { start: 0.14, end: 0.84 },
-  clubLeft: { start: 0.86, end: 1.75 },
+  clubLeft: CLUB_LEFT_RANGE,
   clubCrush: { start: 0.62, end: 2.2 },
-  clubOpen: { start: 0.72, end: 1.75 },
+  clubOpen: CLUB_LEFT_RANGE,
   clubSlant: { start: 0.02, end: 1.1 },
   clubRise: { start: 1.1, end: 1.6 },
   clubFinish: { start: 0.8, end: 2.2 },
@@ -390,25 +392,27 @@ export const PLAYER_CLIMB_DOWN = {
 
 export const PLAYER_CAST_PEAKS = { castSpell: 0.8, summonSpell: 10.25 };
 
+const CLUB_LEFT_SWING = { share: 1, from: 0.02, full: 0.48, grab: 0.4, pitch: [35, -24], yaw: [125, -60], release: 0.63, limit: 3 };
+
 export const PLAYER_ANIM_SWING_ALONG = {
   saberWide: { ownWrist: true, share: 0.8, from: 0.1, full: 0.24 },
   saberBack: { ownWrist: true, share: 0.8, from: 0.1, full: 0.24 },
-  saberSlant: { ownWrist: true, share: 0.8, from: 0.44, full: 0.62 },
-  saberRise: { ownWrist: true, share: 0.8, from: 0.04, full: 0.17 },
+  saberSlant: { dip: 0.72, ownWrist: true, share: 0.8, from: 0.44, full: 0.62 },
+  saberRise: { dip: 0.65, ownWrist: true, share: 0.8, from: 0.04, full: 0.17 },
   saberLunge: { ownWrist: true, share: 0.8, from: 0.17, full: 0.34 },
   saberRight: { ownWrist: true, share: 0.8, from: 0.22, full: 0.42 },
   saberLeft: { ownWrist: true, share: 0.8, from: 0.06, full: 0.22 },
   saberSweep: { ownWrist: true, share: 0.8, from: 0.3, full: 0.46 },
-  saberWhirl: { ownWrist: true, share: 0.8, from: 0.16, full: 0.32 },
-  axeChop: { ownWrist: [0.05, 0.22], share: 0.8, from: 0.24, full: 0.38, release: 0.6 },
+  saberWhirl: { dip: 0.65, ownWrist: true, share: 0.8, from: 0.16, full: 0.32 },
+  axeChop: { dip: 0.6, ownWrist: [0.05, 0.22], share: 0.8, from: 0.24, full: 0.38, release: 0.6 },
   axeHew: { ownWrist: true, share: 0.8, from: 0.22, full: 0.42 },
   axeBack: { ownWrist: true, share: 0.8, from: 0.06, full: 0.22 },
-  axeCleave: { ownWrist: [0.05, 0.22], share: 0.8, from: 0.24, full: 0.38 },
-  axeRise: { ownWrist: true, share: 0.8, from: 0.04, full: 0.17 },
-  axeSplit: { ownWrist: true, share: 0, from: 0.56, full: 0.7 },
+  axeCleave: { dip: 0.65, ownWrist: [0.05, 0.22], share: 0.8, from: 0.24, full: 0.38 },
+  axeRise: { dip: 0.65, ownWrist: true, share: 0.8, from: 0.04, full: 0.17 },
+  axeSplit: { dip: 0.25, ownWrist: true, share: 0, from: 0.56, full: 0.7 },
   axeSide: { ownWrist: true, share: 0.8, from: 0.26, full: 0.38 },
   axeWide: { ownWrist: true, share: 0.8, from: 0.4, full: 0.49 },
-  saberDown: { ownWrist: true, share: 0.8, from: 0.52, full: 0.65 },
+  saberDown: { dip: 0.3, ownWrist: true, share: 0.8, from: 0.52, full: 0.65 },
   clubBack: { share: 0.8, from: 0.2, full: 0.32 },
   spearStep: { limit: 4, path: [{ at: 0, pitch: 5, yaw: 0, share: 0 }, { at: 0.12, pitch: 4, yaw: 0, share: 1 }, { at: 0.48, pitch: -3, yaw: 0, share: 1 }, { at: 1.2, pitch: 10, yaw: 0, share: 1 }] },
   thrust: { share: 1, from: 0.7, full: 0.82 },
@@ -417,19 +421,19 @@ export const PLAYER_ANIM_SWING_ALONG = {
   spearDrive: { limit: 4, path: [{ at: 0, pitch: 5, yaw: 0, share: 0 }, { at: 0.12, pitch: 3, yaw: 0, share: 1 }, { at: 0.48, pitch: -2, yaw: 0, share: 1 }, { at: 0.86, pitch: 5, yaw: 0, share: 1 }] },
   spearJab: { limit: 4, path: [{ at: 0, pitch: 4, yaw: 0, share: 1 }, { at: 0.53, pitch: -12, yaw: 0, share: 1 }, { at: 0.99, pitch: 3, yaw: 0, share: 1 }] },
   spearLunge: { limit: 4, path: [{ at: 0, pitch: 5, yaw: 0, share: 0 }, { at: 0.12, pitch: 4, yaw: 0, share: 1 }, { at: 0.48, pitch: -5, yaw: 0, share: 1 }, { at: 1.2, pitch: 10, yaw: 0, share: 1 }] },
-  clubHeavy: { share: 1, from: 0.6, full: 0.85, grab: 0.2, pitch: [225, -36], limit: 4 },
+  clubHeavy: { dip: 0, share: 1, from: 0.6, full: 0.85, grab: 0.2, pitch: [225, -27], limit: 4 },
   clubWide: { share: 0.8, from: 0.4, full: 0.49 },
   clubRight: { share: 0.8, from: 0.26, full: 0.35 },
-  clubLeft: { share: 1, from: 0.02, full: 0.48, grab: 0.4, pitch: [35, -24], yaw: [125, -60], release: 0.63, limit: 3 },
-  clubCrush: { share: 1, from: 0.33, full: 0.58, grab: 0.2, pitch: [225, -36], limit: 4 },
-  clubOpen: { share: 1, from: 0.16, full: 0.62, grab: 0.4, pitch: [35, -24], yaw: [125, -60], release: 0.77, limit: 3 },
-  clubSlant: { limit: 4, path: [
+  clubLeft: CLUB_LEFT_SWING,
+  clubCrush: { dip: 0, share: 1, from: 0.33, full: 0.58, grab: 0.2, pitch: [225, -27], limit: 4 },
+  clubOpen: { dip: 0.8, ...CLUB_LEFT_SWING, grab: 0.07 },
+  clubSlant: { dip: 0.4, limit: 4, path: [
     { at: 0.06, pitch: 15, yaw: 0, share: 0 }, { at: 0.2, pitch: 75, yaw: 15, share: 1 }, { at: 0.42, pitch: 155, yaw: 25, share: 1 },
     { at: 0.53, pitch: 165, yaw: 25, share: 1 }, { at: 0.69, pitch: 5, yaw: 12, share: 1 }, { at: 0.78, pitch: -32, yaw: 40, share: 1 },
     { at: 0.92, pitch: -40, yaw: 60, share: 0 },
   ] },
-  clubRise: { share: 1, from: 0.04, full: 0.34, grab: 0.25, pitch: [-60, 130], limit: 3 },
-  clubFinish: { share: 1, from: 0.15, full: 0.4, grab: 0.2, pitch: [225, -36], limit: 4 },
+  clubRise: { dip: 0.5, share: 1, from: 0.04, full: 0.34, grab: 0.25, pitch: [-60, 130], limit: 3 },
+  clubFinish: { dip: 0, share: 1, from: 0.15, full: 0.4, grab: 0.2, pitch: [225, -27], limit: 4 },
 };
 
 export const PLAYER_ANIM_SNAP = { mine: { at: 0.6, speed: 2.6 } };
@@ -442,9 +446,9 @@ export const PLAYER_ANIM_BEATS = {
   clubRight: { windup: { to: 0.24, seconds: 0.4 }, strike: { to: 0.44, seconds: 0.09 }, follow: { to: 0.58, seconds: 0.2 }, pause: 0.08, recover: 0.31 },
   clubLeft: { windup: { to: 0.15, seconds: 0.38 }, strike: { to: 0.33, seconds: 0.09 }, follow: { to: 0.5, seconds: 0.2 }, pause: 0.08, recover: 0.33 },
   clubCrush: { windup: { to: 0.37, seconds: 0.38 }, strike: { to: 0.57, seconds: 0.11 }, pause: 0.12, recover: 0.45 },
-  clubOpen: { windup: { to: 0.29, seconds: 0.36 }, strike: { to: 0.47, seconds: 0.08 }, follow: { to: 0.64, seconds: 0.18 }, pause: 0.07, recover: 0.38 },
+  clubOpen: { windup: { to: 0.15, seconds: 0.36 }, strike: { to: 0.33, seconds: 0.08 }, follow: { to: 0.5, seconds: 0.18 }, pause: 0.07, recover: 0.38 },
   clubSlant: { windup: { to: 0.53, seconds: 0.34 }, strike: { to: 0.69, seconds: 0.08 }, follow: { to: 0.86, seconds: 0.18 }, pause: 0.07, recover: 0.4 },
-  clubRise: { windup: { to: 0.06, seconds: 0.32 }, strike: { to: 0.18, seconds: 0.08 }, follow: { to: 0.34, seconds: 0.2 }, pause: 0.07, recover: 0.4 },
+  clubRise: { windup: { to: 0.055, seconds: 0.32 }, strike: { to: 0.093, seconds: 0.08 }, follow: { to: 0.25, seconds: 0.2 }, pause: 0.07, recover: 0.4 },
   saberWide: { windup: { to: 0.18, seconds: 0.32 }, strike: { to: 0.32, seconds: 0.08 }, follow: { to: 0.46, seconds: 0.12 }, pause: 0.06, recover: 0.33 },
   saberBack: { windup: { to: 0.14, seconds: 0.32 }, strike: { to: 0.28, seconds: 0.08 }, follow: { to: 0.44, seconds: 0.12 }, pause: 0.06, recover: 0.33 },
   saberSlant: { windup: { to: 0.44, seconds: 0.32 }, strike: { to: 0.6, seconds: 0.08 }, follow: { to: 0.66, seconds: 0.2 }, pause: 0.06, recover: 0.25 },
@@ -459,7 +463,7 @@ export const PLAYER_ANIM_BEATS = {
   axeBack: { windup: { to: 0.06, seconds: 0.34 }, strike: { to: 0.2, seconds: 0.09 }, follow: { to: 0.36, seconds: 0.2 }, pause: 0.08, recover: 0.37 },
   axeCleave: { windup: { to: 0.22, seconds: 0.42 }, strike: { to: 0.37, seconds: 0.1 }, follow: { to: 0.44, seconds: 0.16 }, pause: 0.08, recover: 0.32 },
   axeRise: { windup: { to: 0.04, seconds: 0.34 }, strike: { to: 0.15, seconds: 0.09 }, follow: { to: 0.24, seconds: 0.22 }, pause: 0.08, recover: 0.35 },
-  axeSplit: { windup: { to: 0.56, seconds: 0.42 }, strike: { to: 0.69, seconds: 0.1 }, follow: { to: 0.8, seconds: 0.1 }, pause: 0.14, recover: 0.38 },
+  axeSplit: { windup: { to: 0.49, seconds: 0.42 }, strike: { to: 0.578, seconds: 0.1 }, follow: { to: 0.7, seconds: 0.1 }, pause: 0.14, recover: 0.38 },
   axeSide: { windup: { to: 0.3, seconds: 0.4 }, strike: { to: 0.4, seconds: 0.08 }, follow: { to: 0.52, seconds: 0.08 }, pause: 0.1, recover: 0.44 },
   axeWide: { windup: { to: 0.38, seconds: 0.44 }, strike: { to: 0.58, seconds: 0.09 }, follow: { to: 0.72, seconds: 0.09 }, pause: 0.1, recover: 0.38 },
   saberDown: { windup: { to: 0.5, seconds: 0.36 }, strike: { to: 0.64, seconds: 0.08 }, follow: { to: 0.71, seconds: 0.1 }, pause: 0.06, recover: 0.31 },

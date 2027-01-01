@@ -205,7 +205,7 @@ export function createGrassMaterial(scene, options) {
   registerShaders();
   const material = new ShaderMaterial(options.name || 'wildGrassMat', scene, { vertex: 'grass', fragment: 'grass' }, {
     defines: options.wideLeaves ? ['#define WIDE_LEAVES'] : [],
-    attributes: ['position', 'normal', 'uv', 'uv2', 'world0', 'world1', 'world2', 'world3', 'grassBend'],
+    attributes: ['position', 'normal', 'uv', 'uv2', 'grassBend'],
     uniforms: ['viewProjection', 'view', 'grass', 'windFlow', 'clumpHeight', 'sway', 'baseTint', 'saturation', 'variety', 'lightDir', 'dayness', 'canopyShade', 'uvFlip', 'uvScale', 'patchPick', 'groundMode', 'groundTile', ...REVEAL_UNIFORM_NAMES, ...FIRE_UNIFORM_NAMES],
     samplers: ['diffuseSampler', REVEAL_SAMPLER, REVEAL_SIGHT_SAMPLER, ...FIRE_SAMPLERS],
   });

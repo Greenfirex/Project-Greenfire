@@ -2,6 +2,8 @@
 // takže by obkreslil klidový model (u papouška sedící i letící tvar najednou).
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { outlineVertexShader } from '@babylonjs/core/Shaders/outline.vertex';
+import '@babylonjs/core/Shaders/outline.fragment';
+import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 const POSE_FROM = 'vec3 offsetPosition=';
@@ -34,6 +36,7 @@ function posedRenderer(renderer, pose) {
   const createEffect = (name, options) => {
     const effect = engine.createEffect({ vertex: pose.shader, fragment: name }, {
       ...options,
+      shaderLanguage: ShaderLanguage.GLSL,
       attributes: [...new Set([...options.attributes, VertexBuffer.UVKind, pose.attribute])],
       uniformsNames: pose.time ? [...options.uniformsNames, pose.time] : options.uniformsNames,
     }, engine);

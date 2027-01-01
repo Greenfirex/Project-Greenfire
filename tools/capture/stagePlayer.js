@@ -48,8 +48,17 @@ function toolReport(player) {
   const axis = Vector3.TransformNormal(Vector3.Up(), node.getWorldMatrix()).normalize();
   const base = node.getAbsolutePosition();
   const hand = player.handSlot ? player.handSlot.getAbsolutePosition() : null;
-  const blade = TOOL_TYPES[player.toolNodeKey]?.grip?.edge;
+  const grip = TOOL_TYPES[player.toolNodeKey]?.grip;
+  const blade = grip?.edge;
+  let gap = null;
+  if (grip?.support && grip.slideTo == null && player.leftArm && player.supportBlend === 1) {
+    const center = player.fistCenter(player.leftArm);
+    player.shiftToThumb(center, player.leftArm, grip);
+    const support = Vector3.TransformCoordinates(new Vector3(0, grip.support, 0), node.getWorldMatrix());
+    gap = Math.round(Vector3.Distance(center, support) * 1000);
+  }
   return {
+    gap,
     edge: blade ? Vector3.TransformNormal(Vector3.FromArray(blade), node.getWorldMatrix()).normalize().asArray() : null,
     tip: base.add(axis.scale(BLADE_AT)).asArray(),
     axis: [rounded(axis.x, 2), rounded(axis.y, 2), rounded(axis.z, 2)],
@@ -63,6 +72,17 @@ function toolReport(player) {
 
 function degrees(value) {
   return Math.round(value * 180 / Math.PI);
+}
+
+function wristReport(arm, side) {
+  if (!arm?.fore || arm.fingers.length !== 12) return null;
+  const wrist = arm.hand.getAbsolutePosition();
+  const fore = wrist.subtract(arm.fore.getAbsolutePosition()).normalize();
+  const joints = arm.fingers.map(node => node.getAbsolutePosition());
+  const hand = joints[3].subtract(wrist).normalize();
+  const palm = Vector3.Cross(joints[0].subtract(joints[9]), hand).normalize().scale(side);
+  const curl = [0, 3, 6, 9].map(i => Math.round(1000 * Vector3.Dot(joints[i + 2].subtract(joints[i]), palm)));
+  return { bend: degrees(Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(fore, hand))))), curl };
 }
 
 function headReport(player) {
@@ -156,7 +176,7 @@ function walkTracks(player, scene, run, sand) {
   };
 }
 
-export async function runPlayer(options, { scene, canvas, camera, aimCamera, sand }) {
+export async function runPlayer(options, { scene, canvas, camera, aimCamera, sand, target, poseTarget }) {
   const scenario = SCENES.includes(options.scene) ? options.scene : 'idle';
   const toolKey = options.tool || null;
   if (toolKey && !TOOL_TYPES[toolKey]) return { error: `neznámý nástroj: ${toolKey}` };
@@ -238,6 +258,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const bounds = root.getHierarchyBoundingVectors(true);
   const height = bounds.max.y - bounds.min.y;
   aimCamera({ height, length: height * 0.6 }, options);
+  if (target) camera.target.z = target.z / 2;
   const focusOn = { hand: () => player.handSlot, left: () => player.leftSlot, head: () => player.idleNodes && player.idleNodes.head, hip: () => player.sheathSlot }[options.focus];
 
   const tool = TOOL_TYPES[toolKey];
@@ -249,12 +270,16 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   if (scenario === 'read' && !(readItem && readItem.read)) return { error: `tohle se nedá číst: ${readKey}` };
   const readInk = itemSpell(readKey) || RECIPE_INK;
   const attack = new PlayerAttackSystem();
+  if (target) {
+    attack.candidates = () => [target];
+    attack.onHit = () => { player.strikeConnected = true; };
+  }
   const level = Number(options.skill || 0);
   attack.skillOf = (key) => ({ level, speed: skillStage(key, level).speed || 0 });
   attack.setWeapon(tool);
   const primary = attack.primary;
   const weaponAnim = primary.anim;
-  const strikes = scenario === 'strike' && !options.anim ? Number(options.combo || 0) : 0;
+  const strikes = scenario === 'strike' && !options.anim ? Number(options.combo || (target ? 1 : 0)) : 0;
   let strikesLeft = strikes;
   player.holdingCombo = () => strikesLeft > 0 && attack.cooldown > 0;
   const anim = options.anim || (Array.isArray(weaponAnim) ? weaponAnim[0] : weaponAnim);
@@ -379,11 +404,17 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   const tracks = scenario === 'tracks' ? walkTracks(player, scene, Boolean(options.run), sand) : null;
 
   const count = Math.max(1, options.frames || 8);
-  const shots = Array.from({ length: count }, (_, index) => (seconds * index) / Math.max(1, count - 1));
+  const from = Math.min(seconds, options.from || 0);
+  const shots = Array.from({ length: count }, (_, index) => from + ((seconds - from) * index) / Math.max(1, count - 1));
   const frames = [];
   let clock = 0;
   let started = !action;
   const aimFocus = () => {
+    if (options.focus === 'tool' && player.toolNode) {
+      const { min, max } = player.toolNode.getHierarchyBoundingVectors(true);
+      camera.target.copyFrom(Vector3.Center(min, max));
+      return;
+    }
     const focus = focusOn ? focusOn() : null;
     if (focus) camera.target.copyFrom(focus.getAbsolutePosition());
   };
@@ -407,6 +438,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
       if (scenario === 'sit' && player.seat && player.seat.phase === 'sit' && clock >= lead + player.animLength('sitDown', 0) + SIT_HOLD) player.standUp();
       if (tracks) tracks.step();
       else if (!moving) player.update(STEP);
+      if (poseTarget) poseTarget(STEP, clock);
       aimFocus();
       scene.render();
       clock += STEP;
@@ -419,9 +451,11 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
     }
     frames.push({
       time: Number(time.toFixed(2)),
-      label: tracks ? `${player.currentKey || ''} stopy ${tracks.count}` : player.currentKey || '',
+      label: tracks ? `${player.currentKey || ''} stopy ${tracks.count}` : player.strikeTimer > 0 && player.swingProfile ? player.strikeAnim : player.currentKey || '',
       tool: toolReport(player),
       head: headReport(player),
+      rightWrist: wristReport(player.armNodes, 1),
+      leftWrist: wristReport(player.leftArm, -1),
       offHand: offHandReport(player),
       hand: player.handSlot ? rounded(player.handSlot.getAbsolutePosition().y, 2) : null,
       image: canvas.toDataURL('image/png'),
@@ -429,7 +463,7 @@ export async function runPlayer(options, { scene, canvas, camera, aimCamera, san
   }
   return {
     player: true,
-    creature: `postava-${toolKey || sheathKey || 'bez-nastroje'}`,
+    creature: `postava-${toolKey || sheathKey || 'bez-nastroje'}${target ? '-' + options.target : ''}`,
     height: Number(height.toFixed(2)),
     groundLine: null,
     frames,

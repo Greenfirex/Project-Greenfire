@@ -32,7 +32,7 @@ export function lampLightLoop(total, point, normal, anySide, falloff = 'max(0.0,
 const POISSON = ['vec3(-1.0, 1.0, -1.0)', 'vec3(1.0, -1.0, -1.0)', 'vec3(-1.0, -1.0, -1.0)', 'vec3(1.0, -1.0, 1.0)'];
 
 function shadowCode(index) {
-  const taps = POISSON.map((offset) => `lit -= fireShadowDepth(fireShadow${index}, dir + ${offset} * fireShadowInfo.y) < depth ? 0.25 : 0.0;`).join('\n          ');
+  const taps = POISSON.map((offset) => `lit -= fireShadowDepth(fireSample(fireShadow${index}, dir + ${offset} * fireShadowInfo.y)) < depth ? 0.25 : 0.0;`).join('\n          ');
   return `if (fireLightColor[${index}].w > 0.5) {
           vec3 dir = ray / max(dist, 0.0001);
           dir.y = -dir.y;
@@ -66,8 +66,12 @@ uniform vec4 fireShadowInfo;
 ${LAMP_UNIFORMS}
 ${FIRE_SAMPLERS.map((name) => `uniform samplerCube ${name};`).join('\n')}
 
-float fireShadowDepth(samplerCube map, vec3 dir) {
-  vec4 texel = textureCube(map, dir);
+#ifdef WEBGPU
+#define fireSample(tex, ray) textureLod(tex, ray, 0.0)
+#else
+#define fireSample(tex, ray) textureCube(tex, ray)
+#endif
+float fireShadowDepth(vec4 texel) {
   return fireShadowInfo.x > 0.5
     ? dot(texel, vec4(1.0 / (255.0 * 255.0 * 255.0), 1.0 / (255.0 * 255.0), 1.0 / 255.0, 1.0))
     : texel.x;

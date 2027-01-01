@@ -316,9 +316,12 @@ function groundLine() {
 }
 
 async function run(options) {
-  if (options.kind === 'player') return runPlayer(options, { scene, canvas, camera, aimCamera, sand: () => { groundMaterial.diffuseColor = SAND; } });
-  const type = getCreatureType(options.kind);
-  if (!type) return { error: `neznámý tvor: ${options.kind}` };
+  const playerStage = { scene, canvas, camera, aimCamera, sand: () => { groundMaterial.diffuseColor = SAND; } };
+  const player = options.kind === 'player';
+  if (player && !options.target) return runPlayer(options, playerStage);
+  const kind = player ? options.target : options.kind;
+  const type = getCreatureType(kind);
+  if (!type) return { error: `neznámý tvor: ${kind}` };
   const tier = getCreatureTier(type, options.tier);
   const container = await loadContainer(scene, type.model);
   if (!container) return { error: `model se nenačetl: ${type.model}` };
@@ -335,6 +338,15 @@ async function run(options) {
   }
   const model = placeModel(type, tier, container, held);
   const { rig } = model;
+  if (player) {
+    const distance = Number(options.distance || 1.8);
+    model.holder.position.set(0, 0, distance);
+    model.holder.rotation.y += Math.PI;
+    const idle = timeline(type, rig, { scene: 'idle' });
+    if (rig) playerStage.poseTarget = (dt, time) => type.rig.pose(rig, dt, idle.info(time));
+    playerStage.target = { type, tier, x: 0, z: distance, bodyHeight: model.height };
+    return runPlayer(options, playerStage);
+  }
   if (!rig) return { error: 'tvor nemá rig' };
   let bed = null;
   if (options.scene === 'bed') {

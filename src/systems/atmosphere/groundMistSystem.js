@@ -56,6 +56,13 @@ export default class GroundMistSystem {
     this.built = false;
   }
 
+  prepare() {
+    if (this.mesh) return;
+    this.build(1);
+    this.built = false;
+    this.mesh.setEnabled(false);
+  }
+
   update(dt, strength, center) {
     const on = strength > 0.001 && this.patches.length > 0 && center;
     if (!on) {
@@ -69,9 +76,8 @@ export default class GroundMistSystem {
     this.material.alpha = strength * MIST_OPACITY;
   }
 
-  build() {
+  build(count = this.patches.length) {
     this.ensureMesh();
-    const count = this.patches.length;
     const uvs = [];
     const normals = [];
     const indices = [];

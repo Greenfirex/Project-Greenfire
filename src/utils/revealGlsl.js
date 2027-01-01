@@ -110,8 +110,20 @@ uniform vec4 revealExitView;
 uniform vec3 revealSightFog;
 uniform samplerCube ${REVEAL_SIGHT_SAMPLER};
 
+vec4 revealTexel(vec2 uv) {
+  #ifdef WEBGPU
+    return textureLod(${REVEAL_SAMPLER}, uv, 0.0);
+  #else
+    return texture2D(${REVEAL_SAMPLER}, uv);
+  #endif
+}
+
 float revealSightReach(vec3 direction) {
+  #ifdef WEBGPU
+  vec4 texel = textureLod(${REVEAL_SIGHT_SAMPLER}, direction, 0.0);
+  #else
   vec4 texel = textureCube(${REVEAL_SIGHT_SAMPLER}, direction);
+  #endif
   float stored = revealSightDepth.z > 0.5
     ? dot(texel, vec4(1.0 / (255.0 * 255.0 * 255.0), 1.0 / (255.0 * 255.0), 1.0 / 255.0, 1.0))
     : texel.x;
@@ -147,14 +159,14 @@ float revealSightHidden(vec3 point) {
 vec4 revealSampleAt(vec3 point, out vec4 own) {
   vec2 grid = point.xz / ${CELL_SIZE.toFixed(1)} - revealMapMin.xy;
   vec2 size = revealMapMin.zw;
-  own = texture2D(${REVEAL_SAMPLER}, (floor(grid + 0.5) + 0.5) / size);
+  own = revealTexel((floor(grid + 0.5) + 0.5) / size);
   vec2 base = floor(grid);
   vec2 frac = grid - base;
   vec2 lit = vec2(0.0);
   float wallLight = 0.0;
   for (int index = 0; index < 4; index += 1) {
     vec2 corner = vec2(mod(float(index), 2.0), floor(float(index) / 2.0));
-    vec4 texel = texture2D(${REVEAL_SAMPLER}, (base + corner + 0.5) / size);
+    vec4 texel = revealTexel((base + corner + 0.5) / size);
     vec2 weights = mix(1.0 - frac, frac, corner);
     vec2 value = abs(texel.a - own.a) < 0.5 ? texel.rg : own.rg;
     lit += value * weights.x * weights.y;
@@ -181,7 +193,7 @@ float revealCaveAhead(vec3 point, vec3 eye) {
   vec2 ahead = normalize(point.xz - eye.xz);
   for (int index = 1; index <= 5; index += 1) {
     vec2 grid = (point.xz + ahead * float(index) * 0.5) / ${CELL_SIZE.toFixed(1)} - revealMapMin.xy;
-    if (texture2D(${REVEAL_SAMPLER}, (floor(grid + 0.5) + 0.5) / revealMapMin.zw).a < 0.5) return 1.0;
+    if (revealTexel((floor(grid + 0.5) + 0.5) / revealMapMin.zw).a < 0.5) return 1.0;
   }
   return 0.0;
 }
@@ -190,7 +202,7 @@ float revealRockBehind(vec3 point, vec3 eye) {
   vec2 back = normalize(eye.xz - point.xz);
   for (int index = 0; index < 2; index += 1) {
     vec2 grid = (point.xz + back * (0.75 + float(index) * 0.5)) / ${CELL_SIZE.toFixed(1)} - revealMapMin.xy;
-    if (texture2D(${REVEAL_SAMPLER}, (floor(grid + 0.5) + 0.5) / revealMapMin.zw).a > 0.5) return 1.0;
+    if (revealTexel((floor(grid + 0.5) + 0.5) / revealMapMin.zw).a > 0.5) return 1.0;
   }
   return 0.0;
 }

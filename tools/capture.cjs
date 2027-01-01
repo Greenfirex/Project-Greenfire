@@ -152,7 +152,10 @@ function printPlayer(result) {
       : 'bez nástroje';
     const head = frame.head ? `  hlava k cíli ${frame.head.aim}  ke hrudi ${frame.head.twist}  sklon ${frame.head.pitch}  naklonění ${frame.head.tilt}` : '';
     const off = frame.offHand ? `  levá ruka od hlavy ${frame.offHand.head}  od paže ${frame.offHand.arm}  od zbraně ${frame.offHand.tool}` : '';
-    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}${head}${off}${edgeOff(tool, before?.tool, before && frame.time - before.time)}`);
+    const wrist = (arm) => arm ? `${arm.bend}° prsty [${arm.curl.join(', ')}] mm` : '–';
+    const gap = tool?.gap == null ? '' : `  odchylka úchopu ${tool.gap} mm`;
+    const hands = frame.rightWrist ? `  pravé zápěstí ${wrist(frame.rightWrist)}  levé ${wrist(frame.leftWrist)}${gap}` : '';
+    console.log(`  ${index}  ${frame.time.toFixed(2)} s ${frame.label.padEnd(12)} ruka ${frame.hand} m  ${text}${head}${off}${edgeOff(tool, before?.tool, before && frame.time - before.time)}${hands}`);
   });
 }
 
@@ -188,7 +191,20 @@ async function run() {
       console.log(`Portrét uložen: ${path.relative(process.cwd(), file)}`);
       return;
     }
-    const png = await makeSheet(page, result);
+    if (options.motion === 'webp') {
+      const sharp = require('sharp');
+      const frames = result.frames;
+      if (frames.length < 2) throw new Error('Animace potřebuje alespoň dva snímky.');
+      const images = frames.map(frame => Buffer.from(frame.image.split(',')[1], 'base64'));
+      const delay = frames.map((frame, i) => Math.round(1000 * ((frames[i + 1]?.time ?? frame.time + 0.3) - frame.time)));
+      fs.mkdirSync(OUT_DIR, { recursive: true });
+      const file = path.join(OUT_DIR, `pohyb-${result.creature}-${options.scene}-${options.view}-${options.skill || 0}.webp`);
+      await sharp(images, { join: { animated: true } }).webp({ delay, loop: 0, quality: 87 }).toFile(file);
+      if (result.player) printPlayer(result);
+      console.log(`Uloženo: ${path.relative(process.cwd(), file)}`);
+      return;
+    }
+    const png = options.target && result.frames.length === 1 ? result.frames[0].image : await makeSheet(page, result);
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const file = path.join(OUT_DIR, `snimky-${result.creature}-${options.scene}-${options.view}${options.focus ? `-${options.focus}` : ''}.png`);
     fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));

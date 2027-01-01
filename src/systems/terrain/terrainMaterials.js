@@ -383,6 +383,13 @@ export default {
         }
       });
       texture.update(data);
+      const engine = this.s.getEngine();
+      if (engine.isWebGPU) {
+        const array = texture.getInternalTexture()._hardwareTexture.underlyingResource;
+        for (let layer = 1; layer < array.depthOrArrayLayers; layer += 1) {
+          engine._textureHelper.generateMipmaps(array, array.mipLevelCount, layer, engine._uploadEncoder);
+        }
+      }
     }).catch((error) => console.warn('Reliéf země se nenačetl', error));
     return layers;
   },

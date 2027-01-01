@@ -5,6 +5,17 @@ import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase
 
 const RELIEF_CHANNELS = ['a', 'r', 'g', 'b'];
 
+export function scatteredColor(source, uv, output) {
+  return `{
+    vec2 patchUV = ${uv};
+    SurfacePatch p = surfacePatch(patchUV);
+    vec2 dx = dFdx(patchUV), dy = dFdy(patchUV);
+    ${output} = textureGrad(${source}, p.a, dx, dy) * p.weights.x
+       + textureGrad(${source}, p.b, dx, dy) * p.weights.y
+       + textureGrad(${source}, p.c, dx, dy) * p.weights.z;
+  }`;
+}
+
 function reliefDefines(surfaces) {
   const values = { RELIEF_BLENDED: surfaces.length > 1 };
   for (const [i, surface] of surfaces.entries()) {
@@ -71,13 +82,6 @@ SurfacePatch surfacePatch(vec2 uv) {
   );
 }
 
-vec4 scatteredColor(sampler2D source, vec2 uv) {
-  SurfacePatch p = surfacePatch(uv);
-  vec2 dx = dFdx(uv), dy = dFdy(uv);
-  return textureGrad(source, p.a, dx, dy) * p.weights.x
-       + textureGrad(source, p.b, dx, dy) * p.weights.y
-       + textureGrad(source, p.c, dx, dy) * p.weights.z;
-}
 
 vec3 scatteredRelief(vec2 uv, float layer) {
   SurfacePatch p = surfacePatch(uv);
@@ -208,7 +212,7 @@ export default class TerrainReliefPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: RELIEF_CODE,
       '!baseColor=texture2D\\(diffuseSampler,vDiffuseUV\\+uvOffset\\);': `
         #ifdef RELIEF_0_SCATTER
-          baseColor = scatteredColor(diffuseSampler, vPositionW.xz / RELIEF_0_TILE);
+          ${scatteredColor('diffuseSampler', 'vPositionW.xz / RELIEF_0_TILE', 'baseColor')}
         #else
           baseColor = texture2D(diffuseSampler, vDiffuseUV + uvOffset);
         #endif
