@@ -8,8 +8,9 @@ Hra a ovládání: [README.md](README.md). Úkoly: [TODO.md](TODO.md). Editor:
 
 ## Architektura
 
-Hra běžně používá WebGL. Pro porovnání otevři stejnou adresu s `?webgpu` a ověř v titulku karty,
-že běží WebGPU. Když inicializace selže, hra vytvoří nové plátno pro WebGL. Překladače grafických
+Hra běžně používá WebGPU, WebGL je záložní volba v Možnostech (`renderer`). Engine vzniká dřív než scéna,
+proto si volbu čte už `main.js` a změna potřebuje nové načtení stránky. Pro porovnání stačí otevřít adresu
+s `?webgl`. Když hra běží na WebGL, je to v titulku karty. Když WebGPU nejde spustit, hra vytvoří nové plátno pro WebGL. Překladače grafických
 programů se načítají z místních souborů Babylonu jen pro WebGPU. Materiály, stíny a obrysy
 s vlastní pózou používají GLSL kvůli společným doplňkům pro oba režimy.
 Babylon 8 na WebGPU generuje zmenšeniny pole textur jen pro vrstvu 0. Zbytek doplňuje
@@ -1291,13 +1292,13 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Oddálený editor kreslí úsporně (`scenes/sceneEditorView.js`). Stíny slunce se přitom nevypínají, v mapě stínů
   zůstane jediný objekt: prázdný seznam by přestavěl programy všech materiálů a obraz by se zasekl.
   Animace stojí přes `animationTimeScale = 0`, ne `animationsEnabled`: nově postavený tvor by zůstal v základní póze.
-- První otevření editoru po načtení stránky připraví programy grafické karty pro celý ostrov (`scenes/sceneEditorWarmup.js`),
+- Ve WebGL první otevření editoru po načtení stránky připraví programy grafické karty pro celý ostrov (`scenes/sceneEditorWarmup.js`),
   aby se obraz při jízdě nezasekával. První dvě sekundy lze přípravu přeskočit ještě před zadáním práce.
   Potom se čeká jen na malou skupinu rozpracovaných vzhledů, nejdřív v přímém pohledu a potom v odrazu.
   Přeskočit zastaví další zadávání a ihned vrátí běžné vykreslování. Ovladač už přijaté úlohy dokončí.
-- Ve WebGL totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a vždy jen jeden vzhled najednou.
+- Totéž ve WebGL běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a vždy jen jeden vzhled najednou.
   Tři najednou braly za hraní až polovinu snímků a první příchod na nové místo tím nebyl plynulejší, spíš naopak.
-  Na WebGPU se vynechá: programy se tam chystají stranou a nová věc se jen ukáže o chvilku později.
+  Na WebGPU se obojí vynechá: programy se tam chystají stranou a nová věc se jen ukáže o chvilku později.
   Bez toho první příchod na nové místo nebo do boje zasekl hru i na víc než vteřinu. Na načítací obrazovku to nepatří,
   celý ostrov trvá několik minut. Co se vytváří až při použití, příprava nevidí: nový efekt musí mít materiál a síť už
   na jejím začátku (`prepare()`, jako `biteMarks.js` nebo `sunShaftSystem.js`), jinak se obraz při prvním ukázání zastaví.

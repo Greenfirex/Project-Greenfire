@@ -27,6 +27,11 @@ const FPS_OPTIONS = [
   { value: '0', label: 'Bez omezení' },
 ];
 
+const RENDERERS = [
+  { value: 'webgpu', label: 'WebGPU', title: 'Novější a o něco rychlejší, doporučeno' },
+  { value: 'webgl', label: 'WebGL', title: 'Starší a léty prověřené, když se něco kreslí špatně' },
+];
+
 const GRASS_LEVELS = [
   { value: 'off', label: 'Vypnutá', title: 'Namalovaná tráva se nekreslí' },
   { value: 'low', label: 'Řídká', title: 'Nejřidší tráva pro slabé počítače' },
@@ -57,6 +62,7 @@ const ITEMS = [
   { kind: 'choice', key: 'quality', tab: 'view', label: 'Kvalita obrazu', note: 'Nižší kvalita zmenší rozlišení a zjednoduší vodu a odrazy, obraz bude měkčí.', options: QUALITIES },
   { kind: 'choice', key: 'grass', tab: 'view', label: 'Hustota trávy', note: 'Jak hustě se kreslí tráva, kterou namaluješ štětcem. Na mapě zůstane pořád.', options: GRASS_LEVELS },
   { kind: 'choice', key: 'fpsCap', tab: 'view', label: 'Omezit snímky', note: 'Nižší číslo = chladnější počítač.', options: FPS_OPTIONS, numeric: true },
+  { kind: 'choice', key: 'renderer', tab: 'view', label: 'Způsob vykreslování', note: 'Kdyby se něco kreslilo špatně, zkus WebGL. V rozehrané hře se změna projeví až po návratu do hlavního menu.', options: RENDERERS },
   { kind: 'choice', key: 'shadows', tab: 'view', label: 'Stíny', note: 'Stíny patří k tomu, co hru zpomaluje nejvíc. Bez nich bude krajina plošší.', options: SHADOW_LEVELS },
   { kind: 'choice', key: 'sight', tab: 'view', label: 'Ostrost dohledu', note: 'Co postava nevidí, se ztratí v oparu nebo ve tmě. Jednoduchá má hrubší hranu a ušetří výkon.', options: SIGHT_LEVELS },
   { kind: 'toggle', key: 'reflections', tab: 'view', label: 'Odrazy ve vodě', note: 'Stromy a břehy se zrcadlí na hladině. Vypnutí hodně ušetří, voda odráží jen oblohu.' },

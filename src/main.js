@@ -6,7 +6,9 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import GameScene from './scenes/GameScene.js';
+import { mergeSavedOptions, OPTIONS_STORAGE_KEY } from './data/catalogs/optionsSchema.js';
 import { refreshOnlyOwnMeshes } from './utils/materialRefresh.js';
+import { readJSON } from './utils/storage.js';
 
 Effect.PersistentMode = true;
 refreshOnlyOwnMeshes();
@@ -23,20 +25,19 @@ const options = {
 };
 
 async function createEngine() {
-  if (new URLSearchParams(location.search).has('webgpu')) {
+  const { renderer } = mergeSavedOptions(readJSON(OPTIONS_STORAGE_KEY));
+  if (renderer === 'webgpu' && !new URLSearchParams(location.search).has('webgl')) {
     try {
       const { createWebGPU } = await import('./webgpu.js');
-      const gpu = await createWebGPU(canvas, options);
-      document.title += ' · WebGPU';
-      return gpu;
+      return await createWebGPU(canvas, options);
     } catch (error) {
       console.warn('WebGPU se nepodařilo spustit, používám WebGL.', error);
-      document.title += ' · WebGL';
       const replacement = canvas.cloneNode(false);
       canvas.replaceWith(replacement);
       canvas = replacement;
     }
   }
+  document.title += ' · WebGL';
   return new Engine(canvas, false, { ...options, disableWebGL2Support: false });
 }
 

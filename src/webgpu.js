@@ -1,4 +1,4 @@
-// Volitelný režim WebGPU používá pro herní materiály místní překladače přibalené k Babylonu.
+// Výchozí režim WebGPU používá pro herní materiály místní překladače přibalené k Babylonu.
 import '@babylonjs/core/Engines/WebGPU/Extensions/engine.dynamicTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PBRBaseMaterial } from '@babylonjs/core/Materials/PBR/pbrBaseMaterial';
@@ -16,6 +16,7 @@ const SCRIPTS = {
 };
 
 export async function createWebGPU(canvas, options) {
+  if (!navigator.gpu) throw new Error('Prohlížeč nebo ovladač grafické karty WebGPU nepodporuje.');
   const engine = new GameWebGPUEngine(canvas, { ...options, antialias: false, setMaximumLimits: true }, SCRIPTS);
   try {
     await engine.initAsync();

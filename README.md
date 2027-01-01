@@ -48,7 +48,7 @@ vstup je zamčený, dokud obrazovka nezmizí.
 | **P** | Pauza / pokračovat jako Esc — v editoru jen zastaví hru |
 | **F1** | Nápověda a ovládání (rozbalit / sbalit) — také tlačítkem Ovládání v pauze |
 | **F2** | Editor mapy (zóny, výška, herní plocha, tvorové) — také tlačítkem Editor mapy v pauze |
-| **O** | Možnosti otevřeš i v pauze. Na záložce Boj si nastavíš míření, varování před útokem, záblesky zásahů, zdraví tvorů a podrobnosti v logu. |
+| **O** | Možnosti otevřeš i v pauze. Kdyby se něco kreslilo špatně, přepni na záložce Obraz a výkon způsob vykreslování na WebGL. Na záložce Boj si nastavíš míření, varování před útokem, záblesky zásahů, zdraví tvorů a podrobnosti v logu. |
 | **F5 / F9** | Rychlé uložení / rychlé načtení (načtení se ptá na potvrzení) |
 | **Uložit / Načíst v pauze** | Okno s pěti pojmenovanými pozicemi, rychlým a automatickým uložením (hra se sama ukládá každých 5 minut) |
 | **F6** | Filmový režim: schová celé rozhraní, kurzor, obrysy a šeď za dohledem postavy; stejnou klávesou nebo Esc se vrátí |

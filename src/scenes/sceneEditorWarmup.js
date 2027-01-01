@@ -1,4 +1,4 @@
-// Část herní scény: při prvním otevření editoru připraví pro grafickou kartu vzhled celého ostrova,
+// Část herní scény: při prvním otevření editoru ve WebGL připraví pro grafickou kartu vzhled celého ostrova,
 // aby se jízda mapou nezasekávala na místech, která ještě nebyla vidět. Hra samotná na to nečeká.
 import { LEAF_BEND_KIND } from '../utils/foliageMotion.js';
 
@@ -18,7 +18,7 @@ function bends(mesh) {
 
 export default {
   async warmEditorIsland() {
-    if (this.editorWarmed || this.editorWarming) return;
+    if (this.engine.isWebGPU || this.editorWarmed || this.editorWarming) return;
     this.editorWarming = true;
     const skip = () => {
       this.editorWarmed = true;

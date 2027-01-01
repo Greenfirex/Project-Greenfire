@@ -31,18 +31,22 @@ export default {
     if (this.menuKeyHandler) window.removeEventListener('keydown', this.menuKeyHandler);
     this.menuKeyHandler = null;
     this.saveSlots.close();
+    this.optionsPanel.onToggle = null;
     this.optionsPanel.hide();
     this.mainMenu.dispose();
   },
 
   openMenuOptions() {
+    const { renderer } = this.options;
     this.optionsPanel.values = { ...this.options };
     this.optionsPanel.onChange = (values) => {
       this.storeOptions(values);
       this.applyUiOptions();
       this.applyMenuAudio();
     };
-    this.optionsPanel.onToggle = null;
+    this.optionsPanel.onToggle = (open) => {
+      if (!open && this.options.renderer !== renderer) window.location.reload();
+    };
     this.optionsPanel.onVolumeSet = null;
     this.optionsPanel.mount();
     this.optionsPanel.render();

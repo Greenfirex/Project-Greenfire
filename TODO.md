@@ -2,13 +2,13 @@
 
 Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie patří do gitu.
 
-### Návrat k WebGPU
+### WebGPU
 
-WebGL zůstává výchozí. Načítání `?webgpu` je teď srovnatelné a několikasekundové záseky při první návštěvě zmizely.
+WebGPU je výchozí, WebGL zůstává jako volba v Možnostech.
 
 - [ ] Opravit přesun hráče v `tools/benchmark.mjs` pro aktuální `editorMovePlayer` a rozpoznat skutečně spuštěný grafický režim.
 - [ ] Zmenšit paměť hry, teď skoro 3 GB z asi 4,4 GB. Hlavní části: body modelů 0,7–0,8 GB, 28 400 objektů a 40 400 pomocných uzlů nejvýš 0,7 GB (kreslí se jich asi 6 000), mapy přechodů terénu 0,35 GB, které po nahrání potřebuje jen editor a obnova po výpadku grafiky.
-- [ ] Přepínač do nastavení zvážit, až bude WebGPU vyzkoušené hraním. Ověřit písek, vodu, trávu, obrysy zvířat a noční stíny.
+- [ ] Hraním ověřit ve WebGPU písek, vodu, trávu, obrysy zvířat a noční stíny.
 
 ### Plynulost
 

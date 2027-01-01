@@ -2,6 +2,7 @@
 export const OPTIONS_STORAGE_KEY = 'greenfire.options';
 
 export const OPTION_DEFAULTS = {
+  renderer: 'webgpu',
   quality: 'high',
   shadows: 'full',
   sight: 'full',
@@ -50,6 +51,7 @@ export function mergeSavedOptions(saved) {
   }
   if (typeof values.shadows === 'boolean') values.shadows = values.shadows ? 'full' : 'off';
   if (values.sight !== 'simple' && values.sight !== 'full') values.sight = 'simple';
+  if (!['webgpu', 'webgl'].includes(values.renderer)) values.renderer = OPTION_DEFAULTS.renderer;
   if (!['full', 'subtle', 'off'].includes(values.enemyWarnings)) values.enemyWarnings = OPTION_DEFAULTS.enemyWarnings;
   if (!UI_SCALES.includes(Number(values.uiScale))) values.uiScale = OPTION_DEFAULTS.uiScale;
   return values;
