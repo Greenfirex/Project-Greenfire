@@ -292,6 +292,7 @@ export const DIALOGUES = {
           'Ukaž. Byliny, houby, krunýř… no vida, a ani prasklinka.',
           'Slyšíš? Zabublal. To znamená, že tě má rád. Nebo že má hlad. U kotle se to těžko pozná.',
           'Na, tohle si vem. Až ho přečteš, uvidíš i to, co se před tebou schovává. A říkej mi Morgana.',
+          'A ty lahvičky na polici už ti prodám. Modrá je do nohou, zelená na jed. Nepleť si to.',
         ],
         report: true,
         handOver: 'morgana_brew',
@@ -320,6 +321,7 @@ export const DIALOGUES = {
       toads_done: {
         text: [
           'Ticho. Konečně. Skoro mi to bude chybět.',
+          'Zasloužíš si podívat se i na tu fialovou. Po jednom loku budeš silnej jak vůl. Po dvou i stejně chytrej.',
           'Ale řeknu ti jednu věc. Oni sem nelezli za mnou. Oni před něčím utíkali.',
           'Házela jsem na to kosti. Třikrát a třikrát stejně: prázdný místo, kde má něco ležet. Ostrov to hledá a nedá pokoj, dokud to nenajde.',
         ],

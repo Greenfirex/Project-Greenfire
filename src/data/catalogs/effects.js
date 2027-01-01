@@ -3,7 +3,7 @@
 // Samo se zdraví neobnovuje, jen ze sytosti nad plnou hodnotou (čísla jsou v PLAYER_BASE.survival) nebo při odpočinku. Sytost, hojení, odpočinek, otrava a krvácení nemají práh: ukazují se, dokud běží.
 // Únava (`need: 'awake'`) počítá hodiny vzhůru; čísla spánku jsou v PLAYER_BASE.sleep.
 // Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
-// Efekty jídla, pití a spánku (meal: 'food' / 'drink' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
+// Efekty jídla, pití, lektvarů a spánku (meal: 'food' / 'drink' / 'potion' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
 // Které jídlo dá který efekt, je u jídla v katalogu předmětů; spánek dá ten s nejvyšším splněným `sleepHours`.
 const EFFECT_MODS = {
   regen: 'add',
@@ -18,6 +18,7 @@ const EFFECT_MODS = {
   fireResist: 'add',
   lightningResist: 'add',
   glow: 'add',
+  poisonGuard: 'add',
 };
 
 const signed = (value, unit = '') => `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`;
@@ -32,6 +33,7 @@ const MOD_TEXT = {
   attack: (value) => `útok ${signed(value)}`,
   defense: (value) => `obrana ${signed(value)}`,
   fireResist: (value) => `odolnost proti ohni ${signed(value, ' %')}`,
+  poisonGuard: (value) => (value >= 100 ? 'jed tě nechytne' : `odolnost proti jedu ${signed(value, ' %')}`),
   glow: (value) => `ve tmě svítíš na ${value} m kolem sebe`,
   lightningResist: (value) => `odolnost proti blesku ${signed(value, ' %')}`,
 };
@@ -266,6 +268,33 @@ export const EFFECTS = {
     seconds: 300,
     text: 'Kokosové mléko osvěží. Běh tě méně unaví.',
     mods: { sprintCost: 0.85 },
+  },
+  potion_swift: {
+    label: 'Vítr v patách',
+    kind: 'buff',
+    meal: 'potion',
+    seconds: 60,
+    text: 'Morganin modrý lektvar. Chodíš i běháš rychleji.',
+    look: 'wind',
+    mods: { moveSpeed: 1.2 },
+  },
+  potion_antidote: {
+    label: 'Protijed',
+    kind: 'buff',
+    meal: 'potion',
+    seconds: 180,
+    text: 'Morganin zelený lektvar. Jed na tebe teď nepůsobí.',
+    look: 'guard',
+    mods: { poisonGuard: 100 },
+  },
+  potion_rage: {
+    label: 'Zuřivost',
+    kind: 'buff',
+    meal: 'potion',
+    seconds: 60,
+    text: 'Morganin fialový lektvar. Rány jsou o hodně silnější.',
+    look: 'rage',
+    mods: { damage: 25 },
   },
   nap: {
     label: 'Zdřímnutý',

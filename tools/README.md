@@ -637,6 +637,7 @@ pak se ořízne na 256 × 256 a uloží do `public/assets/ui/items/`:
 Léčivé lektvary: `bl_potion.py` vyrobí celý model i s obrázkem (tvar a barvy ve skriptu, žádná předloha).
 Velikosti `small`, `medium`, `large` jsou soubory `potion_red_small.glb`, `potion_red.glb`, `potion_red_large.glb`; cesty zadávej celé:
 `blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "C:/.../public/assets/props/potion/potion_red_small.glb", "size": "small"}'`
+Lektvary od Morgany: `"color": "blue"` s velikostí `medium`, `"green"` s `cone` a `"violet"` s `shoulder` (tvary podle lahviček na její poličce).
 Láhev na vodu: stejný skript se `"size": "bottle"` a `"fill": "water"` nebo `"empty"`, soubory `water_bottle.glb` a `water_bottle_empty.glb` v `public/assets/props/water_bottle/`. Nápoje v téže láhvi: `"juice"`, `"tea"` a `"grog"`.
 Vařená jídla (guláš, polévky, smaženice, špíz, koláč…): `bl_food.py` postaví modely i s texturou, misku bere z `coconut_bowl.glb`. S `only` jen vyjmenovaná, s `out` do jiné složky:
 `blender --background --factory-startup --python tools/bl_food.py -- '{"props": "C:/.../public/assets/props", "only": ["meat_stew"]}'`

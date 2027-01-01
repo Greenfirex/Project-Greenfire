@@ -12,6 +12,12 @@ export function decimal(value) {
   return (Number(value) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
 }
 
+const BUFF_NOTES = {
+  food: 'Efekt z jídla. Najednou platí jeden z jídla a jeden z pití; další jídlo s efektem tenhle nahradí.',
+  drink: 'Efekt z pití. Najednou platí jeden z jídla a jeden z pití; další pití s efektem tenhle nahradí.',
+  potion: 'Efekt z lektvaru. Platí vedle jídla i pití; další lektvar s efektem tenhle nahradí.',
+};
+
 function foodSection(food) {
   const lines = [];
   if (food.attribute) lines.push({ label: PLAYER_STAT_INFO[food.attribute].label, value: '+1 natrvalo', tone: 'buff' });
@@ -29,10 +35,9 @@ function foodSection(food) {
   const buff = food.buff ? EFFECTS[food.buff] : null;
   if (buff) {
     lines.push({ label: `${buff.label} na ${decimal(buff.seconds / 60)} min`, value: effectSummary(food.buff), tone: 'buff' });
-    lines.push({ note: buff.meal === 'drink'
-      ? 'Efekt z pití. Najednou platí jeden z jídla a jeden z pití; další pití s efektem tenhle nahradí.'
-      : 'Efekt z jídla. Najednou platí jeden z jídla a jeden z pití; další jídlo s efektem tenhle nahradí.' });
+    lines.push({ note: BUFF_NOTES[buff.meal] });
   }
+  if (food.curesPoison) lines.push({ label: 'Otrava', value: 'zastaví', tone: 'buff' });
   if (food.medicine) {
     if (food.medicine.curesPoison) lines.push({ label: 'Otrava', value: 'zastaví', tone: 'buff' });
     if (food.medicine.stopsBleeding) lines.push({ label: 'Krvácení', value: 'zastaví', tone: 'buff' });

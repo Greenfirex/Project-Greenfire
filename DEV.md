@@ -1046,6 +1046,11 @@ modely na sebe nenavazují. Opuštěná stavba — nic podle pravítka, žádné
   z `RECIPE_NOTES` (`teaches` = co naučí) a po přečtení zmizí. Nové jídlo k Bručounovi = předmět, recept, řádek v `RECIPE_NOTES`
   a položka v `merchants.js`; `after` u zboží znamená, že se objeví až po úkolu. Papír, který hráč má nebo už umí,
   obchod neukáže (`merchantOffers`), aby se nedal koupit podruhé. `returns` u receptu vrátí obal (prázdnou láhev z polévky).
+  Lektvary s účinkem na čas mají v `EFFECTS` vlastní skupinu `meal: 'potion'`, aby nepřepsaly jídlo ani pití.
+  `look` u efektu říká, co je z lektvaru vidět na postavě (`scenePotions.js`, `effects/potionEffects.js`). Jiskry zuřivosti
+  jsou protáhlé schválně, kulaté červené tečky vypadaly jako krvácení.
+  Rychlost postavy nezvyšuj nad 1,2×: animace běhu sedí na 5,4 m/s (proto se v `playStride` nezrychluje, chůze ano)
+  a výš už stojná noha klouže.
   Recepty, které se odemykají spolu, patří do sady (`RECIPE_SETS`): jedno oznámení, jeden řádek v okně, jeden kus v počtu
   na ikoně Výroby. Vaření se do počtu na ikoně nepočítá,
   protože v okně Výroby není vidět. `replaces` u předmětu =

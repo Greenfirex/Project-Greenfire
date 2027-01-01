@@ -91,13 +91,14 @@ export default {
     if (food.sound) this.audioSystem.play(food.sound);
     if (food.instant) this.playerStats.healNow(food.heal);
     else this.playerStats.healOverTime(food.heal, food.perSecond);
+    this.showPotionDrunk(food);
     this.survival.feed(food.hunger, food.thirst);
     if (food.hunger > 0) this.questEvent('eat', 'food');
     if (food.thirst > 0) this.questEvent('drink', 'water');
     const def = ITEM_TYPES[meal.itemKey];
     this.log.add(`${meal.medicine ? 'Přiloženo' : food.swig ? 'Vypito' : 'Snědeno'}: ${def.displayName}`, 'action');
     if (food.attribute && this.playerStats.raiseAttribute(food.attribute)) this.log.add(`${PLAYER_STAT_INFO[food.attribute].label} +1 natrvalo`, 'gain');
-    if (food.medicine && food.medicine.curesPoison && this.playerStats.cureAilment('poison')) this.log.add('Jed z těla zmizel', 'gain');
+    if ((food.curesPoison || food.medicine?.curesPoison) && this.playerStats.cureAilment('poison')) this.log.add('Jed z těla zmizel', 'gain');
     if (food.medicine && food.medicine.stopsBleeding && this.playerStats.cureAilment('bleed')) this.log.add('Rána přestala krvácet', 'gain');
     if (food.buff && this.survival.giveMeal(food.buff)) this.log.add(`${EFFECTS[food.buff].label}: ${effectSummary(food.buff)}`, 'gain');
     if (food.poison) this.poisonPlayer(food.poison, `${def.displayName} byla jedovatá — zdraví ti bude chvíli ubývat`);

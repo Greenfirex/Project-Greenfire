@@ -24,10 +24,10 @@ function color(values) {
   return new Color4(values[0], values[1], values[2], values[3]);
 }
 
-function sparkleTexture(scene) {
+export function sparkleTexture(scene, name) {
   const size = 64;
   const half = size / 2;
-  const texture = new DynamicTexture('pickupSparkleTexture', size, scene, false);
+  const texture = new DynamicTexture(name, size, scene, false);
   const ctx = texture.getContext();
   ctx.clearRect(0, 0, size, size);
   const glow = ctx.createRadialGradient(half, half, 0, half, half, half * 0.45);
@@ -66,7 +66,7 @@ export default class PickupSparkleSystem {
   }
 
   make(index) {
-    if (!this.texture) this.texture = sparkleTexture(this.s);
+    if (!this.texture) this.texture = sparkleTexture(this.s, 'pickupSparkleTexture');
     const system = new ParticleSystem(`pickupSparkle_${index}`, CAPACITY, this.s);
     const slot = { system, cue: null };
     system.particleTexture = this.texture;

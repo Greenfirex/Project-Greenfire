@@ -5,6 +5,8 @@ import { ITEM_TYPES, ITEM_PRICES } from './items.js';
 
 const NEVER_BOUGHT = ['money', 'quest'];
 const STEW_DONE = { quest: 'cook_stew', stage: 'done' };
+const BREW_DONE = { quest: 'morgana_brew', stage: 'done' };
+const TOADS_DONE = { quest: 'morgana_toads', stage: 'done' };
 
 export const MERCHANTS = {
   cook: {
@@ -32,7 +34,15 @@ export const MERCHANTS = {
     },
   },
   morgana: {
-    stock: { scroll_fire_arrow: 2, scroll_ice_arrow: 2, scroll_chain_lightning: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2 },
+    stock: { scroll_fire_arrow: 2, scroll_ice_arrow: 2, scroll_chain_lightning: 2, scroll_magic_armor: 2, scroll_magic_light: 2, scroll_sixth_sense: 1, herb_paste: 4, herb_mash: 2,
+      healing_potion_small: 3, healing_potion: 2, swift_potion: 2, antidote_potion: 2, healing_potion_large: 1, rage_potion: 1 },
+    after: {
+      healing_potion: BREW_DONE,
+      swift_potion: BREW_DONE,
+      antidote_potion: BREW_DONE,
+      healing_potion_large: TOADS_DONE,
+      rage_potion: TOADS_DONE,
+    },
     gold: 150,
     buyShare: 1 / 3,
     wants: ['herb', 'mushroom_glow', 'mushroom_red', 'turtle_shell', 'koa_egg', 'toad_gland', 'toad_horn', 'carved_bone'],

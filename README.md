@@ -80,6 +80,10 @@ a přestane hořet. Po schování krumpáče se sama vrátí. Pochodeň můžeš
 do volné druhé ruky. Skála tě naučí bojovat krumpáčem. Učeň spojí dvě rány, Bojovník tři.
 Třetí rána Bojovníka může srazit goblina k zemi. Krumpáč při zásahu obejde 30 % zbroje.
 
+**Lektvary.** Prodává je Morgana v domě ve skále. Malý léčivý má hned, další vytáhne, když jí splníš úkoly. Léčivé doplní zdraví
+okamžitě, Vítr v patách tě na minutu zrychlí, Protijed vyléčí otravu a tři minuty před ní chrání a Lektvar zuřivosti
+na minutu zesílí rány. Platí vedle jídla a pití, ale jen jeden lektvar s účinkem najednou.
+
 **Oheň.** Táborák se zapálí kliknutím u připraveného místa, svítí do okolí a v noci
 zahřívá. Pochodeň v ruce svítí, kam jdeš.
 

@@ -37,7 +37,8 @@ export default {
       const { x, z } = this.soleSample(phase < 0.5 ? 'left' : 'right') || this.root.position;
       this.onStep?.(x, z, this.currentKey === 'run');
     }
-    const speed = PLAYER_ANIM_SPEEDS[key] * Math.min(1, scale);
+    const fastest = key === 'run' ? 1 : Math.max(1, this.loadPace?.() ?? 1);
+    const speed = PLAYER_ANIM_SPEEDS[key] * Math.min(fastest, scale);
     if (Math.abs(group.speedRatio - speed) > 0.001) group.speedRatio = speed;
     if (this.currentKey !== key) {
       const blend = stride && (this.currentKey === 'idle' || this.currentKey === 'walk' || this.currentKey === 'run');

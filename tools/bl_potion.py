@@ -1,5 +1,6 @@
 # Vyrobí model léčivého lektvaru: baculatá skleněná lahvička s červenou třpytivou tekutinou, provázkem a zátkou.
 # Umí i láhev na vodu (size bottle) s náplní water, juice (bobulová šťáva), tea (bylinkový čaj), grog nebo empty.
+# Lektvar umí barvy red, blue, green a violet; tvary cone a shoulder patří k lahvičkám z Morganiny poličky.
 # Velikosti: small je štíhlá kapka s tenkým hrdlem, medium kulatá lahvička, large široká kónická baňka.
 # Hrdlo střední a velké má stejné rozměry jako zelená láhev od rumu, aby v ruce sedělo stejné držení.
 # blender --background --factory-startup --python tools/bl_potion.py -- '{"out": "...glb", "size": "medium"}'
@@ -19,10 +20,15 @@ BODIES = {
                (0.068, 0.12), (0.053, 0.142), (0.038, 0.158)],
     'large': [(0.0, 0.004), (0.085, 0.0), (0.102, 0.005), (0.115, 0.022), (0.117, 0.042), (0.110, 0.068), (0.096, 0.1),
               (0.079, 0.135), (0.061, 0.17), (0.047, 0.2), (0.038, 0.228)],
+    'cone': [(0.0, 0.004), (0.066, 0.0), (0.080, 0.005), (0.087, 0.018), (0.087, 0.032), (0.080, 0.056), (0.070, 0.084),
+             (0.060, 0.112), (0.050, 0.140), (0.042, 0.166), (0.038, 0.190)],
+    'shoulder': [(0.0, 0.004), (0.040, 0.0), (0.050, 0.004), (0.054, 0.016), (0.059, 0.044), (0.067, 0.076), (0.073, 0.100),
+                 (0.071, 0.118), (0.060, 0.140), (0.046, 0.164), (0.038, 0.190)],
     'bottle': [(0.0, 0.012), (0.045, 0.0), (0.056, 0.003), (0.063, 0.014), (0.065, 0.03), (0.064, 0.075), (0.065, 0.12),
                (0.064, 0.145), (0.059, 0.167), (0.05, 0.186), (0.042, 0.199), (0.038, 0.21)],
 }
-NECK_SCALES = {'small': 0.6, 'medium': 1.0, 'large': 1.0, 'bottle': 1.0}
+NECK_SCALES = {'small': 0.6, 'medium': 1.0, 'large': 1.0, 'cone': 1.0, 'shoulder': 1.0, 'bottle': 1.0}
+TINTS = {'blue': (0.05, 0.42, 1.0), 'green': (0.10, 0.88, 0.20), 'violet': (0.50, 0.13, 1.0)}
 DRINKS = {
     'water': ((0.018, 0.13, 0.27), (0.06, 0.34, 0.50), (0.05, 0.13, 0.15), (0.30, 0.38, 0.38)),
     'juice': ((0.16, 0.004, 0.012), (0.50, 0.022, 0.035), (0.16, 0.03, 0.03), (0.42, 0.16, 0.16)),
@@ -31,6 +37,7 @@ DRINKS = {
 }
 KIND = args.get('size', 'medium')
 FILL = args.get('fill', 'potion')
+TINT = TINTS.get(args.get('color', 'red'))
 BODY = BODIES[KIND]
 BODY_TOP = BODY[-1][1]
 NECK_SCALE = NECK_SCALES[KIND]
@@ -96,6 +103,13 @@ def paint():
         glow = glow + np.array([0.35, 0.09, 0.05]) * spot
     color = color + np.array([0.45, 0.16, 0.13]) * rim[..., None]
     return np.clip(color, 0, 1), np.clip(glow, 0, 1)
+
+
+def tinted(rgb):
+    if TINT is None:
+        return rgb
+    pale = np.minimum(rgb[..., 1], rgb[..., 2])[..., None]
+    return np.clip((rgb[..., :1] - pale) * np.array(TINT) + pale * (0.45 + 0.75 * np.array(TINT)), 0, 1)
 
 
 def paint_bottle(drink):
@@ -203,7 +217,7 @@ def lathe(name, profile, mat):
 
 if FILL == 'potion':
     color, glow = paint()
-    glass = material('potion_glass', (1, 1, 1), 0.14, picture('potion_color', color), picture('potion_glow', glow))
+    glass = material('potion_glass', (1, 1, 1), 0.14, picture('potion_color', tinted(color)), picture('potion_glow', tinted(glow)))
 else:
     glass = material('bottle_glass', (1, 1, 1), 0.16, picture('bottle_color', paint_bottle(DRINKS.get(FILL))))
 lathe('potion_glass', BODY + neck(NECK), glass)

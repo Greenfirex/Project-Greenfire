@@ -320,6 +320,7 @@ export default class PlayerSystem {
     this.torchFire = null;
     this.onLightSource = null;
     this.swingTrail = null;
+    this.trailPaint = null;
     this.handSlot = null;
     this.headSlot = null;
     this.scrollNode = null;
@@ -1009,6 +1010,7 @@ export default class PlayerSystem {
       ? (this.swingProfile.spin ? progress >= 0.21 : delta >= -WARRIOR_DRIVE) && delta <= WARRIOR_FOLLOW
       : this.swingProfile ? Math.abs(delta) <= NOVICE_SWING_HALF
       : true);
+    this.swingTrail.paint(this.trailPaint);
     this.swingTrail.update(dt, held, swinging);
   }
 

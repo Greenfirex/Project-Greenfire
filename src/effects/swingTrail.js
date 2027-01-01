@@ -15,7 +15,7 @@ const SPEED_FROM = 5;
 const SPEED_FULL = 12;
 const TIP_ALPHA = 0.4;
 const INNER_SHARE = 0.35;
-const COLOR = new Color3(0.9, 0.95, 1);
+const PLAIN = { color: new Color3(0.9, 0.95, 1), alpha: TIP_ALPHA };
 
 export default class SwingTrail {
 
@@ -30,6 +30,7 @@ export default class SwingTrail {
     this.lastReach = null;
     this.positions = new Float32Array(COLUMNS * 2 * 3);
     this.colors = new Float32Array(COLUMNS * 2 * 4);
+    this.look = PLAIN;
     this.compiling = true;
     this.dropped = false;
     this.mesh = this.makeMesh();
@@ -38,7 +39,7 @@ export default class SwingTrail {
   makeMesh() {
     const material = new StandardMaterial('swingTrailMaterial', this.s);
     material.disableLighting = true;
-    material.emissiveColor = COLOR;
+    material.emissiveColor = this.look.color;
     material.diffuseColor = Color3.Black();
     material.specularColor = Color3.Black();
     material.backFaceCulling = false;
@@ -62,6 +63,11 @@ export default class SwingTrail {
     });
     mesh.setEnabled(false);
     return mesh;
+  }
+
+  paint(look) {
+    this.look = look || PLAIN;
+    this.mesh.material.emissiveColor = this.look.color;
   }
 
   measure(node) {
@@ -138,7 +144,7 @@ export default class SwingTrail {
     const far = Vector3.CatmullRom(tip[a], tip[i], tip[i + 1], tip[d], t);
     const alpha = Math.max(0, fade[i] + (fade[i + 1] - fade[i]) * t);
     this.writeVertex(column * 2, near, 0);
-    this.writeVertex(column * 2 + 1, far, alpha * TIP_ALPHA);
+    this.writeVertex(column * 2 + 1, far, alpha * this.look.alpha);
   }
 
   writeVertex(index, point, alpha) {

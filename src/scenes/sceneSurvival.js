@@ -191,7 +191,9 @@ export default {
     if (this.dying || this.playerStats.health <= 0) return;
     const fresh = !this.playerStats.ailmentState('poison');
     this.playerStats.poisonOverTime(poison.damage, poison.seconds);
-    if (fresh) this.log.combat(message, 'hurt');
+    if (!fresh) return;
+    if (this.playerStats.ailmentState('poison')) this.log.combat(message, 'hurt');
+    else this.showPoisonBlocked();
   },
 
   emptyBottles() {

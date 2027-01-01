@@ -1,7 +1,5 @@
 // Proužky zdraví nad tvory — dostane hotové obrazové pozice a poměr zdraví.
 // Sám nic nepočítá a o scéně neví; proužky jen zobrazuje, posouvá a schovává.
-const LOW_PERCENT = 34;
-const HURT_PERCENT = 66;
 
 export default class CreatureHealthBar {
 
@@ -28,12 +26,11 @@ export default class CreatureHealthBar {
       this.show(bar);
       bar.root.style.transform = `translate(-50%, -50%) translate(${item.x}px, ${item.y}px)`;
       const ratio = Number.isFinite(item.ratio) ? Math.max(0, Math.min(1, item.ratio)) : 1;
-      const percent = Math.round(ratio * 100);
+      const percent = ratio > 0 ? Math.max(2, Math.round(ratio * 100)) : 0;
       if (bar.percent !== percent) {
+        bar.root.classList.toggle('is-hit', bar.visible && bar.percent > percent);
         bar.percent = percent;
-        bar.fill.style.width = `${percent}%`;
-        bar.root.classList.toggle('is-hurt', percent <= HURT_PERCENT && percent > LOW_PERCENT);
-        bar.root.classList.toggle('is-low', percent <= LOW_PERCENT);
+        bar.root.style.setProperty('--health', `${percent}%`);
       }
     }
     for (const [key, bar] of this.bars) {
@@ -51,7 +48,6 @@ export default class CreatureHealthBar {
     this.layer.appendChild(root);
     const bar = {
       root,
-      fill: root.querySelector('.hud-creature-health__fill'),
       percent: -1,
       visible: false,
     };
@@ -68,6 +64,7 @@ export default class CreatureHealthBar {
   hide(bar) {
     if (!bar.visible) return;
     bar.visible = false;
+    bar.percent = -1;
     bar.root.style.display = 'none';
   }
 }

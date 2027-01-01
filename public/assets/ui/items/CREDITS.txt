@@ -29,3 +29,4 @@ berries.png je vyrenderovaný v Blenderu z modelu public/assets/props/berries.
 
 meat_stew.png, scrambled_eggs.png, fish_soup.png, berry_meat.png, berry_pie.png, glow_soup.png, berry_coconut.png, pirate_skewer.png, rat_tail_skewer.png, berry_juice.png, herb_tea.png a grog.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z vlastních modelů (public/assets/props/<předmět>); špízy jsou natočené o 40°.
 recipe_<jídlo>.png jsou složené z pergamenu captain_page.png bez textu a ze zmenšené ikony jídla.
+swift_potion.png, antidote_potion.png a rage_potion.png jsou vyrenderované v Blenderu (tools/bl_icon.py) z vlastních modelů v public/assets/props/potion.

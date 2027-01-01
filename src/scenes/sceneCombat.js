@@ -26,7 +26,7 @@ import AimMarks from '../effects/aimMarks.js';
 const PLAYER_FLOAT_HEIGHT = 2.55;
 const XP_FLOAT_LIFT = 0.6;
 const CREATURE_BREATH_MS = 150;
-const CREATURE_BAR_LIFT = 0.4;
+const CREATURE_BAR_LIFT = 0.08;
 const BACK_HIT_DOT = -0.2;
 const SHIELD_BLOCK_DOT = Math.cos(60 * Math.PI / 180);
 const SIGHT_CLEARANCE = 0.3;
@@ -1048,7 +1048,8 @@ export default {
   },
 
   refreshCreatureHealthBars() {
-    if (!this.options.creatureBars || !this.loaded || this.paused || this.editor.active) {
+    this.creatureSystem.barsShown = this.options.creatureBars && this.loaded && !this.paused && !this.editor.active;
+    if (!this.creatureSystem.barsShown) {
       this.creatureHealthBar.update([]);
       return;
     }
@@ -1059,8 +1060,8 @@ export default {
     }
     const items = [];
     for (const { creature, ratio } of this.creatureSystem.healthBarTargets()) {
-      const ground = this.creatureGroundAt(creature.renderX, creature.renderZ, creature.level || 0, creature.y);
-      const point = screenPointOf(this.s, this.cameraSystem.camera, rect, creature.renderX, ground + creature.markHeight + CREATURE_BAR_LIFT, creature.renderZ);
+      const position = creature.holder.position;
+      const point = screenPointOf(this.s, this.cameraSystem.camera, rect, position.x, position.y + creature.markHeight + CREATURE_BAR_LIFT, position.z);
       if (!point) continue;
       if (point.x < 0 || point.y < 0 || point.x > rect.width || point.y > rect.height) continue;
       items.push({ key: creature.slotKey, x: point.x, y: point.y, ratio });

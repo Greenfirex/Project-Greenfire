@@ -12,7 +12,8 @@ const BOTTLE_HOLD = { ...POTION_HOLD, grip: 0.768, neck: 0.666 };
 const BOWL_HOLD = { scale: 0.8, palm: true, curl: -0.8 };
 const SKEWER_HOLD = { scale: 0.85, grip: 0.2, thickness: 0.006, sideBite: 0.66, biteDepth: 0.022 };
 const POTION = { icon: '🧪', stackSize: 5, kind: 'product' };
-const POTION_FOOD = { instant: true, sound: 'drinkGulp', openSound: 'corkPop', swig: true };
+const POTION_DRINK = { sound: 'drinkGulp', openSound: 'corkPop', swig: true };
+const POTION_FOOD = { ...POTION_DRINK, instant: true };
 const SPELL_SCROLL_HOLD = { model: `${ASSET_DIRS.props}scroll/scroll.glb`, scale: 0.85 };
 
 export const EQUIP_SLOTS = [
@@ -804,6 +805,33 @@ export const ITEM_TYPES = {
     rarity: 'rare',
     food: { ...POTION_FOOD, heal: 600, hold: { ...POTION_HOLD, model: `${ASSET_DIRS.props}potion/potion_red_large.glb`, grip: 0.78, neck: 0.682 } },
   },
+  swift_potion: {
+    ...POTION,
+    displayName: 'Vítr v patách',
+    description: 'Modrá, studená a pořád v pohybu. Nohy po ní běží napřed, zbytek těla je dohání.',
+    image: `${ASSET_DIRS.itemIcons}swift_potion.png`,
+    weight: 0.3,
+    rarity: 'rare',
+    food: { ...POTION_DRINK, buff: 'potion_swift', hold: { ...POTION_HOLD, model: `${ASSET_DIRS.props}potion/potion_blue.glb`, grip: 0.73, neck: 0.61 } },
+  },
+  antidote_potion: {
+    ...POTION,
+    displayName: 'Protijed',
+    description: 'Zelený jako Kvakoun a voní ještě hůř. Morgana říká, že na tom je celé to tajemství.',
+    image: `${ASSET_DIRS.itemIcons}antidote_potion.png`,
+    weight: 0.3,
+    rarity: 'rare',
+    food: { ...POTION_DRINK, buff: 'potion_antidote', curesPoison: true, hold: { ...POTION_HOLD, model: `${ASSET_DIRS.props}potion/potion_green.glb`, grip: 0.754, neck: 0.647 } },
+  },
+  rage_potion: {
+    ...POTION,
+    displayName: 'Lektvar zuřivosti',
+    description: 'Fialový lok, po kterém máš chuť praštit i do skály. Skála vyhraje, goblin spíš ne.',
+    image: `${ASSET_DIRS.itemIcons}rage_potion.png`,
+    weight: 0.3,
+    rarity: 'rare',
+    food: { ...POTION_DRINK, buff: 'potion_rage', hold: { ...POTION_HOLD, model: `${ASSET_DIRS.props}potion/potion_violet.glb`, grip: 0.754, neck: 0.647 } },
+  },
   scroll_magic_armor: {
     displayName: 'Svitek magické zbroje',
     description: 'Ohmataný goblinský svitek plný klikyháků. Stačí je přečíst nahlas a kolem těla se roztočí světélka.',
@@ -1332,6 +1360,9 @@ export const ITEM_PRICES = {
   healing_potion_small: 25,
   healing_potion: 60,
   healing_potion_large: 130,
+  swift_potion: 30,
+  antidote_potion: 35,
+  rage_potion: 50,
   scroll_magic_armor: 40,
   scroll_magic_light: 30,
   scroll_sixth_sense: 45,
@@ -1571,7 +1602,7 @@ export function itemFood(itemKey) {
   const def = ITEM_TYPES[itemKey];
   const food = def ? def.food : null;
   const gives = (value) => Number.isFinite(value) && value > 0;
-  return food && (food.attribute || gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
+  return food && (food.attribute || food.buff || gives(food.heal) || gives(food.hunger) || gives(food.thirst)) ? food : null;
 }
 
 export function itemSpell(itemKey) {

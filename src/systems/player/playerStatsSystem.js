@@ -26,7 +26,7 @@ export default class PlayerStatsSystem {
     this.ailments = { poison: null, bleed: null };
     this.drained = { poison: 0, bleed: 0 };
     this.spells = {};
-    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0, glow: 0 };
+    this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0, glow: 0, poisonGuard: 0 };
     this.sinceHurt = Infinity;
     this.atFire = false;
     const stamina = PLAYER_BASE.stamina || {};
@@ -98,6 +98,7 @@ export default class PlayerStatsSystem {
       fireResist: extra(source.fireResist),
       lightningResist: extra(source.lightningResist),
       glow: extra(source.glow),
+      poisonGuard: extra(source.poisonGuard),
     };
     this.refreshResistances();
     this.refreshCombatBonus();
@@ -366,7 +367,7 @@ export default class PlayerStatsSystem {
 
   poisonOverTime(points, seconds) {
     if (!Number.isFinite(points) || points <= 0 || this.health <= 0) return;
-    const guard = Math.min(100, Number(this.gear.poisonGuard) || 0) / 100;
+    const guard = Math.min(100, (Number(this.gear.poisonGuard) || 0) + this.mods.poisonGuard) / 100;
     if (guard >= 1) return;
     const left = (this.ailments.poison?.left || 0) + points * (1 - guard);
     const time = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;

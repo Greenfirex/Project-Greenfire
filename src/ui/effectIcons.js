@@ -9,6 +9,7 @@ export const DROP = '<path d="M12 3.5C9.2 7.3 6.5 10.5 6.5 14a5.5 5.5 0 0 0 11 0
 const SACK = '<path d="M9.5 7.5C6.5 9.5 4.5 13 4.5 16.5c0 2.6 1.6 4 4 4h7c2.4 0 4-1.4 4-4 0-3.5-2-7-5-9z"/><path d="M9.5 7.5L8 3.5h8l-1.5 4z"/>';
 
 const BOTTLE = '<path d="M10 3.5h4M10.5 3.5v4l-2 2.5v9.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V10l-2-2.5v-4"/>';
+const FLASK = '<path d="M10 3.5h4M10.5 3.5v4.2a6.5 6.5 0 1 0 3 0V3.5"/>';
 const EYE = '<path d="M3.5 11c2.4 3.4 5.2 5 8.5 5s6.1-1.6 8.5-5"/><path d="M6 14.5l-1.6 2.3M10 16l-.6 2.8M14 16l.6 2.8M18 14.5l1.6 2.3"/>';
 
 export const EFFECT_ICONS = {
@@ -39,6 +40,9 @@ export const EFFECT_ICONS = {
   drink_tea: icon(`${BOTTLE}<path d="M12 12.5v4M10 14.5h4"/>`),
   drink_grog: icon(`${BOTTLE}<path d="M12 12v5.5M10 15.5c0 1.200.9 2 2 2s2-.8 2-2"/>`),
   drink_coconut: icon('<path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M12 11.5L15.5 3.5h2.5"/><circle cx="8.5" cy="9" r="1.5"/>'),
+  potion_swift: icon(`${FLASK}<path d="M9 12.5l2.5 2-2.5 2M13 12.5l2.5 2-2.5 2"/>`),
+  potion_antidote: icon(`${FLASK}<path d="M9 14l2.2 2.2 3.8-4"/>`),
+  potion_rage: icon(`${FLASK}<path d="M13 10.5l-3 4h4l-3 4"/>`),
   nap: icon('<path d="M19 14.5A7.5 7.5 0 1 1 10.5 4a6 6 0 0 0 8.5 10.5z"/>'),
   well_rested: icon('<path d="M4 18.5h16M7 15a5 5 0 0 1 10 0M12 4.5v2.5M4.8 8.3l1.8 1.8M19.2 8.3l-1.8 1.8M2.5 15h1.5M20 15h1.5"/>'),
   magic_armor: icon(`<path d="${SPELLS.magic_armor.ink.sign}"/>`),

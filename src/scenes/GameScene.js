@@ -54,6 +54,7 @@ import PlayerStatsSystem from '../systems/player/playerStatsSystem.js';
 import SurvivalSystem from '../systems/player/survivalSystem.js';
 import WaterDrips from '../effects/waterDrips.js';
 import CaveDrips from '../effects/caveDrips.js';
+import PotionEffects from '../effects/potionEffects.js';
 import CaveSunlight from '../effects/caveSunlight.js';
 import InteractionSystem from '../systems/core/interactionSystem.js';
 import PlayerAttackSystem from '../systems/player/playerAttackSystem.js';
@@ -158,6 +159,7 @@ import sceneStepsParts from './sceneSteps.js';
 import sceneEquipmentParts from './sceneEquipment.js';
 import sceneCraftingParts from './sceneCrafting.js';
 import sceneFoodParts from './sceneFood.js';
+import scenePotionsParts from './scenePotions.js';
 import sceneProgressParts from './sceneProgress.js';
 import sceneSurvivalParts from './sceneSurvival.js';
 import sceneSaveParts from './sceneSave.js';
@@ -399,6 +401,7 @@ export default class GameScene {
     this.playerStats = new PlayerStatsSystem();
     this.survival = new SurvivalSystem();
     this.waterDrips = new WaterDrips(scene);
+    this.potionEffects = new PotionEffects(scene);
     this.caveDrips = new CaveDrips(scene, (dx, dz) => {
       const view = scene.activeCamera.getViewMatrix().m;
       this.audioSystem.playCaveDrip(Math.hypot(dx, dz), dx * view[0] + dz * view[8]);
@@ -773,6 +776,7 @@ export default class GameScene {
         if (this.loaded) this.refreshCreatureSight();
       }
       this.showParticlesOnLevel(particleLevel);
+      this.updatePotionLook(dt);
       this.refreshCreatureHealthBars();
       this.refreshPlayerOverheadBars();
       this.refreshSpeechBubble();
@@ -3239,4 +3243,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneHudTipsParts, sceneBleedParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, scenePotionsParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneHudTipsParts, sceneBleedParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);

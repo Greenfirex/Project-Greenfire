@@ -130,6 +130,7 @@ const PACK_WAIT_SECONDS = 3;
 const MARK_HEIGHT = 0.22;
 const OUTLINE_SENSED_SCALE = 1.15;
 const MARK_BOB = 0.02;
+const MARK_ABOVE_BAR = 0.58;
 const MARK_PULSE = 0.06;
 const MARK_SPEED = 3;
 const HIT_FLASH_SECONDS = 0.12;
@@ -183,7 +184,6 @@ function bedHeight(spot, standY) {
 const SLEEP_MARK_SCALE = new Vector3();
 const SLEEP_MARK_TURN = new Quaternion();
 const SLEEP_MARK_AT = new Vector3();
-const SLEEP_COLOR = new Color3(0.75, 0.85, 1);
 const SPOT_ARRIVE = 0.3;
 const VIA_ARRIVE = 0.4;
 const VIA_FROM = 10;
@@ -304,6 +304,7 @@ export default class CreatureSystem {
     this.cues = [];
     this.hoverTime = 0;
     this.outlinesShown = true;
+    this.barsShown = false;
     this.now = 0;
     this.daySeconds = 0;
     this.nests = [];
@@ -624,7 +625,8 @@ export default class CreatureSystem {
       pickProxy,
       pickHeight: Math.max(0.35, (bounds.max.y - bounds.min.y) * scale * 0.5),
       markTimer: 0,
-      markerIcon: 'bang',
+      markerIcon: null,
+      markerAge: 0,
       engaged: false,
       outlineLevel: 0,
       x: spot.x,
@@ -2996,7 +2998,7 @@ export default class CreatureSystem {
       const fade = OUTLINE_FADE_SPEED * seconds;
       creature.outlineLevel += Math.max(-fade, Math.min(fade, goal - creature.outlineLevel));
       const faint = sensed && calm && !hovered && !talking && !selected;
-      const widthScale = combat ? OUTLINE_COMBAT_SCALE : faint ? OUTLINE_SENSED_SCALE : 1;
+      const widthScale = combat ? OUTLINE_COMBAT_SCALE * 0.5 : alert ? 0.5 : faint ? OUTLINE_SENSED_SCALE : 1;
       const pulseSpeed = combat ? OUTLINE_COMBAT_SPEED : OUTLINE_PULSE_SPEED;
       this.applyOutline(creature, color, widthScale, pulseSpeed);
       this.updateMarker(creature, seconds);
@@ -3052,20 +3054,16 @@ export default class CreatureSystem {
     return Boolean(creature) && (Boolean(creature.engaged) || FIGHT_MODES.includes(creature.mode));
   }
 
+  hasHealthBar(creature) {
+    if (!this.barsShown || !creature.slotKey || creature.unseen || creature.buried || !(creature.tier?.health > 0)) return false;
+    if (creature.type.npc) return creature.type.fight && (creature.armed || creature.health < creature.tier.health);
+    return this.hovered === creature || creature.health < creature.tier.health;
+  }
+
   healthBarTargets() {
     const out = [];
-    for (const creature of this.creatures) {
-      if (!creature || !creature.slotKey || !Number.isFinite(creature.health) || creature.buried || creature.unseen) continue;
-      const total = creature.tier && Number.isFinite(creature.tier.health) ? creature.tier.health : 0;
-      if (total <= 0) continue;
-      const ratio = creature.health / total;
-      if (ratio >= 0.999 && !this.isHostile(creature) && this.hovered !== creature) continue;
-      out.push({ creature, ratio });
-    }
-    for (const npc of this.npcs) {
-      if (!npc.type.fight || !npc.slotKey || npc.unseen || !(npc.tier.health > 0)) continue;
-      const ratio = npc.health / npc.tier.health;
-      if (ratio < 0.999 || npc.armed) out.push({ creature: npc, ratio });
+    for (const creature of [...this.creatures, ...this.npcs]) {
+      if (this.hasHealthBar(creature)) out.push({ creature, ratio: creature.health / creature.tier.health });
     }
     return out;
   }
@@ -3183,28 +3181,39 @@ export default class CreatureSystem {
   updateMarker(creature, seconds) {
     const marker = creature.marker;
     if (!marker) return;
-    const rising = creature.mode === 'emerging';
-    if (creature.buried && !rising) {
-      marker.setEnabled(false);
-      return;
-    }
     creature.markTimer = Math.max(0, creature.markTimer - seconds);
-    const doubt = creature.mode === 'confused' || creature.preyWait > 0;
-    const alert = creature.mode === 'alert' || creature.mode === 'rally';
     const rig = creature.type.rig;
-    const asleep = creature.mode === 'sleep' && !(rig && rig.dozing && creature.rig && !rig.dozing(creature.rig));
-    const stunned = this.stunned(creature);
-    const show = doubt || alert || stunned || asleep || rising || creature.markTimer > 0;
-    marker.setEnabled(show);
-    if (!show) return;
-    if (asleep) {
-      if (creature.markerIcon !== 'sleep') {
-        creature.markerIcon = 'sleep';
-        setMarkerIcon(marker, this.s, 'sleep');
-      }
-      marker.material.emissiveColor = SLEEP_COLOR;
-      const drift = (this.hoverTime * SLEEP_MARK_SPEED) % 1;
+    let icon = null;
+    if (creature.mode === 'emerging') icon = creature.rallyLeader ? 'rally' : creature.foe ? null : 'bang';
+    else if (!creature.buried) {
+      if (this.stunned(creature)) icon = 'stun';
+      else if (creature.mode === 'sleep') {
+        if (!rig?.dozing || !creature.rig || rig.dozing(creature.rig)) icon = 'sleep';
+      } else if (creature.mode === 'confused' || creature.preyWait > 0) icon = 'doubt';
+      else if (creature.mode === 'rally') icon = 'rally';
+      else if (!creature.foe && creature.mode === 'alert') icon = 'eye';
+      else if (!creature.foe && creature.markTimer > 0) icon = 'bang';
+    }
+    marker.setEnabled(Boolean(icon));
+    if (creature.markerIcon !== icon) {
+      creature.markerIcon = icon;
+      creature.markerAge = 0;
+    }
+    if (!icon) return;
+    creature.markerAge += seconds;
+    const age = creature.markerAge;
+    setMarkerIcon(marker, this.s, icon, age);
+    marker.rotation.z = icon === 'doubt' ? 0.16 * Math.sin(age * 5) : 0;
+    marker.material.alpha = 1;
+    const aboveBar = this.hasHealthBar(creature);
+    if (icon === 'sleep') {
+      const drift = (age * SLEEP_MARK_SPEED) % 1;
+      marker.material.alpha = Math.min(1, drift * 7, (1 - drift) * 4);
       marker.scaling.setAll(0.6 + 0.4 * drift);
+      if (aboveBar) {
+        marker.position.set(0, creature.markHeight + MARK_ABOVE_BAR + drift * SLEEP_MARK_RISE, 0);
+        return;
+      }
       const head = rig && rig.sleepHead && creature.rig ? rig.sleepHead(creature.rig) : null;
       if (head && marker.parent) {
         marker.parent.getWorldMatrix().decompose(SLEEP_MARK_SCALE, SLEEP_MARK_TURN, SLEEP_MARK_AT);
@@ -3220,17 +3229,12 @@ export default class CreatureSystem {
       marker.position.y = creature.markHeight * SLEEP_MARK_SHARE + drift * SLEEP_MARK_RISE;
       return;
     }
-    const icon = stunned ? 'stun' : doubt ? 'doubt' : 'bang';
-    if (creature.markerIcon !== icon) {
-      creature.markerIcon = icon;
-      setMarkerIcon(marker, this.s, icon);
-    }
-    marker.material.emissiveColor = doubt || alert || stunned ? OUTLINE_GOLD : COMBAT_COLOR;
-    const pulse = 1 + Math.sin(this.hoverTime * MARK_SPEED) * MARK_PULSE;
-    marker.scaling.set(pulse, pulse, pulse);
-    marker.position.x = 0;
-    marker.position.z = 0;
-    marker.position.y = creature.markHeight + Math.sin(this.hoverTime * MARK_SPEED * 0.7) * MARK_BOB;
+    const pop = icon === 'bang' ? Math.sin(Math.PI * Math.min(1, age / 0.25)) : 0;
+    const pulse = 1 + Math.sin(age * MARK_SPEED) * MARK_PULSE + 0.18 * pop;
+    const open = icon === 'eye' ? Math.min(1, 0.15 + age * 5) : 1;
+    marker.scaling.set(pulse, pulse * open, pulse);
+    const lift = aboveBar ? MARK_ABOVE_BAR : 0.06;
+    marker.position.set(0, creature.markHeight + lift + Math.sin(age * MARK_SPEED * 0.7) * MARK_BOB + pop * 0.06, 0);
   }
 
   damage(creature, amount, now, blow = null) {
