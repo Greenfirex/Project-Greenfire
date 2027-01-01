@@ -915,6 +915,8 @@ export default class PlayerSystem {
       }
     }
     this.restoreBones();
+    const beats = PLAYER_ANIM_BEATS[this.strikeAnim];
+    if (beats && this.strikeTimer > 0 && this.currentKey === this.strikeMotion) this.applyBeats(beats, dt);
     this.relaxIdle(dt);
     this.poseMotion(dt);
     this.poseWading(dt);
@@ -1689,10 +1691,12 @@ export default class PlayerSystem {
   standTaller(dt) {
     const stance = this.currentKey === 'combatStance' && this.strikeTimer <= 0 && this.pickupTimer <= 0;
     const tool = TOOL_TYPES[this.heldToolKey];
-    const training = tool?.grip?.support && this.weaponDrawn ? this.skillLevel?.(tool.weapon.skill) : 0;
     const attacking = this.strikeTimer > 0;
-    const striking = training && attacking && this.swingProfile && this.strikeAnim !== 'mine';
-    this.stanceBlend = Math.max(0, Math.min(1, this.stanceBlend + (stance || striking ? dt : -dt) / STANCE_FADE));
+    const striking = attacking && this.swingProfile && this.strikeAnim !== 'mine';
+    const training = striking
+      ? (this.swingProfile.back ? 2 : this.comboLevel === 1 ? 1 : 0)
+      : tool?.grip?.support && this.weaponDrawn ? this.skillLevel?.(tool.weapon.skill) : 0;
+    this.stanceBlend = Math.max(0, Math.min(1, this.stanceBlend + (stance || (striking && training) ? dt : -dt) / STANCE_FADE));
     const guard = !attacking || striking ? this.stanceBlend : 0;
     this.apprenticeGuard = training === 1 ? guard : 0;
     this.warriorGuard = training === 2 ? guard : 0;
@@ -1714,7 +1718,7 @@ export default class PlayerSystem {
     const right = new Vector3(Math.cos(this.bodyFacing), 0, -Math.sin(this.bodyFacing));
     const { spine } = this.idleNodes;
     const overhead = this.swingProfile.side === 0;
-    if (this.warriorGuard) {
+    if (this.swingProfile.back) {
       const { recover, knockdown, spin, low, rising } = this.swingProfile;
       const load = smoothstep(0, impact - WARRIOR_DRIVE, t) * (1 - smoothstep(impact - WARRIOR_DRIVE, impact, t));
       const drive = smoothstep(impact - WARRIOR_DRIVE, impact + 0.04, t) * (1 - smoothstep(recover, 1, t));
@@ -2086,9 +2090,9 @@ export default class PlayerSystem {
       this.beatsClip = this.animLength(this.strikeAnim, beats.strike.to + after);
       this.strikeTotal = this.strikeTimer = (impact + after) / this.strikePace;
       this.strikeImpactShare = impact / (impact + after);
-      this.applyBeats(beats);
       if (this.currentKey === this.strikeMotion) this.anims[this.strikeMotion].stop();
       this.play(this.strikeMotion, true, false);
+      this.current.pause();
       return this.strikeTimer;
     }
     const group = this.anims[this.strikeAnim];
@@ -2116,21 +2120,21 @@ export default class PlayerSystem {
       index += 1;
     }
     const { to, seconds } = phases[index];
-    const speed = (to - from) / seconds;
-    return { at: Math.min(this.beatsClip, from + speed * left), speed, swinging: index > 0 && index < phases.length - 1 };
+    const t = Math.min(1, left / seconds);
+    const curve = phases[index] === strike ? -0.5 : phases[index] === follow ? 0.6 : 0;
+    const progress = t + curve * t * (1 - t);
+    return { at: Math.min(this.beatsClip, from + (to - from) * progress), swinging: index > 0 && index < phases.length - 1 };
   }
 
-  applyBeats(beats) {
-    this.anims[this.strikeMotion].speedRatio = Math.max(0.04, this.beatNow(beats).speed) * this.strikePace;
+  applyBeats(beats, dt) {
+    const group = this.current;
+    const { at } = this.beatNow(beats);
+    group.blendingSpeed = Math.min(1, dt * this.strikePace / (beats.windup.seconds * 0.6));
+    group.goToFrame(group.from + (group.to - group.from) * at / this.beatsClip);
   }
 
   applySnap() {
-    const beats = PLAYER_ANIM_BEATS[this.strikeAnim];
-    if (beats && this.anims[this.strikeMotion]) {
-      this.applyBeats(beats);
-      return;
-    }
-    if (this.swingProfile) return;
+    if (this.swingProfile || PLAYER_ANIM_BEATS[this.strikeAnim]) return;
     const snap = PLAYER_ANIM_SNAP[this.strikeAnim];
     const group = this.anims[this.strikeMotion];
     if (!snap || !group) return;

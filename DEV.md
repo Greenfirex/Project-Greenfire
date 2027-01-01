@@ -1399,6 +1399,9 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   drobné úkoly a rady k ovládání (dřív úkol „Vyzbroj se“). Poznámky a rady jsou dvě volby v Možnostech; rada se
   ukáže i při vypnutých poznámkách, s větou, ke které patří. Co už postava řekla, je v savu (`remarks`), pauza
   mezi poznámkami ne. Během rozhovoru, karty kapitoly a smrti postava mlčí a poznámka se nespotřebuje.
+- **Postava bez rozhovoru** (`npc.bark`, věty v `catalogs/barks.js`, průběh `scenes/sceneBarks.js`) po kliknutí jen prohodí větu v bublině a občas něco utrousí sama.
+  Otrávení ani vyslechnuté věty se neukládají. Nic nutného pro příběh do hlášek nepatří, hráč je snadno mine.
+- **Půjčený model** se u postavy značí `placeholder: true`: při vývoji nad ní visí růžová cedulka „Chybí model“ (Shift+F3 ji schová). Po výměně modelu pole smaž.
 - Panely se postupně převádějí z kamenného rámu (`side-window`) na tmavý materiál okna výroby.
   Společné kousky mají třídy `pane-*` (nadpis, filtr, popisek oddílu, kroužky, velký obrázek,
   tlačítko) a `ui/progressRing.js`; materiál se přidává do výčtu u `.craft-pane::before` v `styles/hud/base.css`.

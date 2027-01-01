@@ -1,6 +1,6 @@
 // Pirát Drobek — Třískův věčně hladový parťák z tábora u vraku, chce teplá jídla. Nejde napadnout, rozhovor je `lookout`.
 // `work`: jakmile je pláž čistá (`after`), nosí ve dne bedny od vraku (`from`) na hromadu v táboře (`to`, `pile`), dokud jich tam není `limit`; za noc jich `usedPerNight` ubude; průběh řídí `sceneCampLife.js`.
-// Dočasný vzhled: půjčený model Povaleče s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
+// Dočasný vzhled (`placeholder`): půjčený model Povaleče s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1], vyměnit portrét a smazat `placeholder`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { CAMP_ROAD, PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
@@ -27,6 +27,7 @@ const CRATE_HAUL = {
 export const PIRATE_LOOKOUT = {
   ...PIRATE_BASE,
   label: 'Pirát Drobek',
+  placeholder: true,
   npc: { dialogue: 'lookout' },
   model: `${ASSET_DIRS.creatures}pirate_lounger/pirate_lounger.glb`,
   rig: createNpcRig({ kind: 'pirate_lookout', clips: PIRATE_KEEPER_CLIPS, walkCycle: 1.5, bed: PIRATE_BED, hands: true }),

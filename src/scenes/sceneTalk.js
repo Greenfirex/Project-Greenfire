@@ -38,7 +38,7 @@ export default {
   },
 
   npcHint(npc) {
-    return this.npcBusy(npc) || 'Mluvit';
+    return this.npcBusy(npc) || (npc.type.npc.bark ? 'Oslovit' : 'Mluvit');
   },
 
   hoverNpc(npc) {
@@ -47,7 +47,7 @@ export default {
     this.decoHighlight.setHover(null);
     this.clearSmallAnimalHover();
     this.creatureTooltipOn = true;
-    this.tooltipPanel.show(this.npcName(npc), this.npcBusy(npc) || 'Kliknutím promluvíš');
+    this.tooltipPanel.show(this.npcName(npc), this.npcBusy(npc) || (npc.type.npc.bark ? 'Kliknutím oslovíš' : 'Kliknutím promluvíš'));
     this.setHoverHint(target);
     this.gameCursor.setState('talk');
   },
@@ -63,6 +63,7 @@ export default {
       return true;
     }
     this.endTalk();
+    if (npc.type.npc.bark) return this.barkAt(npc);
     const root = this.playerSystem.root;
     const view = this.dialogues.start(npc.type.npc.dialogue);
     if (!view || !root || !this.creatureSystem.beginTalk(npc, root)) {

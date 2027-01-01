@@ -2016,6 +2016,7 @@ export default class CreatureSystem {
     npc.walking = false;
     if (npc.mode === 'roam') {
       npc.mode = 'idle';
+      npc.timer = 0;
       if (npc.spot && !npc.seated) this.leaveSpot(npc);
     }
     const listener = npc.talkWith.position;

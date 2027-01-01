@@ -1,5 +1,6 @@
 // Část herní scény: práce v táboře u vraku (`camp.work` v katalogu tvorů). Tříska po splněném úkolu ve dne buší kladivem do trupu lodi,
-// Drobek nosí bedny od vraku a v táboře z nich roste hromada; kolik jich tam je, se ukládá a za každou noc jich pár ubude. Patří ke GameScene (sdílí její this).
+// Drobek nosí bedny od vraku a v táboře z nich roste hromada; kolik jich tam je, se ukládá a za každou noc jich pár ubude.
+// Nosič v přístavu nosí bedny z mola do skladu bez hromady (práce bez `pile`) a na žádný úkol nečeká (bez `after`). Patří ke GameScene (sdílí její this).
 // Kladivo je dočasné, složené z válce a kvádru. Kde má předmět v rukou být, počítá rig postavy (`rig.hammer`, `rig.load`).
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -51,10 +52,10 @@ export default {
 
   campWork(npc) {
     const { work } = npc.type.camp;
-    if (this.questStage(work.after) !== 'done') return null;
+    if (work.after && this.questStage(work.after) !== 'done') return null;
     if (npc.carrying) return this.haulSpot(work.to, 'to');
     if (!dayPart(work.hours, this.dayNightSystem.getTime()) || Math.random() >= work.chance) return null;
-    if (work.kind === 'haul') return this.campCrates < work.limit ? this.haulSpot(work.from, 'from') : null;
+    if (work.kind === 'haul') return !work.pile || this.campCrates < work.limit ? this.haulSpot(work.from, 'from') : null;
     const index = Math.floor(Math.random() * work.places.length);
     const { at, facing } = work.places[index];
     return { key: `hull|${index}`, x: at[0], z: at[1], facing, seconds: work.seconds };
@@ -139,9 +140,9 @@ export default {
       return;
     }
     npc.carrying = null;
-    this.campCrates = Math.min(work.limit, this.campCrates + 1);
+    if (work.pile) this.campCrates = Math.min(work.limit, this.campCrates + 1);
     this.playCreatureSound('stepWood', npc);
-    if (Math.random() < work.mutterChance) this.npcMutters(npc, work.lines);
+    if (work.lines && Math.random() < work.mutterChance) this.npcMutters(npc, work.lines);
   },
 
   buildHammer() {

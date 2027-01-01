@@ -1,6 +1,6 @@
 // Pirát Tříska — bojácný tesař z tábora u vraku, chce loď rozebrat na prkna. Dává úkol s vrakovými běsy a kladivem; nejde napadnout, rozhovor je `salvager`.
 // `work`: po splněném úkolu chodí ve dne k vraku a buší kladivem do trupu (`places` jsou místa ve světě se směrem k trupu, `road` cesta z tábora na pláž); průběh řídí `sceneCampLife.js`.
-// Dočasný vzhled: půjčený model Ukecance s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
+// Dočasný vzhled (`placeholder`): půjčený model Ukecance s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1], vyměnit portrét a smazat `placeholder`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { CAMP_ROAD, PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
@@ -27,6 +27,7 @@ const HULL_WORK = {
 export const PIRATE_SALVAGER = {
   ...PIRATE_BASE,
   label: 'Pirát Tříska',
+  placeholder: true,
   npc: { dialogue: 'salvager' },
   model: `${ASSET_DIRS.creatures}pirate_deckhand/pirate_deckhand.glb`,
   rig: createNpcRig({ kind: 'pirate_salvager', clips: PIRATE_KEEPER_CLIPS, walkCycle: 1.4, bed: PIRATE_BED, hands: true }),

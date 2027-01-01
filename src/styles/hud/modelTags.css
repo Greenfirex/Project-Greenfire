@@ -1,0 +1,19 @@
+/* Cedulka nad postavou s půjčeným modelem — schválně křiklavá, hráč ji ve vydané hře neuvidí. */
+#hud-layer > .hud-model-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 21;
+  padding: 2px 8px;
+  font-family: var(--font-text);
+  font-size: calc(12px * var(--ui-scale, 1));
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  background: #e0189a;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  pointer-events: none;
+  will-change: transform;
+}

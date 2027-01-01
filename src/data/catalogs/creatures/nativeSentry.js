@@ -1,7 +1,7 @@
 // Lovec z osady — ve dvojicích stojí ve dne i v noci u západní a u jihovýchodní lávky (v mapě `guard`, směr pohledu `facing`) a do konce první kapitoly do bažinné osady nikoho nepustí.
 // Průchod drží `toll` (sceneToll.js) jako u Skály: `gate` je seznam stěn a každý lovec drží tu nejbližší, `side` −1 = dovnitř k většímu x, 1 k menšímu.
 // Při okřiknutí tasí oštěp a drží ho `menace` sekund. Bez `aside` zůstanou stát i po otevření.
-// Dočasný vzhled: půjčený model Kaima s jiným odstínem (`tint`). Vlastní model = změnit `model`, `rig`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1] a vyměnit portrét.
+// Dočasný vzhled (`placeholder`): půjčený model Kaima s jiným odstínem (`tint`). Vlastní model = změnit `model`, `rig`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1], vyměnit portrét a smazat `placeholder`.
 // Nejde napadnout; rozhovor je `sentry`.
 import { NATIVE_HUNTER } from './nativeHunter.js';
 import { PIRATE_BASE } from './pirateBase.js';
@@ -14,6 +14,7 @@ const CHAPTER_DONE = { quest: 'way_home', stage: 'done' };
 export const NATIVE_SENTRY = {
   ...PIRATE_BASE,
   label: 'Lovec z osady',
+  placeholder: true,
   npc: {
     dialogue: 'sentry',
     watchful: true,

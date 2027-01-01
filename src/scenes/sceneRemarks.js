@@ -39,10 +39,18 @@ export default {
     if (!this.loaded || this.remarksMuted()) return;
     const underground = this.playerSystem.level < 0;
     if (underground) this.remark('first_cave');
-    else if (this.weatherSystem.mixed.rain > RAIN_REMARK_FROM) this.remark('first_rain');
+    else if (this.isRaining()) this.remark('first_rain');
+    if (!underground && this.isNight()) this.remark('first_night');
+  },
+
+  isRaining() {
+    return this.weatherSystem.mixed.rain > RAIN_REMARK_FROM;
+  },
+
+  isNight() {
     const cfg = this.dayNightSystem.config;
     const time = this.dayNightSystem.getTime();
-    if (!underground && cfg && (time > cfg.duskTime || time < cfg.dawnTime)) this.remark('first_night');
+    return Boolean(cfg) && (time > cfg.duskTime || time < cfg.dawnTime);
   },
 
   remarkBitten() {

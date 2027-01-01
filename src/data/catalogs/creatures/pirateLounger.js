@@ -9,7 +9,7 @@ const HEIGHT = 1.84;
 const MODEL_HEIGHT = 1.9;
 const MODEL_DEPTH = 0.524;
 
-const RUM_IN_HAND = {
+export const RUM_IN_HAND = {
   clip: 'Sit_and_Drink',
   prop: 'bottle',
   bone: 'RightHand',

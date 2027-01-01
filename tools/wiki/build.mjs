@@ -37,7 +37,7 @@ const odstavce = (list) => list.map((item) => `<p>${esc(item)}</p>`).join('');
 const obrazek = (path) => `${PUBLIC}${path}`;
 const mnozstvi = (min, max) => (min === max ? (max > 1 ? `${max}×` : '') : `${min}–${max}×`);
 
-const npcKeys = Object.keys(CREATURE_TYPES).filter((key) => CREATURE_TYPES[key].npc);
+const npcKeys = Object.keys(CREATURE_TYPES).filter((key) => CREATURE_TYPES[key].npc?.dialogue);
 const tvorKeys = Object.keys(CREATURE_TYPES).filter((key) => !CREATURE_TYPES[key].npc);
 const npcOfDialogue = Object.fromEntries(npcKeys.map((key) => [CREATURE_TYPES[key].npc.dialogue, key]));
 const PORTRETY = { native_hunter: 'native_hunter' };

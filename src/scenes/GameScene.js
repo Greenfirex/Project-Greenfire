@@ -101,6 +101,7 @@ import HoldSkip from '../ui/holdSkip.js';
 import HoverHint from '../ui/hoverHint.js';
 import TitleTips from '../ui/titleTips.js';
 import CreatureHealthBar from '../ui/creatureHealthBar.js';
+import ModelTags from '../ui/modelTags.js';
 import PlayerOverheadBars from '../ui/playerOverheadBars.js';
 import SpeechBubble from '../ui/speechBubble.js';
 import DockButton from '../ui/dockButton.js';
@@ -180,6 +181,7 @@ import sceneRemarksParts from './sceneRemarks.js';
 import sceneIntroParts from './sceneIntro.js';
 import sceneTalkParts from './sceneTalk.js';
 import sceneTollParts from './sceneToll.js';
+import sceneBarksParts from './sceneBarks.js';
 import sceneSeatsParts from './sceneSeats.js';
 import sceneLadderParts from './sceneLadder.js';
 import sceneSpellsParts from './sceneSpells.js';
@@ -565,6 +567,7 @@ export default class GameScene {
     this.playerOverheadBars = new PlayerOverheadBars();
     this.speechBubble = new SpeechBubble();
     this.npcBubble = new SpeechBubble();
+    this.modelTags = new ModelTags();
     this.floatingNumbers = new FloatingNumbers();
     this.walkStepLimit = STEP_LIMIT;
     this.editor = new MapEditor(this);
@@ -781,6 +784,7 @@ export default class GameScene {
       this.refreshPlayerOverheadBars();
       this.refreshSpeechBubble();
       this.refreshNpcBubble();
+      this.refreshModelTags();
       this.refreshPinnedCreature();
       this.refreshMouseHint();
       this.updateMapHud();
@@ -1959,6 +1963,7 @@ export default class GameScene {
       this.creatureSystem.tick(tick, this.simSystem.time);
       this.tickTalk();
       this.tickToll();
+      this.tickBarks(tick);
       this.tickRemarks(tick);
       this.tickStory(tick);
       this.tickNewDay();
@@ -2946,7 +2951,9 @@ export default class GameScene {
     }
     if (import.meta.env.DEV && evt.key === 'F3') {
       evt.preventDefault();
-      if (!evt.repeat) this.toggleStoryTest();
+      if (evt.repeat) return;
+      if (evt.shiftKey) this.toggleModelTags();
+      else this.toggleStoryTest();
       return;
     }
     if (import.meta.env.DEV && evt.key === 'F4' && !typing) {
@@ -3243,4 +3250,4 @@ export default class GameScene {
   }
 }
 
-Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, scenePotionsParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneHudTipsParts, sceneBleedParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
+Object.assign(GameScene.prototype, sceneWorldParts, sceneCombatParts, sceneGatheringParts, sceneStepsParts, sceneEquipmentParts, sceneCraftingParts, sceneFoodParts, scenePotionsParts, sceneProgressParts, sceneSurvivalParts, sceneSaveParts, sceneReloadParts, sceneMapParts, sceneSignsParts, sceneInspectParts, sceneCanopyParts, sceneQuestsParts, sceneRemarksParts, sceneIntroParts, sceneTalkParts, sceneTollParts, sceneBarksParts, sceneSeatsParts, sceneLadderParts, sceneSpellsParts, sceneBoltParts, sceneFishingParts, sceneLockpickParts, sceneAnglerParts, sceneCampLifeParts, sceneArcheryParts, sceneSkillsParts, sceneCharacterParts, sceneWeatherParts, sceneTorchParts, sceneTradeParts, sceneDurabilityParts, sceneDropParts, sceneNamedItemsParts, sceneStashParts, sceneSleepParts, sceneRunesParts, sceneHudTipsParts, sceneBleedParts, sceneEditorViewParts, sceneEditorWarmupParts, sceneIslandWarmupParts, sceneParticlesParts, sceneFilmParts, sceneStoryParts, sceneStoryTestParts, sceneSmallAnimalsParts);
