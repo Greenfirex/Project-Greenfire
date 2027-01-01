@@ -15,6 +15,25 @@ s vlastní pózou používají GLSL kvůli společným doplňkům pro oba režim
 Babylon 8 na WebGPU generuje zmenšeniny pole textur jen pro vrstvu 0. Zbytek doplňuje
 `terrainMaterials.js` přes interní rozhraní enginu. Po aktualizaci Babylonu ověř hlavně písek na pobřeží.
 
+WebGPU engine hry (`webgpuEngine.js`) překládá a sestavuje grafické programy stranou, protože Babylon
+to dělá uprostřed kreslení a obraz stál i několik sekund. Na co si dát pozor:
+- Objekt s nehotovým programem se na chvíli vynechá. Krátké programy (`SHORT_PROGRAM`) se sestaví hned,
+  jinak by chyběly závěrečné úpravy obrazu. Obrys proto čeká na tělo (`outlineOnlyFinished`), sám by
+  byl vidět jako jednobarevná silueta.
+- Mapy kreslené jen jednou (stíny ohňů, dohled, `rainCover`) se po vynechání objektu kreslí znovu.
+- Modelům s body v celých číslech Babylon program při kreslení přeloží znovu. Po tu dobu (`renewing`)
+  se nesmí použít starý překlad, grafická karta by ho odmítla.
+- Babylon si hotový program pamatuje podle uspořádání bodů modelu, ale vynechá, kde v datech leží
+  souřadnice textury. Modely z různých nástrojů si pak program půjčovaly a sudy měly rozházené obrázky.
+  `tellLayoutsApart` proto do klíče přidá i polohu dat.
+- Hotové překlady si prohlížeč pamatuje (databáze `greenfire-webgpu`, klíč obsahuje verzi Babylonu).
+- Vše stojí na vnitřních metodách Babylonu `_preparePipelineContextAsync`, `_cacheRenderPipeline` a `_draw`.
+  Po jeho aktualizaci projdi ve WebGPU gobliní tábor a zkontroluj konzoli.
+
+Prohlížeč po odchodu ze stránky nechá hru uspanou kvůli tlačítku Zpět. Jedna hra má v paměti skoro 3 GB
+a dvě se nevejdou do limitu, nová se pak načítala přes dvě minuty a každou vteřinu se zasekla. Nově
+otevřená hra proto pošle zprávu (`greenfire-open` v `main.js`) a prohlížeč uspanou stránku zahodí.
+
 ```
 src/
   main.js          engine, plátno, render loop
@@ -1276,17 +1295,20 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
   aby se obraz při jízdě nezasekával. První dvě sekundy lze přípravu přeskočit ještě před zadáním práce.
   Potom se čeká jen na malou skupinu rozpracovaných vzhledů, nejdřív v přímém pohledu a potom v odrazu.
   Přeskočit zastaví další zadávání a ihned vrátí běžné vykreslování. Ovladač už přijaté úlohy dokončí.
-- Ve WebGL totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a po malých dávkách.
-  Na WebGPU překlad GLSL opakovaně zablokoval obraz na stovky milisekund, takže se tam tato příprava vynechá.
-  Při prvním zobrazení nové oblasti nebo efektu proto může být znát prodleva.
+- Ve WebGL totéž běží po načtení hry potichu na pozadí (`scenes/sceneIslandWarmup.js`), od hráče dál a vždy jen jeden vzhled najednou.
+  Tři najednou braly za hraní až polovinu snímků a první příchod na nové místo tím nebyl plynulejší, spíš naopak.
+  Na WebGPU se vynechá: programy se tam chystají stranou a nová věc se jen ukáže o chvilku později.
   Bez toho první příchod na nové místo nebo do boje zasekl hru i na víc než vteřinu. Na načítací obrazovku to nepatří,
-  celý ostrov trvá přes minutu. Co se vytváří až při použití, příprava nevidí: nový efekt musí mít materiál a síť už
+  celý ostrov trvá několik minut. Co se vytváří až při použití, příprava nevidí: nový efekt musí mít materiál a síť už
   na jejím začátku (`prepare()`, jako `biteMarks.js` nebo `sunShaftSystem.js`), jinak se obraz při prvním ukázání zastaví.
   Původní modely stromů nemají ohyb listů a nikdy se nekreslí, `islandLooks` je proto vynechává.
+- Změna vlastnosti materiálu v Babylonu prochází všechny objekty scény, u nás přes 28 000, a stála 4–9 ms.
+  `utils/materialRefresh.js` ji omezuje jen na objekty s tím materiálem. Po aktualizaci Babylonu ověř,
+  že `_markAllSubMeshesAsDirty` a `meshMap` pořád existují, jinak se úprava tiše přestane používat.
 - Průchodnost mezi políčky si tvorové pamatují společně (`creaturePathCache.js`) a okolí hráče se počítá dopředu po 1 ms
-  za snímek. Známé průchody mimo stavby a přechody pater dostává i `creatureRouteWorker.js`.
-  Trasu pro pohyb ověří scéna. Když vláknu chybí údaje nebo neodpoví, scéna hledá po částech
-  se společným rozpočtem 2 ms na snímek. Po 200 ms čekání se rozpočet zvýší na 6 ms,
+  za snímek. Trasy se hledají po částech přímo ve hře se společným rozpočtem 2 ms na snímek.
+  Samostatné vlákno se neosvědčilo: samo hledání je levné, drahé je měření průchodů, a to umí jen scéna.
+  Tvorové s ním na cestu čekali déle. Po 200 ms čekání se rozpočet zvýší na 6 ms,
   aby složitá cesta při nízké snímkové frekvenci netrvala příliš dlouho. Tvorové se ve frontě střídají po jednotlivých krocích.
   Při změně překážek vyčisti i rozpracované cesty přes `clearPathCache()`. Ověření dostupnosti cíle
   při rozhodování tvorů zůstává synchronní.

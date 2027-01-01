@@ -69,10 +69,6 @@ export function finishSearch(search) {
   return step.value;
 }
 
-export function findCellPath(options) {
-  return finishSearch(cellPathSteps(options));
-}
-
 export function* cellPathSteps({ start, goal, neighbours, bounds, limit = 2500, partial = false }) {
   if (!start || !goal) return null;
   const first = nodeOf(start);

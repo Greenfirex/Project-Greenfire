@@ -6,8 +6,14 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import GameScene from './scenes/GameScene.js';
+import { refreshOnlyOwnMeshes } from './utils/materialRefresh.js';
 
 Effect.PersistentMode = true;
+refreshOnlyOwnMeshes();
+
+const sleepingGames = new BroadcastChannel('greenfire-open');
+sleepingGames.onmessage = () => {};
+sleepingGames.postMessage('open');
 
 let canvas = document.getElementById('render-canvas');
 const options = {

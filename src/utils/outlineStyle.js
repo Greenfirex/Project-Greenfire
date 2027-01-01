@@ -23,6 +23,16 @@ export function outlineReady(mesh) {
   return mesh.subMeshes.every((part) => renderer.isReady(part, repeated));
 }
 
+export function outlineOnlyFinished(scene) {
+  const engine = scene.getEngine();
+  if (!engine.isUnfinished) return;
+  const renderer = scene.getOutlineRenderer();
+  const render = renderer.render.bind(renderer);
+  renderer.render = (part, ...args) => {
+    if (!engine.isUnfinished(part.effect)) render(part, ...args);
+  };
+}
+
 export function rebindAfterOutlines(scene) {
   const renderer = scene.getOutlineRenderer();
   const render = renderer.render.bind(renderer);

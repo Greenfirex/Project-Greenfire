@@ -4,12 +4,11 @@ Krátký seznam aktuálních úkolů. Hotové položky se odsud mažou; historie
 
 ### Návrat k WebGPU
 
-WebGL zůstává výchozí. V režimu `?webgpu` hráč hlásí výrazně delší načítání a několikasekundové záseky. V gobliním táboře jsme při první návštěvě naměřili přibližně 7 snímků za sekundu, při návratu 32. Příprava celého ostrova na pozadí srazila výkon u srubu asi na 4 snímky za sekundu, proto je na WebGPU vypnutá.
+WebGL zůstává výchozí. Načítání `?webgpu` je teď srovnatelné a několikasekundové záseky při první návštěvě zmizely.
 
-- [ ] Opravit přesun hráče v `tools/benchmark.mjs` pro aktuální `editorMovePlayer` a rozpoznat skutečně spuštěný grafický režim. U obou režimů měřit čas do ovládnutí postavy po prvním i opakovaném načtení.
-- [ ] Zaznamenat průchod od srubu do gobliního tábora, první boj, pobřeží, jeskyni a návrat. Měřit i samotné přechody, nejdelší snímky a počet záseků nad 100 ms. Oddělit čas překladu grafických programů, nahrávání textur a simulace.
-- [ ] Podle výsledků zkusit předem připravit jen nejnáročnější efekty nejbližšího okolí a boje. U drahých programů porovnat přímý zápis pro WebGPU s překladem z GLSL.
-- [ ] Přepínač do nastavení zvážit až po opakovaném průchodu bez několikasekundových záseků, se srovnatelným načítáním a plynulostí při první návštěvě. Ověřit písek, vodu, trávu, obrysy zvířat a noční stíny.
+- [ ] Opravit přesun hráče v `tools/benchmark.mjs` pro aktuální `editorMovePlayer` a rozpoznat skutečně spuštěný grafický režim.
+- [ ] Zmenšit paměť hry, teď skoro 3 GB z asi 4,4 GB. Hlavní části: body modelů 0,7–0,8 GB, 28 400 objektů a 40 400 pomocných uzlů nejvýš 0,7 GB (kreslí se jich asi 6 000), mapy přechodů terénu 0,35 GB, které po nahrání potřebuje jen editor a obnova po výpadku grafiky.
+- [ ] Přepínač do nastavení zvážit, až bude WebGPU vyzkoušené hraním. Ověřit písek, vodu, trávu, obrysy zvířat a noční stíny.
 
 ### Před vydáním
 

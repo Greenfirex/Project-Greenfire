@@ -149,7 +149,7 @@ import { nearestWallSpot } from '../utils/wallSpot.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 import { NO_FLOOR_PICK_HEIGHT } from './sceneSettings.js';
 import { mergeSavedOptions, OPTIONS_STORAGE_KEY, QUALITY_SCALES } from '../data/catalogs/optionsSchema.js';
-import { OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, rebindAfterOutlines } from '../utils/outlineStyle.js';
+import { OUTLINE_GOLD, OUTLINE_PULSE, OUTLINE_PULSE_SPEED, USE_OUTLINE, outlineOnlyFinished, rebindAfterOutlines } from '../utils/outlineStyle.js';
 import OptionsPanel from '../ui/optionsPanel.js';
 import BusyNotice from '../ui/busyNotice.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
@@ -252,6 +252,7 @@ export default class GameScene {
   constructor(scene, engine, canvas) {
     this.s = scene;
     rebindAfterOutlines(scene);
+    outlineOnlyFinished(scene);
     this.engine = engine;
     this.canvas = canvas;
     this.canvasRect = null;

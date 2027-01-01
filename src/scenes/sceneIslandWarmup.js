@@ -6,7 +6,7 @@ import { createCreatureMarker } from '../utils/creatureMarker.js';
 import { outlineReady } from '../utils/outlineStyle.js';
 
 const SLICE_MS = 3;
-const MAX_PENDING = 3;
+const MAX_PENDING = 1;
 const STEP_MS = 40;
 const WAIT_MS = 500;
 const SORT_MS = 1000;

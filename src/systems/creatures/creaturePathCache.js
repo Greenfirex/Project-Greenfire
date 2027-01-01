@@ -12,7 +12,6 @@ const PREPARE_MS = 1;
 const SEARCH_MS = 2;
 const LONG_SEARCH_MS = 6;
 const LONG_WAIT_MS = 200;
-const WORKER_TIMEOUT_MS = 150;
 export const PATH_JOB_EXPIRY = 0.3;
 const PREPARE_CELLS = [];
 for (let di = -PREPARE_RADIUS; di <= PREPARE_RADIUS; di += 1) {
@@ -28,61 +27,19 @@ export default {
     this.pathScan = null;
     this.pathJobs = new WeakMap();
     this.pathQueue.clear();
-    this.workerCells = [];
-    this.routeWorker?.postMessage({ reset: true, cells: [] });
-  },
-
-  stopRouteWorker() {
-    this.routeWorker?.terminate();
-    this.routeWorker = null;
-    this.workerCells = [];
-    for (const job of this.pathQueue) job.waiting = false;
-  },
-
-  startRouteWorker() {
-    try {
-      this.routeWorker = new Worker(new URL('./creatureRouteWorker.js', import.meta.url), { type: 'module' });
-      this.routeWorker.onerror = () => this.stopRouteWorker();
-      this.routeWorker.onmessage = ({ data }) => {
-        for (const job of this.pathQueue) {
-          if (job.id !== data.id || !job.waiting) continue;
-          job.waiting = false;
-          job.reply = data;
-          break;
-        }
-      };
-    } catch {
-      this.stopRouteWorker();
-    }
   },
 
   prepareCell(i, j, level) {
     const cell = this.cellInfo(i, j, level);
     if (cell.prepared || !cell.ok) return;
     cell.prepared = true;
-    const edges = [];
-    let simple = Boolean(this.routeWorker);
-    for (const [di, dj] of NEIGHBOURS_8) {
-      const x = i + di;
-      const z = j + dj;
-      const edge = this.cellEdge(i, j, x, z, level);
-      if (edge === EDGE_BY_BUILDING) simple = false;
-      if (!simple) continue;
-      if ((!di || !dj) && this.levelAcross && this.levelAcross(i * CELL_SIZE, j * CELL_SIZE, level, x * CELL_SIZE, z * CELL_SIZE) !== level) simple = false;
-      if (edge !== EDGE_OPEN) continue;
-      if (di && dj && (this.cellEdge(i, j, x, j, level) !== EDGE_OPEN || this.cellEdge(i, j, i, z, level) !== EDGE_OPEN)) continue;
-      edges.push({ i: x, j: z, level, layer: 0, y: this.cellInfo(x, z, level).y, cost: Math.hypot(di, dj) });
-    }
-    if (!simple) return;
-    cell.shared = true;
-    this.workerCells.push([`${i},${j},${level}`, edges]);
+    for (const [di, dj] of NEIGHBOURS_8) this.cellEdge(i, j, i + di, j + dj, level);
   },
 
   advancePaths() {
     const start = performance.now();
     let until = start + SEARCH_MS;
-    let waiting = 0;
-    while (waiting < this.pathQueue.size && performance.now() < until) {
+    while (this.pathQueue.size && performance.now() < until) {
       const job = this.pathQueue.values().next().value;
       const { creature } = job;
       if (creature.mode !== job.mode || creature.level !== job.level || this.now - job.used > PATH_JOB_EXPIRY) {
@@ -91,29 +48,15 @@ export default {
       }
       this.pathQueue.delete(job);
       this.pathQueue.add(job);
-      if (job.waiting && performance.now() < job.timeout) {
-        waiting += 1;
-        continue;
-      }
-      waiting = 0;
-      job.waiting = false;
       if (start - job.created > LONG_WAIT_MS) until = start + LONG_SEARCH_MS;
       this.planningDoors = Boolean(creature.type.npc);
-      let step;
       try {
-        step = job.search.next(job.reply);
-      } finally {
-        this.planningDoors = false;
-      }
-      job.reply = null;
-      if (step.done) {
+        const step = job.search.next();
+        if (!step.done) continue;
         job.path = step.value;
         this.pathQueue.delete(job);
-      } else if (step.value && this.routeWorker) {
-        job.waiting = true;
-        job.timeout = performance.now() + WORKER_TIMEOUT_MS;
-        this.routeWorker.postMessage({ id: job.id, cells: this.workerCells, search: step.value });
-        this.workerCells = [];
+      } finally {
+        this.planningDoors = false;
       }
     }
   },
@@ -138,7 +81,6 @@ export default {
   },
 
   preparePaths() {
-    if (this.routeWorker === undefined) this.startRouteWorker();
     const player = this.playerAt ? this.playerAt() : null;
     if (!player) return;
     const level = this.playerLevel ? this.playerLevel() : 0;
@@ -155,10 +97,6 @@ export default {
       const [di, dj] = PREPARE_CELLS[scan.next];
       scan.next += 1;
       this.prepareCell(i + di, j + dj, level);
-    }
-    if (this.workerCells.length && this.routeWorker) {
-      this.routeWorker.postMessage({ cells: this.workerCells });
-      this.workerCells = [];
     }
   },
 };

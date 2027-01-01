@@ -117,6 +117,7 @@ export default {
       };
       const timeout = setTimeout(finish, VIEW_WARMUP_MS);
       const rendered = this.s.onAfterRenderObservable.add(() => {
+        if (this.engine.programsPending) quietFrames = 0;
         if (++quietFrames >= 4 || document.hidden) finish();
       });
     });

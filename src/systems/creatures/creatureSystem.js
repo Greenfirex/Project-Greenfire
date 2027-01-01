@@ -282,8 +282,6 @@ export default class CreatureSystem {
     this.pathScan = null;
     this.pathJobs = new WeakMap();
     this.pathQueue = new Set();
-    this.workerCells = [];
-    this.pathRequest = 0;
     this.playerAt = null;
     this.playerHead = null;
     this.dayTimeAt = null;
@@ -1042,7 +1040,6 @@ export default class CreatureSystem {
     const neighbours = (current) => {
       remaining -= 1;
       const { i, j, level } = current;
-      if (this.routeWorker) this.prepareCell(i, j, level);
       const out = [];
       for (const [di, dj] of NEIGHBOURS_8) {
         if (this.levelAcross && (di === 0 || dj === 0)) {
@@ -1073,17 +1070,7 @@ export default class CreatureSystem {
     };
     const checked = new Set();
     for (let attempt = 0; attempt < PATH_ATTEMPTS && remaining > 0; attempt += 1) {
-      let reply;
-      if (partial && !attempt && this.routeWorker && !start.layer && cellData(start.i, start.j, start.level).shared) {
-        reply = yield { ...search, limit: remaining };
-      }
-      let cells;
-      if (reply?.expanded !== undefined) {
-        remaining -= reply.expanded;
-        cells = reply.path;
-      } else {
-        cells = yield* cellPathSteps({ ...search, neighbours, limit: remaining });
-      }
+      const cells = yield* cellPathSteps({ ...search, neighbours, limit: remaining });
       if (!cells) return null;
       let blocked = false;
       for (let index = 1; index < cells.length; index += 1) {
@@ -1189,7 +1176,7 @@ export default class CreatureSystem {
     }
     this.cancelPath(creature);
     const next = {
-      id: ++this.pathRequest, creature, mode: creature.mode, level: creature.level,
+      creature, mode: creature.mode, level: creature.level,
       x: creature.x, z: creature.z, goal, used: this.now, created: performance.now(),
       search: this.buildPath(creature, goal.x, goal.z, goal.level, goal.y),
     };
