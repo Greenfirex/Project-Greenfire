@@ -13,6 +13,7 @@ const STEP_EPSILON = 1e-6;
 const DOOR_HALF_CELL = 0.5;
 const DOOR_SIDE_FADE = 1;
 const SMOOTH_REACH = 2;
+const WINDOW = SMOOTH_REACH * 2 + 1;
 const NEAR_CLIFF = 0;
 const NO_CLIFF = 1;
 const FLAT = 2;
@@ -256,6 +257,23 @@ function createPlane(world, level, below) {
     return total;
   }
 
+  const windows = new Map();
+
+  function cliffWindow(cell, cx, cz, own) {
+    let window = windows.get(cell);
+    if (window) return window;
+    window = new Float64Array(WINDOW * WINDOW);
+    for (let z = 0; z < WINDOW; z += 1) {
+      for (let x = 0; x < WINDOW; x += 1) window[z * WINDOW + x] = trustedFrom(cx, cz, cx + x - SMOOTH_REACH, cz + z - SMOOTH_REACH, own);
+    }
+    windows.set(cell, window);
+    return window;
+  }
+
+  function trustedFrom(cx, cz, col, row, own) {
+    return hardSides.size > 0 && (acrossHard(cx, cz, col, row) || borrowedAcrossCliff(col, row, own)) ? own : sample(col, row);
+  }
+
   function smoothed(px, pz, cx, cz) {
     const ix = Math.floor(px);
     const iz = Math.floor(pz);
@@ -264,11 +282,12 @@ function createPlane(world, level, below) {
     const own = sample(cx, cz);
     const cell = gridIndex(cx, cz);
     const calm = cell < 0 ? NEAR_CLIFF : calmGrid[cell];
-    if (calm !== NEAR_CLIFF && (ix === cx || ix === cx - 1) && (iz === cz || iz === cz - 1)) {
+    const close = (ix === cx || ix === cx - 1) && (iz === cz || iz === cz - 1);
+    if (calm !== NEAR_CLIFF && close) {
       return calm === FLAT ? own : smoothedCalm(ix, iz, fx, fz);
     }
-    const hasHardEdges = hardSides.size > 0;
-    const trusted = (col, row) => (hasHardEdges && (acrossHard(cx, cz, col, row) || borrowedAcrossCliff(col, row, own)) ? own : sample(col, row));
+    const window = close && cell >= 0 ? cliffWindow(cell, cx, cz, own) : null;
+    const trusted = (col, row) => (window ? window[(row - cz + SMOOTH_REACH) * WINDOW + col - cx + SMOOTH_REACH] : trustedFrom(cx, cz, col, row, own));
     let low = Infinity;
     let high = -Infinity;
     const rowValue = (row) => {

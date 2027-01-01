@@ -15,6 +15,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, Vector4, Matrix } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Shaders/ShadersInclude/instancesDeclaration';
 import '@babylonjs/core/Shaders/ShadersInclude/instancesVertex';
+import { setPassMaterial } from '../../utils/passMaterial.js';
 
 const DROPS = 9000;
 const SPAN = 60;
@@ -206,7 +207,7 @@ export default class RainSystem {
     this.coverCamera.position.set(center.x, CAMERA_LIFT, center.z);
     this.coverCamera.computeWorldMatrix(true);
     this.cover.renderList = covers;
-    this.cover.setMaterialForRendering(covers, this.coverMaterial);
+    for (const mesh of covers) setPassMaterial(this.cover, mesh, this.coverMaterial);
     this.cover.resetRefreshCounter();
   }
 

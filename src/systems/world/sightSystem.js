@@ -4,6 +4,8 @@ import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
+import { setPassMaterial } from '../../utils/passMaterial.js';
+import { TriangleGrid } from '../../utils/triangleGrid.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { CELL_SIZE } from '../../utils/gridMath.js';
@@ -37,6 +39,7 @@ export default class SightSystem {
     this.blockers = [];
     this.doors = [];
     this.terrain = [];
+    this.rockGrids = new Map();
     this.active = false;
     this.mapping = false;
     this.underground = 0;
@@ -80,6 +83,7 @@ export default class SightSystem {
   }
 
   setBlockers(meshes) {
+    this.rockGrids.clear();
     this.terrain = (meshes || []).filter(mesh => mesh?.metadata?.volume || mesh?.metadata?.level < 0);
     this.refreshBlockers();
   }
@@ -167,9 +171,14 @@ export default class SightSystem {
     const meshes = local ? this.map.renderList : this.blockers;
     for (const mesh of meshes) {
       if (mesh.isDisposed() || !mesh.isEnabled()) continue;
-      if (ray.intersectsMesh(mesh, true).hit) return true;
+      if (this.doors.includes(mesh) ? ray.intersectsMesh(mesh, true).hit : this.rockGrid(mesh).hit(ray)) return true;
     }
     return false;
+  }
+
+  rockGrid(mesh) {
+    if (!this.rockGrids.has(mesh)) this.rockGrids.set(mesh, new TriangleGrid(mesh));
+    return this.rockGrids.get(mesh);
   }
 
   fitBlockers() {
@@ -181,7 +190,7 @@ export default class SightSystem {
       const { centerWorld, radiusWorld } = mesh.getBoundingInfo().boundingSphere;
       if (Vector3.Distance(centerWorld, this.eye) <= MAP_RANGE + BLOCKER_STEP + radiusWorld) near.push(mesh);
     }
-    for (const mesh of near) this.map.setMaterialForRendering(mesh, this.bothSides);
+    for (const mesh of near) setPassMaterial(this.map, mesh, this.bothSides);
     this.map.renderList = near;
     this.drawnAt = null;
   }

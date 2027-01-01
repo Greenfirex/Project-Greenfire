@@ -12,7 +12,7 @@ WebGPU je výchozí, WebGL zůstává jako volba v Možnostech.
 
 ### Plynulost
 
-- [ ] Když hráče honí celý gobliní tábor, hra klesá na 25–32 snímků za sekundu. Nejvíc stojí kreslení, výběr viditelných objektů z celých 28 000 a rozhodování tvorů.
+- [ ] Když hráče honí celý gobliní tábor, hra běží na 31–39 snímcích za sekundu (cíl je 60). Nejvíc teď stojí samotné kreslení asi 1 400 věcí a stíny.
 
 ### Před vydáním
 

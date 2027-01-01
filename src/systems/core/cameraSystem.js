@@ -5,6 +5,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { BoundingSphere } from '@babylonjs/core/Culling/boundingSphere';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { shownMeshesOf } from '../../utils/shownMeshes.js';
 
 const ISO_ALPHA = -Math.PI / 4;
 const ISO_BETA = Math.PI / 3.4;
@@ -67,17 +68,15 @@ export default class CameraSystem {
     this.camera.panningSensibility = 0;
     this.camera.detachControl();
     const allMeshes = this.s.getActiveMeshCandidates;
+    const shownMeshes = shownMeshesOf(this.s);
     const candidates = { data: [], length: 0 };
     this.pickOnlyNearby(candidates);
     this.s.getActiveMeshCandidates = () => {
-      const all = allMeshes();
       const planes = this.s.frustumPlanes;
-      if (this.s.activeCamera !== this.camera || !planes || this.s.skipFrustumClipping) return all;
+      if (this.s.activeCamera !== this.camera || !planes || this.s.skipFrustumClipping) return allMeshes();
       for (const area of this.terrainAreas) area.visible = area.bounds.isInFrustum(planes);
       let count = 0;
-      for (let i = 0; i < all.length; i++) {
-        const mesh = all.data[i];
-        if (!mesh.isEnabled()) continue;
+      for (const mesh of shownMeshes()) {
         if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh) {
           if (this.areaByMesh.get(mesh)?.visible === false || !mesh.isInFrustum(planes)) continue;
         }

@@ -55,9 +55,9 @@ export default class GatherSystem {
       entry,
       def,
       anchor,
-      x: anchor.position.x,
-      y: anchor.position.y,
-      z: anchor.position.z,
+      get x() { return anchor.position.x; },
+      get y() { return anchor.position.y; },
+      get z() { return anchor.position.z; },
       total,
       left: total,
       hits: 0,
@@ -80,16 +80,6 @@ export default class GatherSystem {
       return item;
     }
     return this.addEntry(entry, def, anchor);
-  }
-
-  syncEntryPositions() {
-    for (const item of this.entries) {
-      const anchor = item.anchor;
-      if (!anchor || anchor.isDisposed()) continue;
-      item.x = anchor.position.x;
-      item.y = anchor.position.y;
-      item.z = anchor.position.z;
-    }
   }
 
   syncFromDeco() {
@@ -143,7 +133,6 @@ export default class GatherSystem {
 
   update(dt, cell = null) {
     if (this.cooldown > 0) this.cooldown -= dt;
-    this.syncEntryPositions();
     this.target = cell ? this.itemAtCell(cell.cx, cell.cz, cell.point) : null;
     this.updateFalls(dt);
     this.updateSway(dt);

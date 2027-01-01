@@ -8,6 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { bothSidesMaterial } from '../../utils/bothSidesMaterial.js';
+import { setPassMaterial } from '../../utils/passMaterial.js';
 import { newMaterialsOf } from '../../utils/newMaterials.js';
 import { FIRE_SHADOWED_LIGHTS, FIRE_LIGHT_SLOTS, FIRE_SHADOW_NEAR, FIRE_UNIFORM_NAMES, FIRE_SAMPLERS, LAMP_LIGHTS, LAMP_UNIFORM_NAMES } from '../../utils/fireGlsl.js';
 import { LAMP_STATE, LAMP_STAMP } from '../materials/lampLightPlugin.js';
@@ -239,7 +240,7 @@ export default class FireLightSystem {
     const casters = (this.castersNear ? this.castersNear(source) : []).filter((mesh) => !own.includes(mesh));
     const bothSides = bothSidesMaterial(this.s);
     for (const mesh of casters) {
-      if (mesh.metadata && mesh.metadata.volume) map.setMaterialForRendering(mesh, bothSides);
+      if (mesh.metadata && mesh.metadata.volume) setPassMaterial(map, mesh, bothSides);
     }
     map.renderList = [this.stub, ...casters];
     map.resetRefreshCounter();

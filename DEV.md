@@ -1306,6 +1306,16 @@ F2, hra běží dál. Podrobnosti v [dokumentaci editoru](src/editor/README.md).
 - Změna vlastnosti materiálu v Babylonu prochází všechny objekty scény, u nás přes 28 000, a stála 4–9 ms.
   `utils/materialRefresh.js` ji omezuje jen na objekty s tím materiálem. Po aktualizaci Babylonu ověř,
   že `_markAllSubMeshesAsDirty` a `meshMap` pořád existují, jinak se úprava tiše přestane používat.
+- Náhradní materiál pro stíny, dohled a krytí před deštěm přiděluj jen přes `setPassMaterial` (`utils/passMaterial.js`).
+  Babylonovo `setMaterialForRendering` i se stejným materiálem zahodí připravené kreslení objektu a při chůzi se
+  kvůli tomu chystal terén pořád znovu.
+- Výběr kreslených věcí prochází jen zapnuté objekty (`utils/shownMeshes.js`), zapnutá je asi čtvrtina. Seznam se obnoví při zapnutí,
+  vypnutí, přidání a odebrání. Po aktualizaci Babylonu ověř, že `Node._syncParentEnabledState` pořád existuje.
+- Jestli skála brání ve výhledu, počítá `utils/triangleGrid.js` po metrových čtvercích, asi 30× rychleji než Babylon.
+  Skála se připraví, až k ní paprsek doletí (celý ostrov by zabral přes 100 MB), a při přestavbě terénu se vše zahodí. Dveře
+  se hýbou, proto jdou původní cestou.
+- Výška země u útesů si pamatuje okolí každého políčka (`cliffWindow` v `terrainField.js`). Platí jen proto,
+  že se mřížka po vytvoření nemění.
 - Dosah stínů se při přiblížení mění jen přes `setMinMaxDistance`. `shadowMaxZ` zůstává na `camera.maxZ`: jeho změna
   obnoví materiály celého ostrova. Přibližování kamery v úvodu kvůli tomu běželo jen na 15 snímků za sekundu.
 - Tráva, obklad skal a liány se kreslí po čtvercích (tráva 20 m, skály a liány 32 m). Brzdí počet kreslených věcí,
