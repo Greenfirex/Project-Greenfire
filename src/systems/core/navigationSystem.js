@@ -36,6 +36,8 @@ export default class NavigationSystem {
     this.passageFor = null;
     this.doorwayList = null;
     this.doorwayFor = null;
+    this.floorDoors = null;
+    this.floorDoorsFor = null;
     this.caveSet = null;
     this.caveSetFor = null;
     this.roofSet = null;
@@ -284,18 +286,27 @@ export default class NavigationSystem {
 
   doorwayNear(points, levelA, levelB) {
     if (levelA === levelB) return true;
-    for (const record of this.connectors() || []) {
+    const doors = this.doorsByFloors().get(`${levelA},${levelB}`) || [];
+    return doors.some((door) => points.every(([x, z]) => Math.hypot(door.x - x, door.z - z) <= FLOOR_LINK_RADIUS));
+  }
+
+  doorsByFloors() {
+    const records = this.connectors();
+    if (this.floorDoors && this.floorDoorsFor === records) return this.floorDoors;
+    const doors = new Map();
+    for (const record of records) {
       const from = record && record.from;
       const to = record && record.to;
       if (!from || !to) continue;
-      const a = levelOf(from);
-      const b = levelOf(to);
-      if (!((a === levelA && b === levelB) || (a === levelB && b === levelA))) continue;
-      const doorX = ((from.cx + to.cx) / 2) * CELL_SIZE;
-      const doorZ = ((from.cz + to.cz) / 2) * CELL_SIZE;
-      if (points.every(([x, z]) => Math.hypot(doorX - x, doorZ - z) <= FLOOR_LINK_RADIUS)) return true;
+      const door = { x: ((from.cx + to.cx) / 2) * CELL_SIZE, z: ((from.cz + to.cz) / 2) * CELL_SIZE };
+      for (const key of new Set([`${levelOf(from)},${levelOf(to)}`, `${levelOf(to)},${levelOf(from)}`])) {
+        if (!doors.has(key)) doors.set(key, []);
+        doors.get(key).push(door);
+      }
     }
-    return false;
+    this.floorDoors = doors;
+    this.floorDoorsFor = records;
+    return doors;
   }
 
   isPassageAt(x, z, level = 0) {
