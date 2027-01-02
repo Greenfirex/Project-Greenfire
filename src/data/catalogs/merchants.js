@@ -63,7 +63,7 @@ export const MERCHANTS = {
     wantShare: 2 / 3,
     lines: {
       buy: ['Rovný šíp, rovná rána. Víc v tom není.', 'Tětivu nenechávej na dešti.', 'Šípy si po sobě sbírej. Já to dělám taky.'],
-      sell: ['Dobrá. Něco za to dám.', 'Polož to ke dveřím.', 'V lese bych to nenašel, ale budiž.'],
+      sell: ['Dobrá. Něco za to dám.', 'Polož to ke dveřím.', 'V lese bych to nenašla, ale budiž.'],
       want: ['Čistá práce. Tohle beru rád.', 'Hezký kus. Kolik šípů tě stál?', 'Z tohohle ještě něco bude.'],
       poor: ['Bez zlaťáků ne. Les ti dá na dluh spíš než já.', 'Přines kůži a domluvíme se.'],
       broke: ['Víc zlata tu nemám. Přijď ráno.', 'Měšec je prázdný. Zítra.'],

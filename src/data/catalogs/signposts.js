@@ -10,7 +10,7 @@ export const SIGN_PLACES = {
   beach: { label: 'Pláž', at: [-1, -12] },
   shrine: { label: 'Svatyně', building: 'gravel_ruins' },
   harbor: { label: 'Přístav', building: 'pirate_harbor' },
-  hunter: { label: 'Lovcův srub', building: 'hunter_cabin' },
+  hunter: { label: 'Srub lovkyně', building: 'hunter_cabin' },
   chapel: { label: 'Kaple', building: 'meadow_shrine' },
   sawmill: { label: 'Pila', building: 'sawmill_shelter' },
   mountains: { label: 'Hory', at: [-134, 50] },

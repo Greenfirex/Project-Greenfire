@@ -22,13 +22,13 @@ export const postavy = (h) => ({
     tajemstvi: ['Volavka nikam nepluje. Sedm let leží rozbitá na pláži, ale jako jediná loď se dostala dál než za obzor.'],
   },
   old_hunter: {
-    role: 'Samotářský lovec a učitel střelby z luku',
+    role: 'Samotářská lovkyně a učitelka střelby z luku',
     kde: 'Rokle severovýchodně od přístavu. Přes den je u ohně, v noci spí ve svém srubu.',
     o: [
-      'Slyší tě dřív, než ho uvidíš. Žije sám, střílí na slaměné terče a o hosty zrovna nestojí.',
+      'Slyší tě dřív, než ji uvidíš. Žije sama, střílí na slaměné terče a o hosty zrovna nestojí.',
       'Naučí tě střílet z luku, prodá ti šípy a vykoupí kůže, peří a trofeje z lovu.',
     ],
-    tipy: ['Nech si u něj ukázat, kde se dobře loví. Ví i o jeskyni u jezera.', 'Kůže a trofeje u něj prodáš líp než jinde.'],
+    tipy: ['Nech si od ní poradit, kde se dobře loví. Ví i o jeskyni u jezera.', 'Kůže a trofeje u ní prodáš líp než jinde.'],
   },
   pirate_cook: {
     role: 'Kuchař a obchodník v rybářském kempu',
@@ -155,9 +155,9 @@ export const ukoly = (h) => ({
     rady: ['Zlato získáš z úkolů, z truhel a prodejem.', 'Za můstkem je hospoda Rezavá kotva, kam vede hlavní příběh.'],
     prozrazeni: ['Druhá cesta: potkej Skálu, splň Povalečovi Žízeň na hlídce a zeptej se ho, jak přes Skálu. Naučí tě amulet z mušlí a Skála ho vezme místo zlata.'],
   },
-  hunter_target: { jak: 'Zeptej se Ostříže, jestli tě vezme na lov.', rady: ['Deset šípů dostaneš hned, luk si musíš koupit nebo vyrobit.', 'Zásah se počítá jen z osmi metrů a dál.', 'Šípy zabodnuté v terči sebereš, když k němu dojdeš.'] },
-  hunter_boar: { jak: 'Nejdřív splň První zásah, pak se Ostříže zeptej, co dál.', rady: ['Stopy vedou z rokle na jih, po stráni a na louku. Párač je ale na zarostlé skále nad ní, vylezeš tam ze stráně.', 'Párač má zdraví a sílu starého kance. Sežeň si dost šípů.', 'Kdo ho uloví dřív, než úkol dostane, má splněno.'] },
-  hunter_quiver: { jak: 'Zeptej se Ostříže, jestli mu něco nechybí.', rady: ['Jezerní sluj má zarostlý vchod na severním břehu jezera u lovecké louky.', 'Když toulec najdeš dřív, předáš ho rovnou.'], prozrazeni: ['Toulec leží v první síni kousek od staré kostry.'] },
+  hunter_target: { jak: 'Zeptej se Poštolky, jestli tě vezme na lov.', rady: ['Deset šípů dostaneš hned, luk si musíš koupit nebo vyrobit.', 'Zásah se počítá jen z osmi metrů a dál.', 'Šípy zabodnuté v terči sebereš, když k němu dojdeš.'] },
+  hunter_boar: { jak: 'Nejdřív splň První zásah, pak se Poštolky zeptej, co dál.', rady: ['Stopy vedou z rokle na jih, po stráni a na louku. Párač je ale na zarostlé skále nad ní, vylezeš tam ze stráně.', 'Párač má zdraví a sílu starého kance. Sežeň si dost šípů.', 'Kdo ho uloví dřív, než úkol dostane, má splněno.'] },
+  hunter_quiver: { jak: 'Zeptej se Poštolky, jestli jí něco nechybí.', rady: ['Jezerní sluj má zarostlý vchod na severním břehu jezera u lovecké louky.', 'Když toulec najdeš dřív, předáš ho rovnou.'], prozrazeni: ['Toulec leží v první síni kousek od staré kostry.'] },
   wreck_devils: {
     jak: 'Zeptej se Třísky, proč pořád kouká na pláž.',
     rady: ['Vrakoví běsi jsou zahrabaní v písku a vylezou, až když jsi skoro u nich.', 'Ostří na ně platí líp než kyj.', 'Jeden z nich je starý a mnohem silnější. Nech si ho nakonec.', 'Zabití běsi se už nevrátí.'],
@@ -275,9 +275,9 @@ export const mista = {
     ukoly: [],
   },
   hunter_cabin: {
-    uvod: 'Srub starého lovce v rokli mezi skalami.',
+    uvod: 'Srub samotářské lovkyně v rokli mezi skalami.',
     o: ['U ohně se peče maso, na stojanech schnou kůže a dráha s terči vede podél skály.'],
-    tipy: ['Ostříž tě tu naučí střílet z luku a prodá ti šípy.', 'Jižně odsud je lovecká louka s obřím stromem. Pasou se na ní divoká prasata.'],
+    tipy: ['Poštolka tě tu naučí střílet z luku a prodá ti šípy.', 'Jižně odsud je lovecká louka s obřím stromem. Pasou se na ní divoká prasata.'],
     ukoly: ['hunter_target', 'hunter_boar', 'hunter_quiver'],
     jeskyne: ['Jezerní sluj'],
   },
@@ -333,7 +333,7 @@ export const jeskyne = {
   'Hrobka pod svatyní': { uvod: 'Sloupová síň s rakvemi pod starou kryptou. Pochodně v ní hoří, i když tu nikdo není.', tipy: ['Rostou tu dva měsíční květy.', 'Chodba na západ je zavalená a zatím nikam nevede.'], tajemstvi: ['Vchází se po schodech pod sarkofágem.'] },
   'Měsíční sluj': { uvod: 'Vlhká chodba vedle svatyně, kde ve tmě svítí houby.', tipy: ['Roste tu měsíční květ.'] },
   'Zarostlá skrýš': { uvod: 'Nízká díra ve svahu mezi svatyní a kaplí.', tipy: ['Goblini si tu nechali koš.'] },
-  'Jezerní sluj': { uvod: 'Jeskyně ve skále na břehu jezera, jižně od lovcova srubu.', tipy: ['Vezmi si louč, svítivé houby dají jen trochu světla.', 'V zadní odbočce stojí střežená truhla.'] },
+  'Jezerní sluj': { uvod: 'Jeskyně ve skále na břehu jezera, jižně od srubu lovkyně.', tipy: ['Vezmi si louč, svítivé houby dají jen trochu světla.', 'V zadní odbočce stojí střežená truhla.'] },
   'Kořenová sluj': { uvod: 'Tři kroky dlouhá jeskyně mezi kořeny na severu ostrova.', tipy: ['Stojí za zastávku, je v ní truhla.'] },
 };
 

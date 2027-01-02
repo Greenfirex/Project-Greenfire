@@ -1,13 +1,12 @@
 // Pirát Drobek — Třískův věčně hladový parťák z tábora u vraku, chce teplá jídla. Nejde napadnout, rozhovor je `lookout`.
 // `work`: jakmile je pláž čistá (`after`), nosí ve dne bedny od vraku (`from`) na hromadu v táboře (`to`, `pile`), dokud jich tam není `limit`; za noc jich `usedPerNight` ubude; průběh řídí `sceneCampLife.js`.
-// Dočasný vzhled (`placeholder`): půjčený model Povaleče s jiným odstínem (`tint`). Vlastní model = změnit `model`, míry `HEIGHT` až `MODEL_DEPTH`, vrátit `tint` na [1, 1, 1], vyměnit portrét a smazat `placeholder`.
 import { ASSET_DIRS } from '../assetPaths.js';
 import { createNpcRig } from './npcRig.js';
 import { CAMP_ROAD, PIRATE_BASE, PIRATE_KEEPER_CLIPS, PIRATE_BED, PIRATE_FIRE_KEEPING } from './pirateBase.js';
 
 const HEIGHT = 1.84;
 const MODEL_HEIGHT = 1.9;
-const MODEL_DEPTH = 0.524;
+const MODEL_DEPTH = 0.487;
 
 const CRATE_HAUL = {
   kind: 'haul',
@@ -27,13 +26,11 @@ const CRATE_HAUL = {
 export const PIRATE_LOOKOUT = {
   ...PIRATE_BASE,
   label: 'Pirát Drobek',
-  placeholder: true,
   npc: { dialogue: 'lookout' },
-  model: `${ASSET_DIRS.creatures}pirate_lounger/pirate_lounger.glb`,
-  rig: createNpcRig({ kind: 'pirate_lookout', clips: PIRATE_KEEPER_CLIPS, walkCycle: 1.5, bed: PIRATE_BED, hands: true }),
+  model: `${ASSET_DIRS.creatures}pirate_lookout/pirate_lookout.glb`,
+  rig: createNpcRig({ kind: 'pirate_lookout', clips: PIRATE_KEEPER_CLIPS, walkCycle: 1.5, bed: PIRATE_BED, hands: true, belly: 0.08 }),
   length: (HEIGHT * MODEL_DEPTH) / MODEL_HEIGHT,
   walkSpeed: 1.8,
   roamRadius: 2,
   camp: { ...PIRATE_BASE.camp, reach: 8, seat: 0.7, chair: 0, keepFire: PIRATE_FIRE_KEEPING, work: CRATE_HAUL },
-  tiers: { adult: { ...PIRATE_BASE.tiers.adult, tint: [0.7, 0.8, 0.78] } },
 };

@@ -1303,7 +1303,7 @@ export const BUILDINGS = {
     walls: harborWalls([['south', -1, 1.1], ['south', 2, 0.9, 'window'], ['north', 0.5, 0.9, 'window'], ['west', 0, 0.9, 'window'], ['east', 0.6, 0.9, 'window']]),
   },
   hunter_cabin: {
-    displayName: 'Lovcův srub', mapIcon: 'cabin.png', width: 3, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, roof: HARBOR_ROOF,
+    displayName: 'Srub lovkyně', mapIcon: 'cabin.png', width: 3, depth: 3, age: HARBOR_AGE, logs: CABIN_LOGS, floor: HARBOR_FLOOR, roof: HARBOR_ROOF,
     walls: harborWalls([['south', 0, 1.1], ['west', 0, 0.9, 'window'], ['east', 0.4, 0.9, 'window']]),
   },
   harbor_graveyard: {

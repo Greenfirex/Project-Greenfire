@@ -142,7 +142,7 @@ const SENTRY_TOPICS = [
 ];
 const GUARD_PAY = { text: 'Tady máš dvě stě.', next: 'paid', when: { quest: 'harbor_toll', stage: 'report', carries: 'harbor_toll' } };
 const HUNTER_QUESTIONS = [
-  { text: 'Žiješ tu sám?', next: 'alone' },
+  { text: 'Žiješ tu sama?', next: 'alone' },
   { text: 'Co si myslíš o pirátech?', next: 'pirates' },
   { text: 'Kde se tu dobře loví?', next: 'grounds' },
   { text: 'Je tu v okolí něco zajímavého?', next: 'around' },
@@ -1416,8 +1416,8 @@ export const DIALOGUES = {
     },
   },
   hunter: {
-    speaker: 'Lovec Ostříž',
-    stranger: { name: 'Starý lovec', until: 'hunter_met' },
+    speaker: 'Lovkyně Poštolka',
+    stranger: { name: 'Lovkyně', until: 'hunter_met' },
     starts: [
       { when: { not: 'hunter_met' }, node: 'first' },
       { node: 'again' },
@@ -1425,14 +1425,14 @@ export const DIALOGUES = {
     nodes: {
       first: {
         text: [
-          'Slyšel jsem tě už od vodopádu. Dupeš jako kanec, jenže kanec aspoň ví, kam jde.',
-          'Říkají mi Ostříž. Teda říkali, když tu ještě bylo komu. Sedni si, ale do dráhy k terčům mi nelez.',
+          'Slyšela jsem tě už od vodopádu. Dupeš jako kanec, jenže kanec aspoň ví, kam jde.',
+          'Říkají mi Poštolka. Teda říkali, když tu ještě bylo komu. Sedni si, ale do dráhy k terčům mi nelez.',
         ],
         set: 'hunter_met',
         choices: HUNTER_TOPICS,
       },
       again: {
-        text: ['Tentokrát jsem tě slyšel až na louce. Lepšíš se.'],
+        text: ['Tentokrát jsem tě slyšela až na louce. Lepšíš se.'],
         choices: HUNTER_TOPICS,
       },
       more: {
@@ -1445,7 +1445,7 @@ export const DIALOGUES = {
         choices: HUNTER_QUESTIONS,
       },
       alone: {
-        text: ['Sám? Mám vodopád, oheň a tři terče. Terče neodmlouvají a oheň si stěžuje, jen když má hlad.'],
+        text: ['Sama? Mám vodopád, oheň a tři terče. Terče neodmlouvají a oheň si stěžuje, jen když má hlad.'],
         choices: HUNTER_QUESTIONS,
       },
       pirates: {
@@ -1493,7 +1493,7 @@ export const DIALOGUES = {
       },
       target_done: {
         text: [
-          'Počítal jsem to. Pět. Teda pět do slámy, o tom zbytku pomlčíme.',
+          'Počítala jsem to. Pět. Teda pět do slámy, o tom zbytku pomlčíme.',
           'Vezmi si šípy. A příště zkus něco, co se hýbe.',
         ],
         report: true,
@@ -1502,7 +1502,7 @@ export const DIALOGUES = {
       },
       boar: {
         text: [
-          'Teď Párač. Starý kanec, chodí z rokle na louku a co mu stojí v cestě, to přeryje. Naposled moji postel. Byl jsem v ní.',
+          'Teď Párač. Starý kanec, chodí z rokle na louku a co mu stojí v cestě, to přeryje. Naposled moji postel. Byla jsem v ní.',
           'Najdi jeho stopy za dráhou s terči a jdi po nich. Na louku se chodí pást, ale spát leze na skálu nad ní. Poznáš ho. Je větší než ostatní a nemá rád nikoho.',
         ],
         choices: [
@@ -1512,7 +1512,7 @@ export const DIALOGUES = {
         ],
       },
       boar_yes: {
-        text: ['Drž se od něj dál. Když začne hrabat, uhni do strany. Já uhnul dozadu a od té doby mám nové dveře.'],
+        text: ['Drž se od něj dál. Když začne hrabat, uhni do strany. Já uhnula dozadu a od té doby mám nové dveře.'],
         choices: [{ text: 'Budu si to pamatovat.', end: true }],
       },
       boar_wait: {
@@ -1521,7 +1521,7 @@ export const DIALOGUES = {
       },
       boar_done: {
         text: [
-          '(Ostříž chvíli kouká k louce.)',
+          '(Poštolka chvíli kouká k louce.)',
           'Roky jsme se hádali o jednu rokli. Teď tu bude ticho.',
           'Na, tohle je tvoje. A kdyby se někdo ptal, tu postel mi rozbil medvěd.',
         ],
@@ -1531,7 +1531,7 @@ export const DIALOGUES = {
       quiver: {
         text: [
           'Chybí. Toulec. Po otci.',
-          'Zalezl jsem s ním do jeskyně u jezera, zhasla mi pochodeň a něco tam dýchalo. Možná já. Nečekal jsem, až se to vysvětlí.',
+          'Zalezla jsem s ním do jeskyně u jezera, zhasla mi pochodeň a něco tam dýchalo. Možná já. Nečekala jsem, až se to vysvětlí.',
           'Od té doby říkám, že šíp za roh neletí. Zní to líp.',
         ],
         choices: [
@@ -1545,14 +1545,14 @@ export const DIALOGUES = {
         choices: [{ text: 'Platí.', end: true }],
       },
       quiver_wait: {
-        text: ['Skála na severním břehu jezera, vchod je zarostlý. Toulec bude hned v první síni. Dál jsem totiž neběžel. Teda nešel.'],
+        text: ['Skála na severním břehu jezera, vchod je zarostlý. Toulec bude hned v první síni. Dál jsem totiž neběžela. Teda nešla.'],
         choices: HUNTER_TOPICS,
       },
       quiver_done: {
         text: [
-          '(Ostříž přejede palcem po vypáleném dravci.)',
+          '(Poštolka přejede palcem po vypáleném dravci.)',
           'Řemen drží. Otec by řekl, že drží líp než já.',
-          'Upletl jsem si mezitím nový. Ten je tvůj, mně by se dva pletly.',
+          'Upletla jsem si mezitím nový. Ten je tvůj, mně by se dva pletly.',
         ],
         report: true,
         handOver: 'hunter_quiver',

@@ -124,10 +124,10 @@ function layHand(arm, reach, across, weight) {
   shareTwist(arm);
 }
 
-export function carryLoad(arms, size, forward, weight) {
+export function carryLoad(arms, size, forward, weight, belly = 0) {
   const out = sideways(arms, forward);
   const middle = positionOf(arms.left.upper).addInPlace(positionOf(arms.right.upper)).scaleInPlace(0.5);
-  const center = middle.add(forward.scale(CRATE_AT.ahead)).addInPlace(UP.scale(CRATE_AT.up));
+  const center = middle.add(forward.scale(CRATE_AT.ahead + belly)).addInPlace(UP.scale(CRATE_AT.up));
   for (const arm of [arms.left, arms.right]) {
     const side = out.scale(arm.side);
     const wrist = center.add(side.scale(size.width / 2 + PALM.off)).addInPlace(forward.scale(PALM.ahead)).addInPlace(UP.scale(PALM.up));

@@ -1,6 +1,6 @@
 // Část herní scény: luk a šípy — šíp vyletí ve chvíli puštění tětivy, při zásahu tvora se hází kostkou jako u rány,
 // část šípů zůstane v tvorovi (najdou se v kořisti mrtvoly) a zapíchnuté šípy se seberou, když k nim hráč dojde.
-// Šíp se zabodne i do slaměného terče; zásah z dostatečné dálky počítá úkol lovce Ostříže.
+// Šíp se zabodne i do slaměného terče; zásah z dostatečné dálky počítá úkol lovkyně Poštolky.
 // Dráha začíná v těle postavy ve výšce pěsti, ne v pěsti: natažená paže sahá až do tvora, který stojí těsně u postavy.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import ArrowSystem from '../systems/player/arrowSystem.js';

@@ -7,7 +7,7 @@
 // `standUpEnd` (sekundy) utne vstávání ze sedu dřív, když animace na konci zbytečně dlouho stojí.
 // `lean` (předklon, rozteč rukou, zápěstí nad deskou) opře postavu na místě u pultu oběma rukama o desku; při řeči zůstane opřená levou a pravou gestikuluje.
 // `fish` (pohyb s prutem a jeho čas) postaví postavu k rybaření; kde prut prochází pěstí a kam míří, si scéna přečte z `rig.rod`.
-// `hands` (bez vlastních animací) umožní bušit kladivem a nést bednu, ruce počítá workHold.js; předměty kreslí `sceneCampLife.js` podle `rig.hammer` a `rig.load`.
+// `hands` (bez vlastních animací) umožní bušit kladivem a nést bednu, ruce počítá workHold.js; předměty kreslí `sceneCampLife.js` podle `rig.hammer` a `rig.load`. `belly` je, o kolik metrů dál od těla ji drží postava s břichem.
 // `drink` dá při pití vsedě do ruky předmět z `held` (láhev); systém tvorů pití vypne, dokud postava nesmí pít (`info.drink`).
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { randomIn } from '../../../utils/rng.js';
@@ -808,7 +808,7 @@ function workLoad(rig, seconds, size, facing) {
     rig.load = null;
     return;
   }
-  rig.load = carryLoad(rig.rodArms, rig.loadSize, new Vector3(Math.sin(facing), 0, Math.cos(facing)), smoothStep(rig.loadWeight));
+  rig.load = carryLoad(rig.rodArms, rig.loadSize, new Vector3(Math.sin(facing), 0, Math.cos(facing)), smoothStep(rig.loadWeight), rig.spec.belly);
 }
 
 function holdWeapon(rig, inHand) {

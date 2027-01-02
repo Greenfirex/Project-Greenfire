@@ -114,7 +114,7 @@ co se právě děje: jak rychle se hojíš, kdy přijde hlad nebo kdy zapadne sl
 uvaříš guláš. Papír přečteš v batohu pravým tlačítkem a recept umíš natrvalo. Vaří se u hořícího ohně, šťávu a kokos
 připravíš v okně Výroby. Každé lepší jídlo i nápoj dává na pár minut malou výhodu a jídlo s nápojem se sčítají.
 
-**Luk.** Střílet tě naučí lovec Ostříž, který bydlí ve srubu v rokli severovýchodně od přístavu.
+**Luk.** Střílet tě naučí lovkyně Poštolka, která bydlí ve srubu v rokli severovýchodně od přístavu.
 Prodá ti i šípy a vykoupí kůže a trofeje.
 
 **Rybaření.** Naučí tě ho Pirát Ukecanec v rybářském kempu, ráno a navečer ho najdeš na mole.

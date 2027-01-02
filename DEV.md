@@ -1476,7 +1476,7 @@ Katalog `catalogs/quests.js` (hlavní linka `main`, vedlejší `side`, řetězy 
   odpověďmi pod sebou; otázky na povídání proto patří do uzlu s `questions: true` (konstanty `…_QUESTIONS`
   v `catalogs/dialogues.js`), v hlavní nabídce zůstává učení, obchod, úkoly a odchod. Přebytek se posouvá kolečkem.
 - **Nová postava k rozhovoru potřebuje portrét** `assets/ui/portraits/<klíč tvora>.webp`: 400 × 692 bodů, průhledné pozadí,
-  temeno u horního okraje, střed hlavy zhruba ve 46 % šířky. Bez něj zůstane levá strana okna prázdná.
+  temeno u horního okraje, střed hlavy zhruba ve 46 % šířky. Snímek z fotoateliéru stojí stejně jako ve hře, nepřeklápí se. Bez něj zůstane levá strana okna prázdná.
 - Styly rozhraní: každý panel má svůj soubor v `styles/hud/`, `hud.css` je jen načte. Na pořadí
   záleží (stejně silné pravidlo vyhraje pozdější), proto `base` a `panes` jsou první. Barvy patří
   do proměnných v `global.css`, průhledné varianty přes `rgba(var(--gold-rgb), 0.4)`. Hotové:

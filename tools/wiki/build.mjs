@@ -805,7 +805,7 @@ const stranky = [
     <section><h2>Místa</h2><div class="cesta"><a href="#mista"><b>Místa</b><p>Srub, přístav, bažina a všechno mezi tím.</p></a><a href="#jeskyne"><b>Jeskyně</b><p>Co je pod ostrovem a kudy se tam dostaneš.</p></a></div></section>
     <section><h2>Co se dá naučit</h2><div class="cesta"><a href="#dovednosti"><b>Dovednosti</b><p>Kdo co učí, kolik to stojí a co přidají úrovně.</p></a><a href="#rybareni"><b>Rybaření</b><p>Jak chytat, co kde bere a jak na Starou Bábu.</p></a></div></section>
     <section><h2>Předměty a recepty</h2><div class="cesta"><a href="#predmety"><b>Předměty</b><p>Co věci umí, kde je vzít a kdo je vykoupí.</p></a><a href="#recepty"><b>Recepty</b><p>Z čeho se co vyrábí a u které dílny.</p></a></div></section>`, 'class="je-siroke"'),
-  stranka('postavy', 'Postavy', `<h1>Postavy</h1><p class="uvod">Na ostrově žije pár pirátů, jeden lovec a jedna čarodějnice. Nikdo z nich ti neublíží.</p><div class="dlazdice-rada">${npcKeys.map(dlazdicePostavy).join('')}</div>`, 'class="je-siroke"'),
+  stranka('postavy', 'Postavy', `<h1>Postavy</h1><p class="uvod">Na ostrově žije pár pirátů, lovkyně, lovci z osady a jedna čarodějnice. Nikdo z nich ti neublíží.</p><div class="dlazdice-rada">${npcKeys.map(dlazdicePostavy).join('')}</div>`, 'class="je-siroke"'),
   stranka('ukoly', 'Úkoly', `<h1>Úkoly</h1><p class="uvod">Hlavní příběh tě vede po stopách kapitána E. B. Vedlejší úkoly dostaneš od lidí, když se s nimi dáš do řeči.</p>
     ${oddil('Hlavní příběh', hlavni.map(kartaUkolu).join(''))}
     ${oddil('Objeví se samy', samy.map(kartaUkolu).join(''))}

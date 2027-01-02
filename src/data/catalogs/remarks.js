@@ -67,8 +67,8 @@ export const BED_REMARKS = {
     'Pod dekou je schovaná kost od šunky. Nic jsem neviděl.',
   ],
   hunter: [
-    'Ostřížova postel. Ten by mě slyšel i dýchat.',
-    'Lovci se do postele neleze. Má tu moc šípů.',
+    'Poštolčina postel. Ta by mě slyšela i dýchat.',
+    'Lovkyni se do postele neleze. Má tu moc šípů.',
   ],
   morgana: [
     'Do postele čarodějnice? Ráno bych se probudil jako žába.',

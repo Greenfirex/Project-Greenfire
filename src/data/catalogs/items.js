@@ -158,7 +158,7 @@ export const ITEM_TYPES = {
     kind: 'quest',
   },
   lost_quiver: {
-    displayName: 'Ostřížův toulec',
+    displayName: 'Poštolčin toulec',
     description: 'Ošoupaný toulec s vypáleným dravcem na řemeni. Trochu páchne jeskyní.',
     icon: '🏹',
     image: `${ASSET_DIRS.itemIcons}quiver.png`,

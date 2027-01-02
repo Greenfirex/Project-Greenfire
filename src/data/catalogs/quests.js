@@ -393,9 +393,9 @@ export const QUESTS = {
     kind: 'side',
     giver: 'hunter',
     title: 'První zásah',
-    text: 'Ostříž tvrdí, že dupu jako kanec. Dokud netrefím jeho slaměné terče, nepustí mě na nic, co má nohy.',
+    text: 'Poštolka tvrdí, že dupu jako kanec. Dokud netrefím její slaměné terče, nepustí mě na nic, co má nohy.',
     steps: [
-      { type: 'have', target: 'bow', count: 1, worn: true, text: 'Sežeň si luk', tip: 'Jeden ti prodá Ostříž. Vyrobíš ho i sám u ponku z klacků a provazu.' },
+      { type: 'have', target: 'bow', count: 1, worn: true, text: 'Sežeň si luk', tip: 'Jeden ti prodá Poštolka. Vyrobíš ho i sám u ponku z klacků a provazu.' },
       {
         type: 'shoot',
         target: 'furniture_archery_target',
@@ -407,8 +407,8 @@ export const QUESTS = {
       {
         type: 'talk',
         target: 'hunter',
-        text: 'Vrať se k Ostřížovi',
-        note: 'Pětkrát jsem trefil slámu. Ostříž uznal, že sláma je mrtvá. Od něj je to skoro poklona.',
+        text: 'Vrať se k Poštolce',
+        note: 'Pětkrát jsem trefil slámu. Poštolka uznala, že sláma je mrtvá. Od ní je to skoro poklona.',
       },
     ],
     reward: { xp: 50, items: { arrow: 20 } },
@@ -417,7 +417,7 @@ export const QUESTS = {
     kind: 'side',
     giver: 'hunter',
     title: 'Po stopách kance',
-    text: 'Z rokle na louku chodí kanec, kterému Ostříž říká Párač. Přeryl mu dráhu k terčům a jednou i postel. Mám ho najít po stopách.',
+    text: 'Z rokle na louku chodí kanec, kterému Poštolka říká Párač. Přeryl jí dráhu k terčům a jednou i postel. Mám ho najít po stopách.',
     steps: [
       { type: 'reach', target: 'boar_track_gorge', skippable: true, at: [-50, 93], reach: 2, text: 'Najdi stopy za roklí', say: 'Tady prošel. Míří na jih, dolů ke stráni.', tip: 'Z dráhy k terčům se dej na jih.' },
       { type: 'reach', target: 'boar_track_slope', skippable: true, at: [-52, 84], reach: 2, text: 'Sleduj stopy po stráni', say: 'Zem je ještě vlhká. Musí být blízko louky.' },
@@ -426,8 +426,8 @@ export const QUESTS = {
       {
         type: 'talk',
         target: 'hunter',
-        text: 'Řekni Ostřížovi, že je po Páračovi',
-        note: 'Ostříž chvíli mlčel a pak řekl, že tu bude ticho. Neznělo to úplně vesele. Zdá se, že mu ten kanec bude trochu chybět.',
+        text: 'Řekni Poštolce, že je po Páračovi',
+        note: 'Poštolka chvíli mlčela a pak řekla, že tu bude ticho. Neznělo to úplně vesele. Zdá se, že jí ten kanec bude trochu chybět.',
       },
     ],
     reward: { xp: 90, items: { gold: 45, leather: 2 } },
@@ -436,14 +436,14 @@ export const QUESTS = {
     kind: 'side',
     giver: 'hunter',
     title: 'Ztracený toulec',
-    text: 'Ostříž nechal v jeskyni pod skálou u jezera svůj starý toulec. Prý se tam pro něj nevrátí. Prý ne proto, že by se bál.',
+    text: 'Poštolka nechala v jeskyni pod skálou u jezera svůj starý toulec. Prý se tam pro něj nevrátí. Prý ne proto, že by se bála.',
     steps: [
       { type: 'have', target: 'lost_quiver', count: 1, keep: true, place: 'furniture_lost_quiver', text: 'Najdi toulec v jeskyni u jezera', tip: 'Zarostlý vchod je ve skále na severním břehu jezera. Vezmi si pochodeň, uvnitř je tma.' },
       {
         type: 'talk',
         target: 'hunter',
-        text: 'Vrať toulec Ostřížovi',
-        note: 'Ostříž toulec dlouho otáčel v ruce. Dostal ho od otce. Mně dal za odměnu jiný, úplně nový.',
+        text: 'Vrať toulec Poštolce',
+        note: 'Poštolka toulec dlouho otáčela v ruce. Dostala ho od otce. Mně dala za odměnu jiný, úplně nový.',
       },
     ],
     reward: { xp: 60, items: { quiver: 1, gold: 20 } },
