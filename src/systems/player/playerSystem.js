@@ -104,6 +104,7 @@ const WARRIOR_GUARD = new Vector3(108, -22, -0.29);
 const WARRIOR_DRIVE = 0.17;
 const WARRIOR_FOLLOW = 0.13;
 const SWING_HIT_PAUSE = 0.045;
+const SWING_SPEED = [2, 2.2, 2.45];
 const STRIKE_HOLD = 0.12;
 const WRIST_BLEND = 0.15;
 const WRIST_CARRY = 0.14;
@@ -1039,11 +1040,18 @@ export default class PlayerSystem {
 
   strikeProgress() {
     if (!this.strikeTotal) return 0;
-    const progress = 1 - this.strikeTimer / this.strikeTotal;
-    if (!this.swingProfile || !this.strikeConnected || progress <= this.strikeImpactShare) return progress;
-    const elapsed = progress - this.strikeImpactShare;
-    const pause = SWING_HIT_PAUSE / this.strikeTotal;
-    return progress - Math.min(elapsed, pause) * (1 - smoothstep(pause + NOVICE_SWING_HALF, 1 - this.strikeImpactShare, elapsed));
+    let progress = 1 - this.strikeTimer / this.strikeTotal;
+    if (!this.swingProfile) return progress;
+    const impact = this.swingTiming?.impact ?? this.strikeImpactShare;
+    if (this.strikeConnected && progress > impact) {
+      const elapsed = progress - impact;
+      const pause = SWING_HIT_PAUSE / this.strikeTotal;
+      progress -= Math.min(elapsed, pause) * (1 - smoothstep(pause + NOVICE_SWING_HALF, 1 - impact, elapsed));
+    }
+    if (!this.swingTiming || progress <= this.swingTiming.start) return progress;
+    const { start, speed, finish, poseEnd } = this.swingTiming;
+    if (progress <= finish) return start + (progress - start) * speed;
+    return poseEnd + (1 - poseEnd) * (progress - finish) / (1 - finish);
   }
 
   updateSwingTrail(dt) {
@@ -1199,6 +1207,11 @@ export default class PlayerSystem {
     const pose = swinging && this.swingProfile.back ? this.warriorSwingPose(t) : null;
     const transition = swinging && !pose ? this.swingTransition(t) : 0;
     const impact = this.strikeImpactShare;
+    const lowAim = swinging && this.strikeAim ? 1 - smoothstep(0.18, 0.96, this.strikeAim.height) : 0;
+    const dip = lowAim ? lowAim * smoothstep(impact - 0.23, impact, t) * (1 - smoothstep(impact, impact + 0.19, t)) : 0;
+    const maxTilt = grip.slideTo == null ? 31 : 44;
+    const tilt = dip ? dip * (maxTilt - 8 * smoothstep(1, 2.2, this.strikeAim.distance)) : 0;
+    const aimedPitch = (angle) => angle - Math.min(tilt, Math.max(0, angle + maxTilt));
     const shoulderSide = Vector3.Cross(forward, side).y;
     if (warrior || pose) {
       const facing = Vector3.Cross(Vector3.Up(), side).normalize();
@@ -1237,7 +1250,8 @@ export default class PlayerSystem {
       offset.y += 0.14 * trained;
     }
     if (pose || warrior) {
-      const { x: sweep, y: pitch, z: height } = pose || this.swingGuard;
+      const { x: sweep, y: angle, z: height } = pose || this.swingGuard;
+      const pitch = aimedPitch(angle);
       const blend = pose ? 1 : warrior;
       const extended = pose ? smoothstep(0, 0.2, t) * (1 - smoothstep(0.76, 1, t)) : 0;
       const profile = this.swingProfile;
@@ -1287,6 +1301,7 @@ export default class PlayerSystem {
         angles.y += sign * transition * 64 - weight * guardAngles.y;
         angles.x += weight * (42 - guardAngles.x);
       }
+      angles.x = aimedPitch(angles.x);
       axis = this.bodyPitch(angles.x, angles.y);
       if (grip.support) {
         const down = this.bodyPitch(angles.x - 90, angles.y);
@@ -1298,6 +1313,7 @@ export default class PlayerSystem {
         } else this.swingEdge = Vector3.Lerp(down, across, Math.abs(direction) * cut).normalize();
       }
     }
+    offset.y -= 0.22 * dip;
     const depth = Vector3.Dot(offset, chest);
     const minDepth = 0.32 - 0.2 * smoothstep(0.25, 0.55, offset.y);
     if (depth < minDepth) offset.addInPlace(chest.scale(minDepth - depth));
@@ -2206,10 +2222,19 @@ export default class PlayerSystem {
     this.strikeConnected = false;
     const tool = TOOL_TYPES[this.heldToolKey];
     this.swingProfile = tool?.weapon?.swings?.[this.strikeAnim] ?? null;
+    this.swingTiming = null;
     this.strikeImpactShare = this.swingProfile?.impact ?? STRIKE_IMPACT_SHARE[this.strikeAnim] ?? 0.6;
     this.strikeMotion = this.strikeAnim;
     this.strikePace = Number.isFinite(pace) && pace > 0 ? pace : 1;
     if (this.swingProfile) {
+      if (this.strikeAnim !== 'mine') {
+        const speed = SWING_SPEED[comboLevel] ?? SWING_SPEED[0];
+        const drive = this.swingProfile.back ? WARRIOR_DRIVE : NOVICE_SWING_HALF;
+        const follow = this.swingProfile.back ? WARRIOR_FOLLOW : NOVICE_SWING_HALF;
+        const start = this.strikeImpactShare - drive;
+        const impact = start + drive / speed;
+        this.swingTiming = { start, speed, impact, finish: impact + follow / speed, poseEnd: this.strikeImpactShare + follow };
+      }
       const action = this.strikeAnim === 'mine' ? tool.harvest : tool.weapon.primary;
       this.strikeMotion = 'noviceSwing';
       this.strikeTotal = this.strikeTimer = action.cooldown / this.strikePace;
@@ -2290,7 +2315,7 @@ export default class PlayerSystem {
   }
 
   strikeImpactTime() {
-    const share = this.strikeImpactShare;
+    const share = this.swingTiming?.impact ?? this.strikeImpactShare;
     const impact = this.strikeTimer * share;
     return impact > 0 ? impact : STRIKE_FALLBACK * share;
   }

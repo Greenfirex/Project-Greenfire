@@ -180,7 +180,8 @@ export default class PlayerAttackSystem {
     const level = Array.isArray(blow.anim) ? Math.max(blow.linked ? 1 : 0, this.skill.level) : null;
     const anim = this.nextStrike(blow);
     blow = this.withSwing(blow, anim);
-    const aimedStrike = this.tool?.weapon?.skill === 'blade' && Array.isArray(blow.anim);
+    const skill = this.tool?.weapon?.skill;
+    const aimedStrike = (skill === 'blade' || skill === 'twoHanded') && Array.isArray(blow.anim);
     const target = aimedStrike ? this.struckAll(player, blow, creature)[0] : null;
     const strikeAim = target?.bodyHeight ? {
       height: (this.footHeightOf?.(target) ?? player.root.position.y) - player.root.position.y + target.bodyHeight * 0.55,
