@@ -164,7 +164,7 @@ node tools/capture.cjs player strike --tool greatsword --combat 1 --skill 2 --co
 ```
 
 `--focus tool` sleduje střed drženého modelu. Obouruční meč `greatsword` má vlastní postoje
-a série pro `--skill 0` až `2` (dvě, tři a čtyři rány). U pevného úchopu
+a útoky pro `--skill 0` až `2` (náhodné jednotlivé rány, série tří a čtyř ran). U pevného úchopu
 se měří vzdálenost středu levé pěsti od druhého bodu na rukojeti.
 `--motion webp` uloží alespoň dva snímky jako opakovanou animaci v `tools/_temp/`.
 Počet snímků určuje `--frames`, časový rozsah `--from` a `--seconds`. Pro plynulý pohyb

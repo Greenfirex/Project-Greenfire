@@ -1260,7 +1260,8 @@ export default class PlayerSystem {
         ? smoothstep(impact - WARRIOR_DRIVE, impact, t) * (1 - smoothstep(impact, profile.recover, t))
         : extended;
       const length = fixedGrip ? 0.36 + 0.09 * extension - 0.06 * smoothstep(0.2, 0.4, height) : 0.37 + 0.21 * extension;
-      const reach = chest.scale(length).add(side.scale(sweep / 480));
+      const wide = fixedGrip ? smoothstep(30, 90, sweep) : 0;
+      const reach = chest.scale(length - 0.07 * wide).add(side.scale(sweep / (480 + 880 * wide)));
       reach.y = height;
       offset = Vector3.Lerp(offset, reach, blend);
       axis = Vector3.Lerp(guard, this.bodyPitch(pitch, -sweep), blend).normalize();

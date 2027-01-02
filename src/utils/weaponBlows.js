@@ -31,7 +31,7 @@ export function weaponBlow(weapon, reload = 1, level = 0, speed = 0) {
     arc: amount(data.arc, 0),
     lane: amount(data.lane, 0),
     shares: data.shares || ONE_TARGET,
-    cooldown: amount(data.cooldown, 0) * amount(reload, 1) / pace,
+    cooldown: amount(data.cooldown, 0) * amount(reload, 1) / pace + (data.pause?.[level] ?? 0),
     cost: amount(data.cost, amount(PLAYER_BASE.stamina.attackCost, 0)),
     armorBypass: source.armorBypass || 0,
     keen: source.keen?.chance || 0,
