@@ -23,8 +23,6 @@ WebGPU je výchozí, WebGL zůstává jako volba v Možnostech.
 
 Sem patří všechno, co potřebuje model nebo animaci z Meshy. Postavy vždy v A-póze (paže šikmo dolů), jinak nesednou pohyby převzaté od ostatních.
 
-- [ ] **Třískovo kladivo** do ruky na bušení do lodi (dnes složené v kódu, `buildHammer` v `sceneCampLife.js`) a z něj ikona předmětu (dnes jen znak 🔨).
-  - Prompt: `Old carpenter claw hammer, dark forged iron head with worn edges, straight wooden handle polished by use, full length, standing vertically, head at the top, stylized realistic, 3D game asset, isolated single object on a plain white background, no scenery, no environment`
 - [ ] **Animace nošení bedny** pro Drobka, jen kdyby chůze s pažemi upravenými kódem vypadala špatně.
   - Prompt: `Walking slowly forward in place while carrying a heavy wooden crate in front of the belly with both arms, elbows bent, back leaning slightly backward, short heavy steps, seamless loop`
 - [ ] **Lovec z osady**, stráž u západní lávky (dnes Kaimo s jiným odstínem). Co ve hře vyměnit, je napsané nahoře v `nativeSentry.js`; potom nový portrét `native_sentry.webp`.
@@ -35,7 +33,7 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy. Postavy vždy v 
   - Prompt: `Grumpy pirate dock worker, broad-shouldered strong man in his forties, realistic human proportions, natural facial features, thick arms, dark tanned skin, short black beard, frowning face, faded blue headscarf, sleeveless grey canvas shirt, leather shoulder pad on one shoulder, wide leather back belt, rolled up dark brown trousers, worn leather sandals, muted colors, empty hands, A-pose with straight arms angled down 45 degrees away from the body, legs slightly apart, semi-realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] **Kamenný strážce** do Zapomenuté síně v Ďáblově propasti (−57…−49, −12…−8, patro −2). Dnes ji hlídají jen hryzokrysy.
   - Prompt: `Ancient stone guardian golem, heavy humanoid body built from weathered carved ruin blocks, moss and small ferns growing in the cracks, broken column drum shoulders, worn blank stone face, massive fists, empty hands, A-pose with straight arms angled down 45 degrees away from the body, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
-- [ ] Popsané ve svých oddílech níž: železná sekera a krumpáč (Železo), bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
+- [ ] Popsané ve svých oddílech níž: bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 - [ ] **Lepší modely jídel** (dnes vlastní z Blenderu, `tools/bl_food.py`). Nejslabší jsou míchaná vejce a krysí ocásky, ostatní jen kdyby se nelíbily. Po výměně znovu změřit držení v `items.js`.
   - Míchaná vejce: `Rustic half coconut shell bowl filled with fluffy creamy scrambled eggs and sliced brown mushrooms, a few chopped green herbs, stylized realistic, 3D game asset, isolated single object on a plain white background, no spoon, no scenery, no environment`
@@ -79,12 +77,9 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy. Postavy vždy v 
 - [ ] Projít ve hře a v editoru: pokládání ložisek na útes a do jeskyně, klik na horní část ložiska, těžbu a že z vytěženého zůstane jen kámen i po načtení; tavení v peci (plamen, kleknutí); železné kopí v ruce a na zádech.
 - [ ] Barva ložiska na hliněném útesu: kámen ložiska dnes vždy přebírá kamennou stěnu, i když stojí u hliněné.
 - [ ] Rozhodnout, jestli se vytěžená ložiska po čase obnoví (dnes ne).
-- [ ] Modely železné sekery a krumpáče z Meshy (dnes vypadají jako kamenné). Jako předlohu přiložit obrázek kamenné verze, po vložení zkontrolovat úchop.
-  - Sekera: `Hand-forged iron axe, simple single-bladed dark iron head with visible hammer marks and a brighter sharpened edge, straight wooden handle, head bound with rope and leather strips, primitive survival craft, full length, standing vertically, head at the top, stylized realistic, 3D game asset, isolated single object on a plain white background, no scenery, no environment`
-  - Krumpáč: `Hand-forged iron pickaxe, slightly curved double-pointed dark iron head with visible hammer marks and worn brighter tips, straight wooden handle, head bound with rope and leather strips, primitive survival craft, full length, standing vertically, head at the top, stylized realistic, 3D game asset, isolated single object on a plain white background, no scenery, no environment`
 - [ ] Projít kovárnu u srubu: vzhled, plamen nad výhní, postoj u kovadliny, recepty železné sekery, krumpáče a kopí.
 - [ ] Rozhodnout, jestli kovárnu přesunout do přístavu, kde by kovat naučil některý z pirátů (železné nástroje jako odměna za cestu).
-- [ ] Ikony: železná ruda, ingot, železná sekera, krumpáč a kopí.
+- [ ] Ikony: železná ruda, ingot a kopí.
 - [ ] Další recepty ze železa: železné šípy (luk dnes zná jen jeden druh střeliva), šavle.
 
 ### Vzácné rostliny na vlastnosti

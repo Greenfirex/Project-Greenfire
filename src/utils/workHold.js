@@ -11,9 +11,10 @@ const BREATHER = 2.6;
 const HAMMER_AT = {
   rest: { out: 0.1, up: -0.42, ahead: 0.16, aim: [0.75, 0.66] },
   raised: { out: 0.16, up: 0.12, ahead: 0.2, aim: [-0.82, 0.57] },
-  struck: { out: -0.03, up: -0.17, ahead: 0.46, aim: [0.32, 0.95] },
+  struck: { out: -0.03, up: -0.17, ahead: 0.47, aim: [0.32, 0.95] },
 };
 const BRACE = { out: 0.02, up: 0.02, ahead: 0.42 };
+const THUMB_ACROSS = [[0.8, 0.45, 0.4], [0.92, 0.1, 0.35], [0.95, -0.1, -0.1]];
 const PASSES = 3;
 const FOREARM_TWIST = 0.65;
 const CRATE_AT = { ahead: 0.4, up: -0.34 };
@@ -65,22 +66,42 @@ function pointFrom(origin, place, out, forward) {
   return origin.add(out.scale(place.out)).addInPlace(UP.scale(place.up)).addInPlace(forward.scale(place.ahead));
 }
 
-export function swingHammer(arms, beat, forward, weight, braced) {
+export function swingHammer(arms, beat, forward, weight, braced, reach) {
   const out = sideways(arms, forward);
   const { left, right } = arms;
-  const place = mixPlace(HAMMER_AT.rest, mixPlace(HAMMER_AT.raised, HAMMER_AT.struck, beat.swing), beat.first);
+  const struck = { ...HAMMER_AT.struck, ahead: HAMMER_AT.struck.ahead + reach };
+  const place = mixPlace(HAMMER_AT.rest, mixPlace(HAMMER_AT.raised, struck, beat.swing), beat.first);
   const aim = forward.scale(place.aim[0]).add(UP.scale(place.aim[1])).normalize();
   const shoulder = positionOf(right.upper);
   const elbow = shoulder.add(out.scale(0.5)).addInPlace(UP.scale(-0.6)).subtractInPlace(forward.scale(0.25));
   closeFist(right, weight);
+  closeThumb(right, weight);
   const grip = holdHandle(right, pointFrom(shoulder, place, out, forward), elbow, aim, weight);
   if (braced > 0) {
     const from = positionOf(left.upper);
     const pole = from.subtract(out.scale(0.5)).addInPlace(UP.scale(-0.6));
-    reachLimb(left.upper, left.lower, left.hand, pointFrom(from, BRACE, out, forward), pole, braced);
+    reachLimb(left.upper, left.lower, left.hand, pointFrom(from, { ...BRACE, ahead: BRACE.ahead + reach }, out, forward), pole, braced);
     layHand(left, UP, out, braced);
   }
   return { grip, aim, forward };
+}
+
+function closeThumb(arm, weight) {
+  if (!arm.thumb.every(Boolean)) return;
+  const [index, middle, , pinky] = arm.fingers;
+  const ahead = between(arm.hand, middle[0]).normalize();
+  const across = between(pinky[0], index[0]).normalize();
+  const palm = Vector3.Cross(across, ahead).scaleInPlace(arm.side).normalize();
+  let line = null;
+  arm.thumb.forEach((joint, step) => {
+    const next = arm.thumb[step + 1];
+    if (next) line = between(joint, next);
+    const [forth, up, out] = THUMB_ACROSS[step];
+    const goal = ahead.scale(forth).add(across.scale(up)).addInPlace(palm.scale(out)).normalize();
+    refreshPath(joint);
+    turnNodeToward(joint, line, goal, weight);
+    line = goal;
+  });
 }
 
 function holdHandle(arm, point, elbow, aim, weight) {

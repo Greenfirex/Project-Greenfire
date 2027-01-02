@@ -58,6 +58,7 @@ export function rodArms(node) {
     upper: node(`${name}Arm`),
     lower: node(`${name}ForeArm`),
     hand: node(`${name}Hand`),
+    thumb: [1, 2, 3].map((joint) => node(`${name}HandThumb${joint}`)),
     fingers: FINGERS.map((finger) => [1, 2, 3].map((joint) => node(`${name}Hand${finger}${joint}`))),
   }));
   const whole = arms.every((arm) => arm.upper && arm.lower && arm.hand && arm.fingers.flat().every(Boolean));

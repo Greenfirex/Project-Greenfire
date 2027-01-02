@@ -16,8 +16,8 @@ const HULL_WORK = {
   chance: 0.8,
   seconds: [70, 160],
   places: [
-    { at: [-108, -36], facing: -1.01 },
-    { at: [-107.27, -33], facing: -1.6 },
+    { at: [-108.05, -35.965], facing: -1.01 },
+    { at: [-107.39, -33], facing: -1.6 },
   ],
   mutter: [18, 45],
   lines: ['Drž, potvoro. Tedy ty, hřebíku.', 'Jedno prkno pro tábor, jedno pro klid duše.', 'Co to šustilo? Nic. Nic to nebylo.', 'Dobré dřevo. Jen kapitán byl na nic.', 'Kladivo pořád trochu páchne běsem.'],

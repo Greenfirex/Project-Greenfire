@@ -868,6 +868,8 @@ Každý tvor má vlastní soubor v `data/catalogs/creatures/` a řádek v `index
     Nový model proto vlastní pohyb bušení nepotřebuje.
   - Násada kladiva nesmí mířit podél předloktí, jinak se zápěstí láme. Zápěstí jde za předloktím a většinu zkrutu
     přebírá předloktí (`shareTwist`). Po změně `HAMMER_AT` zkontroluj nápřah zblízka.
+  - Tříska se zastaví 6–8 cm před místem z `places`. Zbytek dorovná ruka (`reach` ze `shortOfSpot`), dál než asi 12 cm
+    ale nedosáhne. Po posunu vraku nebo míst ověř, že kladivo dopadne na trup.
   - Mezi táborem a pláží se chodí po bodech `CAMP_ROAD` v `pirateBase.js`. Samotné hledání cesty se zasekávalo
     o sudy, přístřešek a lavici. Při přestavbě tábora v editoru je potřeba upravit i body, místa u trupu a hromádku.
   - Hromádka beden není v mapě, překáží přes `campPileGap`. Její počet je proto součástí `objectsVersion`,

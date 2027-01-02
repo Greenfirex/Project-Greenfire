@@ -403,6 +403,7 @@ function build(spec, mesh, skeleton, animationGroups, held = {}) {
     hammerWeight: 0,
     hammerSwing: 0,
     hammerStruck: 0,
+    hammerReach: 0,
     hammer: null,
     loadWeight: 0,
     load: null,
@@ -792,12 +793,13 @@ function workHammer(rig, seconds, hammer, facing) {
     rig.hammer = null;
     return;
   }
+  if (hammer) rig.hammerReach = hammer.reach;
   const beat = hammer && hammer.swinging ? hammerBeat(hammer.time) : HAMMER_REST;
   if (beat.struck > rig.hammerStruck && rig.hammerSwing > 0.5) rig.sound = 'hammer';
   rig.hammerStruck = beat.struck;
   const forward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
   const weight = smoothStep(rig.hammerWeight);
-  rig.hammer = swingHammer(rig.rodArms, { ...beat, first: beat.first * rig.hammerSwing }, forward, weight, smoothStep(rig.hammerSwing) * weight);
+  rig.hammer = swingHammer(rig.rodArms, { ...beat, first: beat.first * rig.hammerSwing }, forward, weight, smoothStep(rig.hammerSwing) * weight, rig.hammerReach);
 }
 
 function workLoad(rig, seconds, size, facing) {

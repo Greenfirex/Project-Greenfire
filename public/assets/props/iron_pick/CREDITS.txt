@@ -1,0 +1,2 @@
+Železný krumpáč (z .blend převedený a zjednodušený v Blenderu) — zdroj: Meshy AI (_sources/Meshy_AI_Medieval_War_Hammer_20270102_texture.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

@@ -1,0 +1,2 @@
+Železná sekera — zdroj: Meshy AI (_sources/Meshy_AI_Rustic_Wooden_Hand_Axe_with_Rope_Wrap_20270102_texture_remesh_tri.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.

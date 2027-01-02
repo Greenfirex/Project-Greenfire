@@ -20,6 +20,7 @@ const TURNS = {
   flat: [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
   back: [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1],
   nose: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+  front: [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1],
 };
 const HANDLE_SPAN = 0.3;
 
@@ -89,6 +90,25 @@ const ITEMS = {
     triangles: 2000,
     roughness: 0.8,
     credit: 'Kamenný krumpáč',
+  },
+  iron_axe: {
+    source: '_sources/Meshy_AI_Rustic_Wooden_Hand_Axe_with_Rope_Wrap_20270102_texture_remesh_tri.glb',
+    hold: true,
+    roughness: 0.6,
+    credit: 'Železná sekera',
+  },
+  iron_pick: {
+    source: '_sources/Meshy_AI_Medieval_War_Hammer_20270102_texture.glb',
+    hold: true,
+    roughness: 0.6,
+    credit: 'Železný krumpáč (z .blend převedený a zjednodušený v Blenderu)',
+  },
+  carpenter_hammer: {
+    source: '_sources/Meshy_AI_Claw_Hammer_with_Wooden_Handle_20270102_texture.glb',
+    turn: 'front',
+    hold: true,
+    roughness: 0.6,
+    credit: 'Třískovo tesařské kladivo (z .blend převedené a zjednodušené v Blenderu, úderná ploška dopředu)',
   },
   roast_mushroom: {
     source: '_sources/Meshy_AI_Mushroom_Skewer_on_Purple_20261207_texture.glb',

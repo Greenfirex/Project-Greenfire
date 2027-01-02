@@ -153,6 +153,7 @@ export const ITEM_TYPES = {
     displayName: 'Třískovo kladivo',
     description: 'Poctivé tesařské kladivo. Je oslizlé a voní po něčem, co radši nechceš znát.',
     icon: '🔨',
+    image: `${ASSET_DIRS.itemIcons}carpenter_hammer.png`,
     stackSize: 1,
     weight: 1,
     kind: 'quest',
@@ -474,6 +475,7 @@ export const ITEM_TYPES = {
     displayName: 'Železná sekera',
     description: 'Stromy už nejsou nervózní. Stromy jsou smířené.',
     icon: '🪓',
+    image: `${ASSET_DIRS.itemIcons}iron_axe.png`,
     stackSize: 1,
     weight: 1.8,
     kind: 'product',
@@ -486,6 +488,7 @@ export const ITEM_TYPES = {
     displayName: 'Železný krumpáč',
     description: 'Železo, které chodí do skály pro další železo.',
     icon: '⛏',
+    image: `${ASSET_DIRS.itemIcons}iron_pick.png`,
     stackSize: 1,
     weight: 2.1,
     kind: 'product',
@@ -1600,8 +1603,22 @@ export const TOOL_TYPES = {
   },
   stone_axe: { ...AXE, item: 'stone_axe' },
   stone_pick: { ...PICK, item: 'stone_pick' },
-  iron_axe: { ...AXE, item: 'iron_axe', harvest: { ...AXE.harvest, power: 2 }, weapon: makeWeapon('axe', 2) },
-  iron_pick: { ...PICK, item: 'iron_pick', harvest: { ...PICK.harvest, power: 2 }, weapon: makeWeapon('pick', 2) },
+  iron_axe: {
+    ...AXE,
+    item: 'iron_axe',
+    model: 'iron_axe',
+    file: `${ASSET_DIRS.props}iron_axe/iron_axe.glb`,
+    harvest: { ...AXE.harvest, power: 2 },
+    weapon: makeWeapon('axe', 2),
+  },
+  iron_pick: {
+    ...PICK,
+    item: 'iron_pick',
+    model: 'iron_pick',
+    file: `${ASSET_DIRS.props}iron_pick/iron_pick.glb`,
+    harvest: { ...PICK.harvest, power: 2 },
+    weapon: makeWeapon('pick', 2),
+  },
 };
 
 export const HOTBAR_SLOTS = 10;
