@@ -1482,6 +1482,7 @@ export default class GameScene {
     this.playerSystem.inCombat = () => Boolean(this.playerSystem.root) && this.creatureSystem.isPlayerInCombat(this.playerSystem.root.position);
     this.playerSystem.canSprint = () => this.playerStats.canSprint();
     this.playerSystem.loadPace = () => this.playerStats.mods.moveSpeed;
+    this.playerSystem.loadPinned = () => this.loadStage === 'pinned';
     this.playerSystem.canRun = () => this.playerStats.mods.run > 0;
     this.playerSystem.canWalkWithBow = () => this.playerStats.stamina > 0;
     this.playerSystem.staminaShare = () => this.playerStats.stamina / this.playerStats.maxStamina;
@@ -1965,6 +1966,7 @@ export default class GameScene {
     this.campfireSystem.configure(map && map.dayNight ? map.dayNight.dayLengthSeconds : null);
     this.simSystem.subscribe((tick) => {
       this.updateHarvestRespawns();
+      this.playerStats.tickFreeze(tick);
       this.creatureSystem.tick(tick, this.simSystem.time);
       this.tickTalk();
       this.tickToll();

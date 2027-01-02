@@ -8,8 +8,8 @@ import { UNDEAD_BASE, UNDEAD_MODEL_HEIGHT, UNDEAD_STILL, holdGreatsword } from '
 
 const HEIGHT = 1.85;
 const ATTACKS = [
-  { clip: 'chop', from: 0.15, raised: 0.9, strike: 1.09, windup: 1.1, swing: 0.2, recover: 0.7, lift: 0.22, squat: 0.13, arc: 50, damage: 1.4, impact: 1, plane: { side: 1 } },
-  { clip: 'slam', from: 0.3, raised: 1.15, strike: 1.66, windup: 1.35, swing: 0.24, recover: 0.85, lift: 0.25, squat: 0.17, straighten: 0.45, arc: 50, damage: 1.6, impact: 1.2, plane: { side: 1 } },
+  { clip: 'chop', from: 0.15, raised: 0.9, strike: 1.09, windup: 1.1, swing: 0.13, recover: 0.7, lift: 0.22, squat: 0.17, straighten: -0.4, arc: 50, damage: 1.4, impact: 1, cut: { from: 2.5, to: -0.5, tilt: 0.6, arms: { fwd: 0.57, up: -0.65, side: -0.5 } } },
+  { clip: 'slam', from: 0.3, raised: 1.15, strike: 1.66, windup: 1.35, swing: 0.15, recover: 0.85, lift: 0.25, squat: 0.17, straighten: 0.45, arc: 50, damage: 1.6, impact: 1.2, cut: { from: 2.6, to: -0.5, tilt: -0.38, arms: { fwd: 0.66, up: -0.68, side: -0.3 } } },
 ];
 
 const RIG = createGoblinRig({

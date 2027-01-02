@@ -1,6 +1,8 @@
 // Na jaké kusy se rozpadne kostlivec při smrti: od které kosti kus začíná (patří k němu i další kosti za ní, dokud nezačne jiný kus),
 // kam míří (`tip`), kde má střed (`center`, podíl cesty ke špičce) a jak vysoko jeho střed leží na zemi (`lies`, podíl výšky těla).
-// Čte to hra i nástroj tools/prepareCreatures.mjs, který podle toho model rozdělí. Rodič musí být v seznamu před potomkem.
+// `BODY_HALVES` je dělení v pase na nohy a trup (bodySplit.js). Čte to hra i nástroj tools/prepareCreatures.mjs, který podle toho model rozdělí. Rodič musí být v seznamu před potomkem.
+export const BODY_HALVES = [{ root: 'Hips' }, { root: 'Spine02' }];
+
 export const BONE_PIECES = [
   { root: 'Hips', tip: ['LeftLeg', 'RightLeg'], center: 0.2, lies: 0.065, scatter: 0.03, flat: true },
   { root: 'Spine02', tip: ['neck'], center: 0.6, lies: 0.07, scatter: 0.12, flat: true, late: 0.03 },

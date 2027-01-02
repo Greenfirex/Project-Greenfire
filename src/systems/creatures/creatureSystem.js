@@ -295,6 +295,7 @@ export default class CreatureSystem {
     this.onDig = null;
     this.onImpact = null;
     this.onBite = null;
+    this.onGrave = null;
     this.onBiteMiss = null;
     this.onSound = null;
     this.sinceTick = null;
@@ -679,6 +680,8 @@ export default class CreatureSystem {
       stunCooldown: 0,
       knockCooldown: 0,
       attackKind: null,
+      graveAt: 0,
+      graveTarget: null,
       corneredUntil: 0,
       retreatStuck: 0,
       knockLeft: 0,
@@ -791,7 +794,7 @@ export default class CreatureSystem {
   }
 
   inBiteRange(creature, player) {
-    if (!player) return false;
+    if (!player || !creature.type.biteRange) return false;
     const gap = Math.hypot(player.x - creature.x, player.z - creature.z);
     const reach = creature.type.ranged ? creature.type.biteRange + this.playerRadius : creature.type.biteRange;
     if (gap > reach) return false;
@@ -1758,6 +1761,10 @@ export default class CreatureSystem {
     }
 
     if (creature.mode === 'windup') {
+      if (creature.attackKind === 'grave') {
+        if (creature.timer <= 1e-6) this.releaseGrave(creature);
+        return;
+      }
       if (player && gap > 0.001 && creature.timer > BITE_AIM_LOCK) {
         creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), type.turnRate * dt);
       }
@@ -1862,6 +1869,12 @@ export default class CreatureSystem {
         return;
       }
       if (sameFloor && fightsPlayer && this.rushReady(creature, player, gap) && this.beginRush(creature, player)) return;
+      if (type.grave && sameFloor && fightsPlayer && creature.cooldown <= 0 && this.now >= creature.graveAt
+        && gap <= type.ranged.range && heightGap <= type.ranged.heightLimit
+        && !this.crossesWall(creature.x, creature.z, player.x, player.z, creature.level, this.footY(creature))) {
+        this.beginGrave(creature, player);
+        return;
+      }
       if (this.inBiteRange(creature, player) && creature.cooldown <= 0) {
         const closeShot = sameFloor && fightsPlayer && type.ranged && Math.random() < (type.ranged.closeShare || 0);
         if (closeShot && this.beginShot(creature, player, gap, heightGap, true)) return;
@@ -2668,6 +2681,38 @@ export default class CreatureSystem {
     creature.flipDone = moved > step * 0.3 ? creature.flipDone + step : flip.distance;
   }
 
+  beginGrave(creature, player) {
+    const { grave } = creature.type;
+    const { x, y, z } = player;
+    this.beginCharge(creature);
+    creature.mode = 'windup';
+    creature.attackKind = 'grave';
+    creature.timer = grave.windup;
+    creature.graveAt = this.now + grave.cooldown;
+    creature.graveTarget = { x, y: this.groundAt(x, z, creature.level, y), z, level: creature.level };
+    creature.facing = Math.atan2(x - creature.x, z - creature.z);
+    creature.lungeLeft = 0;
+    this.playSound(creature, 'graveCast');
+    this.onGrave?.(creature, creature.graveTarget, false);
+  }
+
+  releaseGrave(creature) {
+    const { grave } = creature.type;
+    const at = creature.graveTarget;
+    creature.mode = 'recover';
+    creature.timer = grave.recover;
+    creature.cooldown = grave.recover;
+    creature.graveTarget = null;
+    if ((this.playerLevel?.() ?? 0) !== at.level) return;
+    this.onGrave?.(creature, at, true);
+    this.playSound(creature, 'shotHit', at);
+    const player = this.playerAt?.();
+    if (!player || Math.hypot(player.x - at.x, player.z - at.z) > grave.radius
+      || Math.abs(player.y - at.y) > ATTACK_HEIGHT
+      || this.crossesWall(at.x, at.z, player.x, player.z, at.level, at.y)) return;
+    this.onBite?.(creature, grave.damage, false, grave.damageType, false, { freeze: grave.freeze });
+  }
+
   beginShot(creature, player, gap, heightGap, close = false) {
     const ranged = creature.type.ranged;
     if (!ranged || creature.cooldown > 0 || gap > ranged.range || (gap < ranged.minRange && !close)) return false;
@@ -2867,7 +2912,7 @@ export default class CreatureSystem {
     const poison = creaturePoison(creature.type, creature.tier);
     if (poison && quality === 'graze') poison.damage *= GRAZE_MULTIPLIER;
     this.playSound(creature, 'shotHit', at);
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', { poison });
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', ranged.damageType || null, quality === 'graze', { poison, chill: ranged.chill || null });
   }
 
   updateShots(seconds) {
@@ -2906,7 +2951,7 @@ export default class CreatureSystem {
   }
 
   biteView(creature) {
-    if (!creature || creature.mode !== 'windup' || creature.dead || creature.attackKind === 'shot') return null;
+    if (!creature || creature.mode !== 'windup' || creature.dead || creature.attackKind === 'shot' || creature.attackKind === 'grave') return null;
     const melee = this.meleeOf(creature);
     const windup = melee.windup > 0 ? melee.windup : 1;
     const arc = melee.arc * Math.PI / 180;
@@ -3038,7 +3083,8 @@ export default class CreatureSystem {
           facing: creature.renderFacing,
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
-          attack: creature.attackKind,
+          attack: creature.attackKind === 'grave' ? 'shot' : creature.attackKind,
+          cast: creature.attackKind === 'grave' ? creature.type.grave : null,
           attackIndex: creature.meleeIndex,
         })
         : null;
@@ -3168,9 +3214,7 @@ export default class CreatureSystem {
     return this.creatures.some((creature) => {
       if (!creature || creature.dead || creature.buried) return false;
       if (creature.foe || (!creature.engaged && !this.isHostile(creature))) return false;
-      const bite = creature.type && Number.isFinite(creature.type.biteRange)
-        ? creature.type.biteRange
-        : 1.2;
+      const bite = creature.type?.biteRange || 1.2;
       const gap = Math.hypot(player.x - creature.x, player.z - creature.z);
       return gap <= bite + 0.8;
     });

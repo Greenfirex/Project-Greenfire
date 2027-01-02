@@ -1,4 +1,4 @@
-// Vzhled útočných kouzel podle druhu poškození (`graveFire` je zelený oheň licha, poškozením pořád oheň) — barvy jádra, světla a částic a co se drží na zasaženém tvorovi.
+// Vzhled útočných kouzel podle druhu poškození (`graveFire` je zelená záře v očích nemrtvých) — barvy jádra, světla a částic a co se drží na zasaženém tvorovi.
 // Koule v ruce a zásah (spellFire.js) i kouzlo v letu (fireBolt.js) si odsud berou jen to, čím se živly liší.
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -17,12 +17,8 @@ export const SPELL_LOOKS = {
     embers: [[1, 0.9, 0.55], [1, 0.5, 0.1], [0.5, 0.1, 0]],
   },
   graveFire: {
-    boltCore: new Color3(0.75, 1, 0.7),
-    light: new Color3(0.3, 1, 0.4),
     colors: [[0.75, 1, 0.6], [0.2, 0.9, 0.3], [0.02, 0.3, 0.1]],
-    trailColors: [[0.75, 1, 0.6], [0.2, 0.9, 0.3], [0.02, 0.3, 0.1]],
     halo: [[0.35, 1, 0.45], [0.15, 0.7, 0.25], [0.02, 0.25, 0.08]],
-    trailHalo: [[0.4, 1, 0.45], [0.15, 0.8, 0.3], [0.03, 0.35, 0.12]],
   },
   ice: {
     crystal: true,

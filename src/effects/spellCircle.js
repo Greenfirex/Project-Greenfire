@@ -10,7 +10,7 @@ const FADE_SECONDS = 0.7;
 const SPIN = { slow: 0.25, fast: 1.6 };
 const GLOW = { start: 0.45, end: 1 };
 
-export function createSpellCircle(scene, at, groundAt, color) {
+export function createSpellCircle(scene, at, groundAt, color, radius = null) {
   const material = paintedMaterial(scene, `spellCircle_${color}`, SPELL_CIRCLE_TEXTURE, { tint: Color3.FromHexString(color) });
   const sheet = createGroundSheet(scene, 'spellCircle', material, at, groundAt);
   let age = 0;
@@ -21,8 +21,9 @@ export function createSpellCircle(scene, at, groundAt, color) {
 
   const place = () => {
     const opened = 1 - (1 - Math.min(1, age / OPEN_SECONDS)) ** 3;
-    sheet.shape(SIZE.start + (SIZE.read - SIZE.start) * opened + (SIZE.end - SIZE.read) * gone, turn);
-    sheet.mesh.visibility = opened * (GLOW.start + (GLOW.end - GLOW.start) * strength) * (1 - gone);
+    const size = radius ? radius * 512 / 240 : SIZE.start + (SIZE.read - SIZE.start) * opened + (SIZE.end - SIZE.read) * gone;
+    sheet.shape(size, turn);
+    sheet.mesh.visibility = (radius ? 1 : opened) * (GLOW.start + (GLOW.end - GLOW.start) * strength) * (1 - gone);
   };
   place();
 

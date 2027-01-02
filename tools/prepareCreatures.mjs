@@ -6,7 +6,7 @@
 // `lean` v animaci předkloní páteř (s `ramp` jen v části animace), `plant` drží útok na místě jako u hráče (boky se otočí jen
 // z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda; `roll` ho pootočí kolem vlastní délky).
 // `eyes` přidá do očních důlků svítící body (poloha na modelu v metrech), které se hýbou s hlavou.
-// `shards` přidá druhou, skrytou verzi modelu rozdělenou na pevné kusy podle kostí (bonePieces.js); hra ji ukáže, když se kostlivec při smrti rozpadne.
+// `shards` přidá druhou, skrytou verzi modelu rozdělenou na kusy podle kostí (seznam kusů je v bonePieces.js); hra ji ukáže, když se kostlivec při smrti rozpadne nebo rozpůlí.
 // Tvor s `rigFrom` má model upravený v Blenderu (Kvakoun s rozříznutou tlamou, tools/bl_toad_jaw.py): klidovou polohu kostí
 // a všechny animace dostane podle jmen kostí z původního souboru z Meshy, protože Blender je při uložení nezachová.
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
@@ -16,7 +16,7 @@ import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { mergeDocuments, prune, resample, textureCompress } from '@gltf-transform/functions';
-import { BONE_PIECES } from '../src/data/catalogs/creatures/bonePieces.js';
+import { BODY_HALVES, BONE_PIECES } from '../src/data/catalogs/creatures/bonePieces.js';
 import { MESHY_FROM_MIXAMO, adoptJointNames, retargetClip } from './retarget.mjs';
 
 const NPC_CLIPS = [
@@ -215,7 +215,7 @@ const CREATURES = {
       { from: 'public/assets/animations/humanoid/combat.glb', skeleton: PLAYER_BODY, clips: ['Attack', 'Heavy_Hammer_Swing'] },
     ],
     eyes: { ...GRAVE_GLOW, at: [[-0.036, 1.766, 0.047], [0.036, 1.766, 0.047]] },
-    shards: true,
+    shards: BONE_PIECES,
   },
   skeleton_crossbowman: {
     source: '_sources/Meshy_AI_Skeleton_Archer_Warrior_20270102_animate.glb',
@@ -225,6 +225,7 @@ const CREATURES = {
     dropAnimations: ['Running'],
     borrow: [UNDEAD_MOVES],
     eyes: { ...GRAVE_GLOW, at: [[-0.034, 1.739, 0.077], [0.034, 1.739, 0.077]] },
+    shards: BODY_HALVES,
   },
   lich: {
     source: '_sources/Meshy_AI_Skeleton_with_Purple_Robe_and_Green_20270102_animate.glb',
@@ -545,11 +546,11 @@ function addEyes(doc, eyes) {
   head.addChild(doc.createNode('eyes').setMesh(doc.createMesh('eyes').addPrimitive(prim)));
 }
 
-function addShards(doc) {
+function addShards(doc, pieces) {
   const whole = doc.getRoot().listNodes().find((node) => node.getSkin() && node.getMesh());
   const joints = whole.getSkin().listJoints();
   const up = parents(doc);
-  const roots = new Map(BONE_PIECES.map((piece, index) => [piece.root, index]));
+  const roots = new Map(pieces.map((piece, index) => [piece.root, index]));
   const pieceOf = joints.map((joint) => {
     let node = joint;
     while (node && !roots.has(node.getName())) node = up.get(node);
@@ -573,7 +574,7 @@ function addShards(doc) {
         const own = weightAt.getElement(corner, []);
         boneAt.getElement(corner, []).forEach((bone, k) => { share[bone] += own[k]; });
       }
-      const total = BONE_PIECES.map((piece, at) => share.reduce((sum, value, bone) => sum + (pieceOf[bone] === at ? value : 0), 0));
+      const total = pieces.map((piece, at) => share.reduce((sum, value, bone) => sum + (pieceOf[bone] === at ? value : 0), 0));
       const piece = total.indexOf(Math.max(...total));
       const main = share.reduce((best, value, bone) => (pieceOf[bone] === piece && (best < 0 || value > share[best]) ? bone : best), -1);
       for (const corner of corners) {
@@ -707,7 +708,7 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
   for (const lean of creature.lean || []) leanClip(doc, lean);
   for (const plant of creature.plant || []) plantClip(doc, plant);
   for (const prop of creature.attach || []) await attachProp(doc, prop);
-  if (creature.shards) addShards(doc);
+  if (creature.shards) addShards(doc, creature.shards);
   if (creature.eyes) addEyes(doc, creature.eyes);
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
   await doc.transform(

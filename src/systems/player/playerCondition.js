@@ -12,7 +12,7 @@ function approach(value, target, rate, dt) {
 
 export default {
   weighedDown() {
-    return this.loadPace?.() === 0;
+    return Boolean(this.loadPinned?.());
   },
 
   needsRest() {

@@ -75,14 +75,12 @@ function crackTexture(scene) {
     [[125, 172], [145, 169], [153, 161]],
     [[130, 196], [113, 193], [106, 186]],
   ];
-  ctx.fillStyle = 'rgba(46, 36, 26, 0.3)';
-  jagged(ctx, main, 58);
-  ctx.fillStyle = 'rgba(30, 23, 16, 0.55)';
+  ctx.fillStyle = 'rgba(58, 46, 34, 0.28)';
   jagged(ctx, main, 34);
-  ctx.fillStyle = 'rgba(22, 16, 11, 0.85)';
-  jagged(ctx, main, 20);
-  ctx.fillStyle = 'rgba(30, 22, 15, 0.65)';
-  for (const branch of branches) jagged(ctx, branch, 7);
+  ctx.fillStyle = 'rgba(36, 28, 20, 0.7)';
+  jagged(ctx, main, 10);
+  ctx.fillStyle = 'rgba(36, 28, 20, 0.55)';
+  for (const branch of branches) jagged(ctx, branch, 6);
   texture.hasAlpha = true;
   texture.update();
   return texture;

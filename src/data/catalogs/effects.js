@@ -1,6 +1,6 @@
 // Efekty na postavě (výhody a postihy) — jméno, popis, kdy platí a co mění; ikony kreslí src/ui/effectIcons.js.
 // Úpravy: obnova zdraví (body za sekundu), rána (v procentech) a útok se přičítají; obnovu zdraví a energie a spotřebu energie během pak násobí.
-// Samo se zdraví neobnovuje, jen ze sytosti nad plnou hodnotou (čísla jsou v PLAYER_BASE.survival) nebo při odpočinku. Sytost, hojení, odpočinek, otrava a krvácení nemají práh: ukazují se, dokud běží.
+// Samo se zdraví neobnovuje, jen ze sytosti nad plnou hodnotou (čísla jsou v PLAYER_BASE.survival) nebo při odpočinku. Sytost, hojení, odpočinek, otrava, krvácení a prochladnutí nemají práh: ukazují se, dokud běží.
 // Únava (`need: 'awake'`) počítá hodiny vzhůru; čísla spánku jsou v PLAYER_BASE.sleep.
 // Náklad (`load`) platí, když hráč nese víc než tento násobek nosnosti; vždy jen nejtěžší stupeň. `moveSpeed` násobí rychlost pohybu, `run: 0` zakáže běh.
 // Efekty jídla, pití, lektvarů a spánku (meal: 'food' / 'drink' / 'potion' / 'sleep') platí na `seconds`; v každé skupině jen jeden, nový nahradí starý ze stejné skupiny.
@@ -156,6 +156,18 @@ export const EFFECTS = {
     label: 'Krvácíš',
     kind: 'debuff',
     text: 'Rána od klů nebo čelistí krvácí a zdraví ubývá po kouscích. Bylinková pasta nebo léčivá kaše krvácení zastaví, jinak přestane samo.',
+  },
+  frozen: {
+    label: 'Přimrazený',
+    kind: 'debuff',
+    text: 'Led ti svírá nohy. Dokud nepovolí, nemůžeš se pohnout ani udělat kotoul.',
+    mods: { moveSpeed: 0, run: 0 },
+  },
+  chilled: {
+    label: 'Prochladlý',
+    kind: 'debuff',
+    text: 'Mráz ti zalezl do kostí a nohy neposlouchají. Za chvíli to přejde samo.',
+    mods: { moveSpeed: 0.6 },
   },
   meal_strength: {
     label: 'Posilněný',

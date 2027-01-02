@@ -1,4 +1,4 @@
-// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení, otrava a krvácení na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
+// Stavy postavy — úroveň, zkušenosti, vlastnosti, zdraví (i léčení, otrava, krvácení a prochladnutí na čas), obrana, zbroj (i z kouzla na čas), resistity a energie hráče.
 // Čísla bere z katalogu postavy a přičte k nim, co dávají vlastnosti, dovednosti a efekty; scéně jen hlásí změnu zdraví, energie a postupu.
 import { PLAYER_BASE, PLAYER_LEVELS, ATTRIBUTE_KEYS, attributeBonus, startAttributes, xpForNextLevel } from '../../data/catalogs/player.js';
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS, clampResistance, damageBreakdown } from '../../data/catalogs/damage.js';
@@ -25,6 +25,8 @@ export default class PlayerStatsSystem {
     this.heals = [];
     this.ailments = { poison: null, bleed: null };
     this.drained = { poison: 0, bleed: 0 };
+    this.chill = null;
+    this.frozen = null;
     this.spells = {};
     this.mods = { regen: 0, healthRegen: 1, staminaRegen: 1, sprintCost: 1, moveSpeed: 1, run: 1, attack: 0, defense: 0, damage: 0, fireResist: 0, lightningResist: 0, glow: 0, poisonGuard: 0 };
     this.sinceHurt = Infinity;
@@ -380,6 +382,29 @@ export default class PlayerStatsSystem {
     this.ailments.bleed = { left, total: left, rate: left / seconds };
   }
 
+  tickFreeze(dt) {
+    if (!this.frozen) return;
+    this.frozen.left -= dt;
+    if (this.frozen.left <= 1e-6) this.frozen = null;
+  }
+
+  chillFor(seconds) {
+    if (!(seconds > 0) || this.health <= 0) return;
+    const left = Math.max(seconds, this.chill?.left || 0);
+    this.chill = { left, total: left };
+  }
+
+  tickChill(dt) {
+    if (!this.chill) return;
+    this.chill.left -= dt;
+    if (this.chill.left <= 0) this.chill = null;
+  }
+
+  readChill(saved) {
+    if (!saved || !(saved.left > 0)) return null;
+    return { left: saved.left, total: Math.max(saved.left, Number(saved.total) || 0) };
+  }
+
   cureAilment(key) {
     if (!this.ailments[key]) return false;
     this.ailments[key] = null;
@@ -412,6 +437,7 @@ export default class PlayerStatsSystem {
     if (this.immunity > 0) this.immunity = Math.max(0, this.immunity - dt);
     this.sinceHurt += dt;
     this.tickSpells(dt);
+    this.tickChill(dt);
     this.tickStamina(dt, sprinting);
     this.combatLeft = Math.max(0, this.combatLeft - dt);
     const healed = this.health > 0 ? this.tickHeals(dt) : 0;
@@ -419,6 +445,8 @@ export default class PlayerStatsSystem {
     if (this.health <= 0) {
       this.heals = [];
       this.ailments = this.readAilments(null);
+      this.chill = null;
+      this.frozen = null;
     }
     if (this.health >= this.maxHealth) return;
     const rate = this.regenRate();
@@ -466,6 +494,7 @@ export default class PlayerStatsSystem {
       points: this.points,
       attributes: { ...this.attributes },
       ailments: { ...this.ailments },
+      chill: this.chill && { ...this.chill },
       heals: this.heals.map((heal) => ({ ...heal })),
       spells: this.spellStates().map(({ key, left }) => ({ key, left })),
     };
@@ -509,6 +538,8 @@ export default class PlayerStatsSystem {
     this.immunity = 0;
     this.heals = (Array.isArray(data && data.heals) ? data.heals : []).map((heal) => this.readOverTime(heal)).filter(Boolean);
     this.ailments = this.readAilments(data && (data.ailments || { poison: data.poison }));
+    this.chill = this.readChill(data && data.chill);
+    this.frozen = null;
     this.sprintLocked = this.stamina <= 0;
     if (this.onChange) this.onChange(this.health, this.maxHealth);
     this.notifyStamina();

@@ -8,6 +8,8 @@ import { spellEffect, spellSummary } from '../data/catalogs/spells.js';
 import { ITEM_TYPES, itemFill, itemFood } from '../data/catalogs/items.js';
 import { WEATHER_WET } from '../data/catalogs/weather.js';
 import { durationText } from '../utils/durationText.js';
+import { createFrost } from '../effects/iceShards.js';
+import { createFireImpact } from '../effects/spellFire.js';
 import { AILMENTS } from '../systems/player/playerStatsSystem.js';
 import { WATER_STEP_DEPTH, RAIN_UNDER_CANOPY } from './sceneSettings.js';
 
@@ -26,6 +28,7 @@ const FILL_EASY_DROP = 0.3;
 const FILL_PATH = { points: [[0.3, 0.45], [0.45, 0.25], [0.32, 0.22], [0.5, 0.1], [0.36, 0.08], [0.55, -0.06], [0.7, 0.04], [0.85, 0], [1, -0.13]], side: 0.2, margin: 0.05 };
 const NEED_QUEST_SHARE = 0.5;
 const DRAIN_NUMBER_SECONDS = 1;
+const CHILL_HEIGHT = 1;
 
 export default {
   tickSurvival(dt) {
@@ -146,6 +149,8 @@ export default {
       resting: Boolean(seat && seat.phase === 'sit'),
       poisoned: this.playerStats.ailmentState('poison'),
       bleeding: this.playerStats.ailmentState('bleed'),
+      chilled: this.playerStats.chill,
+      frozen: this.playerStats.frozen,
       fireside: this.playerStats.atFire && this.playerStats.gear.fireRegen > 0,
     };
     if (load.stage) timed[load.stage] = true;
@@ -155,12 +160,14 @@ export default {
       this.timedEffects = keys;
       this.applyEffects();
     }
-    const { healing, poisoned, bleeding } = timed;
+    const { healing, poisoned, bleeding, chilled } = timed;
+    if (timed.frozen) this.effectsBar.setProgress('frozen', timed.frozen.left / timed.frozen.total, `Přimrazení · ještě ${durationText(timed.frozen.left)}`);
     if (timed.well_fed) this.effectsBar.setProgress('well_fed', this.survival.overfillShare(), `Zásoba vyléčí ještě ${Math.ceil(this.survival.overfillHealth())} zdraví.`);
     this.vitalsBar.setLosses(this.dying ? {} : { poison: poisoned?.left, bleed: bleeding?.left });
     if (healing) this.effectsBar.setProgress('healing', healing.left / healing.total, `Doplní ještě ${Math.ceil(healing.left)} zdraví (${Math.ceil(healing.seconds)} s).`);
     if (poisoned) this.effectsBar.setProgress('poisoned', poisoned.left / poisoned.total, `Ubere ještě ${Math.ceil(poisoned.left)} zdraví (${Math.ceil(poisoned.seconds)} s).`);
     if (bleeding) this.effectsBar.setProgress('bleeding', bleeding.left / bleeding.total, `Ubere ještě ${Math.ceil(bleeding.left)} zdraví (${Math.ceil(bleeding.seconds)} s).`);
+    if (chilled) this.effectsBar.setProgress('chilled', chilled.left / chilled.total, `${effectSummary('chilled')} · ještě ${durationText(chilled.left)}`);
     for (const meal of this.survival.mealStates()) {
       this.effectsBar.setProgress(meal.key, meal.left / meal.total, `${effectSummary(meal.key)} · ještě ${durationText(meal.left)}`);
     }
@@ -194,6 +201,18 @@ export default {
     if (!fresh) return;
     if (this.playerStats.ailmentState('poison')) this.log.combat(message, 'hurt');
     else this.showPoisonBlocked();
+  },
+
+  chillPlayer(chill, damageType) {
+    if (this.dying || this.playerStats.health <= 0) return;
+    const fresh = !this.playerStats.chill;
+    this.playerStats.chillFor(chill.seconds);
+    const { position } = this.playerSystem.root;
+    const { level } = this.playerSystem;
+    const groundAt = (x, z) => this.creatureGroundAt(x, z, level, position.y);
+    this.castFades.push(createFrost(this.s, position, groundAt), createFireImpact(this.s, { x: position.x, y: position.y + CHILL_HEIGHT, z: position.z }, damageType));
+    this.showFloatingTextOverPlayer('Zpomalení', [damageType, 'tick']);
+    if (fresh) this.log.combat(`Mráz tě zpomalil: ${effectSummary('chilled')} na ${durationText(chill.seconds)}.`, 'hurt');
   },
 
   emptyBottles() {

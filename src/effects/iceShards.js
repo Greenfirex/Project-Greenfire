@@ -105,16 +105,20 @@ export function createFrost(scene, at, groundAt) {
 
 const within = ([low, high]) => low + Math.random() * (high - low);
 
-export function createIceBurst(scene, { x, y, z }, struckY) {
+export function createIceBurst(scene, { x, y, z }, struckY, grave = null) {
   const root = new TransformNode('iceBurst', scene);
   root.position.set(x, y, z);
-  const spikes = Array.from({ length: SPIKES.count }, (_, index) => {
-    const turn = ((index + Math.random() * 0.6) / SPIKES.count) * Math.PI * 2;
-    const out = index ? within(SPIKES.ring) : 0;
-    const mesh = crystal(scene, within(SPIKES.length) * (1.15 - out * 0.6), within(SPIKES.width), 'y');
+  const count = grave ? SPIKES.count * 2 : SPIKES.count;
+  const hold = grave ? grave.freeze : SPIKES.hold;
+  const spikes = Array.from({ length: count }, (_, index) => {
+    const turn = ((index + Math.random() * 0.6) / count) * Math.PI * 2;
+    const out = grave ? grave.radius * (index % 2 ? 0.78 : 0.42) : index ? within(SPIKES.ring) : 0;
+    const length = grave ? (index % 2 ? 1.55 : 0.95) : 1.15 - out * 0.6;
+    const mesh = crystal(scene, within(SPIKES.length) * length, within(SPIKES.width), 'y');
     mesh.parent = root;
     mesh.position.set(Math.cos(turn) * out, 0, Math.sin(turn) * out);
-    mesh.rotation.set(Math.sin(turn) * SPIKES.lean * (out / SPIKES.ring[1]), 0, -Math.cos(turn) * SPIKES.lean * (out / SPIKES.ring[1]));
+    const lean = grave ? -0.26 : SPIKES.lean * (out / SPIKES.ring[1]);
+    mesh.rotation.set(Math.sin(turn) * lean, 0, -Math.cos(turn) * lean);
     mesh.scaling.y = 0.001;
     return { mesh, delay: out * 0.12 };
   });
@@ -126,12 +130,12 @@ export function createIceBurst(scene, { x, y, z }, struckY) {
     mesh.position.y = struckY - y;
     return { mesh, speed: new Vector3(Math.cos(turn) * push, within(SPLINTERS.lift), Math.sin(turn) * push), spin: (Math.random() - 0.5) * SPLINTERS.spin };
   });
-  const total = SPIKES.hold + SPIKES.sink;
+  const total = hold + SPIKES.sink;
   let age = 0;
   return {
     update(seconds) {
       age += seconds;
-      const sunk = Math.max(0, Math.min(1, (age - SPIKES.hold) / SPIKES.sink));
+      const sunk = Math.max(0, Math.min(1, (age - hold) / SPIKES.sink));
       for (const { mesh, delay } of spikes) {
         const grown = Math.max(0, Math.min(1, (age - delay) / SPIKES.rise));
         mesh.scaling.y = Math.max(0.001, grown * (1 - sunk * sunk));

@@ -119,7 +119,7 @@ node tools/capture.cjs koa_tiki attack --attack jump --frames 10 --view diag
 node tools/capture.cjs sand_devil walk --tier young --zoom 2.5
 ```
 
-Scény: `idle`, `walk`, `carry` (tvor se zbraní na zádech ji při varování vytáhne a od 4. sekundy zase uklidí), `attack` (`--attack peck|jump` vynutí druh útoku), `hit`, `death`,
+Scény: `idle`, `walk`, `carry` (tvor se zbraní na zádech ji při varování vytáhne a od 4. sekundy zase uklidí), `knock` (sražení, vstávání a sebrání zbraně), `reload` (výstřel a nabíjení), `attack` (`--attack peck|jump` vynutí druh útoku), `hit`, `death`,
 `sit` (goblin si sedne na zem a jí; do konzole vypíše pro každou ruku rychlost, kolik procent snímků
 dlaň obrací směr a jestli kosti paže kmitají už z animace, nebo až po úpravách kódem; `--from 3` počítá až
 po usednutí),

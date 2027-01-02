@@ -15,7 +15,7 @@ const { QUESTS, questStepNeed, questStepItems } = hra.quests;
 const { ITEM_TYPES, ITEM_PRICES } = hra.items;
 const { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } = hra.damage;
 const { MERCHANTS } = hra.merchants;
-const { SKILLS, SKILL_COSTS, SKILL_STAGE_NAMES } = hra.skills;
+const { SKILLS, SKILL_COSTS, SKILL_STAGE_NAMES, skillCosts, skillStageName } = hra.skills;
 const { DIALOGUES } = hra.dialogues;
 const { getBuilding, getMapSite } = hra.buildings;
 
@@ -98,11 +98,11 @@ const spi = (type, entry) => {
 const ukolyOd = (dialogue) => Object.keys(QUESTS).filter((key) => QUESTS[key].giver === dialogue);
 
 function dovednosti(dialogue) {
-  const rows = Object.values(SKILLS).flatMap((skill) => {
+  const rows = Object.entries(SKILLS).flatMap(([key, skill]) => {
     const teacher = skill.teachers.find((item) => item.npc === dialogue);
     if (!teacher) return [];
-    const stages = SKILL_COSTS.slice(0, teacher.upTo).map(({ points, gold }, index) => `${SKILL_STAGE_NAMES[index + 1]}: ${points} ${points === 1 ? 'bod' : points < 5 ? 'body' : 'bodů'} učení${gold ? ` a ${gold} zlaťáků` : ''}`);
-    return [`<a class="karta-radek" href="#dovednost-${Object.keys(SKILLS).find((key) => SKILLS[key] === skill)}"><b>${esc(skill.label)}</b><p>${esc(skill.lore)}</p><small>${esc(stages.join(' · '))}</small></a>`];
+    const stages = skillCosts(key).slice(0, teacher.upTo).map(({ points, gold }, index) => `${skillStageName(key, index + 1)}: ${points} ${points === 1 ? 'bod' : points < 5 ? 'body' : 'bodů'} učení${gold ? ` a ${gold} zlaťáků` : ''}`);
+    return [`<a class="karta-radek" href="#dovednost-${key}"><b>${esc(skill.label)}</b><p>${esc(skill.lore)}</p><small>${esc(stages.join(' · '))}</small></a>`];
   });
   return rows.join('');
 }
@@ -281,7 +281,7 @@ function strankaTvora(key) {
     <aside class="tabulka">
       <div class="podobizna je-tvor"><img src="${bestiar(key)}" alt="${esc(type.label)}"></div>
       ${radky([
-        ['Na ostrově', `${all.length}${all.some((entry) => entry.level < 0) ? `, z toho ${all.filter((entry) => entry.level < 0).length} v jeskyních` : ''}`],
+        ['Na ostrově', !all.length ? 'zatím nikde' : `${all.length}${all.some((entry) => entry.level < 0) ? `, z toho ${all.filter((entry) => entry.level < 0).length} v jeskyních` : ''}`],
         ['Zraňuje', type.damageType ? esc(DAMAGE_TYPES[type.damageType].label.toLocaleLowerCase('cs')) : ''],
         ['Vrací se', type.respawnDays ? `po ${type.respawnDays} dnech` : ''],
         ['Spí', spi(type)],
@@ -750,8 +750,8 @@ function strankaDovednosti(key) {
   if (!tips) varovani.push(`dovednost ${skill.label} nemá rady v popisy.mjs`);
   const reach = nejvyssiStupen(key);
   const weapons = Object.entries(hra.items.TOOL_TYPES).filter(([tool, def]) => def.weapon?.skill === key && tool !== ROD.item).map(([tool, def]) => def.item || tool);
-  const levels = [...(hra.sceneSkills.default.skillStageLines(key, 0).length ? [0] : []), ...SKILL_COSTS.map((cost, index) => index + 1)];
-  const teachers = skill.teachers.map(({ npc, upTo }) => `<li>${odkazPostava(npc)}, naučí do stupně ${esc(SKILL_STAGE_NAMES[upTo])}.</li>`).join('');
+  const levels = [...(hra.sceneSkills.default.skillStageLines(key, 0).length ? [0] : []), ...skillCosts(key).map((cost, index) => index + 1)];
+  const teachers = skill.teachers.map(({ npc, upTo }) => `<li>${odkazPostava(npc)}, naučí do stupně ${esc(skillStageName(key, upTo))}.</li>`).join('');
   return stranka(`dovednost-${key}`, skill.label, `
     <aside class="tabulka">
       <div class="podobizna je-dovednost">${ikonaDovednosti(key)}</div>
@@ -761,7 +761,7 @@ function strankaDovednosti(key) {
     <h1>${esc(skill.label)}</h1>
     <p class="uvod">${esc(skill.lore)}</p>
     ${oddil('Dobré vědět', tips && tips.length ? seznam(tips) : '')}
-    ${oddil('Stupně', levels.map((level) => `<div class="stupen"><h3>${esc(SKILL_STAGE_NAMES[level])}</h3>${level ? `<small>${level > reach ? 'zatím ho nikdo neučí' : esc(cenaStupne(SKILL_COSTS[level - 1]))}</small>` : ''}${seznam(hra.sceneSkills.default.skillStageLines(key, level))}</div>`).join(''))}
+    ${oddil('Stupně', levels.map((level) => `<div class="stupen"><h3>${esc(skillStageName(key, level))}</h3>${level ? `<small>${level > reach ? 'zatím ho nikdo neučí' : esc(cenaStupne(skillCosts(key)[level - 1]))}</small>` : ''}${seznam(hra.sceneSkills.default.skillStageLines(key, level))}</div>`).join(''))}
     ${oddil('Kdo učí', teachers ? `<ul>${teachers}</ul>` : '<p>Zatím nikdo.</p>')}
     ${oddil('Zbraně, kterých se týká', weapons.length ? veci(weapons.map((item) => [item])) : '')}`);
 }
@@ -774,7 +774,7 @@ function strankaDovednostiVse() {
     if (!EFEKTY[key]) varovani.push(`vlastnost dává neznámý efekt ${key}`);
     return `${(EFEKTY[key] || [key])[0]} +${value}${(EFEKTY[key] || [])[1] || ''}`;
   };
-  const steps = skillKeys.flatMap((key) => SKILL_COSTS.slice(0, nejvyssiStupen(key)));
+  const steps = skillKeys.flatMap((key) => skillCosts(key).slice(0, nejvyssiStupen(key)));
   const points = steps.reduce((sum, cost) => sum + cost.points, 0);
   const gold = steps.reduce((sum, cost) => sum + cost.gold, 0);
   const levels = Math.ceil(points / SKILL_PROGRESS.pointsPerLevel);
@@ -784,7 +784,7 @@ function strankaDovednostiVse() {
     <h1>Dovednosti</h1>
     <p class="uvod">Za každou úroveň dostaneš ${krat(SKILL_PROGRESS.pointsPerLevel, 'bod', 'body', 'bodů')} učení. Utratíš je u lidí, kteří mají co naučit.</p>
     ${SKILL_GROUPS.map((group) => oddil(group.label, `<div class="mista">${skillKeys.filter((key) => SKILLS[key].group === group.key).map((key) => `<a class="karta-mista" href="#dovednost-${key}">${ikonaDovednosti(key)}<span><b>${esc(SKILLS[key].label)}</b>${SKILLS[key].teachers.length ? `Učí ${SKILLS[key].teachers.map(({ npc }) => esc(CREATURE_TYPES[npcOfDialogue[npc]].label)).join(', ')}.` : 'Zatím ji nikdo neučí.'}</span></a>`).join('')}</div>`)).join('')}
-    ${oddil('Kolik to stojí', `<ul>${SKILL_COSTS.map((cost, index) => `<li>${esc(SKILL_STAGE_NAMES[index + 1])}: ${esc(cenaStupne(cost))}</li>`).join('')}</ul><p>Na všechno, co se dnes dá naučit, potřebuješ ${krat(points, 'bod', 'body', 'bodů')} a ${gold} zlaťáků. Body na to máš po ${levels} postupech, tedy na úrovni ${levels + 1}.</p>`)}
+    ${oddil('Kolik to stojí', `<ul>${SKILL_COSTS.map((cost, index) => `<li>${esc(SKILL_STAGE_NAMES[index + 1])}: ${esc(cenaStupne(cost))}</li>`).join('')}${skillKeys.filter((key) => SKILLS[key].costs).map((key) => `<li>${odkaz(`dovednost-${key}`, SKILLS[key].label)}: ${skillCosts(key).map((cost, index) => `${esc(skillStageName(key, index + 1))} ${esc(cenaStupne(cost))}`).join(', ')}</li>`).join('')}</ul><p>Na všechno, co se dnes dá naučit, potřebuješ ${krat(points, 'bod', 'body', 'bodů')} a ${gold} zlaťáků. Body na to máš po ${levels} postupech, tedy na úrovni ${levels + 1}.</p>`)}
     ${oddil('Vlastnosti', `<p>Kromě bodů učení dostaneš za úroveň i ${krat(PLAYER_LEVELS.pointsPerLevel, 'bod', 'body', 'bodů')} do vlastností. Ty rozdělíš sám v knize postavy (C), učitele na ně nepotřebuješ.</p><div class="posuvne"><table class="srovnani"><thead><tr><th>Vlastnost</th><th>Každý bod přidá</th><th>K čemu je</th></tr></thead><tbody>${PLAYER_ATTRIBUTES.list.map(({ key, effects }) => `<tr><th>${esc(PLAYER_STAT_INFO[key].label)}</th><td>${esc(Object.entries(effects).map(efekt).join(', '))}</td><td>${esc(PLAYER_STAT_INFO[key].text)}</td></tr>`).join('')}</tbody></table></div><p>Vlastnosti přidávají natrvalo i vzácné rostliny: ${predmetKeys.filter((key) => ITEM_TYPES[key].food?.attribute).map((key) => odkaz(`predmet-${key}`, ITEM_TYPES[key].displayName)).join(', ')}.</p>`)}
     ${oddil('Úrovně', `<div class="posuvne"><table><thead><tr><th>Úroveň</th><th>Zkušeností na postup</th><th>Celkem</th></tr></thead><tbody>${table}</tbody></table></div><p class="tlumene">Dál stojí každá úroveň o ${PLAYER_LEVELS.extraXpPerLevel} zkušeností víc než předchozí.</p>`)}`, 'class="je-siroke"');
 }

@@ -15,6 +15,7 @@ import { CREATURE_TYPES, CREATURE_KEYS, creatureStat, creaturePoison, creatureRe
 import { DAMAGE_TYPES, DAMAGE_TYPE_KEYS } from '../data/catalogs/damage.js';
 import { ITEM_TYPES } from '../data/catalogs/items.js';
 import { getSpell } from '../data/catalogs/spells.js';
+import { effectSummary } from '../data/catalogs/effects.js';
 import { PLAYER_OVERHEAD_HEIGHT } from './sceneSettings.js';
 import { getDecoration } from '../data/catalogs/decorations.js';
 import { ASSET_DIRS } from '../data/catalogs/assetPaths.js';
@@ -22,6 +23,8 @@ import { strikeChances, qualityMultiplier } from '../utils/combatRoll.js';
 import BiteMarks from '../effects/biteMarks.js';
 import ShotMarks from '../effects/shotMarks.js';
 import AimMarks from '../effects/aimMarks.js';
+import { createSpellCircle } from '../effects/spellCircle.js';
+import { createIceBurst, createFrost } from '../effects/iceShards.js';
 
 const PLAYER_FLOAT_HEIGHT = 2.55;
 const XP_FLOAT_LIFT = 0.6;
@@ -85,6 +88,7 @@ export default {
     system.onSound = (key, creature, at) => this.playCreatureSound(key, creature, at);
     system.onBite = (creature, damage, crit, damageType, graze, effects) => this.onCreatureBite(creature, damage, crit, damageType, graze, effects);
     system.onBiteMiss = (creature) => this.onCreatureBiteMiss(creature);
+    system.onGrave = (creature, at, erupt) => this.showIceGrave(creature, at, erupt);
     system.campSpots = () => this.campSpots();
     system.fireChores = (keeper) => this.fireChores(keeper);
     system.questDone = (key) => this.questStage(key) === 'done';
@@ -301,7 +305,7 @@ export default {
     const player = this.playerSystem;
     const root = player.root;
     const dodge = PLAYER_BASE.dodge || {};
-    if (!root || !player.canDodge() || this.playerAttackSystem.pending) return false;
+    if (!root || this.playerStats.frozen || !player.canDodge() || this.playerAttackSystem.pending) return false;
     if (this.refusePinned()) return false;
     const cost = this.dodgeCost();
     if (!this.playerStats.canSpend(cost)) return false;
@@ -404,7 +408,10 @@ export default {
     if (ranged && DAMAGE_TYPES[ranged.damageType]?.group === 'magic') {
       list.push({ icon: ranged.damageType, label: `Střela: ${DAMAGE_TYPES[ranged.damageType].short.toLocaleLowerCase('cs')}`, value: String(tier.shot ?? ranged.damage) });
     }
+    if (ranged?.chill) list.push({ icon: 'chill', label: 'Zpomalení', value: `${effectSummary('chilled')}, ${ranged.chill.seconds} s` });
     if (ward) list.push({ icon: 'ward', label: ward.label, value: `zbroj +${ward.armor}` });
+    const grave = type.grave;
+    if (grave) list.push({ icon: grave.damageType, label: grave.label, value: `${grave.damage}, přimrazení ${String(grave.freeze).replace('.', ',')} s` });
     if (rush) list.push({ icon: 'rush', label: 'Rozběh', value: `rána ×${String(rush.damage).replace('.', ',')}` });
     return list;
   },
@@ -417,7 +424,7 @@ export default {
       ? { stat, label, value, stage: this.bestiary.needed(stat) }
       : { stat, label, value: '???', locked: true, stage: this.bestiary.needed(stat) });
     const damageType = DAMAGE_TYPES[type.damageType];
-    const bite = tier.bite ?? type.bite;
+    const bite = tier.bite ?? type.bite ?? tier.shot ?? type.ranged?.damage;
     const biteText = bite === undefined ? '—' : `${bite}${damageType ? ` ${damageType.short.toLocaleLowerCase('cs')}` : ''}`;
     const resistances = creatureResistances(type, tier);
     return [
@@ -1104,17 +1111,35 @@ export default {
     return (dx * Math.sin(facing) + dz * Math.cos(facing)) / distance;
   },
 
-  onCreatureBite(creature, damage, crit, damageType, graze = false, { poison = null, bleed = null } = {}) {
+  showIceGrave(creature, at, erupt) {
+    const { grave } = creature.type;
+    const groundAt = this.markGround(at.level, at.y);
+    const elapsed = (dt) => this.simSystem.halted ? 0 : dt * this.simSystem.speed;
+    if (erupt) {
+      const burst = createIceBurst(this.s, at, at.y + 0.3, grave);
+      this.castFades.push({ ...burst, update: (dt) => burst.update(elapsed(dt)) }, createFrost(this.s, at, groundAt));
+      return;
+    }
+    const circle = createSpellCircle(this.s, at, groundAt, getSpell('ice_arrow').ink.color, grave.radius);
+    this.castFades.push({
+      update: (dt) => circle.update(elapsed(dt), 1 - creature.timer / grave.windup),
+      done: () => creature.mode !== 'windup' || creature.attackKind !== 'grave' || creature.graveTarget !== at
+        || !this.creatureAlive(creature) || this.playerSystem.level !== at.level,
+      dispose: circle.dispose,
+    });
+  },
+
+  onCreatureBite(creature, damage, crit, damageType, graze = false, { poison = null, bleed = null, chill = null, freeze = 0 } = {}) {
     if (!this.loaded || this.paused || this.dying) return;
     if (!this.creatureAlive(this.combatFocus)) this.focusCreature(creature);
     if (this.playerStats.immunity > 0) {
       this.onCreatureBiteMiss(creature);
       return;
     }
-    const who = creature && creature.type ? creature.type.label : 'Útok';
+    const who = freeze ? creature.type.grave.label : creature?.type?.label || 'Útok';
     const critText = crit ? ' kriticky' : graze ? ' (škrábnutí)' : '';
     const facingDot = this.attackFacingDot(creature);
-    if (facingDot >= SHIELD_BLOCK_DOT && damage > 0 && this.playerSystem.tryShieldBlock()) {
+    if (!freeze && facingDot >= SHIELD_BLOCK_DOT && damage > 0 && this.playerSystem.tryShieldBlock()) {
       this.audioSystem.play('shieldBlock');
       this.log.combat(`${who} — zásah zablokován štítem`, 'info');
       this.showFloatingTextOverPlayer('BLOK', 'block');
@@ -1134,6 +1159,13 @@ export default {
       if (dose > 0) this.poisonPlayer({ ...poison, damage: dose });
     }
     if (bleed) this.bleedPlayer(dealt * bleed.share * bleed.seconds, bleed.seconds);
+    if (chill) this.chillPlayer(chill, damageType);
+    if (freeze && this.playerStats.health > 0) {
+      this.playerStats.frozen = { left: freeze, total: freeze };
+      this.playerSystem.dodgeDistance = 0;
+      this.showFloatingTextOverPlayer('Přimrazení', [damageType, 'tick']);
+      this.updateTimedEffects();
+    }
   },
 
   onCreatureBiteMiss(creature) {

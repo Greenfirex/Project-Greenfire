@@ -1,4 +1,4 @@
-// Šipka z foukačky a z kuše v letu — tyčinka s chomáčkem vlny nebo peří vzadu a slabou stopou (otrávená zelenkavou),
+// Šipka z foukačky a z kuše v letu (a šipka, kterou si střelec vkládá do kuše) — tyčinka s chomáčkem vlny nebo peří vzadu a slabou stopou (otrávená zelenkavou),
 // aby se dala za letu zahlédnout a uhnout jí. Po dopadu zůstane chvíli trčet a pak zmizí.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -16,6 +16,7 @@ const BOLT = {
   length: 0.36, shaft: 0.018, fluff: 0.045, trail: 0.04,
   shaftColor: new Color3(0.24, 0.17, 0.11), fluffColor: new Color3(0.35, 0.33, 0.31), trailColor: new Color3(0.75, 0.75, 0.7),
 };
+const TAIL = 0.8;
 const TRAIL_LENGTH = 14;
 const TRAIL_ALPHA = 0.5;
 
@@ -51,24 +52,39 @@ export function createBolt(scene, x, y, z) {
   return createMissile(scene, x, y, z, BOLT);
 }
 
-function createMissile(scene, x, y, z, kind) {
+export function createLoadedBolt(scene) {
+  const bolt = new TransformNode('loadedBolt', scene);
+  const body = missileBody(scene, BOLT);
+  body.parent = bolt;
+  body.rotation.x = -Math.PI / 2;
+  body.scaling.setAll(1 / BOLT.length);
+  body.position.y = TAIL;
+  return { bolt, length: BOLT.length };
+}
+
+function missileBody(scene, kind) {
   const materials = materialsFor(scene, kind);
   const root = new TransformNode('dart', scene);
-  root.position.set(x, y, z);
   const shaft = CreateCylinder('dartShaft', { height: kind.length, diameterTop: kind.shaft * 0.4, diameterBottom: kind.shaft, tessellation: 5 }, scene);
   shaft.rotation.x = Math.PI / 2;
-  shaft.position.z = -kind.length * 0.3;
+  shaft.position.z = kind.length * (0.5 - TAIL);
   shaft.material = materials.shaft;
   shaft.parent = root;
   shaft.isPickable = false;
   const fluff = CreateSphere('dartFluff', { diameter: kind.fluff, segments: 4 }, scene);
   fluff.scaling.z = 1.6;
-  fluff.position.z = -kind.length * 0.8;
+  fluff.position.z = -kind.length * TAIL;
   fluff.material = materials.fluff;
   fluff.parent = root;
   fluff.isPickable = false;
+  return root;
+}
+
+function createMissile(scene, x, y, z, kind) {
+  const root = missileBody(scene, kind);
+  root.position.set(x, y, z);
   const trail = new TrailMesh('dartTrail', root, scene, kind.trail, TRAIL_LENGTH, true);
-  trail.material = materials.trail;
+  trail.material = materialsFor(scene, kind).trail;
   trail.isPickable = false;
   const look = new Vector3();
   return {

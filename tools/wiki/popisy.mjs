@@ -179,8 +179,8 @@ export const tvorove = {
   goblin_warrior: ['Odlákej ho od tábora. Pronásleduje daleko, ostatní za ním nepoběží tak dlouho.', 'Před skokem se výrazně napřáhne.'],
   goblin_shaman: ['Začni u něj, dokud jeho Magická zbroj nesvítí.', 'Sraz ho silnou ranou. Zvedá se dlouho.'],
   skeleton_warrior: ['Vezmi si kyj. Kosti se pod tupou ranou lámou, kopí jimi jen propadne.', 'Napřahuje se pomalu. Ustup, nech meč dopadnout a pak udeř.'],
-  skeleton_crossbowman: ['Běž k němu klikatě a schovávej se za sloupy, kuši natahuje dlouho.', 'Zblízka se brání už jen pažbou.'],
-  lich: ['Nestůj na místě. Zelené koule letí tam, kde jsi stál.', 'Šetři silné rány na chvíli, kdy Magická zbroj zhasne.'],
+  skeleton_crossbowman: ['Běž k němu klikatě a schovávej se za sloupy, kuši natahuje dlouho.', 'Zblízka tě neuhodí. Doběhni k němu, když vkládá novou šipku.'],
+  lich: ['Nestůj na místě. Ledové šípy letí tam, kde jsi stál, a zásah tě na chvíli zpomalí.', 'Šetři silné rány na chvíli, kdy Magická zbroj zhasne.'],
 };
 
 export const mista = {
@@ -250,6 +250,7 @@ export const mista = {
     o: ['Dole dlažba, nahoře oltář a mezi nimi schody. Uvnitř nikdo nežije.'],
     tipy: ['V okolí rostou svítivé houby. V noci je uvidíš zdálky a Morgana je potřebuje do kotle.'],
     ukoly: ['morgana_brew'],
+    tajemstvi: ['Oblouk s kamennou deskou je tajný východ z Ďáblovy propasti. Zvenku ho neotevřeš, zevnitř ano, a pak už zůstane volný.'],
   },
   pirate_harbor: {
     uvod: 'Lodě, které neodplouvají, hospoda a hřbitov. Přes můstek pouští Skála.',
@@ -315,6 +316,12 @@ export const mista = {
     ukoly: [],
     tajemstvi: ['Uprostřed oltáře je prázdné lůžko. Něco tam chybí.'],
   },
+  broken_circle: {
+    uvod: 'Nádvoří a horní terasa vysoko v západních horách, nad kterými stojí obrovský kamenný prstenec.',
+    o: ['Prstenec je rozlomený, jeho kusy leží kolem a v noci zeleně září. Zbyl tu i oltář a ohnivé mísy.'],
+    tipy: ['Na plošinu se chodí po horském hřebeni, odjinud jsou svahy moc strmé.', 'Z nádvoří na horní terasu vedou jen dvě schodiště.', 'Roste tu měsíční květ.'],
+    ukoly: [],
+  },
   captain_shelter: {
     uvod: 'Přístřešek na malém ostrůvku u severovýchodního pobřeží.',
     o: ['Lehátko, knihy, kompas, dalekohled a loďka s vesly. Někdo tu žil sám a nečekal návštěvu.'],
@@ -328,7 +335,11 @@ export const jeskyne = {
   'Kostlivcova sluj': { uvod: 'Suchá jeskyně u rozvalin s ohništěm a kostrou piráta.', tipy: ['Nejbližší úkryt od začátku hry. Žije tu jen mladá hryzokrysa.', 'Železná mříž vzadu nejde odemknout, žádný klíč k ní není.'] },
   'Hryzokrysí doupě': { uvod: 'Krysí hnízdo pod útesem se srubem. Zadní část zavírá mříž.', tipy: ['Hryzokrysy tu žijí pohromadě, nenech se obklíčit.', 'Klíč od mříže je v Pašerácké skrýši.'], tajemstvi: ['Za mříží vede jedna cesta nahoru do Pašerácké skrýše a druhá dolů do Ďáblovy propasti.'] },
   'Pašerácká skrýš': { uvod: 'Sklad pašeráků ve skále pod srubem. Bedny, sudy, stůl s mapou a pořád svítící lucerny.', tipy: ['V jedné z truhel leží klíč od krysí mříže.', 'Dveře se závorou otevřeš jen z druhé strany.', 'Mříž u východu ven je zamčená natrvalo.'], tajemstvi: ['Vejdeš sem ze srubu, když odsuneš knihovnu.', 'K závoře se dostaneš oklikou: s klíčem přes Hryzokrysí doupě a chodbou nahoru. Potom máš průchod oběma směry.'] },
-  'Ďáblova propast': { uvod: 'Největší jeskyně ostrova. Úzké cesty vedou kolem hluboké propasti pod skálou mezi srubem a gobliním táborem.', tipy: ['Nikdo tu nežije, nebezpečná je jen výška.', 'Vezmi si louč. Něco světla dávají svítivé houby.'], tajemstvi: ['Vchod z povrchu nemá. Dostaneš se sem zadní částí Hryzokrysího doupěte.'] },
+  'Ďáblova propast': { uvod: 'Největší jeskyně ostrova. Úzké cesty vedou kolem hluboké propasti pod skálou mezi srubem a gobliním táborem.', tipy: ['Na cestách kolem propasti nikdo nežije, nebezpečná je tam jen výška. V postranních částech už sám nebudeš.', 'Vezmi si louč. Něco světla dávají svítivé houby.'], tajemstvi: ['Volný vchod z povrchu nemá. Poprvé se sem dostaneš zadní částí Hryzokrysího doupěte.', 'Za mostem odbočuje Kvakouní zahrada a Modré srdce. Dál leží Zapomenutá síň a z ní stoupají Schody pod ruinami až k tajnému východu.'] },
+  'Kvakouní zahrada': { uvod: 'Teplý háj obřích hub v postranní části Ďáblovy propasti.', tipy: ['Žijí tu Kvakouni. Měj u sebe bylinkovou pastu, zastaví otravu.', 'Truhla má obyčejný zámek. Vezmi si paklíč.', 'Roste tu měsíční květ i býčí květ.'], tajemstvi: ['Je to slepá odbočka za mostem v Ďáblově propasti.'] },
+  'Modré srdce': { uvod: 'Studená a tichá dutina plná modrých krystalů v postranní části Ďáblovy propasti.', tipy: ['Nikdo tu nežije.', 'Truhla má těžký zámek. Odemkne ho jen Mistr páčení zámků.'], tajemstvi: ['Je to slepá odbočka za mostem v Ďáblově propasti.'] },
+  'Zapomenutá síň': { uvod: 'Zbytky starých ruin hluboko pod zemí, s dlažbou, sloupy, obloukem a oltářem.', tipy: ['Hnízdí tu hryzokrysy. Zůstaň u zdi, ať tě neobklíčí.'], tajemstvi: ['Leží v Ďáblově propasti a stoupají z ní Schody pod ruinami.'] },
+  'Schody pod ruinami': { uvod: 'Dlouhé rozpadlé schodiště, které stoupá z hlubin Ďáblovy propasti.', tipy: ['Nikdo tu nežije.'], tajemstvi: ['Nahoře je kamenná deska. Zevnitř ji otevřeš a vyjdeš u Zarostlých ruin. Průchod pak zůstane volný oběma směry.'] },
   'Strmý komín': { uvod: 'Úzký průchod skálou, který prudce stoupá a má tři východy.', tipy: ['Hlídají ho dvě dospělé hryzokrysy a není v něm kam uhnout.'] },
   'Mechová sluj': { uvod: 'Malá prázdná jeskyně kousek od začátku hry.', tipy: ['Poslouží jako úkryt před deštěm.'] },
   'Mělká skrýš': { uvod: 'Spíš výklenek než jeskyně.', tipy: ['Poslouží jako úkryt před deštěm.'] },
@@ -394,6 +405,7 @@ export const dovednosti = {
   twoHanded: ['Skála tě začne učit, až tě pustí do přístavu.', 'Vyplatí se, když nosíš krumpáč i jako zbraň. Rána projde zbrojí líp než ostří.'],
   bow: ['Luk má dovednost připravenou, ale nikdo na ostrově ji zatím neučí.'],
   tough: ['Starý pirát učí jen první stupeň.', 'První stupeň stojí jediný bod, takže se vyplatí hned na začátku.'],
+  lockpicking: ['Tříska tě začne učit, až mu vrátíš kladivo z pláže s vrakem. Prodává i paklíče.', 'Čím dál se zámek pootočí, tím blíž jsi správnému místu. Když se zadrhne, hned pusť.', 'Paklíč se při každém nepovedeném pokusu trochu ohne, tak jich nos několik.', 'Dveře a mříže, ke kterým patří klíč, paklíčem neotevřeš.'],
   breath: [],
   agile: [],
   mule: [],

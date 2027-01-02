@@ -79,7 +79,6 @@ function placeModel(type, tier, container, held = {}) {
     -(bounds.min.y + groundOffset) * scale,
     -((bounds.min.z + bounds.max.z) / 2) * scale,
   );
-  holder.rotation.y = type.yawOffset || 0;
   const heldNodes = {};
   for (const [name, heldContainer] of Object.entries(held)) {
     const node = heldContainer.instantiateModelsToScene((part) => part, false).rootNodes[0];
@@ -89,6 +88,7 @@ function placeModel(type, tier, container, held = {}) {
   }
   const skeleton = instance.skeletons && instance.skeletons[0] ? instance.skeletons[0] : null;
   const rig = type.rig ? type.rig.build(solid[0], skeleton, instance.animationGroups, heldNodes) : null;
+  holder.rotation.y = type.yawOffset || 0;
   return {
     holder,
     body: solid.reduce((best, mesh) => (mesh.getTotalVertices() > best.getTotalVertices() ? mesh : best)),
@@ -126,15 +126,16 @@ function timeline(type, rig, options) {
     return { speed, seconds: options.seconds || (scenario === 'tracks' ? 3 : 1.2), info: () => ({ mode: 'roam', moving: true, moved: speed * TICK }) };
   }
   if (scenario === 'attack') {
-    const ranged = options.attack === 'shot' ? type.ranged : null;
+    const kind = options.attack || (type.ranged && !type.biteRange ? 'shot' : null);
+    const ranged = kind === 'shot' ? type.ranged : null;
     const melee = !ranged && Array.isArray(type.meleeAttacks) && Number.isInteger(Number(options.index)) ? type.meleeAttacks[Number(options.index)] : null;
     const windup = ranged ? ranged.windup : melee ? melee.windup : type.biteWindup || 0.35;
     const recover = ranged ? ranged.recover : melee ? melee.recover : type.biteRecover || 0.5;
     return {
       seconds: options.seconds || windup + recover,
-      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true, attack: options.attack || null, attackIndex: melee ? Number(options.index) : null }),
+      info: (time) => ({ mode: time < windup ? 'windup' : 'recover', moving: false, engaged: true, attack: kind, attackIndex: melee ? Number(options.index) : null }),
       after: (time) => {
-        if (options.attack && time < TICK * 1.5 && rig && 'attack' in rig) rig.attack = options.attack;
+        if (kind && time < TICK * 1.5 && rig && 'attack' in rig) rig.attack = kind;
       },
     };
   }
@@ -161,6 +162,20 @@ function timeline(type, rig, options) {
   }
   if (scenario === 'death') {
     return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false }) };
+  }
+  if (scenario === 'knock') {
+    const down = type.knockdown.seconds;
+    return {
+      seconds: options.seconds || down + 1,
+      info: (time) => ({ mode: time < down ? 'knocked' : 'chase', moving: false, engaged: true }),
+    };
+  }
+  if (scenario === 'reload') {
+    const { windup, recover, cooldown } = type.ranged;
+    return {
+      seconds: options.seconds || windup + cooldown + 0.3,
+      info: (time) => ({ mode: time < windup ? 'windup' : time < windup + recover ? 'recover' : 'chase', moving: false, engaged: true, attack: 'shot' }),
+    };
   }
   if (scenario === 'carry') {
     const fight = 2.5;
