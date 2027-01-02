@@ -49,9 +49,9 @@ function coreMaterial(scene, look) {
   return cores.get(look);
 }
 
-export function createFireBolt(scene, x, y, z, level = 0, damageType = 'fire') {
+export function createFireBolt(scene, x, y, z, level = 0, lookKey = 'fire') {
   const { texture } = sharedFor(scene);
-  const look = spellLook(damageType);
+  const look = spellLook(lookKey);
   const root = new TransformNode('fireBolt', scene);
   root.position.set(x, y, z);
   const core = createFlyingCore(scene, look, CORE_SIZE, CORE_STRETCH, () => coreMaterial(scene, look));

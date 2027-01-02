@@ -6,6 +6,7 @@
 // na střed sloup (průměr bodů ve spodní části výšky, třeba 0.15) místo středu celého modelu,
 // `copies` přidá další kusy téhož modelu (posun a výška v metrech), třeba bednu na bednu nebo hromádku pytlů.
 // `stretchBelow` protáhne spodní část modelu (`share` výšky) `times`krát dolů, třeba krátký klacek pod rybou na rukojeť.
+// `slimAbove` zúží část modelu nad `share` výšky: šířku na `width` a tloušťku na `depth` násobek, třeba moc širokou čepel.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -18,6 +19,7 @@ const TURNS = {
   side: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
   flat: [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
   back: [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1],
+  nose: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
 };
 const HANDLE_SPAN = 0.3;
 
@@ -486,6 +488,22 @@ const ITEMS = {
     roughness: 0.85,
     credit: 'Toulec (prázdný, šípy do něj dává hra podle zásoby)',
   },
+  undead_greatsword: {
+    source: '_sources/Meshy_AI_Antique_Bronze_Dagger_20270102_texture_remesh_tri.glb',
+    folder: 'undead',
+    slimAbove: { share: 0.34, width: 0.62, depth: 0.75 },
+    hold: true,
+    roughness: 0.55,
+    credit: 'Obouruční meč kostlivce',
+  },
+  undead_crossbow: {
+    source: '_sources/Meshy_AI_Medieval_Wooden_Crossbow_20270102_texture_remesh_tri.glb',
+    folder: 'undead',
+    turn: 'nose',
+    hold: true,
+    roughness: 0.75,
+    credit: 'Kuše kostlivce (předek nahoru, vršek do osy x)',
+  },
 };
 const ONLY = process.argv.slice(2);
 
@@ -560,6 +578,28 @@ function stretchBelow(root, { share, times }) {
   }
 }
 
+function slimAbove(root, { share, width, depth }) {
+  const bounds = getBounds(sceneOf(root));
+  const at = bounds.min[1] + (bounds.max[1] - bounds.min[1]) * share;
+  const [cx, cz] = handleAxis(root, at);
+  const v = [];
+  const n = [];
+  for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const pos = prim.getAttribute('POSITION');
+    const normal = prim.getAttribute('NORMAL');
+    for (let i = 0; i < pos.getCount(); i++) {
+      pos.getElement(i, v);
+      if (v[1] < at) continue;
+      pos.setElement(i, [cx + (v[0] - cx) * width, v[1], cz + (v[2] - cz) * depth]);
+      if (!normal) continue;
+      normal.getElement(i, n);
+      const turned = [n[0] / width, n[1], n[2] / depth];
+      const length = Math.hypot(...turned) || 1;
+      normal.setElement(i, turned.map((value) => value / length));
+    }
+  }
+}
+
 function handleAxis(root, below) {
   let x = 0;
   let z = 0;
@@ -590,6 +630,7 @@ for (const [name, item] of Object.entries(ITEMS).filter(([key]) => !ONLY.length 
   if (item.turn) for (const mesh of root.listMeshes()) transformMesh(mesh, TURNS[item.turn]);
   if (item.lean) for (const mesh of root.listMeshes()) transformMesh(mesh, leanMatrix(item.lean));
   if (item.stretchBelow) stretchBelow(root, item.stretchBelow);
+  if (item.slimAbove) slimAbove(root, item.slimAbove);
   const bounds = getBounds(sceneOf(root));
   const height = bounds.max[1] - bounds.min[1];
   const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]);

@@ -13,10 +13,16 @@ src/data/catalogs/creatures/
   gnawRat.js          hryzokrysa (gnaw_rat) — vzor pro tvora s hotovými animacemi z Meshy smíchanými s pohybem z kódu
   wildBoar.js         divoké prase (wild_boar) — totéž bez úprav nohou z kódu; dva útoky z animací, výška zvlášť pro každý okamžik animace (`lift`)
   poisonToad.js       Kvakoun (poison_toad) — skok z animace podle ušlé cesty, plivání kapky jedu, tlama s kostí `jaw` rozříznutá v Blenderu
-  goblinRig.js        společný rig goblinů (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
+  goblinRig.js        společný rig goblinů a nemrtvých (pohyb, klid, varování, sražení, spánek, zbraň a jídlo vsedě) a GOBLIN_BASE
   goblinHuntress.js   goblinka lovkyně — foukačka, střelba na dálku, ustupování
   goblinWarrior.js    goblin válečník — kopí, bodnutí z animace, odvážný (daleko od domova)
   goblinShaman.js     goblin šaman — hůl, ohnivý šíp z animace kouzla, pomalý (dlouhé vstávání)
+  undeadRig.js        společné věci nemrtvých: UNDEAD_BASE a úchop obouručního meče a kuše
+  bonePieces.js       na jaké kusy se kostlivec rozpadne (čte hra i tools/prepareCreatures.mjs)
+  boneRubble.js       pád a dopad těch kusů při smrti
+  skeletonWarrior.js  Kostlivec strážce (skeleton_warrior) — obouruční meč na zádech, dva údery shora, nedá se srazit
+  skeletonCrossbowman.js  Kostlivec střelec (skeleton_crossbowman) — kuše, zblízka rána pažbou
+  lich.js             Lich (lich) — zelená ohnivá koule z prázdných rukou, Magická zbroj, zblízka dráp
 src/systems/creatures/creatureSystem.js   obecné: spawn, stavy, ikony, obrysy, ukládání
 src/utils/creatureMarker.js     vykřičník a otazníky nad hlavou (společné všem)
 src/utils/proceduralRig.js      společné pomocníky pro rigy (kosti, osy, otáčení)
@@ -112,12 +118,13 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 |---|---|
 | `range` | odkud střílí (m) |
 | `minRange` | blíž už nestřílí, bojuje zblízka (`bite…`) |
-| `keepAway` | pod tuhle vzdálenost ustupuje; když nemá kam, je chvíli zahnaný do kouta a útočí zblízka |
+| `keepAway` | pod tuhle vzdálenost ustupuje; když nemá kam, je chvíli zahnaný do kouta a útočí zblízka. Bez něj se nebojí: pod `minRange` jde hráči naproti a bije se (kostlivec střelec, lich) |
 | `holdShare` | při čekání na další výstřel stojí, dokud je hráč blíž než `range × holdShare` |
 | `windup` / `recover` / `cooldown` | míření, zotavení po výstřelu, pauza mezi výstřely (s) |
 | `speed`, `spread` | rychlost střely (m/s) a náhodný rozptyl směru (radiány) |
 | `gravity`, `aimHeight` | tíže střely (m/s², výchozí 1,2 = skoro rovný let) a výška nad nohama hráče, kam míří (výchozí 1,1 m = hrudník); plivanec Kvakouna má 9 a 0,3, takže letí obloukem k nohám |
-| `projectile` | vzhled střely: `dart` (šipka, výchozí), `fireBolt` (ohnivý šíp) nebo `spit` (kapka jedu, po dopadu i po zásahu hráče bublající louže na zemi); seznam je v systému tvorů |
+| `projectile` | vzhled střely: `dart` (šipka, výchozí), `bolt` (šipka z kuše), `fireBolt` (ohnivý šíp) nebo `spit` (kapka jedu, po dopadu i po zásahu hráče bublající louže na zemi); seznam je v systému tvorů |
+| `look` | barvy ohnivé střely (`fireBolt`), klíč ze `SPELL_LOOKS` v `src/effects/spellLooks.js`; lich má `graveFire` |
 | `closeShare` | šance, že zblízka místo rány vystřelí (střelba zblízka ignoruje `minRange`) |
 | `heightLimit` | na hráče výš nebo níž než tolik metrů nestřílí |
 | `damage`, `damageType` | pevné poškození střely (stupeň ho může změnit hodnotou `shot`) a jeho typ |
@@ -287,6 +294,31 @@ ucuknutí, sednutí). Kosti, které rig ovládá z kódu, berou smíchanou poloh
   Krystal svítí díky svítící vrstvě, kterou `tools/prepareItems.mjs` (`glow`) vyrobí z oranžových míst textury. Kouzlo je úsek
   animace (`cast`: od, výstřel, do) natažený na `ranged.windup` a `ranged.recover`; střela vyletí
   z hlavice (`prop.muzzleAt` = místo na holi od spodku, 0–1).
+- **Nemrtví** používají stejný rig, jen nespí a netáboří. Obě zbraně se drží oběma rukama, proto je každý snímek
+  pokládá `prop.hold` z `undeadRig.js`: nejdřív umístí zbraň, pak k ní dorovná obě ruce a dlaně. V klidu má strážce meč
+  na zádech (`stow`, rychlost tasení v `draw`), v boji ho drží před sebou a při ráně čepel sleduje spojnici rukou z animace,
+  jen nesmí pod zem (`aboveGround`). Strážce nemá sražení: vypadlý meč se mu při vstávání vracel do ruky jako kouzlem.
+  `prop.fist` je ohnutí tří článků prstů, `prop.aims` míří zbraní na hráče, `prop.drops` ji při smrti a sražení pustí na zem.
+- **Dlouhý nápřah a rychlý švih:** útok s `raised` (místo v animaci, kde je zbraň nejvýš) a `swing` (délka švihu v s) se
+  zvedá plynule, nahoře chvíli drží a pak rychle dopadne. Bez nich běží nápřah celý stejnou rychlostí.
+  S `lift` (s) zůstane po dopadu zbraň dole a zvedne se až v posledních `lift` sekundách z `recover`; `to` pak není potřeba.
+- **Dopad na zem:** útok s `impact` (velikost) přitlačí na konci švihu čepel k zemi a rig v tu chvíli pošle `impact` (místo, směr čepele, velikost);
+  prach, kamínky a rýhu kreslí `effects/groundStrike.js`, ve vodě jen šplouchne. Místo hlásí úchop přes `rig.bladeTip`.
+- **Rozžhavené oči** (`eyeGlow`, barvy ze `SPELL_LOOKS`): model s `eyes` při nápřahu zblízka rozsvítí oči, po ráně zhasnou.
+- **Obouruční tasení** (`prop.twoHanded`): při `draw.reach` sáhnou obě ruce přes ramena na jílec, při `draw.settle` meč projde obloukem nad hlavou
+  do postoje; uklízení běží stejně pozpátku. Varovný pohyb je ztlumený (`shout.amount`), jinak se tělo kroutí tak, že druhá ruka na jílec nedosáhne.
+- **Pevný postoj nohou** (`legs: { front }`, `plantedLegs.js`): vypůjčené animace nechávaly chodidla ve vzduchu, proto je vestoje staví na zem výpočet.
+  Útok si řekne o přikrčení (`squat`, díl výšky) a narovnání zad při dopadu (`straighten`, radiány). Při chůzi vede nohy animace.
+- **Nemrtví jen kráčejí:** nemají animaci běhu. Její krok je dvakrát delší než krok chůze, takže při jejich rychlosti (1,5–2,1 m/s) nohy
+  klouzaly po zemi. `walkCycle` je změřená délka dvou kroků modelu v metrech.
+- **Úchop mimo dosah paže** poskakuje mezi dvěma polohami. Levá ruka střelce proto klouže po pažbě jen tam, kam dosáhne (`slideWithinReach`).
+- **Rozpad na kosti** (`crumble`): model s `shards` má druhou, skrytou verzi rozdělenou na pevné kusy. Chvíli po smrti (`after`)
+  ji rig ukáže místo celého těla, oči zhasnou a zbraň spadne. Kusy se hýbou přes vlastní kosti; obyčejný model by se mezi nimi natahoval.
+- **Nehybný klid** (`still`): klidová animace běží jen zlomkem rychlosti (`rate`) a tělo se hrbí (`slump`), dokud si tvor hráče nevšimne.
+- **Pevný postoj** (`poiseSeconds` v datech tvora): po zaražení nebo omráčení ho tolik sekund nic dalšího nepřeruší.
+- **Kouzlo z rukou (lich):** bez `prop`; plameny v dlaních dělá `handFlame` (barvy ze `SPELL_LOOKS`) a při vyvolávání zesílí.
+- **Svítící oči:** `eyes` v `tools/prepareCreatures.mjs` přidá modelu dvě malé svítící koule (`eyes`); rig je po smrti zhasne.
+- **Osa dlaně** (`palmAcross`) si musí před měřením přepočítat oba klouby. Se starou polohou jednoho z nich ruka zbraň míjela.
 - **Vstávání je u každého goblina jiné** (`standUp`): délka použitelné části animace, odkud začíná vsedě
   (`fromSit`) a rychlost po sražení a po probuzení. Délka sražení se z toho počítá (`goblinKnockdown`).
   Šaman má delší `Stand_Up3`, která začíná vleže, a zvedá se pomaleji.

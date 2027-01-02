@@ -93,6 +93,7 @@ export default {
     this.banter = null;
     this.stopCrafting();
     this.footprintSystem.clear();
+    this.groundStrikes.clear();
     this.hoverHint.hide();
   },
 

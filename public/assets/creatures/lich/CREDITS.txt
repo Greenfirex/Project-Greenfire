@@ -1,0 +1,3 @@
+Model a animace Lich — zdroj: Meshy AI (Meshy_AI_Skeleton_with_Purple_Robe_and_Green_20270102_animate.glb), upraveno pro tento projekt.
+Licence: podle licence účtu Meshy, na kterém byl model vytvořen.
+Upraveno: textura zmenšená na 1024 px (WebP), z animací odebrané stopy beze změny, vyřazené nepoužité animace, převzaté pohyby z goblin_shaman.glb a goblin_warrior.glb.

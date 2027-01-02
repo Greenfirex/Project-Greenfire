@@ -1,10 +1,12 @@
 // Část herní scény: kroky hráče a tvorů — zvuk podle povrchu, šplouchnutí ve vodě, stopy
-// a rozstřik písku, když se tvor zahrabává nebo vyhrabává.
+// rozstřik písku, když se tvor zahrabává nebo vyhrabává, a dopad těžké zbraně na zem.
 // Patří ke GameScene (sdílí její this); jen ji dělí, aby hlavní soubor zůstal přehledný.
 import { worldToCell } from '../utils/gridMath.js';
 import { WATER_STEP_DEPTH } from './sceneSettings.js';
 
 const FOOTPRINT_WATER_DEPTH = 0.35;
+const STRIKE_SURFACES = { stepWood: 'wood', stepStone: 'stone', stepSand: 'sand', stepGrass: 'earth' };
+const STRIKE_LIGHT = { night: 0.25, cave: 0.45 };
 
 function surfaceStepSound(key) {
   const name = String(key || '').toLowerCase();
@@ -70,6 +72,18 @@ export default {
     const tierScale = creature.tier && Number.isFinite(creature.tier.scale) ? creature.tier.scale : 1;
     const y = this.creatureSystem.groundAt(creature.x, creature.z, creature.level, creature.y);
     this.sandBursts.burst(creature.x, y, creature.z, tierScale, creature.emergeSeconds, creature.level || 0);
+  },
+
+  onCreatureImpact(creature, { x, z, yaw, scale }) {
+    const level = creature.level || 0;
+    if (level === 0 && this.waterDepthNowAt(x, z) > WATER_STEP_DEPTH && !this.onBuildingDeck(x, z, 0) && this.terrainSystem.bridgeDeckAt(x, z) === null) {
+      this.waterSystem.splash(x, z, 1.5 * scale);
+      return;
+    }
+    const groundAt = (px, pz) => this.creatureSystem.groundAt(px, pz, level, creature.y);
+    const sound = level === 0 ? surfaceStepSound(this.groundKeyAt(worldToCell(x), worldToCell(z))) : 'stepStone';
+    const light = level === 0 ? STRIKE_LIGHT.night + (1 - STRIKE_LIGHT.night) * this.waterDayness() : STRIKE_LIGHT.cave;
+    this.groundStrikes.strike({ x, y: groundAt(x, z), z, yaw, scale, level, light, surface: STRIKE_SURFACES[sound] }, groundAt);
   },
 
   footfall(x, z, angle, scale, kind, strength = 1, mirror = false, level = 0) {

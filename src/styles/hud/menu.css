@@ -154,30 +154,48 @@
   color: var(--text-dim);
 }
 
-.main-menu__mute {
+.main-menu__mute,
+.main-menu__wiki {
   position: absolute;
-  left: 14px;
   bottom: 10px;
-  width: 40px;
   height: 40px;
   padding: 8px;
-  border: none;
-  background: none;
   color: var(--title-gold);
   filter: drop-shadow(0 1px 3px #000);
   cursor: pointer;
   animation: menu-fade-in 1.2s ease-out 0.8s both;
 }
 
+.main-menu__mute {
+  left: 14px;
+  width: 40px;
+  border: none;
+  background: none;
+}
+
+.main-menu__wiki {
+  left: 62px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  font-family: var(--font-title);
+  font-size: 18px;
+  text-decoration: none;
+}
+
 .main-menu__mute:hover,
-.main-menu__mute:focus-visible {
+.main-menu__mute:focus-visible,
+.main-menu__wiki:hover,
+.main-menu__wiki:focus-visible {
   color: var(--text-hover);
 }
 
-.main-menu__mute svg {
+.main-menu__mute svg,
+.main-menu__wiki svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 24px;
+  height: 24px;
 }
 
 .main-menu__mute-slash {

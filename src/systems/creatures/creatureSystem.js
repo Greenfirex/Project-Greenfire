@@ -34,7 +34,7 @@ import { getSpell } from '../../data/catalogs/spells.js';
 import { cellToWorldCoords, worldToCell, CELL_SIZE } from '../../utils/gridMath.js';
 import { DOOR_FRAME_DEPTH } from '../../data/maps/areaShape.js';
 import { warnMissingWiring } from '../../utils/missingWiring.js';
-import { createDart } from '../../effects/dartShot.js';
+import { createDart, createBolt } from '../../effects/dartShot.js';
 import { createFireBolt } from '../../effects/fireBolt.js';
 import { createPoisonSpit } from '../../effects/poisonSpit.js';
 import { createArcaneWard } from '../../effects/arcaneWard.js';
@@ -167,7 +167,7 @@ const SHOT_GRAVITY = 1.2;
 const SHOT_MARK_STEP = 1 / 60;
 const HOLD_MARGIN = 0.5;
 const SHOT_GROUND_REACH = 0.5;
-const PROJECTILES = { dart: createDart, fireBolt: createFireBolt, spit: createPoisonSpit };
+const PROJECTILES = { dart: createDart, bolt: createBolt, fireBolt: createFireBolt, spit: createPoisonSpit };
 const SHOT_RENDER_AHEAD = 0.12;
 const RETREAT_TURNS = [0, 0.6, -0.6, 1.2, -1.2];
 const RETREAT_STEP = 2;
@@ -293,6 +293,7 @@ export default class CreatureSystem {
     this.defenseAt = null;
     this.onFootPlant = null;
     this.onDig = null;
+    this.onImpact = null;
     this.onBite = null;
     this.onBiteMiss = null;
     this.onSound = null;
@@ -1710,7 +1711,8 @@ export default class CreatureSystem {
 
     if (creature.mode === 'stunned') {
       if (creature.timer <= 0) {
-        creature.stunCooldown = STUN_PAUSE_SECONDS;
+        creature.stunCooldown = type.poiseSeconds || STUN_PAUSE_SECONDS;
+        creature.flinchCooldown = Math.max(creature.flinchCooldown, type.poiseSeconds || 0);
         this.beginCharge(creature);
       }
       return;
@@ -2683,7 +2685,8 @@ export default class CreatureSystem {
   keepDistance(creature, player, gap, dt, aggro = Infinity) {
     const ranged = creature.type.ranged;
     const reloading = Number.isFinite(ranged.reloadAway) && creature.cooldown > 0 && creature.attackKind === 'shot';
-    const keepAway = reloading ? Math.max(ranged.keepAway, ranged.reloadAway) : ranged.keepAway;
+    const ownSpace = ranged.keepAway || 0;
+    const keepAway = reloading ? Math.max(ownSpace, ranged.reloadAway) : ownSpace;
     const backing = creature.retreating && gap < keepAway + RETREAT_MARGIN;
     creature.retreating = (gap < keepAway || backing) && this.now >= creature.corneredUntil;
     if (creature.retreating) {
@@ -2712,7 +2715,7 @@ export default class CreatureSystem {
       return true;
     }
     const hold = Math.min(ranged.range * (reloading ? 1 : ranged.holdShare), aggro - HOLD_MARGIN);
-    if ((gap < keepAway && !reloading) || gap > hold) return false;
+    if ((gap < (keepAway || ranged.minRange) && !reloading) || gap > hold) return false;
     if (gap > 0.001) creature.facing = turnToward(creature.facing, Math.atan2(player.x - creature.x, player.z - creature.z), creature.type.turnRate * dt);
     return true;
   }
@@ -2728,7 +2731,7 @@ export default class CreatureSystem {
     const flat = Math.max(0.001, Math.hypot(player.x - from.x, player.z - from.z));
     const flight = flat / ranged.speed;
     const heading = Math.atan2(player.x - from.x, player.z - from.z) + (Math.random() - 0.5) * 2 * ranged.spread;
-    const projectile = (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z, creature.level || 0);
+    const projectile = (PROJECTILES[ranged.projectile] || createDart)(this.s, from.x, from.y, from.z, creature.level || 0, ranged.look);
     if (projectile.source && this.onLightSource) this.onLightSource(projectile.source, true);
     const shot = {
       creature,
@@ -3042,6 +3045,7 @@ export default class CreatureSystem {
       creature.pendingPose = pose?.applyBones;
       creature.hitPulse = false;
       if (pose && pose.sound) this.playSound(creature, pose.sound);
+      if (pose?.impact && this.onImpact) this.onImpact(creature, pose.impact);
       if (pose && pose.leave) this.leaveBed(creature, pose.leave);
       if (pose && pose.turn) {
         creature.facing = turnToward(creature.facing, creature.facing + pose.turn, Math.abs(pose.turn));
@@ -3349,7 +3353,8 @@ export default class CreatureSystem {
         creature.lungeLeft = 0;
         creature.walking = false;
         creature.timer = flinch.seconds;
-        creature.flinchCooldown = flinch.cooldown;
+        creature.flinchCooldown = creature.type.poiseSeconds || flinch.cooldown;
+        creature.stunCooldown = Math.max(creature.stunCooldown, creature.type.poiseSeconds || 0);
       }
       else if (creature.mode === 'ward') this.engage(creature);
       else if (creature.mode !== 'windup' && creature.mode !== 'flip' && !RUSH_MODES.includes(creature.mode)) this.beginCharge(creature);

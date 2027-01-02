@@ -68,6 +68,7 @@ import FellingSystem from '../systems/gathering/fellingSystem.js';
 import HarvestSystem from '../systems/gathering/harvestSystem.js';
 import FootprintSystem from '../systems/creatures/footprintSystem.js';
 import SandBurstSystem from '../systems/creatures/sandBurstSystem.js';
+import GroundStrikes from '../effects/groundStrike.js';
 import InventorySystem from '../systems/player/inventorySystem.js';
 import RuneSystem from '../systems/player/runeSystem.js';
 import RecipeBookSystem from '../systems/player/recipeBookSystem.js';
@@ -443,6 +444,7 @@ export default class GameScene {
     this.harvestSystem = new HarvestSystem(scene);
     this.footprintSystem = new FootprintSystem(scene);
     this.sandBursts = new SandBurstSystem(scene);
+    this.groundStrikes = new GroundStrikes(scene);
     this.audioSystem = new AudioSystem(scene);
     this.inventorySystem = new InventorySystem();
     this.recipeBook = new RecipeBookSystem();
@@ -636,6 +638,7 @@ export default class GameScene {
     };
     this.creatureSystem.onFootPlant = (creature, x, z, mirror) => this.onCreatureFoot(creature, x, z, mirror);
     this.creatureSystem.onDig = (creature) => this.onCreatureDig(creature);
+    this.creatureSystem.onImpact = (creature, impact) => this.onCreatureImpact(creature, impact);
     this.playerStats.onChange = (health, maxHealth) => this.vitalsBar.setHealth(health, maxHealth);
     this.playerStats.onStamina = (stamina, maxStamina) => this.vitalsBar.setStamina(stamina, maxStamina);
     this.playerStats.onExhausted = () => this.audioSystem.play('outOfBreath');
@@ -850,6 +853,7 @@ export default class GameScene {
       this.updateCampLife(this.simSystem.halted ? 0 : dt * this.simSystem.speed);
       this.footprintSystem.update(dt, 0.12 + 0.88 * this.waterDayness());
       this.sandBursts.update(dt);
+      this.groundStrikes.update(dt);
       this.updateGathering(dt);
       this.updateLockpick(dt);
       this.updateMeal(dt);

@@ -1,5 +1,5 @@
 // Malované obrázky kouzel — společný zářivý materiál s průhledností a obrázek položený na zem podle terénu:
-// createGroundSheet se dá zvětšovat a otáčet (kouzelný kruh), createGroundPaint je skvrna (ožehnutí, jinovatka), která po čase zmizí.
+// `picture` je cesta k obrázku, nebo funkce, která ho nakreslí. createGroundSheet se dá zvětšovat a otáčet (kouzelný kruh), createGroundPaint je skvrna (ožehnutí, jinovatka), která po čase zmizí.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -14,12 +14,12 @@ const GROW_SECONDS = 0.12;
 
 const materialsByScene = new WeakMap();
 
-export function paintedMaterial(scene, name, path, { ground = false, tint = Color3.White() } = {}) {
+export function paintedMaterial(scene, name, picture, { ground = false, tint = Color3.White() } = {}) {
   if (!materialsByScene.has(scene)) materialsByScene.set(scene, new Map());
   const known = materialsByScene.get(scene);
   if (known.has(name)) return known.get(name);
   const material = new StandardMaterial(name, scene);
-  material.diffuseTexture = new Texture(path, scene);
+  material.diffuseTexture = typeof picture === 'function' ? picture(scene) : new Texture(picture, scene);
   material.diffuseTexture.hasAlpha = true;
   material.useAlphaFromDiffuseTexture = true;
   material.disableLighting = !ground;
@@ -66,9 +66,9 @@ export function createGroundSheet(scene, name, material, at, groundAt) {
   return { mesh, shape };
 }
 
-export function createGroundPaint(scene, name, path, at, groundAt, { size, hold, fade }) {
-  const { mesh, shape } = createGroundSheet(scene, name, paintedMaterial(scene, name, path, { ground: true }), at, groundAt);
-  shape(size, Math.random() * Math.PI * 2);
+export function createGroundPaint(scene, name, picture, at, groundAt, { size, hold, fade, turn = Math.random() * Math.PI * 2 }) {
+  const { mesh, shape } = createGroundSheet(scene, name, paintedMaterial(scene, name, picture, { ground: true }), at, groundAt);
+  shape(size, turn);
   mesh.visibility = 0;
   let age = 0;
   return {

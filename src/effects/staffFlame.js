@@ -1,5 +1,5 @@
-// Plamínky na krystalu šamanovy hole — v klidu slabě hoří, při vyvolávání kouzla se rozhoří a kolem krystalu
-// září velká měkká záře. Plamen se zruší sám, když zmizí hůl.
+// Plamínky na krystalu šamanovy hole a v rukou licha (s barvami z `colors` a `halo`) — v klidu slabě hoří, při vyvolávání kouzla se rozhoří a kolem krystalu
+// září velká měkká záře. Plamen se zruší sám, když zmizí hůl nebo ruka.
 import '@babylonjs/core/Particles/webgl2ParticleSystem';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -37,14 +37,14 @@ function textureFor(scene) {
   return textureByScene.get(scene);
 }
 
-export function createStaffFlame(staff, along) {
+export function createStaffFlame(staff, along, look = {}) {
   const scene = staff.getScene();
   const spot = new TransformNode('staffFlame', scene);
   spot.parent = staff;
   spot.position.set(0, along, 0);
   const texture = textureFor(scene);
-  const flame = fireLayer(scene, 'staffFlameFire', spot, texture, FLAME, FLAME_GRAVITY);
-  const halo = fireLayer(scene, 'staffFlameHalo', spot, texture, HALO, Vector3.Zero());
+  const flame = fireLayer(scene, 'staffFlameFire', spot, texture, { ...FLAME, colors: look.colors || FLAME.colors }, FLAME_GRAVITY);
+  const halo = fireLayer(scene, 'staffFlameHalo', spot, texture, { ...HALO, colors: look.halo || HALO.colors }, Vector3.Zero());
   flame.start();
   halo.start();
   spot.onDisposeObservable.add(() => {

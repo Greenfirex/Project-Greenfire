@@ -52,6 +52,7 @@ const RIG = createGoblinRig({
     gripAt: 0.5,
     muzzleAt: 0.82,
     flame: true,
+    drops: true,
     stow: false,
     mounts: {
       ground: { on: 'body', from: 'body', at: { side: 0.4, up: 0.03 }, axis: { fwd: 1 }, roll: 'side', gripAt: 0.5 },

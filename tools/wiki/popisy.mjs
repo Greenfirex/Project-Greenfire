@@ -178,6 +178,9 @@ export const tvorove = {
   goblin_huntress: ['Šipkám uhýbej do strany a přibliž se, když nabíjí.', 'Šipky jsou otrávené, takže škodí i po zásahu.'],
   goblin_warrior: ['Odlákej ho od tábora. Pronásleduje daleko, ostatní za ním nepoběží tak dlouho.', 'Před skokem se výrazně napřáhne.'],
   goblin_shaman: ['Začni u něj, dokud jeho Magická zbroj nesvítí.', 'Sraz ho silnou ranou. Zvedá se dlouho.'],
+  skeleton_warrior: ['Vezmi si kyj. Kosti se pod tupou ranou lámou, kopí jimi jen propadne.', 'Napřahuje se pomalu. Ustup, nech meč dopadnout a pak udeř.'],
+  skeleton_crossbowman: ['Běž k němu klikatě a schovávej se za sloupy, kuši natahuje dlouho.', 'Zblízka se brání už jen pažbou.'],
+  lich: ['Nestůj na místě. Zelené koule letí tam, kde jsi stál.', 'Šetři silné rány na chvíli, kdy Magická zbroj zhasne.'],
 };
 
 export const mista = {

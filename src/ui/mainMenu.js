@@ -1,8 +1,13 @@
 // Hlavní menu na začátku hry — Pokračovat, Nová hra, Načíst hru a Možnosti nad pohyblivým pozadím, v rohu verze hry
-// a tlačítko na vypnutí hudby. Jen zobrazuje a hlásí volbu; co se po ní stane, rozhoduje scéna přes callbacky.
+// a tlačítko na vypnutí hudby s odkazem na wiki. Jen zobrazuje a hlásí volbu; co se po ní stane, rozhoduje scéna přes callbacky.
 const NO_SAVE_NOTE = 'Zatím žádná uložená hra';
 const MUSIC_ON_TITLE = 'Vypnout hudbu';
 const MUSIC_OFF_TITLE = 'Zapnout hudbu';
+const WIKI_URL = 'wiki/index.html';
+const WIKI_ICON = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 6.5C10 5 7 4.5 3 4.5v13.5c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2zM12 6.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
 const MUSIC_ICON = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -43,6 +48,7 @@ export default class MainMenu {
         <button type="button" class="main-menu__btn" data-action="options">Možnosti</button>
       </nav>
       <button type="button" class="main-menu__mute" data-action="music" title="${MUSIC_ON_TITLE}" aria-label="${MUSIC_ON_TITLE}">${MUSIC_ICON}</button>
+      <a class="main-menu__wiki" href="${WIKI_URL}" target="_blank" rel="noopener" title="Otevřít wiki v nové záložce">${WIKI_ICON}Wiki</a>
       <div class="main-menu__version">${versionText()}</div>
     `;
     root.prepend(backdrop.mount());

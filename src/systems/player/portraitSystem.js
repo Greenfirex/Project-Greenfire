@@ -367,17 +367,21 @@ export default class PortraitSystem {
   clearRegion() {
     const engine = this.s.getEngine();
     const { x, y, w, h } = this.region;
-    engine.scissorClear(x, engine.getRenderHeight() - y - h, w, h, TRANSPARENT);
+    engine.enableScissor(x, engine.getRenderHeight() - y - h, w, h);
+    engine.clear(TRANSPARENT, true, true, true);
+    engine.disableScissor();
   }
 
   copyRegion() {
     if (this.main) this.s.activeCamera = this.main;
     const ctx = this.context;
     if (!ctx) return;
+    const engine = this.s.getEngine();
+    engine.flushFramebuffer();
     const { x, y, w, h } = this.region;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.s.getEngine().getRenderingCanvas(), x, y, w, h, 0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(engine.getRenderingCanvas(), x, y, w, h, 0, 0, this.canvas.width, this.canvas.height);
   }
 }

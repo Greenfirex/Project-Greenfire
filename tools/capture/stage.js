@@ -162,6 +162,14 @@ function timeline(type, rig, options) {
   if (scenario === 'death') {
     return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false }) };
   }
+  if (scenario === 'carry') {
+    const fight = 2.5;
+    const calm = 4;
+    return {
+      seconds: options.seconds || 6,
+      info: (time) => (time < fight ? { mode: 'alert', moving: false, engaged: true } : time < calm ? { mode: 'chase', moving: false, engaged: true } : idle),
+    };
+  }
   if (scenario === 'bed') {
     const clips = rig && rig.clips ? rig.clips : {};
     const down = clips.lieDown ? clips.lieDown.duration : 0;
@@ -363,7 +371,7 @@ async function run(options) {
   }
   const plan = timeline(type, rig, options);
   const tracks = options.scene === 'tracks' ? makeTracks(type, tier, model) : null;
-  const shots = options.portrait ? [{ time: 1, label: '' }] : shotTimes(rig, options, plan.seconds);
+  const shots = options.portrait ? [{ time: options.from || 1, label: '' }] : shotTimes(rig, options, plan.seconds);
   const frames = [];
   const hands = options.scene === 'sit' ? handTrace(rig, options.from || 0) : null;
   const spear = options.scene === 'hunt' ? spearTrace(rig) : null;

@@ -9,6 +9,9 @@ import { POISON_TOAD } from './poisonToad.js';
 import { GOBLIN_HUNTRESS } from './goblinHuntress.js';
 import { GOBLIN_WARRIOR } from './goblinWarrior.js';
 import { GOBLIN_SHAMAN } from './goblinShaman.js';
+import { SKELETON_WARRIOR } from './skeletonWarrior.js';
+import { SKELETON_CROSSBOWMAN } from './skeletonCrossbowman.js';
+import { LICH } from './lich.js';
 import { PIRATE_HERMIT } from './pirateHermit.js';
 import { PIRATE_COOK } from './pirateCook.js';
 import { PIRATE_DECKHAND } from './pirateDeckhand.js';
@@ -35,6 +38,9 @@ export const CREATURE_TYPES = {
   goblin_huntress: GOBLIN_HUNTRESS,
   goblin_warrior: GOBLIN_WARRIOR,
   goblin_shaman: GOBLIN_SHAMAN,
+  skeleton_warrior: SKELETON_WARRIOR,
+  skeleton_crossbowman: SKELETON_CROSSBOWMAN,
+  lich: LICH,
   pirate_hermit: PIRATE_HERMIT,
   pirate_cook: PIRATE_COOK,
   pirate_deckhand: PIRATE_DECKHAND,

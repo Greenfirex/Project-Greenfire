@@ -1,4 +1,4 @@
-// Společný rig goblinů z Meshy (goblinka, válečník, šaman): chůze, klid, varování, zásah, sražení, spánek a zbraň v ruce.
+// Společný rig goblinů a nemrtvých z Meshy: chůze, klid, varování, zásah, sražení, spánek a zbraň v ruce (nemrtví mají vlastní úchopy v undeadRig.js).
 // Každý goblin si sem pošle vlastní animace a zbraň; foukačku (míření, výdech, vytažení ze zad), kopí
 // (útoky z animace náhodně střídané, kopí v dlani, vítr za špičkou), hůl s kouzlem a jídlo vsedě skládá kód. Společná data goblinů jsou v GOBLIN_BASE.
 import { randomIn } from '../../../utils/rng.js';
@@ -6,7 +6,9 @@ import { Quaternion, Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { findBone, nodeOf, approach, worldScale, reachLimb, turnNodeAround, turnNodeToward, refreshPath } from '../../../utils/proceduralRig.js';
 import { extractClips, restPose, blendPose } from '../../../utils/clipSampler.js';
+import { measureLegs, plantLegs } from './plantedLegs.js';
 import { createStaffFlame } from '../../../effects/staffFlame.js';
+import { createEyeGlow } from '../../../effects/eyeGlow.js';
 
 const MODEL_HEIGHT = 1.7;
 const YAW_OFFSET = Math.PI;
@@ -35,6 +37,9 @@ const LIPS = { up: 0.015, fwd: 0.005 };
 const AIM_LIFT = 0.25;
 const DRAW = { reach: 0.35, settle: 0.35, grab: 0.2 };
 const AIM_FOLLOW = 7;
+const GUARD_FOLLOW = 4;
+const STILL_FOLLOW = 2.5;
+const EYE_FOLLOW = 9;
 const AIM_HOLD = 0.35;
 const NEAR_GRIP = 0.1;
 const FAR_GRIP = 0.22;
@@ -57,12 +62,14 @@ const LANDING = { knock: 0.93, dead: 1.12 };
 const ACTION_FADE = 0.8;
 const LOOP_SEAM = 0.8;
 const ATTACK_SETTLE = 0.6;
+const SWING_EASE = 1.3;
 const REVEAL_SECONDS = 10;
 const TRAIL_WINDOW = [-0.2, 0.12];
 const HIT_DURING_ATTACK = 0.5;
 const GRASP = { palm: 0.55, shaft: 0.02, reach: 0.025, passes: 2 };
 const GROUND_BLEND = 0.8;
 const SET_DOWN = { release: 0.75, blowgunGrip: 0.5 };
+const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 const SNACK = { size: 0.16, lap: { fwd: 0.16, up: -0.02 }, mouth: { fwd: 0.03, up: -0.05 }, munch: { amount: 0.012, rate: 3 }, rest: [2.5, 4.5], lift: 0.6, chew: [0.8, 1.4], show: 0.5 };
 
 export function goblinKnockdown(standUp = {}) {
@@ -91,7 +98,7 @@ export function goblinLength(height, modelDepth, modelHeight = MODEL_HEIGHT) {
   return (height * modelDepth) / modelHeight;
 }
 
-function smoothStep(value) {
+export function smoothStep(value) {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);
 }
@@ -108,13 +115,13 @@ function nextAction(rig, last) {
   return { kind: pick.kind, time: 0, duration: randomIn(pick.seconds) };
 }
 
-function bodyVector(frame, parts) {
+export function bodyVector(frame, parts) {
   const out = Vector3.Zero();
   for (const [key, amount] of Object.entries(parts || {})) out.addInPlace(frame[key].scale(amount));
   return out;
 }
 
-function placeMount(node, grip, axis, xHint, gripAt, length) {
+export function placeMount(node, grip, axis, xHint, gripAt, length) {
   const yAxis = axis.normalizeToNew();
   const xAxis = xHint.subtract(yAxis.scale(Vector3.Dot(xHint, yAxis))).normalize();
   const zAxis = Vector3.Cross(xAxis, yAxis);
@@ -138,13 +145,13 @@ function putMount(rig, mount) {
   rig.prop.scaling.copyFrom(mount.scaling);
 }
 
-function useMount(rig, name) {
+export function useMount(rig, name) {
   if (!rig.prop || rig.mounted === name || !rig.mounts[name]) return;
   putMount(rig, rig.mounts[name]);
   rig.mounted = name;
 }
 
-function mountWorld(mount) {
+export function mountWorld(mount) {
   refreshPath(mount.node);
   return Matrix.Compose(mount.scaling, mount.rotation, mount.position).multiply(mount.node.getWorldMatrix());
 }
@@ -157,7 +164,7 @@ function splitMatrix(matrix) {
   return { scaling, rotation, position };
 }
 
-function putWorld(rig, world, name) {
+export function putWorld(rig, world, name) {
   refreshPath(rig.base);
   const local = splitMatrix(world.multiply(Matrix.Invert(rig.base.getWorldMatrix())));
   putMount(rig, { node: rig.base, ...local });
@@ -331,7 +338,7 @@ function handOf(bones, side) {
   return hand;
 }
 
-function palmNormal(hand) {
+export function palmNormal(hand) {
   refreshPath(hand.pinky);
   refreshPath(hand.middle);
   const wrist = hand.hand.getAbsolutePosition();
@@ -340,15 +347,44 @@ function palmNormal(hand) {
   return Vector3.Cross(fingers, across).normalize().scale(hand.sign || 1);
 }
 
-function palmCenter(hand) {
+export function palmCenter(hand) {
   refreshPath(hand.middle);
   const wrist = hand.hand.getAbsolutePosition();
   return Vector3.Lerp(wrist, hand.middle.getAbsolutePosition(), GRASP.palm);
 }
 
-function palmAcross(hand) {
+export function palmAcross(hand) {
   refreshPath(hand.pinky);
+  refreshPath(hand.middle);
   return hand.pinky.getAbsolutePosition().subtract(hand.middle.getAbsolutePosition()).normalize();
+}
+
+function closeFingers(bones, side, hand, bend) {
+  const fist = new Map();
+  if (!hand) return fist;
+  const normal = palmNormal(hand);
+  const axis = Vector3.Cross(hand.middle.getAbsolutePosition().subtract(hand.hand.getAbsolutePosition()), normal).normalize();
+  let turn = 0;
+  for (const finger of FINGERS) {
+    const joints = [1, 2, 3, 4].map((index) => nodeOf(findBone(bones, `${side}Hand${finger}${index}`))).filter(Boolean);
+    const tip = joints[joints.length - 1];
+    for (let index = 0; index < joints.length - 1; index += 1) {
+      const node = joints[index];
+      if (!turn) {
+        const open = node.rotationQuaternion.clone();
+        refreshPath(tip);
+        const before = tip.getAbsolutePosition().clone();
+        turnNodeAround(node, axis, 0.3);
+        refreshPath(tip);
+        turn = Vector3.Dot(tip.getAbsolutePosition().subtract(before), normal) < 0 ? -1 : 1;
+        node.rotationQuaternion.copyFrom(open);
+      }
+      refreshPath(node);
+      turnNodeAround(node, axis, turn * bend[index]);
+      fist.set(node, node.rotationQuaternion.clone());
+    }
+  }
+  return fist;
 }
 
 function hipsOf(bones) {
@@ -394,7 +430,7 @@ function build(spec, mesh, skeleton, animationGroups, held) {
   const up = new Vector3(0, 1, 0);
   const side = Vector3.Cross(up, fwd).normalize();
   if (!named.face && named.head && spec.face) named.face = faceNode(named.head, bodyVector({ up, fwd, side }, spec.face).scale(height));
-  const prop = held[spec.prop.name] || null;
+  const prop = (spec.prop && held[spec.prop.name]) || null;
   const snack = held.snack || null;
   if (snack) {
     const bounds = snack.getHierarchyBoundingVectors(true);
@@ -414,14 +450,14 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     forwardLocal,
     sideLocal: Vector3.TransformNormal(side, Matrix.Invert(body.getWorldMatrix())).normalize(),
     walkCycle: spec.walkCycle * scale,
-    runCycle: spec.runCycle * scale,
+    runCycle: (spec.runCycle ?? spec.walkCycle) * scale,
     rest: restPose(nodes),
     pose: restPose(nodes),
     prop,
     base: prop ? prop.parent : null,
     mounts: {},
     mounted: null,
-    length: spec.prop.length * (height / spec.height),
+    length: spec.prop ? spec.prop.length * (height / spec.height) : 0,
     time: Math.random() * 10,
     phase: Math.random(),
     speed: 0,
@@ -458,14 +494,30 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     castTime: Infinity,
     castWeight: 0,
     attack: null,
-    carried: spec.prop.stow ? 'back' : 'hand',
+    carried: spec.prop?.stow ? 'back' : 'hand',
     switching: null,
+    draw: { ...DRAW, ...spec.prop?.draw },
     heldDir: null,
     chosenAttack: spec.attacks ? spec.attacks[0] : null,
-    lastCarry: spec.prop.stow ? 'back' : 'hand',
+    lastCarry: spec.prop?.stow ? 'back' : 'hand',
     groundShare: 0,
     dropped: false,
     flame: null,
+    handFlames: [],
+    fist: new Map(),
+    boneNode: node,
+    shards: body.getChildMeshes().filter((child) => child.name === 'shards'),
+    whole: body.getChildMeshes().filter((child) => child.skeleton && child.name !== 'shards'),
+    rubble: null,
+    standTime: Math.random() * 10,
+    still: 1,
+    guard: 0,
+    eyes: body.getChildMeshes().filter((child) => child.name === 'eyes'),
+    eyeGlows: [],
+    eyeCharge: 0,
+    bladeTip: null,
+    stance: null,
+    struck: true,
     snack,
     snackOffset: snack ? snackCenterOffset(snack) : null,
     sound: null,
@@ -474,6 +526,8 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     sitWeight: 0,
     bite: { at: 0, next: randomIn(SNACK.rest), chew: 0 },
   };
+  for (const shard of rig.shards) shard.setEnabled(false);
+  if (spec.legs) rig.stance = measureLegs(rig, { up, fwd, side });
   if (prop) {
     const drawSide = side.clone();
     if (rig.near && named.spine) {
@@ -490,7 +544,10 @@ function build(spec, mesh, skeleton, animationGroups, held) {
     }
     if (rig.mounts[rig.carried]) useMount(rig, rig.carried);
     if (spec.prop.flame) rig.flame = createStaffFlame(prop, spec.prop.muzzleAt);
+    if (spec.prop.fist) for (const [side, hand] of [['Right', rig.hands.near], ['Left', rig.hands.far]]) for (const [joint, turn] of closeFingers(bones, side, hand, spec.prop.fist)) rig.fist.set(joint, turn);
   }
+  if (spec.eyeGlow) rig.eyeGlows = rig.eyes.map((eyes) => createEyeGlow(eyes, fwd, spec.eyeGlow));
+  if (spec.handFlame) rig.handFlames = [rig.hands.near, rig.hands.far].filter(Boolean).map((hand) => createStaffFlame(hand.middle, 0, spec.handFlame));
   return rig;
 }
 
@@ -500,6 +557,7 @@ function applyPose(rig) {
     else node.rotationQuaternion = pose.rotation.clone();
     node.position.copyFrom(pose.position);
   }
+  for (const [node, turn] of rig.fist) node.rotationQuaternion.copyFrom(turn);
 }
 
 function frameNow(rig) {
@@ -519,14 +577,14 @@ function propPoint(rig, fromMouth) {
   return Vector3.TransformCoordinates(new Vector3(0, 1 - fromMouth / rig.length, 0), rig.prop.getWorldMatrix());
 }
 
-function outward(rig, arm) {
+export function outward(rig, arm) {
   const out = arm.upper.getAbsolutePosition().subtract(rig.named.spine.getAbsolutePosition());
   out.y = 0;
   if (out.lengthSquared() > 1e-8) out.normalize();
   return out;
 }
 
-function pole(rig, arm, frame) {
+export function pole(rig, arm, frame) {
   const shoulder = arm.upper.getAbsolutePosition();
   return shoulder.add(frame.up.scale(-ELBOW_POLE.down * rig.height)).add(outward(rig, arm).scale(ELBOW_POLE.out * rig.height));
 }
@@ -540,7 +598,7 @@ function aimArms(rig, frame) {
   }
 }
 
-function swingPhase(rig, t) {
+export function swingPhase(rig, t) {
   const strike = t < 0 ? 0 : smoothStep(t / 0.12);
   const raise = t < 0 ? smoothStep((t + rig.spec.melee.windup) / rig.spec.melee.windup) : 1 - strike;
   return { raise, strike };
@@ -563,7 +621,7 @@ function swingArm(rig, frame, spots, weight, t) {
 
 function updateCarry(rig, seconds, want) {
   if (!rig.prop || !rig.mounts[want] && want !== 'hand') return;
-  if (want === 'ground' || rig.carried === 'ground' || !rig.spec.prop.stow) {
+  if (want === 'ground' || rig.carried === 'ground' || !rig.spec.prop?.stow) {
     rig.carried = want;
     rig.switching = null;
     return;
@@ -572,19 +630,23 @@ function updateCarry(rig, seconds, want) {
   const change = rig.switching;
   if (!change) return;
   change.time += seconds;
-  if (change.time >= DRAW.reach) rig.carried = change.to;
-  if (change.time >= DRAW.reach + DRAW.settle) rig.switching = null;
+  if (change.time >= (change.to === 'back' ? rig.draw.settle : rig.draw.reach)) rig.carried = change.to;
+  if (change.time >= rig.draw.reach + rig.draw.settle) rig.switching = null;
+}
+
+function drawShare(rig) {
+  const change = rig.switching;
+  if (!change) return 0;
+  const [reach, settle] = change.to === 'back' ? [rig.draw.settle, rig.draw.reach] : [rig.draw.reach, rig.draw.settle];
+  return change.time < reach ? smoothStep(change.time / reach) : 1 - smoothStep((change.time - reach) / settle);
 }
 
 function drawArm(rig, frame) {
-  const change = rig.switching;
   const arm = rig.near;
   const back = rig.mounts.back;
-  if (!change || !arm || !back) return;
-  const t = change.time;
-  const weight = t < DRAW.reach ? smoothStep(t / DRAW.reach) : 1 - smoothStep((t - DRAW.reach) / DRAW.settle);
-  const grab = Vector3.TransformCoordinates(new Vector3(0, 1 - DRAW.grab, 0), mountWorld(back));
-  reachLimb(arm.upper, arm.lower, arm.hand, grab, pole(rig, arm, frame), weight);
+  if (!rig.switching || !arm || !back) return;
+  const grab = Vector3.TransformCoordinates(new Vector3(0, 1 - rig.draw.grab, 0), mountWorld(back));
+  reachLimb(arm.upper, arm.lower, arm.hand, grab, pole(rig, arm, frame), drawShare(rig));
 }
 
 function puff(rig, frame) {
@@ -705,12 +767,19 @@ function wakeLayers(rig) {
 }
 
 function spanTime(span, t) {
+  if (span.raised && t < 0) {
+    if (t > -span.swing) return span.raised + (1 + t / span.swing) ** SWING_EASE * (span.strike - span.raised);
+    const left = Math.min(1, (-t - span.swing) / (span.windup - span.swing));
+    return span.from + (1 - left * left) * (span.raised - span.from);
+  }
   if (t < 0) return span.from + Math.max(0, 1 + t / span.windup) * (span.strike - span.from);
+  if (span.lift) return span.strike;
   return Math.min(span.to, span.strike + (t / span.recover) * (span.to - span.strike));
 }
 
-function spanSettle(span, t) {
-  return t > 0 ? 1 - smoothStep((t - span.recover * (1 - ATTACK_SETTLE)) / (span.recover * ATTACK_SETTLE)) : 1;
+export function spanSettle(span, t) {
+  const settle = span.lift || span.recover * ATTACK_SETTLE;
+  return t > 0 ? 1 - smoothStep((t - span.recover + settle) / settle) : 1;
 }
 
 function flipLayers(rig) {
@@ -771,8 +840,7 @@ function pose(rig, dt, info) {
   const seconds = Number.isFinite(dt) && dt > 0 ? dt : 0;
   const dead = mode === 'dead';
   const knocked = mode === 'knocked';
-  const blowgun = spec.prop.name === 'blowgun';
-  const staff = spec.prop.name === 'staff';
+  const aims = spec.prop?.name === 'blowgun' || Boolean(spec.prop?.aims);
   rig.time += seconds;
   if (info && info.attack) rig.attack = info.attack;
 
@@ -783,6 +851,7 @@ function pose(rig, dt, info) {
       rig.swingTime = -windup;
       rig.attackTime = -windup;
       rig.called = false;
+      rig.struck = false;
     }
     if (mode === 'windup' && rig.attack === 'shot' && spec.cast) rig.castTime = -spec.cast.windup;
     if (mode === 'recover' && rig.lastMode === 'windup' && rig.attack === 'shot') rig.puffAge = 0;
@@ -806,8 +875,10 @@ function pose(rig, dt, info) {
   rig.wakeTime += seconds;
   rig.flipTime += seconds;
   rig.deadTime = dead ? rig.deadTime + seconds : 0;
+  const crumble = rig.shards.length ? spec.crumble : null;
+  const landAt = crumble ? crumble.after : LANDING.dead;
   const landed = knocked && knockBefore < LANDING.knock && knockClipTime(rig.knockTime) >= LANDING.knock;
-  if (landed || (dead && deadBefore < LANDING.dead && rig.deadTime >= LANDING.dead)) rig.sound = 'fall';
+  if (landed || (dead && deadBefore < landAt && rig.deadTime >= landAt)) rig.sound = 'fall';
   if (info && info.hit && !dead && !knocked) {
     rig.hitAge = 0;
     rig.heavyHit = mode === 'flinch' || mode === 'stunned';
@@ -826,9 +897,11 @@ function pose(rig, dt, info) {
   const melee = rig.attack !== 'shot' && (mode === 'windup' || mode === 'recover');
   const casting = Boolean(spec.cast) && rig.attack === 'shot' && (mode === 'windup' || mode === 'recover');
   const ready = rig.carried === 'hand' && !rig.switching;
-  const shooting = blowgun && ready && rig.attack === 'shot' && (mode === 'windup' || (mode === 'recover' && rig.puffAge < AIM_HOLD + PUFF.rise));
+  const shooting = aims && ready && rig.attack === 'shot' && (mode === 'windup' || (mode === 'recover' && rig.puffAge < AIM_HOLD + PUFF.rise));
   rig.aim = approach(rig.aim, !dead && !knocked && shooting ? 1 : 0, seconds, AIM_FOLLOW);
+  rig.guard = approach(rig.guard, !dead && !knocked && (mode !== 'alert' || spec.prop?.twoHanded) && info?.engaged ? 1 : 0, seconds, GUARD_FOLLOW);
   rig.swing = approach(rig.swing, !dead && !knocked && melee && !spec.attacks ? 1 : 0, seconds, FAST_BLEND);
+  rig.standTime += seconds * (spec.still ? spec.still.rate + (1 - spec.still.rate) * rig.guard : 1);
   rig.attackWeight = approach(rig.attackWeight, !dead && !knocked && melee && spec.attacks ? 1 : 0, seconds, FAST_BLEND);
   rig.castWeight = approach(rig.castWeight, !dead && !knocked && casting ? 1 : 0, seconds, FAST_BLEND);
   rig.alertWeight = approach(rig.alertWeight, mode === 'alert' || mode === 'ward' ? 1 - smoothStep((rig.alertTime - spec.shout.to + spec.shout.from) / 0.5) : 0, seconds, BLEND);
@@ -857,21 +930,29 @@ function pose(rig, dt, info) {
   }
 
   const idleOk = !dead && !knocked && !moving && !turning && mode === 'idle' && !(info && info.engaged);
+  rig.still = approach(rig.still, idleOk ? 1 : 0, seconds, STILL_FOLLOW);
   holdSeat(rig, Boolean(info && info.sit), idleOk);
   updateAction(rig, seconds, idleOk, Boolean(info && info.leaving));
   const actions = actionLayers(rig);
 
   const calm = !(info && info.engaged) && ['idle', 'roam', 'confused'].includes(mode);
-  const stowed = spec.prop.stow && (mode === 'alert' ? rig.alertTime < spec.prop.drawAt : calm);
+  const stowed = spec.prop?.stow && (mode === 'alert' ? rig.alertTime < spec.prop.drawAt : calm);
   const resting = (asleep && sleptDown(rig)) || rig.sitWeight > 0.5;
-  const want = resting ? 'ground' : stowed || (asleep && spec.prop.stow) ? 'back' : 'hand';
-  rig.dropped = staff && (dead || knocked);
+  const want = resting ? 'ground' : stowed || (asleep && spec.prop?.stow) ? 'back' : 'hand';
+  rig.dropped = Boolean(spec.prop?.drops) && (crumble && dead ? rig.deadTime >= crumble.after : (dead || knocked) && rig.lastCarry !== 'back');
   updateCarry(rig, seconds, rig.dropped ? 'ground' : dead || knocked ? rig.carried : want);
   if (rig.carried !== 'ground') rig.lastCarry = rig.carried;
   rig.groundShare = rig.carried === 'ground' ? Math.min(1, rig.groundShare + seconds / GROUND_BLEND) : Math.max(0, rig.groundShare - seconds / GROUND_BLEND);
   if (rig.flame) rig.flame.set(staffCharge(rig), !dead);
+  for (const flame of rig.handFlames) flame.set(Math.max(staffCharge(rig), rig.alertWeight), !dead);
+  if (rig.eyeGlows.length) {
+    const charging = melee && rig.attackTime < 0 ? smoothStep(1 + rig.attackTime / rig.chosenAttack.windup) : 0;
+    rig.eyeCharge = approach(rig.eyeCharge, charging, seconds, EYE_FOLLOW);
+    for (const glow of rig.eyeGlows) glow.set(rig.eyeCharge);
+  }
+  for (const eye of rig.eyes) eye.setEnabled(!dead || rig.deadTime < landAt);
   const bite = rig.snack ? biteShare(rig, seconds) : 0;
-  const applyBones = (elapsed) => poseBones(rig, elapsed, { actions, asleep, ready, searching, wrapped, bite });
+  const applyBones = (elapsed) => crumble && dead && rig.deadTime >= crumble.after ? fallApart(rig, crumble) : poseBones(rig, elapsed, { actions, asleep, ready, searching, wrapped, bite });
   const result = {
     bob: 0,
     trailNode: rig.carried === 'hand' ? rig.prop : null,
@@ -883,24 +964,40 @@ function pose(rig, dt, info) {
   const spinning = spec.lookSpin && (searching || rig.lookYaw !== null);
   if (info?.unseen && !melee && !casting && !shooting && !spinning) result.applyBones = () => applyBones(REVEAL_SECONDS);
   else result.turn = applyBones(seconds);
+  if (melee && !rig.struck && rig.attackTime >= 0) {
+    rig.struck = true;
+    if (!result.applyBones && rig.bladeTip && rig.chosenAttack.impact) result.impact = { ...rig.bladeTip, scale: rig.chosenAttack.impact };
+  }
   return result;
+}
+
+function fallApart(rig, crumble) {
+  if (rig.rubble?.done) return 0;
+  if (!rig.rubble) {
+    rig.rubble = crumble.start(rig, frameNow(rig));
+    for (const part of rig.whole) part.setEnabled(false);
+    for (const shard of rig.shards) shard.setEnabled(true);
+  }
+  rig.rubble.done = crumble.move(rig.rubble, rig.deadTime - crumble.after) && rig.groundShare >= 1;
+  blendToGround(rig);
+  return 0;
 }
 
 function poseBones(rig, seconds, { actions, asleep, ready, searching, wrapped, bite }) {
   const { spec, clips } = rig;
-  const blowgun = spec.prop.name === 'blowgun';
-  const staff = spec.prop.name === 'staff';
+  const blowgun = spec.prop?.name === 'blowgun';
+  const staff = spec.prop?.name === 'staff';
   const loop = (clip, time) => (clip ? time % clip.duration : 0);
   const hit = spec.hit;
   const hitWeight = rig.hitAge < hit.seconds
     ? smoothStep(rig.hitAge / hit.rise) * (1 - smoothStep((rig.hitAge - hit.seconds * 0.5) / (hit.seconds * 0.5)))
     : 0;
   blendPose(rig.rest, rig.pose, [
-    { clip: clips.stand, time: loop(clips.stand, rig.time), weight: 1, inPlace: true },
+    { clip: clips.stand, time: loop(clips.stand, rig.standTime), weight: 1, inPlace: true },
     ...actions,
     { clip: clips.walk, time: loop(clips.walk, rig.phase * (clips.walk ? clips.walk.duration : 0)), weight: rig.loco },
     { clip: clips.run, time: loop(clips.run, rig.phase * (clips.run ? clips.run.duration : 0)), weight: rig.loco * rig.run },
-    { clip: clips.shout, time: spec.shout.from + rig.alertTime, weight: rig.alertWeight, inPlace: true },
+    { clip: clips.shout, time: spec.shout.from + rig.alertTime, weight: rig.alertWeight * (spec.shout.amount ?? 1), inPlace: true },
     lookLayer(rig),
     ...attackLayers(rig),
     ...castLayers(rig),
@@ -916,6 +1013,8 @@ function poseBones(rig, seconds, { actions, asleep, ready, searching, wrapped, b
 
   const holding = rig.lastCarry;
   const frame = frameNow(rig);
+  if (spec.legs) plantLegs(rig, frame);
+  if (spec.still) for (const [name, angle] of Object.entries(spec.still.slump)) if (rig.named[name]) turnNodeAround(rig.named[name], frame.side, angle * rig.still);
   if (blowgun) {
     if (rig.named.neck) turnNodeAround(rig.named.neck, frame.side, -AIM_LIFT * rig.aim);
     puff(rig, frame);
@@ -924,6 +1023,8 @@ function poseBones(rig, seconds, { actions, asleep, ready, searching, wrapped, b
     aimArms(rig, frame);
     swingArm(rig, frame, SWING, rig.swing, rig.swingTime);
     drawArm(rig, frame);
+  } else if (spec.prop?.hold) {
+    if (rig.groundShare < 1) spec.prop.hold(rig, frame, seconds);
   } else if (staff && holding === 'hand' && rig.groundShare < 1) {
     holdStaff(rig, frame, seconds);
   } else if (holding === 'hand' && rig.groundShare < 1) {
@@ -987,6 +1088,10 @@ function eatSnack(rig, frame, share) {
 }
 
 function muzzle(rig) {
+  if (rig && rig.handFlames.length) {
+    const palm = palmCenter(rig.hands.near);
+    return { x: palm.x, y: palm.y, z: palm.z };
+  }
   if (!rig || !rig.prop) return null;
   refreshPath(rig.prop);
   const at = rig.spec.prop.muzzleAt;
@@ -1017,7 +1122,7 @@ export function createGoblinRig(spec) {
     muzzle,
     summary(rig) {
       if (!rig) return 'bez kostry';
-      return `animací ${Object.keys(rig.clips).length}/${Object.keys(spec.clips).length}, zbraň ${rig.prop ? 'ano' : 'chybí'}, ruce ${rig.near && rig.far ? 'obě' : 'chybí'}`;
+      return `animací ${Object.keys(rig.clips).length}/${Object.keys(spec.clips).length}, zbraň ${rig.prop ? 'ano' : spec.prop ? 'chybí' : 'nemá'}, ruce ${rig.near && rig.far ? 'obě' : 'chybí'}`;
     },
   };
 }

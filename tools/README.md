@@ -6,7 +6,8 @@ Vývojářské nástroje mimo běh hry. Pouští se ručně z rootu projektu (No
 
 ## Wiki ke hře
 
-`wiki/index.html` se otevírá rovnou z disku. Po změně hry ji obnov příkazem
+`wiki/index.html` se otevírá rovnou z disku i odkazem v hlavním menu hry. K hotové hře ji přibalí
+`wiki/vitePlugin.mjs`; nový soubor wiki je potřeba zapsat i tam. Po změně hry ji obnov příkazem
 `node tools/wiki/build.mjs` a vyřiď řádky „Pozor“. Čísla bere ze `src/`, ručně psané
 texty jsou v `wiki/popisy.mjs`. Soubor `index.html` neupravuj, sestavení ho přepíše.
 Obraz ostrova (`ostrov.webp`, `ostrov.json`) se sám neobnoví, po přestavbě terénu ho
@@ -118,7 +119,7 @@ node tools/capture.cjs koa_tiki attack --attack jump --frames 10 --view diag
 node tools/capture.cjs sand_devil walk --tier young --zoom 2.5
 ```
 
-Scény: `idle`, `walk`, `attack` (`--attack peck|jump` vynutí druh útoku), `hit`, `death`,
+Scény: `idle`, `walk`, `carry` (tvor se zbraní na zádech ji při varování vytáhne a od 4. sekundy zase uklidí), `attack` (`--attack peck|jump` vynutí druh útoku), `hit`, `death`,
 `sit` (goblin si sedne na zem a jí; do konzole vypíše pro každou ruku rychlost, kolik procent snímků
 dlaň obrací směr a jestli kosti paže kmitají už z animace, nebo až po úpravách kódem; `--from 3` počítá až
 po usednutí),
@@ -139,6 +140,7 @@ pokrčeného modelu, ne odhadem.
 Portrét do bestiáře: `node tools/capture.cjs gnaw_rat idle --portrait 1` vyfotí tvora
 ze tří čtvrtin na průhledném pozadí bez země, ořízne ho na čtverec 384 px a uloží rovnou
 do `public/assets/ui/bestiary/<tvor>.png`. Když tvor v klidovém postoji stojí bokem, `--turn 60` pootočí kameru o stupně (šaman: 60).
+Tvora se zbraní na zádech vyfotí v bojovém postoji `--mode chase --from 2` (`--from` je čas v sekundách, kdy už má tasené).
 
 Umístění modelu (měřítko podle `length` a tieru, posun na zem) opakuje
 `creatureSystem.spawn`; když se tam změní, je potřeba ho změnit i v `capture/stage.js`.

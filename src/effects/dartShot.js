@@ -1,4 +1,4 @@
-// Šipka z foukačky v letu — tenká tyčinka s chomáčkem vlny vzadu a slabou zelenkavou stopou,
+// Šipka z foukačky a z kuše v letu — tyčinka s chomáčkem vlny nebo peří vzadu a slabou stopou (otrávená zelenkavou),
 // aby se dala za letu zahlédnout a uhnout jí. Po dopadu zůstane chvíli trčet a pak zmizí.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -8,55 +8,66 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-const LENGTH = 0.17;
-const SHAFT = 0.008;
-const FLUFF = 0.035;
-const TRAIL_WIDTH = 0.03;
+const DART = {
+  length: 0.17, shaft: 0.008, fluff: 0.035, trail: 0.03,
+  shaftColor: new Color3(0.32, 0.24, 0.15), fluffColor: new Color3(0.86, 0.8, 0.62), trailColor: new Color3(0.55, 0.85, 0.35),
+};
+const BOLT = {
+  length: 0.36, shaft: 0.018, fluff: 0.045, trail: 0.04,
+  shaftColor: new Color3(0.24, 0.17, 0.11), fluffColor: new Color3(0.35, 0.33, 0.31), trailColor: new Color3(0.75, 0.75, 0.7),
+};
 const TRAIL_LENGTH = 14;
 const TRAIL_ALPHA = 0.5;
-const SHAFT_COLOR = new Color3(0.32, 0.24, 0.15);
-const FLUFF_COLOR = new Color3(0.86, 0.8, 0.62);
-const TRAIL_COLOR = new Color3(0.55, 0.85, 0.35);
 
 const materialsByScene = new WeakMap();
 
-function materialsFor(scene) {
-  if (materialsByScene.has(scene)) return materialsByScene.get(scene);
+function materialsFor(scene, kind) {
+  if (!materialsByScene.has(scene)) materialsByScene.set(scene, new Map());
+  const known = materialsByScene.get(scene);
+  if (known.has(kind)) return known.get(kind);
   const shaft = new StandardMaterial('dartShaftMaterial', scene);
-  shaft.diffuseColor = SHAFT_COLOR;
+  shaft.diffuseColor = kind.shaftColor;
   shaft.specularColor = Color3.Black();
   const fluff = new StandardMaterial('dartFluffMaterial', scene);
-  fluff.diffuseColor = FLUFF_COLOR;
+  fluff.diffuseColor = kind.fluffColor;
   fluff.specularColor = Color3.Black();
   const trail = new StandardMaterial('dartTrailMaterial', scene);
   trail.disableLighting = true;
-  trail.emissiveColor = TRAIL_COLOR;
+  trail.emissiveColor = kind.trailColor;
   trail.diffuseColor = Color3.Black();
   trail.specularColor = Color3.Black();
   trail.alpha = TRAIL_ALPHA;
   trail.backFaceCulling = false;
   const made = { shaft, fluff, trail };
-  materialsByScene.set(scene, made);
+  known.set(kind, made);
   return made;
 }
 
 export function createDart(scene, x, y, z) {
-  const materials = materialsFor(scene);
+  return createMissile(scene, x, y, z, DART);
+}
+
+export function createBolt(scene, x, y, z) {
+  return createMissile(scene, x, y, z, BOLT);
+}
+
+function createMissile(scene, x, y, z, kind) {
+  const materials = materialsFor(scene, kind);
   const root = new TransformNode('dart', scene);
   root.position.set(x, y, z);
-  const shaft = CreateCylinder('dartShaft', { height: LENGTH, diameterTop: SHAFT * 0.4, diameterBottom: SHAFT, tessellation: 5 }, scene);
+  const shaft = CreateCylinder('dartShaft', { height: kind.length, diameterTop: kind.shaft * 0.4, diameterBottom: kind.shaft, tessellation: 5 }, scene);
   shaft.rotation.x = Math.PI / 2;
-  shaft.position.z = -LENGTH * 0.3;
+  shaft.position.z = -kind.length * 0.3;
   shaft.material = materials.shaft;
   shaft.parent = root;
   shaft.isPickable = false;
-  const fluff = CreateSphere('dartFluff', { diameter: FLUFF, segments: 4 }, scene);
+  const fluff = CreateSphere('dartFluff', { diameter: kind.fluff, segments: 4 }, scene);
   fluff.scaling.z = 1.6;
-  fluff.position.z = -LENGTH * 0.8;
+  fluff.position.z = -kind.length * 0.8;
   fluff.material = materials.fluff;
   fluff.parent = root;
   fluff.isPickable = false;
-  const trail = new TrailMesh('dartTrail', root, scene, TRAIL_WIDTH, TRAIL_LENGTH, true);
+  const trail = new TrailMesh('dartTrail', root, scene, kind.trail, TRAIL_LENGTH, true);
   trail.material = materials.trail;
   trail.isPickable = false;
   const look = new Vector3();

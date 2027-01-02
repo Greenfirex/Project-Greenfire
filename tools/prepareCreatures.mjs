@@ -5,6 +5,8 @@
 // (`bones` přejmenuje kostru zdroje, když je pojmenovaná jinak; `skeleton` dá pohybům ze souboru bez kostry kostru z jiného modelu). `cuts` vystřihne z animace úsek jako novou animaci (i pozpátku),
 // `lean` v animaci předkloní páteř (s `ramp` jen v části animace), `plant` drží útok na místě jako u hráče (boky se otočí jen
 // z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda; `roll` ho pootočí kolem vlastní délky).
+// `eyes` přidá do očních důlků svítící body (poloha na modelu v metrech), které se hýbou s hlavou.
+// `shards` přidá druhou, skrytou verzi modelu rozdělenou na pevné kusy podle kostí (bonePieces.js); hra ji ukáže, když se kostlivec při smrti rozpadne.
 // Tvor s `rigFrom` má model upravený v Blenderu (Kvakoun s rozříznutou tlamou, tools/bl_toad_jaw.py): klidovou polohu kostí
 // a všechny animace dostane podle jmen kostí z původního souboru z Meshy, protože Blender je při uložení nezachová.
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
@@ -12,8 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { mergeDocuments, prune, resample, textureCompress } from '@gltf-transform/functions';
+import { BONE_PIECES } from '../src/data/catalogs/creatures/bonePieces.js';
 import { MESHY_FROM_MIXAMO, adoptJointNames, retargetClip } from './retarget.mjs';
 
 const NPC_CLIPS = [
@@ -35,6 +38,9 @@ const FISHING_MOVES = {
   skeleton: 'public/assets/characters/castaway/castaway.glb',
   clips: ['Fishing_Idle', 'Fishing_Cast', 'Fishing_Tug', 'Fishing_Reeling', 'Fishing_Catch'],
 };
+const PLAYER_BODY = 'public/assets/characters/castaway/castaway.glb';
+const UNDEAD_MOVES = { from: 'public/assets/creatures/goblin_warrior/goblin_warrior.glb', clips: ['Idle_02', 'Alert', 'Sword_Shout', 'Face_Punch_Reaction', 'Knock_Down', 'Stand_Up9', 'dying_backwards'] };
+const GRAVE_GLOW = { color: [0.1, 1, 0.3], strength: 1.5, size: 0.008 };
 
 const CREATURES = {
   gnaw_rat: {
@@ -197,6 +203,40 @@ const CREATURES = {
       { from: 'public/assets/animations/humanoid/loot.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Loot_Kneel'] },
       { from: 'public/assets/animations/humanoid/bow.glb', skeleton: 'public/assets/characters/castaway/castaway.glb', clips: ['Draw_and_Shoot_from_Back_2'] },
     ],
+  },
+  skeleton_warrior: {
+    source: '_sources/Meshy_AI_Skeleton_Warrior_in_Medieval_Armor_20270102_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Kostlivec strážce',
+    dropAnimations: ['Running'],
+    borrow: [
+      { ...UNDEAD_MOVES, clips: ['Idle_02', 'Alert', 'Sword_Shout', 'Face_Punch_Reaction', 'dying_backwards'] },
+      { from: 'public/assets/animations/humanoid/combat.glb', skeleton: PLAYER_BODY, clips: ['Attack', 'Heavy_Hammer_Swing'] },
+    ],
+    eyes: { ...GRAVE_GLOW, at: [[-0.036, 1.766, 0.047], [0.036, 1.766, 0.047]] },
+    shards: true,
+  },
+  skeleton_crossbowman: {
+    source: '_sources/Meshy_AI_Skeleton_Archer_Warrior_20270102_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Kostlivec střelec',
+    dropAnimations: ['Running'],
+    borrow: [UNDEAD_MOVES],
+    eyes: { ...GRAVE_GLOW, at: [[-0.034, 1.739, 0.077], [0.034, 1.739, 0.077]] },
+  },
+  lich: {
+    source: '_sources/Meshy_AI_Skeleton_with_Purple_Robe_and_Green_20270102_animate.glb',
+    movingBone: 'Hips',
+    textureSize: 1024,
+    credit: 'Lich',
+    dropAnimations: ['Running'],
+    borrow: [
+      { from: 'public/assets/creatures/goblin_shaman/goblin_shaman.glb', clips: ['Idle_13', 'Alert_Quick_Turn_Right', 'Charged_Spell_Cast', 'Hit_Reaction', 'mage_soell_cast_4'] },
+      { ...UNDEAD_MOVES, clips: ['dying_backwards'] },
+    ],
+    eyes: { ...GRAVE_GLOW, at: [[-0.037, 1.763, 0.133], [0.037, 1.763, 0.133]] },
   },
 };
 const SKIN_SHARE = 0.6;
@@ -468,6 +508,106 @@ async function attachProp(doc, prop) {
   for (const item of extra) item.dispose();
 }
 
+function addEyes(doc, eyes) {
+  const head = doc.getRoot().listNodes().find((item) => item.getName() === 'Head');
+  const up = parents(doc);
+  const chain = [];
+  for (let node = head; node; node = up.get(node)) chain.unshift(node);
+  let place = [0, 0, 0];
+  let turn = [0, 0, 0, 1];
+  for (const node of chain) {
+    place = qTurn(turn, node.getTranslation()).map((value, i) => value + place[i]);
+    turn = qMul(turn, node.getRotation());
+  }
+  const corners = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const points = [];
+  const unit = (v) => v.map((value) => value / Math.hypot(...v));
+  const split = ([a, b, c], depth) => {
+    if (!depth) {
+      points.push(a, b, c);
+      return;
+    }
+    const [ab, bc, ca] = [[a, b], [b, c], [c, a]].map(([p, q]) => unit(p.map((value, i) => value + q[i])));
+    for (const part of [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]) split(part, depth - 1);
+  };
+  for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) {
+    const face = [corners[x], corners[y], corners[z]];
+    split((x + y + z) % 2 === 0 ? face : face.reverse(), 1);
+  }
+  const buffer = doc.getRoot().listBuffers()[0];
+  const array = (list) => doc.createAccessor().setType('VEC3').setArray(new Float32Array(list.flat())).setBuffer(buffer);
+  const at = eyes.at.flatMap((spot) => points.map((point) => qTurn(qInv(turn), point.map((value, i) => value * eyes.size + spot[i] - place[i]))));
+  const normals = eyes.at.flatMap(() => points.map((point) => qTurn(qInv(turn), point)));
+  const glow = doc.createExtension(KHRMaterialsEmissiveStrength).createEmissiveStrength().setEmissiveStrength(eyes.strength);
+  const material = doc.createMaterial('eyes').setBaseColorFactor([0, 0, 0, 1]).setRoughnessFactor(1).setMetallicFactor(0)
+    .setEmissiveFactor(eyes.color).setExtension('KHR_materials_emissive_strength', glow);
+  const prim = doc.createPrimitive().setAttribute('POSITION', array(at)).setAttribute('NORMAL', array(normals)).setMaterial(material);
+  head.addChild(doc.createNode('eyes').setMesh(doc.createMesh('eyes').addPrimitive(prim)));
+}
+
+function addShards(doc) {
+  const whole = doc.getRoot().listNodes().find((node) => node.getSkin() && node.getMesh());
+  const joints = whole.getSkin().listJoints();
+  const up = parents(doc);
+  const roots = new Map(BONE_PIECES.map((piece, index) => [piece.root, index]));
+  const pieceOf = joints.map((joint) => {
+    let node = joint;
+    while (node && !roots.has(node.getName())) node = up.get(node);
+    return node ? roots.get(node.getName()) : 0;
+  });
+  const buffer = doc.getRoot().listBuffers()[0];
+  const mesh = doc.createMesh('shards');
+  for (const prim of whole.getMesh().listPrimitives()) {
+    const index = prim.getIndices();
+    const boneAt = prim.getAttribute('JOINTS_0');
+    const weightAt = prim.getAttribute('WEIGHTS_0');
+    const picked = new Map();
+    const from = [];
+    const bones = [];
+    const weights = [];
+    const faces = [];
+    for (let i = 0; i < index.getCount(); i += 3) {
+      const corners = [0, 1, 2].map((step) => index.getScalar(i + step));
+      const share = joints.map(() => 0);
+      for (const corner of corners) {
+        const own = weightAt.getElement(corner, []);
+        boneAt.getElement(corner, []).forEach((bone, k) => { share[bone] += own[k]; });
+      }
+      const total = BONE_PIECES.map((piece, at) => share.reduce((sum, value, bone) => sum + (pieceOf[bone] === at ? value : 0), 0));
+      const piece = total.indexOf(Math.max(...total));
+      const main = share.reduce((best, value, bone) => (pieceOf[bone] === piece && (best < 0 || value > share[best]) ? bone : best), -1);
+      for (const corner of corners) {
+        const key = `${corner}:${piece}`;
+        if (!picked.has(key)) {
+          const ids = boneAt.getElement(corner, []);
+          const kept = weightAt.getElement(corner, []).map((value, k) => (pieceOf[ids[k]] === piece ? value : 0));
+          const sum = kept.reduce((a, b) => a + b, 0);
+          picked.set(key, from.length);
+          from.push(corner);
+          bones.push(...(sum > 0.01 ? ids : [main, 0, 0, 0]));
+          weights.push(...(sum > 0.01 ? kept.map((value) => value / sum) : [1, 0, 0, 0]));
+        }
+        faces.push(picked.get(key));
+      }
+    }
+    const shard = doc.createPrimitive().setMaterial(prim.getMaterial())
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(faces)).setBuffer(buffer))
+      .setAttribute('JOINTS_0', doc.createAccessor().setType('VEC4').setArray(new Uint8Array(bones)).setBuffer(buffer))
+      .setAttribute('WEIGHTS_0', doc.createAccessor().setType('VEC4').setArray(new Float32Array(weights)).setBuffer(buffer));
+    for (const name of ['POSITION', 'NORMAL', 'TEXCOORD_0']) {
+      const source = prim.getAttribute(name);
+      const list = from.flatMap((corner) => source.getElement(corner, []));
+      shard.setAttribute(name, doc.createAccessor().setType(source.getType()).setArray(new Float32Array(list)).setBuffer(buffer));
+    }
+    if (from.length > 65535) throw new Error('kusy kostry mají moc vrcholů');
+    mesh.addPrimitive(shard);
+  }
+  const parent = up.get(whole);
+  const node = doc.createNode('shards').setMesh(mesh).setSkin(whole.getSkin()).setTranslation(whole.getTranslation()).setRotation(whole.getRotation()).setScale(whole.getScale());
+  if (parent) parent.addChild(node);
+  else doc.getRoot().listScenes()[0].addChild(node);
+}
+
 async function clipsOnSkeleton(moves) {
   const doc = await io.read(moves.skeleton);
   copyClips(doc, await io.read(moves.from), moves.clips, moves.from);
@@ -567,6 +707,8 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
   for (const lean of creature.lean || []) leanClip(doc, lean);
   for (const plant of creature.plant || []) plantClip(doc, plant);
   for (const prop of creature.attach || []) await attachProp(doc, prop);
+  if (creature.shards) addShards(doc);
+  if (creature.eyes) addEyes(doc, creature.eyes);
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
   await doc.transform(
     resample(),
