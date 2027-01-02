@@ -127,7 +127,7 @@ po usednutí),
 stopy stejně jako ve hře; nejlépe s `--view top`, v popisku počet stop a nohou; umí i `player`,
 s `--run 1` běží). Pohledy: `side`, `side2` (z druhé strany), `front`, `back`
 (s červenou čarou země), `diag`, `top`. Dál `--frames`, `--seconds`, `--tier`, `--zoom`
-(výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--index 2` vybere útok ze seznamu `meleeAttacks`, `--mode knocked` (nebo jiný
+(výška záběru v metrech). `--attack shot` vyfotí střelbu na dálku, `--index 2` vybere útok ze seznamu `meleeAttacks` (ve scéně `death` druh smrti, když jich tvor má víc), `--mode knocked` (nebo jiný
 stav tvora) podrží tvora v tom stavu. `bed` (jen postavy z `npcRig`, např. `pirate_hermit`) postaví
 k tvorovi postel (`--bed` klíč nábytku, výchozí `furniture_cot`) a nechá ho lehnout, spát (`--sleep` s) a vstát;
 v popisku snímku je, o kolik cm se která část těla boří do postele. `--from` začne snímky až od daného času. `hunt` (jen postavy s `fight`, např. `native_hunter`) tasí zbraň, `--stance` s stojí v postoji a pak udělá útok `--index` ze seznamu `fight.attacks` na kořist před sebou; do konzole vypíše polohu hrotu, ruky a směr kopí u každého snímku a nejprudší otočení kopí. Věci z `held` (foukačka) se načtou stejně jako ve hře.

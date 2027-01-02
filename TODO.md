@@ -33,11 +33,23 @@ Sem patří všechno, co potřebuje model nebo animaci z Meshy. Postavy vždy v 
   - Prompt: `Grumpy pirate dock worker, broad-shouldered strong man in his forties, realistic human proportions, natural facial features, thick arms, dark tanned skin, short black beard, frowning face, faded blue headscarf, sleeveless grey canvas shirt, leather shoulder pad on one shoulder, wide leather back belt, rolled up dark brown trousers, worn leather sandals, muted colors, empty hands, A-pose with straight arms angled down 45 degrees away from the body, legs slightly apart, semi-realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
 - [ ] **Kamenný strážce** do Zapomenuté síně v Ďáblově propasti (−57…−49, −12…−8, patro −2). Dnes ji hlídají jen hryzokrysy.
   - Prompt: `Ancient stone guardian golem, heavy humanoid body built from weathered carved ruin blocks, moss and small ferns growing in the cracks, broken column drum shoulders, worn blank stone face, massive fists, empty hands, A-pose with straight arms angled down 45 degrees away from the body, stylized realistic game character, 3D game asset, isolated single character on a plain white background, no weapon, no base, no scenery, no environment`
+- [ ] **Zámotek s kořistí** k jeskynnímu pavoukovi (pavouk a obě vajíčka už jsou hotové, oddíl Jeskynní pavouk níž).
+  - Prompt (kolem 3 000 trojúhelníků): `Hanging spider silk cocoon with a giant rat wrapped inside, elongated teardrop shape, tightly layered dirty off-white silk bands, subtle bulges of the body underneath, one thin rat tail sticking out at the bottom, short twisted silk knot at the top, solid compact shape, stylized realistic, 3D game asset, isolated single object on a plain white background, no spider, no loose threads, no base, no scenery, no environment`
 - [ ] Popsané ve svých oddílech níž: bažinné trávy a obyvatelé osady (Severní bažina), hrudní plát z krunýřů (Před vydáním), obyvatelé přístavu (Výroba a vaření), oltář (Džungle).
 
 - [ ] **Lepší modely jídel** (dnes vlastní z Blenderu, `tools/bl_food.py`). Nejslabší jsou míchaná vejce a krysí ocásky, ostatní jen kdyby se nelíbily. Po výměně znovu změřit držení v `items.js`.
   - Míchaná vejce: `Rustic half coconut shell bowl filled with fluffy creamy scrambled eggs and sliced brown mushrooms, a few chopped green herbs, stylized realistic, 3D game asset, isolated single object on a plain white background, no spoon, no scenery, no environment`
   - Krysí ocásky: `Three roasted rat tails wrapped around a thin sharpened wooden stick, crispy browned skin, bare lower half of the stick, standing vertically, stylized realistic, 3D game asset, isolated single object on a plain white background, no plate, no scenery, no environment`
+
+### Jeskynní pavouk
+
+Pavouk na zemi, pavučiny i hnízda jsou hotové a dají se postavit v editoru, na mapě zatím nejsou.
+
+- [ ] Zvuky pavouka z ElevenLabs (varování, útok, zásah, smrt, cupitání), nejdřív k poslechu.
+- [ ] Kořist z pavouka (třeba vlákno na tětivy a jedová žláza).
+- [ ] Rozmístit pavouky, pavučiny a hnízda do jeskyní na mapě.
+- [ ] Pavouk na stěně: je vidět, skočí po hráči; jen stěny, které kamera vidí (jako netopýři).
+- [ ] Pavouk na stropě: prozradí ho vlákna, pavučina na zemi a rostoucí stín; když hráč uhne, chvíli se sbírá.
 
 ### Kapitola 1
 

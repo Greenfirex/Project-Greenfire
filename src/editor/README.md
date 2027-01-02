@@ -63,7 +63,7 @@ Po uložení je potřeba mapu znovu načíst; vývojový server obvykle stránku
   klik dá do návrhu ke smazání nejbližší věc (červený hologram). Pravé tlačítko odebere kus z návrhu,
   **Esc** návrh zahodí, **Enter** nebo **Aplikovat** ho zapíše do mapy najednou.
 - **Ložisko železa** se samo přichytí k nejbližší stěně útesu nebo jeskyně (aspoň 1,2 m vysoké) a natočí se rudou ven;
-  **R** ho neotáčí. Dál od stěny se náhled neukáže a položit nejde.
+  **R** ho neotáčí. Dál od stěny se náhled neukáže a položit nejde. Stejně se chová **Pavučina na stěnu**.
 - Nástroj **Vybrat** (klávesa **V**, první mezi společnými tlačítky) nic nekreslí a myš reaguje jako ve hře, i když hráč stojí
   jinde: najetí na rozcestník ukáže nápis, klik na truhlu, koš nebo kostlivce otevře okno s obsahem podle mapy (u náhodných
   truhel jeden možný los, další klik losuje znovu), klik na dveře je otevře a klik na čitelnou věc ji ukáže. Nic se nevezme

@@ -1727,7 +1727,7 @@ export default class GameScene {
     for (const mesh of this.caveFrameSystem.meshes()) this.addShadowCaster(mesh);
     const fallCells = this.waterfallCells();
     const housed = buildingCellKeys((this.mapFile || {}).buildings);
-    const veins = new Set(((this.mapFile || {}).decorations || []).filter((entry) => getDecoration(entry.key)?.onWall).map(({ cx, cz }) => `${cx},${cz}`));
+    const veins = new Set(((this.mapFile || {}).decorations || []).filter((entry) => getDecoration(entry.key)?.clearsWall).map(({ cx, cz }) => `${cx},${cz}`));
     const faces = this.terrainSystem.cliffFaces()
       .filter((face) => !housed.has(`${face.cx + face.dx},${face.cz + face.dz}`))
       .map((face) => ({

@@ -175,6 +175,7 @@ export const tvorove = {
   gnaw_rat: ['Stačí klacek. Nenech se obklíčit, chodí ve skupinách.'],
   wild_boar: ['Hrabání nohou je varování. Když hned ustoupíš, většinou tě nechá být.', 'Výpadu se vyhni úskokem do strany. Po něm je kanec chvíli otřesený.', 'V noci spí a rána do spícího je vždy kritická.'],
   poison_toad: ['Uhýbej do strany a zkracuj vzdálenost, zblízka je mnohem méně nebezpečný.', 'Nestoupej do zelených loužiček.'],
+  cave_spider: ['Zvednuté přední nohy jsou varování. Když hned ustoupíš, možná tě nechá být.', 'Vezmi si kyj, krunýř pod tupou ranou praská. Nejvíc se bojí ohně.', 'Otráví tě jen kousnutí. Útok předníma nohama bolí víc, ale je pomalejší.'],
   goblin_huntress: ['Šipkám uhýbej do strany a přibliž se, když nabíjí.', 'Šipky jsou otrávené, takže škodí i po zásahu.'],
   goblin_warrior: ['Odlákej ho od tábora. Pronásleduje daleko, ostatní za ním nepoběží tak dlouho.', 'Před skokem se výrazně napřáhne.'],
   goblin_shaman: ['Začni u něj, dokud jeho Magická zbroj nesvítí.', 'Sraz ho silnou ranou. Zvedá se dlouho.'],

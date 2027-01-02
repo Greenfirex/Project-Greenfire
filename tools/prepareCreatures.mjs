@@ -7,6 +7,7 @@
 // z podílu `hips`, pánev bez výpadu, nohy z podílu `legs`) a `attach` připevní ke kosti pevný předmět (kopí na záda; `roll` ho pootočí kolem vlastní délky).
 // `eyes` přidá do očních důlků svítící body (poloha na modelu v metrech), které se hýbou s hlavou.
 // `shards` přidá druhou, skrytou verzi modelu rozdělenou na kusy podle kostí (seznam kusů je v bonePieces.js); hra ji ukáže, když se kostlivec při smrti rozpadne nebo rozpůlí.
+// `matte` nahradí kovový lesk z Meshy matným povrchem (číslo je drsnost).
 // Tvor s `rigFrom` má model upravený v Blenderu (Kvakoun s rozříznutou tlamou, tools/bl_toad_jaw.py): klidovou polohu kostí
 // a všechny animace dostane podle jmen kostí z původního souboru z Meshy, protože Blender je při uložení nezachová.
 // node tools/prepareCreatures.mjs [druh]   (bez druhu připraví všechny ze seznamu)
@@ -238,6 +239,12 @@ const CREATURES = {
       { ...UNDEAD_MOVES, clips: ['dying_backwards'] },
     ],
     eyes: { ...GRAVE_GLOW, at: [[-0.037, 1.763, 0.133], [0.037, 1.763, 0.133]] },
+  },
+  cave_spider: {
+    source: '_sources/Meshy_AI_Armored_Steel_Spider_20270102_animate.glb',
+    textureSize: 1024,
+    matte: 0.7,
+    credit: 'Jeskynní pavouk',
   },
 };
 const SKIN_SHARE = 0.6;
@@ -711,6 +718,10 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
   if (creature.shards) addShards(doc, creature.shards);
   if (creature.eyes) addEyes(doc, creature.eyes);
   if (creature.skinTint) await tintSkin(doc, creature.skinTint);
+  if (creature.matte) for (const material of doc.getRoot().listMaterials()) {
+    material.setMetallicFactor(0).setRoughnessFactor(creature.matte).setMetallicRoughnessTexture(null);
+  }
+  const moving = doc.getRoot().listAnimations().length > 0;
   await doc.transform(
     resample(),
     prune(),
@@ -722,9 +733,9 @@ for (const [kind, creature] of Object.entries(CREATURES)) {
   await io.write(target, doc);
   fs.writeFileSync(
     path.join(targetDir, 'CREDITS.txt'),
-    `Model a animace ${creature.credit} — zdroj: Meshy AI (${path.basename(creature.source)}), upraveno pro tento projekt.\n`
+    `Model${moving ? ' a animace' : ''} ${creature.credit} — zdroj: Meshy AI (${path.basename(creature.source)}), upraveno pro tento projekt.\n`
       + 'Licence: podle licence účtu Meshy, na kterém byl model vytvořen.\n'
-      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP), z animací odebrané stopy beze změny${creature.dropAnimations ? ', vyřazené nepoužité animace' : ''}${creature.skinTint ? ', kůže přebarvená do zelena' : ''}${creature.borrow ? `, převzaté pohyby z ${creature.borrow.map((moves) => path.basename(moves.from)).join(' a ')}` : ''}.\n`,
+      + `Upraveno: textura zmenšená na ${creature.textureSize} px (WebP)${moving ? ', z animací odebrané stopy beze změny' : ''}${creature.matte ? ', kovový lesk nahrazený matným' : ''}${creature.dropAnimations ? ', vyřazené nepoužité animace' : ''}${creature.skinTint ? ', kůže přebarvená do zelena' : ''}${creature.borrow ? `, převzaté pohyby z ${creature.borrow.map((moves) => path.basename(moves.from)).join(' a ')}` : ''}.\n`,
   );
   const root = (await io.read(target)).getRoot();
   const skins = root.listSkins().map((skin) => skin.listJoints().length);

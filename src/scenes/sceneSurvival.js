@@ -194,7 +194,7 @@ export default {
     }
   },
 
-  poisonPlayer(poison, message = 'Otrávil tě jed ze střely. Zdraví ti bude chvíli ubývat.') {
+  poisonPlayer(poison, message = 'Otrávil tě jed. Zdraví ti bude chvíli ubývat.') {
     if (this.dying || this.playerStats.health <= 0) return;
     const fresh = !this.playerStats.ailmentState('poison');
     this.playerStats.poisonOverTime(poison.damage, poison.seconds);

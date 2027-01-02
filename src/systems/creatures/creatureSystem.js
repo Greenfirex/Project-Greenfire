@@ -2620,6 +2620,7 @@ export default class CreatureSystem {
       lungeSeconds: own('lungeSeconds', LUNGE_SECONDS),
       arc: own('arc', Number.isFinite(type.biteArc) ? type.biteArc : 90),
       damage: own('damage', 1),
+      venom: Boolean(pick?.venom),
     };
   }
 
@@ -2983,7 +2984,9 @@ export default class CreatureSystem {
     const damageType = (creature.tier && creature.tier.damageType) || creature.type.damageType || null;
     const wound = creature.tier?.bleed;
     const bleed = wound && quality !== 'graze' && Math.random() < wound.chance ? wound : null;
-    if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze', { bleed });
+    const poison = this.meleeOf(creature).venom ? creaturePoison(creature.type, creature.tier) : null;
+    if (poison && quality === 'graze') poison.damage *= GRAZE_MULTIPLIER;
+    if (this.onBite) this.onBite(creature, damage, quality === 'crit', damageType, quality === 'graze', { bleed, poison });
   }
 
   idleCall(creature, dt) {
@@ -3081,6 +3084,8 @@ export default class CreatureSystem {
           draw: creature.draw ? { ...creature.draw, time: Math.min(creature.draw.time + sinceTick, creature.draw.length) } : null,
           strike: creature.strike ? { ...creature.strike.attack, time: Math.min(creature.strike.time + sinceTick, creature.strike.length), settle: creature.type.fight.settle } : null,
           facing: creature.renderFacing,
+          x: creature.renderX,
+          z: creature.renderZ,
           engaged: Boolean(creature.engaged),
           hit: Boolean(creature.hitPulse),
           attack: creature.attackKind === 'grave' ? 'shot' : creature.attackKind,

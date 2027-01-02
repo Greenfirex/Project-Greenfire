@@ -190,7 +190,7 @@ export default {
         child.material = this.terrainSystem.caveFrameMaterial('stone', child.material);
       }
       child.isPickable = false;
-      if (def.castsShadow && !underWater) this.addShadowCaster(child, anchor.parent);
+      if (def.castsShadow && !underWater && !child.metadata?.castsNoShadow) this.addShadowCaster(child, anchor.parent);
     }
     this.decoHighlight.add(entry, node, def);
     this.gatherSystem.ensureEntry(anchor);

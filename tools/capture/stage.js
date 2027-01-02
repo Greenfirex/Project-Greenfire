@@ -161,7 +161,7 @@ function timeline(type, rig, options) {
     return { seconds: options.seconds || 0.6, info: (time) => ({ ...idle, hit: time < TICK }) };
   }
   if (scenario === 'death') {
-    return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false }) };
+    return { seconds: options.seconds || 3, info: () => ({ mode: 'dead', moving: false, deathIndex: Number(options.index) }) };
   }
   if (scenario === 'knock') {
     const down = type.knockdown.seconds;

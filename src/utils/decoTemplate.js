@@ -14,6 +14,7 @@ import { coralTemplate } from './coralFactory.js';
 import { bushTemplate } from './bushFactory.js';
 import { mossTemplate } from './mossFactory.js';
 import { reedTemplate } from './reedFactory.js';
+import { webTemplate } from './webFactory.js';
 import { furnitureTemplate } from './furnitureFactory.js';
 import { ruinPieceTemplate } from './ruinPieces.js';
 import { resolveModel } from './assetLoader.js';
@@ -317,6 +318,7 @@ export function decorationTemplate(scene, def) {
     return treeModelTemplate(scene, def.tree).then((template) => template || proceduralTemplate(scene, def));
   }
   if (def.furniture?.kind === 'ruin') return ruinPieceTemplate(scene, def.furniture);
+  if (def.web) return webTemplate(scene, def.web);
   const quick = proceduralTemplate(scene, def);
   if (quick) return Promise.resolve(quick);
   if (!def.model) return Promise.resolve(null);

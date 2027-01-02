@@ -524,6 +524,22 @@ const ITEMS = {
     roughness: 0.75,
     credit: 'Kuše kostlivce (předek nahoru, vršek do osy x)',
   },
+  spider_egg: {
+    source: '_sources/Meshy_AI_Marble_Egg_with_Shredded_White_Threads_20270102_texture_remesh_tri.glb',
+    folder: 'spider',
+    height: 0.5,
+    triangles: 2000,
+    roughness: 0.5,
+    credit: 'Pavoučí vajíčko',
+  },
+  spider_egg_broken: {
+    source: '_sources/Meshy_AI_Cracked_Egg_with_Nesting_Threads_20270102_texture_remesh_tri.glb',
+    folder: 'spider',
+    height: 0.5,
+    triangles: 2000,
+    roughness: 0.5,
+    credit: 'Prasklé pavoučí vajíčko',
+  },
 };
 const ONLY = process.argv.slice(2);
 

@@ -67,6 +67,7 @@ export const HUD_TABS = [
     row: 1,
     sections: [
       { label: 'Les a skály', brushes: ['rocks', 'ironVein', 'deadwood', 'bones', 'cliffDebris', 'pickups'] },
+      { label: 'Pavouci', brushes: ['websWall', 'webs', 'spiderNest'] },
       { label: 'Pláž a moře', brushes: ['driftwood', 'shore', 'starfish', 'reef'] },
       { label: 'Tábor a poklady', brushes: ['crafting', 'chest', 'skeleton', 'basket', 'furniture', 'trinkets'] },
     ],

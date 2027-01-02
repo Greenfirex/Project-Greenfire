@@ -256,6 +256,43 @@ export const BRUSHES = {
     wall: true,
     deco: true,
   },
+  websWall: {
+    label: 'Pavučina na stěnu',
+    note: 'Přichytí pavučinu ke stěně jeskyně nebo k útesu. Miř na stěnu nebo zem těsně u ní. Jen ozdoba, dá se projít.',
+    shape: 'blob',
+    ...styleGroups({
+      wall: ['Kruhová', ['web_wall']],
+      corner: ['Od stěny k zemi', ['web_corner']],
+    }),
+    wall: true,
+    deco: true,
+  },
+  webs: {
+    label: 'Pavučiny',
+    note: 'Pavučina na zem, vlákna visící od stropu a potrhaný závěs napříč chodbou (natočením určíš směr). Jen ozdoba, dá se projít.',
+    shape: 'blob',
+    ...styleGroups({
+      floor: ['Na zemi', ['web_floor']],
+      floorLarge: ['Velká na zemi', ['web_floor_large']],
+      threads: ['Visící vlákna', ['web_threads']],
+      curtain: ['Závěs', ['web_curtain']],
+    }),
+    rotate: true,
+    deco: true,
+  },
+  spiderNest: {
+    label: 'Pavoučí hnízdo',
+    note: 'Hnízdo z celých a prasklých vajíček obalených pavučinou stojí v cestě. Samotná vajíčka jdou přejít a hodí se kolem hnízda.',
+    shape: 'blob',
+    ...styleGroups({
+      large: ['Velké', ['spider_nest']],
+      small: ['Malé', ['spider_nest_small']],
+      eggs: ['Vajíčka', ['spider_egg', 'spider_egg_broken']],
+    }),
+    options: [RANDOM_OPTION],
+    rotate: true,
+    deco: true,
+  },
   deadwood: {
     label: 'Mrtvé dřevo',
     note: 'Nasadí pařezy, padlé kmeny a velké větve na lesní půdu.',

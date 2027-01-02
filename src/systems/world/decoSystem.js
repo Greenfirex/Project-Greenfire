@@ -90,7 +90,7 @@ function freezeStaticDecoration(model, def) {
 function hasModelDef(def) {
   if (!def) return false;
   return Boolean(def.model || def.tree
-    || def.rock || def.shell || def.coral || def.flower || def.bush || def.moss || def.reed || def.furniture);
+    || def.rock || def.shell || def.coral || def.flower || def.bush || def.moss || def.reed || def.furniture || def.web);
 }
 
 function boxContact(shape, x, z) {
@@ -601,7 +601,7 @@ export default class DecoSystem {
     anchor.metadata = { key: entry.key, def, bucket, entry, yaw, signature, seat };
     if (liesFlat(def)) {
       if (def.flat) anchor.rotation.y = yaw;
-      this.leanFlat(anchor, def, spotX, spotY, spotZ);
+      this.leanFlat(anchor, def, spotX, spotY, spotZ, levelOfEntry(entry));
     }
     else if (!def.flower) anchor.rotation.y = yaw;
     if (entry.deck && this.deckAt) this.leanOnDeck(anchor, entry, spotX, spotZ, yaw);
@@ -630,11 +630,11 @@ export default class DecoSystem {
     anchor.rotationQuaternion = tilt.multiply(Quaternion.RotationAxis(Vector3.Up(), yaw));
   }
 
-  leanFlat(anchor, def, x, y, z) {
+  leanFlat(anchor, def, x, y, z, level) {
     if (!this.groundHeightAt) return;
     const reach = Math.max(0.12, def.radius || 0.2);
-    const slopeX = (this.groundHeightAt(x + reach, z) - this.groundHeightAt(x - reach, z)) / (2 * reach);
-    const slopeZ = (this.groundHeightAt(x, z + reach) - this.groundHeightAt(x, z - reach)) / (2 * reach);
+    const slopeX = (this.groundHeightAt(x + reach, z, level) - this.groundHeightAt(x - reach, z, level)) / (2 * reach);
+    const slopeZ = (this.groundHeightAt(x, z + reach, level) - this.groundHeightAt(x, z - reach, level)) / (2 * reach);
     const normal = new Vector3(-slopeX, 1, -slopeZ).normalize();
     const tilt = Quaternion.Identity();
     Quaternion.FromUnitVectorsToRef(Vector3.Up(), normal, tilt);

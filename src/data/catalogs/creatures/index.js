@@ -12,6 +12,7 @@ import { GOBLIN_SHAMAN } from './goblinShaman.js';
 import { SKELETON_WARRIOR } from './skeletonWarrior.js';
 import { SKELETON_CROSSBOWMAN } from './skeletonCrossbowman.js';
 import { LICH } from './lich.js';
+import { CAVE_SPIDER } from './caveSpider.js';
 import { PIRATE_HERMIT } from './pirateHermit.js';
 import { PIRATE_COOK } from './pirateCook.js';
 import { PIRATE_DECKHAND } from './pirateDeckhand.js';
@@ -41,6 +42,7 @@ export const CREATURE_TYPES = {
   skeleton_warrior: SKELETON_WARRIOR,
   skeleton_crossbowman: SKELETON_CROSSBOWMAN,
   lich: LICH,
+  cave_spider: CAVE_SPIDER,
   pirate_hermit: PIRATE_HERMIT,
   pirate_cook: PIRATE_COOK,
   pirate_deckhand: PIRATE_DECKHAND,
@@ -141,7 +143,7 @@ export function creatureStat(type, tier, key) {
 }
 
 export function creaturePoison(type, tier) {
-  const poison = type && type.ranged && type.ranged.poison;
+  const poison = type && (type.poison || (type.ranged && type.ranged.poison));
   return poison ? { ...poison, damage: (tier && tier.poisonDamage) ?? poison.damage } : null;
 }
 

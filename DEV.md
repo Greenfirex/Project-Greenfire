@@ -816,6 +816,10 @@ kurzorem a truhla/kostlivec se pamatuje podle buňky, patra i posunu, ne jen pod
 - Bez nástroje jde sbírat jen `byHand`. Nástroj na sběr: tasená zbraň, jinak věc z lišty.
 - Sebrané věci po pár dnech dorostou, kromě dekorací s `once` (vzácné rostliny na vlastnosti): jejich
   záznam zůstává v uložené hře navždy.
+- **Pavučiny a hnízda** (`catalogs/webs.js`, `utils/webFactory.js`): vlákna jsou jeden obrázek nakreslený v kódu, kusy z něj berou
+  čtvrtiny. Visící vlákna a závěs se ke scéně přičítají, jinak by proti světlu byly černé. Vajíčka mají
+  `usePhysicalLightFalloff = false`, s výchozím útlumem je pochodeň skoro neosvítila.
+  Stěnu od kamenného obkladu uvolní jen dekorace s `clearsWall` (železo), samotné `onWall` ne.
 - **Ložisko železa** (`onWall` u dekorace): editor ho sám přichytí k patě stěny (`utils/wallSpot.js`). Kotva leží
   v buňce pod útesem, jinak by na něj hráč nedosáhl. Klik na stěnu ale vrací buňku nahoře, proto hra nejdřív
   zkouší paprskem samotné ložisko (`wallPieceOnRay`). Má `once`, takže vytěžené už nedoroste;

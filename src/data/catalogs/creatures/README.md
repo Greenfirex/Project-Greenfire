@@ -24,6 +24,9 @@ src/data/catalogs/creatures/
   skeletonWarrior.js  Kostlivec strážce (skeleton_warrior) — obouruční meč na zádech, dva údery shora, nedá se srazit
   skeletonCrossbowman.js  Kostlivec střelec (skeleton_crossbowman) — kuše, po každé ráně ji nabíjí; zblízka nebije, při smrti se rozpůlí
   lich.js             Lich (lich) — mrazivý šíp, Ledový hrob, Magická zbroj, zblízka dráp
+  caveSpider.js       Jeskynní pavouk (cave_spider) — osm nohou z kódu, kousnutí s jedem, útok předníma nohama, dvě náhodné smrti
+  spiderLegs.js       krok pavouka: došlap přibitý ke světu, střídání nohou, ohnutí nohy k došlapu
+  spiderDeath.js      obě smrti pavouka (převrácení přes hlavu na záda, podlomené nohy)
 src/systems/creatures/creatureSystem.js   obecné: spawn, stavy, ikony, obrysy, ukládání
 src/utils/creatureMarker.js     vykřičník a otazníky nad hlavou (společné všem)
 src/utils/proceduralRig.js      společné pomocníky pro rigy (kosti, osy, otáčení)
@@ -97,7 +100,8 @@ Povinné je to, co systém čte bez náhrady. „Když chybí" říká, co se st
 | `held` | věci, které tvor nosí (`{ jméno: cesta ke GLB }`); systém je načte a předá rigu, rig je přichytí ke kostem | nic |
 | `ranged` | střelba na dálku (viz níž) | jen útok zblízka |
 | `rush` | rozběh přes hráče (viz níž) | nerozbíhá se |
-| `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány) | jeden útok podle `bite…` |
+| `meleeAttacks` | víc útoků zblízka; systém při každém napřažení jeden náhodně vybere a pošle rigu jeho pořadí (`attackIndex`). Každý smí mít vlastní `windup`, `recover`, `lunge` (výpad v m), `lungeSeconds` (jak dlouho výpad trvá, skok), `arc` (šíře výseče) a `damage` (násobek rány); `venom: true` při zásahu otráví podle `poison` tvora | jeden útok podle `bite…` |
+| `poison` | `{ damage, seconds }`: jed útoků zblízka s `venom`; platí pro něj stejná pravidla jako pro jed střely (`poisonDamage` stupně, poloviční dávka při škrábnutí) | nemá jed |
 | `loseRange` | v boji tě ztratí, když jsi dál (m) | 1,8× dohled |
 | `leashRadius` | nejdál od domova, kam tě v boji pronásleduje nebo ustoupí (m); dál to vzdá, vrátí se, cestou si tě nevšímá, rány neoplácí a rychle se léčí (aby se nedal odlákat a beztrestně mlátit). Odhození po kritické ráně (`knockdown.push`) se k hranici přičítá, jinak by ho rána u hranice vyhodila z boje |  bez omezení |
 | `sleeps` | `{ from, to, wakeRange, wakeSeconds, spread }`: v tuhle denní dobu (0–1, přes půlnoc smí být `from > to`) spí na pelechu v chýši (s `camp`), jinak doma; každý kus si posune začátek i konec spánku o náhodnou část dne až do `spread` (aby nezalehli všichni naráz); probudí ho hráč, který je `wakeSeconds` sekund blíž než `wakeRange` (tak jde spáče překvapit; rána do spícího je vždy kritická), rána, poplach smečky nebo hluk boje do 12 m (varování, útok nebo smrt jiného tvora; vzbuzený jde zjistit, co se děje) | nespí |
@@ -213,6 +217,7 @@ rig.meshes(stav)                   // nepovinné: modely, které rig přidal (ka
 | `unseen` | hra skryla celý model. Čas animace, zvuky a otáčení běží dál. Výpočet poloh kostí může `pose` vrátit jako funkci `applyBones`, pokud na něm nezávisí chování tvora. Před zobrazením se provede jen poslední takto odložený výpočet. |
 | `moving` | `true`, jen když se v tomto tiku opravdu pohnul |
 | `moved` | kolik metrů v tomto snímku ušel (0, když stojí) |
+| `x`, `z`, `facing` | vykreslená poloha a otočení tvora ve světě; pavouk podle nich drží došlapy na místě |
 | `turning` | `true`, když se právě otáčí (i na místě) |
 | `engaged` | `true`, když je v boji (honička, útok) |
 | `leaving` | `true`, když tvoru vypršel čas stání; rig už nemá začínat novou klidovou akci |
@@ -393,6 +398,8 @@ a vynásobením měřítkem modelu — z toho vyjde tabulka chodidel pro stopy a
 - **Nic nepřepínej skokem.** Každá poloha (prohnutí, otevření, zvednutí) má cílovou
   hodnotu a k ní se plynule dojíždí; rychlost dojíždění je samostatná konstanta.
   Skokové přepnutí je vidět jako cuknutí.
+- **Nohy, které nekloužou.** Písečný běs kývá nohama podle ušlé cesty. Pavouk má došlapy uložené ve světě:
+  noha stojí, dokud se od ní tělo nevzdálí, a pak překročí tam, kam tělo míří. Sedí i při otáčení na místě.
 - **Úder jako impuls.** Systém nemá mód „udeřil jsem“. Pozná se to podle přechodu
   `windup` → `recover`; v ten snímek si rig nastaví impuls a ten postupně odezní.
   Animace tak sedí na okamžik, kdy hra opravdu ubere zdraví.
